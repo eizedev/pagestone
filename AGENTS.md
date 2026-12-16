@@ -91,8 +91,8 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 
 ## Hard rules
 
-- **Input stays contained, offline and neutral**, as [PRODUCT.md's principles](PRODUCT.md#principles)
-  1 and 3 say. The decision record of #2 will list what an operator can rename and every connection.
+- **Input stays contained, and Pagestone stays offline and neutral**, as
+  [PRODUCT.md's principles](PRODUCT.md#principles) 1 and 3 say. The decision record of #2 will list what an operator can rename and every connection.
 - **Every connection is listed.** A pull request that adds a connection lists it on the "Network
   requests" page that #2 creates.
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.

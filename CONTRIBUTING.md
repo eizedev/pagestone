@@ -43,8 +43,8 @@ vale $(git ls-files '*.md')
 
 - Vale's spelling check, with the project's vocabulary in `styles/config/vocabularies/Pagestone/`.
   Accept a correctly spelt project term there; never add a typo to clear an alert.
-- The project's own style in `styles/Pagestone/`: British spelling (-ise, and the common -our and
-  -re words), no emojis, and a warning for a sentence over 35 words.
+- The project's own style in `styles/Pagestone/`: British spelling (-ise by pattern, and a list of
+  common words such as colour, centre and labelled), no emojis, and a warning for a sentence over 35 words.
 
 The British rules are a net, not a full British dictionary. Add a word when a review finds one.
 

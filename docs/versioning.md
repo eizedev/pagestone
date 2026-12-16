@@ -44,6 +44,10 @@ A security fix may close an unsafe default in a minor or patch release. Such a c
 
 These are the parts a break can hit. A change to them follows [the promise](#the-promise).
 
+A change is breaking when a request, a file, a command or a configuration that worked before fails,
+or gives a different meaning, without a change on the caller's side. Adding something new, such as
+an optional field, a route or a flag, is not breaking.
+
 - **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
   1.0.0 on, a break of the API needs a new path, `/v2`.
 - **Error types**: the `type` and `status` of each RFC 9457 Problem Details answer. Match on the type,

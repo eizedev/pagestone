@@ -8,21 +8,46 @@ ignorecase: true
 swap:
   behavior: behaviour
   behaviors: behaviours
+  behavioral: behavioural
   color: colour
   colors: colours
   colored: coloured
+  colorful: colourful
+  favor: favour
+  favors: favours
+  favorite: favourite
+  favorites: favourites
+  honor: honour
+  honors: honours
+  neighbor: neighbour
+  neighbors: neighbours
+  flavor: flavour
+  flavors: flavours
+  humor: humour
   center: centre
   centers: centres
   centered: centred
-  favor: favour
-  honor: honour
+  centering: centring
+  fiber: fibre
+  theater: theatre
+  liter: litre
+  liters: litres
   labeled: labelled
   labeling: labelling
   canceled: cancelled
   canceling: cancelling
-  catalog: catalogue
-  gray: grey
+  modeled: modelled
   modeling: modelling
+  signaling: signalling
   traveled: travelled
+  catalog: catalogue
+  catalogs: catalogues
+  cataloged: catalogued
+  gray: grey
+  grays: greys
   defense: defence
+  defenses: defences
   offense: offence
+  judgment: judgement
+  fulfill: fulfil
+  enroll: enrol
