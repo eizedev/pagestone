@@ -14,8 +14,9 @@ const AREAS = ["engine", "cli", "server", "mcp"];
 // zone, so every call that would fall back to them names its locale, and every date formatter its
 // time zone. The formatters in src/engine/locale/ do; other code uses them. The selectors read the
 // call's text, so they guard against mistakes, not against intent: they do not see a formatter
-// taken out of Intl (`const { DateTimeFormat } = Intl`), a computed name (`d["toLocaleString"]()`),
-// spread arguments, or `timeZone: undefined`; any `timeZone` key inside the call's arguments counts.
+// taken out of Intl (`const { DateTimeFormat } = Intl`), Intl reached through another object or
+// name (`globalThis.Intl`), a computed name (`d["toLocaleString"]()`), spread arguments, or
+// `timeZone: undefined`; any `timeZone` key anywhere inside the call counts.
 // They cannot tell a Date from a number, so `Date.prototype.toLocaleString` needs a locale but no
 // time zone. Options in a variable are refused: write `timeZone` in the call.
 const CALL = ":matches(NewExpression, CallExpression)";

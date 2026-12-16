@@ -31,6 +31,7 @@ async function refusals(expression: string, filePath = "src/engine/case.ts"): Pr
 /** Each refused form, with what its message must name. */
 const REFUSED: [string, RegExp][] = [
   ["new Intl.NumberFormat()", /locale of an Intl call/],
+  ['new Intl.DateTimeFormat(undefined, { timeZone: "UTC" })', /locale of an Intl call/],
   ["Intl.NumberFormat()", /locale of an Intl call/],
   ["new Intl.Collator(undefined, { numeric: true })", /locale of an Intl call/],
   ["new Intl.PluralRules().select(1)", /locale of an Intl call/],
@@ -43,6 +44,8 @@ const REFUSED: [string, RegExp][] = [
   ['d?.toLocaleTimeString("en-GB", { hour: "2-digit" })', /timeZone.*date's toLocale\* call/],
   ["n.toLocaleString()", /locale of a toLocale\* call/],
   ["s.toLocaleUpperCase()", /locale of a toLocale\* call/],
+  ["s.toLocaleLowerCase()", /locale of a toLocale\* call/],
+  ["d.toLocaleTimeString()", /locale of a toLocale\* call/],
   ['s.localeCompare("b")', /locale of localeCompare/],
   ['s.localeCompare("b", undefined, { numeric: true })', /locale of localeCompare/],
 ];
@@ -75,15 +78,16 @@ suite("the locale rule", () => {
     for (const expression of ALLOWED) assert.deepEqual(await refusals(expression), [], expression);
   });
 
-  test("holds in every part of src/, and not in test/, where a test reads the machine on purpose", async () => {
-    for (const filePath of [
-      "src/cli/case.ts",
-      "src/server/case.ts",
-      "src/mcp/case.ts",
-      "src/case.ts",
-    ]) {
+  test("holds in every part of src/", async () => {
+    for (const area of ["engine", "cli", "server", "mcp"]) {
+      const filePath = `src/${area}/case.ts`;
       assert.notDeepEqual(await refusals("n.toLocaleString()", filePath), [], filePath);
     }
+    // a file of src/ outside the four areas
+    assert.notDeepEqual(await refusals("n.toLocaleString()", "src/case.ts"), []);
+  });
+
+  test("does not hold in test/, where a test reads the machine on purpose", async () => {
     assert.deepEqual(await refusals("n.toLocaleString()", "test/engine/case.test.ts"), []);
   });
 });
