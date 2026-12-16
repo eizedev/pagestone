@@ -15,7 +15,7 @@ export const EXIT_CODES = Object.freeze({
   usage: 2,
   /** A file cannot be read or written, or is refused: outside the root, too large, not a file. */
   file: 3,
-  /** The PDF engine failed on its own, such as a browser that is not installed. */
+  /** The print browser cannot be installed or does not start, or the PDF engine failed on its own. */
   engine: 4,
   /** An error the command line did not expect: a bug, to be reported. */
   internal: 5,

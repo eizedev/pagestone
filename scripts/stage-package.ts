@@ -74,6 +74,8 @@ async function checkInstalled(
   const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{ blocks: [] }] } };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
   run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
+  // finds the installed playwright-core's installer and lists its plan, without a download
+  run("npx", ["--no", "pagestone", "install-browser", "--dry-run"], clean);
   for (const path of paths.filter((p) => p.endsWith(".js") && !programs.includes(p))) {
     await import(pathToFileURL(join(installed, path)).href);
   }

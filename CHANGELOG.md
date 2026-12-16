@@ -11,12 +11,17 @@ All notable changes to Pagestone are listed here. The format follows
 - A [print budget](https://pagestone.eize.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 25,000 printed cells in tables, pivots and the tables of text
   blocks, and 120 pages. Image and diagram blocks will count against 20 each once the report takes
-  them. A report over it fails with `report-too-large`
-  before Chromium is touched, naming the setting, its limit and what was counted; Chromium prints
-  no more than one page past the page limit. The defaults are provisional, from a laptop
+  them. A report over it fails with `report-too-large` before Chromium is touched, naming the
+  setting, its limit and what was counted; Chromium prints no more than one page past the page
+  limit. The defaults are provisional, from a laptop
   measurement, and aim at one job in about 512 MiB. A table now prints at most 25,000 rows, and a
   text block at most 25,000 table cells, in HTML as in Markdown
   ([#100](https://github.com/eizedev/pagestone/issues/100)).
+- `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
+  what it downloads, from where and to where, and Playwright shows the size of each download. Then
+  it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
+  installed browser without a download. A render without a browser names this command
+  ([#85](https://github.com/eizedev/pagestone/issues/85)).
 - The [command line](https://pagestone.eize.dev/reference/cli/) `pagestone`: `render` prints a
   render request to a PDF, `validate` checks one against the schemas. The request comes from a
   file or standard input, the PDF goes to a file or standard output. A data set's content can be a
