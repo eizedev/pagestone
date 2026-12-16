@@ -1,6 +1,21 @@
 // The engine: data, a report schema and design tokens in, a PDF out. It imports nothing from
 // cli, server or mcp, so each of them can use it alone (eslint.config.js checks it).
 
+// the operator's branding: the name, links and texts people see in place of Pagestone's
+export {
+  BRANDING_LIMITS,
+  BRANDING_VARIABLES,
+  BrandingError,
+  brandingFromEnvironment,
+  DEFAULT_BRANDING,
+  docsLink,
+  resolveBranding,
+  type Branding,
+  type BrandingSetting,
+  type BrandingSettings,
+} from "./branding.ts";
+// text from outside the code, checked before it reaches a terminal or a PDF
+export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
 export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends

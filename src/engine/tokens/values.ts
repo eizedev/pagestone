@@ -55,7 +55,7 @@ const colorValue = {
   additionalProperties: false,
   required: ["colorSpace", "components"],
   properties: {
-    colorSpace: { description: "The colour space. Pagestone reads sRGB.", const: "srgb" },
+    colorSpace: { description: "The colour space: sRGB is the one read.", const: "srgb" },
     components: {
       type: "array",
       description: "Red, green and blue, each from 0 to 1.",
@@ -67,7 +67,7 @@ const colorValue = {
     hex: {
       type: "string",
       description:
-        "The same colour as six-digit hex, for people reading the file. Pagestone uses `components`.",
+        "The same colour as six-digit hex, for people reading the file. A render uses `components`.",
       pattern: "^#[0-9A-Fa-f]{6}$",
     },
   },

@@ -20,7 +20,7 @@ const locale = object(
   {
     tag: text(`${TAG}, for every aspect.`, LIMITS.languageTag),
     language: text(
-      `${TAG}, for the text Pagestone writes itself and the document's language.`,
+      `${TAG}, for the text the report does not hold itself, such as labels, and the document's language.`,
       LIMITS.languageTag,
     ),
     numbers: text(`${TAG}, for numbers, percentages and amounts.`, LIMITS.languageTag),
@@ -37,7 +37,7 @@ const locale = object(
 export const requestSchema = {
   $schema: DRAFT,
   $id: REQUEST_FILE,
-  title: `Pagestone render request, schema version ${String(REQUEST_VERSION)}`,
+  title: `Render request, schema version ${String(REQUEST_VERSION)}`,
   ...object(
     "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
     {

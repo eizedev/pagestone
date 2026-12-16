@@ -1,5 +1,7 @@
-// The help of the command line, with the display name in place of the command (name.ts).
+// The help of the command line, with the display name in place of the command (name.ts), and the
+// operator's docs link and support line under the overview (branding.ts).
 // docs/reference/cli.md describes the same commands and options for readers of the docs.
+import { DEFAULT_BRANDING, docsLink, type Branding } from "../engine/index.ts";
 
 const OVERVIEW = `Usage: {name} <command> [options]
 
@@ -70,7 +72,21 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
   "install-browser": INSTALL_BROWSER,
 };
 
-/** The help of a topic, with `name` as the command. */
-export function helpText(topic: HelpTopic, name: string): string {
-  return `${TEXTS[topic].replaceAll("{name}", () => name)}\n`;
+/** The lines under the overview: the docs page of the command line and the support line, if set. */
+function footer(branding: Branding): string[] {
+  const docs = docsLink(branding, "reference/cli/");
+  return [docs === undefined ? undefined : `Docs: ${docs}`, branding.support ?? undefined].filter(
+    (line) => line !== undefined,
+  );
+}
+
+/** The help of a topic, with `name` as the command; the overview ends with `branding`'s links. */
+export function helpText(
+  topic: HelpTopic,
+  name: string,
+  branding: Branding = DEFAULT_BRANDING,
+): string {
+  const text = TEXTS[topic].replaceAll("{name}", () => name);
+  const end = topic === "overview" ? footer(branding) : [];
+  return `${[text, ...(end.length === 0 ? [] : ["", ...end])].join("\n")}\n`;
 }

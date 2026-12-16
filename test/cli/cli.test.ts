@@ -57,7 +57,9 @@ suite("help and usage", () => {
 
 suite("the display name", () => {
   test("PAGESTONE_CLI_NAME replaces the name in help and messages, without control characters", async () => {
-    const env = { PAGESTONE_CLI_NAME: "Acme\u001b[31m Reports" };
+    // without the default docs link and support line, which link Pagestone's site
+    const links = { PAGESTONE_BRANDING_DOCS_URL: "none", PAGESTONE_BRANDING_SUPPORT: "none" };
+    const env = { ...links, PAGESTONE_CLI_NAME: "Acme\u001b[31m Reports" };
     for (const args of [["--help"], ["render", "--help"], ["validate", "--help"]]) {
       const help = (await pagestone(args, { env })).stdout.toString();
       assert.match(help, /Usage: Acme\[31m Reports/);

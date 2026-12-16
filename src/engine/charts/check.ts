@@ -212,7 +212,8 @@ function defined<T extends Record<string, unknown>>(
  */
 export function checkChart(input: unknown, limits: ChartLimits): ChartSpec {
   const { type } = fields(input, "A chart");
-  if (!CHART_TYPES.includes(type as ChartType)) shape("The chart type is not one Pagestone draws.");
+  if (!CHART_TYPES.includes(type as ChartType))
+    shape("The chart type is not one of the types that can be drawn.");
   const known = fields(input, "A chart", FIELDS[type as ChartType]);
   const chart = CHECKERS[type as ChartType](known, limits);
   const title = known.title === undefined ? undefined : text(known.title, "title", limits);

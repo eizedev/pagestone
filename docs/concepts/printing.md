@@ -94,7 +94,7 @@ Pagestone sets the metadata of every PDF itself:
 | Field | Value |
 | --- | --- |
 | Title | the report's title; without one, the document's `<title>` |
-| Producer | `Pagestone`; the branding settings will let an operator name another ([#25](https://github.com/eizedev/pagestone/issues/25)) |
+| Producer | `Pagestone`, or the operator's [branding](../reference/branding.md) setting `pdfProducer`, which follows the name |
 | Creation and modification date | when the job started, in UTC |
 
 Everything else goes: the name and version of Chromium, the machine's time zone and any XMP

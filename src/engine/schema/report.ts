@@ -36,7 +36,7 @@ const section = object(
 export const reportSchema = {
   $schema: DRAFT,
   $id: REPORT_FILE,
-  title: `Pagestone report, schema version ${String(REPORT_VERSION)}`,
+  title: `Report, schema version ${String(REPORT_VERSION)}`,
   ...object(
     "What a PDF holds: its sections, each with its blocks. The field names are public interface.",
     {

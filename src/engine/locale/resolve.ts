@@ -85,7 +85,7 @@ function localeOf(tag: string, setting: string): string {
   const supported =
     Intl.NumberFormat.supportedLocalesOf(canonical).length > 0 &&
     Intl.DateTimeFormat.supportedLocalesOf(canonical).length > 0;
-  if (!supported) refuse("names a language Pagestone has no locale data for.");
+  if (!supported) refuse("names a language without locale data.");
   return new Intl.NumberFormat(canonical).resolvedOptions().locale;
 }
 
