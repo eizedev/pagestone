@@ -1,0 +1,7 @@
+# Prettier formats the code and its configuration. Vale and .editorconfig check the prose: Prettier
+# would rewrite lists, tables and emphasis in Markdown.
+*.md
+# Jinja templates of the docs site, which Prettier cannot parse
+overrides/
+# Vale's style, quoted as Vale's documentation quotes its rules
+styles/

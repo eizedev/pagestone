@@ -1,0 +1,25 @@
+{
+  // The type check (npm run types). Node.js runs the .ts files as they are, by stripping the types,
+  // so the code uses only syntax that can be erased: no enums, namespaces or parameter properties.
+  // Imports name the .ts file; the release build (#9) rewrites them to .js. The settings follow
+  // Node.js's page on TypeScript, with strict checks on top.
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "test"]
+}

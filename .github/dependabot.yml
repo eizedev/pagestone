@@ -10,5 +10,27 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "ci(deps)"
-  # npm joins here with the first package.json (#3), with the same schedule, cooldown and label
-  # and the prefix "build(deps)"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build(deps)"
+    groups:
+      # released together, and each requires the same version of the others
+      typescript-eslint:
+        patterns: ["typescript-eslint", "@typescript-eslint/*"]
+      eslint:
+        patterns: ["eslint", "@eslint/*"]
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1: TypeScript is raised by hand once it
+      # supports a newer one
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # the Node.js types match .node-version, so the code uses no API that Node.js lacks; they are
+      # raised together with it (test/repository/node-version.test.ts)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

@@ -48,6 +48,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
 | Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
 | Local checks, what CI runs, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| The commands for code: lint, types, tests | `scripts` in [package.json](package.json) |
+| The Node.js major version, for engines, CI and the container image | [.node-version](.node-version) |
+| TypeScript settings; lint rules and the import boundaries | [tsconfig.json](tsconfig.json); [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
@@ -58,13 +61,20 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 
 These join the table with the pull requests that bring them:
 
-- the toolchain and its commands ([#3](https://github.com/eizedev/pagestone/issues/3))
 - the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
 - the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
 - the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
 
 ## Layout
 
+- `src/` - the TypeScript source in four parts: `engine` (data, schema and tokens in, PDF out),
+  `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others, and `cli`, `server`
+  and `mcp` do not import from each other: code two of them need goes into `engine`.
+  [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
+  the package people install.
+- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
+  `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
+  boundaries.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
@@ -73,24 +83,16 @@ These join the table with the pull requests that bring them:
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
   Dependabot.
-- `.claude/settings.json`, `.editorconfig`, `.gitattributes` - settings for every contributor and tool.
-
-The source will be split into `engine`, `cli`, `server` and `mcp`. `engine` imports from none of the
-others, and `cli`, `server` and `mcp` do not import from each other; a lint rule will check it (#3). A
-later split into packages keeps `pagestone` as the package people install.
+- `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore` - settings
+  for every contributor and tool.
 
 ## Commands
 
-Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change).
-Today that is Vale on the Markdown files, and a site build for a change to the docs
-([CONTRIBUTING.md](CONTRIBUTING.md#docs-site)):
-
-```bash
-vale $(git ls-files '*.md')
-```
-
-The commands for code arrive with #3 and #5; each pull request adds its commands here. CI runs the
-same checks ([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
+Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change):
+lint, types and tests with npm, Vale on the Markdown files, and a site build for a change to the
+docs. The `scripts` of [package.json](package.json) hold the npm commands; `npm run format` lets
+Prettier fix the layout. The growth guards arrive with #5. CI runs the same checks and `npm audit`
+([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
 
 ## Hard rules
 
@@ -180,5 +182,5 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 ## Exceptions to the repository standards
 
-None. Parts of the standard that are not built yet are open issues, not exceptions: the rest of CI
-(#6) and the release ruleset (#9).
+None. Parts of the standard that are not built yet are open issues, not exceptions: the growth
+guards in CI (#5, #6) and the release ruleset (#9).

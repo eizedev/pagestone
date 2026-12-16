@@ -60,6 +60,40 @@ jobs:
           # shellcheck disable=SC2046 # one argument per file is the intent
           vale $(git ls-files '*.md')
 
+  # The checks of the code, one job each so a red check names itself. The growth guards (#5) join
+  # this list. The Node.js version comes from .node-version, like everywhere else.
+  npm:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: lint
+            run: npm run lint
+          - check: types
+            run: npm run types
+          - check: test
+            run: npm test
+          # known vulnerabilities of high severity or worse, and the registry's signature on every
+          # installed package
+          - check: audit
+            run: npm audit --audit-level=high && npm audit signatures
+    name: ${{ matrix.check }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install
+        # no install scripts: nothing here needs one, and a hijacked dependency could run one
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: ${{ matrix.check }}
+        run: ${{ matrix.run }}
+
   # The documentation site, built strictly as docs.yml publishes it.
   docs:
     needs: gate
@@ -69,7 +103,7 @@ jobs:
   # only when every job passed: a skipped job would otherwise count as passed.
   done:
     if: always()
-    needs: [gate, vale, docs]
+    needs: [gate, vale, npm, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

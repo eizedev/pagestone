@@ -17,9 +17,16 @@ Thanks for helping.
 
 ## Set up
 
-Pagestone has no code yet; the TypeScript toolchain comes with
-[#3](https://github.com/eizedev/pagestone/issues/3) and needs Node.js 24 or later. For the docs
-you need [Vale](https://vale.sh/docs/install), and [`uv`](https://docs.astral.sh/uv/) to build the site.
+You need Node.js in the major version that [`.node-version`](.node-version) names, or later, and
+then, in the repository:
+
+```bash
+npm ci
+```
+
+Node.js runs the TypeScript files as they are, so there is no build step. [`.npmrc`](.npmrc) runs no
+install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
+and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
 ## Make a change
 
@@ -32,6 +39,19 @@ you need [Vale](https://vale.sh/docs/install), and [`uv`](https://docs.astral.sh
 6. Open a pull request.
 
 ## Check your change
+
+Every change to code or its configuration:
+
+```bash
+npm run lint     # ESLint, then Prettier; npm run format fixes the layout
+npm run types    # tsc, with the strict settings of tsconfig.json
+npm test         # node --test on test/**/*.test.ts
+```
+
+- [`eslint.config.js`](eslint.config.js) uses typescript-eslint's strict, type-checked rules and
+  checks the import boundaries between `engine`, `cli`, `server` and `mcp`
+  ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
+- Prettier formats code and configuration, not Markdown: Vale checks the prose.
 
 Every change to Markdown:
 
@@ -49,8 +69,7 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
-requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
+The growth guards join this section and CI with
 [#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
 in CI only.
 
@@ -79,6 +98,10 @@ site only has the pages in `docs/`, and the strict build fails on such a relativ
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
+- `lint`, `types` and `test`, with the commands above, after `npm ci --ignore-scripts`, on the
+  Node.js version of `.node-version`.
+- `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
+  `npm audit signatures` on a package without a valid registry signature.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)).
@@ -120,7 +143,9 @@ was read.
 - Check the licence of every library you add. It must be permissive and free for companies.
 - Check that it is maintained: its last release, whether its repository is archived, whether npm
   marks it deprecated, and whether a successor is announced.
-- Pin it to an exact version ([AGENTS.md](AGENTS.md#hard-rules)).
+- Pin it to an exact version ([AGENTS.md](AGENTS.md#hard-rules)); `npm install` does that with the
+  repository's `.npmrc`, and a test fails on a range. Take a release that is at least seven days old,
+  like the cooldown in [`dependabot.yml`](.github/dependabot.yml).
 - It must work offline: nothing it does at run time may fetch from the internet.
 
 ## Deprecate something
