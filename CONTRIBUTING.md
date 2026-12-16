@@ -163,13 +163,18 @@ differs from the image's title. The script needs no network.
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
   page title repeats the site name.
+- `whole-change`: the description answers the template's whole-change check
+  ([pull request](#pull-request)), read by
+  [`scripts/whole-change.ts`](scripts/whole-change.ts). Its own workflow,
+  [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the description is
+  edited.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
-the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
-a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
-remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
-was read.
+the update; `whole-change.yml` does not run for it on its own. Check that the head commit is the
+one you read, and add `run-ci` after any other label: a later label starts a run without it. Each
+new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
+so no update is merged before its checks ran on what was read.
 
 ## Tests
 
@@ -193,7 +198,12 @@ was read.
 
 - Link the issue. Write `Fixes #n` in the description, not in commit messages.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
-  you reshaped it instead of appending.
+  you reshaped it instead of appending. Write below the template's comment: CI fails while the
+  section is missing or holds only the template's text. Editing the description runs that check
+  again at once. The required `done` keeps the result of the last CI run: it follows with your next
+  push, or when a maintainer re-runs it, and it does not see a later edit of the description.
+  Dependabot's pull requests, release pull requests and changes to `assets/` alone skip the check.
+  The check sees that an answer is there; the review judges it.
 - Say what you tested.
 - [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 
