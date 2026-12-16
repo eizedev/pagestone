@@ -97,12 +97,26 @@ Take `<commit>` from the `eizedev/brand/docs-site@` line in
 A link from a page to a file outside `docs/`, such as `PRODUCT.md`, is a full GitHub address: the
 site only has the pages in `docs/`, and the strict build fails on such a relative link.
 
+### Images
+
+The images of the README and the docs site, such as the flow diagram, are SVG files drawn by
+[`scripts/doc-images.ts`](scripts/doc-images.ts): each in one fixed size, light and dark, in the
+colours of [`palette.ts`](scripts/doc-images/palette.ts). Change the drawing in
+`scripts/doc-images/`, then draw the files again and commit `docs/images/`:
+
+```bash
+npm run images
+```
+
+`npm test` fails while a committed image differs from its drawing, and while a page's alt text
+differs from the image's title. The script needs no network.
+
 ### What CI runs
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
 - `lint`, `types` and `test`, with the commands above, after `npm ci --ignore-scripts`, on the
-  Node.js version of `.node-version`.
+  Node.js version of `.node-version`. `test` includes the check of the [images](#images).
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of
@@ -110,7 +124,8 @@ site only has the pages in `docs/`, and the strict build fails on such a relativ
   decides there how the check handles it.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
-- The docs site, built strictly as it is published ([docs site](#docs-site)).
+- The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
+  page title repeats the site name.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading

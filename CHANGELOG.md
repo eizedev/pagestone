@@ -10,3 +10,5 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
+- A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
+  docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
