@@ -1,7 +1,7 @@
 // The JSON reader. The data is an array of objects, one per row; each key is a column, in the order
 // the keys first appear. A value is text, a number, true, false or null: a nested object or array is
 // refused, since the data comes prepared. JSON says what is a number; text becomes a number or a
-// date only where the schema declares the column.
+// date only where the request declares the column.
 import { decode } from "./decode.ts";
 import { NESTED, precheckJson, SHAPE } from "./json-scan.ts";
 import { countLineBreaks } from "./lines.ts";

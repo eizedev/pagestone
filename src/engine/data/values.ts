@@ -1,4 +1,4 @@
-// Text to typed values, for the columns a report schema declares. Numbers and dates are read from one
+// Text to typed values, for the columns a request declares. Numbers and dates are read from one
 // fixed form each, never in the machine's locale or time zone, and never with Date.parse.
 import { wallClockIn } from "../locale/time-zone.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";

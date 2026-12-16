@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, design tokens, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, design tokens and data sets, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -63,8 +63,9 @@ Each block has a `type` that says what it is: `heading`, `text`, `kpi` or `table
 the one schema the block is checked against. The [blocks page](blocks.md) shows each block with its
 fields and an example.
 
-The schema checks the shape of a block, not what it refers to. A table's data set and columns, and
-the content of a text, are checked when the report is rendered.
+The report schema checks the shape of a block, not what it refers to. In a render request, the
+data set a block names is checked after the schema passed. The columns of a data set and the
+content of a text are checked when the report is rendered.
 
 ## Design tokens
 
@@ -119,8 +120,9 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, design tokens. Each is a whole document with its
-own `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+A render request carries a report and, optionally, design tokens and data sets. The report and
+the design tokens are whole documents with their own `schemaVersion`, so a report or a design kept
+in a file goes into a request as it is.
 
 ```json
 {
@@ -128,14 +130,25 @@ own `schemaVersion`, so a report or a design kept in a file goes into a request 
   "schemaVersion": 1,
   "report": {
     "schemaVersion": 1,
-    "sections": [{ "blocks": [{ "type": "text", "format": "markdown", "content": "Hello." }] }]
+    "sections": [{ "blocks": [{ "type": "table", "data": "services" }] }]
   },
   "tokens": {
     "schemaVersion": 1,
     "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
-  }
+  },
+  "data": [{ "name": "services", "format": "csv", "content": "service,uptime\nWeb,99.95\n" }]
 }
 ```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `schemaVersion` | yes | `1` |
+| `report` | yes | the report |
+| `tokens` | no | design tokens for this report |
+| `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
+
+A data set's `content` is one text of any length: its size counts against the
+[data limits](../concepts/data.md#limits) of the server, not against `text` below.
 
 ## Errors
 
@@ -194,21 +207,25 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
 | `maxErrors` | the document has too many errors to list at all; check one part of it |
+| `duplicateName` | two data sets of a request have the same name |
+| `duplicateColumn` | a data set declares the type of a column twice |
+| `block-data-missing` | a block names a data set the request does not have |
 
 ## Limits
 
 Every list and text that grows with a document has a limit. The schemas state each one except
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
 the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
-blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
-server, which its operator sets. The size of a request also bounds the cost of checking its text.
+blocks. The size of a whole request, the size and rows of a data set and the pages of a PDF are
+limits of the server, which its operator sets. The size of a request also bounds the cost of
+checking its text.
 
 Before the schema, every part of a document is held to the largest the schemas allow anywhere. This
 also applies inside `$extensions`, whose content the schemas leave open:
 
 - at most 202 fields in an object
 - at most 1000 items in a list
-- at most 524288 UTF-16 units in a text
+- at most 524288 UTF-16 units in a text, except a data set's `content`
 - at most 64 characters in a field name
 
 A larger part is refused with `maxSize` or `fieldName`. The `values` limit counts `$extensions` too, so a design of
@@ -221,7 +238,8 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `errors` | 200 | errors reported for one document; the rest are counted |
 | `sections` | 500 | sections of a report |
 | `blocks` | 1000 | blocks in one section |
-| `columns` | 200 | columns a table shows, or adds up in its total row |
+| `columns` | 200 | columns a table shows, or adds up in its total row, or a data set declares types for |
+| `dataSets` | 50 | data sets in one request |
 | `sortKeys` | 10 | columns a table sorts by |
 | `title` | 500 | characters of a title, a heading, a label or a column name |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
@@ -229,7 +247,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
 | `tokens` | 2000 | tokens in one design |
-| `name` | 64 | characters of a token or group name, or of the data set a table names |
+| `name` | 64 | characters of a token or group name, or of a data set's name |
 | `fontNames` | 10 | font names in one `fontFamily` token |
 | `fontName` | 100 | characters of one font name |
 | `description` | 1000 | characters of a `$description` |

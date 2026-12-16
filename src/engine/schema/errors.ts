@@ -70,6 +70,10 @@ function describedAs(node: unknown): string {
   return typeof description === "string" ? description : "";
 }
 
+/** An allowed value as a hint shows it: a word as it is, anything else, such as a tab, in JSON. */
+const shown = (value: unknown) =>
+  typeof value === "string" && /^\w+$/.test(value) ? value : JSON.stringify(value);
+
 const characters = (count: string) => (count === "1" ? "1 character" : `${count} characters`);
 
 /** The message and hint for one failed keyword, from the schema object that holds it. */
@@ -85,7 +89,7 @@ function describe(node: Node, keyword: string): Pick<SchemaError, "message" | "h
     case "enum":
       return {
         message: "Is not one of the allowed values.",
-        hint: `Use one of: ${(value as unknown[]).join(", ")}.`,
+        hint: `Use one of: ${(value as unknown[]).map(shown).join(", ")}.`,
       };
     case "minLength":
       return { message: "Is too short.", hint: `Use at least ${characters(limit)}.` };

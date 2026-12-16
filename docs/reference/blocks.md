@@ -119,7 +119,7 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 
 | Field | Required | What it is |
 | --- | --- | --- |
-| `data` | yes | the name of the data set |
+| `data` | yes | the name of a data set of the request |
 | `columns` | no | the columns to show, in order. Default: every column of the data set, under its name |
 | `columns[].column` | yes | the column's name in the data set |
 | `columns[].label` | no | the column's heading. Default: its name |
@@ -131,10 +131,11 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 
 ### Where the data comes from
 
-The request will carry its data sets, each with a name, its format and how to read it
-([#91](https://github.com/eizedev/pagestone/issues/91)). Until then, code that uses the engine
-passes each data set as a table it read with the [data readers](../concepts/data.md). The readers
-also decide which columns hold numbers and dates.
+The request carries its data sets in `data`. Each has a name, its format, how to read it and its
+content, inline or as an upload or a file under its name
+([data sets in a request](../concepts/data.md#data-sets-in-a-request)). The data set declares
+which columns hold numbers and dates, so the block only names them. A block that names a data set
+the request does not have fails validation with `block-data-missing` at the block's path.
 
 ### Rows and columns
 
@@ -220,7 +221,7 @@ never repeats a value or a column name from the data, since both can be customer
 
 | Code | What it means |
 | --- | --- |
-| `block-data-missing` | the block names a data set the request does not have |
+| `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
 | `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code |

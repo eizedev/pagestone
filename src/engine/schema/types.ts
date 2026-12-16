@@ -1,6 +1,8 @@
 // The TypeScript types of the documents the schemas describe, for the code that reads them after
 // validation. The schemas are the one source: test/engine/schema-types.test.ts derives a type from
 // each schema (json-schema-to-ts, which the package does not ship) and fails while these differ.
+import type { CsvDelimiter } from "../data/csv.ts";
+import type { ColumnType } from "../data/table.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
@@ -64,10 +66,22 @@ export interface TokenDocument {
   tokens: TokenGroup;
 }
 
+/** A data set of a render request. `delimiter` and `header` are for CSV only. */
+export interface DataSet {
+  name: string;
+  format: "json" | "csv";
+  content?: string;
+  decimal?: "." | ",";
+  columns?: { column: string; type: ColumnType }[];
+  delimiter?: CsvDelimiter;
+  header?: boolean;
+}
+
 /** A render request: request-1.json. */
 export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
   report: Report;
   tokens?: TokenDocument;
+  data?: DataSet[];
 }
