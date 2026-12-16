@@ -72,6 +72,20 @@ suite("renderPdf", () => {
     assert.match(printed, /<html lang="de-CH"/);
   });
 
+  test("a data set without content fails with the data set's path", async () => {
+    await assert.rejects(renderPdf(request(), { engine }), (error) => {
+      assert.deepEqual(describeError(error), {
+        code: "content",
+        message: (error as Error).message,
+        path: "/data/0",
+        cause: "input",
+      });
+      return true;
+    });
+  });
+});
+
+suite("a block's error in the request", () => {
   test("a block's error points into the request, from its place in the report", async () => {
     const sorted = request({ sort: [{ column: "missing" }] });
     await assert.rejects(
@@ -86,14 +100,35 @@ suite("renderPdf", () => {
     );
   });
 
-  test("a data set without content fails with the data set's path", async () => {
-    await assert.rejects(renderPdf(request(), { engine }), (error) => {
+  test("a text block over a limit points into the request, at the block's content", async () => {
+    const deep = { type: "text", format: "html", content: "<div>".repeat(101) + "x" };
+    const document = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          { blocks: [{ type: "text", format: "markdown", content: "Fine." }, deep] },
+          { blocks: [{ type: "columns", columns: [{ blocks: [] }, { blocks: [deep] }] }] },
+        ],
+      },
+    };
+    const checked = validateRequest(document);
+    assert.ok(checked.valid, JSON.stringify(checked));
+    await assert.rejects(renderPdf(checked.value, { engine }), (error) => {
       assert.deepEqual(describeError(error), {
-        code: "content",
+        code: "text-nesting-too-deep",
         message: (error as Error).message,
-        path: "/data/0",
+        path: "/report/sections/0/blocks/1/content",
         cause: "input",
       });
+      return true;
+    });
+    // in a column, the path runs through the column to the block
+    const columns = { ...checked.value, report: { ...checked.value.report } };
+    columns.report.sections = checked.value.report.sections.slice(1);
+    await assert.rejects(renderPdf(columns, { engine }), (error) => {
+      const path = "/report/sections/0/blocks/0/columns/1/blocks/0/content";
+      assert.equal(describeError(error)?.path, path);
       return true;
     });
   });

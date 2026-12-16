@@ -23,8 +23,9 @@ All notable changes to Pagestone are listed here. The format follows
   support line, and a browser that does not start links the printing page. Engine messages and
   schema descriptions no longer name Pagestone, and the schema titles drop the name. A test finds
   the name in no help, error or PDF under another name. A branding variable the rules refuse
-  stops the command line with the new code `branding-invalid`, and a JSON error may carry a `docs`
-  link ([#25](https://github.com/eizedev/pagestone/issues/25)).
+  stops the command line with the new code `branding-invalid`, under the operator's name when that
+  one is valid, and a JSON error may carry a `docs` link
+  ([#25](https://github.com/eizedev/pagestone/issues/25), [#137](https://github.com/eizedev/pagestone/issues/137)).
 - A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
   blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
@@ -46,8 +47,9 @@ All notable changes to Pagestone are listed here. The format follows
   and a symbolic link that leads out are refused, and so are a device, a pipe and a file over its
   limit.
   Errors keep the engine's codes and paths, as text or as JSON with `--json`, and the exit codes
-  tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use
-  ([#23](https://github.com/eizedev/pagestone/issues/23)).
+  tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use; a hint
+  that says what to type names the command `pagestone`
+  ([#23](https://github.com/eizedev/pagestone/issues/23), [#134](https://github.com/eizedev/pagestone/issues/134)).
 - One [time limit](https://pagestone.dev/concepts/#the-time-limit-of-a-render) around the
   whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
   one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step
@@ -116,7 +118,8 @@ All notable changes to Pagestone are listed here. The format follows
 - [Text blocks](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, both
   sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
-  nesting ([#13](https://github.com/eizedev/pagestone/issues/13)).
+  nesting; a block over one fails with the limit's code at the block's `content` in the request
+  ([#13](https://github.com/eizedev/pagestone/issues/13), [#112](https://github.com/eizedev/pagestone/issues/112)).
 - Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
   install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`

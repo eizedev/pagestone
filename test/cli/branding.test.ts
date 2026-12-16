@@ -9,7 +9,14 @@ import { after, before, test } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { DEFAULT_BRANDING } from "../../src/engine/index.ts";
-import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+import {
+  namesPagestone as named,
+  pagestone,
+  problem,
+  REQUEST,
+  scratch,
+  SERVICES_CSV,
+} from "./run.ts";
 
 /** An operator who replaces the name and switches off the links to Pagestone's site. */
 const NEUTRAL = {
@@ -17,9 +24,6 @@ const NEUTRAL = {
   PAGESTONE_BRANDING_DOCS_URL: "none",
   PAGESTONE_BRANDING_SUPPORT: "none",
 };
-
-/** Output with the command to type taken out, which stays `pagestone` on every installation. */
-const named = (text: string) => /pagestone/i.test(text.replaceAll("pagestone install-browser", ""));
 
 /** A request validation refuses in several places, each with its hint from the schemas. */
 const INVALID = {
@@ -78,6 +82,19 @@ test("under another name, usage errors and every validation error, as text and a
   const errors =
     problem((await pagestone(runs[3] ?? [], { cwd: work.dir, env: NEUTRAL })).stderr).errors ?? [];
   assert.ok(errors.length >= 4, JSON.stringify(errors));
+});
+
+test("under another name, a hint that says what to type names the command, and the message the name", async () => {
+  const unknown = await pagestone(["print"], { env: NEUTRAL });
+  assert.equal(unknown.code, EXIT_CODES.usage);
+  assert.match(unknown.stderr, /^Acme Reports: .*\n.*Run "pagestone --help" for the commands\.$/m);
+  const option = await pagestone(["render", "--bogus"], { env: NEUTRAL });
+  assert.match(option.stderr, /^Run "pagestone render --help" for the options\.$/m);
+  // the check of every test here lets only the command pass, not the name or its site
+  assert.deepEqual(
+    [named(unknown.stderr), named("Pagestone"), named("pagestone.dev")],
+    [false, true, true],
+  );
 });
 
 test("under another name, a browser that does not start names the command to install it, and no docs link", async () => {
@@ -143,4 +160,17 @@ test("a branding variable that cannot be used is wrong usage that names the vari
   const found = problem(result.stderr) as { code: string; hint?: string };
   assert.equal(found.code, "branding-invalid");
   assert.match(found.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
+});
+
+test("a branding variable that cannot be used is reported under a valid branding name", async () => {
+  const env = {
+    PAGESTONE_BRANDING_NAME: "Acme Reports",
+    PAGESTONE_BRANDING_DOCS_URL: "docs.example",
+  };
+  const result = await pagestone(["--help"], { env });
+  assert.equal(result.code, EXIT_CODES.usage);
+  assert.match(result.stderr, /^Acme Reports: .*\(branding-invalid\)$/m);
+  // an invalid name itself falls back to the command
+  const bad = await pagestone(["--help"], { env: { PAGESTONE_BRANDING_NAME: "a\u0007b" } });
+  assert.match(bad.stderr, /^pagestone: .*\(branding-invalid\)$/m);
 });

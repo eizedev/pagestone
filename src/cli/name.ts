@@ -1,10 +1,15 @@
-// The name the command line calls itself in its help and messages. An operator can set another one
-// (decision 0002); the command stays `pagestone`. The name never comes from argv[1]: a shell
-// alias, a wrapper script and the npm shim on Windows give the real script's path there.
+// The name the command line calls itself in its help and messages, and the command a hint tells
+// the reader to type. An operator can set another name (decision 0002); the command stays
+// `pagestone`. The name never comes from argv[1]: a shell alias, a wrapper script and the npm shim
+// on Windows give the real script's path there.
 import { BRANDING_LIMITS, UNPRINTABLE } from "../engine/index.ts";
 
-/** The name without a setting: the command itself. */
-const DEFAULT_NAME = "pagestone";
+/**
+ * The command, on every installation. A hint that says what to type names it, not the display
+ * name, which may be no command at all, such as "Acme Reports". It is also the display name
+ * without a setting.
+ */
+export const COMMAND = "pagestone";
 
 /**
  * The display name: `PAGESTONE_CLI_NAME` without its control characters and cut to the length
@@ -15,5 +20,5 @@ const DEFAULT_NAME = "pagestone";
 export function displayName(env: NodeJS.ProcessEnv, brandingName?: string): string {
   const given = (env.PAGESTONE_CLI_NAME ?? "").replace(UNPRINTABLE, "").trim();
   const name = Array.from(given).slice(0, BRANDING_LIMITS.name).join("").trim();
-  return name === "" ? (brandingName ?? DEFAULT_NAME) : name;
+  return name === "" ? (brandingName ?? COMMAND) : name;
 }

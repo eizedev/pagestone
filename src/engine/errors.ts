@@ -58,7 +58,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   unsafe: "concepts/printing/#the-sandbox",
 };
 
-const CODED = [ChartError, JobTimeoutError, LocaleError, TemplateError, TextLimitError] as const;
+const CODED = [ChartError, JobTimeoutError, LocaleError, TemplateError] as const;
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
@@ -69,7 +69,11 @@ export function describeError(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
 ): EngineProblem | undefined {
-  if (error instanceof BlockError || error instanceof DiagramError) {
+  if (
+    error instanceof BlockError ||
+    error instanceof DiagramError ||
+    error instanceof TextLimitError
+  ) {
     const { code, message, path } = error;
     return path === ""
       ? { code, message, cause: "input" }
