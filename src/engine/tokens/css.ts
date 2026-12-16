@@ -4,10 +4,10 @@ import type { ColorValue, DimensionValue, ResolvedToken, TokenGroup } from "./dt
 import { resolveTokens } from "./dtcg.ts";
 
 /** The prefix of every custom property. Token names are public interface (docs/versioning.md). */
-export const CSS_PREFIX = "--ps-";
+const CSS_PREFIX = "--ps-";
 
 /** The custom property of a token: `color.text.muted` is `--ps-color-text-muted`. */
-export function cssName(path: readonly string[]): string {
+function cssName(path: readonly string[]): string {
   return CSS_PREFIX + path.join("-");
 }
 

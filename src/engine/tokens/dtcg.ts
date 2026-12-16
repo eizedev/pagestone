@@ -6,7 +6,7 @@
 // operator's or a caller's) is untrusted: the token schema of #11 validates and types its values
 // before they reach this walk or css.ts.
 
-export type TokenType = "color" | "dimension" | "fontFamily" | "fontWeight" | "number";
+type TokenType = "color" | "dimension" | "fontFamily" | "fontWeight" | "number";
 
 /** A colour in sRGB, each component from 0 to 1, as DTCG's colour module writes it. */
 export interface ColorValue {
@@ -25,9 +25,9 @@ export interface DimensionValue {
 }
 
 /** A value, or a string such as `{color.accent}` that refers to another token (an alias). */
-export type TokenValue = ColorValue | DimensionValue | string | readonly string[] | number;
+type TokenValue = ColorValue | DimensionValue | string | readonly string[] | number;
 
-export interface Token {
+interface Token {
   $type?: TokenType;
   $value: TokenValue;
   $description?: string;

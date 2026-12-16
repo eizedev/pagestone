@@ -26,6 +26,32 @@ suite("generated files", () => {
   });
 });
 
+/** Trees resolveTokens refuses, with the message it gives: a missing target, a cycle, a missing
+ * type, a clash of types, a bad name and a node that is neither token nor group. */
+const BAD_TREES: [RegExp, TokenGroup][] = [
+  [/points to b, which is missing/, { a: { $type: "number", $value: "{b}" } }],
+  [/cycle: a -> b -> a/, { a: { $value: "{b}" }, b: { $value: "{a}" } }],
+  [/a has no \$type/, { a: { $value: 1 } }],
+  [
+    /b is color, but its alias points to a number/,
+    {
+      a: { $type: "number", $value: 1 },
+      b: { $type: "color", $value: "{a}" },
+    },
+  ],
+  [/Name a\.b is not allowed/, { "a.b": { $type: "number", $value: 1 } }],
+  [/Name a b is not allowed/, { "a b": { $type: "number", $value: 1 } }],
+  [
+    /Name toString is not allowed/,
+    JSON.parse('{ "toString": { "$type": "number", "$value": 1 } }') as TokenGroup,
+  ],
+  [
+    /Name __proto__ is not allowed/,
+    JSON.parse('{ "__proto__": { "x": { "$type": "number", "$value": 1 } } }') as TokenGroup,
+  ],
+  [/a is neither a token nor a group/, JSON.parse('{ "a": null }') as TokenGroup],
+];
+
 suite("resolveTokens", () => {
   test("takes the type from the token, else from the closest group", () => {
     // a group's $type is not part of TokenGroup, so the tree comes as from a file
@@ -60,32 +86,11 @@ suite("resolveTokens", () => {
     });
   });
 
-  test("throws on a missing target, a cycle, a missing type, a clash of types and a bad name", () => {
-    const cases: [RegExp, TokenGroup][] = [
-      [/points to b, which is missing/, { a: { $type: "number", $value: "{b}" } }],
-      [/cycle: a -> b -> a/, { a: { $value: "{b}" }, b: { $value: "{a}" } }],
-      [/a has no \$type/, { a: { $value: 1 } }],
-      [
-        /b is color, but its alias points to a number/,
-        {
-          a: { $type: "number", $value: 1 },
-          b: { $type: "color", $value: "{a}" },
-        },
-      ],
-      [/Name a\.b is not allowed/, { "a.b": { $type: "number", $value: 1 } }],
-      [/Name a b is not allowed/, { "a b": { $type: "number", $value: 1 } }],
-      [
-        /Name toString is not allowed/,
-        JSON.parse('{ "toString": { "$type": "number", "$value": 1 } }') as TokenGroup,
-      ],
-      [
-        /Name __proto__ is not allowed/,
-        JSON.parse('{ "__proto__": { "x": { "$type": "number", "$value": 1 } } }') as TokenGroup,
-      ],
-      [/a is neither a token nor a group/, JSON.parse('{ "a": null }') as TokenGroup],
-    ];
-    for (const [message, tree] of cases) assert.throws(() => resolveTokens(tree), message);
-  });
+  for (const [message, tree] of BAD_TREES) {
+    test(`throws ${String(message)}`, () => {
+      assert.throws(() => resolveTokens(tree), message);
+    });
+  }
 });
 
 suite("CSS", () => {

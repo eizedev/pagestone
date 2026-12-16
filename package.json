@@ -20,6 +20,7 @@
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
     "tokens": "node scripts/tokens.ts",
+    "growth": "node scripts/growth.ts",
     "images": "node scripts/doc-images.ts"
   },
   "prettier": {
@@ -29,8 +30,13 @@
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.4",
     "eslint": "10.16.0",
+    "jscpd": "5.4.3",
+    "knip": "6.54.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
-  }
+  },
+  "files": [
+    "src/"
+  ]
 }

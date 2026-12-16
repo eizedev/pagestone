@@ -47,6 +47,7 @@ Every change to code or its configuration:
 npm run lint     # ESLint, then Prettier; npm run format fixes the layout
 npm run types    # tsc, with the strict settings of tsconfig.json
 npm test         # node --test on test/**/*.test.ts
+npm run growth   # the growth guards, below
 ```
 
 - [`eslint.config.js`](eslint.config.js) uses typescript-eslint's strict, type-checked rules and
@@ -81,9 +82,27 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-The growth guards join this section and CI with
-[#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
-in CI only.
+Heavy checks (browser, container image) will run in CI only.
+
+### When a growth guard fails
+
+`npm run growth` runs the guards of [`scripts/growth.ts`](scripts/growth.ts); its header says what each
+one measures, and the limits there say why they are where they are. `node scripts/growth.ts docs`
+runs one guard. When one fails:
+
+- **Something grew** (`grew`): a file, a function or a docs page over its limit, an unused export,
+  copied code or a package over its budget. Read the whole file or page, then reshape it: split the
+  function, move the copy into one place both import, move detail to a page of its own. Write what
+  you found in the pull request's whole-change check. Never squeeze lines or cut words only to pass
+  the number.
+- **Reshaping makes it worse:** say why in the whole-change check, and accept the growth with
+  `node scripts/growth.ts --update --accept-growth`; for the package, raise `PACKAGE_BUDGET_KIB`
+  instead. Copied code cannot be accepted: if `jscpd` is wrong, a maintainer decides on an `ignore`
+  in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands) says what a pull request may
+  raise on its own; the rest waits for a maintainer's decision.
+- **Something shrank** (`smaller than the baseline`): run `node scripts/growth.ts --update` and
+  commit `scripts/growth-baseline.json`, so the room cannot be filled again unseen.
+- **`knip` is wrong** about an unused export: say so in [`knip.json`](knip.json), with the reason.
 
 ### Docs site
 
@@ -124,8 +143,8 @@ differs from the image's title. The script needs no network.
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
-- `lint`, `types` and `test`, with the commands above, after `npm ci --ignore-scripts`, on the
-  Node.js version of `.node-version`. `test` includes the check of the [images](#images).
+- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
+  on the Node.js version of `.node-version`. `test` includes the check of the [images](#images).
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of

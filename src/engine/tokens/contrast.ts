@@ -14,7 +14,7 @@ function channel(unit: number): number {
 }
 
 /** Relative luminance of an sRGB colour, from 0 (black) to 1 (white). */
-export function luminance({ components: [r, g, b] }: ColorValue): number {
+function luminance({ components: [r, g, b] }: ColorValue): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 

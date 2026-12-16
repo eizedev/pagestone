@@ -18,7 +18,7 @@ export interface Palette {
   readonly line: string;
 }
 
-export const LIGHT: Palette = {
+const LIGHT: Palette = {
   name: "light",
   bg: "#ffffff",
   green: "#50a14f",
@@ -29,7 +29,7 @@ export const LIGHT: Palette = {
   line: "#c8ccd4",
 };
 
-export const DARK: Palette = {
+const DARK: Palette = {
   name: "dark",
   bg: "#272e3d",
   green: "#98c379",

@@ -8,12 +8,12 @@
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
 /** A number as SVG writes it: up to two decimals, no trailing zeros. */
-export function num(n: number): string {
+function num(n: number): string {
   return String(Math.round(n * 100) / 100);
 }
 
 /** Text with `&`, `<`, `>` and `"` escaped, for content and attribute values. */
-export function escape(s: string): string {
+function escape(s: string): string {
   return s
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
