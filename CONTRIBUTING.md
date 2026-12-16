@@ -49,16 +49,22 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
+The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
+requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
+[#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
+in CI only.
+
 ### Docs site
 
 The [documentation site](https://pagestone.eize.dev) is built with [Zensical](https://zensical.org/)
 and the shared design of [eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). CI builds
 it on every pull request, and [`docs.yml`](.github/workflows/docs.yml) publishes it from main. For a
-change to the docs, build and look at it locally, from the repository root:
+change to the docs, build it strictly as CI does and look at it locally, from the repository root:
 
 ```bash
 ./scripts/docs-assets.sh
 curl -fsSo docs/assets/site.css https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/site.css
+uvx zensical@<version> build --strict --clean
 uvx zensical@<version> serve
 ```
 
@@ -68,11 +74,6 @@ Take `<commit>` from the `eizedev/brand/docs-site@` line in
 [`zensical.toml`](zensical.toml) is not reachable from the menu: add each new page there.
 A link from a page to a file outside `docs/`, such as `PRODUCT.md`, is a full GitHub address: the
 site only has the pages in `docs/`, and the strict build fails on such a relative link.
-
-The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
-requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
-[#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
-in CI only.
 
 ### What CI runs
 
