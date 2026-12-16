@@ -94,7 +94,8 @@ A design token document holds a token tree in the DTCG format.
 The schema types each value:
 
 - a colour is an object of numbers
-- a length is a number with a unit from a fixed list
+- a length is a number with a unit from a fixed list, and a number token a number, each within the
+  range in the [limits](#limits)
 - a font name holds letters with their combining marks, digits, spaces, `_`, `.` and `-`, and starts
   with a letter or a digit
 
@@ -201,7 +202,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 ## Limits
 
-Every list and text that grows with a document has a limit. The schemas state each one except
+Every list and text that grows with a document has a limit, and so has every `dimension` and
+`number` token, so a page, a margin or a type size stays printable. The schemas state each one except
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
 the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
 blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
@@ -238,3 +240,5 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `fontNames` | 10 | font names in one `fontFamily` token |
 | `fontName` | 100 | characters of one font name |
 | `description` | 1000 | characters of a `$description` |
+| `dimension` | 14400 | `pt` of a length, either way: the largest PDF page side, also 5080 `mm`, 19200 `px`, or 1200 `rem` at 16 `px` each |
+| `number` | 1000 | either way of a `number` token, such as a line height |

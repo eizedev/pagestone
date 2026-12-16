@@ -81,13 +81,63 @@
     },
     "dimension": {
       "type": "object",
-      "description": "A length: a `value` and a `unit`, one of px, rem, pt, mm.",
+      "description": "A length: a `value` and a `unit`, one of px, rem, pt, mm. Its magnitude is at most 14400 pt, the largest PDF page side.",
       "additionalProperties": false,
       "required": ["value", "unit"],
       "properties": {
         "value": { "type": "number", "description": "The number of units." },
         "unit": { "description": "The unit.", "enum": ["px", "rem", "pt", "mm"] }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "unit": { "const": "px" } }, "required": ["unit"] },
+          "then": {
+            "properties": {
+              "value": {
+                "description": "At most 19200 either way.",
+                "minimum": -19200,
+                "maximum": 19200
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "unit": { "const": "rem" } }, "required": ["unit"] },
+          "then": {
+            "properties": {
+              "value": {
+                "description": "At most 1200 either way.",
+                "minimum": -1200,
+                "maximum": 1200
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "unit": { "const": "pt" } }, "required": ["unit"] },
+          "then": {
+            "properties": {
+              "value": {
+                "description": "At most 14400 either way.",
+                "minimum": -14400,
+                "maximum": 14400
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "unit": { "const": "mm" } }, "required": ["unit"] },
+          "then": {
+            "properties": {
+              "value": {
+                "description": "At most 5080 either way.",
+                "minimum": -5080,
+                "maximum": 5080
+              }
+            }
+          }
+        }
+      ]
     },
     "fontFamily": {
       "description": "A font name, or a list of names from first choice to fallback.",
@@ -119,7 +169,12 @@
       "minimum": 1,
       "maximum": 1000
     },
-    "number": { "type": "number", "description": "A number, such as a line height." },
+    "number": {
+      "type": "number",
+      "description": "A number from -1000 to 1000, such as a line height.",
+      "minimum": -1000,
+      "maximum": 1000
+    },
     "alias": {
       "type": "string",
       "description": "The path of another token in braces, such as `{color.accent}`.",
@@ -134,7 +189,7 @@
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
         "$value": {
-          "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`."
+          "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`."
         },
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
@@ -163,7 +218,7 @@
             "then": {
               "properties": {
                 "$value": {
-                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
                   "if": { "type": "string", "pattern": "^\\{" },
                   "then": { "$ref": "#/$defs/alias" },
                   "else": { "$ref": "#/$defs/color" }
@@ -176,7 +231,7 @@
             "then": {
               "properties": {
                 "$value": {
-                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
                   "if": { "type": "string", "pattern": "^\\{" },
                   "then": { "$ref": "#/$defs/alias" },
                   "else": { "$ref": "#/$defs/dimension" }
@@ -189,7 +244,7 @@
             "then": {
               "properties": {
                 "$value": {
-                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
                   "if": { "type": "string", "pattern": "^\\{" },
                   "then": { "$ref": "#/$defs/alias" },
                   "else": { "$ref": "#/$defs/fontFamily" }
@@ -202,7 +257,7 @@
             "then": {
               "properties": {
                 "$value": {
-                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
                   "if": { "type": "string", "pattern": "^\\{" },
                   "then": { "$ref": "#/$defs/alias" },
                   "else": { "$ref": "#/$defs/fontWeight" }
@@ -215,7 +270,7 @@
             "then": {
               "properties": {
                 "$value": {
-                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
                   "if": { "type": "string", "pattern": "^\\{" },
                   "then": { "$ref": "#/$defs/alias" },
                   "else": { "$ref": "#/$defs/number" }
@@ -228,7 +283,7 @@
       "else": {
         "properties": {
           "$value": {
-            "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+            "description": "The value: a colour, a length of at most 14400 pt either way, a font name or names, a number from -1000 to 1000, or an alias such as `{color.accent}`.",
             "anyOf": [
               { "$ref": "#/$defs/color" },
               { "$ref": "#/$defs/dimension" },

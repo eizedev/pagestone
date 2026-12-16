@@ -221,7 +221,8 @@ suite("design token trees", () => {
   test("a value that does not fit the type of its group is refused", () => {
     const tree = {
       g: { $type: "color", x: { $value: 3 } },
-      w: { $type: "fontWeight", x: { $value: 5000 } },
+      // a number, but no weight: a weight starts at 1
+      w: { $type: "fontWeight", x: { $value: 0.5 } },
     };
     assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), [
       "/tokens/g/x typeMismatch",
