@@ -305,9 +305,10 @@ Pagestone checks the file before it places it:
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
-Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million pixels
-took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about 1 GB. The limits hold per
-picture; a bound on the whole report comes with the server's configuration
+Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million
+pixels took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about
+1 GB. The limits hold per picture; a bound on the whole report comes with the server's
+configuration
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
 
 ## SVG drawing
@@ -342,14 +343,15 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   deep, form a loop, or point to no element. A `use`, a mask, a clip path, a marker, a pattern or
   a filter image draws its target again wherever it is referenced, so a few kilobytes of nested
   references could keep Chromium busy for minutes. One level, such as a `use` in a clip path,
-  passes. A reference in a `<style>` element counts as if it applied to every element
-- a marker whose content references, filters, masks or clips: a marker is drawn again at every
-  point of its path
+  passes. A gradient may take its stops from another, up to 8 deep. A reference in a `<style>`
+  element counts as if it applied to every element
+- a marker whose content references, filters, masks or clips in its attributes. A marker is drawn
+  again at every point of its path, so its elements count once for each point
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or
-masks over a large area: such a drawing can take Chromium tens of seconds to print. The
-[time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds it, and the
-render fails with `job-timeout`.
+masks over a large area. Such a drawing can take Chromium tens of seconds and much memory to
+print. The [time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds its
+time, and the render fails with `job-timeout`.
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA

@@ -156,6 +156,20 @@ const MARKERS = {
     '<mask id="k"><rect/></mask><marker id="m"><circle r="9" style="mask: url(#k)"/></marker>' +
       '<path d="M0 0L1 1L2 2" marker-mid="url(#m)"/>',
   ),
+  "a marker drawn at more vertices than a drawing may hold": svg(
+    `<marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
+      `<path d="M0 0${" L1 1".repeat(1000)}" marker-mid="url(#m)"/>`,
+  ),
+  "a marker from a stylesheet at every vertex": svg(
+    `<style>path { marker-mid: url(#m) }</style><marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
+      `<path d="M0 0${" L1 1".repeat(1000)}"/>`,
+  ),
+  "gradients chained deeper than drawings need": svg(
+    Array.from(
+      { length: 9 },
+      (_, n) => `<linearGradient id="g${String(n)}" href="#g${String(n + 1)}"/>`,
+    ).join("") + '<linearGradient id="g9"/><rect fill="url(#g0)"/>',
+  ),
   "a stylesheet that references a large group from every element": svg(
     `<style>rect { clip-path: url(#c) }</style><clipPath id="c">${"<rect/>".repeat(100)}</clipPath>` +
       "<rect/>".repeat(500),
@@ -238,6 +252,14 @@ test("a refused reference names its reason", () => {
   assert.equal(
     reason(MARKERS["a marker that filters its content"]),
     "a marker that draws more than shapes",
+  );
+  assert.equal(
+    reason(MARKERS["a marker drawn at more vertices than a drawing may hold"]),
+    "references that draw too much",
+  );
+  assert.equal(
+    reason(MARKERS["gradients chained deeper than drawings need"]),
+    "references nested too deep",
   );
   assert.equal(
     reason(MARKERS["a stylesheet that references a large group from every element"]),
