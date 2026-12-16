@@ -153,6 +153,8 @@ suite("a catalogue refuses templates that are not well-formed", () => {
     "a name in capitals": { name: "Plain" },
     "a version that is no version": { version: "1" },
     "a field no render gives": { fields: { invoice: "required" } as Template["fields"] },
+    "fields that are a list": { fields: [] as unknown as Template["fields"] },
+    "fields that are text": { fields: "" as unknown as Template["fields"] },
     "an entry that is no file": { entry: "other.liquid" },
     "a file name with a slash": { files: { "main.liquid": "", "a/b": "" } },
   };

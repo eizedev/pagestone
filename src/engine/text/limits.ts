@@ -42,10 +42,15 @@ export type TextLimitCode =
   | "text-table-too-large"
   | "text-nesting-too-deep";
 
-/** A text block over one of its limits. The job fails with it; nothing of the block is printed. */
+/**
+ * A text block over one of its limits. The job fails with it; nothing of the block is printed.
+ * `path` points into the block at its content, as a BlockError's does; renderDocument puts the
+ * block's place in the report in front of it.
+ */
 export class TextLimitError extends Error {
   readonly code: TextLimitCode;
   readonly limit: number;
+  path = "/content";
 
   constructor(code: TextLimitCode, limit: number) {
     super(`${code}: the limit is ${String(limit)}`);

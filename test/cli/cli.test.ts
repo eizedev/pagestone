@@ -6,7 +6,7 @@ import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { BIN, pagestone, problem, REQUEST, scratch } from "./run.ts";
+import { BIN, namesPagestone, pagestone, problem, REQUEST, scratch } from "./run.ts";
 
 const posix = process.platform !== "win32";
 
@@ -63,7 +63,7 @@ suite("the display name", () => {
     for (const args of [["--help"], ["render", "--help"], ["validate", "--help"]]) {
       const help = (await pagestone(args, { env })).stdout.toString();
       assert.match(help, /Usage: Acme\[31m Reports/);
-      assert.doesNotMatch(help, /pagestone/i);
+      assert.ok(!namesPagestone(help), help);
       assert.ok(!help.includes("\u001b"), "no escape character");
     }
     const dollars = await pagestone(["--help"], { env: { PAGESTONE_CLI_NAME: "a$&b" } });
@@ -74,7 +74,7 @@ suite("the display name", () => {
     assert.match((JSON.parse(json.stderr) as { message: string }).message, /\u{e0041}\.json/u);
     const error = await pagestone(["print"], { env });
     assert.match(error.stderr, /^Acme\[31m Reports: /);
-    assert.doesNotMatch(error.stderr, /pagestone/i);
+    assert.ok(!namesPagestone(error.stderr), error.stderr);
   });
 
   test(

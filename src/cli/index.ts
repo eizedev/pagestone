@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
-import { displayName } from "./name.ts";
+import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
@@ -79,13 +79,13 @@ function report(problem: Problem, json: boolean, name: string): string {
 }
 
 /** The arguments of a command, or a usage error that names the help. */
-function parse(command: Command, args: string[], name: string) {
+function parse(command: Command, args: string[]) {
   try {
     return parseArgs({ args, options: OPTIONS[command], allowPositionals: true, strict: true });
   } catch (error) {
     // parseArgs names the option it refused; its message holds only what was typed
     const message = error instanceof Error ? error.message : String(error);
-    throw usageError(message, `Run "${name} ${command} --help" for the options.`);
+    throw usageError(message, `Run "${COMMAND} ${command} --help" for the options.`);
   }
 }
 
@@ -102,12 +102,12 @@ async function run(
   io: Io,
   { name, branding }: Shown,
 ): Promise<ExitCode> {
-  const { values, positionals } = parse(command, args, name);
+  const { values, positionals } = parse(command, args);
   if (values.help === true) {
     io.stdout.write(helpText(command, name));
     return EXIT_CODES.ok;
   }
-  const usage = `Run "${name} ${command} --help" for the usage.`;
+  const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
   if (command === "install-browser") {
     if (positionals.length > 0) throw usageError("install-browser takes no file.", usage);
     const { check, "dry-run": dryRun } = values as { check?: boolean; "dry-run"?: boolean };
@@ -123,7 +123,7 @@ async function run(
       return validate(request, io);
     case "render": {
       const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-      return render(request, { output, root, data }, io, name, branding);
+      return render(request, { output, root, data }, io, branding);
     }
   }
 }
@@ -140,8 +140,11 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
   const [first, ...rest] = args;
   try {
     const settings = brandingFromEnvironment(io.env);
+    // the name first, so an error about another branding variable is reported under it
+    if (settings.name !== undefined) {
+      name = displayName(io.env, resolveBranding({ name: settings.name }).name);
+    }
     branding = resolveBranding(settings);
-    name = displayName(io.env, settings.name === undefined ? undefined : branding.name);
     if (first === "--version") {
       io.stdout.write(`${version()}\n`);
       return EXIT_CODES.ok;
@@ -156,7 +159,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
       return EXIT_CODES.usage;
     }
     if (!isCommand(first)) {
-      throw usageError(`"${first}" is not a command.`, `Run "${name} --help" for the commands.`);
+      throw usageError(`"${first}" is not a command.`, `Run "${COMMAND} --help" for the commands.`);
     }
     return await run(first, rest, io, { name, branding });
   } catch (error) {
