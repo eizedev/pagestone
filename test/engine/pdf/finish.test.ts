@@ -142,9 +142,9 @@ suite("a PDF the check cannot read", () => {
     await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
   });
 
-  /** A PDF whose fourth object nests arrays `depth` levels deep below itself. */
+  /** A PDF whose fourth object holds `depth` arrays inside each other, the innermost with a value. */
   const nested = (depth: number) =>
-    buildPdf(basics().concat("[".repeat(depth + 1) + "]".repeat(depth + 1)));
+    buildPdf(basics().concat("[".repeat(depth) + "1" + "]".repeat(depth)));
 
   test("nested deeper than its limit, also far deeper than pdf-lib reads", async () => {
     await finishPdf(nested(32), METADATA);

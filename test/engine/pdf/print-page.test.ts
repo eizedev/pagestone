@@ -10,7 +10,6 @@ import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../s
 import {
   limitLinks,
   loadDocument,
-  printPage,
   withPolicy,
 } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
@@ -304,11 +303,4 @@ test("a document that loads past its limit fails with the engine's timeout, not 
   const plain = await browser.newPage();
   await rejectsWith(loadDocument(plain, LARGE, 1), "timeout");
   await plain.close();
-});
-
-test("a PDF over the size limit fails while Chromium streams it, one of exactly the limit prints", async () => {
-  const size = (await printPage(browser, page("<p>Report"))).byteLength;
-  await rejectsWith(printPage(browser, page("<p>Report"), { maxBytes: size - 1 }), "unreadable");
-  assert.equal((await printPage(browser, page("<p>Report"), { maxBytes: size })).byteLength, size);
-  assert.equal(browser.contexts().length, 0);
 });

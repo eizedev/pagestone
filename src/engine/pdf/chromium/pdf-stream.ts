@@ -50,17 +50,20 @@ async function readStream(session: CDPSession, handle: string, maxBytes: number)
 }
 
 /**
- * Prints `page` to PDF, only the pages of `pageRanges` when it is not empty, and fails with
- * "unreadable" as soon as the PDF is larger than `maxBytes`. The stream is closed in any case,
- * without waiting: after a crash, Chromium answers no more commands of the page. The session ends
- * with the page's context, which the isolated page closes.
+ * Rejects when `page` crashes. Chromium answers a print whose renderer ended with an error, but the
+ * extra session gets no rejection of its own from Playwright on a crash: this keeps a job from
+ * waiting for an answer that does not come.
  */
-export async function printToPdf(
-  page: Page,
-  pageRanges: string,
-  maxBytes: number,
-): Promise<Uint8Array> {
-  const session = await page.context().newCDPSession(page);
+function crashOf(page: Page): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    page.once("crash", () => {
+      reject(new Error("The page crashed while printing."));
+    });
+  });
+}
+
+/** Prints `page` and reads the PDF; see printToPdf. */
+async function print(session: CDPSession, pageRanges: string, maxBytes: number) {
   const { stream } = await session.send("Page.printToPDF", { ...PRINT_SETTINGS, pageRanges });
   if (stream === undefined) throw new Error("Chromium returned no stream for the PDF.");
   try {
@@ -68,4 +71,19 @@ export async function printToPdf(
   } finally {
     void session.send("IO.close", { handle: stream }).catch(() => undefined);
   }
+}
+
+/**
+ * Prints `page` to PDF, only the pages of `pageRanges` when it is not empty, and fails with
+ * "unreadable" as soon as the PDF is larger than `maxBytes`, or when the page crashes. The stream
+ * is closed in any case, without waiting: after a crash, Chromium answers no more commands of the
+ * page. The session ends with the page's context, which the isolated page closes.
+ */
+export async function printToPdf(
+  page: Page,
+  pageRanges: string,
+  maxBytes: number,
+): Promise<Uint8Array> {
+  const session = await page.context().newCDPSession(page);
+  return Promise.race([print(session, pageRanges, maxBytes), crashOf(page)]);
 }

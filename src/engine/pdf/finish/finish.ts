@@ -21,8 +21,8 @@ import { nameOf, nestedDeeperThan } from "./objects.ts";
 const OBJECT_LIMIT = 100_000;
 
 /**
- * The deepest nesting of arrays and dictionaries inside one object. Chromium's reports nest 3
- * deep; pdf-lib reads nesting with recursion, and its writer writes it so.
+ * The most arrays and dictionaries inside each other in one object, the object itself counted.
+ * Chromium's reports nest 3 deep; pdf-lib reads nesting with recursion, and its writer writes it so.
  */
 const DEPTH_LIMIT = 32;
 

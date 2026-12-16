@@ -39,9 +39,9 @@ export function* references(context: PDFContext): Generator<PDFRef> {
 }
 
 /**
- * The first object, by its number or undefined for the trailer, that nests arrays and
- * dictionaries more than `limit` deep, or false if none does. A stream's dictionary counts as the
- * stream's level.
+ * The first object, by its number or undefined for the trailer, that holds more than `limit`
+ * arrays and dictionaries inside each other, itself counted, or false if none does. A stream
+ * counts as its dictionary.
  */
 export function nestedDeeperThan(context: PDFContext, limit: number): number | undefined | false {
   for (const [, object, depth] of values(context)) if (depth > limit) return object;
@@ -50,7 +50,7 @@ export function nestedDeeperThan(context: PDFContext, limit: number): number | u
 
 /**
  * Every value of the PDF, nested ones included, with the number of the object it stands in and
- * how deep it is nested in it: 0 for the object itself.
+ * how many arrays and dictionaries of that object hold it: 0 for the object itself.
  */
 function* values(context: PDFContext): Generator<[PDFObject, number | undefined, number]> {
   const seen = new Set<PDFObject>();
