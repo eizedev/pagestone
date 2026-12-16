@@ -6,7 +6,7 @@ import { decode } from "./decode.ts";
 import { dataError } from "./errors.ts";
 import { checkRows, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf, type ReadOptions, type Reading } from "./options.ts";
-import type { Reader } from "./reader.ts";
+import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
 import { typedText } from "./values.ts";
 
@@ -80,14 +80,9 @@ function csvSettings(options: CsvOptions): { delimiter: string; header: boolean 
   return { delimiter, header };
 }
 
-function read(
-  input: Uint8Array | string,
-  options: CsvOptions = {},
-  given?: Partial<DataLimits>,
-): Table {
+function read(input: Uint8Array | string, options: CsvOptions, limits: DataLimits): Table {
   const reading = readingOf(options);
   const { delimiter, header } = csvSettings(options);
-  const limits = limitsOf(given);
   const lines = csvRows(decode(input, limits), delimiter, limits);
   const first = lines.next();
   if (first.done === true) return { columns: [], rows: [] };
@@ -109,4 +104,11 @@ function read(
   return { columns, rows };
 }
 
-export const csvReader: Reader<CsvOptions> = { format: "csv", read };
+/** A CSV reader with the operator's limits. */
+export const createCsvReader: ReaderFactory<Reader<CsvOptions>> = (given) => {
+  const limits = limitsOf(given);
+  return { format: "csv", read: (input, options = {}) => read(input, options, limits) };
+};
+
+/** A CSV reader with the default limits. */
+export const csvReader = createCsvReader();

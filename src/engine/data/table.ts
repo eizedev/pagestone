@@ -14,7 +14,7 @@ export interface WallTime {
   readonly ms: number;
 }
 
-/** One value of a table. A blank value is null. */
+/** One value of a table: null for a JSON null or a missing key, and for a blank typed value. */
 export type Cell = string | number | boolean | null | WallTime;
 
 export interface Table {

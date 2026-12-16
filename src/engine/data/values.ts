@@ -27,12 +27,28 @@ function refuse(type: ColumnType, place: DataErrorPlace): never {
   );
 }
 
+/**
+ * A number that a double keeps well enough to print, or a value error: beyond
+ * Number.MAX_SAFE_INTEGER whole numbers lose digits (an ID of 20 digits would print wrong), and a
+ * number that is not 0 must not read as 0.
+ */
+export function exactNumber(value: number, notZero: boolean, place: DataErrorPlace): number {
+  if (Math.abs(value) > Number.MAX_SAFE_INTEGER || (value === 0 && notZero)) {
+    throw dataError(
+      "value",
+      "A number is too large or too small to keep exact; send it as text.",
+      place,
+    );
+  }
+  return value === 0 ? 0 : value;
+}
+
 function number(text: string, reading: Reading, place: DataErrorPlace): number {
   const decimal = reading.decimal;
   if (!NUMBER[decimal].test(text)) refuse("number", place);
   const value = Number(decimal === "," ? text.replace(",", ".") : text);
-  if (!Number.isFinite(value)) refuse("number", place);
-  return value === 0 ? 0 : value;
+  const mantissa = text.split(/[eE]/)[0] ?? "";
+  return exactNumber(value, /[1-9]/.test(mantissa), place);
 }
 
 /** Milliseconds of a wall clock read as UTC, or null for a day or time that does not exist. */
@@ -50,8 +66,11 @@ function wallMs(parts: readonly number[]): number | null {
 /** The wall clock of the instant `utcMs` in the time zone `zone` formats. */
 function inZone(utcMs: number, zone: Intl.DateTimeFormat): number {
   const fields: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
-  for (const part of zone.formatToParts(utcMs)) fields[part.type] = Number(part.value);
-  const { year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = fields;
+  const parts = zone.formatToParts(utcMs);
+  for (const part of parts) fields[part.type] = Number(part.value);
+  const { month = 1, day = 1, hour = 0, minute = 0, second = 0 } = fields;
+  const before = parts.some((part) => part.type === "era" && part.value === "BC");
+  const year = before ? 1 - (fields.year ?? 1) : (fields.year ?? 0);
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
   date.setUTCHours(hour, minute, second, ((utcMs % 1000) + 1000) % 1000);

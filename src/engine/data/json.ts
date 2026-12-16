@@ -2,25 +2,21 @@
 // the keys first appear. A value is text, a number, true, false or null: a nested object or array is
 // refused, since the data comes prepared. JSON says what is a number; text becomes a number or a
 // date only where the schema declares the column.
-import { decode } from "./decode.ts";
+import { countLineBreaks, decode } from "./decode.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import { checkColumns, checkRows, limitsOf, type DataLimits } from "./limits.ts";
-import { readingOf, type ReadOptions, type Reading } from "./options.ts";
-import type { Reader } from "./reader.ts";
+import { isPlainObject, readingOf, type ReadOptions, type Reading } from "./options.ts";
+import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
-import { typedText } from "./values.ts";
+import { exactNumber, typedText } from "./values.ts";
 
 const SHAPE = "The JSON data must be an array of objects, one per row.";
-
-function isRow(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** The column names in the order their keys first appear, checked against the column limit. */
 function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
   const names = new Set<string>();
   rows.forEach((row, index) => {
-    if (!isRow(row)) throw dataError("shape", SHAPE, { row: index + 1 });
+    if (!isPlainObject(row)) throw dataError("shape", SHAPE, { row: index + 1 });
     for (const key of Object.keys(row)) {
       if (names.has(key)) continue;
       names.add(key);
@@ -38,9 +34,6 @@ function cell(
   place: DataErrorPlace,
 ): Cell {
   if (value === null || value === undefined) return null;
-  if (typeof value === "number" && !Number.isFinite(value)) {
-    throw dataError("value", "A number is too large.", place);
-  }
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
     throw dataError(
       "shape",
@@ -48,6 +41,8 @@ function cell(
       place,
     );
   }
+  // JSON.parse has rounded the number already; what it cannot keep exact is refused here
+  if (typeof value === "number") exactNumber(value, false, place);
   if (type === undefined || (type === "number" && typeof value === "number")) {
     return value === 0 ? 0 : value;
   }
@@ -55,20 +50,13 @@ function cell(
   return typedText(String(value), type, reading, place);
 }
 
-/**
- * Reads data that is already parsed, such as the data inside a JSON request: the same checks and
- * rules as reading JSON text, without the byte limit, which the request's own size limit covers.
- */
-export function readJsonValue(
-  value: unknown,
-  options: ReadOptions = {},
-  given?: Partial<DataLimits>,
-): Table {
+/** The table of data that is already parsed, with the same checks and rules as JSON text. */
+function fromValue(value: unknown, options: ReadOptions, limits: DataLimits): Table {
   const reading = readingOf(options);
-  const limits = limitsOf(given);
   if (!Array.isArray(value)) throw dataError("shape", SHAPE);
-  const rows: readonly unknown[] = value;
-  checkRows(rows.length, 0, limits);
+  checkRows(value.length, 0, limits);
+  // Array.from turns the holes of a sparse array into undefined, which is no row
+  const rows: readonly unknown[] = Array.from(value as unknown[]);
   const columns = columnNames(rows, limits);
   checkRows(rows.length, columns.length, limits);
   const types = columns.map((name) => reading.typeOf(name));
@@ -89,8 +77,7 @@ export function readJsonValue(
 function syntaxPlace(error: unknown, text: string): DataErrorPlace {
   const match = error instanceof Error ? /\bposition (\d+)\b/.exec(error.message) : null;
   if (match === null) return {};
-  const before = text.slice(0, Number(match[1]));
-  return { line: (before.match(/\r\n|\r|\n/g) ?? []).length + 1 };
+  return { line: countLineBreaks(text.slice(0, Number(match[1]))) + 1 };
 }
 
 function parse(text: string): unknown {
@@ -101,13 +88,27 @@ function parse(text: string): unknown {
   }
 }
 
-function read(
-  input: Uint8Array | string,
-  options: ReadOptions = {},
-  given?: Partial<DataLimits>,
-): Table {
-  readingOf(options);
-  return readJsonValue(parse(decode(input, limitsOf(given))), options, given);
+/** The JSON reader: JSON text, or data already parsed such as the data inside a JSON request. */
+export interface JsonReader extends Reader {
+  /**
+   * Reads data that is already parsed, with the same checks and rules as JSON text. The byte limit
+   * does not apply: the request's own size limit covers it.
+   */
+  readValue(value: unknown, options?: ReadOptions): Table;
 }
 
-export const jsonReader: Reader = { format: "json", read };
+/** A JSON reader with the operator's limits. */
+export const createJsonReader: ReaderFactory<JsonReader> = (given) => {
+  const limits = limitsOf(given);
+  return {
+    format: "json",
+    read: (input, options = {}) => {
+      readingOf(options);
+      return fromValue(parse(decode(input, limits)), options, limits);
+    },
+    readValue: (value, options = {}) => fromValue(value, options, limits),
+  };
+};
+
+/** A JSON reader with the default limits. */
+export const jsonReader = createJsonReader();

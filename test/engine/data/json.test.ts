@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
   DataError,
+  createJsonReader,
   jsonReader,
-  readJsonValue,
   type ColumnType,
   type DataErrorCode,
 } from "../../../src/engine/index.ts";
@@ -64,20 +64,32 @@ suite("shape", () => {
 });
 
 suite("parsed data", () => {
-  test("readJsonValue applies the same rules to data that is already parsed", () => {
-    assert.deepEqual(readJsonValue([{ a: "1" }], { types: { a: "number" } }).rows, [[1]]);
-    refuses(() => readJsonValue({ a: 1 }), "shape");
+  test("readValue applies the same rules to data that is already parsed", () => {
+    assert.deepEqual(jsonReader.readValue([{ a: "1" }], { types: { a: "number" } }).rows, [[1]]);
+    refuses(() => jsonReader.readValue({ a: 1 }), "shape");
+    // eslint-disable-next-line no-sparse-arrays -- a hole is what this test is about
+    refuses(() => jsonReader.readValue([{ a: 1 }, , { a: 2 }]), "shape", { row: 2 });
+    refuses(() => jsonReader.readValue([new Date(0)]), "shape", { row: 1 });
+  });
+
+  test("input that is neither text nor bytes is refused with a code", () => {
+    for (const input of [123, {}, null]) {
+      refuses(() => jsonReader.read(input as unknown as string), "shape");
+    }
   });
 });
 
 suite("limits", () => {
   test("bytes before parsing, rows before columns, columns as they appear", () => {
-    refuses(() => jsonReader.read("[" + " ".repeat(20) + "]", {}, { bytes: 10 }), "too-large");
-    refuses(() => jsonReader.read('[{"a":1},{"a":2},{"a":3}]', {}, { rows: 2 }), "too-many-rows");
+    refuses(() => createJsonReader({ bytes: 10 }).read("[" + " ".repeat(20) + "]"), "too-large");
+    refuses(() => createJsonReader({ rows: 2 }).read('[{"a":1},{"a":2},{"a":3}]'), "too-many-rows");
     // the row limit fails before the rows' shape is looked at
-    refuses(() => jsonReader.read("[1,2,3]", {}, { rows: 2 }), "too-many-rows");
-    refuses(() => jsonReader.read('[{"a":1,"b":2,"c":3}]', {}, { columns: 2 }), "too-many-columns");
-    refuses(() => jsonReader.read('[{"a":1,"b":2},{"a":3}]', {}, { cells: 3 }), "too-many-cells");
+    refuses(() => createJsonReader({ rows: 2 }).read("[1,2,3]"), "too-many-rows");
+    refuses(
+      () => createJsonReader({ columns: 2 }).read('[{"a":1,"b":2,"c":3}]'),
+      "too-many-columns",
+    );
+    refuses(() => createJsonReader({ cells: 3 }).read('[{"a":1,"b":2},{"a":3}]'), "too-many-cells");
   });
 });
 

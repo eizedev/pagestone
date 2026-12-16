@@ -3,6 +3,7 @@
 // Stricter than many readers, so a broken file fails with its line instead of shifting values into
 // the wrong columns: a quote inside a field without quotes, text after a closing quote and a quote
 // that is never closed are errors. Lines end in CRLF, LF or CR.
+import { countLineBreaks } from "./decode.ts";
 import { dataError } from "./errors.ts";
 import { checkColumns, type DataLimits } from "./limits.ts";
 
@@ -41,7 +42,7 @@ function quotedField(text: string, cursor: Cursor, delimiter: string): string {
       throw dataError("syntax", "A quote that opens a value is never closed.", { line: openLine });
     }
     const piece = text.slice(from, close);
-    cursor.line += (piece.match(/\r\n|\r|\n/g) ?? []).length;
+    cursor.line += countLineBreaks(piece);
     value += piece;
     if (text[close + 1] === QUOTE) {
       value += QUOTE;
@@ -95,11 +96,11 @@ function row(text: string, cursor: Cursor, delimiter: string, limits: DataLimits
   return { fields, line };
 }
 
-/** Whether only line breaks follow from `at` to the end of the text. */
-function onlyBreaksFrom(text: string, at: number): boolean {
-  let end = at;
-  while (isBreak(text[end])) end += 1;
-  return end === text.length;
+/** The end of the text without the line breaks at its end. */
+function contentEnd(text: string): number {
+  let end = text.length;
+  while (end > 0 && isBreak(text[end - 1])) end -= 1;
+  return end;
 }
 
 /**
@@ -109,7 +110,9 @@ function onlyBreaksFrom(text: string, at: number): boolean {
  */
 export function* csvRows(text: string, delimiter: string, limits: DataLimits): Generator<CsvRow> {
   const cursor: Cursor = { at: 0, line: 1 };
-  while (!onlyBreaksFrom(text, cursor.at)) {
+  // found once: looking ahead from every row would take time in the square of the empty lines
+  const end = contentEnd(text);
+  while (cursor.at < end) {
     yield row(text, cursor, delimiter, limits);
   }
 }

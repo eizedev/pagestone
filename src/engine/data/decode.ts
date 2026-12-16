@@ -12,8 +12,17 @@ function startsWithUtf16Bom(bytes: Uint8Array): boolean {
   return (first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff);
 }
 
+/** The number of line breaks in text: CRLF, LF and CR each count once. */
+export function countLineBreaks(text: string): number {
+  return (text.match(/\r\n|\r|\n/g) ?? []).length;
+}
+
 /** The text of the input, checked against the byte limit first. A string loses a leading BOM. */
 export function decode(input: Uint8Array | string, limits: DataLimits): string {
+  // the types say so, but a caller in JavaScript can pass anything
+  if (typeof input !== "string" && !((input as unknown) instanceof Uint8Array)) {
+    throw dataError("shape", "The data must be text or bytes.");
+  }
   if (typeof input === "string") {
     checkBytes(Buffer.byteLength(input, "utf8"), limits);
     return input.startsWith(BOM) ? input.slice(1) : input;

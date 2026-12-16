@@ -58,6 +58,15 @@ suite("numbers", () => {
     }
   });
 
+  test("a number a double cannot keep exact is refused, never rounded", () => {
+    assert.equal(csvValue("9007199254740991", "number"), Number.MAX_SAFE_INTEGER);
+    assert.equal(csvValue("0.000", "number"), 0);
+    for (const text of ["12345678901234567890", "-9007199254740993", "1e-999", "0.5e-400"]) {
+      refuses(() => csvValue(text, "number"), "value");
+    }
+    refuses(() => jsonReader.read('[{"id":12345678901234567890}]'), "value");
+  });
+
   test("a blank value is null", () => {
     assert.equal(csvValue("  ", "number"), null);
   });
@@ -122,6 +131,12 @@ suite("dates with a time", () => {
       csvValue("2026-01-01T10:00:00Z", "datetime", { timeZone: "Europe/Zurich" }),
       wall("datetime", "2026-01-01T11:00:00"),
     );
+  });
+
+  test("an offset across the year 1 keeps the year", () => {
+    const value = csvValue("0001-01-01T00:00:00+01:00", "datetime") as { ms: number };
+    const date = new Date(value.ms);
+    assert.deepEqual([date.getUTCFullYear(), date.getUTCMonth(), date.getUTCHours()], [0, 11, 23]);
   });
 
   test("an unknown time zone is refused before any row", () => {

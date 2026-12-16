@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  createCsvReader,
   csvReader,
   DataError,
   type ColumnType,
@@ -45,6 +46,13 @@ suite("fields", () => {
     assert.deepEqual(csvReader.read("a\n1\n\n2\n\r\n\n").rows, [["1"], [""], ["2"]]);
     refuses(() => csvReader.read("a,b\n1,2\n\n3,4\n"), "shape", { row: 2, line: 3 });
     assert.deepEqual(csvReader.read("a,b\n,\n").rows, [["", ""]]);
+  });
+
+  test("many empty lines take linear time", () => {
+    const started = performance.now();
+    const table = csvReader.read("a\n" + "\n".repeat(99_000) + "x\n");
+    assert.equal(table.rows.length, 99_001);
+    assert.ok(performance.now() - started < 1000, "read 99,000 empty lines in under a second");
   });
 
   test("values keep their spaces", () => {
@@ -122,31 +130,31 @@ suite("encoding", () => {
 suite("limits", () => {
   test("the byte limit is checked before decoding", () => {
     // invalid UTF-8 over the limit fails on the size: decoding never started
-    refuses(() => csvReader.read(new Uint8Array(11).fill(0xff), {}, { bytes: 10 }), "too-large");
-    refuses(() => csvReader.read("ä".repeat(6), {}, { bytes: 11 }), "too-large");
+    refuses(() => createCsvReader({ bytes: 10 }).read(new Uint8Array(11).fill(0xff)), "too-large");
+    refuses(() => createCsvReader({ bytes: 11 }).read("ä".repeat(6)), "too-large");
   });
 
   test("the column limit stops a row as soon as it is crossed", () => {
-    refuses(() => csvReader.read("a,b,c\n", {}, { columns: 2 }), "too-many-columns", {
+    refuses(() => createCsvReader({ columns: 2 }).read("a,b,c\n"), "too-many-columns", {
       line: 1,
     });
   });
 
-  test("the row limit stops before the row over it is read", () => {
+  test("the row limit stops at the first row over it; later rows are never read", () => {
     const text = "a\n1\n2\n3\n" + '"never closed';
     // the broken last line is never reached: the row limit stops at row 3
-    refuses(() => csvReader.read(text, {}, { rows: 2 }), "too-many-rows");
-    assert.equal(csvReader.read("a\n1\n2\n", {}, { rows: 2 }).rows.length, 2);
+    refuses(() => createCsvReader({ rows: 2 }).read(text), "too-many-rows");
+    assert.equal(createCsvReader({ rows: 2 }).read("a\n1\n2\n").rows.length, 2);
   });
 
   test("the cell limit counts rows times columns", () => {
-    refuses(() => csvReader.read("a,b\n1,2\n3,4\n", {}, { cells: 3 }), "too-many-cells");
-    assert.equal(csvReader.read("a,b\n1,2\n3,4\n", {}, { cells: 4 }).rows.length, 2);
+    refuses(() => createCsvReader({ cells: 3 }).read("a,b\n1,2\n3,4\n"), "too-many-cells");
+    assert.equal(createCsvReader({ cells: 4 }).read("a,b\n1,2\n3,4\n").rows.length, 2);
   });
 
   test("a limit that is no positive whole number is refused", () => {
     for (const rows of [0, -1, 1.5, Number.NaN]) {
-      refuses(() => csvReader.read("a\n", {}, { rows }), "option");
+      refuses(() => createCsvReader({ rows }).read("a\n"), "option");
     }
   });
 });

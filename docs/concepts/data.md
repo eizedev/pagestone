@@ -31,7 +31,8 @@ appear. A row without a key has `null` in that column.
   the values you want to show, flat.
 - JSON says what is a number. Text stays text, unless the report schema declares its column (see
   [types](#types)).
-- A key such as `__proto__` or `constructor` is a column name like any other.
+- A key such as `__proto__` or `constructor` is a column name like any other. If a row names a
+  key twice, the last value counts, as in JavaScript.
 
 ## CSV
 
@@ -42,7 +43,7 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 | Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data |
 | Header | the first row names the columns. Without a header row, the columns are `column1`, `column2` and so on |
 | Column names | none may be empty, none may repeat |
-| Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""` |
+| Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""`: `5" pipe` is written `"5"" pipe"` |
 | Broken quotes | a quote that is never closed, text after a closing quote and a quote inside a value without quotes are errors |
 | Rows | every row has as many values as the first row. An empty line is a row with one empty value, so in data with more than one column it is an error |
 | Line ends | CRLF, LF or CR. Line breaks at the end add no row |
@@ -56,7 +57,8 @@ computer's own encoding: save as UTF-8 and name the delimiter.
 
 A column keeps the values as its format gives them, unless the report schema declares its type.
 Then each value must have the one form of its type. Anything else is an error that names the row
-and the column. A blank value is `null`, except in a `text` column.
+and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
+declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
 
 | Type | Form | Examples |
 | --- | --- | --- |
@@ -65,6 +67,9 @@ and the column. A blank value is `null`, except in a `text` column.
 | `date` | an ISO 8601 calendar date that exists | `2026-12-31` |
 | `datetime` | an ISO 8601 date and time, with `T` or a space, seconds and fractions optional, an optional offset | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
 
+- A number must stay exact enough to print. Pagestone refuses a whole number beyond
+  9,007,199,254,740,991, such as an ID of 20 digits, and a number too small to tell from 0. Send
+  such values as text.
 - The decimal mark is `.`; a request can name `,` instead. It applies to numbers in text, in CSV
   and in JSON alike.
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
@@ -75,7 +80,7 @@ and the column. A blank value is `null`, except in a `text` column.
 
 ## Limits
 
-Each limit is checked before the work it guards, so data over a limit costs little. The limits are
+Each limit is checked before the work it guards. The limits are
 the operator's: a request cannot change them. The settings to change them come with the server's
 configuration.
 
@@ -88,6 +93,10 @@ configuration.
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.
+
+A JSON document is parsed whole before its rows are counted, so the size limit bounds its memory:
+10 MiB of tiny rows can take around a gigabyte while they are parsed. CSV stops at the first row
+over a limit.
 
 ## Errors
 
