@@ -43,9 +43,10 @@ at most 64 MiB; a larger one is refused before it is read.
 
 Without `--output`, `render` refuses to write a PDF to standard output when that is a terminal:
 give `--output`, or send standard output to a file. It writes the PDF only once it is printed and
-checked, so a failed render leaves no file behind. It writes the output file as a shell
-redirection would: an existing file is replaced, a link is followed, and a device such as
-`/dev/stdout` works. A write that fails part-way, or is interrupted, can leave a partial file.
+checked, so a render that fails before it prints leaves no file behind. It writes the output file
+as a shell redirection would: an existing file is replaced, a link is followed, and a device such
+as `/dev/stdout` works, without the check for a terminal. A write that fails part-way, or is
+interrupted, can leave a partial file.
 
 ## Data files and the root folder
 

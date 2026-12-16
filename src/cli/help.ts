@@ -55,5 +55,5 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
 
 /** The help of a topic, with `name` as the command. */
 export function helpText(topic: HelpTopic, name: string): string {
-  return `${TEXTS[topic].replaceAll("{name}", name)}\n`;
+  return `${TEXTS[topic].replaceAll("{name}", () => name)}\n`;
 }

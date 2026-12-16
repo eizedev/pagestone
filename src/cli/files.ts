@@ -169,8 +169,10 @@ export async function readUnderRoot(
  * could not open is not its own to remove.
  */
 export async function writeOutput(path: string, bytes: Uint8Array): Promise<void> {
-  await writeFile(path, bytes).catch(() => {
-    throw fileError("file-unwritable", `${path} cannot be written.`);
+  await writeFile(path, bytes).catch((error: unknown) => {
+    const code = codeOf(error);
+    const why = /^E[A-Z]+$/.test(code) ? ` (${code})` : "";
+    throw fileError("file-unwritable", `${path} cannot be written${why}.`);
   });
 }
 

@@ -39,8 +39,14 @@ function version(): string {
 
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 function report(problem: Problem, json: boolean, name: string): string {
-  // JSON escapes control characters itself
-  if (json) return `${JSON.stringify(problem)}\n`;
+  // JSON escapes C0 controls itself; C1 controls and formatting characters are escaped here too
+  if (json) {
+    const escaped = JSON.stringify(problem).replace(
+      UNPRINTABLE,
+      (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
+    return `${escaped}\n`;
+  }
   const lines = [`${name}: ${problem.message} (${problem.code})`];
   if (problem.path !== undefined) lines.push(`  at ${problem.path}`);
   for (const error of problem.errors ?? []) {

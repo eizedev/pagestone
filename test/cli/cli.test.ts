@@ -64,6 +64,10 @@ suite("the display name", () => {
       assert.doesNotMatch(help, /pagestone/i);
       assert.ok(!help.includes("\u001b"), "no escape character");
     }
+    const dollars = await pagestone(["--help"], { env: { PAGESTONE_CLI_NAME: "a$&b" } });
+    assert.match(dollars.stdout.toString(), /Usage: a\$&b /);
+    const json = await pagestone(["validate", "\u009b2J\u202e.json", "--json"]);
+    assert.ok(!/[\u009b\u202e]/.test(json.stderr), "no C1 or formatting character in JSON");
     const error = await pagestone(["print"], { env });
     assert.match(error.stderr, /^Acme\[31m Reports: /);
     assert.doesNotMatch(error.stderr, /pagestone/i);
