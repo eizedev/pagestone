@@ -88,6 +88,16 @@ export function roundDecimal(value: Decimal, digits: number): Decimal {
   return of(negative ? -rounded : rounded, digits);
 }
 
+/** `value` without the zeros at the end of its fraction, so 19.0 is 19. */
+export function trimDecimal(value: Decimal): Decimal {
+  let { units, scale } = value;
+  while (scale > 0 && units % TEN === 0n) {
+    units /= TEN;
+    scale -= 1;
+  }
+  return of(units, scale);
+}
+
 /** -1, 0 or 1 as `a` is less than, equal to or greater than `b`. */
 export function compareDecimal(a: Decimal, b: Decimal): -1 | 0 | 1 {
   const [x, y] = aligned(a, b);

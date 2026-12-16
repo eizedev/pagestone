@@ -28,7 +28,7 @@ const labels = object(
     amount: label("The heading of the amounts, such as Amount."),
     net: label("The label of the net total, such as Net. Needed when a line has a tax rate."),
     tax: label(
-      "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate.",
+      "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
     ),
     total: label("The label of the total, such as Total."),
   },

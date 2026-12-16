@@ -114,7 +114,8 @@ h3.ps-heading {
 /* labels and values: one pair to a line, the labels in a column of their own */
 .ps-keyvalue {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  /* a long label wraps at 40% of the width, so it never crowds out its value */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   column-gap: var(--ps-space-4);
   row-gap: var(--ps-space-1);
   margin: 0 0 var(--ps-space-4);

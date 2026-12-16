@@ -391,7 +391,7 @@ matters. Diagrams from [Mermaid](../concepts/diagrams.md) go through the same ch
 
 | Field | Required | What it is |
 | --- | --- | --- |
-| `lines` | yes | the lines of the address, in order, 1 to 10. An empty line prints as a gap |
+| `lines` | yes | the lines of the address, in order, 1 to 10. An empty line between two lines leaves a gap |
 | `label` | no | a word above the address, such as `Bill to` |
 
 Each line prints as you send it. Pagestone does not order, check or complete an address. Two
@@ -467,7 +467,7 @@ In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, th
 | `items[].unit` | no | the unit, such as `h`, printed after the quantity |
 | `items[].unitPrice` | yes | the price of one unit, without tax |
 | `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
-| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax`, in which `{rate}` stands for the rate |
+| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax`, in which `{rate}` stands for the rate. With more than one rate, `tax` must hold `{rate}` |
 
 How the amounts are computed:
 

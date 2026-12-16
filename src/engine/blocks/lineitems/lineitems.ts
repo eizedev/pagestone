@@ -1,18 +1,15 @@
 // A line items block as HTML: the lines of an invoice as a table, printed in chunks like any table
 // (table/print.ts), then the net total, the tax of each rate and the total as its last rows. The
 // amounts come from amounts.ts, exact; this file only shows them.
-import type { Decimal } from "../../decimal/decimal.ts";
+import { trimDecimal, type Decimal } from "../../decimal/decimal.ts";
 import { markup, type Html } from "../../html/html.ts";
-import { currencyDigits, type NumberFormatSpec } from "../../locale/format.ts";
+import { currencyDigits, MAX_DIGITS, type NumberFormatSpec } from "../../locale/format.ts";
 import type { LineItemsBlock } from "../../schema/types.ts";
 import type { BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError } from "../limits.ts";
 import { columnWidth, printTable, td } from "../table/print.ts";
 import { formatOf } from "../values.ts";
 import { amountsOf, type Amounts } from "./amounts.ts";
-
-/** The most fraction digits a number format shows. */
-const MOST_DIGITS = 20;
 
 type Labels = LineItemsBlock["labels"];
 
@@ -23,7 +20,7 @@ type Labels = LineItemsBlock["labels"];
 function exactFormat(context: BlockContext, spec: NumberFormatSpec, least: number, path: string) {
   const formats = new Map<number, (value: Decimal) => string>();
   return (value: Decimal): string => {
-    const digits = Math.min(Math.max(value.scale, least), MOST_DIGITS);
+    const digits = Math.min(Math.max(value.scale, least), MAX_DIGITS);
     let show = formats.get(digits);
     if (show === undefined) {
       show = formatOf(context.locale, { ...spec, digits }, path);
@@ -31,16 +28,6 @@ function exactFormat(context: BlockContext, spec: NumberFormatSpec, least: numbe
     }
     return show(value);
   };
-}
-
-/** A rate without the zeros at the end of its fraction, so 19.0 and 19 show alike. */
-function trimmed(rate: Decimal): Decimal {
-  let { units, scale } = rate;
-  while (scale > 0 && units % 10n === 0n) {
-    units /= 10n;
-    scale -= 1;
-  }
-  return { units, scale };
 }
 
 /** The words a block with taxed lines needs, or a BlockError naming the labels. */
@@ -83,7 +70,7 @@ function shownIn(context: BlockContext, currency: string): Shown {
     amount,
     price: exactFormat(context, money, digits, "/currency"),
     quantity: exactFormat(context, {}, 0, "/items"),
-    rate: (value) => percent(trimmed(value)),
+    rate: (value) => percent(trimDecimal(value)),
   };
 }
 
@@ -108,6 +95,14 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
   const total = sumRow(block.labels.total, shown.amount(amounts.total), span, "total");
   if (amounts.taxes.length === 0) return [total];
   const words = taxLabels(block.labels);
+  if (amounts.taxes.length > 1 && !words.tax.includes("{rate}")) {
+    // without the rate, the tax rows of several rates would carry the same label
+    throw new BlockError(
+      "block-value",
+      "The label tax needs {rate} where the lines have more than one tax rate.",
+      "/labels/tax",
+    );
+  }
   const taxes = amounts.taxes.map(({ rate, tax }) =>
     sumRow(words.tax.replaceAll("{rate}", shown.rate(rate)), shown.amount(tax), span, "tax"),
   );

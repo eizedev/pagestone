@@ -444,7 +444,7 @@
               },
               "lines": {
                 "type": "array",
-                "description": "The lines of the address, in order, at most 10. An empty line prints as a gap.",
+                "description": "The lines of the address, in order, at most 10. An empty line between two lines leaves a gap.",
                 "minItems": 1,
                 "maxItems": 10,
                 "items": {
@@ -596,7 +596,7 @@
                   },
                   "tax": {
                     "type": "string",
-                    "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate.",
+                    "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
                     "maxLength": 500,
                     "minLength": 1
                   },
@@ -1148,7 +1148,7 @@
                       },
                       "lines": {
                         "type": "array",
-                        "description": "The lines of the address, in order, at most 10. An empty line prints as a gap.",
+                        "description": "The lines of the address, in order, at most 10. An empty line between two lines leaves a gap.",
                         "minItems": 1,
                         "maxItems": 10,
                         "items": {
@@ -1306,7 +1306,7 @@
                           },
                           "tax": {
                             "type": "string",
-                            "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate.",
+                            "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
                             "maxLength": 500,
                             "minLength": 1
                           },

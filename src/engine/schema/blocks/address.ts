@@ -10,7 +10,7 @@ export const address = object(
     label: label("A word printed above the address, such as Bill to. Default: none."),
     lines: {
       type: "array",
-      description: `The lines of the address, in order, at most ${String(LIMITS.addressLines)}. An empty line prints as a gap.`,
+      description: `The lines of the address, in order, at most ${String(LIMITS.addressLines)}. An empty line between two lines leaves a gap.`,
       minItems: 1,
       maxItems: LIMITS.addressLines,
       items: text("One line of the address.", LIMITS.title),

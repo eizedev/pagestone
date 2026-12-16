@@ -165,6 +165,15 @@ suite("words and columns", () => {
     fails(() => render(invoice([item], "EUR", labels)), "block-value", "/labels");
   });
 
+  test("with several rates, the tax label names the rate", () => {
+    const item = { description: "Fee", quantity: 1, unitPrice: "10", taxRate: 19 };
+    const labels = { ...LABELS, tax: "VAT" };
+    // one rate needs no {rate}; two rows of the same label would not tell the rates apart
+    assert.deepEqual(rows(render(invoice([item], "EUR", labels))).at(-2), "VAT|€1.90");
+    const two = invoice([item, { ...item, taxRate: 7 }], "EUR", labels);
+    fails(() => render(two), "block-value", "/labels/tax");
+  });
+
   test("every word and every description is escaped", () => {
     const html = render(
       invoice(

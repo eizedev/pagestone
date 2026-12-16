@@ -40,7 +40,8 @@ export interface DateFormatSpec {
 const NUMBER_STYLES: readonly unknown[] = ["decimal", "percent", "currency"];
 const SHOWS: readonly unknown[] = ["date", "time", "datetime"];
 const DATE_STYLES: readonly unknown[] = ["short", "medium", "long"];
-const MAX_DIGITS = 20;
+/** The most fraction digits a number format shows. */
+export const MAX_DIGITS = 20;
 // the ISO 4217 codes the ICU data of this Node.js knows; Intl would print any other three letters
 const CURRENCIES: ReadonlySet<string> = new Set(Intl.supportedValuesOf("currency"));
 

@@ -16,6 +16,7 @@ import {
   type ColumnsBlock,
   type Table,
   validateReport,
+  validateRequest,
 } from "../../../src/engine/index.ts";
 import { LIMITS } from "../../../src/engine/schema/limits.ts";
 import { fails } from "./helpers.ts";
@@ -150,6 +151,15 @@ suite("in the schema", () => {
       const paths = result.errors.map((error) => error.path);
       assert.ok(paths.includes("/sections/0/blocks/0/columns/0/blocks/0/type"), String(paths));
     }
+  });
+
+  test("a request names the data set of a block in a column", () => {
+    const table = { type: "table", data: "missing" };
+    const request = { schemaVersion: 1, report: report(column(table)) };
+    const result = validateRequest(request);
+    assert.deepEqual(result.valid ? [] : result.errors.map(({ path, code }) => `${path} ${code}`), [
+      "/report/sections/0/blocks/0/columns/0/blocks/0/data block-data-missing",
+    ]);
   });
 
   test("a picture in a column may be as large as one in a section", () => {
