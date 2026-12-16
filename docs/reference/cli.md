@@ -40,7 +40,7 @@ at most 64 MiB; a larger one is refused before it is read.
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
 | `--data <name>=<file>` | `render` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render` | The folder every `--data` file must lie in. |
-| `--dry-run` | `install-browser` | Only lists what would be downloaded, from where and to where. |
+| `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
 | `--json` | all | Writes an error as one JSON object to standard error. |
 | `-h`, `--help` | all | Shows the help of the command. |
@@ -85,13 +85,14 @@ when an operator starts it. Rendering never downloads a browser: without one, it
 `launch` and names this command.
 
 ```bash
-pagestone install-browser --dry-run   # what, from where, to where; downloads nothing
+pagestone install-browser --dry-run   # which files, from where, to where; downloads nothing
 pagestone install-browser             # downloads, then starts the browser once
 pagestone install-browser --check     # downloads nothing; starts the installed browser once
 ```
 
-Before it downloads, the command lists each file with its address and the folder it goes to, as
-Playwright reports them. Playwright installs FFmpeg with the browser. It then shows the size of
+Before it downloads, the command lists each file with its first address and the folder it goes
+to, as Playwright reports them. It shows each address as given, so a mirror address with a password
+shows it too. A file installed already is listed but not downloaded again. Playwright installs FFmpeg with the browser. It then shows the size of
 each download as it starts. On macOS on Apple silicon, the browser is about 100 MiB and FFmpeg
 1.4 MiB; other platforms differ. [Network requests](../network-requests.md#installing) names
 the hosts.

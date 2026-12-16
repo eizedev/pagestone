@@ -50,12 +50,12 @@ ${JSON_OPTION}
 const INSTALL_BROWSER = `Usage: {name} install-browser [options]
 
 Installs the print browser once: Chrome Headless Shell of the Playwright version {name}
-uses. It first lists what it downloads, from where and to where, then shows the size of each
-download as it starts, and at the end starts the browser once with its sandbox. Nothing
-else in {name} downloads anything. Without internet access, use the container image.
+uses. It first lists the files, from where and to where; files installed already are not
+downloaded again. It shows the size of each download as it starts, and at the end starts
+the browser once with its sandbox. Nothing else in {name} downloads anything.
 
 Options:
-  --dry-run           Only list what would be downloaded, from where and to where.
+  --dry-run           Only list the files, from where and to where; download nothing.
   --check             Download nothing: start the installed browser once and say whether
                       it starts with its sandbox.
 ${JSON_OPTION}

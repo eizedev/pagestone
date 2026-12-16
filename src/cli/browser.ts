@@ -32,6 +32,8 @@ function installer(): { program: string; version: string } {
 
 interface Run {
   code: number | null;
+  /** The signal that stopped it, if one did. */
+  signal: NodeJS.Signals | null;
   /** The start of standard output. */
   stdout: string;
   /** The start of standard error. */
@@ -40,6 +42,12 @@ interface Run {
 
 /** A line of a stack trace, which Playwright writes with its errors. */
 const STACK_FRAME = /^\s+at /;
+
+/**
+ * Playwright's text as it may reach the terminal: its lines carry addresses and paths from the
+ * environment and a download server's answer, so control characters become "?" (text.ts).
+ */
+const printable = (text: string) => text.replace(/\r$/gm, "").replace(UNPRINTABLE, "?");
 
 /**
  * Runs `playwright-core install <args> chromium-headless-shell`. Its output is kept for the
@@ -51,27 +59,36 @@ function playwright(args: readonly string[], io: Io, pass?: NodeJS.WritableStrea
     env: io.env,
     stdio: ["ignore", "pipe", "pipe"],
   });
+  // decoded as a stream, so a character split across two chunks stays whole
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
   let stdout = "";
   let stderr = "";
   let line = "";
   const show = (text: string) => {
-    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${text}\n`);
+    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(text)}\n`);
   };
-  child.stdout.on("data", (chunk: Buffer) => {
-    const text = chunk.toString("utf8");
+  child.stdout.on("data", (text: string) => {
     if (stdout.length < KEPT_BYTES) stdout += text;
     const lines = (line + text).split("\n");
+    // a line without an end is shown in parts rather than held without bound
     line = lines.pop() ?? "";
+    if (line.length > KEPT_BYTES) {
+      lines.push(line);
+      line = "";
+    }
     lines.forEach(show);
   });
-  child.stderr.on("data", (chunk: Buffer) => {
-    if (stderr.length < KEPT_BYTES) stderr += chunk.toString("utf8");
+  child.stderr.on("data", (text: string) => {
+    if (stderr.length < KEPT_BYTES) stderr += text;
   });
-  return new Promise((done, fail) => {
-    child.on("error", fail);
-    child.on("close", (code) => {
+  return new Promise((done) => {
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      done({ code: null, signal: null, stdout, stderr: `Error: ${error.code ?? error.message}` });
+    });
+    child.on("close", (code, signal) => {
       if (line !== "") show(line);
-      done({ code, stdout, stderr });
+      done({ code, signal, stdout, stderr });
     });
   });
 }
@@ -86,10 +103,16 @@ function installFailed(run: Run): CliError {
     .slice(0, 500);
   const network =
     "Check the network connection and any proxy (HTTPS_PROXY), or install where the download is allowed and copy the folder.";
+  const hint =
+    run.signal !== null
+      ? `Playwright's installer was stopped by ${run.signal}. Run the command again.`
+      : said === undefined
+        ? network
+        : `Playwright said: ${said} ${network}`;
   return new CliError(EXIT_CODES.engine, {
     code: "browser-install",
     message: "The print browser could not be installed.",
-    hint: said === undefined ? network : `Playwright said: ${said} ${network}`,
+    hint,
   });
 }
 
@@ -108,7 +131,7 @@ const locations = (plan: string) =>
   [...plan.matchAll(/^\s*Install location:\s*(.+)$/gm)].map(([, path]) => path?.trim() ?? "");
 
 export interface BrowserFlags {
-  /** Only show what would be downloaded, from where and to where. */
+  /** Only list the files, from where and to where, and download nothing. */
   readonly dryRun: boolean;
   /** Download nothing: only start the installed browser. */
   readonly check: boolean;
@@ -126,14 +149,14 @@ export async function installBrowser(flags: BrowserFlags, io: Io, name: string):
   const plan = await playwright(["--dry-run"], io);
   if (plan.code !== 0) throw installFailed(plan);
   io.stdout.write(
-    `${name} installs the print browser of Playwright ${version} once. Playwright downloads these files and shows the size of each as it starts:\n\n${plan.stdout.trimEnd()}\n\n`,
+    `${name} installs the print browser of Playwright ${version} once. Playwright downloads these files, unless they are installed already, and shows the size of each as it starts:\n\n${printable(plan.stdout.trimEnd())}\n\n`,
   );
   if (flags.dryRun) return EXIT_CODES.ok;
   // --no-remove: the folder may hold other programs' Playwright browsers, which stay
   const install = await playwright(["--no-remove"], io, io.stdout);
   if (install.code !== 0) throw installFailed(install);
   await startBrowser();
-  const where = locations(plan.stdout);
+  const where = locations(printable(plan.stdout));
   io.stdout.write(
     `The print browser is installed${where.length === 0 ? "" : ` in ${where.join(" and ")}`}, and it starts with its sandbox. ${checkHint}\n`,
   );

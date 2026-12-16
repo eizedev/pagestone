@@ -9,7 +9,15 @@ import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { pagestone, problem, scratch } from "./run.ts";
 
-const CLOSED = { PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9" };
+// every host variable Playwright reads points at a closed port, and no proxy is inherited
+const CLOSED = {
+  PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  HTTPS_PROXY: "",
+  HTTP_PROXY: "",
+  https_proxy: "",
+  http_proxy: "",
+};
 
 let work: ReturnType<typeof scratch>;
 before(() => {
@@ -28,6 +36,14 @@ test("--dry-run lists what it would download and where to, and downloads nothing
   assert.ok(plan.includes(join(browsers, "chromium_headless_shell-")), plan);
   assert.ok(plan.includes("http://127.0.0.1:9/"), plan);
   assert.equal(existsSync(browsers), false);
+});
+
+test("control characters from the environment reach the terminal as ?", async () => {
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "\u001b[2J") };
+  const result = await pagestone(["install-browser", "--dry-run"], { env });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.ok(!result.stdout.toString().includes("\u001b"), "no escape character");
+  assert.match(result.stdout.toString(), /\?\[2J/);
 });
 
 test("an installed browser needs no download, and starts with its sandbox", async () => {
