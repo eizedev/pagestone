@@ -54,8 +54,18 @@ const EXCEPTIONS: readonly Exception[] = [
     literal: "*",
     reason: "colours and lengths as input and expected output of the token walk and its CSS",
   },
+  {
+    file: "scripts/doc-images/palette.ts",
+    literal: "*",
+    reason: "the doc images' light and dark brand palette; the default design has no dark variant",
+  },
+  {
+    file: "scripts/doc-images/flow.ts",
+    literal: "*",
+    reason: "the flow diagram's geometry in SVG user units, not measures of a printed page",
+  },
 ];
-const MOST_EXCEPTIONS = 1;
+const MOST_EXCEPTIONS = 3;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;

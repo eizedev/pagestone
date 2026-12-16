@@ -74,7 +74,8 @@ These join the table with the pull requests that bring them:
   the package people install.
 - `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the
   stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
-  and absolute length literals live only there ([design tokens](docs/concepts/design-tokens.md)).
+  and absolute length literals live only there, apart from the exceptions the literal check lists
+  ([design tokens](docs/concepts/design-tokens.md)).
 - `scripts/` - generators and helper scripts. Each says in its header what it does.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
   `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
