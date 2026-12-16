@@ -111,12 +111,12 @@ test("knip's report becomes one line per finding", () => {
 test("knip finds an unused export, and an entry that matches nothing fails", (t) => {
   const files = {
     "package.json": JSON.stringify({ name: "probe", version: "1.0.0", type: "module" }),
-    "knip.json": JSON.stringify({ entry: ["src/index.ts"], project: ["src/**/*.ts"] }),
+    "knip.json": JSON.stringify({ entry: ["src/index.ts!"], project: ["src/**/*.ts!"] }),
     "src/index.ts": 'import { a } from "./a.ts";\nconsole.log(a);\n',
     "src/a.ts": "export const a = 1;\nexport const unused = 2;\n",
   };
   assert.deepEqual(measureUnused(folder(t, files)), ["src/a.ts exports unused"]);
-  const nothing = JSON.stringify({ entry: ["lib/*.ts"], project: ["lib/**/*.ts"] });
+  const nothing = JSON.stringify({ entry: ["lib/*.ts!"], project: ["lib/**/*.ts!"] });
   assert.throws(() => measureUnused(folder(t, { ...files, "knip.json": nothing })), /knip failed/);
 });
 
@@ -143,6 +143,9 @@ test("knip reports an export of the source that only a test uses, unless marked 
     "src/a.ts exports generated",
     "src/a.ts exports seam",
   ]);
+  // without the marks the production run would read the tests and find nothing
+  const unmarked = files["knip.json"].replaceAll("!", "");
+  assert.throws(() => measureUnused(folder(t, { ...files, "knip.json": unmarked })), /knip\.json/);
 });
 
 test("npm pack reports the files of the package and their size", (t) => {

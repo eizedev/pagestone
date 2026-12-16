@@ -147,6 +147,13 @@ function knip(cwd: string, extra: readonly string[]): string[] {
  * finding.
  */
 export function measureUnused(cwd: string): string[] {
+  // without an entry marked "!", production mode reads every entry, the tests too, and finds nothing
+  const { entry } = JSON.parse(readFileSync(join(cwd, "knip.json"), "utf8")) as { entry?: unknown };
+  if (!Array.isArray(entry) || !entry.some((e) => typeof e === "string" && e.endsWith("!"))) {
+    throw new Error(
+      'growth: knip.json marks no entry with "!", so the production run reads the tests',
+    );
+  }
   const production = knip(cwd, ["--production", "--exclude", "files"]);
   return [...new Set([...knip(cwd, []), ...production])].sort();
 }
