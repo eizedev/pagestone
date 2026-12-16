@@ -4,6 +4,8 @@ coverage/
 /site/
 .env
 .env.*
+# left behind by an interrupted run of test/engine/templates/containment.test.ts
+.template-test-*/
 # copied in by scripts/docs-assets.sh and the brand's docs-site action
 docs/assets/icon.svg
 docs/assets/icon-small.svg
