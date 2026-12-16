@@ -78,8 +78,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries, the doc images, the design tokens' literals, what the npm package holds and a
   released version's changelog.
-- `dist/` - the release build of `src/` as JavaScript (`npm run build`, from
-  [tsconfig.build.json](tsconfig.build.json)): what the npm package holds. Never committed.
+- `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
+  [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
+  token stylesheet: what the npm package holds. Never committed.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
@@ -88,7 +89,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
-  the design tokens (`tokens.ts`), the staging of the npm package (`stage-package.ts`), the drawing
+  the design tokens (`tokens.ts`), the release build and the staging of the npm package (`build.ts`,
+  `stage-package.ts`), the drawing
   of the doc images and the copy step of the docs site.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the

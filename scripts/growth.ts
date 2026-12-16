@@ -31,7 +31,7 @@ import {
   measurePackage,
   measureUnused,
 } from "./growth/measure.ts";
-import { buildPackage } from "./stage-package.ts";
+import { buildPackage } from "./build.ts";
 import {
   EMPTY_BASELINE,
   compareCounts,
@@ -79,7 +79,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
 
 /**
  * The most bytes npm may pack, unpacked, in KiB. The package holds the release build of the source
- * (dist/, built by scripts/stage-package.ts), and the code guards watch the source's growth. The
+ * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
  * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
  * copied in. So it has room for the code to come. The container image gets its budget with #37.
  */

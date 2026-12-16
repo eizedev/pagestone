@@ -20,11 +20,12 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { buildPackage } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
-/** What the release build writes into dist/: modules and their type declarations. */
-const BUILT = /^dist\/.+(\.js|\.d\.ts)$/;
+/** What the release build writes into dist/: modules, their type declarations, stylesheets. */
+const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css)$/;
 
 /** Each path of the tarball that does not belong in it, and an empty dist/. */
 export function packProblems(paths: readonly string[]): string[] {
@@ -55,12 +56,6 @@ interface Packed {
   files: { path: string }[];
 }
 
-/** The release build into a fresh dist/: tsc leaves files of deleted sources behind. */
-export function buildPackage(): void {
-  rmSync(join(root, "dist"), { recursive: true, force: true });
-  run("npm", ["run", "build"], root);
-}
-
 async function stage(out: string): Promise<void> {
   buildPackage();
 
@@ -88,6 +83,7 @@ async function stage(out: string): Promise<void> {
     const installed = join(clean, "node_modules", "pagestone");
     const manifest = JSON.parse(readFileSync(join(installed, "package.json"), "utf8")) as {
       version: string;
+      bin?: Record<string, string>;
     };
     const expected = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
       version: string;
@@ -95,9 +91,16 @@ async function stage(out: string): Promise<void> {
     if (manifest.version !== expected.version) {
       throw new Error(`installed ${manifest.version}, package.json says ${expected.version}`);
     }
+    // each command names a file the package holds; the pull request that adds the command line
+    // runs it here as people run it
+    for (const [name, target] of Object.entries(manifest.bin ?? {})) {
+      if (!paths.includes(target.replace(/^\.\//, ""))) {
+        throw new Error(`bin ${name} names ${target}, which the package does not hold`);
+      }
+    }
     // every module loads under plain Node.js: Node.js strips no types in node_modules, so a .ts
-    // import the build left behind fails here. The pull request that adds the command line
-    // (`bin`) or `exports` runs them here as people run them; release.test.ts asks for `bin`.
+    // import the build left behind fails here. A module that does work on import, such as a
+    // command line or a server, is left out here once it exists.
     for (const path of paths.filter((p) => p.endsWith(".js"))) {
       await import(pathToFileURL(join(installed, path)).href);
     }

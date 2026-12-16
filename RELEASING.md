@@ -129,7 +129,8 @@ and an unapproved version never goes live. After the approval,
   can be staged again is not checked, so do not plan on it.
 - **CI of the tagged commit failed.** Re-run that CI run, then the `build` job.
 - **`publish` fails before npm staged anything**, for example on a trusted publisher that does not
-  match. Fix the setting on npm, then re-run `publish`: it stages the same tarball. Check with
+  match. Fix the setting on npm, then re-run `publish`: it stages the same tarball, as long as
+  the run's artifact exists (seven days); later, re-run the whole run. Check with
   `npm stage list pagestone` first that nothing is staged, so nothing is staged twice.
 - **A wrong version is live.** A live version stays. Deprecate it with
   `npm deprecate pagestone@<version> "<reason>"` and release the fix as the next patch version.
@@ -169,8 +170,7 @@ On npm, with an account that has two-factor authentication:
 
    On npmjs.com it is the package's settings: GitHub Actions, owner `eizedev`, repository
    `pagestone`, workflow `release.yml`, environment `npm`, "Allow npm publish" unchecked and no
-   dist-tag action. A new trusted publisher may expire if it does not publish soon; npm's page says
-   when. Create it when the first release is ready.
+   dist-tag action.
 3. Set the package's publishing access to "Require two-factor authentication and disallow tokens".
 
 On GitHub:

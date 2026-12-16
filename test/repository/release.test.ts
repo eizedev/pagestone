@@ -14,7 +14,7 @@ const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
   bin?: Record<string, string>;
 };
 
-test("packProblems accepts the built modules and the files npm adds", () => {
+test("packProblems accepts the built modules, stylesheets and the files npm adds", () => {
   assert.deepEqual(
     packProblems([
       "LICENSE",
@@ -22,6 +22,7 @@ test("packProblems accepts the built modules and the files npm adds", () => {
       "package.json",
       "dist/engine/index.js",
       "dist/engine/index.d.ts",
+      "dist/engine/tokens/generated/default.css",
     ]),
     [],
   );
