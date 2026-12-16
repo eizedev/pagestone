@@ -102,5 +102,6 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
       end: block.total && totalRow(block.total, totals(block, table, shown), columns),
     },
     limits,
+    context.budget,
   );
 }

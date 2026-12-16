@@ -1,0 +1,130 @@
+// The print budget of one report: what the whole report may print, counted over all its blocks
+// together, so a job fits the memory an operator gives it. The print step's memory grows with the
+// cells and pages of the whole report, not of one table, so a limit per block alone lets many
+// blocks add up past any memory. The limits of each block (blocks/limits.ts, text/limits.ts) stay
+// as a second guard. A report over its budget fails before Chromium is touched, with the one error
+// below; only the page count needs the browser, and its cap holds while printing (pdf/). Nothing is
+// cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
+// each limit with its source. The server's configuration (#30) will make them settings; until then
+// renderPdf takes them in its options.
+
+export interface PrintBudget {
+  /**
+   * The most cells the report prints in tables, pivots and text, headers and total rows included.
+   * Provisional: the print step took about 20 KB of Chromium's memory per printed cell in a laptop
+   * measurement, so 25,000 cells take about 0.5 GB.
+   */
+  readonly printedCells: number;
+  /**
+   * The most pages the report prints. Provisional: printing took about 4 MB per page in the same
+   * measurement, so 120 pages take about 0.5 GB. A table at the cell limit prints about 115 pages:
+   * the two limits measure much the same memory, and are not added up.
+   */
+  readonly pages: number;
+  /** The most images the report places. Provisional; each image has its size limits besides. */
+  readonly images: number;
+  /** The most diagrams the report draws: 20 Mermaid diagrams took about 0.25 GB on a laptop. */
+  readonly diagrams: number;
+}
+
+export const PRINT_BUDGET: PrintBudget = Object.freeze({
+  printedCells: 25_000,
+  pages: 120,
+  images: 20,
+  diagrams: 20,
+});
+
+/** A limit of the budget, by its name: the setting an operator raises. */
+export type BudgetSetting = keyof PrintBudget;
+
+/** The limits counted before printing; `pages` is known only from the print itself. */
+export type CountedSetting = Exclude<BudgetSetting, "pages">;
+
+/** What each limit counts, for the message. */
+const COUNTS: Record<BudgetSetting, string> = {
+  printedCells: "printed cells",
+  pages: "pages",
+  images: "images",
+  diagrams: "diagrams",
+};
+
+/**
+ * A report over its print budget. It names the setting, its limit and what was counted when the
+ * count went over: at least that many, since counting stops at the first block over the limit, and
+ * printing at the first page over it. The message holds no value from the request.
+ */
+export class ReportTooLargeError extends Error {
+  readonly code = "report-too-large";
+  readonly setting: BudgetSetting;
+  readonly limit: number;
+  readonly counted: number;
+  /**
+   * The block where the count went over, as a JSON Pointer into the report (renderDocument puts
+   * the block's place in front), or "" when the report as a whole is over, as with its pages.
+   */
+  path: string;
+
+  constructor(setting: BudgetSetting, limit: number, counted: number, path = "") {
+    super(
+      `The report has at least ${String(counted)} ${COUNTS[setting]}, more than its limit of ` +
+        `${String(limit)}. Print less of the data, split the report, or ask the operator to raise ` +
+        `the setting ${setting}.`,
+    );
+    this.name = "ReportTooLargeError";
+    this.setting = setting;
+    this.limit = limit;
+    this.counted = counted;
+    this.path = path;
+  }
+}
+
+/**
+ * The budget with `given` over the defaults. Throws a RangeError for a setting it does not know,
+ * so a misspelt one does not leave the default in place unseen, and for a limit that is no whole
+ * number of at least 0: a limit of 0 forbids what it counts.
+ */
+export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
+  for (const setting of Object.keys(given)) {
+    if (!Object.hasOwn(PRINT_BUDGET, setting)) throw new RangeError(`${setting} is no setting`);
+  }
+  const budget = { ...PRINT_BUDGET, ...given };
+  for (const [setting, limit] of Object.entries(budget)) {
+    if (!Number.isSafeInteger(limit) || limit < 0) {
+      throw new RangeError(`${setting} must be a whole number of at least 0`);
+    }
+  }
+  return budget;
+}
+
+/**
+ * The one counting seam of a report. Every block that prints something the budget limits counts it
+ * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
+ * the cells of its tables (text/text-block.ts), and a block that places an image or a diagram one
+ * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out).
+ */
+export interface BudgetCounter {
+  /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
+  count(setting: CountedSetting, amount: number): void;
+  /** How many more fit under the limit, for a block that bounds its own work with it. */
+  room(setting: CountedSetting): number;
+  /** Throws the ReportTooLargeError of a block that needs more than `room` gave it. */
+  over(setting: CountedSetting): never;
+}
+
+/** A fresh counter for one report. */
+export function budgetCounter(budget: PrintBudget): BudgetCounter {
+  const counted: Record<CountedSetting, number> = { printedCells: 0, images: 0, diagrams: 0 };
+  const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
+  return {
+    count(setting, amount) {
+      counted[setting] += amount;
+      if (counted[setting] > budget[setting]) {
+        throw new ReportTooLargeError(setting, budget[setting], counted[setting]);
+      }
+    },
+    room,
+    over(setting) {
+      throw new ReportTooLargeError(setting, budget[setting], budget[setting] + 1);
+    },
+  };
+}

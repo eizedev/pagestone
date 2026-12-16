@@ -144,12 +144,14 @@ With `--json`, the same error is one JSON object on one line:
 | `hint` | what to do about it, when there is a hint |
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
+| `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
 
 The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the
 [data](../concepts/data.md#errors), the [blocks](blocks.md), the
 [templates](../concepts/templates.md), the [print engine](../concepts/printing.md) and the
+[print budget](../concepts/limits.md), and the
 [time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
-renders with the default limit of 60 seconds until the server's settings make it adjustable
+renders with the default limits until the server's settings make them adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)). The REST API
 will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
 command line adds its own:

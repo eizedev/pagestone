@@ -22,7 +22,9 @@ const engine = createChromiumEngine({});
 after(() => engine.close());
 
 function document(blocks: readonly Block[], data: Table): string {
-  const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => data };
+  // a table past the default limits, which bound what one report prints, not what prints at all
+  const limits = { tableRows: data.rows.length };
+  const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => data, limits };
   const body = blocks.map((block) => renderBlock(block, context)).join("");
   return `<!doctype html><html lang="en"><style>${tokens}${blockStylesheet()}</style>${body}</html>`;
 }

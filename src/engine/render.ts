@@ -2,7 +2,11 @@
 // same PDF from the command line, REST and MCP (PRODUCT.md). The request must have passed
 // validateRequest; this resolves the locale, reads the data sets, renders the document from its
 // template and prints it in the engine it is given, which checks the finished PDF. All of it runs
-// as one job within one time limit (job.ts).
+// as one job within one time limit (job.ts). The report's print budget (budget.ts) holds over all
+// of it: the blocks count against it before the engine is touched, and the engine prints no more
+// than its pages.
+import type { BlockLimits } from "./blocks/limits.ts";
+import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import { JOB_LIMITS, runJob } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
@@ -23,20 +27,29 @@ export interface RenderOptions {
    * operator sets it, never a caller: a setting of the server's configuration with #30.
    */
   readonly timeoutMs?: number;
+  /**
+   * Limits of the print budget in place of PRINT_BUDGET. The operator sets them, never a caller:
+   * settings of the server's configuration with #30.
+   */
+  readonly budget?: Partial<PrintBudget>;
+  /** Limits of each block in place of BLOCK_LIMITS, set by the operator as the budget is. */
+  readonly blockLimits?: Partial<BlockLimits>;
 }
 
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
- * DataError, a TemplateError, a BlockError with a path into the report or a PdfEngineError, and a
- * JobTimeoutError naming the step that was running when the time ran out; describeError
- * (errors.ts) turns each into what a caller is told. The job's template worker and browser context are
- * ended before it rejects; the engine's shared browser stays.
+ * DataError, a TemplateError, a BlockError with a path into the report, a ReportTooLargeError or a
+ * PdfEngineError, and a JobTimeoutError naming the step that was running when the time ran out;
+ * describeError (errors.ts) turns each into what a caller is told. The job's template worker and
+ * browser context are ended before it rejects; the engine's shared browser stays. Throws a
+ * RangeError for a budget limit that is no whole number of at least 0.
  */
 export async function renderPdf(
   request: RenderRequest,
   options: RenderOptions,
 ): Promise<Uint8Array> {
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
+  const budget = printBudget(options.budget);
   return runJob(
     async (job) => {
       const date = new Date();
@@ -48,18 +61,17 @@ export async function renderPdf(
           ...(options.contents === undefined ? {} : { contents: options.contents }),
         }),
       );
-      const html = await renderDocument(
-        request,
-        { locale, data: (name) => data.get(name) },
-        { job },
-      );
+      const context = {
+        locale,
+        data: (name: string) => data.get(name),
+        ...(options.blockLimits === undefined ? {} : { limits: options.blockLimits }),
+      };
+      const html = await renderDocument(request, context, { job, budget });
       const title = request.report.title;
-      return job.step("print", (signal) =>
-        options.engine.print(
-          html,
-          title === undefined ? { date, signal } : { title, date, signal },
-        ),
-      );
+      return job.step("print", (signal) => {
+        const print = { date, signal, maxPages: budget.pages };
+        return options.engine.print(html, title === undefined ? print : { ...print, title });
+      });
     },
     { timeoutMs },
   );

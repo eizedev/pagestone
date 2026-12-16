@@ -3,7 +3,7 @@
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
 // the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
 // about what only it does: arguments and files.
-import { describeError, type SchemaError } from "../engine/index.ts";
+import { describeError, type BudgetProblem, type SchemaError } from "../engine/index.ts";
 
 /** The exit codes. docs/reference/cli.md lists them, and a test checks the page against this. */
 export const EXIT_CODES = Object.freeze({
@@ -32,6 +32,8 @@ export interface Problem {
   readonly path?: string;
   /** Every error validation found, for `request-invalid`. */
   readonly errors?: readonly SchemaError[];
+  /** For `report-too-large`: the setting of the print budget, its limit and what was counted. */
+  readonly budget?: BudgetProblem;
 }
 
 /** A failure of the command line itself, with its exit code. */

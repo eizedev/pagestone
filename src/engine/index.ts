@@ -123,7 +123,7 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
-export { describeError, type EngineProblem } from "./errors.ts";
+export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,
   JobTimeoutError,
@@ -132,6 +132,13 @@ export {
   type JobLimits,
   type JobStep,
 } from "./job.ts";
+// the print budget of a whole report, over all its blocks, and the error of a report over it
+export {
+  PRINT_BUDGET,
+  ReportTooLargeError,
+  type BudgetSetting,
+  type PrintBudget,
+} from "./budget.ts";
 // templates: the report's HTML document from an operator's template, rendered in a worker
 export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
 export {

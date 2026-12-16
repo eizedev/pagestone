@@ -4,6 +4,7 @@
 // messages hold no value from the data and no path of the machine. Any other error, such as a
 // file system error with its path, is no answer for a caller and stays undescribed.
 import { BlockError } from "./blocks/limits.ts";
+import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
@@ -25,6 +26,18 @@ export interface EngineProblem {
    * when the PDF engine failed on its own, such as a browser that did not start.
    */
   readonly cause: "input" | "engine";
+  /** For `report-too-large`: the limit of the print budget the report is over (budget.ts). */
+  readonly budget?: BudgetProblem;
+}
+
+/** Which limit of the print budget a report is over, and by how much. */
+export interface BudgetProblem {
+  /** The setting an operator raises, such as `printedCells`. */
+  readonly setting: BudgetSetting;
+  /** Its value. */
+  readonly limit: number;
+  /** What was counted when the count went over it: at least this many. */
+  readonly counted: number;
 }
 
 /** The PDF engine's codes that are about the engine, not about the document it was given. */
@@ -48,6 +61,13 @@ export function describeError(error: unknown): EngineProblem | undefined {
     return path === ""
       ? { code, message, cause: "input" }
       : { code, message, path: `/report${path}`, cause: "input" };
+  }
+  if (error instanceof ReportTooLargeError) {
+    const { code, message, path, setting, limit, counted } = error;
+    const budget = { setting, limit, counted };
+    return path === ""
+      ? { code, message, cause: "input", budget }
+      : { code, message, path: `/report${path}`, cause: "input", budget };
   }
   if (error instanceof PdfEngineError) {
     const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";

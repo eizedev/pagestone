@@ -74,7 +74,8 @@ A block over a limit fails the render, and nothing of the block is printed.
 | SVG | 2 MiB | the image goes into the document the print page loads |
 | Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
-The server's settings will make these adjustable
+Once the report schema takes the diagram block, a report draws at most 20 diagrams, counted before
+the first is drawn: that is part of its [print budget](limits.md). The server's settings will make these adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)). Each diagram is one job of the shared
 browser, like a print; the limit on parallel jobs
 ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once. Chromium

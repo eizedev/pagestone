@@ -4,6 +4,7 @@
 // finished-engine.ts runs it for every engine.
 import { PDFDocument, PDFStream } from "@cantoo/pdf-lib";
 import type { PDFContext } from "@cantoo/pdf-lib";
+import { ReportTooLargeError } from "../../budget.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { checkPdf } from "./check.ts";
 import { setMetadata, type PdfMetadata } from "./metadata.ts";
@@ -66,14 +67,22 @@ async function load(pdf: Uint8Array): Promise<PDFDocument> {
   return document;
 }
 
+export interface FinishLimits {
+  /** The largest PDF in bytes the check reads. Default PDF_SIZE_LIMIT. */
+  readonly sizeLimit?: number;
+  /** The most pages the PDF may have, the print budget's `pages`. Default: no limit. */
+  readonly maxPages?: number | undefined;
+}
+
 /**
  * Sets the metadata of a printed PDF, writes it anew and checks it. Throws a PdfEngineError
- * "unreadable" for a PDF it cannot read and "refused" for one that fails the check.
+ * "unreadable" for a PDF it cannot read and "refused" for one that fails the check, and a
+ * ReportTooLargeError for one with more pages than `maxPages`.
  */
 export async function finishPdf(
   pdf: Uint8Array,
   metadata: PdfMetadata,
-  sizeLimit = PDF_SIZE_LIMIT,
+  { sizeLimit = PDF_SIZE_LIMIT, maxPages }: FinishLimits = {},
 ): Promise<Uint8Array> {
   if (pdf.byteLength > sizeLimit) {
     throw unreadable(
@@ -90,5 +99,20 @@ export async function finishPdf(
     throw unreadable("The finished PDF cannot be written anew.", error);
   }
   checkPdf(document.context);
+  if (maxPages !== undefined) checkPages(document, maxPages);
   return finished;
+}
+
+/**
+ * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`. It walks the page tree
+ * only of a PDF that passed the check; a tree pdf-lib cannot walk makes the PDF unreadable.
+ */
+function checkPages(document: PDFDocument, maxPages: number): void {
+  let pages: number;
+  try {
+    pages = document.getPageCount();
+  } catch (error) {
+    throw unreadable("The pages of the finished PDF cannot be counted.", error);
+  }
+  if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
 }

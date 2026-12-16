@@ -5,7 +5,14 @@
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
 import { BlockError } from "../blocks/limits.ts";
-import { blockStylesheet, renderBlock } from "../blocks/render.ts";
+import { blockStylesheet, countBlock, renderBlock } from "../blocks/render.ts";
+import {
+  budgetCounter,
+  printBudget,
+  ReportTooLargeError,
+  type BudgetCounter,
+  type PrintBudget,
+} from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { Report, TokenDocument } from "../schema/types.ts";
@@ -29,6 +36,8 @@ export interface DocumentOptions {
   readonly catalogue?: Catalogue;
   /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
   readonly limits?: Partial<TemplateLimits>;
+  /** Limits of the report's print budget to use instead of the defaults in PRINT_BUDGET. */
+  readonly budget?: Partial<PrintBudget>;
   /**
    * The job the render is a step of (job.ts): the blocks and the template render as its steps,
    * within its time limit, and the template's worker ends when the job's signal aborts.
@@ -48,24 +57,51 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
- * Renders the block at `place` in the report. A BlockError's path points into its block; it leaves
- * with the block's place in front, pointing into the report as a DiagramError's does, so a caller
- * can name the field. The same error goes on, so a subclass such as PivotViewError keeps its issues.
+ * Does the work of the block at `place` in the report. A BlockError's path points into its block,
+ * a ReportTooLargeError's is the block's own; each leaves with the block's place in front,
+ * pointing into the report as a DiagramError's does, so a caller can name the field. The same
+ * error goes on, so a subclass such as PivotViewError keeps its issues.
  */
-function placed(place: string, render: () => string): string {
+function placed<T>(place: string, work: () => T): T {
   try {
-    return render();
+    return work();
   } catch (error) {
-    if (error instanceof BlockError) error.path = place + error.path;
+    if (error instanceof BlockError || error instanceof ReportTooLargeError) {
+      error.path = place + error.path;
+    }
     throw error;
   }
 }
 
 /**
+ * The blocks of the report as HTML, section by section, counted against one print budget: first
+ * what each places as a whole, before any renders, then what each prints as it renders.
+ */
+function renderSections(report: Report, context: BlockContext, budget: BudgetCounter) {
+  const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
+  report.sections.forEach(({ blocks }, index) => {
+    blocks.forEach((block, at) => {
+      placed(place(index, at), () => {
+        countBlock(block, budget);
+      });
+    });
+  });
+  const counted = { ...context, budget };
+  return report.sections.map(({ title, blocks }, index) => {
+    const html = blocks.map((block, at) =>
+      placed(place(index, at), () => renderBlock(block, counted)),
+    );
+    return title === undefined ? { blocks: html } : { title, blocks: html };
+  });
+}
+
+/**
  * The HTML document of a report, from the template the input names, with every block rendered in
  * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
- * render fails or meets a limit, and the error of a block that cannot be rendered: a BlockError
- * with a path into the report, such as `/sections/0/blocks/2/limit`.
+ * render fails or meets a limit, the error of a block that cannot be rendered: a BlockError
+ * with a path into the report, such as `/sections/0/blocks/2/limit`, and a ReportTooLargeError
+ * when the blocks together are over the print budget (budget.ts), with the place of the block
+ * that went over it.
  */
 export async function renderDocument(
   input: DocumentInput,
@@ -78,17 +114,11 @@ export async function renderDocument(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
+  const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   const sections = await job.step("blocks", () =>
-    (placesBlocks ? input.report.sections : []).map(({ title, blocks }, index) => {
-      const html = blocks.map((block, at) =>
-        placed(`/sections/${String(index)}/blocks/${String(at)}`, () =>
-          renderBlock(block, context),
-        ),
-      );
-      return title === undefined ? { blocks: html } : { title, blocks: html };
-    }),
+    placesBlocks ? renderSections(input.report, context, budget) : [],
   );
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,

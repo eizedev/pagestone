@@ -187,7 +187,12 @@ suite("a slow print", () => {
     // measured on a laptop: the print page opens after about 0.2 s, and the print takes about 5 s,
     // so the limit falls in the print with room both ways on a slower machine
     const { request, contents } = tableRequest(100_000);
-    const job = renderPdf(request, { engine, contents, timeoutMs: 2_000 });
+    // a print far past the default limits, which bound what one report prints, not how long
+    const limits = {
+      budget: { printedCells: 250_000, pages: 5_000 },
+      blockLimits: { tableRows: 100_000 },
+    };
+    const job = renderPdf(request, { engine, contents, timeoutMs: 2_000, ...limits });
     await until(() => (pages() === 1 ? true : undefined), "the print page");
     assert.equal(contexts(), 1);
     await timesOut(job, "print", 2_000);

@@ -114,12 +114,14 @@ suite("data", () => {
 });
 
 suite("limits", () => {
-  test("more columns than a pivot prints fail as a whole", () => {
+  test("more columns of values than a pivot prints fail as a whole; labels and totals do not count", () => {
     const view = { rows: ["product"], cols: ["sold"], values: [{ field: "units", agg: "sum" }] };
-    // the row labels, four dates and the grand total
+    // the row labels, then four columns of dates and the grand total
     assert.equal(render({ view }).match(/<col /g)?.length, 1 + 4 + 1);
+    const at = render({ view }, undefined, sales, { limits: { pivotValueColumns: 4 } });
+    assert.equal(at.match(/<col /g)?.length, 6);
     fails(
-      () => render({ view }, undefined, sales, { limits: { pivotColumns: 5 } }),
+      () => render({ view }, undefined, sales, { limits: { pivotValueColumns: 3 } }),
       "block-too-large",
       "/view",
     );
@@ -143,6 +145,37 @@ suite("limits", () => {
       "block-too-large",
       "/view",
     );
+  });
+});
+
+suite("default limits", () => {
+  test("a pivot within the printed cells renders with the default limits, subtotals and all", () => {
+    // 600 rows of labels in 2 levels by 11 columns: about 7,900 printed cells, but pivotkit
+    // aggregates each cell once per level of subtotal, several times as many
+    const wide: Table = {
+      columns: ["region", "product", "month", "units"],
+      rows: Array.from({ length: 6600 }, (_, i) => {
+        const product = Math.floor(i / 11);
+        return [`R${String(product % 20)}`, `P${String(product)}`, `M${String((i % 11) + 10)}`, 1];
+      }),
+    };
+    const view = {
+      rows: ["region", "product"],
+      cols: ["month"],
+      values: [{ field: "units", agg: "sum" }],
+    };
+    assert.ok(rows(render({ view }, undefined, wide)).length > 600);
+  });
+
+  test("a pivot prints 12 months and their total by default, not 13 months", () => {
+    // one column per month on the columns, and the grand total
+    const months = (count: number): Table => ({
+      columns: ["region", "month", "units"],
+      rows: Array.from({ length: count }, (_, i) => ["North", `M${String(i + 10)}`, i]),
+    });
+    const view = { rows: ["region"], cols: ["month"], values: [{ field: "units", agg: "sum" }] };
+    assert.equal(render({ view }, undefined, months(12)).match(/<col /g)?.length, 1 + 12 + 1);
+    fails(() => render({ view }, undefined, months(13)), "block-too-large", "/view");
   });
 });
 

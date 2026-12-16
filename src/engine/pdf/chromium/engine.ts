@@ -64,8 +64,8 @@ class Engine implements ChromiumEngine {
     await this.#generation().browser;
   }
 
-  async print(html: string, { signal }: PdfJob = {}): Promise<Uint8Array> {
-    return this.#job((browser) => printPage(browser, html, signal), signal);
+  async print(html: string, { signal, maxPages }: PdfJob = {}): Promise<Uint8Array> {
+    return this.#job((browser) => printPage(browser, html, { signal, maxPages }), signal);
   }
 
   async renderMermaid(

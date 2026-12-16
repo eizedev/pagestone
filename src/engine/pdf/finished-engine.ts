@@ -22,10 +22,11 @@ export function finished(engine: PdfEngine, options: FinishOptions = {}): PdfEng
       // the job starts now, before printing
       const date = job.date ?? new Date();
       if (Number.isNaN(date.getTime())) throw new RangeError("date must be a valid date");
-      const pdf = await engine.print(html, { signal: job.signal });
-      const checked = await finishPdf(pdf, { title: job.title, producer, date });
+      const { maxPages, signal } = job;
+      const pdf = await engine.print(html, { signal, maxPages });
+      const checked = await finishPdf(pdf, { title: job.title, producer, date }, { maxPages });
       // the check runs on the thread to its end: a job that aborted meanwhile still fails
-      job.signal?.throwIfAborted();
+      signal?.throwIfAborted();
       return checked;
     },
     close: () => engine.close(),

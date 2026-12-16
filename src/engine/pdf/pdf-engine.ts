@@ -33,7 +33,7 @@ export class PdfEngineError extends Error {
   }
 }
 
-/** What a job says about its PDF, written into the finished PDF's metadata, and when it ends. */
+/** What a job says about its PDF, written into its metadata, how long it may be and when it ends. */
 export interface PdfJob {
   /** The report's title. Without one, the PDF takes the title of the document's `<title>`. */
   title?: string;
@@ -46,6 +46,13 @@ export interface PdfJob {
    * job past its time limit.
    */
   signal?: AbortSignal | undefined;
+  /**
+   * The most pages the PDF may have: the print budget's `pages` (budget.ts). A PDF with more fails
+   * with a ReportTooLargeError in the check that finished-engine.ts wraps around an engine; every
+   * engine's factory returns its engine wrapped in it. An engine that can stop early prints no more
+   * than one page past the limit, as the Chromium engine does.
+   */
+  maxPages?: number | undefined;
 }
 
 /**

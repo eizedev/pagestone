@@ -175,6 +175,23 @@ export async function limitLinks(page: Page): Promise<void> {
 const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
 
 /**
+ * The largest page limit printed as a range: past it, the range would be no number Chromium reads
+ * for sure, and the whole document prints; the check of the finished PDF still counts its pages.
+ */
+const MOST_RANGED_PAGES = 1_000_000;
+
+/**
+ * The pages Chromium prints of a document that may have at most `maxPages`: the first ones, up to
+ * one past the limit. Chromium lays out the whole document but prints only these, so a document
+ * far past the limit costs no memory for printing its pages, and the check of the finished PDF sees
+ * that it is over. Chromium caps a range at the document's last page.
+ */
+const pageRanges = (maxPages: number | undefined) =>
+  maxPages === undefined || maxPages >= MOST_RANGED_PAGES
+    ? {}
+    : { pageRanges: `1-${String(maxPages + 1)}` };
+
+/**
  * How long the print page may take to load a document, in milliseconds: Playwright's own default,
  * made explicit, so its error becomes the engine's. The document brings everything as data:, so
  * only a very large one comes near it. Printing itself has no limit of its own: the job's does.
@@ -198,11 +215,20 @@ export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_M
   }
 }
 
-/** Prints one document in a fresh, isolated page of `browser`; `signal` ends the job. */
+/** How a print job ends early: its signal, and the most pages it may have. */
+interface PrintOptions {
+  readonly signal?: AbortSignal | undefined;
+  readonly maxPages?: number | undefined;
+}
+
+/**
+ * Prints one document in a fresh, isolated page of `browser`, at most one page past `maxPages`
+ * (pageRanges above); `signal` ends the job.
+ */
 export async function printPage(
   browser: Browser,
   html: string,
-  signal?: AbortSignal,
+  { signal, maxPages }: PrintOptions = {},
 ): Promise<Uint8Array> {
   return inIsolatedPage(
     browser,
@@ -212,7 +238,7 @@ export async function printPage(
       await refuseMarkup(page, html);
       await loadDocument(page, html);
       await limitLinks(page);
-      return page.pdf(PDF_OPTIONS);
+      return page.pdf({ ...PDF_OPTIONS, ...pageRanges(maxPages) });
     },
     signal,
   );

@@ -8,6 +8,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A [print budget](https://pagestone.eize.dev/concepts/limits/) for each report, counted over all
+  its blocks together: at most 25,000 printed cells in tables, pivots and the tables of text
+  blocks, and 120 pages. Image and diagram blocks will count against 20 each once the report takes
+  them. A report over it fails with `report-too-large` before Chromium is touched, naming the
+  setting, its limit and what was counted; Chromium prints no more than one page past the page
+  limit. The defaults are provisional, from a laptop
+  measurement, and aim at one job in about 512 MiB. A table now prints at most 25,000 rows, and a
+  text block at most 25,000 table cells, in HTML as in Markdown
+  ([#100](https://github.com/eizedev/pagestone/issues/100)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
@@ -35,8 +44,8 @@ All notable changes to Pagestone are listed here. The format follows
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails
   the block with its place in the view. The pivot prints through the table's styling and chunks, in
-  the report's locale, with at most 20 columns, 100,000 rows and 500,000 cells
-  ([#15](https://github.com/eizedev/pagestone/issues/15)).
+  the report's locale, with at most 12 columns of values, 25,000 rows and 25,000 cells
+  ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
 - [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
@@ -47,7 +56,7 @@ All notable changes to Pagestone are listed here. The format follows
 - [Blocks](https://pagestone.eize.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
-  chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
+  chunks of 1,000 rows, so long tables print in seconds. Amounts can be sent as decimal text and
   are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The render request carries [locale settings](https://pagestone.eize.dev/concepts/locale/) in

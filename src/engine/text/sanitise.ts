@@ -56,25 +56,57 @@ const CONFIG: Readonly<Config> = Object.freeze({
 // one instance for every call, with no hooks
 const purifier = createPurifier();
 
+/** The limits the sanitiser checks. */
+type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells">;
+
+/** Elements that print as a table cell, counted against `tableCells` and the print budget. */
+const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
+
+/**
+ * The span of a cell's `colspan` or `rowspan` as the HTML table model reads it: a number at the
+ * start of the value, 1 when there is none, capped at the model's own maximum. A `rowspan` of 0
+ * reaches to the end of its row group, so it counts as the maximum.
+ */
+function span(element: DefaultTreeAdapterTypes.Element, name: string, max: number): number {
+  const value = element.attrs.find((attribute) => attribute.name === name)?.value;
+  const parsed = Number.parseInt(value?.trim() ?? "", 10);
+  if (Number.isNaN(parsed) || parsed < 0) return 1;
+  if (parsed === 0) return name === "rowspan" ? max : 1;
+  return Math.min(parsed, max);
+}
+
+/**
+ * The table cells an element prints: the slots of the table it fills, so a cell that spans many
+ * columns or rows counts each of them.
+ */
+const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
+  CELLS.has(element.tagName) ? span(element, "colspan", 1000) * span(element, "rowspan", 65534) : 0;
+
 /**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
- * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), or a
- * tree larger than `outputBytes` as HTML. A parser repeats formatting elements left open, so the
- * tree can be much larger than the source. It parses as DOMPurify's parser does: a whole document
- * with scripting off, so `noscript` content counts as elements.
+ * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
+ * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than `outputBytes` as HTML. A parser repeats
+ * formatting elements left open, so the tree can be much larger than the source. It parses as
+ * DOMPurify's parser does: a whole document with scripting off, so `noscript` content counts as
+ * elements. Returns the table cells it counted: at least as many as the sanitised fragment has.
  */
-function checkTree(html: string, limits: Pick<TextLimits, "nestingDepth" | "outputBytes">): void {
+function checkTree(html: string, limits: TreeLimits): number {
   type Node = DefaultTreeAdapterTypes.ChildNode;
   const document = parse(html, { scriptingEnabled: false });
   // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
   const pending: { node: Node; depth: number }[] = document.childNodes
     .flatMap((node) => ("childNodes" in node ? node.childNodes : []))
     .map((node) => ({ node, depth: 0 }));
+  let cells = 0;
   for (let next = pending.pop(); next; next = pending.pop()) {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;
     if (depth > limits.nestingDepth) {
       throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
+    }
+    cells += cellsOf(node);
+    if (cells > limits.tableCells) {
+      throw new TextLimitError("text-table-too-large", limits.tableCells);
     }
     const children = [...node.childNodes, ...("content" in node ? node.content.childNodes : [])];
     for (const child of children) pending.push({ node: child, depth: depth + 1 });
@@ -82,19 +114,25 @@ function checkTree(html: string, limits: Pick<TextLimits, "nestingDepth" | "outp
   if (utf8Bytes(serialize(document)) > limits.outputBytes) {
     throw new TextLimitError("text-output-too-large", limits.outputBytes);
   }
+  return cells;
+}
+
+/** A sanitised fragment, with the table cells it prints. */
+export interface Sanitised {
+  readonly html: string;
+  /** The table cells of the fragment, as checkTree counted them before sanitising. */
+  readonly tableCells: number;
 }
 
 /**
  * The sanitised form of an HTML fragment: only the allowed elements and attributes, links only
- * to `https`, `mailto` or a fragment. Throws a TextLimitError over the nesting or output limit.
+ * to `https`, `mailto` or a fragment. Throws a TextLimitError over the nesting, table cell or
+ * output limit.
  *
  * The result is a value for a template, never template source: a `{{ }}` in it is printed as it
  * is, so DOMPurify's SAFE_FOR_TEMPLATES is not needed here.
  */
-export function sanitiseHtml(
-  html: string,
-  limits: Pick<TextLimits, "nestingDepth" | "outputBytes">,
-): string {
-  checkTree(html, limits);
-  return purifier.sanitize(html, CONFIG);
+export function sanitiseHtml(html: string, limits: TreeLimits): Sanitised {
+  const tableCells = checkTree(html, limits);
+  return { html: purifier.sanitize(html, CONFIG), tableCells };
 }

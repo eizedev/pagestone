@@ -5,6 +5,7 @@
 // decides how the pivot reads, as for every block: a view's own `formatting.locale` does not apply.
 import {
   computePivot,
+  LIMITS,
   outsideLimits,
   PivotkitError,
   reportLabels,
@@ -40,8 +41,37 @@ function labelsOf(block: PivotBlock, language: string): Labels {
   };
 }
 
-/** pivotkit's error for a view or a limit, as a BlockError; any other error is a programmer's. */
-function blockErrorOf(error: unknown, limits: BlockLimits): unknown {
+/**
+ * The limits of pivotkit's that grow with what a pivot prints: the groups of its row and column
+ * trees and the cells of its grid. Each group prints at least one cell, so both are bound by the
+ * cells the pivot may print: the block's limit, or the room left in the report's print budget when
+ * that is less. So a pivot past the budget stops while pivotkit builds its trees, or before it
+ * builds its grid. A view that collapses groups prints fewer cells than it has groups; it is bound
+ * as if it showed them all. pivotkit's `pivotCells` is left at its default: it counts each cell
+ * once for every level of subtotal above it, several times what the grid prints.
+ */
+const PRINTED = ["groups", "cells"] as const;
+
+function cellsFor(limits: BlockLimits, context: BlockContext) {
+  const { budget } = context;
+  const room = budget === undefined ? Infinity : budget.room("printedCells");
+  // pivotkit takes no limit under 1, and every pivot prints a cell
+  if (budget !== undefined && room < 1) budget.over("printedCells");
+  const cells = Math.min(limits.pivotCells, room);
+  const bound = Object.fromEntries(PRINTED.map((name) => [name, Math.min(LIMITS[name], cells)]));
+  return { limits: outsideLimits(bound), byBudget: room < limits.pivotCells };
+}
+
+/**
+ * pivotkit's error for a view or a limit, as a BlockError, or the ReportTooLargeError when the
+ * budget set the limit pivotkit met; any other error is a programmer's.
+ */
+function blockErrorOf(
+  error: unknown,
+  limits: BlockLimits,
+  byBudget: boolean,
+  context: BlockContext,
+): unknown {
   if (!(error instanceof PivotkitError)) return error;
   if (error.code === "INVALID_VIEW") {
     const issues = Array.isArray(error.details.issues) ? error.details.issues : [];
@@ -49,10 +79,11 @@ function blockErrorOf(error: unknown, limits: BlockLimits): unknown {
   }
   if (error.code !== "LIMIT_EXCEEDED") return error;
   const limit = typeof error.details.limit === "string" ? error.details.limit : "";
-  const message =
-    limit === "cells"
-      ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints. Show fewer fields or filter the rows.`
-      : `Needs more than pivotkit's limit ${limit} allows. Show fewer fields or filter the rows.`;
+  const printed = (PRINTED as readonly string[]).includes(limit);
+  if (printed && byBudget) context.budget?.over("printedCells");
+  const message = printed
+    ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints. Show fewer fields or filter the rows.`
+    : `Needs more than pivotkit's limit ${limit} allows. Show fewer fields or filter the rows.`;
   return new BlockError("block-too-large", message, "/view");
 }
 
@@ -71,8 +102,8 @@ function gridOf(
 
 export function renderPivot(block: PivotBlock, context: BlockContext): Html {
   const limits = { ...BLOCK_LIMITS, ...context.limits };
-  // the cells of the grid count against pivotkit's `cells` before it allocates them
-  const pivotLimits = outsideLimits({ cells: limits.pivotCells });
+  // what the pivot prints counts against pivotkit's limits before it allocates it
+  const { limits: pivotLimits, byBudget } = cellsFor(limits, context);
   let grid: Grid;
   try {
     const data = encodeTable(dataOf(block, context), context.locale.timeZone, pivotLimits);
@@ -80,15 +111,17 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
     grid = gridOf(data, view, block, context, pivotLimits);
   } catch (error) {
-    throw blockErrorOf(error, limits);
+    throw blockErrorOf(error, limits, byBudget, context);
   }
   if (grid.bodyRows.length > limits.pivotRows) {
     const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;
     throw new BlockError("block-too-large", message, "/view");
   }
-  if (grid.columnCount > limits.pivotColumns) {
-    const message = `Has more than ${String(limits.pivotColumns)} columns, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
+  // the columns of items count, not the subtotal and grand total columns beside them
+  const itemColumns = grid.dataColumns.filter((column) => column.total === 0).length;
+  if (itemColumns > limits.pivotValueColumns) {
+    const message = `Has more than ${String(limits.pivotValueColumns)} columns of values, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
     throw new BlockError("block-too-large", message, "/view");
   }
-  return printTable(printedGrid(grid, context.locale), limits);
+  return printTable(printedGrid(grid, context.locale), limits, context.budget);
 }

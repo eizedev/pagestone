@@ -177,13 +177,13 @@ chunk starts in the middle of a page, the heading shows there once more.
 | 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
-Measured with five short columns on a laptop; your server's numbers differ. Plan memory for the
-largest tables your callers send, times the reports that print at the same time. A table prints at most
-100,000 rows, and its HTML may be at most 32 MiB. A table over either limit fails as a whole:
-Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
-only. These limits hold per block. A bound on the whole report, across its blocks, comes with the
-server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)), and so do the
-operator's settings for all of them. Until then, the limits above are fixed.
+Measured with five short columns on a laptop, with the limits below raised; your server's numbers
+differ. So a report prints at
+most 25,000 cells by default, over all its tables, pivots and text blocks together: about 5,000
+rows of five columns. That is the report's print budget, and the [limits](../concepts/limits.md)
+page says where its defaults come from. A table also prints at most 25,000 rows, and its HTML may
+be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
+as if they were all. Set `limit` to show the first rows only.
 
 ## Pivot
 
@@ -265,14 +265,18 @@ that release can change what a pivot prints, and the changelog names it. The rul
 
 - A pivot prints through the table's chunks, so a long pivot prints like a [long table](#long-tables).
   A row label stands in the first row of its group, and again at the top of each chunk.
-- A field on the columns can add a column for each of its values. A pivot prints at most 20
-  columns, its row labels included. On an A4 page in the default template, 12 columns of
-  five-digit numbers already break each number over two lines. Put a field with many values on the
-  rows.
-- A pivot prints at most 100,000 rows, its subtotals and totals included, as many as a table, and at
-  most 500,000 cells, headers included. pivotkit counts the cells before it builds the table.
+- A field on the columns can add a column for each of its values. A pivot prints at most 12
+  columns of values for the items on its columns, such as 12 months. Its row labels and its
+  subtotal and grand total columns do not count. On an A4 page in the default template, from about
+  12 columns, five-digit numbers break over two lines.
+  Put a field with many values on the rows.
+- A pivot prints at most 25,000 rows, its subtotals and totals included, as many as a table, and at
+  most 25,000 cells, headers included. pivotkit counts the cells before it builds the table.
   pivotkit's own limits on groups and work apply too.
 - A pivot over a limit fails as a whole with `block-too-large`.
+- A pivot's cells count towards the report's [print budget](../concepts/limits.md), with those of
+  the other blocks. A pivot that needs more cells than the budget has left fails before pivotkit
+  builds its table.
 
 ## Image
 
@@ -411,9 +415,12 @@ never repeats a value or a column name from the data, since both can be customer
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
 | `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code |
-| `block-too-large` | the block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its limit, or a pivot needs more than a limit of pivotkit's |
+| `block-too-large` | the block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's |
 | `block-view` | a pivot's view has an issue pivotkit counts as an error |
 | `block-column-case` | a pivot's data set has column names that differ only in case, which a pivot reads as one |
+
+A block can also take the whole report over its print budget. The report then fails with
+`report-too-large` at that block's path ([limits](../concepts/limits.md#a-report-over-its-budget)).
 
 A `block-view` error names the first issue's place in the view, such as `/view/filters/0`, and lists
 every issue with pivotkit's code and place in `issues`. pivotkit's
