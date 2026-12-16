@@ -54,9 +54,13 @@ function refuse(code: "format" | "currency", message: string): never {
   throw new LocaleError(code, message);
 }
 
-function formatObject(format: unknown): Record<string, unknown> {
+function formatObject(format: unknown, fields: readonly string[]): Record<string, unknown> {
   if (format === undefined) return {};
-  return isPlainObject(format) ? format : refuse("format", "A format must be an object.");
+  if (!isPlainObject(format)) refuse("format", "A format must be an object.");
+  if (!Object.keys(format).every((field) => fields.includes(field))) {
+    refuse("format", `A format holds a field other than ${fields.join(", ")}.`);
+  }
+  return format;
 }
 
 function currencyOf(style: unknown, currency: unknown): string | undefined {
@@ -83,7 +87,12 @@ function digitsOf(digits: unknown): number {
 }
 
 function numberOptions(format: unknown): Intl.NumberFormatOptions {
-  const { style = "decimal", currency, digits, compact = false } = formatObject(format);
+  const {
+    style = "decimal",
+    currency,
+    digits,
+    compact = false,
+  } = formatObject(format, ["style", "currency", "digits", "compact"]);
   if (!NUMBER_STYLES.includes(style)) {
     refuse("format", "The number style must be decimal, percent or currency.");
   }
@@ -93,6 +102,8 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
   return {
     // "negative": a value that rounds to zero never shows as -0
     signDisplay: "negative",
+    // the unit, not Intl's percent style: the value is already in percent, and the style would
+    // multiply it by 100
     ...(style === "percent" ? { style: "unit", unit: "percent" } : {}),
     ...(code === undefined ? {} : { style: "currency", currency: code }),
     ...(fixed === undefined ? {} : { minimumFractionDigits: fixed, maximumFractionDigits: fixed }),
@@ -100,7 +111,11 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
   };
 }
 
-/** A function that shows numbers in the numbers locale; a LocaleError for a format it cannot use. */
+/**
+ * A function that shows numbers in the numbers locale; a LocaleError for a format it cannot use.
+ * The function throws a RangeError for NaN or an infinite number, such as a ratio 0/0: the block
+ * that shows a computed value checks it with Number.isFinite first and decides what to show.
+ */
 export function numberFormat(
   locale: ResolvedLocale,
   format?: NumberFormatSpec,
@@ -115,7 +130,11 @@ function dateOptions(format: unknown): {
   show: Show | undefined;
   intl: Intl.DateTimeFormatOptions;
 } {
-  const { show, style = "medium", seconds = false } = formatObject(format);
+  const {
+    show,
+    style = "medium",
+    seconds = false,
+  } = formatObject(format, ["show", "style", "seconds"]);
   if (show !== undefined && !SHOWS.includes(show)) {
     refuse("format", "show must be date, time or datetime.");
   }

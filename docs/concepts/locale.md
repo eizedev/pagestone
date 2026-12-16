@@ -53,7 +53,8 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 ## Settings Pagestone refuses
 
 Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
-use is an error with a code, never skipped:
+use is an error with a code, never skipped. So is a field the settings do not have, such as
+`timezone` for `timeZone`:
 
 | Code | Refused |
 | --- | --- |
@@ -86,6 +87,8 @@ same way.
 | date | a date | `31 Dec 2026` | `31.12.2026` |
 | date and time | a date with a time | `31 Dec 2026, 23:59` | `31.12.2026, 23:59` |
 
+- A format with a field it does not have, an unknown style or more than 20 digits is a `format`
+  error.
 - A number shows up to three fraction digits, or exactly the number of digits a format names, from
   0 to 20. A value that rounds to zero shows as `0`, never as `-0`.
 - Percent takes the value as prepared data sends it, such as an uptime of `99.95`. Where the sign
@@ -93,7 +96,8 @@ same way.
 - A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in
   capitals, such as `EUR`. The locale never decides the currency: `de-CH` does not mean francs. A
   currency format without a code, or with a code the locale data does not know, is a `currency`
-  error. That includes old currencies such as `DEM`. An amount
+  error. The codes are those of the Node.js release's locale data: an old currency such as `DEM` is
+  refused, and a code ISO added after that release may be missing. An amount
   without its own digits shows the currency's digits, such as two for `EUR` and none for `JPY`.
 - A date has a short, medium (the default) or long style. A time shows hours and minutes, and the
   seconds when a format asks for them. Whether the clock has 12 or 24 hours comes from the dates
@@ -102,8 +106,8 @@ same way.
   shows `1. März 2026`.
 
 The exact text comes from the locale data of the Node.js release and can change with it, such as
-the grouping mark of `de-CH`. The meaning of a value does not change
-([versioning](../versioning.md#what-is-public-interface)).
+the grouping mark of `de-CH`. Like the look of the default templates, it is not public interface
+([versioning](../versioning.md#what-is-public-interface)); the value it shows stays the same.
 
 ## Dates and time zones
 
@@ -129,6 +133,10 @@ wallTimeFormat(locale)({ kind: "date", ms: Date.UTC(2026, 11, 31) }); // "31.12.
 instantFormat(locale)(new Date("2026-07-01T22:30:00Z")); // "02.07.2026, 00:30"
 ```
 
-A setting or a format Pagestone cannot use throws a `LocaleError` with the code from the tables
-above. A value that cannot be shown, such as `NaN`, throws a `RangeError`. How an empty cell shows
-is up to the block that shows it.
+These functions belong to the engine, not to the public interface
+([versioning](../versioning.md#what-is-public-interface)), and can change in any release.
+
+A setting or a format Pagestone cannot use throws a `LocaleError` with the code from this page. A
+value that cannot be shown, such as `NaN` or an invalid date, throws a `RangeError`. So a block that
+shows a computed value, such as a ratio, checks it with `Number.isFinite` first. How an empty cell or
+such a value shows is up to the block.

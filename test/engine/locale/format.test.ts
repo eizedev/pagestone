@@ -101,6 +101,7 @@ suite("refused formats", () => {
     '{ "digits": 1.5 }',
     '{ "digits": "2" }',
     '{ "compact": "yes" }',
+    '{ "digit": 2 }',
   ];
   for (const text of formats) {
     test(text, () => {
@@ -112,6 +113,7 @@ suite("refused formats", () => {
     refuses(() => wallTimeFormat(british, JSON.parse('{ "show": "week" }') as object), "format");
     refuses(() => wallTimeFormat(british, JSON.parse('{ "style": "full" }') as object), "format");
     refuses(() => instantFormat(british, JSON.parse('{ "seconds": 1 }') as object), "format");
+    refuses(() => wallTimeFormat(british, JSON.parse('{ "styles": "long" }') as object), "format");
   });
 });
 

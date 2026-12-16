@@ -100,11 +100,20 @@ suite("refused settings", () => {
     refuses(() => resolveLocale({ tag: "de-CH-u-nu-arab" }), "locale");
     refuses(() => resolveLocale({ tag: "en-u-hc-h12" }), "locale");
     refuses(() => resolveLocale({ tag: "de-x-private" }), "locale");
+    // its canonical form is en-US-u-va-posix
+    refuses(() => resolveLocale({ tag: "en-US-POSIX" }), "locale");
   });
 
   test("an unknown time zone", () => {
     refuses(() => resolveLocale({ timeZone: "Europe/Atlantis" }), "time-zone");
     refuses(() => resolveLocale({}, { timeZone: "+01:00x" }), "time-zone");
+  });
+
+  test("a field the settings do not have, such as a misspelt time zone", () => {
+    refuses(
+      () => resolveLocale(JSON.parse('{ "timezone": "Europe/Zurich" }') as LocaleSettings),
+      "locale",
+    );
   });
 
   test("values that are not text, and settings that are not an object", () => {

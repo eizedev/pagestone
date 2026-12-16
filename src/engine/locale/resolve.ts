@@ -42,6 +42,7 @@ export const LOCALE_DEFAULTS: ResolvedLocale = Object.freeze({
 
 type Source = "request" | "operator";
 const TAG_FIELDS = ["tag", "language", "numbers", "dates"] as const;
+const FIELDS: readonly string[] = [...TAG_FIELDS, "timeZone"];
 type TagField = (typeof TAG_FIELDS)[number];
 
 /** Settings with every value checked: tags as the locale they use, the time zone as given. */
@@ -63,7 +64,9 @@ function localeOf(tag: string, setting: string): string {
     if (error instanceof LocaleError) throw error;
     return refuse("is not a BCP 47 language tag, such as de-CH.");
   }
-  if (new Intl.Locale(canonical).baseName !== canonical) {
+  // a subtag of one character starts an extension or private use; canonicalising can add one
+  // (en-US-POSIX becomes en-US-u-va-posix), so the canonical form is checked, not the input
+  if (/(?:^|-)[0-9a-z](?:-|$)/i.test(canonical)) {
     refuse("has an extension (-u-, -t- or -x-); give the language, script and region only.");
   }
   const supported =
@@ -77,6 +80,12 @@ function checked(settings: unknown, source: Source): Checked {
   if (settings === undefined) return {};
   if (!isPlainObject(settings)) {
     throw new LocaleError("locale", `The ${source}'s locale settings must be an object.`);
+  }
+  if (!Object.keys(settings).every((field) => FIELDS.includes(field))) {
+    throw new LocaleError(
+      "locale",
+      `The ${source}'s locale settings hold a field other than ${FIELDS.join(", ")}.`,
+    );
   }
   const result: Checked = {};
   for (const field of TAG_FIELDS) {
@@ -93,7 +102,10 @@ function checked(settings: unknown, source: Source): Checked {
       if (typeof zone !== "string") throw new TypeError();
       result.timeZone = zoneClock(zone).resolvedOptions().timeZone;
     } catch {
-      throw new LocaleError("time-zone", `The ${setting} is not an IANA time zone, such as UTC.`);
+      throw new LocaleError(
+        "time-zone",
+        `The ${setting} is neither an IANA time zone, such as UTC, nor an offset such as +01:00.`,
+      );
     }
   }
   return result;
