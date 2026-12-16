@@ -1,0 +1,28 @@
+// A key figure block as HTML: the label, the value and, with a target, the target and the
+// deviation from it. The deviation is computed exactly (decimal/decimal.ts), so 99.95 against 99.9
+// shows +0.05, never +0.04999999. Whether the target is met shows in colour and in the deviation's
+// sign, which reads also in black and white.
+import { compareDecimal, subtractDecimal, type Decimal } from "../decimal/decimal.ts";
+import { markup, type Html } from "../html/html.ts";
+import type { KpiBlock } from "../schema/types.ts";
+import type { BlockContext } from "./context.ts";
+import { decimalValue, formatOf } from "./values.ts";
+
+/** Whether `value` meets `target`, when higher or lower values are better. */
+function meets(value: Decimal, target: Decimal, better: "higher" | "lower"): boolean {
+  const order = compareDecimal(value, target);
+  return better === "higher" ? order >= 0 : order <= 0;
+}
+
+export function renderKpi(block: KpiBlock, context: BlockContext): Html {
+  const show = formatOf(context.locale, block.format, "/format");
+  const value = decimalValue(block.value, "/value");
+  const head = markup`<div class="ps-kpi-label">${block.label}</div><div class="ps-kpi-value">${show(value)}</div>`;
+  if (block.target === undefined) return markup`<div class="ps-kpi">${head}</div>`;
+  const target = decimalValue(block.target.value, "/target/value");
+  const signed = formatOf(context.locale, block.format, "/format", { signed: true });
+  const state = meets(value, target, block.target.better ?? "higher") ? "met" : "missed";
+  const deviation = signed(subtractDecimal(value, target));
+  const line = markup`<div class="ps-kpi-target">${block.target.label} ${show(target)} <span class="ps-kpi-deviation">${deviation}</span></div>`;
+  return markup`<div class="ps-kpi ps-kpi-${state}">${head}${line}</div>`;
+}

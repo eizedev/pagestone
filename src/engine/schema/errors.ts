@@ -169,25 +169,6 @@ function leaf(context: Context, unit: OutputUnit): Found[] {
   return [failed(unit, place)];
 }
 
-/**
- * For a choice between objects that each fix a `type` (the blocks of a report), the branch the
- * document's `type` picks, or the error when it picks none.
- */
-function byType(context: Context, unit: OutputUnit, place: Place): number | Found | undefined {
-  const forms = place.node[place.keyword] as Node[];
-  const types = forms.map((form) => child(child(child(form, "properties"), "type"), "const"));
-  if (types.some((type) => typeof type !== "string")) return undefined;
-  const type = child(instanceAt(context.document, unit.instanceLocation), "type");
-  const index = types.indexOf(type);
-  if (index >= 0) return index;
-  const hint = `Use one of: ${types.join(", ")}.`;
-  const error =
-    type === undefined
-      ? { code: "required", message: "Is missing.", hint }
-      : { code: "enum", message: "Is not a known type.", hint };
-  return report(unit, place, error, "type");
-}
-
 function choice(context: Context, unit: OutputUnit, below: OutputUnit[]): Found[] {
   const place = locate(context.schemas, context.root, unit.keywordLocation);
   const prefix = `${unit.keywordLocation}/`;
@@ -196,9 +177,6 @@ function choice(context: Context, unit: OutputUnit, below: OutputUnit[]): Found[
     const index = Number(item.keywordLocation.slice(prefix.length).split("/")[0]);
     branches.set(index, [...(branches.get(index) ?? []), item]);
   }
-  const picked = byType(context, unit, place);
-  if (typeof picked === "number") return failures(context, branches.get(picked) ?? []);
-  if (picked !== undefined) return [picked];
   // the form the document meant fails only further down, or at least is of the right type
   const forms = [...branches.values()].map((items) => failures(context, items));
   const here = unit.instanceLocation;

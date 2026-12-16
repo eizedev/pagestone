@@ -6,6 +6,7 @@
 // a request, the rows of a table and the pages of a report, come with the server configuration
 // (#30) and the data readers (#12).
 
+import { DATA_LIMITS } from "../data/limits.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
 
 export const LIMITS = Object.freeze({
@@ -24,7 +25,11 @@ export const LIMITS = Object.freeze({
   sections: 500,
   /** Blocks in one section. A large table is one block, so this is room, not a page count. */
   blocks: 1000,
-  /** A title or a heading, in characters: a line, not a paragraph. */
+  /** Columns a table shows or adds up: as many as a data set may have by default. */
+  columns: DATA_LIMITS.columns,
+  /** Columns a table sorts by. A reader follows two or three; more is room. */
+  sortKeys: 10,
+  /** A title, a heading, a label or a column name, in characters: a line, not a paragraph. */
   title: 500,
   /**
    * One text block, in characters: the byte limit of a text block's source (TEXT_LIMITS), so the
@@ -39,7 +44,10 @@ export const LIMITS = Object.freeze({
   tokensPerGroup: 200,
   /** Tokens in one design. The default design has about 70. */
   tokens: 2000,
-  /** A token or group name, in characters. It becomes part of a CSS custom property name. */
+  /**
+   * A token or group name, in characters: it becomes part of a CSS custom property name. Also the
+   * name of the data set a table shows.
+   */
   name: 64,
   /** Font names in one fontFamily token: the first choice and its fallbacks. */
   fontNames: 10,

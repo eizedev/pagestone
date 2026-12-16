@@ -59,15 +59,12 @@ A report is a list of sections, each with a list of blocks.
 
 ### Blocks
 
-Each block has a `type` that says what it is.
+Each block has a `type` that says what it is: `heading`, `text`, `kpi` or `table`. Its `type` picks
+the one schema the block is checked against. The [blocks page](blocks.md) shows each block with its
+fields and an example.
 
-| `type` | Fields | What it shows |
-| --- | --- | --- |
-| `heading` | `text`, `level` (1 to 3, default 1) | a heading; level 1 is the largest |
-| `text` | `format` (`markdown` or `html`), `content` | text in Markdown or as an HTML fragment |
-
-The schema checks the shape of the text, not its content. How Pagestone sanitises and prints it is on
-the [text page](../concepts/text.md).
+The schema checks the shape of a block, not what it refers to. A table's data set and columns, and
+the content of a text, are checked when the report is rendered.
 
 ## Design tokens
 
@@ -149,17 +146,17 @@ do about it:
 [
   {
     "path": "/sections/0/blocks/0/level",
-    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/oneOf/0/properties/level/maximum",
+    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/allOf/0/then/properties/level/maximum",
     "code": "maximum",
     "message": "Is too large.",
     "hint": "Use a number of at most 3."
   },
   {
     "path": "/sections/0/blocks/1/type",
-    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/oneOf",
+    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
-    "message": "Is not a known type.",
-    "hint": "Use one of: heading, text."
+    "message": "Is not one of the allowed values.",
+    "hint": "Use one of: heading, text, kpi, table."
   }
 ]
 ```
@@ -224,13 +221,15 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `errors` | 200 | errors reported for one document; the rest are counted |
 | `sections` | 500 | sections of a report |
 | `blocks` | 1000 | blocks in one section |
-| `title` | 500 | characters of a title or a heading |
+| `columns` | 200 | columns a table shows, or adds up in its total row |
+| `sortKeys` | 10 | columns a table sorts by |
+| `title` | 500 | characters of a title, a heading, a label or a column name |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
 | `tokens` | 2000 | tokens in one design |
-| `name` | 64 | characters of a token or group name |
+| `name` | 64 | characters of a token or group name, or of the data set a table names |
 | `fontNames` | 10 | font names in one `fontFamily` token |
 | `fontName` | 100 | characters of one font name |
 | `description` | 1000 | characters of a `$description` |

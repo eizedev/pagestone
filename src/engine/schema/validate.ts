@@ -40,7 +40,7 @@ function validator(file: SchemaFile): Validator {
  * so the text bound is twice the longest text.
  */
 export const LARGEST = {
-  list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames),
+  list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames, LIMITS.columns),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
   // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
