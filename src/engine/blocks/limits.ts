@@ -7,8 +7,8 @@
 
 export interface BlockLimits {
   /**
-   * The most rows one table prints, after its own row limit: as many as the print budget's
-   * `printedCells` lets a table of one column print. A table with more rows fails: Pagestone never
+   * The most rows one table prints, after its own row limit: about as many as the print budget's
+   * `printedCells` lets a table of one column print, whose header takes one cell more. A table with more rows fails: Pagestone never
    * prints part of the data as if it were all. 100,000 rows of five columns printed in about 8
    * seconds as 2,300 A4 pages, with a peak of 4.5 GB in Chromium (table/print.ts).
    * A limit of its own, apart from DATA_LIMITS.rows: that one bounds what a reader reads, this one

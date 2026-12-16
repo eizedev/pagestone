@@ -28,10 +28,11 @@ There are two layers:
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up. A table's cells are its rows times its columns, with the header and the total row. A
   pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
-  table that spans several columns or rows counts each of them.
-- **Pivots.** pivotkit's own limits on the groups it builds and the cells it adds up are set to
-  the cells the budget has left. So a pivot past the budget stops while pivotkit computes it,
-  before it adds up all the rows or builds its table.
+  table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
+  say, even where the table has fewer rows.
+- **Pivots.** pivotkit's own limits on the groups it builds and the cells of its table are set to
+  the cells the budget has left. So a pivot past the budget stops while pivotkit computes it, or
+  before it builds its table.
 - **Pages.** Pagestone can only know the pages of a report once Chromium has laid it out. Chromium
   then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
   no memory for printing its pages. Laying it out still costs memory, which the other limits
@@ -103,7 +104,7 @@ these too.
 
 | Limit | Default | Why |
 | --- | --- | --- |
-| Rows of a table | 25,000 | as many as a table of one column can print within `printedCells` |
+| Rows of a table | 25,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
 | Rows of a pivot | 25,000 | as for a table, subtotals and totals included |
 | Cells of a pivot | 25,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
 | Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page |

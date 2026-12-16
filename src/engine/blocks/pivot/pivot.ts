@@ -43,14 +43,14 @@ function labelsOf(block: PivotBlock, language: string): Labels {
 
 /**
  * The limits of pivotkit's that grow with what a pivot prints: the groups of its row and column
- * trees, the cells it aggregates and the cells of its grid. Each group prints at least one cell,
- * and each aggregated cell is one cell of the grid, so all three are bound by the cells the pivot
- * may print: the block's limit, or the room left in the report's print budget when that is less.
- * So a pivot past the budget stops while pivotkit builds its trees, before it aggregates or builds
- * its grid. A view that collapses groups prints fewer cells than it aggregates; it is bound as if
- * it showed them all.
+ * trees and the cells of its grid. Each group prints at least one cell, so both are bound by the
+ * cells the pivot may print: the block's limit, or the room left in the report's print budget when
+ * that is less. So a pivot past the budget stops while pivotkit builds its trees, or before it
+ * builds its grid. A view that collapses groups prints fewer cells than it has groups; it is bound
+ * as if it showed them all. pivotkit's `pivotCells` is left at its default: it counts each cell
+ * once for every level of subtotal above it, several times what the grid prints.
  */
-const PRINTED = ["groups", "pivotCells", "cells"] as const;
+const PRINTED = ["groups", "cells"] as const;
 
 function cellsFor(limits: BlockLimits, context: BlockContext) {
   const { budget } = context;
