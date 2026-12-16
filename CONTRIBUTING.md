@@ -198,11 +198,33 @@ one you read, and add `run-ci` after any other label: a later label starts a run
 new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
 so no update is merged before its checks ran on what was read.
 
+[`mutation.yml`](.github/workflows/mutation.yml) runs [mutation testing](#mutation-testing) on the
+files of `src/` a pull request changes, beside CI. It is not part of `done` and fails nothing: its
+job summary lists the mutants that survived, and the artifact `mutation-report` holds the HTML report.
+
 ## Tests
 
 - The [hard rules](AGENTS.md#hard-rules) on tests apply.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
+
+### Mutation testing
+
+Mutation testing is on trial, and it reports only. [StrykerJS](https://stryker-mutator.io/) changes
+the code in small ways, such as `<` for `<=`, and runs the tests that reach it. A change no test
+notices "survived": a test stays green while the code is wrong. Run it on the files you changed:
+
+```bash
+npm run mutation -- src/engine/decimal/decimal.ts
+```
+
+The first test run takes a few minutes, then each file adds its mutants. The terminal lists the
+mutants that survived; `reports/mutation/mutation.html` shows them in the code. Coverage is read in
+the test's own thread, so code that runs only in a worker or a child process, such as the template
+worker, reports "no coverage" even when a test reaches it. A changed message text survives by
+design: tests do not check wording.
+[`stryker.config.js`](stryker.config.js) holds the settings. An exclusion there names why it cannot
+change what people get, and waits for a maintainer ([AGENTS.md](AGENTS.md#merging)).
 
 ## Changelog and commits
 

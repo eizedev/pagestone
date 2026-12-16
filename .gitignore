@@ -1,6 +1,9 @@
 node_modules/
 dist/
 coverage/
+# StrykerJS's sandbox and its reports (npm run mutation)
+.stryker-tmp/
+/reports/
 /site/
 .env
 .env.*

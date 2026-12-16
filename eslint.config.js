@@ -140,7 +140,7 @@ function boundary(area) {
 }
 
 export default defineConfig(
-  { ignores: ["node_modules/", "dist/", "coverage/", "site/"] },
+  { ignores: ["node_modules/", "dist/", "coverage/", "site/", ".stryker-tmp/", "reports/"] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {

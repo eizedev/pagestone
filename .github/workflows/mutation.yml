@@ -1,0 +1,93 @@
+# Mutation testing, on trial and report-only (stryker.config.js, CONTRIBUTING.md). On a pull request
+# it mutates the files of src/ the pull request changes and shows the score and the mutants the tests
+# missed in the job summary, with the HTML report as an artifact. It is no part of CI's required
+# check "done" and never fails a pull request: a failed run blocks nothing.
+name: Mutation testing
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  # a newer push replaces the run of the one before
+  group: mutation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    # ci.yml's "gate": a Dependabot pull request runs only in the run started by the label "run-ci",
+    # after a maintainer read the update
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    # the first test run alone takes some minutes; each changed file adds its mutants
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the merge commit and its first parent, the base branch
+          fetch-depth: 2
+      - name: Changed files
+        id: changed
+        run: |
+          # the merge commit against the base branch: the files of src/ this pull request adds or changes
+          git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- ':(glob)src/**/*.ts' > "$RUNNER_TEMP/files.txt"
+          if [ -s "$RUNNER_TEMP/files.txt" ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No TypeScript file of src/ changed: nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changed.outputs.any == 'true'
+        with:
+          node-version-file: .node-version
+      - name: Install
+        if: steps.changed.outputs.any == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      # The tests print in Chromium. These three steps are ci.yml's, whose comments say why: change
+      # both together. A shared composite action would drop out of Dependabot's updates and of
+      # actionlint's shellcheck, which read only the workflows.
+      - name: Chromium cache
+        if: steps.changed.outputs.any == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+      - name: Chromium
+        if: steps.changed.outputs.any == 'true'
+        run: npx playwright-core install chromium-headless-shell
+      - name: Chromium sandbox
+        if: steps.changed.outputs.any == 'true'
+        run: |
+          shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
+          sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile chrome-headless-shell $shell flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
+      - name: Mutation testing
+        if: steps.changed.outputs.any == 'true'
+        run: |
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          npm run mutation -- "${files[@]}" || {
+            echo "StrykerJS stopped before a result; the log of this step says why." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+      - name: Report
+        if: always() && steps.changed.outputs.any == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 14
