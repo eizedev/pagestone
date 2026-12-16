@@ -30,7 +30,7 @@ export const LIMITS = Object.freeze({
   address: 2000,
   /** Group levels of a design token tree. The default design uses three. */
   tokenDepth: 8,
-  /** Tokens and groups directly inside one group. */
+  /** Fields of one group: its tokens and groups, and its `$` fields such as `$type`. */
   tokensPerGroup: 200,
   /** Tokens in one design. The default design has about 70. */
   tokens: 2000,

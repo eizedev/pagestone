@@ -53,7 +53,9 @@ function problems(tree: TokenGroup): TokenIssue[] {
       typeof value === "number" &&
       (value < FONT_WEIGHT.minimum || value > FONT_WEIGHT.maximum);
     if (entry.aliasOf === undefined && (!valueFits(type, value) || outOfRange)) {
-      const message = `The value is not a ${type}, the type the token has from its group`;
+      const message = outOfRange
+        ? `The value is out of range for a ${type}, the type the token has from its group`
+        : `The value is not a ${type}, the type the token has from its group`;
       issues.push({ path, code: "typeMismatch", message, hint: HINTS.typeMismatch });
     }
     const name = cssName(path);

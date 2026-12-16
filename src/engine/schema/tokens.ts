@@ -37,6 +37,8 @@ const IGNORED = {
   $description: ref("note"),
   $extensions: {
     type: "object",
+    maxProperties: LIMITS.tokensPerGroup,
+    propertyNames: { maxLength: LIMITS.name },
     description:
       "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it.",
   },

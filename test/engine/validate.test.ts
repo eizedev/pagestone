@@ -178,6 +178,27 @@ suite("design token values", () => {
   });
 });
 
+suite("fields Pagestone ignores", () => {
+  test("$extensions is an object of tool data, and $deprecated true or a text", () => {
+    const token = (fields: object) => tokens({ a: { $type: "number", $value: 1, ...fields } });
+    for (const fields of [{ $extensions: [] }, { $extensions: null }, { $deprecated: 1 }]) {
+      assert.equal(validateTokens(token(fields)).valid, false, JSON.stringify(fields));
+    }
+    const long = { $extensions: { ["x".repeat(LIMITS.name + 1)]: 1 } };
+    assert.equal(validateTokens(token(long)).valid, false);
+  });
+
+  test("their content reaches neither the prototype nor the stylesheet", () => {
+    const tree = JSON.parse(
+      `{ "a": { "$type": "number", "$value": 1, "$deprecated": "${HOSTILE[0] ?? ""}",
+        "$extensions": { "__proto__": { "polluted": true }, "x": ${JSON.stringify(HOSTILE)} } } }`,
+    ) as TokenGroup;
+    assert.equal(validateTokens(tokens(tree)).valid, true);
+    assert.equal(({} as { polluted?: boolean }).polluted, undefined);
+    assert.equal(tokensToCss(tree), tokensToCss({ a: { $type: "number", $value: 1 } }));
+  });
+});
+
 suite("design token trees", () => {
   test("a value that does not fit the type of its group is refused", () => {
     const tree = {

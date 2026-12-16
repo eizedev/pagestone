@@ -60,7 +60,8 @@ function familyCss(name: unknown): string {
 /**
  * The CSS text of a token's value: the one place where a token value becomes CSS text. It writes
  * only values of the shapes the value schemas (values.ts) allow, built from numbers, units from a
- * fixed list and checked font names, so no other text from a design reaches CSS. A
+ * fixed list and checked font names; token names and alias paths pass a fixed pattern. So no
+ * other text from a design reaches CSS. A
  * design from outside passes the token schema and check.ts before it gets here; a value that does
  * not fit its type throws.
  */

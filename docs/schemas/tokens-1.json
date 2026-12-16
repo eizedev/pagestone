@@ -139,6 +139,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -250,6 +252,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -283,6 +287,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -316,6 +322,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -349,6 +357,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -382,6 +392,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -415,6 +427,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -448,6 +462,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {
@@ -481,6 +497,8 @@
         "$description": { "$ref": "#/$defs/note" },
         "$extensions": {
           "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
           "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
         },
         "$deprecated": {

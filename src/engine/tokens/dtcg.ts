@@ -85,10 +85,10 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
   return found;
 }
 
-/** Why a token cannot be resolved; `code` names the kind of problem for an error list. */
 /** The aliases of a cycle an error names before it counts the rest. */
 const CYCLE_SHOWN = 5;
 
+/** Why a token cannot be resolved; `code` names the kind of problem for an error list. */
 export class TokenProblem extends Error {
   readonly code: "aliasMissing" | "aliasCycle" | "typeMissing" | "typeMismatch";
   /** The token where the problem is, as a path. */

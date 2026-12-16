@@ -101,8 +101,8 @@ The schema types each value:
 - a length is a number with a unit from a fixed list
 - a font name holds letters, digits, spaces, `_`, `.` and `-`, and starts with a letter or a digit
 
-Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values and checked font names
-reach the stylesheet.
+Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values, checked font names,
+and token names and alias paths of a fixed pattern reach the stylesheet.
 
 Pagestone reads a part of DTCG ([decision 0003](../decisions/0003-design-tokens.md#the-part-of-dtcg-pagestone-reads)):
 
@@ -172,8 +172,8 @@ do about it:
 | `message` | what is wrong |
 | `hint` | what to do |
 
-Messages and hints come from the schema. They never repeat a value from the document, so an error
-can go into a log without the data it is about. A `path` holds the field names of the document;
+Messages and hints come from the schema. They repeat no value from the document except the name of a
+token an alias points to, so an error can go into a log without the data it is about. A `path` holds the field names of the document;
 a name longer than the name limit or with a control or formatting character is refused before any
 path holds it.
 
@@ -206,6 +206,17 @@ the whole document: a report cannot fill 500 sections with 1000 blocks each, but
 blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
 server, which its operator sets. The size of a request also bounds the cost of checking its text.
 
+Before the schema, every part of a document is held to the largest the schemas allow anywhere. This
+also applies inside `$extensions`, whose content the schemas leave open:
+
+- at most 202 fields in an object
+- at most 1000 items in a list
+- at most 400,000 UTF-16 units in a text
+- at most 64 characters in a field name
+
+A larger part is refused with `maxSize` or `fieldName`. The `values` limit counts `$extensions` too, so a design of
+2000 tokens has room for a few values of tool data per token.
+
 | Limit | Value | Counts |
 | --- | --- | --- |
 | `depth` | 64 | levels of nesting in any document |
@@ -217,7 +228,7 @@ server, which its operator sets. The size of a request also bounds the cost of c
 | `text` | 200000 | characters of one text block |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
-| `tokensPerGroup` | 200 | tokens and groups directly inside one group, besides `$type` and `$description` |
+| `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
 | `tokens` | 2000 | tokens in one design |
 | `name` | 64 | characters of a token or group name |
 | `fontNames` | 10 | font names in one `fontFamily` token |
