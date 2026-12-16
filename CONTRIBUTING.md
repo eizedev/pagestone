@@ -173,9 +173,9 @@ token, a font or Chromium:
 
 1. Push it. The `golden` job fails and uploads the artifact `golden-pages` to the run: each
    differing page as printed (`-actual.png`), and with the differing pixels in red (`-diff.png`).
-2. Look at every diff. If each change is intended, copy each `-actual.png` over its reference,
-   named without the suffix. When an example prints fewer pages, delete the references of the
-   pages it lost; the job names them.
+2. Look at every diff. If each change is intended, copy each `-actual.png` over the reference of
+   the same name without `-actual`. Delete the references of pages an example no longer prints,
+   and of a removed or renamed example; the job names them.
 3. Commit the references and link the failed run in the pull request, so its review sees the diffs.
 
 On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` does steps 1 and 2 at once: it writes every

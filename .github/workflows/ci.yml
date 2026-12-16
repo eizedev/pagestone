@@ -129,10 +129,10 @@ jobs:
       - name: Install
         # no install scripts, as .npmrc says, also if a change drops that line
         run: npm ci --ignore-scripts --no-audit --no-fund
-      # The tests and the golden tests print in Chromium: Playwright's headless shell in the build playwright-core
-      # names, cached per build. Installed on the runner rather than taken from Playwright's
-      # container image: the image runs as root, where Chromium refuses its sandbox, and it brings
-      # a Node.js of its own instead of the one .node-version names.
+      # The tests and the golden tests print in Chromium: Playwright's headless shell in the build
+      # playwright-core names, cached per build. Installed on the runner rather than taken from
+      # Playwright's container image: the image runs as root, where Chromium refuses its sandbox,
+      # and it brings a Node.js of its own instead of the one .node-version names.
       - name: Chromium cache
         if: matrix.check == 'test' || matrix.check == 'golden'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

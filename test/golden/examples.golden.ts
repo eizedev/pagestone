@@ -48,7 +48,7 @@ function referenceFiles(example: string): string[] {
     .map(({ file }) => file);
 }
 
-/** Reference files that belong to no example, such as those of a removed or renamed one. */
+/** Files that belong to no example, such as references of a removed one: any other file counts too. */
 const strayReferences = (names: ReadonlySet<string>): string[] =>
   readdirSync(REFERENCES).filter((file) => !names.has(ownerOf(file)?.example ?? ""));
 
@@ -125,5 +125,13 @@ suite("the examples as images", () => {
     const stray = strayReferences(names);
     if (UPDATE) for (const file of stray) rmSync(new URL(file, REFERENCES));
     else assert.deepEqual(stray, [], "references of no example: delete them");
+    for (const name of names) {
+      const pages = referenceFiles(name).map((file) => ownerOf(file)?.page);
+      assert.deepEqual(
+        pages,
+        pages.map((_, index) => index + 1),
+        `${name}: references numbered 1 to n`,
+      );
+    }
   });
 });
