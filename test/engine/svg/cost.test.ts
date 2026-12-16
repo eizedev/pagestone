@@ -190,3 +190,51 @@ suite("what keeps the check itself quick", () => {
     assert.equal(reason(svg(`<style>.1a { filter: url(#f) }</style>${BLUR}<rect/>`)), "accepted");
   });
 });
+
+suite("what the second review found", () => {
+  test("a rule of many references on many elements is refused without copying it each time", () => {
+    const filters = Array.from({ length: 2000 }, (_, n) => `<filter id="a${String(n)}"/>`);
+    const list = filters.map((_, n) => `url(#a${String(n)})`).join(" ");
+    const drawing = `<defs>${filters.join("")}</defs><style>rect{filter:${list}}</style>`;
+    assert.equal(reason(svg(drawing + "<rect/>".repeat(45_000))), "references that draw too much");
+  });
+
+  test("a long path or text drawn many times costs by its size", () => {
+    const path = `<path id="p" d="M0 0${" L1 2".repeat(5000)}"/>`;
+    // the defs, and the path with its 15,003 numbers and commands
+    assert.equal(extra(`<defs>${path}</defs>`), 1 + 1 + Math.floor(15_003 / 500));
+    const uses = '<use href="#p"/>'.repeat(2000);
+    assert.equal(reason(svg(`<defs>${path}</defs>${uses}`)), "references that draw too much");
+    assert.equal(extra(`<text>${"x".repeat(1000)}</text>`), 3);
+  });
+
+  test("paints that each reference many others are refused before the count runs away", () => {
+    const patterns = Array.from({ length: 8 }, (_, n) => `<pattern id="a${String(n)}"/>`);
+    const list = patterns.map((_, n) => `url(#a${String(n)})`).join(" ");
+    const start = performance.now();
+    reason(
+      svg(`<defs>${patterns.join("")}</defs><style>@media screen{g{fill:${list}}}</style><g/>`),
+    );
+    // took several seconds when every way through the patterns was counted
+    assert.ok(performance.now() - start < 2000);
+  });
+
+  test("a marker at the end of a path, written in its style as Inkscape does, counts once", () => {
+    const marker = `<marker id="m"><path d="M0 0L1 1"/></marker>`;
+    const path =
+      '<path d="M 10,10 C 50,50 100,150 150,100 S 200,10 250,60" style="marker-end:url(#m)"/>';
+    assert.equal(extra(path, marker), 1 + 2);
+  });
+
+  test("any image a CSS mask is made of is a mask", () => {
+    const style =
+      "mask-image: -webkit-gradient(linear, left top, right top, from(black), to(white))";
+    assert.equal(extra(`<rect style="${style}"/>`), 1 + MASK);
+  });
+
+  test("many rules that match nothing much still end quickly", () => {
+    const start = performance.now();
+    reason(svg(`<style>${"rect{x:(1)}".repeat(150_000)}</style><rect/>`));
+    assert.ok(performance.now() - start < 3000);
+  });
+});

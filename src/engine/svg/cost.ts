@@ -12,7 +12,7 @@ import { DRAWING_COST, type SvgLimits } from "./limits.ts";
 import { paintsOf, type Paints } from "./paints.ts";
 import { checkMarkers, onceMarkers, ownOf, verticesOf, type Own } from "./references.ts";
 import { SvgRefusal } from "./refusal.ts";
-import { sheetCosts, type SheetCosts, type Styled } from "./sheet.ts";
+import { sheetCosts, type SheetCosts } from "./sheet.ts";
 
 /**
  * What drawing an element costs, how many elements it draws, how deep its references lead, and
@@ -26,6 +26,9 @@ interface Cost {
 }
 
 const nothing = (): Cost => ({ drawn: 0, elements: 0, depth: 0, skipped: new Set() });
+/** The most steps of one count: a drawing at the element bound takes about one per element. */
+const MOST_STEPS = 1_000_000;
+
 const GRADIENTS = new Set(["linearGradient", "radialGradient"]);
 
 /** What a filter, a mask or a pattern costs each time it applies, beside what it holds. */
@@ -52,6 +55,20 @@ class Drawing {
   readonly #stroke: Map<Element, Paints>;
   readonly #costs = new Map<Element, Cost>();
   readonly #open = new Set<Element>();
+  /** Costs that left out targets open while they were counted, by the target counted. */
+  readonly #partial = new Map<Element, Cost[]>();
+  /** The steps of the count so far: a cost that leaves out an open target is not kept. */
+  #steps = 0;
+
+  /**
+   * Counts one step, and refuses past MOST_STEPS: paints that each reference many others are each
+   * counted, though only the costliest is drawn, so the count could take far longer than the
+   * cost it finds.
+   */
+  #step(): void {
+    this.#steps += 1;
+    if (this.#steps > MOST_STEPS) throw new SvgRefusal("references that draw too much");
+  }
 
   constructor(root: Element, elements: Element[], limits: SvgLimits) {
     for (const element of elements) {
@@ -107,11 +124,10 @@ class Drawing {
 
   /** What one element costs, with what it references and paints with, but not its children. */
   alone(element: Element): Cost {
-    const total = { ...nothing(), drawn: 1, elements: 1 };
+    this.#step();
     const own = this.#own.get(element) ?? ownOf(element);
-    const styled = [this.#sheets.every, this.#sheets.matched.get(element)].filter(
-      (more): more is Styled => more !== undefined,
-    );
+    const total = { ...nothing(), drawn: own.drawn, elements: 1 };
+    const styled = [this.#sheets.every, ...(this.#sheets.matched.get(element) ?? [])];
     const once = onceMarkers(element);
     for (const [id, times] of own.targets) {
       // marker-mid, the marker shorthand and a style draw a marker at every vertex
@@ -142,6 +158,12 @@ class Drawing {
     const known = this.#costs.get(target);
     if (known !== undefined) return known;
     if (this.#open.has(target)) throw new SvgRefusal("a reference loop");
+    // a cost that left out targets holds again while they are all open; any other target open
+    // now could only have made it less
+    const partial = this.#partial.get(target) ?? [];
+    const again = partial.find((cost) => [...cost.skipped].every((open) => this.#open.has(open)));
+    if (again !== undefined) return again;
+    this.#step();
     // the stack stays short while references lead to elements not yet counted
     if (this.#open.size >= this.#limits.nesting) throw new SvgRefusal("references nested too deep");
     this.#open.add(target);
@@ -167,6 +189,7 @@ class Drawing {
     total.skipped.delete(target);
     // a cost that left out a target still open holds only while it is open
     if (total.skipped.size === 0) this.#costs.set(target, total);
+    else this.#partial.set(target, [...partial, total]);
     return total;
   }
 }

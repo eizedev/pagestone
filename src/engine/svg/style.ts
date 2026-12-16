@@ -25,7 +25,8 @@ export function referencedIds(text: string): string[] {
 const FILTER_FUNCTION =
   /\b(?:blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)\s*\(/gi;
 /** Images that a CSS mask can be made of without an address. */
-const MASK_IMAGE = /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bvar\s*\(/gi;
+const MASK_IMAGE =
+  /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|-webkit-gradient\s*\(|\b(?:cross-fade|image|element|var)\s*\(/gi;
 /** What a value draws as a picture, or references, wherever it applies. */
 const DRAWS = new RegExp(`${FILTER_FUNCTION.source}|${MASK_IMAGE.source}|url\\(`, "i");
 const FILTER_PROPERTY = /^(?:-webkit-)?filter$/;

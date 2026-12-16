@@ -2,6 +2,7 @@
 // marker is drawn again at each vertex of its path, so it may sit only on elements that draw a
 // line, and its content may not filter, mask, clip or reference. cost.ts weighs what the
 // references draw.
+import { DRAWING_COST } from "./limits.ts";
 import { SvgRefusal } from "./refusal.ts";
 import {
   addPictures,
@@ -30,6 +31,8 @@ export interface Own {
   readonly targets: Map<string, number>;
   /** What a use draws: its href, or its xlink:href. */
   readonly hrefs: string[];
+  /** What the element costs drawn once, by the parts of its path or its text (DRAWING_COST). */
+  readonly drawn: number;
   /** What it paints its fill and its stroke with; its children inherit them. */
   readonly fill: string[];
   readonly stroke: string[];
@@ -61,7 +64,14 @@ const presentation = (element: Element) =>
 
 /** What `element`'s attributes, its `style` included, reference and draw as pictures. */
 export function ownOf(element: Element): Own {
-  const own: Own = { targets: new Map(), hrefs: [], fill: [], stroke: [], pictures: noPictures() };
+  const own: Own = {
+    targets: new Map(),
+    hrefs: [],
+    drawn: 1 + Math.floor(partsOf(element) / DRAWING_COST.partsPerElement),
+    fill: [],
+    stroke: [],
+    pictures: noPictures(),
+  };
   // a property takes one value: from an attribute, or a declaration in the style, and which one
   // Chromium takes depends on rules the count does not follow. So each id counts as often as the
   // source that names it most often
@@ -103,6 +113,19 @@ export function ownOf(element: Element): Own {
 /** A number or a command in path data, read once each, from its start. */
 const PATH_TOKEN = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-df-z]/gi;
 
+/** The numbers and commands of an element's path or points, or the characters of its own text. */
+function partsOf(element: Element): number {
+  let parts = 0;
+  for (const name of ["d", "points"]) {
+    const data = element.getAttribute(name);
+    if (data !== null) parts += data.match(PATH_TOKEN)?.length ?? 0;
+  }
+  for (const child of element.childNodes) {
+    if (child.nodeType === child.TEXT_NODE) parts += child.textContent?.length ?? 0;
+  }
+  return parts;
+}
+
 /**
  * At most how many vertices an element has a marker drawn at: each vertex of a path or a
  * polyline takes a command or a number, so their count bounds it from above.
@@ -116,9 +139,14 @@ export function verticesOf(element: Element): number {
 export function onceMarkers(element: Element): Set<string> {
   const once = new Set<string>();
   const elsewhere = new Set<string>();
-  for (const attribute of element.attributes) {
-    const ends = attribute.localName === "marker-start" || attribute.localName === "marker-end";
-    for (const id of referencedIds(attribute.value)) (ends ? once : elsewhere).add(id);
+  const sources: [string, string][] = [
+    ...presentation(element).filter(([name]) => name !== "style"),
+    // as Inkscape writes them: the markers of a path in its style
+    ...declarations(element.getAttribute("style") ?? ""),
+  ];
+  for (const [property, value] of sources) {
+    const ends = property === "marker-start" || property === "marker-end";
+    for (const id of referencedIds(value)) (ends ? once : elsewhere).add(id);
   }
   for (const id of elsewhere) once.delete(id);
   return once;

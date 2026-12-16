@@ -36,7 +36,7 @@ export function paintsOf(
     const given = new Set([
       ...inherits,
       ...sheets.every[side],
-      ...(sheets.matched.get(element)?.[side] ?? []),
+      ...(sheets.matched.get(element) ?? []).flatMap((rule) => [...rule[side]]),
     ]);
     const owned = mine?.[side] ?? [];
     if (given.size + owned.length > MOST_PAINTS) {

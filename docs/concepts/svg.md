@@ -80,6 +80,7 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | What is drawn | Cost |
 | --- | --- |
 | an element | 1 |
+| a path's data, or the text of an element | 1 more for each 500 numbers or characters |
 | a gradient | 1, and 1 more for each 8 stops or part of them |
 | a filter primitive or CSS filter function, such as `feGaussianBlur` or `drop-shadow()` | 10 |
 | a filter primitive Chromium computes pixel by pixel: convolution, morphology, turbulence, displacement and lighting | 10,000 |
@@ -96,7 +97,7 @@ computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulen
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
 `#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for
-every element: one with a comment in its selector, a nested rule and a rule in `@keyframes`. Where
+every element: one with a comment or a selector the check cannot parse, a nested rule and a rule in `@keyframes`. Where
 an attribute and a style, or an `href` and an `xlink:href`, both name a reference, each counts. A
 fill or stroke counts for every element that could inherit it, and a `use` paints each element of
 its target with its own. A marker in `marker-mid`,

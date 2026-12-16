@@ -15,7 +15,7 @@ import {
 } from "./style.ts";
 
 /** What CSS adds to one element: references by what they draw, and pictures. */
-export interface Styled {
+interface Styled {
   /**
    * Targets drawn for the element, such as a filter or a mask, each with how often the rules name
    * it: more than Chromium draws, since one value of a property applies, never less.
@@ -35,7 +35,8 @@ const counted = (counts: Map<string, number>, id: string, times = 1) =>
 
 /** What the stylesheets add: to the elements their rules match, and to every element. */
 export interface SheetCosts {
-  readonly matched: Map<Element, Styled>;
+  /** The rules each element matches, shared between the elements: a copy each would take refs times elements. */
+  readonly matched: Map<Element, Styled[]>;
   readonly every: Styled;
 }
 
@@ -77,6 +78,7 @@ function isPlain(selector: string): boolean {
  * it count for every element.
  */
 const MOST_VISITS = 2_000_000;
+const VISITS_PER_RULE = 50;
 
 /** Adds what `value` of `property` references and draws to `styled`, `every` for what it cannot place. */
 function addDeclaration(
@@ -116,15 +118,6 @@ function addText(every: Styled, text: string, targetOf: (id: string) => Element 
   addPictures(every.pictures, pictures);
 }
 
-/** `more` added to `styled`, in place: copying would take the square of the rules' size. */
-function merge(styled: Styled, more: Styled): void {
-  for (const [id, times] of more.targets) counted(styled.targets, id, times);
-  for (const [id, times] of more.markers) counted(styled.markers, id, times);
-  for (const id of more.fill) styled.fill.add(id);
-  for (const id of more.stroke) styled.stroke.add(id);
-  addPictures(styled.pictures, more.pictures);
-}
-
 /** The elements `selector` matches, or undefined for one jsdom cannot read, which Chromium skips. */
 function matching(document: Document, selector: string): NodeListOf<Element> | undefined {
   try {
@@ -138,7 +131,7 @@ function matching(document: Document, selector: string): NodeListOf<Element> | u
 export function sheetCosts(root: Element): SheetCosts {
   const document = root.ownerDocument;
   const targetOf = (id: string) => document.getElementById(id);
-  const matched = new Map<Element, Styled>();
+  const matched = new Map<Element, Styled[]>();
   const every = empty();
   const elements = root.querySelectorAll("*").length + 1;
   let visits = 0;
@@ -148,7 +141,8 @@ export function sheetCosts(root: Element): SheetCosts {
     for (const { selector, body } of sheet.rules) {
       // a rule that draws nothing more needs no match
       if (!/url\(|\(|inherit/i.test(body)) continue;
-      visits += elements;
+      // each match also costs jsdom a fixed amount, however few elements there are
+      visits += elements + VISITS_PER_RULE;
       if (!isPlain(selector) || visits > MOST_VISITS) {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
@@ -166,9 +160,9 @@ export function sheetCosts(root: Element): SheetCosts {
         addDeclaration(rule, every, [property, declaration.slice(colon + 1)], targetOf);
       }
       for (const element of elementsOf) {
-        const styled = matched.get(element) ?? empty();
-        merge(styled, rule);
-        matched.set(element, styled);
+        const rules = matched.get(element);
+        if (rules === undefined) matched.set(element, [rule]);
+        else rules.push(rule);
       }
     }
   }
