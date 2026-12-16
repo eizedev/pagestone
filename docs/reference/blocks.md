@@ -349,20 +349,23 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   passes. A gradient counts with its stops, and may take them from another, up to 8 deep. A
   reference in a `<style>` element counts as if it applied to every element, a gradient as if
   every element painted its fill and stroke with the largest one
-- a marker whose content references, filters, masks or clips in its attributes. A marker in
-  `marker-mid`, `marker` or a style is drawn at every point of its path, so its elements count
-  once for each point; at the start or end it counts once
+- a marker whose content references, filters, masks or clips in its attributes
+- a marker property on an element that draws no line, such as a group: its paths would inherit
+  it. A marker in `marker-mid`, `marker` or a style is drawn at every point of
+  its path, so its elements count once for each point; at the start or end it counts once
 - a path in CSS, such as `d: path(...)`: write paths as attributes
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or
-masks over a large area, nor what style rules reach inside the elements they reference. Such a drawing can take Chromium tens of seconds and much memory to
-print. The [time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds its
-time, and the render fails with `job-timeout`.
+masks over a large area, nor what style rules reach inside the elements they reference. Such a
+drawing can take Chromium tens of seconds and much memory to print. The
+[time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds its time, and
+the render fails with `job-timeout`.
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
-DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA
-section becomes the text it holds. The drawing may be at most 2 MiB, and its `viewBox` at most
-50,000 CSS pixels wide or high.
+DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. Other
+elements of a drawing program, such as Inkscape's path effects, are refused: save the drawing as
+plain SVG. A CDATA section becomes the text it holds. The drawing may be at most 2 MiB, and its
+`viewBox` at most 50,000 CSS pixels wide or high.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
 no script and loads nothing. An image sees none of the report's fonts, so Pagestone embeds its

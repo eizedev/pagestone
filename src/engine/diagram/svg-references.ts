@@ -80,6 +80,25 @@ function referencesOf(element: Element, refuse: (reason: string) => Error): stri
   return [...new Set(ids)];
 }
 
+/** The elements a marker is drawn on, at their vertices. */
+const MARKED = new Set(["path", "line", "polyline", "polygon"]);
+const MARKER_PROPERTIES = new Set(["marker", "marker-start", "marker-mid", "marker-end"]);
+const MARKER_IN_STYLE = /\bmarker(?:-start|-mid|-end)?\s*:/i;
+
+/**
+ * Refuses a marker property on an element that is no path, such as a group: every path inside
+ * would inherit it and draw it at each of its vertices, which the count of the group misses.
+ */
+function checkMarked(element: Element, refuse: (reason: string) => Error): void {
+  if (MARKED.has(element.localName)) return;
+  const named = [...element.attributes].some((attribute) =>
+    MARKER_PROPERTIES.has(attribute.localName),
+  );
+  if (named || MARKER_IN_STYLE.test(element.getAttribute("style") ?? "")) {
+    throw refuse("a marker on an element that is no path");
+  }
+}
+
 /** Refuses a marker whose content draws more than shapes, since it is drawn at every vertex. */
 function checkMarker(
   marker: Element,
@@ -151,6 +170,7 @@ export function checkReferences(
   const document = root.ownerDocument;
   const elements = [root, ...root.querySelectorAll("*")];
   const ids = new Map(elements.map((element) => [element, referencesOf(element, refuse)]));
+  for (const element of elements) checkMarked(element, refuse);
   for (const marker of root.querySelectorAll("marker")) checkMarker(marker, ids, refuse);
   const costs = new Map<Element, Cost>();
   const open = new Set<Element>();

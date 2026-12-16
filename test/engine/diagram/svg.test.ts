@@ -160,6 +160,12 @@ const MARKERS = {
     `<marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
       `<path d="M0 0${" L1 1".repeat(1000)}" marker-mid="url(#m)"/>`,
   ),
+  "a marker on a group, which every path inside inherits": svg(
+    '<marker id="m"><circle r="1"/></marker><g marker-mid="url(#m)"><path d="M0 0 L1 1"/></g>',
+  ),
+  "a marker in the style of a group": svg(
+    '<marker id="m"><circle r="1"/></marker><g style="marker-end: url(#m)"><path d="M0 0 L1 1"/></g>',
+  ),
   "a marker from a stylesheet at every vertex": svg(
     `<style>path { marker-mid: url(#m) }</style><marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
       `<path d="M0 0${" L1 1".repeat(1000)}"/>`,
@@ -260,6 +266,10 @@ test("a refused reference names its reason", () => {
   assert.equal(
     reason(MARKERS["a marker drawn at more vertices than a drawing may hold"]),
     "references that draw too much",
+  );
+  assert.equal(
+    reason(MARKERS["a marker in the style of a group"]),
+    "a marker on an element that is no path",
   );
   assert.equal(
     reason(MARKERS["gradients chained deeper than drawings need"]),
