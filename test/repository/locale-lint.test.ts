@@ -4,20 +4,47 @@
 // file in src/; the file need not exist.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { ESLint, type Linter } from "eslint";
-import tseslint from "typescript-eslint";
+import { ESLint } from "eslint";
 
+const root = new URL("../../", import.meta.url).pathname;
 const eslint = new ESLint({
-  cwd: new URL("../../", import.meta.url).pathname,
-  // the locale rule needs no type information, and the files of these cases do not exist
-  overrideConfig: tseslint.configs.disableTypeChecked as Linter.Config,
+  cwd: root,
+  // a Date's toLocaleString is told from a number's by its type: the files of these cases do not
+  // exist, so TypeScript checks them in its default project
+  overrideConfig: {
+    languageOptions: {
+      parserOptions: {
+        projectService: {
+          allowDefaultProject: [
+            "src/*/lint-case.ts",
+            "src/lint-case.ts",
+            "test/*/lint-case.test.ts",
+          ],
+        },
+        tsconfigRootDir: root,
+      },
+    },
+  },
 });
 
-const DECLARED = "declare const d: Date, n: number, s: string, options: object;\n";
+const DECLARED = [
+  "declare const d: Date, n: number, s: string, options: object;",
+  "declare const maybe: Date | undefined, either: Date | number;",
+  "class Day extends Date {}",
+  "class Dated<T> extends Date { value?: T }",
+  'declare const day: Day, dated: Dated<string>, branded: Date & { brand: "due" };',
+  "",
+].join("\n");
 
-/** The messages of no-restricted-syntax for `expression` in a file at `filePath`. */
-async function refusals(expression: string, filePath = "src/engine/case.ts"): Promise<string[]> {
-  const code = `${DECLARED}export const value = [d, n, s, options, ${expression}];\n`;
+/** The rules of the locale rule: the selectors, and the check that reads a receiver's type. */
+const LOCALE_RULES = new Set(["no-restricted-syntax", "pagestone/date-time-zone"]);
+
+/** The messages of the locale rule for `expression` in a file at `filePath`. */
+async function refusals(
+  expression: string,
+  filePath = "src/engine/lint-case.ts",
+): Promise<string[]> {
+  const code = `${DECLARED}export const value = [d, n, s, options, maybe, either, day, dated, branded, ${expression}];\n`;
   const [result] = await eslint.lintText(code, { filePath });
   assert.ok(result);
   assert.deepEqual(
@@ -25,7 +52,7 @@ async function refusals(expression: string, filePath = "src/engine/case.ts"): Pr
     [],
     `${expression} does not parse`,
   );
-  return result.messages.filter((m) => m.ruleId === "no-restricted-syntax").map((m) => m.message);
+  return result.messages.filter((m) => LOCALE_RULES.has(m.ruleId ?? "")).map((m) => m.message);
 }
 
 /** Each refused form, with what its message must name. */
@@ -42,6 +69,16 @@ const REFUSED: [string, RegExp][] = [
   ['d.toLocaleString(undefined, { timeZone: "UTC" })', /locale of a toLocale\* call/],
   ['d.toLocaleDateString("en-GB")', /timeZone.*date's toLocale\* call/],
   ['d?.toLocaleTimeString("en-GB", { hour: "2-digit" })', /timeZone.*date's toLocale\* call/],
+  ['d.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['d.toLocaleString("en", {})', /timeZone.*Date's toLocaleString/],
+  ['d.toLocaleString("en", options)', /timeZone.*Date's toLocaleString/],
+  ['maybe?.toLocaleString("en", { hour: "2-digit" })', /timeZone.*Date's toLocaleString/],
+  ['either.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['day.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['dated.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['branded.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['new Date().toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['(<T extends Date>(t: T) => t.toLocaleString("en"))', /timeZone.*Date's toLocaleString/],
   ["n.toLocaleString()", /locale of a toLocale\* call/],
   ["s.toLocaleUpperCase()", /locale of a toLocale\* call/],
   ["s.toLocaleLowerCase()", /locale of a toLocale\* call/],
@@ -59,6 +96,8 @@ const ALLOWED = [
   'Intl.NumberFormat.supportedLocalesOf("de-CH")',
   'd.toLocaleDateString("en-GB", { timeZone: "Europe/Zurich" })',
   'n.toLocaleString("de-CH")',
+  'n.toLocaleString("de-CH", { maximumFractionDigits: 2 })',
+  'd.toLocaleString("en-GB", { timeZone: "UTC" })',
   's.toLocaleUpperCase("tr")',
   's.localeCompare("b", "de")',
 ];
@@ -80,14 +119,18 @@ suite("the locale rule", () => {
 
   test("holds in every part of src/", async () => {
     for (const area of ["engine", "cli", "server", "mcp"]) {
-      const filePath = `src/${area}/case.ts`;
+      const filePath = `src/${area}/lint-case.ts`;
       assert.notDeepEqual(await refusals("n.toLocaleString()", filePath), [], filePath);
+      assert.notDeepEqual(await refusals('d.toLocaleString("en")', filePath), [], filePath);
     }
     // a file of src/ outside the four areas
-    assert.notDeepEqual(await refusals("n.toLocaleString()", "src/case.ts"), []);
+    assert.notDeepEqual(await refusals("n.toLocaleString()", "src/lint-case.ts"), []);
+    assert.notDeepEqual(await refusals('d.toLocaleString("en")', "src/lint-case.ts"), []);
   });
 
   test("does not hold in test/, where a test reads the machine on purpose", async () => {
-    assert.deepEqual(await refusals("n.toLocaleString()", "test/engine/case.test.ts"), []);
+    const filePath = "test/engine/lint-case.test.ts";
+    assert.deepEqual(await refusals("n.toLocaleString()", filePath), []);
+    assert.deepEqual(await refusals('d.toLocaleString("en")', filePath), []);
   });
 });

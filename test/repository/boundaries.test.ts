@@ -3,13 +3,17 @@
 // at that path; the files need not exist.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ESLint, type Linter } from "eslint";
+import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 
 const eslint = new ESLint({
   cwd: new URL("../../", import.meta.url).pathname,
-  // the boundary rules need no type information, and the files of these cases do not exist
-  overrideConfig: tseslint.configs.disableTypeChecked as Linter.Config,
+  // the boundary rules need no type information, and the files of these cases do not exist; the
+  // locale rule's typed check needs it, so it is switched off by name (locale-lint.test.ts tests it)
+  overrideConfig: [
+    tseslint.configs.disableTypeChecked,
+    { rules: { "pagestone/date-time-zone": "off" } },
+  ],
 });
 
 const BOUNDARY_RULES = new Set(["no-restricted-imports", "no-restricted-syntax"]);
