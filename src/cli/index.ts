@@ -140,8 +140,11 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
   const [first, ...rest] = args;
   try {
     const settings = brandingFromEnvironment(io.env);
+    // the name first, so an error about another branding variable is reported under it
+    if (settings.name !== undefined) {
+      name = displayName(io.env, resolveBranding({ name: settings.name }).name);
+    }
     branding = resolveBranding(settings);
-    name = displayName(io.env, settings.name === undefined ? undefined : branding.name);
     if (first === "--version") {
       io.stdout.write(`${version()}\n`);
       return EXIT_CODES.ok;

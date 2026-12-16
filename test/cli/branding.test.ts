@@ -161,3 +161,16 @@ test("a branding variable that cannot be used is wrong usage that names the vari
   assert.equal(found.code, "branding-invalid");
   assert.match(found.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
 });
+
+test("a branding variable that cannot be used is reported under a valid branding name", async () => {
+  const env = {
+    PAGESTONE_BRANDING_NAME: "Acme Reports",
+    PAGESTONE_BRANDING_DOCS_URL: "docs.example",
+  };
+  const result = await pagestone(["--help"], { env });
+  assert.equal(result.code, EXIT_CODES.usage);
+  assert.match(result.stderr, /^Acme Reports: .*\(branding-invalid\)$/m);
+  // an invalid name itself falls back to the command
+  const bad = await pagestone(["--help"], { env: { PAGESTONE_BRANDING_NAME: "a\u0007b" } });
+  assert.match(bad.stderr, /^pagestone: .*\(branding-invalid\)$/m);
+});

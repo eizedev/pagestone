@@ -16,8 +16,9 @@ All notable changes to Pagestone are listed here. The format follows
   support line, and a browser that does not start links the printing page. Engine messages and
   schema descriptions no longer name Pagestone, and the schema titles drop the name. A test finds
   the name in no help, error or PDF under another name. A branding variable the rules refuse
-  stops the command line with the new code `branding-invalid`, and a JSON error may carry a `docs`
-  link ([#25](https://github.com/eizedev/pagestone/issues/25)).
+  stops the command line with the new code `branding-invalid`, under the operator's name when that
+  one is valid, and a JSON error may carry a `docs` link
+  ([#25](https://github.com/eizedev/pagestone/issues/25), [#137](https://github.com/eizedev/pagestone/issues/137)).
 - A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
   blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
