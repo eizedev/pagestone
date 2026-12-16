@@ -89,9 +89,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
-  the design tokens (`tokens.ts`), the release build and the staging of the npm package (`build.ts`,
-  `stage-package.ts`), the drawing
-  of the doc images and the copy step of the docs site.
+  the design tokens (`tokens.ts`), the drawing of the doc images and the copy step of the docs site.
+  `build.ts` and `stage-package.ts` build the npm package and install it in a clean folder.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
   default one and `release.md`), CODEOWNERS, Dependabot.
