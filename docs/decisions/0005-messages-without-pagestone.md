@@ -14,7 +14,7 @@ raised by [#131](https://github.com/eizedev/pagestone/pull/131), which built the
 
 0002 says that each setting an operator can replace has "a default that says Pagestone", and it
 counts error texts among the places that show the name. #131 reworded the engine's messages and the
-schema descriptions, which become validation hints, so that they name no product. The schema titles
+schema descriptions, which become validation hints, so that they do not name Pagestone. The schema titles
 lost the name too: "Report, schema version 1" instead of "Pagestone report, schema version 1". A
 different name can then not leak through a validation hint. This differs from 0002's wording.
 
@@ -32,18 +32,18 @@ Chosen option: neutral texts, so that an operator who renames Pagestone never sh
 not theirs.
 
 - The text of a message, its hint and its errors does not name Pagestone, whatever the branding
-  settings say. This replaces "error texts" in 0002's list of what an operator can replace, on every
+  settings say, apart from the command to type. This replaces "error texts" in 0002's list of what an operator can replace, on every
   interface, the MCP server's errors included.
 - The titles and descriptions of the JSON Schemas do not name Pagestone, such as
   "Report, schema version 1".
-- The name appears only where a branding setting puts it. On the command line, that is the display
-  name in its help and in front of a message, and the support line and docs links after a message.
-  In a PDF, it is the producer. The OpenAPI and MCP titles take the name once they exist, as 0002 says. With the
-  default settings, these say Pagestone and link its site.
+- The name appears only where a branding setting puts it, as 0002 lists them: the command line's
+  display name, the docs links, the support line, the PDF producer and the webhook `User-Agent`, and
+  the OpenAPI and MCP titles once they exist. With the default settings, these say Pagestone and
+  link its site.
 - Other projects keep their names where Pagestone relies on them, such as Chromium in a message or
   the link to pivotkit's view format in the pivot block's description.
-- Everything else in 0002 stays: the other settings and their defaults, and what is fixed. A message
-  still names the command `pagestone` where it is typed, such as `pagestone install-browser`.
+- Everything else in 0002 stays: the other settings and their defaults, and what is fixed, such as
+  the command `pagestone` that a message names where it is typed.
 
 [Branding](../reference/branding.md#removing-the-name-completely) describes the settings and the
 test that checks this rule.

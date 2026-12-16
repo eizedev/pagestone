@@ -198,7 +198,7 @@ wrapper script and the npm shim on Windows show the real script path there
 ([decision 0002](../decisions/0002-neutral-and-offline.md)). The messages of the engine, such as
 those of validation, do not name Pagestone
 ([decision 0005](../decisions/0005-messages-without-pagestone.md)); in text output the display name
-stands in front of each.
+stands in front of the message.
 
 The overview of the help ends with a `Docs:` line and the support line. Both come from the
 [branding](branding.md) settings, and each can be switched off.
