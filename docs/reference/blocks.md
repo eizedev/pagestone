@@ -264,8 +264,9 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - A pivot prints through the table's chunks, so a long pivot prints like a [long table](#long-tables).
   A row label stands in the first row of its group, and again at the top of each chunk.
 - A field on the columns can add a column for each of its values. A pivot prints at most 12
-  columns of values, beside its row labels: on an A4 page in the default template, from about 12
-  columns, five-digit numbers break over two lines. Put a field with many values on the rows.
+  columns of values beside its row labels, its subtotal and grand total columns included. On an A4
+  page in the default template, from about 12 columns, five-digit numbers break over two lines.
+  Put a field with many values on the rows.
 - A pivot prints at most 25,000 rows, its subtotals and totals included, as many as a table, and at
   most 25,000 cells, headers included. pivotkit counts the cells before it builds the table.
   pivotkit's own limits on groups and work apply too.
