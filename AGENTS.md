@@ -107,7 +107,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   token stylesheet: what the npm package holds. Never committed.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
-- `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
+- `docs/` - the pages of the documentation site (`pagestone.dev`), built with Zensical from
   `zensical.toml`. `overrides/` sets the page titles and adds the link preview tags, and
   `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,

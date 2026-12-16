@@ -9,9 +9,9 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 
 | Document | What it holds | Schema |
 | --- | --- | --- |
-| [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
-| [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+| [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.dev/schemas/report-1.json) |
+| [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.dev/schemas/tokens-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema

@@ -27,7 +27,7 @@ npx playwright-core install chromium-headless-shell
 ```
 
 The second line downloads Chromium once: the tests print PDFs in it
-([printing](https://pagestone.eize.dev/concepts/printing/)). On Ubuntu 23.10 or later, Chromium's
+([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10 or later, Chromium's
 sandbox may need an AppArmor profile; that page says which.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
@@ -64,7 +64,7 @@ npm run growth   # the growth guards, below
 - The same file holds the locale rule in `src/`: every `Intl` call, `toLocale*` call and
   `localeCompare` names its locale, and every `Intl.DateTimeFormat`, `toLocaleDateString`,
   `toLocaleTimeString` and a date's `toLocaleString` writes `timeZone` in its options. Otherwise the
-  machine's locale or time zone decides, which [locale](https://pagestone.eize.dev/concepts/locale/)
+  machine's locale or time zone decides, which [locale](https://pagestone.dev/concepts/locale/)
   rules out. Use the formatters in `src/engine/locale/`. The rule reads the call's text, and the
   type of the value `toLocaleString` is called on; its comments name what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
@@ -127,7 +127,7 @@ runs one guard. When one fails:
 
 ### Docs site
 
-The [documentation site](https://pagestone.eize.dev) is built with [Zensical](https://zensical.org/)
+The [documentation site](https://pagestone.dev) is built with [Zensical](https://zensical.org/)
 and the shared design of [eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). CI builds
 it on every pull request, and [`docs.yml`](.github/workflows/docs.yml) publishes it from main. For a
 change to the docs, build it strictly as CI does and look at it locally, from the repository root:

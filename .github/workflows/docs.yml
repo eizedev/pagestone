@@ -1,4 +1,4 @@
-# Publishes the documentation site (pagestone.eize.dev) to GitHub Pages from every push to main.
+# Publishes the documentation site (pagestone.dev) to GitHub Pages from every push to main.
 # Pagestone has no release yet, so the site follows main. ci.yml builds the site on every pull
 # request; both use docs-build.yml. The custom domain is a Pages setting of the repository
 # (Settings > Pages), not a file: GitHub ignores a CNAME file when Actions deploy the site.

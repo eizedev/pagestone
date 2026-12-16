@@ -1,11 +1,11 @@
-# The documentation site (pagestone.eize.dev): Zensical with the shared design of eizedev/brand
+# The documentation site (pagestone.dev): Zensical with the shared design of eizedev/brand
 # (docs-site/). scripts/docs-assets.sh copies the icon and the social preview from assets/ into
 # docs/assets/ before a build; they are not committed twice. CONTRIBUTING.md has the local preview.
 [project]
 site_name = "Pagestone"
 # The README's tagline and first paragraph, as the GitHub description says it.
 site_description = "Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. REST, CLI and MCP. MIT."
-site_url = "https://pagestone.eize.dev/"
+site_url = "https://pagestone.dev/"
 repo_url = "https://github.com/eizedev/pagestone"
 repo_name = "eizedev/pagestone"
 edit_uri = "edit/main/docs/"
