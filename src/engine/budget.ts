@@ -17,8 +17,9 @@ export interface PrintBudget {
   readonly printedCells: number;
   /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
-   * 4.3 MiB per page, so 100 pages take about 0.4 GiB. The two limits measure much the same memory,
-   * and are not added up; a narrow table meets the page limit first (docs/concepts/limits.md).
+   * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
+   * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
+   * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
    */
   readonly pages: number;
   /** The most images the report places. Not measured yet; each image has its size limits besides. */
