@@ -9,6 +9,7 @@ import { PdfEngineError } from "../pdf-engine.ts";
  * too; they are stated here so that a Playwright update cannot drop one unseen, and the check below
  * reads them back from the running browser. Measured with full Chromium without these switches: it
  * contacts update.googleapis.com, clients2.google.com and www.google.com within seconds.
+ * @internal exported for its tests
  */
 export const BACKGROUND_SERVICES_OFF = [
   // update and version checks, field trials and other requests Chromium starts by itself
@@ -37,6 +38,7 @@ export const BACKGROUND_SERVICES_OFF = [
  * that draws diagrams does, could otherwise send UDP with WebRTC: neither the content security
  * policy nor the request block sees it. Measured: without this switch, a STUN server given to
  * RTCPeerConnection receives packets. Checked with its value, since another value opens it again.
+ * @internal exported for its tests
  */
 export const WAYS_OUT_CLOSED = [
   "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
@@ -60,6 +62,7 @@ const SANDBOX_OFF = [
  * How long Chromium may take to start, in milliseconds. A start takes a few hundred milliseconds;
  * Playwright's own default of 180 s would keep the engine's close() waiting that long for a browser
  * that hangs, after the job that wanted it ended at its time limit.
+ * @internal exported for its tests
  */
 export const LAUNCH_TIMEOUT_MS = 30_000;
 
@@ -106,7 +109,10 @@ export async function startChromium(
   return browser;
 }
 
-/** The command line the browser runs with, read over CDP. */
+/**
+ * The command line the browser runs with, read over CDP.
+ * @internal exported for its tests
+ */
 export async function commandLine(browser: Browser): Promise<string[]> {
   const session = await browser.newBrowserCDPSession();
   try {

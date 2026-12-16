@@ -40,6 +40,7 @@ function validator(file: SchemaFile): Validator {
  * The largest list, text and object any schema allows: anything larger is refused unread. A test
  * checks that no schema allows more. Texts are measured in UTF-16 units, the schemas in characters,
  * so the text bound is twice the longest text.
+ * @internal exported for its tests
  */
 export const LARGEST = {
   list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames, LIMITS.columns, LIMITS.dataSets),

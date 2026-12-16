@@ -24,6 +24,61 @@ export const EMPTY_BASELINE: Baseline = Object.freeze({
   docs: { pages: {} },
 });
 
+/** What is wrong with one value of a baseline against the shape of `expected`, by key path. */
+function shapeProblems(value: unknown, expected: unknown, path: string): string[] {
+  const at = path === "" ? "the baseline" : path;
+  if (Array.isArray(expected)) {
+    // a list of findings, such as "unused"
+    const ok = Array.isArray(value) && value.every((entry) => typeof entry === "string");
+    return ok ? [] : [`${at} is not a list of texts`];
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return [`${at} is not an object`];
+  }
+  const keys = Object.keys(expected as object);
+  if (keys.length === 0) {
+    // Counts: numbers per offender
+    return Object.entries(value)
+      .filter(([, numbers]) => !Array.isArray(numbers) || !numbers.every(Number.isInteger))
+      .map(([key]) => `${path}["${key}"] is not a list of whole numbers`);
+  }
+  const unknown = Object.keys(value)
+    .filter((key) => !keys.includes(key))
+    .map((key) => `${path === "" ? "" : `${path}.`}${key} is no key of the baseline`);
+  return [
+    ...keys.flatMap((key) => {
+      const inner = path === "" ? key : `${path}.${key}`;
+      return Object.hasOwn(value, key)
+        ? shapeProblems(
+            (value as Record<string, unknown>)[key],
+            (expected as Record<string, unknown>)[key],
+            inner,
+          )
+        : [`${inner} is missing`];
+    }),
+    ...unknown,
+  ];
+}
+
+/**
+ * The baseline in `text`, read from `file`, checked against the shape of EMPTY_BASELINE. A hand
+ * edit that drops a key or breaks the JSON fails with the file and each key path, such as
+ * `code.fileLines is missing`, instead of an error from deep inside a guard.
+ */
+export function parseBaseline(text: string, file: string): Baseline {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`growth: ${file} is no JSON: ${error instanceof Error ? error.message : ""}`, {
+      cause: error,
+    });
+  }
+  const problems = shapeProblems(parsed, EMPTY_BASELINE, "");
+  if (problems.length > 0) throw new Error(`growth: ${file}: ${problems.join("; ")}`);
+  return parsed as Baseline;
+}
+
 export function merge(...results: Comparison[]): Comparison {
   return { grew: results.flatMap((r) => r.grew), stale: results.flatMap((r) => r.stale) };
 }

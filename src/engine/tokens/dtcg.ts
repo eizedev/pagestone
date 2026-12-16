@@ -213,7 +213,10 @@ export function srgb(hex: string): ColorValue {
   };
 }
 
-/** A length, for writing a token source by hand: `dimension(9.5, "pt")`. */
+/**
+ * A length, for writing a token source by hand: `dimension(9.5, "pt")`.
+ * @internal exported for the design tokens' source and generator
+ */
 export function dimension(value: number, unit: DimensionUnit): DimensionValue {
   return { value, unit };
 }

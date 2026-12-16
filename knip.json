@@ -2,11 +2,11 @@
   "$schema": "https://unpkg.com/knip/schema.json",
   "include": ["files", "exports", "nsExports", "types", "nsTypes", "enumMembers", "duplicates"],
   "entry": [
-    "src/*/index.ts",
-    "src/cli/bin.ts",
+    "src/*/index.ts!",
+    "src/cli/bin.ts!",
     "scripts/*.ts",
     "test/**/*.test.ts",
-    "src/engine/templates/worker.ts"
+    "src/engine/templates/worker.ts!"
   ],
-  "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+  "project": ["src/**/*.ts!", "scripts/**/*.ts", "test/**/*.ts"]
 }

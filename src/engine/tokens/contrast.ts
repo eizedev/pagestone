@@ -7,6 +7,7 @@ import type { ColorValue } from "./values.ts";
  */
 export const MIN_CONTRAST = { text: 4.5, graphic: 3 } as const;
 
+/** @internal exported for the design tokens' source and generator */
 export type ContrastUse = keyof typeof MIN_CONTRAST;
 
 function channel(unit: number): number {

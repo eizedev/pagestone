@@ -2,7 +2,8 @@
 // limit with its reason; scripts/growth/ measures and compares.
 //
 //   code         lines per file, lines per function and complexity, with ESLint's rules
-//   unused       files and exports nobody imports (knip, knip.json)
+//   unused       files and exports nobody imports (knip, knip.json), and exports of src/ that
+//                only tests or scripts import (knip's production mode, the entries marked "!")
 //   duplication  copied code (jscpd, .jscpd.json)
 //   docs         lines per docs page, by kind of page
 //   package      the size of what npm would pack
@@ -16,11 +17,21 @@
 // when one shrank or went, until --update lowers the baseline in the same pull request: otherwise
 // the room it left could be filled again unseen. --update never raises an entry by itself; raising
 // one is --accept-growth, and the pull request says why. A function is known by its file and name,
-// so a renamed or moved offender counts as new. duplication and package have no baseline: any copy
-// of at least jscpd's default size (5 lines, 50 tokens) in src/ and scripts/ fails, and the package
-// has a budget here. Tests are left out of duplication: they repeat their setup on purpose, so
-// each case reads alone. jscpd 5 is a native program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a guard fails, and
-// AGENTS.md how far a pull request may raise a limit on its own.
+// so a renamed or moved offender counts as new. A baseline that lacks a key or holds a wrong type
+// fails with the file and the key's path.
+//
+// unused does not report the exports of an entry file: the entries of src/ are the package's
+// interface, and a script's exports are what its test imports. Its production run counts every
+// kind of finding knip.json includes except files: a file of src/ that only a script reads, such
+// as the token source the generator turns into CSS, is not reported, and the exports of such a
+// file are not reported either. An export that a test or a script needs on purpose says so with
+// `@internal` in its JSDoc (CONTRIBUTING.md).
+//
+// duplication and package have no baseline: any copy of at least jscpd's default size (5 lines,
+// 50 tokens) in src/ and scripts/ fails, and the package has a budget here. Tests are left out of
+// duplication: they repeat their setup on purpose, so each case reads alone. jscpd 5 is a native
+// program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a
+// guard fails, and AGENTS.md how far a pull request may raise a limit on its own.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
@@ -38,12 +49,14 @@ import {
   compareLists,
   formatBaseline,
   merge,
+  parseBaseline,
   type Baseline,
   type Comparison,
 } from "./growth/ratchet.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const BASELINE = fileURLToPath(new URL("growth-baseline.json", import.meta.url));
+const BASELINE_NAME = "scripts/growth-baseline.json";
 const UPDATE = "node scripts/growth.ts --update";
 
 /** The code the code guard reads: the source, the scripts and the tests. */
@@ -98,7 +111,7 @@ const OR_RAISE = `If reshaping would make it worse, accept the growth with ${UPD
 const ADVICE: Record<string, string> = {
   code: `The code grew. ${STOP} Then reshape it: extract the jobs it does beside its own (AGENTS.md, "Small units"). ${OR_RAISE} Limits: ${String(CODE_LIMITS.fileLines)} lines per file, ${String(CODE_LIMITS.functionLines)} per function, without blank lines and comments, and complexity ${String(CODE_LIMITS.complexity)}.`,
   unused:
-    "Delete the export or the file nobody uses. If knip is wrong, say so in knip.json, with the reason; a maintainer decides.",
+    "Delete the export or the file nobody uses. An export of src/ that only a test or a script uses is product code nobody runs: delete it, or, for a test seam, write @internal in its JSDoc and say why in the pull request. If knip is wrong, say so in knip.json, with the reason; a maintainer decides.",
   duplication:
     'Move the copied code into one function or module that both places import (AGENTS.md, "One place per fact"). If jscpd is wrong, a maintainer decides on an ignore in .jscpd.json.',
   docs: `The page grew. ${STOP} Then reshape it: move detail to a page of its own and link it, write a list or a table instead of prose, or move a section to the page that owns its topic. ${OR_RAISE} Lines per page: ${DOCS_LIMIT_TEXT}.`,
@@ -224,7 +237,7 @@ export function judge(
 async function main(argv: string[]): Promise<number> {
   const { update, acceptGrowth, names } = parseArguments(argv);
   const baseline = existsSync(BASELINE)
-    ? (JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline)
+    ? parseBaseline(readFileSync(BASELINE, "utf8"), BASELINE_NAME)
     : EMPTY_BASELINE;
   const measured: Partial<Baseline> = {};
   let failed = false;
@@ -240,7 +253,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (update && !failed) {
     writeFileSync(BASELINE, await formatBaseline(nextBaseline(baseline, measured), BASELINE));
-    console.log("wrote scripts/growth-baseline.json");
+    console.log(`wrote ${BASELINE_NAME}`);
   } else if (update) {
     console.error(
       "\nThe baseline was not written: a guard failed. Fix what it names above; --accept-growth only accepts code, unused exports and docs pages.",

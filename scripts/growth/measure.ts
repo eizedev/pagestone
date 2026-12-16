@@ -125,17 +125,37 @@ export function parseKnipReport(json: string): string[] {
 }
 
 /**
- * The unused files and exports knip finds with knip.json. knip exits 1 on a finding and, with this
+ * knip's findings with knip.json and `extra` options. knip exits 1 on a finding and, with this
  * option, on a configuration hint, such as an entry that matches no file: a guard that reads
  * nothing must not pass. The JSON report shows no hints, so exit 1 without a finding is one.
  */
-export function measureUnused(cwd: string): string[] {
+function knip(cwd: string, extra: readonly string[]): string[] {
   const options = ["--reporter", "json", "--no-progress", "--treat-config-hints-as-errors"];
-  const result = runTool(cwd, "knip/bin/knip.js", options);
+  const result = runTool(cwd, "knip/bin/knip.js", [...options, ...extra]);
   const findings = result.status === 0 || result.status === 1 ? parseKnipReport(result.stdout) : [];
   if (result.status === 0 || findings.length > 0) return findings;
   const hint = result.status === 1 ? ": a configuration hint, run npx knip to see it" : "";
   throw new Error(`growth: knip failed (${String(result.status)})${hint}\n${result.stderr}`);
+}
+
+/**
+ * The unused files and exports knip finds with knip.json, in two runs. The first reads every entry,
+ * the tests and the scripts included. The second, knip's production mode, reads only the entries
+ * and files marked `!`, so an export of the source that only a test or a script uses counts as
+ * unused there, unless its JSDoc marks it `@internal`. It reports every kind of finding but files:
+ * a file that only a script reads, such as the token source the generator turns into CSS, is no
+ * finding.
+ */
+export function measureUnused(cwd: string): string[] {
+  // without an entry marked "!", production mode reads every entry, the tests too, and finds nothing
+  const { entry } = JSON.parse(readFileSync(join(cwd, "knip.json"), "utf8")) as { entry?: unknown };
+  if (!Array.isArray(entry) || !entry.some((e) => typeof e === "string" && e.endsWith("!"))) {
+    throw new Error(
+      'growth: knip.json marks no entry with "!", so the production run reads the tests',
+    );
+  }
+  const production = knip(cwd, ["--production", "--exclude", "files"]);
+  return [...new Set([...knip(cwd, []), ...production])].sort();
 }
 
 /**

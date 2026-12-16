@@ -36,6 +36,7 @@ const PROLOGUE = /^[\t\n\f\r ]*(?:<!doctype[^>]*>)?/i;
 /**
  * The document with the policy as its first element, before anything it could load. A second,
  * looser policy in the document loosens nothing: every policy of a page applies.
+ * @internal exported for its tests
  */
 export function withPolicy(source: string): string {
   // a byte order mark is left over from decoding a file; in a string it is text
@@ -107,6 +108,7 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
  * element inside SVG or MathML, where newer browsers may link more elements: Chromium writes `href` into
  * the PDF as it stands, `javascript:` and `file:` included. The text of the link stays. It runs in
  * the page, which works with JavaScript off: Playwright evaluates over CDP.
+ * @internal exported for its tests
  */
 export async function limitLinks(page: Page): Promise<void> {
   await page.evaluate((mailtoFields) => {
@@ -201,6 +203,7 @@ const LOAD_TIMEOUT_MS = 30_000;
 /**
  * Loads the document into the page behind its policy, or fails with "timeout" when that takes
  * longer than `ms`. Exported for the tests, which give a shorter limit.
+ * @internal exported for its tests
  */
 export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_MS): Promise<void> {
   try {
