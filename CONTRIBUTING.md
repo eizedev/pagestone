@@ -53,7 +53,7 @@ npm test         # node --test on test/**/*.test.ts
   checks the import boundaries between `engine`, `cli`, `server` and `mcp`
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
   The rule reads the import's text, so a folder inside one part is never named after another part.
-  Its comment names what it cannot see.
+  It guards against mistakes, not against intent: its comment names what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 
 Every change to Markdown:
@@ -106,7 +106,8 @@ site only has the pages in `docs/`, and the strict build fails on such a relativ
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of
-  its own first.
+  its own first. If no fixed version exists, open an issue that links the advisory; a maintainer
+  decides there how the check handles it.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)).

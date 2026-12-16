@@ -23,11 +23,14 @@ type Manifest = Partial<Record<(typeof SECTIONS)[number], Record<string, string>
   overrides?: Overrides;
 };
 
+// an override may name a direct dependency (`$eslint`), whose own version is pinned
+const REFERENCE = /^\$[\w@/.-]+$/;
+
 /** Each override that is not one exact version; an override can nest the overrides of a package. */
 function overrideProblems(overrides: Overrides, path: string): string[] {
   return Object.entries(overrides).flatMap(([name, value]) =>
     typeof value === "string"
-      ? EXACT.test(value)
+      ? EXACT.test(value) || REFERENCE.test(value)
         ? []
         : [`${path}.${name}: ${value}`]
       : overrideProblems(value, `${path}.${name}`),
@@ -52,7 +55,12 @@ test("rangeProblems finds every range and accepts an exact version", () => {
     devDependencies: { any: "*", above: ">=1.0.0", git: "github:owner/repo" },
     optionalDependencies: { prerelease: "1.2.3-beta.1", build: "1.2.3+build.5" },
     peerDependencies: { alias: "npm:@scope/other@1.2.3", aliasRange: "npm:other@^1.2.3" },
-    overrides: { exact: "1.2.3", range: "^1.0.0", nested: { ".": "2.0.0", inner: "~2.0.0" } },
+    overrides: {
+      exact: "1.2.3",
+      reference: "$eslint",
+      range: "^1.0.0",
+      nested: { ".": "2.0.0", inner: "~2.0.0" },
+    },
   };
   assert.deepEqual(rangeProblems(manifest), [
     "dependencies.caret: ^1.2.3",
