@@ -351,9 +351,10 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   every element painted its fill and stroke with the largest one
 - a marker whose content references, filters, masks or clips in its attributes
 - a marker property other than `none` on an element that draws no line, such as a group: its
-  paths would inherit it. Nor may a custom property in a `style` attribute hold a `url()`, nor a
-  `style` attribute a comment. A marker in `marker-mid`, `marker` or a style is drawn at every
-  point of its path, so its elements count once for each point; at the start or end it counts once
+  paths would inherit it. A marker in `marker-mid`, `marker` or a style is drawn at every point of
+  its path, so its elements count once for each point; at the start or end it counts once
+- a `style` attribute that holds more than declarations, such as a comment or a rule, or a custom
+  property that holds a `url()`
 - a path in CSS, such as `d: path(...)`: write paths as attributes
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or

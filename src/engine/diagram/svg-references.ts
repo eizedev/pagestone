@@ -84,9 +84,16 @@ function referencesOf(element: Element, refuse: (reason: string) => Error): stri
 const MARKED = new Set(["path", "line", "polyline", "polygon"]);
 const MARKER_PROPERTIES = new Set(["marker", "marker-start", "marker-mid", "marker-end"]);
 /**
- * The declarations of a style attribute as [property, value]. Split at every semicolon, those in
- * strings too, it holds every declaration the browser reads, and some more; a comment, which a
- * string can hide from a reader this simple, is refused before.
+ * What makes a style attribute more than a list of declarations: a comment, which a string can
+ * hide from a reader this simple, and a rule or at-rule, after whose block a declaration starts
+ * without a semicolon.
+ */
+const NOT_DECLARATIONS = /[{}@]|\/\*/;
+
+/**
+ * The declarations of a style attribute as [property, value]. Without NOT_DECLARATIONS, every
+ * declaration the browser reads starts after a semicolon or at the start, so a split at every
+ * semicolon, those in strings too, holds all of them, and some more.
  */
 function declarations(style: string): [string, string][] {
   return style.split(";").map((declaration) => {
@@ -103,7 +110,7 @@ function declarations(style: string): [string, string][] {
  */
 function checkMarked(element: Element, refuse: (reason: string) => Error): void {
   const text = element.getAttribute("style") ?? "";
-  if (text.includes("/*")) throw refuse("a comment in a style attribute");
+  if (NOT_DECLARATIONS.test(text)) throw refuse("a style attribute that is more than declarations");
   const style = declarations(text);
   if (style.some(([property, value]) => property.startsWith("--") && /url\(/i.test(value))) {
     throw refuse("a custom property that references");

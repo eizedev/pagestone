@@ -91,6 +91,9 @@ const MARKERS = {
   "a marker on a group, behind a comment a string opens": svg(
     `<marker id="m"><circle r="1"/></marker><g style="font-family: '/*'; marker-mid: url(#m); x: '*/'"><path d="M0 0 L1 1"/></g>`,
   ),
+  "a marker on a group, after an at-rule's block": svg(
+    '<marker id="m"><circle r="1"/></marker><g style="@x{}marker-mid: url(#m)"><path d="M0 0 L1 1"/></g>',
+  ),
   "a marker a path takes from a custom property of its group": svg(
     '<marker id="m"><circle r="1"/></marker><g style="--m: url(#m)"><path d="M0 0 L1 1" marker-mid="var(--m)"/></g>',
   ),
@@ -156,6 +159,10 @@ test("a refused reference names its reason", () => {
   assert.equal(
     reason(MARKERS["a marker a path takes from a custom property of its group"]),
     "a custom property that references",
+  );
+  assert.equal(
+    reason(MARKERS["a marker on a group, after an at-rule's block"]),
+    "a style attribute that is more than declarations",
   );
   assert.equal(
     reason(MARKERS["gradients chained deeper than drawings need"]),
