@@ -179,8 +179,10 @@ code to come.
 - Links in a finished PDF use `https`, `mailto` or a fragment (`#`). Every PDF is checked before it
   is returned.
 - REST and MCP take no file paths. Only the command line reads files, and only those it is given.
-- One timeout covers the whole render. Every step gets the job's signal, stops what it started
-  when it aborts, and lets the job's timeout through instead of an error of its own.
+- One timeout covers the whole render. A step that waits on a worker or a browser page gets the
+  job's signal. When it aborts, the step stops what it started and lets the job's timeout through
+  instead of an error of its own. A step that holds the thread is bounded by its own limits and checked
+  when it returns.
 - Locale is resolved per aspect, never from the machine's locale or time zone. The order and the
   formats are on [locale](docs/concepts/locale.md).
 

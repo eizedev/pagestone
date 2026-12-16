@@ -81,6 +81,8 @@ class Engine implements ChromiumEngine {
    * When `signal` aborts, the job stops waiting for the browser, and the browser stays.
    */
   async #job<T>(work: (browser: Browser) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    // a job ended already starts no browser and counts against none
+    signal?.throwIfAborted();
     const generation = this.#generation();
     generation.jobs += 1;
     generation.running += 1;

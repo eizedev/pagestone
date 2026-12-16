@@ -120,7 +120,14 @@ export {
 } from "./charts/limits.ts";
 // a validated render request to a PDF, the path every interface takes, as one job in one time limit
 export { renderPdf, type RenderOptions } from "./render.ts";
-export { JOB_LIMITS, JobTimeoutError, type JobLimits, type JobStep } from "./job.ts";
+export {
+  JOB_LIMITS,
+  JobTimeoutError,
+  runJob,
+  type Job,
+  type JobLimits,
+  type JobStep,
+} from "./job.ts";
 // templates: the report's HTML document from an operator's template, rendered in a worker
 export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
 export {

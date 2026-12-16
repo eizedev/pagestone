@@ -9,11 +9,13 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - One [time limit](https://pagestone.eize.dev/concepts/#the-time-limit-of-a-render) around the
-  whole render, 60 seconds by default, above the limits of each step. A render past it fails with
-  `job-timeout` and the step that was running. Its template worker ends and its browser context
-  closes at once; the shared browser stays. The PDF engine takes a signal that ends a print or a
-  drawing. Loading a document into the print page fails after 30 seconds with the engine's own
-  `timeout`, not Playwright's error ([#28](https://github.com/eizedev/pagestone/issues/28)).
+  whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
+  one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step
+  that was running. The job's template worker ends and its browser context closes at once; the
+  shared browser stays ([#28](https://github.com/eizedev/pagestone/issues/28)).
+- The PDF engine takes a signal that ends a print or a drawing. Loading a document into the print
+  page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error
+  ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails

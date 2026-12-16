@@ -13,6 +13,7 @@ import {
   JobTimeoutError,
   renderDiagramBlock,
   renderPdf,
+  runJob,
   resolveLocale,
   validateRequest,
   type ChromiumEngine,
@@ -20,7 +21,7 @@ import {
   type RenderRequest,
   type Report,
 } from "../../src/engine/index.ts";
-import { runJob } from "../../src/engine/job.ts";
+
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
 import { LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
@@ -168,7 +169,8 @@ suite("a slow print", () => {
   });
 
   test("a whole render ends in the print, with its context and page", async () => {
-    // a table that takes seconds to print; reading it and the template take a fraction of that
+    // measured on a laptop: the print page opens after about 0.2 s, and the print takes about 5 s,
+    // so the limit falls in the print with room both ways on a slower machine
     const { request, contents } = tableRequest(100_000);
     const job = renderPdf(request, { engine, contents, timeoutMs: 2_000 });
     await until(() => (pages() === 1 ? true : undefined), "the print page");
