@@ -56,6 +56,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
 | The token format and the CSS names of tokens | [design tokens](docs/concepts/design-tokens.md), [decision 0003](docs/decisions/0003-design-tokens.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
+| Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), drawn into `docs/images/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
 
@@ -77,12 +78,14 @@ These join the table with the pull requests that bring them:
 - `scripts/` - generators and helper scripts. Each says in its header what it does.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
   `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
-  boundaries.
+  boundaries, the doc images.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
-  `zensical.toml`. `overrides/` adds the link preview tags, and `scripts/docs-assets.sh` copies the
-  brand images from `assets/` into `docs/assets/`, where they are not committed.
+  `zensical.toml`. `overrides/` sets the page titles and adds the link preview tags, and
+  `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
+  are not committed. `docs/images/` holds the images of the README and the site, light and dark,
+  drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
   Dependabot.

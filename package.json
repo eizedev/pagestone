@@ -19,7 +19,8 @@
     "format": "prettier --write .",
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
-    "tokens": "node scripts/tokens.ts"
+    "tokens": "node scripts/tokens.ts",
+    "images": "node scripts/doc-images.ts"
   },
   "prettier": {
     "printWidth": 100
