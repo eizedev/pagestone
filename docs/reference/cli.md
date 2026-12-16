@@ -91,11 +91,12 @@ pagestone install-browser --check     # downloads nothing; starts the installed 
 ```
 
 Before it downloads, the command lists each file with its first address and the folder it goes
-to, as Playwright reports them. It shows each address as given, so a mirror address with a password
-shows it too. A file installed already is listed but not downloaded again. Playwright installs FFmpeg with the browser. It then shows the size of
+to, as Playwright reports them. A file installed already is listed but not downloaded again. The
+list shows each address as given, so a mirror address with a password shows it too; an error
+message leaves the password out. Playwright installs FFmpeg with the browser, and shows the size of
 each download as it starts. On macOS on Apple silicon, the browser is about 100 MiB and FFmpeg
-1.4 MiB; other platforms differ. [Network requests](../network-requests.md#installing) names
-the hosts.
+1.4 MiB; other platforms differ. [Network requests](../network-requests.md#installing) names the
+hosts.
 
 The browser goes to Playwright's folder for browsers: `~/.cache/ms-playwright` on Linux (or under
 `XDG_CACHE_HOME`),

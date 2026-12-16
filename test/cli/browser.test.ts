@@ -33,7 +33,7 @@ test("--dry-run lists what it would download and where to, and downloads nothing
   const result = await pagestone(["install-browser", "--dry-run"], { env });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
   const plan = result.stdout.toString();
-  assert.ok(plan.includes(join(browsers, "chromium_headless_shell-")), plan);
+  assert.match(plan, /^ {2}Install location: .*chromium_headless_shell-/m, "one line per field");
   assert.ok(plan.includes("http://127.0.0.1:9/"), plan);
   assert.equal(existsSync(browsers), false);
 });
@@ -49,6 +49,7 @@ test("control characters from the environment reach the terminal as ?", async ()
 test("an installed browser needs no download, and starts with its sandbox", async () => {
   const result = await pagestone(["install-browser"], { env: CLOSED });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.match(result.stdout.toString(), /installed in .*chromium_headless_shell-.* and it starts/);
   assert.match(result.stdout.toString(), /install-browser --check/);
   const check = await pagestone(["install-browser", "--check"], { env: CLOSED });
   assert.equal(check.code, EXIT_CODES.ok, check.stderr);

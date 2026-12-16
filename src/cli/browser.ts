@@ -47,7 +47,11 @@ const STACK_FRAME = /^\s+at /;
  * Playwright's text as it may reach the terminal: its lines carry addresses and paths from the
  * environment and a download server's answer, so control characters become "?" (text.ts).
  */
-const printable = (text: string) => text.replace(/\r$/gm, "").replace(UNPRINTABLE, "?");
+const printable = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => line.replace(/\r$/, "").replace(UNPRINTABLE, "?"))
+    .join("\n");
 
 /**
  * Runs `playwright-core install <args> chromium-headless-shell`. Its output is kept for the
@@ -100,6 +104,8 @@ function installFailed(run: Run): CliError {
     .split("\n")
     .find((line) => line.startsWith("Error:"))
     ?.replace(UNPRINTABLE, "?")
+    // a mirror address may carry a user and password; they stay out of the message
+    .replace(/\/\/[^/@\s]*@/g, "//")
     .slice(0, 500);
   const network =
     "Check the network connection and any proxy (HTTPS_PROXY), or install where the download is allowed and copy the folder.";
