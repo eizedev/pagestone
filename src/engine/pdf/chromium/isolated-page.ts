@@ -17,6 +17,7 @@ interface Watch {
   crashed: boolean;
 }
 
+/** @internal exported for its tests */
 export function watch(page: Page): Watch {
   const seen: Watch = { crashed: false };
   page.on("crash", () => {

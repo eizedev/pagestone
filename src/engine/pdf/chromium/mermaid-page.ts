@@ -64,6 +64,7 @@ type Answer = { svg: string } | { tooLarge: true } | { failed: string };
  * It starts with a task of the page's own: code that runs within the call from Playwright, and in
  * the microtasks right after it, may use eval whatever the page's policy says, because Chromium's
  * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
+ * @internal exported for its tests
  */
 export async function drawInPage(input: {
   source: string;
@@ -147,6 +148,7 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T> {
  * Runs `work` on a fresh drawing page of `browser`, with Mermaid loaded, within `ms`. The page's
  * context is closed in any case, also when its script still runs at the time limit, and at once
  * when `signal` aborts: the work then fails, and the job with the signal's reason.
+ * @internal exported for its tests
  */
 export async function withDrawingPage<T>(
   browser: Browser,

@@ -64,6 +64,7 @@ function familyCss(name: unknown): string {
  * other text from a design reaches CSS. A
  * design from outside passes the token schema and check.ts before it gets here; a value that does
  * not fit its type throws.
+ * @internal exported for the design tokens' source and generator
  */
 export function cssValue(token: ResolvedToken): string {
   const { type, value } = token;

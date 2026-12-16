@@ -120,6 +120,31 @@ test("knip finds an unused export, and an entry that matches nothing fails", (t)
   assert.throws(() => measureUnused(folder(t, { ...files, "knip.json": nothing })), /knip failed/);
 });
 
+test("knip reports an export of the source that only a test uses, unless marked @internal", (t) => {
+  const files = {
+    "package.json": JSON.stringify({ name: "probe", version: "1.0.0", type: "module" }),
+    "knip.json": JSON.stringify({
+      entry: ["src/index.ts!", "test/*.test.ts", "scripts/*.ts"],
+      project: ["src/**/*.ts!", "test/**/*.ts", "scripts/**/*.ts"],
+    }),
+    "src/index.ts": 'import { a } from "./a.ts";\nconsole.log(a);\n',
+    "src/a.ts": [
+      "export const a = 1;",
+      "export const seam = 2;",
+      "/** @internal */",
+      "export const marked = 3;",
+      "export const generated = 4;",
+    ].join("\n"),
+    "src/source.ts": 'import { generated } from "./a.ts";\nexport const design = generated;\n',
+    "test/a.test.ts": 'import { seam, marked } from "../src/a.ts";\nconsole.log(seam, marked);\n',
+    "scripts/write.ts": 'import { design } from "../src/source.ts";\nconsole.log(design);\n',
+  };
+  assert.deepEqual(measureUnused(folder(t, files)), [
+    "src/a.ts exports generated",
+    "src/a.ts exports seam",
+  ]);
+});
+
 test("npm pack reports the files of the package and their size", (t) => {
   const dir = folder(t, {
     "package.json": JSON.stringify({ name: "probe", version: "1.0.0", files: ["src/"] }),

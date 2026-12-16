@@ -11,6 +11,7 @@ import {
   compareCounts,
   compareLists,
   formatBaseline,
+  parseBaseline,
   type Baseline,
 } from "../../scripts/growth/ratchet.ts";
 
@@ -105,6 +106,30 @@ test("the committed baseline is formatted as --update writes it", async () => {
   };
   const written = await formatBaseline(unsorted, file);
   assert.ok(written.indexOf('"a.ts"') < written.indexOf('"b.ts"'));
+});
+
+test("a baseline with a missing or broken key fails with the file and the key", () => {
+  const file = "scripts/growth-baseline.json";
+  const valid = JSON.stringify(EMPTY_BASELINE);
+  assert.deepEqual(parseBaseline(valid, file), EMPTY_BASELINE);
+  const code = { functionLines: {}, complexity: {} };
+  const broken: [unknown, RegExp][] = [
+    [{ ...EMPTY_BASELINE, code }, /code\.fileLines/],
+    [{ code: EMPTY_BASELINE.code, docs: EMPTY_BASELINE.docs }, /unused/],
+    [{ ...EMPTY_BASELINE, docs: null }, /docs/],
+    [{ ...EMPTY_BASELINE, unused: "x" }, /unused/],
+    [
+      { ...EMPTY_BASELINE, code: { ...EMPTY_BASELINE.code, complexity: { "a.ts f": 21 } } },
+      /complexity/,
+    ],
+    [{ ...EMPTY_BASELINE, extra: {} }, /extra/],
+  ];
+  for (const [baseline, key] of broken) {
+    const text = JSON.stringify(baseline);
+    assert.throws(() => parseBaseline(text, file), key, text);
+    assert.throws(() => parseBaseline(text, file), /scripts\/growth-baseline\.json/, text);
+  }
+  assert.throws(() => parseBaseline("{", file), /scripts\/growth-baseline\.json/);
 });
 
 test("the script runs when started, and a usage error exits 2 with its message", () => {

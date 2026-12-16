@@ -13,6 +13,7 @@ import { checkOutput, type BlockLimits } from "../limits.ts";
 /**
  * Rows per printed table. Time grows with the rows either way; larger chunks took more memory
  * (50,000 rows: a peak of 3.5 GB at 500, 5.3 GB at 5,000 rows per chunk, in the largest process).
+ * @internal exported for its tests
  */
 export const TABLE_CHUNK_ROWS = 1000;
 

@@ -119,6 +119,10 @@ runs one guard. When one fails:
   raise on its own; the rest waits for a maintainer's decision.
 - **Something shrank** (`smaller than the baseline`): run `node scripts/growth.ts --update` and
   commit `scripts/growth-baseline.json`, so the room cannot be filled again unseen.
+- **An export of `src/` only a test or a script uses** is reported too: in production mode, `knip`
+  reads only the entries marked `!` in [`knip.json`](knip.json). Delete it, or, for a test seam,
+  write `@internal` in its JSDoc. `@internal` marks a test seam, or an export that the design
+  tokens' generator needs; a pull request that adds one says why.
 - **`knip` is wrong** about an unused export: say so in [`knip.json`](knip.json), with the reason.
 
 ### Docs site

@@ -22,7 +22,10 @@ const ESCAPES: Readonly<Record<string, string>> = {
   "'": "&#39;",
 };
 
-/** Text with every character that means something in HTML written as a reference. */
+/**
+ * Text with every character that means something in HTML written as a reference.
+ * @internal exported for its tests
+ */
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
 }
