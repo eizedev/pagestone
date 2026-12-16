@@ -26,5 +26,6 @@ records and writes this list from their front matter.
 | [0002](0002-neutral-and-offline.md) | Neutral and offline by design | accepted | 2026-12-16 |
 | [0003](0003-design-tokens.md) | Design tokens in DTCG form from one source, with print units | accepted | 2026-12-16 |
 | [0004](0004-dtcg-subset.md) | The part of DTCG the token schema reads | accepted | 2026-12-16 |
+| [0005](0005-messages-name-no-product.md) | Engine messages and schemas name no product | accepted | 2026-12-16 |
 
 <!-- End of the written table. -->

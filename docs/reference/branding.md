@@ -75,6 +75,7 @@ What stays, as decision 0002 fixes it:
 - the npm package `pagestone` and the `PAGESTONE_` prefix of the environment variables
 - the field names of the schemas and the names of the MCP tools
 
-The descriptions of the schemas name no product. The pivot block's description links the view
-format of [pivotkit](https://pivotkit.eize.dev/concepts/views/), another project, whatever
-`docsUrl` says.
+The engine's messages and the titles and descriptions of the schemas name no product
+([decision 0005](../decisions/0005-messages-name-no-product.md)). The pivot block's description
+links the view format of [pivotkit](https://pivotkit.eize.dev/concepts/views/), another project,
+whatever `docsUrl` says.
