@@ -55,8 +55,9 @@ function design(message: string): never {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-function colour(value: string, name: string): string {
-  return HEX.test(value) ? value.toLowerCase() : design(`${name} must be a six-digit hex colour.`);
+function colour(value: unknown, name: string): string {
+  if (typeof value === "string" && HEX.test(value)) return value.toLowerCase();
+  return design(`${name} must be a six-digit hex colour.`);
 }
 
 /** CSS pixels per unit: 96 per inch, 72 points and 25.4 millimetres to the inch. */
@@ -65,8 +66,9 @@ const PX_PER = { px: 1, pt: 96 / 72, mm: 96 / 25.4 } as const;
 /** The largest length a chart takes from a token, in CSS pixels: far more than a page needs. */
 const MOST_PX = 1000;
 
-function pixels(value: string, name: string): number {
-  const match = /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
+function pixels(value: unknown, name: string): number {
+  const match =
+    typeof value !== "string" ? null : /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
   const px = match ? Number(match[1]) * PX_PER[match[2] as keyof typeof PX_PER] : Infinity;
   return px <= MOST_PX
     ? px
@@ -82,7 +84,8 @@ const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursi
  * A font family list in CSS, with each name checked: letters, digits, spaces, `_` and `-` only.
  * Names are quoted with single quotes, so the list fits into a double-quoted SVG attribute.
  */
-function family(value: string): string {
+function family(value: unknown): string {
+  if (typeof value !== "string") return design("font.family.body must be text.");
   if (value.length > MOST_FAMILY_LENGTH) design("font.family.body is too long for a chart.");
   return value
     .split(",")
@@ -95,8 +98,20 @@ function family(value: string): string {
     .join(", ");
 }
 
-/** The chart theme of a design, or a ChartError (chart-design) for a value it cannot use. */
+/**
+ * The chart theme of a design, or a ChartError (chart-design) for a value it cannot use or a token
+ * it needs and does not find.
+ */
 export function chartTheme(tokens: ChartDesign): ChartTheme {
+  try {
+    return readTheme(tokens);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    return design("The design lacks a token a chart needs.");
+  }
+}
+
+function readTheme(tokens: ChartDesign): ChartTheme {
   const { color, font } = tokens;
   const series = Object.keys(color.chart)
     .sort((a, b) => Number(a) - Number(b))

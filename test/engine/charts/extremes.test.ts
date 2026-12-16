@@ -40,6 +40,43 @@ suite("extreme values", () => {
   });
 });
 
+suite("input that only JavaScript can send", () => {
+  test("refuses a huge list before it is copied", async () => {
+    await assert.rejects(render(bar([1, 2], new Array<unknown>(100_000_000))), {
+      code: "chart-too-many-categories",
+    });
+  });
+
+  test("turns an error thrown while the chart is read into chart-shape, without its message", async () => {
+    const chart = {
+      type: "bar",
+      get categories(): never {
+        throw new Error("secret label");
+      },
+    };
+    await assert.rejects(render(chart), (error: unknown) => {
+      return (
+        error instanceof Error && error.name === "ChartError" && !error.message.includes("secret")
+      );
+    });
+  });
+
+  test("refuses a design that lacks a token or has one of another type", async () => {
+    const [chart] = charts();
+    const withoutSurface = Object.fromEntries(
+      Object.entries(tokens.color).filter(([group]) => group !== "surface"),
+    );
+    const designs = [
+      { ...tokens, color: withoutSurface },
+      { ...tokens, color: { ...tokens.color, chart: { "1": [tokens.color.accent] } } },
+      { ...tokens, font: { ...tokens.font, family: { body: 5 } } },
+    ];
+    for (const design of designs) {
+      await assert.rejects(render(chart, { design: design as never }), { code: "chart-design" });
+    }
+  });
+});
+
 suite("extreme options", () => {
   test("refuses limits that are no whole number above zero, and an id that is no text", async () => {
     const [chart] = charts();

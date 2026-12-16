@@ -115,6 +115,19 @@ function drawChart(ctx: Context, chart: ChartSpec): string {
   }
 }
 
+/**
+ * The checked chart. An object from JavaScript can throw from a getter or a proxy while it is
+ * read: that becomes a chart-shape error without its message, which could hold anything.
+ */
+function checkCaller(input: ChartSpec, limits: ChartLimits): ChartSpec {
+  try {
+    return checkChart(input, limits);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    throw new ChartError("chart-shape", "The chart could not be read.");
+  }
+}
+
 /** The SVG of a chart, or a ChartError for a chart or option it refuses. */
 function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
   const limits = chartLimits(options.limits);
@@ -124,7 +137,7 @@ function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
     throw new ChartError("chart-option", "id must be lower-case letters, digits and -.");
   }
   const theme = chartTheme(options.design ?? tokens);
-  const chart = checkChart(input, limits);
+  const chart = checkCaller(input, limits);
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
   const svg = sanitiseSvg(drawChart({ theme, formats, width, height }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {

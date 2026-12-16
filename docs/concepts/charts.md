@@ -49,7 +49,7 @@ these fields and adds where the values come from in the data.
 
 Titles, categories, series names and slice labels are printed as written. Markup, a link, or a
 `{name}` in a label shows as those characters and is never read as HTML or as an ECharts template.
-Control characters are dropped; a line break starts a new line.
+Control characters are dropped, a tab too; a line break starts a new line.
 
 A label longer than its room is shortened with an ellipsis. ECharts measures the room with the
 widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
@@ -98,8 +98,8 @@ shorter or longer than the room ECharts leaves.
 
 Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
 ECharts returns then passes an allowlist: shapes, text, gradients and clip paths, with each
-attribute checked for its form. Anything else is dropped, such as links, images, scripts, styles,
-event handlers and foreign content. Every id in the SVG starts with an id the template gives, so two
+attribute checked for its form. A `style` attribute keeps only font declarations. Anything else is
+dropped, such as links, images, scripts, style elements, event handlers and foreign content. Every id in the SVG starts with an id the template gives, so two
 charts on one page never share one, and the same chart always gives the same SVG.
 
 The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
@@ -126,4 +126,5 @@ out a chart in one step that no timeout can stop, so the limits are checked befo
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,
 `chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`.
+`chart-output-too-large`. A value or date format the locale module cannot use fails with its own
+`format` or `currency` error ([locale](locale.md#formats)).

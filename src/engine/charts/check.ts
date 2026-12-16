@@ -5,7 +5,13 @@
 // nothing in a label is read as markup or as a template.
 import type { WallTime } from "../data/table.ts";
 import { isPlainObject } from "../util/plain-object.ts";
-import { CHART_DATE_MAX_MS, CHART_VALUE_MAX, ChartError, type ChartLimits } from "./limits.ts";
+import {
+  CHART_DATE_MAX_MS,
+  CHART_VALUE_MAX,
+  ChartError,
+  type ChartErrorCode,
+  type ChartLimits,
+} from "./limits.ts";
 import {
   CHART_TYPES,
   type Category,
@@ -34,9 +40,21 @@ function fields(value: unknown, what: string, allowed?: readonly string[]): Fiel
   return Object.fromEntries(own);
 }
 
-/** A list, with any hole of a sparse array as undefined, so it fails the check of its entries. */
-function list(value: unknown, what: string): readonly unknown[] {
-  return Array.isArray(value) ? Array.from(value as unknown[]) : shape(`${what} must be a list.`);
+/**
+ * A list of at most `most` entries, counted before it is copied: over it, a ChartError with
+ * `code`. A hole of a sparse array becomes undefined, so it fails the check of its entry.
+ */
+function list(
+  value: unknown,
+  what: string,
+  most: number,
+  code: ChartErrorCode,
+): readonly unknown[] {
+  if (!Array.isArray(value)) return shape(`${what} must be a list.`);
+  if (value.length > most) {
+    throw new ChartError(code, `${what} has more than ${String(most)} entries.`);
+  }
+  return Array.from(value as unknown[]);
 }
 
 function flag(value: unknown, what: string): boolean | undefined {
@@ -80,18 +98,12 @@ function category(value: unknown, what: string, limits: ChartLimits): Category {
 }
 
 function categories(value: unknown, what: string, limits: ChartLimits): Category[] {
-  const items = list(value, what);
-  if (items.length > limits.categories) {
-    throw new ChartError(
-      "chart-too-many-categories",
-      `${what} has more than ${String(limits.categories)} entries.`,
-    );
-  }
+  const items = list(value, what, limits.categories, "chart-too-many-categories");
   return items.map((item, i) => category(item, `${what} ${String(i + 1)}`, limits));
 }
 
 function values(value: unknown, what: string, length: number): (number | null)[] {
-  const items = list(value, what);
+  const items = list(value, what, length, "chart-shape");
   if (items.length !== length) shape(`${what} must have one value per category.`);
   return items.map((item, i) =>
     item === null ? null : finite(item, `${what}, value ${String(i + 1)}`),
@@ -108,14 +120,8 @@ function countValues(count: number, limits: ChartLimits): void {
 }
 
 function seriesList(value: unknown, length: number, limits: ChartLimits): Series[] {
-  const items = list(value, "series");
+  const items = list(value, "series", limits.series, "chart-too-many-series");
   if (items.length === 0) shape("A chart needs at least one series.");
-  if (items.length > limits.series) {
-    throw new ChartError(
-      "chart-too-many-series",
-      `The chart has more than ${String(limits.series)} series.`,
-    );
-  }
   countValues(items.length * length, limits);
   return items.map((item, i) => {
     const what = `series ${String(i + 1)}`;
@@ -157,14 +163,8 @@ function bar(input: Fields, limits: ChartLimits): ChartSpec {
 }
 
 function pie(input: Fields, limits: ChartLimits): ChartSpec {
-  const items = list(input.slices, "slices");
+  const items = list(input.slices, "slices", limits.categories, "chart-too-many-categories");
   if (items.length === 0) shape("A pie needs at least one slice.");
-  if (items.length > limits.categories) {
-    throw new ChartError(
-      "chart-too-many-categories",
-      `slices has more than ${String(limits.categories)} entries.`,
-    );
-  }
   const slices = items.map((item, i): Slice => {
     const what = `slice ${String(i + 1)}`;
     const { label, value } = fields(item, what, ["label", "value"]);
@@ -188,7 +188,7 @@ function heatmap(input: Fields, limits: ChartLimits): ChartSpec {
   const x = categories(input.x, "x", limits);
   const y = categories(input.y, "y", limits);
   countValues(x.length * y.length, limits);
-  const rows = list(input.values, "values");
+  const rows = list(input.values, "values", y.length, "chart-shape");
   if (rows.length !== y.length) shape("values must have one row per y.");
   const grid = rows.map((row, i) => values(row, `values row ${String(i + 1)}`, x.length));
   const labels = flag(input.labels, "labels");
