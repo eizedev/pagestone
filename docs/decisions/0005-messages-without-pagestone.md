@@ -36,9 +36,10 @@ not theirs.
   interface, the MCP server's errors included.
 - The titles and descriptions of the JSON Schemas do not name Pagestone, such as
   "Report, schema version 1".
-- The name appears only where a branding setting puts it. 0002 lists these places: the command
-  line's display name, the docs links, the support line, the PDF producer and the webhook
-  `User-Agent`, and the OpenAPI and MCP titles once they exist. With the default settings, these say Pagestone and
+- The name appears only where a branding setting puts it, such as the command line's display name,
+  the docs links, the support line, the PDF producer and the webhook `User-Agent`, and the OpenAPI
+  and MCP titles once they exist. 0002 and the [branding settings](../reference/branding.md) list
+  them all. With the default settings, these say Pagestone and
   link its site.
 - Other projects keep their names where Pagestone relies on them, such as Chromium in a message or
   the link to pivotkit's view format in the pivot block's description.
