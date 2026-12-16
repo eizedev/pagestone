@@ -133,11 +133,21 @@ jobs:
     needs: gate
     uses: ./.github/workflows/docs-build.yml
 
+  # The pull request's whole-change check (whole-change.yml), here so that "done" requires it. Its
+  # own workflow runs it again when the description is edited; "done" follows with the next push or
+  # a re-run of this workflow's failed jobs.
+  whole-change:
+    needs: gate
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/whole-change.yml
+
   # The one required check. It runs even when a job before it failed or was skipped, and passes
   # only when every job passed: a skipped job would otherwise count as passed.
   done:
     if: always()
-    needs: [gate, vale, actionlint, npm, docs]
+    needs: [gate, vale, actionlint, npm, docs, whole-change]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -147,7 +157,7 @@ jobs:
         run: |
           failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$NEEDS")
           if [ -n "$failed" ]; then
-            echo "::error::Not every job passed. A Dependabot pull request runs CI only with the label run-ci."
+            echo "::error::Not every job passed; a failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
             echo "$failed"
             exit 1
           fi
