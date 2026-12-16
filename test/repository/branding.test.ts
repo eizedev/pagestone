@@ -64,14 +64,14 @@ test("no literal under src/ names Pagestone or its site, except the branding def
 test("the check finds the name in a message and lets the command and the variables pass", () => {
   const source = [
     'const a = "Pagestone ignores it.";',
-    "const b = `see https://pagestone.eize.dev/${page}`;",
+    "const b = `see https://pagestone.dev/${page}`;",
     'const c = "install it with `pagestone install-browser`";',
     'const d = "PAGESTONE_CLI_NAME";',
     'const e = "pagestone";',
   ].join("\n");
   assert.deepEqual(literals(source, "x.ts").filter(named), [
     "Pagestone ignores it.",
-    "see https://pagestone.eize.dev/",
+    "see https://pagestone.dev/",
     "pagestone",
   ]);
 });

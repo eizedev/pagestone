@@ -35,7 +35,7 @@ gh pr create --draft --template release.md
 - On the [upgrading page](docs/upgrading.md), rename "In the next release" to
   "From 0.x to 0.y", with the anchor of the version it starts from: "From 0.1 to 0.2" is
   `{ #from-0-1 }`. In the changelog, point the links to
-  `https://pagestone.eize.dev/upgrading/#next` at that anchor. A release without a break has no
+  `https://pagestone.dev/upgrading/#next` at that anchor. A release without a break has no
   section there. The first section replaces the sentence that no release has a breaking change yet.
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also

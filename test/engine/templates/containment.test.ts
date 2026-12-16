@@ -14,9 +14,21 @@ const folder = mkdtempSync(join(process.cwd(), ".template-test-"));
 const MARKER = "marker-that-must-not-print";
 const file = join(folder, "secret.liquid");
 writeFileSync(file, MARKER);
-after(() => {
+// Removed after the tests, and also when the run is interrupted (SIGINT, SIGTERM), where neither
+// after() nor the exit event comes: once the folder is gone, the signal is raised again, so the run
+// still ends as interrupted. A killed process (SIGKILL, out of memory) cannot clean up: .gitignore
+// keeps its folder out of git.
+const removeFolder = (): void => {
   rmSync(folder, { recursive: true, force: true });
-});
+};
+after(removeFolder);
+process.once("exit", removeFolder);
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => {
+    removeFolder();
+    process.kill(process.pid, signal);
+  });
+}
 
 suite("a template reaches no file", () => {
   const fromHere = relative(process.cwd(), file);
