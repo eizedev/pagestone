@@ -237,4 +237,15 @@ suite("what the second review found", () => {
     reason(svg(`<style>${"rect{x:(1)}".repeat(150_000)}</style><rect/>`));
     assert.ok(performance.now() - start < 3000);
   });
+
+  test("class rules past the matching budget, and repeated classes, cost no matching", () => {
+    const start = performance.now();
+    const groups = '<g class="a"/>'.repeat(40_000);
+    reason(svg(`<style>${".a{filter:url(#f)}".repeat(4000)}</style>${BLUR}${groups}`));
+    const repeated = `<g class="${"a ".repeat(100_000)}"/>`;
+    reason(svg(`<style>${".a{filter:url(#f)}".repeat(1000)}</style>${BLUR}${repeated}`));
+    reason(svg(`<style>${".a,".repeat(30_000)}.a{filter:url(#f)}</style>${BLUR}${groups}`));
+    // each took seconds to minutes when every rule was matched before its budget was charged
+    assert.ok(performance.now() - start < 5000);
+  });
 });

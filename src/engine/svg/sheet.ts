@@ -130,25 +130,23 @@ function matching(document: Document, selector: string): NodeListOf<Element> | u
 /** A class selector, such as `.st0`, as drawing programs write one per style. */
 const CLASS_ONLY = /^\.(-?[_a-zA-Z][\w-]*)$/;
 
-/**
- * The elements of `selector` when it is only classes, such as `.st0, .st1`, from `classes`, or
- * undefined for any other selector. Such a rule costs as many visits as elements it matches, so
- * an export with a class per style and hundreds of styles stays within the visits.
- */
-function byClass(selector: string, classes: () => Map<string, Element[]>): Element[] | undefined {
-  const names = selector.split(",").map((part) => CLASS_ONLY.exec(part.trim())?.[1]);
-  if (names.some((name) => name === undefined)) return undefined;
-  const found = new Set<Element>();
-  for (const name of names)
-    for (const element of classes().get(name ?? "") ?? []) found.add(element);
-  return [...found];
+/** The class names of `selector` when it is only classes, such as `.st0, .st1`, each once. */
+function classesOf(selector: string): Set<string> | undefined {
+  const names = new Set<string>();
+  for (const part of selector.split(",")) {
+    const name = CLASS_ONLY.exec(part.trim())?.[1];
+    if (name === undefined) return undefined;
+    names.add(name);
+  }
+  return names;
 }
 
-/** The elements under `root` by each class they have. */
+/** The elements under `root` by each class they have, each element once per class. */
 function classIndex(root: Element): Map<string, Element[]> {
   const index = new Map<string, Element[]>();
   for (const element of [root, ...root.querySelectorAll("[class]")]) {
-    for (const name of (element.getAttribute("class") ?? "").split(/\s+/)) {
+    // CSS splits a class attribute at ASCII whitespace only
+    for (const name of new Set((element.getAttribute("class") ?? "").split(/[ \t\n\f\r]+/))) {
       if (name === "") continue;
       const list = index.get(name);
       if (list === undefined) index.set(name, [element]);
@@ -181,14 +179,17 @@ export function sheetCosts(root: Element): SheetCosts {
     for (const { selector, body } of sheet.rules) {
       // a rule that draws nothing more needs no match
       if (!/url\(|\(|inherit/i.test(body)) continue;
-      const fromClasses = byClass(selector, classes);
-      // each match also costs a fixed amount, however few elements there are
-      visits += fromClasses ? fromClasses.length + VISITS_PER_RULE : visitsOf(selector, elements);
+      // a rule of classes only takes the elements it matches; each costs a fixed amount more
+      const names = classesOf(selector);
+      const lists = names && [...names].map((name) => classes().get(name) ?? []);
+      visits += lists
+        ? lists.reduce((sum, list) => sum + list.length, VISITS_PER_RULE)
+        : visitsOf(selector, elements);
       if (!isPlain(selector) || visits > MOST_VISITS) {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
       }
-      const elementsOf = fromClasses ?? matching(document, selector);
+      const elementsOf = lists ? [...new Set(lists.flat())] : matching(document, selector);
       if (elementsOf === undefined) {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
