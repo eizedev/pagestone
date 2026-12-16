@@ -15,6 +15,8 @@
     color: var(--ps-color-text-muted);
     vertical-align: bottom;
     padding-bottom: var(--ps-space-3);
+    /* one line: document.liquid shortens a long title, which would otherwise wrap into the page */
+    white-space: nowrap;
   }
   @bottom-right {
     content: counter(page) " / " counter(pages);

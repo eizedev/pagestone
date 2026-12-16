@@ -36,7 +36,8 @@ The built-in templates print each page alike:
 
 - The report's title stands at the top of each page, and the page number of all pages at the foot,
   as `3 / 12`: a number without words reads the same in every language. The first page shows the
-  title as its headline, so its header stays empty.
+  title as its headline, so its header stays empty. A title longer than 100 characters is cut
+  short there and ends in an ellipsis.
 - A [cover](../reference/layout-blocks.md#cover) has a page of its own, without header and page
   number. It still counts as a page.
 - A table repeats its headings at the top of each page it goes on to.
@@ -44,8 +45,10 @@ The built-in templates print each page alike:
   to 18 columns of values instead of 12: the same measurement as on a portrait page, on a page
   1.5 times as wide. A limit the operator sets for the renders wins over the template's.
 
-A request's [design](design-tokens.md) can give a page of any size. The limit of a pivot's columns
-follows the template, not that size.
+A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
+page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no
+room. `report-landscape` turns whatever page the design gives, so a page that is already wide
+turns tall. The limit of a pivot's columns follows the template, not the page's size.
 
 ## What a template gets
 
@@ -106,6 +109,11 @@ A template takes every colour, font, size and distance from the
 
 The request's design follows the default design in the stylesheet, so each of its tokens takes the
 place of the default one.
+
+A template whose page holds more than a portrait page can raise the block limits that depend on
+the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the columns of values of a
+pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
+for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
 
 ## Fonts
 

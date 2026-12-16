@@ -11,8 +11,11 @@ const PLAIN = /^[A-Za-z0-9 ]$/u;
  * `}` reaches the stylesheet, and the result has nothing HTML escaping would change.
  */
 function cssEscape(value: unknown): string {
+  // text and numbers print as Liquid writes them; nothing, and anything else, prints as empty
+  // text, as Liquid's own escape filter prints nothing
+  const text = typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
   let escaped = "";
-  for (const character of String(value)) {
+  for (const character of text) {
     escaped += PLAIN.test(character)
       ? character
       : `\\${(character.codePointAt(0) ?? 0).toString(16)} `;

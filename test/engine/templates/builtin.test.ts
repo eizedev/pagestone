@@ -68,6 +68,13 @@ suite("the page of the built-in templates", () => {
     assert.ok(html.includes(`content: "${cssEscape(title)}";`));
   });
 
+  test("a long title is cut short in the header, the headline keeps it whole", async () => {
+    const title = "Quarter ".repeat(20).trim();
+    const html = await renderDocument({ report: report(title) }, CONTEXT);
+    assert.ok(html.includes(`content: "${cssEscape(`${title.slice(0, 99)}…`)}";`));
+    assert.ok(html.includes(`<h1 class="ps-report-title">${title}</h1>`));
+  });
+
   test("the landscape report turns the design's page", async () => {
     const html = await renderDocument({ report: report(), template: "report-landscape" }, CONTEXT);
     assert.match(html, /size: var\(--ps-page-height\) var\(--ps-page-width\);/);
@@ -82,6 +89,9 @@ suite("css_escape", () => {
     assert.equal(cssEscape("\n<}"), "\\a \\3c \\7d ");
     // a character beyond the first plane is one escape, not two halves
     assert.equal(cssEscape("😀"), "\\1f600 ");
+    // nothing prints as nothing, as Liquid's escape filter prints it
+    assert.equal(cssEscape(undefined), "");
+    assert.equal(cssEscape(null), "");
   });
 
   test("leaves nothing HTML escaping would change", () => {

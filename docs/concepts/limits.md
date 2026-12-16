@@ -123,7 +123,8 @@ The limits are the operator's. A request cannot change them. The settings of the
 configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
 command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
 `blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts.
+forbids what it counts. A template can raise the columns of a pivot for its page
+([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
 ## Other limits
 
