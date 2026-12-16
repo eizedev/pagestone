@@ -55,6 +55,11 @@ type TemplateBlockLimit = (typeof TEMPLATE_BLOCK_LIMITS)[number];
 /** The templates by name, in a map without a prototype. */
 export type Catalogue = Readonly<Record<string, Template>>;
 
+/** Whether a value from the operator is a map of names: an object, not null and not an array. */
+function isMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 function invalid(name: string, why: string): never {
   throw new TypeError(`Template ${name}: ${why}`);
 }
@@ -75,9 +80,7 @@ function fileMap(template: Template): Readonly<Record<string, string>> {
 function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
   // block limits come from the operator: checked as unknown, first as a map of names
   const limits: unknown = template.blockLimits;
-  if (typeof limits !== "object" || limits === null || Array.isArray(limits)) {
-    invalid(template.name, "its block limits are a map of names to numbers");
-  }
+  if (!isMap(limits)) invalid(template.name, "its block limits are a map of names to numbers");
   for (const [limit, value] of Object.entries(limits)) {
     const known = (TEMPLATE_BLOCK_LIMITS as readonly string[]).includes(limit);
     if (!known || !Number.isSafeInteger(value) || (value as number) < 1) {
@@ -98,8 +101,10 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     if (!NAME.test(name) || name.length > LIMITS.template) invalid(name, "not a template name");
     if (Object.hasOwn(catalogue, name)) invalid(name, "offered twice");
     if (!VERSION.test(version)) invalid(name, "a version is major.minor.patch");
-    // fields come from the operator: checked as unknown
-    for (const [field, need] of Object.entries(fields as Record<string, unknown>)) {
+    // fields come from the operator: checked as unknown, first as a map of names
+    const offered: unknown = fields;
+    if (!isMap(offered)) invalid(name, "its fields are a map of names to required or optional");
+    for (const [field, need] of Object.entries(offered)) {
       const known = (TEMPLATE_FIELDS as readonly string[]).includes(field);
       if (!known || (need !== "required" && need !== "optional")) {
         invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
