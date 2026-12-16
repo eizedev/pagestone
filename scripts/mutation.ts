@@ -138,10 +138,12 @@ export function summary(report: Report): string {
 
 // Run as a script (npm run mutation), not when the test imports it; see scripts/doc-images.ts.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  // paths as the patterns write them: from the repository root, with forward slashes
+  // paths as the patterns write them: from the repository root, with forward slashes; npm runs
+  // the script in the root and leaves the folder it was called from in INIT_CWD
+  const from = process.env.INIT_CWD ?? process.cwd();
   const given = process.argv
     .slice(2)
-    .map((arg) => relative(root, resolve(arg)).split(sep).join("/"));
+    .map((arg) => relative(root, resolve(from, arg)).split(sep).join("/"));
   const files = selectFiles(given, await readMutate());
   const summaryFile = process.env.GITHUB_STEP_SUMMARY;
   if (files.length === 0) {
