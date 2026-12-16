@@ -33,12 +33,13 @@ Pagestone has none of these:
 
 A render with the default settings makes no connection, whatever the template, chart or diagram.
 
-- The print page blocks every request except `data:` URLs. The page that draws Mermaid diagrams
-  does the same ([#21](https://github.com/eizedev/pagestone/issues/21),
-  [#17](https://github.com/eizedev/pagestone/issues/17)).
+- The print page blocks every request except `data:` URLs ([printing](concepts/printing.md)). The
+  page that draws Mermaid diagrams will do the same
+  ([#17](https://github.com/eizedev/pagestone/issues/17)).
 - Fonts, ECharts and Mermaid come with Pagestone.
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
-  off ([#21](https://github.com/eizedev/pagestone/issues/21)). They would be connections too.
+  off, and Pagestone refuses a browser that runs with one of them on. A test sees no request from
+  Chromium while it starts, prints and idles ([printing](concepts/printing.md#background-services)).
 - Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server serves
   them under `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
 - The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
