@@ -12,6 +12,7 @@ import {
   PDFName,
   PDFNumber,
   PDFRef,
+  PDFStream,
   PDFString,
 } from "@cantoo/pdf-lib";
 import type { PDFContext, PDFObject } from "@cantoo/pdf-lib";
@@ -32,7 +33,14 @@ const FORBIDDEN_KEYS: ReadonlyMap<string, string> = new Map([
   ["EF", "an attachment"],
   ["AF", "an attachment"],
   ["Collection", "an attachment"],
+  // a requirement of the document, whose handler may be a script
+  ["Requirements", "a requirement with a handler"],
+  ["RH", "a requirement with a handler"],
+  ["Script", "JavaScript"],
 ]);
+
+/** Keys of a stream dictionary that take its data from an external file. */
+const EXTERNAL_STREAM_KEYS = ["F", "FFilter", "FDecodeParms"];
 
 /** Values of `/Type` that never belong in a report. */
 const FORBIDDEN_TYPES: ReadonlyMap<string, string> = new Map([
@@ -223,6 +231,16 @@ function checkReferences(context: PDFContext): void {
   }
 }
 
+/** Refuses a stream that takes its data from an external file; streams are always indirect. */
+function checkStreams(context: PDFContext): void {
+  for (const [ref, value] of context.enumerateIndirectObjects()) {
+    if (!(value instanceof PDFStream)) continue;
+    if (EXTERNAL_STREAM_KEYS.some((key) => value.dict.has(PDFName.of(key)))) {
+      throw refused("a stream from an external file", ref.objectNumber);
+    }
+  }
+}
+
 /**
  * Checks every object of a PDF and throws a PdfEngineError "refused" at the first thing it refuses,
  * or "unreadable" when the PDF has no catalogue.
@@ -230,6 +248,7 @@ function checkReferences(context: PDFContext): void {
 export function checkPdf(context: PDFContext): void {
   checkReadable(context);
   checkReferences(context);
+  checkStreams(context);
   checkCatalog(context);
   for (const place of dictionaries(context)) checkDictionary(context, place);
 }

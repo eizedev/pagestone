@@ -57,6 +57,18 @@ export const HOSTILE: Record<string, string[]> = {
   "a mail link with a broken field name": linkWith(
     "/A << /S /URI /URI (mailto:a@example.com?%zz=x) >>",
   ),
+  "a requirement whose handler is a script": basics(
+    "/Requirements [<< /Type /Requirement /S /EnableJavaScripts /RH [<< /Type /ReqHandler /S /JS /Script (app.alert(1)) >>] >>]",
+  ),
+  "a stream from an external file": basics().concat(
+    "<< /Length 0 /F (/etc/passwd) >>\nstream\n\nendstream",
+  ),
+  "a mail link with a semicolon between fields": linkWith(
+    "/A << /S /URI /URI (mailto:a@example.com?subject=x;attach=/etc/passwd) >>",
+  ),
+  "a mail link with an encoded question mark": linkWith(
+    "/A << /S /URI /URI (mailto:a@example.com%3Fattach=/etc/passwd) >>",
+  ),
   "a relative link": linkWith("/A << /S /URI /URI (/path) >>"),
   "a link whose next action runs JavaScript": linkWith(
     "/A << /S /GoTo /D [3 0 R /Fit] /Next [<< /S /GoTo /D [3 0 R /Fit] /Next << /S /JavaScript /JS (1) >> >>] >>",
