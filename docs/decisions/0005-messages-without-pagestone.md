@@ -1,11 +1,11 @@
 ---
-title: Engine messages and schemas name no product
-description: The engine's messages and the titles and descriptions of the JSON Schemas name no product, and the name appears only where a branding setting puts it.
+title: Engine messages and schemas do not name Pagestone
+description: The text of the engine's messages and the titles and descriptions of the JSON Schemas do not name Pagestone, and the name appears only where a branding setting puts it.
 status: accepted
 date: 2026-12-16
 ---
 
-# 0005 Engine messages and schemas name no product
+# 0005 Engine messages and schemas do not name Pagestone
 
 Amends [0002](0002-neutral-and-offline.md). Source: [#138](https://github.com/eizedev/pagestone/issues/138),
 raised by [#131](https://github.com/eizedev/pagestone/pull/131), which built the branding settings.
@@ -20,8 +20,8 @@ different name can then not leak through a validation hint. This differs from 00
 
 ## Considered Options
 
-- Neutral texts: the engine's messages and the schema titles and descriptions name no product. The
-  name appears only where a branding setting puts it.
+- Neutral texts: the engine's messages and the schema titles and descriptions do not name
+  Pagestone. The name appears only where a branding setting puts it.
 - The name passed through: the engine's errors, the schema hints and the schema titles get the
   branding name, with Pagestone as the default. The branding then reaches validation and the schema
   builder, and the schemas are built once per name.
@@ -31,26 +31,25 @@ different name can then not leak through a validation hint. This differs from 00
 Chosen option: neutral texts, so that an operator who renames Pagestone never shows a name that is
 not theirs.
 
-- The texts of messages and errors name no product, by default and with any setting. This
-  replaces "error texts" in 0002's list of what an operator can replace, on every interface, the
-  MCP server's errors included. Where the command line puts its display name in front of a
-  message, that name comes from a branding setting.
-- The titles and descriptions of the JSON Schemas name no product, such as
+- The text of a message, its hint and its errors does not name Pagestone, whatever the branding
+  settings say. This replaces "error texts" in 0002's list of what an operator can replace, on every
+  interface, the MCP server's errors included.
+- The titles and descriptions of the JSON Schemas do not name Pagestone, such as
   "Report, schema version 1".
-- The name appears only where a branding setting puts it: the command line's display name and help,
-  the PDF producer, the docs links and the support line. The OpenAPI and MCP titles take the name
-  once they exist, as 0002 says.
+- The name appears only where a branding setting puts it. On the command line, that is the display
+  name in its help and in front of a message, and the support line and docs links after a message.
+  In a PDF, it is the producer. The OpenAPI and MCP titles take the name once they exist, as 0002 says. With the
+  default settings, these say Pagestone and link its site.
+- Other projects keep their names where Pagestone relies on them, such as Chromium in a message or
+  the link to pivotkit's view format in the pivot block's description.
 - Everything else in 0002 stays: the other settings and their defaults, and what is fixed. A message
   still names the command `pagestone` where it is typed, such as `pagestone install-browser`.
 
-[Branding](../reference/branding.md) describes the settings. A test reads every text of the code and
-finds the name only in the branding defaults, the command `pagestone` and the `PAGESTONE_`
-variables.
+[Branding](../reference/branding.md#removing-the-name-completely) describes the settings and the
+test that checks this rule.
 
 ### Consequences
 
 - Good: an operator renames the help, the PDFs and the links with the branding settings, and no
   message or schema shows the name Pagestone in their place.
-- Good: the schema titles and descriptions are the same on every installation.
-- Bad: a message or a schema alone does not say which product wrote it. Only a docs link, where
-  the operator keeps one, points to the product.
+- Bad: a message or a schema alone does not say which product wrote it.
