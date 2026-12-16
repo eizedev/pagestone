@@ -1,7 +1,8 @@
 // The release build (npm run build): src/ into a fresh dist/, as the npm package holds it. tsc
-// compiles the TypeScript (tsconfig.build.json); every other file of src/, such as the generated
-// token stylesheet, is copied beside it, since tsc copies nothing. dist/ starts empty: tsc leaves
-// the output of deleted sources behind. scripts/stage-package.ts and the growth guard's package
+// compiles the TypeScript (tsconfig.build.json, which leaves out the design tokens' source, read
+// only by scripts/tokens.ts); every other file of src/, such as the generated token stylesheet,
+// is copied beside it, since tsc copies nothing. dist/ starts empty: tsc leaves the output of
+// deleted sources behind. scripts/stage-package.ts and the growth guard's package
 // budget build through here.
 import { spawnSync } from "node:child_process";
 import { cpSync, rmSync } from "node:fs";

@@ -3,8 +3,10 @@
 // section in the changelog. The build, the pack and the install in a clean folder are
 // scripts/stage-package.ts, which CI runs as the job "package".
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { packProblems } from "../../scripts/stage-package.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -68,6 +70,20 @@ test("packProblems names a file of src/ that is not TypeScript and is missing fr
 
 test("packProblems fails a package without a built module", () => {
   assert.deepEqual(packProblems(["package.json", "README.md"], []), ["dist/ holds no module"]);
+});
+
+test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {
+  // the files tsc compiles into dist/, after tsconfig.build.json's include, exclude and imports
+  const listed = spawnSync("npx", ["tsc", "-p", "tsconfig.build.json", "--listFilesOnly"], {
+    cwd: fileURLToPath(root),
+    encoding: "utf8",
+    // npx is a script on Windows, which only a shell starts
+    shell: process.platform === "win32",
+  });
+  assert.equal(listed.status, 0, listed.stderr);
+  const compiled = listed.stdout.split(/\r?\n/).map((path) => path.replaceAll("\\", "/"));
+  assert.ok(compiled.some((path) => path.endsWith("/src/engine/tokens/generated/default.ts")));
+  assert.ok(!compiled.some((path) => path.endsWith("/src/engine/tokens/default.ts")));
 });
 
 test("package.json is unreleased and private, or released with its command and changelog section", () => {
