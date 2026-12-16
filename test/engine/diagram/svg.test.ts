@@ -165,7 +165,7 @@ const MARKERS = {
       `<path d="M0 0${" L1 1".repeat(1000)}"/>`,
   ),
   "a gradient of many stops that fills many elements": svg(
-    `<linearGradient id="g">${"<stop/>".repeat(300)}</linearGradient>` +
+    `<linearGradient id="g">${"<stop/>".repeat(2000)}</linearGradient>` +
       '<rect fill="url(#g)"/>'.repeat(300),
   ),
   "a path in CSS, whose vertices the marker count does not see": svg(
@@ -180,9 +180,6 @@ const MARKERS = {
   "a stylesheet that references a large group from every element": svg(
     `<style>rect { clip-path: url(#c) }</style><clipPath id="c">${"<rect/>".repeat(100)}</clipPath>` +
       "<rect/>".repeat(500),
-  ),
-  "a style attribute with more references than a call takes": svg(
-    `<linearGradient id="a"/><rect style="${"fill: url(#a);".repeat(150_000)}"/>`,
   ),
 };
 
@@ -272,10 +269,6 @@ test("a refused reference names its reason", () => {
     reason(MARKERS["a stylesheet that references a large group from every element"]),
     "references that draw too much",
   );
-  assert.equal(
-    reason(MARKERS["a style attribute with more references than a call takes"]),
-    "references that draw too much",
-  );
 });
 
 suite("what stays of references", () => {
@@ -295,6 +288,23 @@ suite("what stays of references", () => {
     ]) {
       assert.doesNotThrow(() => checkSvg(svg(drawing, XLINK)));
     }
+  });
+
+  test("an attribute with more references than a call takes, and gradients in many rules", () => {
+    const many = `<linearGradient id="a"/><rect style="${"fill: url(#a);".repeat(150_000)}"/>`;
+    assert.doesNotThrow(() => checkSvg(svg(many)));
+    // as Illustrator writes them: a class per gradient, each element painting with one or two
+    const gradients = Array.from(
+      { length: 30 },
+      (_, n) => `<linearGradient id="g${String(n)}"><stop/><stop/><stop/></linearGradient>`,
+    );
+    const rules = gradients.map((_, n) => `.c${String(n)} { fill: url(#g${String(n)}) }`);
+    const shapes = Array.from(
+      { length: 1000 },
+      (_, n) => `<path class="c${String(n % 30)}" d="M0 0"/>`,
+    );
+    const illustrator = `<style>${rules.join("")}</style>${gradients.join("")}${shapes.join("")}`;
+    assert.doesNotThrow(() => checkSvg(svg(illustrator)));
   });
 
   test("gradients that take their stops from another, and a filter with a gradient inside", () => {

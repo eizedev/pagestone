@@ -15,6 +15,12 @@ const URL_REFERENCE = /url\(\s*['"]?#([^'")\s]*)/gi;
 const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
 /** Targets that only paint: a reference to one costs one element, whatever it holds. */
 const PAINT_ONLY = new Set(["linearGradient", "radialGradient"]);
+/**
+ * How many stops of a gradient count as one element: Chromium paints a gradient of 2,000 stops on
+ * 1,000 elements into a PDF the check then cannot read, while gradients of a few stops on every
+ * element of a drawing cost little.
+ */
+const STOPS_PER_ELEMENT = 8;
 /** How deep references may lead through referenced elements; drawing programs use two or three. */
 const MOST_NESTING = 8;
 /** An id as drawing programs and Mermaid write them; any other cannot be resolved for sure. */
@@ -70,7 +76,8 @@ function referencesOf(element: Element, refuse: (reason: string) => Error): stri
     for (const match of value.matchAll(URL_REFERENCE)) ids.push(match[1] ?? "");
   }
   if (!ids.every((id) => PLAIN_ID.test(id))) throw refuse("a reference the check cannot read");
-  return ids;
+  // an id twice in one element's attributes, such as its fill and stroke, counts once
+  return [...new Set(ids)];
 }
 
 /** Refuses a marker whose content draws more than shapes, since it is drawn at every vertex. */
@@ -97,23 +104,39 @@ function gradientsOf(gradient: Element, ids: Map<Element, string[]>): Element[] 
 }
 
 /**
- * The elements references in <style> elements draw, each with how often it may be drawn: what a
- * rule's selector matches is not read, so on every element, and a marker at every vertex of
- * every path. A reference to nothing draws nothing there, like Mermaid's rules for a gradient it
- * left out.
+ * The elements references in <style> elements draw, once each, and how often each may be drawn:
+ * what a rule's selector matches is not read, so on every element, and a marker at every vertex
+ * of every path. Gradients come apart: an element paints with at most two, its fill and its
+ * stroke, however many the rules name. A reference to nothing draws nothing there, like Mermaid's
+ * rules for a gradient it left out. What a target holds is counted with its own attributes only:
+ * a rule that reaches into it is left to the render's time limit.
  */
-function styleReferences(root: Element, elements: Element[]): [Element, number][] {
-  const found: [Element, number][] = [];
+function styleCosts(
+  root: Element,
+  elements: Element[],
+  costOf: (target: Element) => Cost,
+): [Cost, number][] {
+  const targets = new Map<Element, number>();
+  const gradients = new Set<Element>();
   let vertices: number | undefined;
   for (const style of root.querySelectorAll("style")) {
     for (const match of style.textContent.matchAll(URL_REFERENCE)) {
       const target = root.ownerDocument.getElementById(match[1] ?? "");
       if (target === null) continue;
-      vertices ??= elements.reduce((sum, element) => sum + verticesOf(element), 0);
-      found.push([target, target.localName === "marker" ? vertices : elements.length]);
+      if (PAINT_ONLY.has(target.localName)) gradients.add(target);
+      else if (target.localName !== "marker") targets.set(target, elements.length);
+      else {
+        vertices ??= elements.reduce((sum, element) => sum + verticesOf(element), 0);
+        targets.set(target, vertices);
+      }
     }
   }
-  return found;
+  const costs: [Cost, number][] = [...targets].map(([target, times]) => [costOf(target), times]);
+  const painted = [...gradients].map(costOf);
+  const drawn = 2 * Math.max(0, ...painted.map((cost) => cost.drawn));
+  const depth = Math.max(0, ...painted.map((cost) => cost.depth));
+  costs.push([{ drawn, depth }, elements.length]);
+  return costs;
 }
 
 /**
@@ -139,11 +162,12 @@ export function checkReferences(
   // what one element costs, with what it references, but not its children
   const alone = (element: Element): Cost => {
     const total = { drawn: 1, depth: 0 };
+    const once = onceMarkers(element);
     for (const id of ids.get(element) ?? []) {
       const target = document.getElementById(id);
       if (target === null) throw refuse("a reference to nothing");
       // marker-mid, the marker shorthand and a style draw a marker at every vertex
-      const everyVertex = target.localName === "marker" && !onceMarkers(element).has(id);
+      const everyVertex = target.localName === "marker" && !once.has(id);
       add(total, costOf(target), everyVertex ? verticesOf(element) : 1);
     }
     return total;
@@ -158,8 +182,9 @@ export function checkReferences(
     open.add(target);
     const total = { drawn: 0, depth: 0 };
     if (PAINT_ONLY.has(target.localName)) {
-      // a gradient paints with its stops, or with those of the gradient it takes them from
-      total.drawn = 1 + target.querySelectorAll("*").length;
+      // a gradient paints with its stops, or with those of the gradient it takes them from; a
+      // few stops cost about what one element does
+      total.drawn = 1 + Math.ceil(target.querySelectorAll("*").length / STOPS_PER_ELEMENT);
       for (const next of gradientsOf(target, ids)) add(total, costOf(next));
     } else {
       for (const element of [target, ...target.querySelectorAll("*")]) add(total, alone(element));
@@ -174,5 +199,5 @@ export function checkReferences(
   // every element as the drawing has it; a referenced one counts here too, on the safe side
   const total = { drawn: 0, depth: 0 };
   for (const element of elements) add(total, alone(element));
-  for (const [target, times] of styleReferences(root, elements)) add(total, costOf(target), times);
+  for (const [cost, times] of styleCosts(root, elements, costOf)) add(total, cost, times);
 }

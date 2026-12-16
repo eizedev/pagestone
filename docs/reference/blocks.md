@@ -311,9 +311,8 @@ Pagestone checks the file before it places it:
 
 Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million
 pixels took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about
-1 GB. The limits hold per picture; a bound on the whole report comes with the server's
-configuration
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+1 GB. The limits hold per picture. A report places at most 20 images, its image and SVG blocks
+together, as its [print budget](../concepts/limits.md#the-print-budget) says.
 
 ## SVG drawing
 
@@ -348,14 +347,15 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   a filter image draws its target again wherever it is referenced, so a few kilobytes of nested
   references could keep Chromium busy for minutes. One level, such as a `use` in a clip path,
   passes. A gradient counts with its stops, and may take them from another, up to 8 deep. A
-  reference in a `<style>` element counts as if it applied to every element
+  reference in a `<style>` element counts as if it applied to every element, a gradient as if
+  every element painted its fill and stroke with the largest one
 - a marker whose content references, filters, masks or clips in its attributes. A marker in
   `marker-mid`, `marker` or a style is drawn at every point of its path, so its elements count
   once for each point; at the start or end it counts once
 - a path in CSS, such as `d: path(...)`: write paths as attributes
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or
-masks over a large area. Such a drawing can take Chromium tens of seconds and much memory to
+masks over a large area, nor what style rules reach inside the elements they reference. Such a drawing can take Chromium tens of seconds and much memory to
 print. The [time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds its
 time, and the render fails with `job-timeout`.
 
