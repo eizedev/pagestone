@@ -186,7 +186,8 @@ command line adds its own:
 
 ## The display name
 
-The help and the messages call the command by its display name: `pagestone` by default. An
+The help and the messages call the command line by its display name, except where a hint says
+what to type (below): `pagestone` by default. An
 operator sets another one in the environment variable `PAGESTONE_CLI_NAME`, or names every
 interface at once with the [branding](branding.md) setting `name`. `PAGESTONE_CLI_NAME` wins, so
 the command line can have a name of its own. From `PAGESTONE_CLI_NAME`, control characters are
@@ -206,7 +207,7 @@ Where the command `pagestone` stays, because the display name may be no command 
 
 - in a hint that says what to type, such as `Run "pagestone --help" for the commands.`,
   `pagestone install-browser` or `pagestone install-browser --check`
-- in the help's line on `--help`
+- in the help's line on `--help`: `Show this help, or a command's with "pagestone <command> --help".`
 
 The messages of the engine, such as those of validation, do not name Pagestone
 ([decision 0005](../decisions/0005-messages-without-pagestone.md)).

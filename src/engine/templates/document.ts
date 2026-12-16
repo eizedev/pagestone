@@ -75,9 +75,9 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
  * The HTML document of a report, from the template the input names, with every block rendered in
  * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
  * render fails or meets a limit, the error of a block that cannot be rendered: a BlockError or a
- * TextLimitError with a path into the report, such as `/sections/0/blocks/2/limit`, and a ReportTooLargeError
- * when the blocks together are over the print budget (budget.ts), with the place of the block
- * that went over it.
+ * TextLimitError with a path into the report, such as `/sections/0/blocks/2/limit`, and a
+ * ReportTooLargeError when the blocks together are over the print budget (budget.ts), with the
+ * place of the block that went over it.
  */
 export async function renderDocument(
   input: DocumentInput,

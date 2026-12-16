@@ -106,7 +106,10 @@ suite("a block's error in the request", () => {
       schemaVersion: 1,
       report: {
         schemaVersion: 1,
-        sections: [{ blocks: [{ type: "text", format: "markdown", content: "Fine." }, deep] }],
+        sections: [
+          { blocks: [{ type: "text", format: "markdown", content: "Fine." }, deep] },
+          { blocks: [{ type: "columns", columns: [{ blocks: [] }, { blocks: [deep] }] }] },
+        ],
       },
     };
     const checked = validateRequest(document);
@@ -118,6 +121,14 @@ suite("a block's error in the request", () => {
         path: "/report/sections/0/blocks/1/content",
         cause: "input",
       });
+      return true;
+    });
+    // in a column, the path runs through the column to the block
+    const columns = { ...checked.value, report: { ...checked.value.report } };
+    columns.report.sections = checked.value.report.sections.slice(1);
+    await assert.rejects(renderPdf(columns, { engine }), (error) => {
+      const path = "/report/sections/0/blocks/0/columns/1/blocks/0/content";
+      assert.equal(describeError(error)?.path, path);
       return true;
     });
   });
