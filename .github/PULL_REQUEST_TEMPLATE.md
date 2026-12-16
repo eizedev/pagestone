@@ -25,7 +25,7 @@ Code: each function or file you touched, read whole.
 - [ ] Linked issue; for a new feature, the answers to the five questions
 - [ ] New or changed tests fail without this change; no test weakened
 - [ ] Docs describe the new state; a change to the public interface follows [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md); `CHANGELOG.md` entry ([when](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#changelog-and-commits))
-- [ ] Reviewed before opening by someone who did not write it ([reviews](https://github.com/eizedev/pagestone/blob/main/AGENTS.md#reviews)), and I read, ran and understand all of it
+- [ ] I read, ran and understand all of it; reviewed before opening by someone who did not write it, where [reviews](https://github.com/eizedev/pagestone/blob/main/AGENTS.md#reviews) asks for it
 
 ## Test plan
 

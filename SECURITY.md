@@ -8,8 +8,8 @@ These are in scope:
 - the container image built from this repository
 
 Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
-design tokens and a caller's own template. For the REST service and the MCP server also the callers
-and an AI model.
+design tokens and a caller's own template. Over REST and MCP, the callers and the AI model are
+untrusted too.
 
 Report a way to:
 

@@ -1,6 +1,6 @@
 # What Pagestone is (and is not)
 
-The one-sentence description is at the top of the [README](README.md).
+The short description is at the top of the [README](README.md).
 
 Pagestone turns prepared data into a finished document. A script, an application or an AI client
 sends the data, some text, a report schema that says which blocks go where, and design tokens that
@@ -70,10 +70,10 @@ Every decision is measured against these.
 | A BI tool with dashboards, a data model or a query language | a BI tool or the sender's own code prepares the data. Pagestone makes the document |
 | A database or calculation engine | callers send prepared data. Simple steps (group, sum, percent) come later as transforms |
 | A scheduler or workflow tool | the sender decides when a report is made. Delivery comes later through connectors |
-| A document store or archive | Pagestone stores nothing. A job's result expires; lasting copies live in the operator's store |
+| A document store or archive | Pagestone keeps a job's result only until it expires. Lasting copies live in the operator's store |
 | A queue, mail or storage system of its own | Pagestone limits parallel jobs itself. Later connectors use systems the operator already runs |
 | An identity provider | an existing OpenID Connect provider, or tokens the operator issues |
-| A service that prints web pages from addresses | Pagestone fetches nothing. The caller sends the content |
+| A service that prints web pages from addresses | Pagestone fetches no content. The caller sends it |
 | A product that phones home | no telemetry, no update check, no error reporting |
 
 ## What comes when
@@ -130,6 +130,6 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
   [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says what happens without one.
 - For a change to docs or code, a whole-change check in the description: each touched page or
   function read whole, and how the change reshaped it instead of appending.
-- Code you read, ran and understand yourself, and an independent review
-  ([AGENTS.md](AGENTS.md#reviews) says who reviews and when).
+- Code you read, ran and understand yourself. [AGENTS.md](AGENTS.md#reviews) says which independent
+  reviews a change gets, and when.
 - Green CI on the commit that gets merged.

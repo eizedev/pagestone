@@ -56,7 +56,6 @@ in CI only.
 ## Tests
 
 - The [hard rules](AGENTS.md#hard-rules) on tests apply.
-- If a test fails, the code or the test is wrong. Say which in the pull request.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
 

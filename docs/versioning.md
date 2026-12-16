@@ -30,7 +30,8 @@ only, so `npm update` stays on the same minor release.
 | Minor (1.2 to 1.3) | additions. What is to go away is only deprecated |
 | Major (1 to 2) | removals of deprecated things. This is the only place for them |
 
-If you take minor and patch releases automatically, nothing breaks without a warning first.
+If you take minor and patch releases automatically, nothing breaks without a warning first, except
+under [the security exception](#the-security-exception).
 
 ### The security exception
 

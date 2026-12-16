@@ -1,53 +1,22 @@
 # The docs use British spelling. Vale's built-in dictionary accepts both spellings, so this rule
-# names American forms other than -ize and -yze, which Ise.yml catches by pattern. Extend the list
-# when a review finds another one.
-extends: substitution
-message: "Use British spelling: '%s' instead of '%s'."
+# names American forms other than -ize and -yze, which Ise.yml catches by pattern. Each line holds a
+# word with its usual forms. Words that British computing also spells this way (dialog, analog,
+# program, judgment in law) are left out on purpose. Extend the list when a review finds another one.
+extends: existence
+message: "Use the British spelling of '%s'."
 level: error
 ignorecase: true
-swap:
-  behavior: behaviour
-  behaviors: behaviours
-  behavioral: behavioural
-  color: colour
-  colors: colours
-  colored: coloured
-  colorful: colourful
-  favor: favour
-  favors: favours
-  favorite: favourite
-  favorites: favourites
-  honor: honour
-  honors: honours
-  neighbor: neighbour
-  neighbors: neighbours
-  flavor: flavour
-  flavors: flavours
-  humor: humour
-  center: centre
-  centers: centres
-  centered: centred
-  centering: centring
-  fiber: fibre
-  theater: theatre
-  liter: litre
-  liters: litres
-  labeled: labelled
-  labeling: labelling
-  canceled: cancelled
-  canceling: cancelling
-  modeled: modelled
-  modeling: modelling
-  signaling: signalling
-  traveled: travelled
-  catalog: catalogue
-  catalogs: catalogues
-  cataloged: catalogued
-  gray: grey
-  grays: greys
-  defense: defence
-  defenses: defences
-  offense: offence
-  judgment: judgement
-  fulfill: fulfil
-  enroll: enrol
+tokens:
+  - 'behaviors?|behavioral'
+  - 'colors?|colored|coloring|colorful'
+  - 'favors?|favored|favoring|favorites?|favorable'
+  - 'honors?|honored|honoring|honorable'
+  - 'neighbors?|neighborhoods?|neighboring'
+  - 'flavors?|humors?|odors?|rumors?|armors?|labors?|harbors?|endeavors?'
+  - 'centers?|centered|centering|fibers?|theaters?|liters?|meager'
+  - 'labeled|labeling|canceled|canceling|modeled|modeling|signaled|signaling'
+  - 'leveled|leveling|traveled|traveling|traveler|fueled|fueling|totaled|totaling'
+  - 'catalogs?|cataloged|cataloging'
+  - 'grays?|grayed|defenses?|offenses?|pretense'
+  - 'fulfills?|fulfillment|enrolls?|enrollment|skillful|willful|installment'
+  - 'aluminum|maneuvers?|jewelry|plows?|molds?'

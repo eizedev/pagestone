@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Pagestone is a self-hosted report engine: data, text, a report schema and design tokens in, a
-branded multi-page PDF out, through REST, a command line and MCP. It ships as one npm package,
+branded multi-page PDF out, through REST, a command line and MCP. It will ship as one npm package,
 `pagestone`, and a container image, written in TypeScript on Node.js 24.
 
 Read [PRODUCT.md](PRODUCT.md) before you plan or build anything. It says what Pagestone is, who it
@@ -164,14 +164,13 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
   `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template,
   `.github/CODEOWNERS`, `.vale.ini` with `styles/`, and the decision records.
 
-### Issues and pull requests
+## Issues and pull requests
 
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
 - A design decision on an issue is written as a comment there. A lasting one becomes a
   [decision record](CONTRIBUTING.md#record-a-decision).
 - One change per pull request; how to open one is in [CONTRIBUTING.md](CONTRIBUTING.md#pull-request).
-  A change to the public interface follows [versioning](docs/versioning.md).
-- A changed MCP tool description or schema: the changelog says that clients must reconnect.
+  A change to the public interface, MCP tools included, follows [versioning](docs/versioning.md).
 
 ## Exceptions to the repository standards
 
