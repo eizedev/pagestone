@@ -19,6 +19,7 @@ import {
   type ChromiumEngine,
   type PdfEngine,
   type PdfJob,
+  type PrintBudget,
   type RenderRequest,
   type Table,
 } from "../../src/engine/index.ts";
@@ -106,6 +107,19 @@ suite("printed cells of pivots and text", () => {
     await atTheEdge([small, pivot], 6 + PIVOT_CELLS, 1, table(2));
   });
 
+  test("a pivot of many groups stops inside pivotkit, before it is printed", async () => {
+    // 50 services print 52 rows of two cells; a stop in printTable would count all of them
+    await over(
+      renderDocument(report(pivot), context(table(50)), { budget: { printedCells: 10 } }),
+      {
+        setting: "printedCells",
+        limit: 10,
+        counted: 11,
+        path: "/sections/1/blocks/0",
+      },
+    );
+  });
+
   test("a report at its limit leaves no room for a pivot", async () => {
     await over(
       renderDocument(report(small, pivot), context(table(2)), { budget: { printedCells: 6 } }),
@@ -165,6 +179,7 @@ suite("the budget's settings", () => {
     for (const bad of [-1, 1.5, Number.NaN, Infinity]) {
       assert.throws(() => printBudget({ pages: bad }), RangeError);
     }
+    assert.throws(() => printBudget({ printedcells: 5 } as Partial<PrintBudget>), RangeError);
     assert.throws(
       () => {
         budgetCounter(printBudget({ diagrams: 0 })).count("diagrams", 1);

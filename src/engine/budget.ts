@@ -79,10 +79,14 @@ export class ReportTooLargeError extends Error {
 }
 
 /**
- * The budget with `given` over the defaults. Throws a RangeError for a limit that is no whole
+ * The budget with `given` over the defaults. Throws a RangeError for a setting it does not know,
+ * so a misspelt one does not leave the default in place unseen, and for a limit that is no whole
  * number of at least 0: a limit of 0 forbids what it counts.
  */
 export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
+  for (const setting of Object.keys(given)) {
+    if (!Object.hasOwn(PRINT_BUDGET, setting)) throw new RangeError(`${setting} is no setting`);
+  }
   const budget = { ...PRINT_BUDGET, ...given };
   for (const [setting, limit] of Object.entries(budget)) {
     if (!Number.isSafeInteger(limit) || limit < 0) {

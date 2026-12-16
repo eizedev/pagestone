@@ -91,6 +91,14 @@ suite("tables", () => {
       renderTextBlock({ type: "text", format: "html", content }, { limits });
     assert.match(html(cells(4)), /<td>x<\/td>/);
     assert.throws(() => html(cells(5)), { code: "text-table-too-large" });
+    // a cell counts each slot it spans
+    assert.match(html(`<table><tr><td colspan="2" rowspan="2">x</td></tr></table>`), /colspan/);
+    assert.throws(() => html(`<table><tr><td colspan="5">x</td></tr></table>`), {
+      code: "text-table-too-large",
+    });
+    assert.throws(() => html(`<table><tr><td rowspan="0">x</td></tr></table>`), {
+      code: "text-table-too-large",
+    });
     // header cells count too
     assert.throws(() => html(`<table><tr><th>a</th>${"<td>x</td>".repeat(4)}</tr></table>`), {
       code: "text-table-too-large",

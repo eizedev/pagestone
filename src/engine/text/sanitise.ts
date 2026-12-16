@@ -63,9 +63,29 @@ type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells"
 const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 
 /**
+ * The span of a cell's `colspan` or `rowspan` as the HTML table model reads it: a number at the
+ * start of the value, 1 when there is none, capped at the model's own maximum. A `rowspan` of 0
+ * reaches to the end of its row group, so it counts as the maximum.
+ */
+function span(element: DefaultTreeAdapterTypes.Element, name: string, max: number): number {
+  const value = element.attrs.find((attribute) => attribute.name === name)?.value;
+  const parsed = Number.parseInt(value?.trim() ?? "", 10);
+  if (Number.isNaN(parsed) || parsed < 0) return 1;
+  if (parsed === 0) return name === "rowspan" ? max : 1;
+  return Math.min(parsed, max);
+}
+
+/**
+ * The table cells an element prints: the slots of the table it fills, so a cell that spans many
+ * columns or rows counts each of them.
+ */
+const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
+  CELLS.has(element.tagName) ? span(element, "colspan", 1000) * span(element, "rowspan", 65534) : 0;
+
+/**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
  * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
- * table cells than `tableCells`, or a tree larger than `outputBytes` as HTML. A parser repeats
+ * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than `outputBytes` as HTML. A parser repeats
  * formatting elements left open, so the tree can be much larger than the source. It parses as
  * DOMPurify's parser does: a whole document with scripting off, so `noscript` content counts as
  * elements. Returns the table cells it counted: at least as many as the sanitised fragment has.
@@ -84,7 +104,8 @@ function checkTree(html: string, limits: TreeLimits): number {
     if (depth > limits.nestingDepth) {
       throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
     }
-    if (CELLS.has(node.tagName) && ++cells > limits.tableCells) {
+    cells += cellsOf(node);
+    if (cells > limits.tableCells) {
       throw new TextLimitError("text-table-too-large", limits.tableCells);
     }
     const children = [...node.childNodes, ...("content" in node ? node.content.childNodes : [])];

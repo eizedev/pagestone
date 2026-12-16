@@ -39,8 +39,9 @@ export interface PdfJob {
   date?: Date;
   /**
    * The most pages the PDF may have: the print budget's `pages` (budget.ts). A PDF with more fails
-   * with a ReportTooLargeError, checked on every engine's PDF (finished-engine.ts). An engine that
-   * can stop early prints no more than one page past it, as the Chromium engine does.
+   * with a ReportTooLargeError in the check that finished-engine.ts wraps around an engine; every
+   * engine's factory returns its engine wrapped in it. An engine that can stop early prints no more
+   * than one page past the limit, as the Chromium engine does.
    */
   maxPages?: number | undefined;
 }

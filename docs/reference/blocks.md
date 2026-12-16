@@ -175,7 +175,8 @@ chunk starts in the middle of a page, the heading shows there once more.
 | 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
-Measured with five short columns on a laptop; your server's numbers differ. So a report prints at
+Measured with five short columns on a laptop, with the limits below raised; your server's numbers
+differ. So a report prints at
 most 25,000 cells by default, over all its tables, pivots and text blocks together: about 5,000
 rows of five columns. That is the report's print budget, and the [limits](../concepts/limits.md)
 page says where its defaults come from. A table also prints at most 25,000 rows, and its HTML may

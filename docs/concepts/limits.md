@@ -27,14 +27,19 @@ There are two layers:
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
   add up. A table's cells are its rows times its columns, with the header and the total row. A
-  pivot's are the rows times the columns of its grid, headers included. A pivot stops as soon as
-  it needs more cells than the budget has left, before pivotkit builds its table.
+  pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
+  table that spans several columns or rows counts each of them.
+- **Pivots.** pivotkit's own limits on the groups it builds and the cells it adds up are set to
+  the cells the budget has left. So a pivot past the budget stops while pivotkit computes it,
+  before it adds up all the rows or builds its table.
 - **Pages.** Pagestone can only know the pages of a report once Chromium has laid it out. Chromium
   then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
-  no memory for its pages.
-- **Images and diagrams.** These count the blocks that place an image or draw a diagram. The
-  report has no such block type yet. Each block type names in one place what it counts, so a new
-  type cannot leave the budget out. Diagrams are counted before the first one is drawn.
+  no memory for printing its pages. Laying it out still costs memory, which the other limits
+  bound.
+- **Images and diagrams.** These limits count the blocks that place an image or draw a diagram.
+  The report has no such block type yet, so today they count nothing. Each block type names in one
+  place what it counts, so a new type cannot leave the budget out, and the blocks are counted
+  before the first one renders.
 
 ## Where the defaults come from
 
