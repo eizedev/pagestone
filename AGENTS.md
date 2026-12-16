@@ -184,7 +184,7 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
   This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
   `docs/versioning.md`, the pull request template, `.github/CODEOWNERS`, `.vale.ini` with `styles/`,
-  and the decision records.
+  `scripts/growth.ts` with `scripts/growth-baseline.json`, and the decision records.
 - Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
