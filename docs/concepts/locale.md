@@ -62,7 +62,8 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
 use is an error with a code, never skipped. So is a field the settings do not have, such as
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
-Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint and one of these codes:
+Validation of a request reports each refused field at its path, such as `/locale/tag`, with a
+hint. A tag or a time zone Pagestone cannot use has one of these codes:
 
 | Code | Refused |
 | --- | --- |

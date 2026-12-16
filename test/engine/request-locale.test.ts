@@ -105,3 +105,23 @@ suite("refused locale settings", () => {
     assert.deepEqual(brief(errors(validateRequest(document))), ["/locale/tag locale"]);
   });
 });
+
+suite("the checks beyond the schema", () => {
+  test("wait for a request that is an object at all", () => {
+    const documents = [
+      null,
+      "request",
+      3,
+      [],
+      { schemaVersion: 1, report: report(), locale: null },
+    ];
+    for (const document of documents) {
+      const codes = errors(validateRequest(document)).map(({ code }) => code);
+      assert.ok(
+        codes.every((code) => code === "type" || code === "required"),
+        codes.join(),
+      );
+    }
+    assert.deepEqual(brief(errors(validateRequest(null))), [" type"]);
+  });
+});

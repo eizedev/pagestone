@@ -233,9 +233,11 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
   for (const { at, run } of checksBeyond(file, tokensAt)) {
-    // an error in the part a check needs, or any error for the whole document, holds it back
+    // an error in the part a check needs, inside it or around it, holds it back; a check of the
+    // whole document ("") waits for no error at all
     const blocked = errors.some(
-      ({ path }) => at === "" || path === at || path.startsWith(`${at}/`),
+      ({ path }) =>
+        at === "" || path === at || path.startsWith(`${at}/`) || at.startsWith(`${path}/`),
     );
     if (!blocked) errors.push(...run(document));
   }
