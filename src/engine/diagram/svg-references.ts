@@ -83,20 +83,42 @@ function referencesOf(element: Element, refuse: (reason: string) => Error): stri
 /** The elements a marker is drawn on, at their vertices. */
 const MARKED = new Set(["path", "line", "polyline", "polygon"]);
 const MARKER_PROPERTIES = new Set(["marker", "marker-start", "marker-mid", "marker-end"]);
-const MARKER_IN_STYLE = /\bmarker(?:-start|-mid|-end)?\s*:/i;
+const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/g;
+
+/** The declarations of a style attribute as [property, value], its comments left out. */
+function declarations(style: string): [string, string][] {
+  return style
+    .replaceAll(CSS_COMMENT, " ")
+    .split(";")
+    .map((declaration) => {
+      const colon = declaration.indexOf(":");
+      return [
+        declaration.slice(0, colon).trim().toLowerCase(),
+        declaration.slice(colon + 1).trim(),
+      ];
+    });
+}
 
 /**
- * Refuses a marker property on an element that is no path, such as a group: every path inside
- * would inherit it and draw it at each of its vertices, which the count of the group misses.
+ * Refuses what lets a marker reach a path past the count of its vertices: a marker property on an
+ * element that is no path, such as a group, which every path inside would inherit, and a custom
+ * property in a style attribute that references, which a path inside could take with var(). A
+ * marker of `none` draws nothing.
  */
 function checkMarked(element: Element, refuse: (reason: string) => Error): void {
-  if (MARKED.has(element.localName)) return;
-  const named = [...element.attributes].some((attribute) =>
-    MARKER_PROPERTIES.has(attribute.localName),
-  );
-  if (named || MARKER_IN_STYLE.test(element.getAttribute("style") ?? "")) {
-    throw refuse("a marker on an element that is no path");
+  const style = declarations(element.getAttribute("style") ?? "");
+  if (style.some(([property, value]) => property.startsWith("--") && /url\(/i.test(value))) {
+    throw refuse("a custom property that references");
   }
+  if (MARKED.has(element.localName)) return;
+  const attributes = [...element.attributes].map((attribute): [string, string] => [
+    attribute.localName,
+    attribute.value.trim(),
+  ]);
+  const marked = [...attributes, ...style].some(
+    ([property, value]) => MARKER_PROPERTIES.has(property) && value.toLowerCase() !== "none",
+  );
+  if (marked) throw refuse("a marker on an element that is no path");
 }
 
 /** Refuses a marker whose content draws more than shapes, since it is drawn at every vertex. */

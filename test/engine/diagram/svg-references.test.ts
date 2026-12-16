@@ -85,6 +85,12 @@ const MARKERS = {
   "a marker in the style of a group": svg(
     '<marker id="m"><circle r="1"/></marker><g style="marker-end: url(#m)"><path d="M0 0 L1 1"/></g>',
   ),
+  "a marker on a group, behind a comment": svg(
+    '<marker id="m"><circle r="1"/></marker><g style="marker-mid/**/: url(#m)"><path d="M0 0 L1 1"/></g>',
+  ),
+  "a marker a path takes from a custom property of its group": svg(
+    '<marker id="m"><circle r="1"/></marker><g style="--m: url(#m)"><path d="M0 0 L1 1" marker-mid="var(--m)"/></g>',
+  ),
   "a marker from a stylesheet at every vertex": svg(
     `<style>path { marker-mid: url(#m) }</style><marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
       `<path d="M0 0${" L1 1".repeat(1000)}"/>`,
@@ -145,6 +151,10 @@ test("a refused reference names its reason", () => {
     "a marker on an element that is no path",
   );
   assert.equal(
+    reason(MARKERS["a marker a path takes from a custom property of its group"]),
+    "a custom property that references",
+  );
+  assert.equal(
     reason(MARKERS["gradients chained deeper than drawings need"]),
     "references nested too deep",
   );
@@ -162,6 +172,8 @@ suite("what stays of references", () => {
       '<clipPath id="c1"><rect width="5" height="5"/></clipPath><clipPath id="c2"><rect width="9" height="9" clip-path="url(#c1)"/></clipPath><rect width="9" height="9" clip-path="url(#c2)"/>',
       '<defs><marker id="m"><path d="M0 0L1 1"/></marker><symbol id="s"><path d="M0 0L5 5" marker-end="url(#m)"/></symbol></defs><use href="#s"/>',
       '<defs><rect id="r" width="1" height="1"/><pattern id="p" width="2" height="2"><use href="#r"/></pattern></defs><rect fill="url(#p)" width="9" height="9"/>',
+      // no marker, as older drawing programs write it on every shape
+      '<g marker-start="none"><rect style="fill: red; marker: none" width="9" height="9"/></g>',
       // a marker at the end of a long path is drawn once, as on Mermaid's edges
       `<marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
         `<path d="M0 0${" L1 1".repeat(1000)}" marker-end="url(#m)"/>`,
