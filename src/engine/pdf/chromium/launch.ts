@@ -32,8 +32,18 @@ export const BACKGROUND_SERVICES_OFF = [
   "--no-default-browser-check",
 ] as const;
 
-/** Switches that switch off the sandbox, in part or whole. The engine refuses a browser with one. */
-const SANDBOX_OFF = ["--no-sandbox", "--single-process"] as const;
+/**
+ * Switches that switch off the sandbox, in part or whole. The engine refuses a browser with one.
+ * Without any of them, Chromium on Linux refuses to start when it cannot sandbox itself.
+ */
+const SANDBOX_OFF = [
+  "--no-sandbox",
+  "--single-process",
+  "--no-zygote",
+  "--disable-setuid-sandbox",
+  "--disable-namespace-sandbox",
+  "--disable-seccomp-filter-sandbox",
+] as const;
 
 /** How the engine starts Chromium: Playwright's headless shell, with its sandbox on. */
 const LAUNCH_OPTIONS: LaunchOptions = Object.freeze({

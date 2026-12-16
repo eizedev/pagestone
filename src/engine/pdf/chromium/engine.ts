@@ -58,6 +58,11 @@ class ChromiumEngine implements PdfEngine {
     if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
     try {
       return await printPage(await generation.browser, html);
+    } catch (error) {
+      // a job the engine's close cut off
+      if (this.#closed)
+        throw new PdfEngineError("closed", "The PDF engine closed.", { cause: error });
+      throw error;
     } finally {
       generation.running -= 1;
       if (generation.retired && generation.running === 0) void this.#end(generation);
@@ -111,7 +116,8 @@ class ChromiumEngine implements PdfEngine {
   async #end(generation: Generation): Promise<void> {
     this.#forget(generation);
     const browser = await generation.browser.catch(() => undefined);
-    await browser?.close();
+    // a browser that is gone already needs no closing
+    await browser?.close().catch(() => undefined);
   }
 }
 

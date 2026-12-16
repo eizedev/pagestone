@@ -5,7 +5,8 @@
 //   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
 //   route              every request except data: is aborted; it alone stops a meta refresh's request
 //   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   main frame         a meta refresh fails the job before the page loads, any navigation after it
+//   markup             a meta refresh or a shadow root fails the job before the page loads
+//   main frame         any navigation of the page fails the job
 //   links              only https, mailto and #fragment links reach the PDF
 //
 // AGENTS.md ("Rendering rules") holds the rules; docs/concepts/printing.md explains them.
@@ -28,9 +29,12 @@ const CONTENT_SECURITY_POLICY = [
 
 const POLICY_TAG = `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">`;
 
-// what may stand before the policy: a byte order mark, comments and the doctype; a tag before the
-// doctype would switch the page into quirks mode
-const PROLOGUE = /^\uFEFF?(?:\s*<!--[\s\S]*?-->)*\s*(?:<!doctype[^>]*>)?/i;
+// What may stand before the policy: white space and the doctype, which ends at the first ">" as it
+// does for the HTML parser. A tag before the doctype would switch the page into quirks mode.
+// Comments are left out on purpose: forms such as `<!-->` end a comment early, and a pattern that
+// read them differently from the parser would put markup before the policy. So a document with a
+// comment before its doctype prints in quirks mode.
+const PROLOGUE = /^\s*(?:<!doctype[^>]*>)?/i;
 
 /**
  * The document with the policy as its first element, before anything it could load. A second,
@@ -54,21 +58,26 @@ async function blockRequest(route: Route): Promise<void> {
 }
 
 /**
- * Fails the job on a meta refresh. Chromium follows one as soon as the page has loaded, maybe
- * during printing, and the PDF would hold the blocked page or a blank one, without an error.
- * Removing the tag does not cancel it. So the browser's own parser reads the document first, into
- * an inert document that loads nothing and refreshes nothing.
+ * Fails the job on markup the later layers cannot handle, read by the browser's own parser into an
+ * inert document that loads, refreshes and attaches nothing:
+ * - a meta refresh: Chromium follows it as soon as the page has loaded, maybe during printing, and
+ *   the PDF would hold the blocked page or a blank one, without an error. Removing the tag does not
+ *   cancel it.
+ * - a declarative shadow root: it is built also with JavaScript off, and a closed one hides its
+ *   links from `limitLinks`.
  */
-async function refuseRefresh(page: Page, html: string): Promise<void> {
-  const refresh = await page.evaluate(
-    (source) =>
-      new DOMParser()
-        .parseFromString(source, "text/html")
-        .querySelector('meta[http-equiv="refresh" i]') !== null,
-    html,
-  );
-  if (refresh) {
+async function refuseMarkup(page: Page, html: string): Promise<void> {
+  const found = await page.evaluate((source) => {
+    const inert = new DOMParser().parseFromString(source, "text/html");
+    if (inert.querySelector('meta[http-equiv="refresh" i]')) return "refresh";
+    if (inert.querySelector("template[shadowrootmode], template[shadowroot]")) return "shadow";
+    return undefined;
+  }, html);
+  if (found === "refresh") {
     throw new PdfEngineError("navigation", "The document contains a meta refresh.");
+  }
+  if (found === "shadow") {
+    throw new PdfEngineError("content", "The document contains a declarative shadow root.");
   }
 }
 
@@ -136,7 +145,7 @@ export async function printPage(browser: Browser, html: string): Promise<Uint8Ar
     await context.route("**/*", blockRequest);
     const page = await context.newPage();
     seen = watch(page);
-    await refuseRefresh(page, html);
+    await refuseMarkup(page, html);
     await page.setContent(withPolicy(html), { waitUntil: "load" });
     await limitLinks(page);
     const pdf = await page.pdf(PDF_OPTIONS);

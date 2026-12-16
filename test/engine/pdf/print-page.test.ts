@@ -94,9 +94,12 @@ suite("no internal address, cloud metadata or outside host is reached", () => {
     "image in SVG": () =>
       `<svg width="9" height="9"><image href="${trap.origin}/svg" width="9" height="9"/></svg>`,
     "cloud metadata": () => `<img alt="" src="${metadata}"><iframe src="${metadata}"></iframe>`,
-    "preconnect, prefetch and preload": () =>
-      `<link rel="preconnect" href="${trap.origin}"><link rel="dns-prefetch" href="//metadata.example.invalid">` +
+    "prefetch and preload": () =>
       `<link rel="prefetch" href="${trap.origin}/prefetch"><link rel="preload" as="image" href="${trap.origin}/preload">`,
+    // the headless shell opens no connection for these even without the print page, so this case
+    // guards a later Chromium build rather than a layer of today
+    "preconnect and DNS prefetch": () =>
+      `<link rel="preconnect" href="${trap.origin}"><link rel="dns-prefetch" href="//metadata.example.invalid">`,
     "external fonts": () =>
       `<link rel="stylesheet" href="https://fonts.example.invalid/css">` +
       `<style>@font-face { font-family: Remote; src: url("https://fonts.example.invalid/remote.woff2"); }` +
@@ -172,12 +175,22 @@ suite("single layers, with JavaScript on and no route", () => {
     const plain = await browser.newPage();
     const seen = trap.requests.length;
     const html =
-      `<!-- a comment --><!doctype html><html lang=en><title>T</title>` +
+      `\n  <!doctype html><html lang=en><title>T</title>` +
       `<script>document.title = "ran";</script><img alt="" src="${trap.origin}/policy">`;
     await plain.setContent(withPolicy(html));
     assert.deepEqual(trap.requests.slice(seen), []);
     assert.equal(await plain.title(), "T");
     assert.equal(await plain.evaluate(() => document.compatMode), "CSS1Compat");
+    await plain.close();
+  });
+
+  test("the policy comes before markup that comments which end early would hide", async () => {
+    const plain = await browser.newPage();
+    const seen = trap.requests.length;
+    for (const opening of ["<!-->", "<!--->", "<!-- x --!>", "<!-- x -->"]) {
+      await plain.setContent(withPolicy(`${opening}<img alt="" src="${trap.origin}/comment">`));
+    }
+    assert.deepEqual(trap.requests.slice(seen), []);
     await plain.close();
   });
 

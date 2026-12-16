@@ -9,6 +9,8 @@ export type PdfEngineErrorCode =
   | "unsafe"
   /** The document tried to leave the print page, for example with a meta refresh. */
   | "navigation"
+  /** The document holds markup the print page refuses, such as a declarative shadow root. */
+  | "content"
   /** The page or the browser crashed during the job. */
   | "crash"
   /** The engine was closed. */
@@ -25,7 +27,11 @@ export class PdfEngineError extends Error {
   }
 }
 
-/** Prints HTML documents to PDF. One engine serves many jobs, also at the same time. */
+/**
+ * Prints HTML documents to PDF. One engine serves many jobs, also at the same time. It sets no
+ * time limit and no limit on parallel jobs: the caller does, with one timeout around the whole
+ * render (#28) and a limit on parallel jobs (#33).
+ */
 export interface PdfEngine {
   /**
    * Starts the engine and checks it. A service calls it before it accepts requests, so it refuses
@@ -37,6 +43,6 @@ export interface PdfEngine {
    * (`@page`). The document must bring everything it shows: the engine loads nothing.
    */
   print(html: string): Promise<Uint8Array>;
-  /** Ends every job and the browser. The engine cannot be started again. */
+  /** Closes the browser; jobs still running fail with "closed". The engine cannot start again. */
   close(): Promise<void>;
 }

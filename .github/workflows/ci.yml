@@ -145,6 +145,7 @@ jobs:
         if: matrix.check == 'test'
         run: |
           shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
           sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
           abi <abi/4.0>,
           include <tunables/global>

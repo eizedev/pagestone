@@ -25,7 +25,8 @@ container image will bring Chromium itself ([#37](https://github.com/eizedev/pag
 ## The sandbox
 
 Chromium always runs with its sandbox on. Pagestone reads the command line of the running browser
-and refuses to work if the sandbox is off.
+and refuses to work if a switch there turns the sandbox off, in whole or in part. On Linux, Chromium
+itself refuses to start when it cannot set up its sandbox.
 
 On Linux, the sandbox needs user namespaces. Ubuntu 23.10 and later keep programs out of them unless
 an AppArmor profile lets them in, so Chromium does not start there. Give the headless shell such a
@@ -45,11 +46,13 @@ miss:
 | Every request but `data:` is aborted | images, fonts, style sheets and frames from any address, and the request of a meta refresh |
 | A content security policy | everything from anywhere but `data:`, before a request starts; a second policy in the document loosens nothing |
 | A meta refresh fails the job | a document that would replace itself with another page, or with a blank one |
+| A declarative shadow root fails the job | markup that would hide links from the link check below |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
 | Only `https`, `mailto` and `#` links | links to `javascript:`, `file:` and other targets; the link text stays |
 
 So a document brings everything it shows: images and fonts as `data:` addresses, charts and diagrams
-as SVG. The tests in `test/engine/pdf/` attack each layer: file reads, internal addresses, cloud
+as SVG. A document starts with `<!doctype html>`; a comment before it makes the page print in
+quirks mode. The tests in `test/engine/pdf/` attack each layer: file reads, internal addresses, cloud
 metadata, external fonts, scripts and a meta refresh. None of them reaches the network or the file
 system.
 
@@ -58,7 +61,9 @@ system.
 Chromium has services that contact Google by themselves: update checks, safe browsing lists,
 reports and statistics. Pagestone starts Chromium with each of them switched off, and refuses a
 browser that runs without one of these switches. A test watches Chromium start, print and idle, and
-sees no request. [Network requests](../network-requests.md) lists every connection Pagestone makes.
+sees no request. The headless shell has fewer such services than full Chromium, so the test guards
+against a later change rather than proving each switch.
+[Network requests](../network-requests.md) lists every connection Pagestone makes.
 
 ## Jobs and clean-up
 
