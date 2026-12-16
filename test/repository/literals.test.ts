@@ -70,8 +70,14 @@ const EXCEPTIONS: readonly Exception[] = [
     count: 9,
     reason: "the flow diagram's geometry in SVG user units, not measures of a printed page",
   },
+  {
+    file: "test/engine/svg/exports.test.ts",
+    count: 25,
+    reason:
+      "drawings as drawing programs export them, with their colours and units, as the check's input",
+  },
 ];
-const MOST_EXCEPTIONS = 32;
+const MOST_EXCEPTIONS = 57;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;

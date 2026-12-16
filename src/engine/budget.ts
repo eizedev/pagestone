@@ -25,6 +25,13 @@ export interface PrintBudget {
   readonly images: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 0.25 GB on a laptop. */
   readonly diagrams: number;
+  /**
+   * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
+   * drawn once, more for a filter, a mask or a pattern. Provisional: one drawing at its own limit
+   * of 50,000 took Chromium about 0.2 GB or 10 seconds to print on a laptop, so two such fit the
+   * memory of a job and well within its time limit.
+   */
+  readonly drawingCost: number;
 }
 
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
@@ -32,6 +39,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   pages: 120,
   images: 20,
   diagrams: 20,
+  drawingCost: 100_000,
 });
 
 /** A limit of the budget, by its name: the setting an operator raises. */
@@ -46,6 +54,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   pages: "pages",
   images: "images",
   diagrams: "diagrams",
+  drawingCost: "units of drawing cost",
 };
 
 /**
@@ -99,8 +108,9 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * the cells of its tables (text/text-block.ts), and a block that places an image or a diagram one
- * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out).
+ * the cells of its tables (text/text-block.ts), a block that places an image or a diagram one
+ * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out),
+ * and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -113,7 +123,12 @@ export interface BudgetCounter {
 
 /** A fresh counter for one report. */
 export function budgetCounter(budget: PrintBudget): BudgetCounter {
-  const counted: Record<CountedSetting, number> = { printedCells: 0, images: 0, diagrams: 0 };
+  const counted: Record<CountedSetting, number> = {
+    printedCells: 0,
+    images: 0,
+    diagrams: 0,
+    drawingCost: 0,
+  };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
   return {
     count(setting, amount) {

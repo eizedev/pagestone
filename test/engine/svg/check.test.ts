@@ -1,9 +1,13 @@
-// The check of a diagram's SVG, which runs in Node.js on whatever the drawing page returned. These
-// are SVGs a taken-over drawing page could return; Mermaid itself draws none of them.
+// The SVG check of a diagram and of a caller's drawing, which runs in Node.js on whatever the
+// drawing page returned or the caller sent. These are SVGs a taken-over drawing page or a hostile
+// caller could send; Mermaid and drawing programs write none of them. A chart takes the same
+// cases with its own profile (chart.test.ts).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { checkSvg, svgImage } from "../../../src/engine/diagram/svg.ts";
-import { refused, svg } from "./svg-cases.ts";
+import { checkDrawing, svgImage, type Profile } from "../../../src/engine/svg/check.ts";
+import { PROFILES, reason, refused, svg } from "./cases.ts";
+
+const checkSvg = (xml: string, profile: Profile = "diagram") => checkDrawing(xml, profile);
 
 /** Markup an image of a report does not take. */
 const MARKUP: Record<string, string> = {
@@ -37,7 +41,6 @@ const PARSER_AND_SIZE: Record<string, string> = {
   "XML that is not well-formed": "<svg xmlns='http://www.w3.org/2000/svg'><g></svg>",
   "a DOCTYPE with an entity": `<!DOCTYPE svg [<!ENTITY a "AAA">]>${svg("<text>&a;</text>")}`,
   "a processing instruction": `<?xml-stylesheet href="https://example.com/x.css"?>${svg("")}`,
-  "a comment": svg("<!-- x -->"),
   "an escape that spells url()": svg(
     "<style>.x { background: u\\72l(https://example.com/x) }</style>",
   ),
@@ -63,7 +66,6 @@ const PARSER_AND_SIZE: Record<string, string> = {
     'viewBox="0 0 1 60000"',
   ),
   "an area beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 20000 20000"'),
-  CDATA: svg("<style><![CDATA[.x{}]]></style>"),
   "more attributes in all than the bound": svg(
     `<rect ${Array.from({ length: 50 }, (_, n) => `a${String(n)}="1"`).join(" ")}/>`.repeat(2001),
   ),
@@ -80,18 +82,46 @@ const PARSER_AND_SIZE: Record<string, string> = {
   ),
 };
 
-for (const [title, cases] of Object.entries({
-  "what a diagram's SVG may not hold": MARKUP,
-  "what the parser and the page are kept from": PARSER_AND_SIZE,
-})) {
-  suite(title, () => {
-    for (const [name, xml] of Object.entries(cases)) {
-      test(name, () => {
-        refused(xml);
-      });
-    }
-  });
+/** What Mermaid never writes, so a diagram that holds it is refused; a caller's drawing loses it. */
+const EDITOR_TEXT: Record<string, string> = {
+  "a comment": svg("<!-- x -->"),
+  CDATA: svg("<style><![CDATA[.x{}]]></style>"),
+  "an Inkscape element": svg(
+    '<sodipodi:namedview xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"/>',
+  ),
+};
+
+for (const profile of PROFILES) {
+  for (const [title, cases] of Object.entries({
+    "what a drawing may not hold": MARKUP,
+    "what the parser and the page are kept from": PARSER_AND_SIZE,
+  })) {
+    suite(`${title}, ${profile}`, () => {
+      for (const [name, xml] of Object.entries(cases)) {
+        test(name, () => {
+          refused(xml, profile);
+        });
+      }
+    });
+  }
 }
+
+suite("what differs between a diagram and a caller's drawing", () => {
+  for (const [name, xml] of Object.entries(EDITOR_TEXT)) {
+    test(`${name}: refused in a diagram, removed from a drawing`, () => {
+      refused(xml, "diagram");
+      assert.doesNotMatch(checkSvg(xml, "caller").xml, /<!--|CDATA|namedview/);
+    });
+  }
+
+  test("a size without a viewBox: refused in a diagram, read in a drawing", () => {
+    const xml = svg("").replace('viewBox="0 0 120.5 40"', 'width="38" height="27"');
+    assert.equal(reason(xml, "diagram"), "no usable viewBox");
+    assert.match(checkSvg(xml, "caller").xml, /width="38" height="27"/);
+    // units, and the percentage an image has nothing for, are on the drawing programs' page
+    assert.equal(reason(xml.replace('"38"', '"50%"'), "caller"), "no usable viewBox");
+  });
+});
 
 suite("what stays", () => {
   test("references inside the SVG, styles and text", () => {

@@ -1,0 +1,231 @@
+// How the check reads CSS: a style attribute as its declarations, and a <style> element as its
+// rules. Escapes are refused before (check.ts), so a name is always spelt as written. Where the
+// reading could differ from Chromium's, it reads more, never less: what it cannot place counts for
+// every element (references.ts).
+import { SvgRefusal } from "./refusal.ts";
+
+/** References: `url(#id)` in any case, quoted or not; `#id` in an `href` is read separately. */
+const URL_REFERENCE = /url\(\s*(['"]?)#([^'"()\s]*)(\1\s*\))?/gi;
+
+/**
+ * The ids `text` references with url(), each as often as it is named. A reference read only in
+ * part is refused: Chromium could read it further, to another element, such as a quoted id with a
+ * space, or one a `;` cuts off where the check splits declarations.
+ */
+export function referencedIds(text: string): string[] {
+  const ids: string[] = [];
+  for (const [, , id = "", end] of text.matchAll(URL_REFERENCE)) {
+    if (end === undefined) throw new SvgRefusal("a reference the check cannot read");
+    ids.push(id);
+  }
+  return ids;
+}
+
+/** CSS filter functions: each is a filter of its own that Chromium draws as a picture. */
+const FILTER_FUNCTION =
+  /\b(?:blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)\s*\(/gi;
+/** Images that a CSS mask can be made of without an address. */
+const MASK_IMAGE = /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|\bvar\s*\(/gi;
+/** What a value draws as a picture, or references, wherever it applies. */
+const DRAWS = new RegExp(`${FILTER_FUNCTION.source}|${MASK_IMAGE.source}|url\\(`, "i");
+const FILTER_PROPERTY = /^(?:-webkit-)?filter$/;
+const MASK_PROPERTY = /^(?:-webkit-)?mask(?:-|$)/;
+
+/** What a piece of CSS makes Chromium draw as a picture of its own, each time it applies. */
+export interface Pictures {
+  filters: number;
+  masks: number;
+}
+
+const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+/** `more` added to `total`. */
+export function addPictures(total: Pictures, more: Pictures): void {
+  total.filters += more.filters;
+  total.masks += more.masks;
+}
+
+export const noPictures = (): Pictures => ({ filters: 0, masks: 0 });
+
+/**
+ * The pictures of one declaration: each filter function, and a `var()` as one more, since its
+ * value is read where it is defined. A declaration that inherits its filter or mask from the
+ * parent would apply the parent's to an element the count does not see, so it is refused.
+ */
+export function picturesOf(property: string, value: string): Pictures {
+  if (property.startsWith("--") && DRAWS.test(value)) {
+    // its value is drawn wherever var() takes it, which the count does not follow
+    throw new SvgRefusal("a custom property that draws");
+  }
+  const filter = FILTER_PROPERTY.test(property);
+  const mask = MASK_PROPERTY.test(property);
+  const inherits = /\binherit\b/i.test(value);
+  if (inherits && (filter || mask || property === "all")) {
+    throw new SvgRefusal("a filter or mask that inherits");
+  }
+  return {
+    filters: filter ? count(value, FILTER_FUNCTION) + count(value, /\bvar\s*\(/gi) : 0,
+    masks: mask ? count(value, MASK_IMAGE) : 0,
+  };
+}
+
+/**
+ * The pictures of CSS that is not read declaration by declaration: every filter function in it,
+ * and every image a mask could be made of when it names a mask.
+ */
+export function picturesIn(text: string): Pictures {
+  if (/\binherit\b/i.test(text) && /\b(?:filter|mask|all)\b/i.test(text)) {
+    throw new SvgRefusal("a filter or mask that inherits");
+  }
+  const named = /\bfilter\b/i.test(text) ? count(text, /\bvar\s*\(/gi) : 0;
+  return {
+    filters: count(text, FILTER_FUNCTION) + named,
+    masks: /mask/i.test(text) ? count(text, MASK_IMAGE) : 0,
+  };
+}
+
+/** The pictures of a style attribute, whose declarations `declarations` reads. */
+export function picturesOfStyle(list: string): Pictures {
+  // a declaration a comment or a rule hides is counted in the text: it can neither reference nor
+  // inherit (declarations below)
+  if (/[{}@]|\/\*/.test(list)) return picturesIn(list);
+  const total = noPictures();
+  for (const [property, value] of declarations(list))
+    addPictures(total, picturesOf(property, value));
+  return total;
+}
+
+/**
+ * The declarations of a list of declarations as [property, value]. Every declaration Chromium
+ * reads starts after a semicolon or at the start, unless a comment, a rule or an at-rule hides
+ * its start; so a split at every semicolon, those in strings too, holds all of them, and some
+ * more. A list with a `{`, `}`, `@` or comment is read only when it cannot reference, inherit or
+ * define a custom property: then a hidden declaration can only hold what picturesIn counts in its
+ * text.
+ */
+export function declarations(list: string): [string, string][] {
+  const risky = /url\(|var\(|inherit|--/i.test(list);
+  if (risky && /[{}@]|\/\*/.test(list)) {
+    throw new SvgRefusal("a style attribute that is more than declarations");
+  }
+  return list.split(";").map((declaration) => {
+    const colon = declaration.indexOf(":");
+    return [declaration.slice(0, colon).trim().toLowerCase(), declaration.slice(colon + 1).trim()];
+  });
+}
+
+/** A rule of a stylesheet: its selector and its declarations, without comments. */
+interface StyleRule {
+  readonly selector: string;
+  readonly body: string;
+}
+
+/** A stylesheet as its rules, and the text of what is not a plain rule: at-rules, nested rules. */
+export interface Stylesheet {
+  readonly rules: StyleRule[];
+  readonly loose: string;
+}
+
+const CLOSERS = new Map([
+  ["{", "}"],
+  ["(", ")"],
+  ["[", "]"],
+]);
+const isCloser = (text: string) => text === "}" || text === ")" || text === "]";
+const unreadable = () => new SvgRefusal("a style element the check cannot read");
+
+/** The end of the string that starts at `at`; a string ends on its line, as CSS has it. */
+function stringEnd(css: string, at: number): number {
+  const quote = css[at] ?? "";
+  for (let end = at + 1; end < css.length; end += 1) {
+    if (css[end] === quote) return end + 1;
+    if (css[end] === "\n" || css[end] === "\r" || css[end] === "\f") break;
+  }
+  throw unreadable();
+}
+
+/** The start of a url(), with the space after its bracket. */
+const URL_START = /url\(\s*/iy;
+
+/** The next part of the text at `at`: a comment, a string, an unquoted url() or one character. */
+function partAt(css: string, at: number): { end: number; text: string } {
+  if (css.startsWith("/*", at)) {
+    const end = css.indexOf("*/", at + 2);
+    if (end === -1) throw unreadable();
+    return { end: end + 2, text: " " };
+  }
+  if (css[at] === '"' || css[at] === "'") {
+    const end = stringEnd(css, at);
+    return { end, text: css.slice(at, end) };
+  }
+  URL_START.lastIndex = at;
+  const url = URL_START.exec(css)?.[0];
+  const quoted = /['"]/.test(css[at + (url?.length ?? 0)] ?? "");
+  if (url !== undefined && !quoted && !/[\w-]/.test(css[at - 1] ?? "")) {
+    // unquoted, an address ends at the first ")", also as a bad URL with a quote or space inside
+    const end = css.indexOf(")", at);
+    if (end === -1) throw unreadable();
+    return { end: end + 1, text: css.slice(at, end + 1) };
+  }
+  return { end: at + 1, text: css[at] ?? "" };
+}
+
+/**
+ * The stylesheet of a <style> element, read as CSS reads it: comments go, strings and url() stay
+ * whole, and brackets nest. A rule nested in another, or any at-rule such as @keyframes, which can
+ * animate a filter, goes into `loose`. Throws an SvgRefusal for what is not well-formed CSS: an
+ * open comment, string or bracket, or a bracket closed by the wrong one.
+ */
+export function readStylesheet(css: string): Stylesheet {
+  const rules: StyleRule[] = [];
+  let loose = "";
+  let prelude = "";
+  let body = "";
+  let nested = false;
+  const open: string[] = [];
+  for (let at = 0; at < css.length;) {
+    const { end, text } = partAt(css, at);
+    at = end;
+    const closer = CLOSERS.get(text);
+    if (closer !== undefined) open.push(closer);
+    else if (isCloser(text)) {
+      if (open.pop() !== text) throw unreadable();
+    }
+    if (open.length === 0 && text === "}") {
+      const isRule = !nested && !prelude.trimStart().startsWith("@");
+      if (isRule) rules.push({ selector: prelude.trim(), body });
+      else loose += `${prelude}{${body}}`;
+      [prelude, body, nested] = ["", "", false];
+    } else if (open[0] === "}" && !(open.length === 1 && text === "{")) {
+      nested ||= text === "{";
+      body += text;
+    } else if (open.length === 0 && text === ";") {
+      // an at-rule without a block, such as @charset
+      loose += `${prelude};`;
+      prelude = "";
+    } else if (open[0] !== "}") prelude += text;
+  }
+  if (open.length > 0) throw unreadable();
+  return { rules, loose: loose + prelude };
+}
+
+/**
+ * Splits CSS at each `separator` outside strings and brackets. The text comes from
+ * readStylesheet, so its strings and brackets are well-formed.
+ */
+export function splitTop(css: string, separator: string): string[] {
+  const parts: string[] = [];
+  let part = "";
+  let depth = 0;
+  for (let at = 0; at < css.length;) {
+    const { end, text } = partAt(css, at);
+    at = end;
+    if (CLOSERS.has(text)) depth += 1;
+    else if (isCloser(text)) depth -= 1;
+    if (depth === 0 && text === separator) {
+      parts.push(part);
+      part = "";
+    } else part += text;
+  }
+  return [...parts, part];
+}

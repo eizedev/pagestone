@@ -1,19 +1,23 @@
-// The one path a chart's SVG takes to the print page: DOMPurify against the allowlist below, with
-// every attribute value checked for its form: the SVG of a third-party renderer is not trusted
-// as it comes, however the options it was given were checked. It also gives each
-// chart's ids a prefix of the caller's choosing: ECharts numbers them by a counter of the process,
-// so two charts on one page could clash, and the same chart would differ between renders.
+// The chart's profile of the SVG check, and the one path a chart's SVG takes to the print page.
+// A chart goes into the page inline, not as an image, so it is held to more than a drawing
+// (check.ts): DOMPurify keeps only the elements of CHART_ELEMENTS and the attributes below, each
+// value in its expected form, and drops the rest. The SVG of a third-party renderer is not trusted
+// as it comes, however the options it was given were checked. Like a drawing, what stays of a chart keeps
+// within the bounds of nesting and elements and the cost of its references (cost.ts). It also gives each chart's ids a
+// prefix of the caller's choosing: ECharts numbers them by a counter of the process, so two charts
+// on one page could clash, and the same chart would differ between renders.
 //
 // It is a defence of its own, not a replacement for the print page's sandbox (AGENTS.md,
 // rendering rules): the print page runs without JavaScript and loads nothing but `data:` URLs.
 import type { Config, UponSanitizeAttributeHookEvent } from "dompurify";
 import { createPurifier } from "../purifier.ts";
+import { drawingCost } from "./cost.ts";
+import { CHART_ELEMENTS } from "./elements.ts";
+import { SVG_LIMITS } from "./limits.ts";
+import { scanTree } from "./scan.ts";
 
-/** The SVG elements a chart is drawn with. No `a`, `image`, `use`, `foreignObject`, `style` or `script`. */
-const ALLOWED_TAGS = [
-  ...["svg", "g", "defs", "clippath", "lineargradient", "radialgradient", "stop"],
-  ...["path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "tspan"],
-];
+/** The elements as the HTML parser DOMPurify uses names them before it adjusts their case. */
+const ALLOWED_TAGS = CHART_ELEMENTS.map((name) => name.toLowerCase());
 
 /** The attributes. None of them is an address: `href` and `xlink:href` are left out. */
 const ALLOWED_ATTR = [
@@ -25,14 +29,16 @@ const ALLOWED_ATTR = [
   ...["dominant-baseline", "text-anchor", "style"],
 ];
 
-const CONFIG: Readonly<Config> = Object.freeze({
+const CONFIG = Object.freeze({
   ALLOWED_TAGS,
   ALLOWED_ATTR,
   // no attribute here is an address; the hook below checks every value's form instead
   ADD_URI_SAFE_ATTR: ALLOWED_ATTR,
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,
-});
+  // the sanitised tree, so that the cost of its references is counted on what stays
+  RETURN_DOM: true,
+} satisfies Config);
 
 /** An id ECharts gives: `zr`, the counter, `-`, and the element's own part. */
 const ECHARTS_ID = /^zr\d+-([A-Za-z0-9-]+)$/;
@@ -86,12 +92,20 @@ export const ID_PREFIX = /^[a-z][a-z0-9-]{0,63}$/;
 /**
  * The chart's SVG with only the allowed elements and attributes, each attribute in its expected
  * form, and every id and reference to one starting with `idPrefix` (which matches ID_PREFIX).
+ * Throws an SvgRefusal for an SVG past the parser's bounds or the cost limit (limits.ts).
  */
 export function sanitiseSvg(svg: string, idPrefix: string): string {
   prefix = idPrefix;
+  let body: Element | null;
   try {
-    return purifier.sanitize(svg, CONFIG);
+    body = purifier.sanitize(svg, CONFIG);
   } finally {
     prefix = "";
   }
+  const root = body?.firstElementChild;
+  if (root) {
+    scanTree(root, SVG_LIMITS);
+    drawingCost(root, SVG_LIMITS);
+  }
+  return body?.innerHTML ?? "";
 }
