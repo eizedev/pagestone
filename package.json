@@ -25,6 +25,7 @@
     "tokens": "node scripts/tokens.ts",
     "growth": "node scripts/growth.ts",
     "images": "node scripts/doc-images.ts",
+    "decisions": "node scripts/decisions.ts",
     "build": "node scripts/build.ts"
   },
   "prettier": {
