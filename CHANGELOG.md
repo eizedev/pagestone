@@ -12,3 +12,6 @@ All notable changes to Pagestone are listed here. The format follows
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
   docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
+- [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
+  and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
+  constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).

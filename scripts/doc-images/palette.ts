@@ -1,6 +1,6 @@
-// The colours of the doc images, light and dark. They are the brand palette of eizedev/brand
-// (lib/brand.py: One Light and One Dark) until the design tokens (#4) exist; then the images take
-// their colours from the tokens instead.
+// The colours of the doc images, light and dark: the brand palette of eizedev/brand (lib/brand.py:
+// One Light and One Dark). Whether they move to the design tokens is open in #69; until then this
+// file is an exception of the literal check (test/repository/literals.test.ts).
 
 export interface Palette {
   /** Which variant: part of each file name. */

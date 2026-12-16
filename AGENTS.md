@@ -56,14 +56,12 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What to change when a release breaks something | [docs/upgrading.md](docs/upgrading.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
+| The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
+| The token format and the CSS names of tokens | [design tokens](docs/concepts/design-tokens.md), [decision 0003](docs/decisions/0003-design-tokens.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
 | Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), drawn into `docs/images/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
-
-These join the table with the pull requests that bring them:
-
-- the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
 
 ## Layout
 
@@ -72,9 +70,14 @@ These join the table with the pull requests that bring them:
   and `mcp` do not import from each other: code two of them need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
+- `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the
+  stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
+  and absolute length literals live only there, apart from the exceptions the literal check lists
+  ([design tokens](docs/concepts/design-tokens.md)).
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
-  boundaries, the doc images, what the npm package holds and a released version's changelog.
+  boundaries, the doc images, the design tokens' literals, what the npm package holds and a
+  released version's changelog.
 - `dist/` - the release build of `src/` as JavaScript (`npm run build`, from
   [tsconfig.build.json](tsconfig.build.json)): what the npm package holds. Never committed.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
@@ -84,9 +87,9 @@ These join the table with the pull requests that bring them:
   `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
-- `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the staging of
-  the npm package (`stage-package.ts`), the drawing of the doc images and the copy step of the docs
-  site.
+- `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
+  the design tokens (`tokens.ts`), the staging of the npm package (`stage-package.ts`), the drawing
+  of the doc images and the copy step of the docs site.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
   default one and `release.md`), CODEOWNERS, Dependabot.
