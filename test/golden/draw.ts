@@ -33,16 +33,20 @@ export interface DrawnPage {
   diff?: string;
 }
 
-/** A page that draws PDFs. Its requests never leave the test: each is answered from FILES. */
+/**
+ * A page that draws PDFs. Its requests never leave the test: the context answers each from FILES,
+ * also those of pdf.js's worker, and aborts every other one.
+ */
 export async function openDrawingPage(browser: Browser): Promise<Page> {
-  const page = await browser.newPage();
-  await page.route("**/*", (route) => {
+  const context = await browser.newContext();
+  await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     const served = url.origin === ORIGIN ? FILES[url.pathname] : undefined;
     if (served === undefined) return route.abort();
     const body = served.file === undefined ? "<!doctype html>" : readFileSync(served.file);
     return route.fulfill({ contentType: served.type, body });
   });
+  const page = await context.newPage();
   await page.goto(`${ORIGIN}/`);
   return page;
 }

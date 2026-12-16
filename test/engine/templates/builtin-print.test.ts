@@ -41,6 +41,9 @@ const PAGES: Readonly<Record<string, number>> = {
   documentation: 4,
 };
 
+/** The longest title the header prints whole, ellipsis included (`truncate` in builtin/document.liquid). */
+const TITLE_LENGTH = 80;
+
 /** Whether a request starts with a cover, which takes the first page. */
 const startsWithCover = (request: RenderRequest) =>
   request.report.sections[0]?.blocks[0]?.type === "cover";
@@ -81,7 +84,7 @@ suite("the examples in print", () => {
     const [, ...rest] = await marginsOf(pdf);
     assert.ok(rest.length > 0);
     for (const page of rest) {
-      assert.equal(page.header, lettersOf(`${title.slice(0, 79)}…`));
+      assert.equal(page.header, lettersOf(`${title.slice(0, TITLE_LENGTH - 1)}…`));
       assert.ok(page.headerEnd <= page.width, `${String(page.headerEnd)} > ${String(page.width)}`);
     }
   });

@@ -169,7 +169,7 @@ jobs:
           name: golden-pages
           path: test-results/golden/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
 
   # The documentation site, built strictly as docs.yml publishes it.
   docs:

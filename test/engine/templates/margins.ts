@@ -6,7 +6,7 @@ import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 const POINTS_PER_MM = 72 / 25.4;
 const mm = (length: string) => Number.parseFloat(length) * POINTS_PER_MM;
 
-/** The margins of the default design, in points. */
+/** The margins of the default design, in points: the examples print in it. */
 const MARGIN = { top: mm(tokens.page.margin.top), bottom: mm(tokens.page.margin.bottom) };
 
 interface Run {

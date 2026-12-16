@@ -174,11 +174,15 @@ token, a font or Chromium:
 1. Push it. The `golden` job fails and uploads the artifact `golden-pages` to the run: each
    differing page as printed (`-actual.png`), and with the differing pixels in red (`-diff.png`).
 2. Look at every diff. If each change is intended, copy each `-actual.png` over its reference,
-   named without the suffix, and commit them.
+   named without the suffix. When an example prints fewer pages, delete the references of the
+   pages it lost; the job names them.
+3. Commit the references and link the failed run in the pull request, so its review sees the diffs.
 
-On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes all the references at once. A new
-example fails until its references exist. Dependabot updates `playwright-core`, and with it
-Chromium, in a pull request of its own: its `golden` job shows what the new Chromium moves.
+On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` does steps 1 and 2 at once: it writes every
+reference and deletes those of removed examples. A new example fails until its references exist.
+Dependabot updates `playwright-core`, and with it Chromium, in a pull request of its own: its
+`golden` job shows what the new Chromium moves. When every page differs after a change that
+touches none of them, look at what changed on the runner, such as its Ubuntu image.
 
 ### What CI runs
 

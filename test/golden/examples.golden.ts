@@ -30,15 +30,27 @@ const DIFFERING_PIXELS = 0;
 
 const referenceName = (example: string, page: number) => `${example}-${String(page)}.png`;
 
-/** The reference files of an example, in page order: `report-1.png`, not `report-landscape-1.png`. */
+/**
+ * The example and page a reference file belongs to: `report-landscape-1.png` is page 1 of
+ * `report-landscape`. An example's name never ends in `-<digits>`, so the name is never read two ways.
+ */
+function ownerOf(file: string): { example: string; page: number } | undefined {
+  const match = /^(.+)-(\d+)\.png$/u.exec(file);
+  return match?.[1] === undefined ? undefined : { example: match[1], page: Number(match[2]) };
+}
+
+/** The reference files of an example, in page order. */
 function referenceFiles(example: string): string[] {
-  const pattern = new RegExp(`^${example}-(\\d+)\\.png$`, "u");
   return readdirSync(REFERENCES)
-    .map((file) => ({ file, page: Number(pattern.exec(file)?.[1]) }))
-    .filter(({ page }) => Number.isInteger(page))
-    .sort((a, b) => a.page - b.page)
+    .map((file) => ({ file, owner: ownerOf(file) }))
+    .filter(({ owner }) => owner?.example === example)
+    .sort((a, b) => (a.owner?.page ?? 0) - (b.owner?.page ?? 0))
     .map(({ file }) => file);
 }
+
+/** Reference files that belong to no example, such as those of a removed or renamed one. */
+const strayReferences = (names: ReadonlySet<string>): string[] =>
+  readdirSync(REFERENCES).filter((file) => !names.has(ownerOf(file)?.example ?? ""));
 
 const referencesOf = (example: string): string[] =>
   referenceFiles(example).map((file) => readFileSync(new URL(file, REFERENCES)).toString("base64"));
@@ -48,6 +60,15 @@ function writeReferences(example: string, pages: readonly DrawnPage[]): void {
   pages.forEach((page, index) => {
     writeFileSync(new URL(referenceName(example, index + 1), REFERENCES), page.png, "base64");
   });
+}
+
+/** Why a page fails, or nothing when it matches its reference. */
+function failureOf(drawn: DrawnPage): string | undefined {
+  if (drawn.differing === "none") return "no reference";
+  if (drawn.differing === "size") return "another size than its reference";
+  return drawn.differing > DIFFERING_PIXELS
+    ? `${String(drawn.differing)} pixels differ`
+    : undefined;
 }
 
 /** Leaves a failed page's image and diff where CI collects them. */
@@ -75,7 +96,8 @@ after(async () => {
 });
 
 suite("the examples as images", () => {
-  for (const [example, request] of examples()) {
+  const all = examples();
+  for (const [example, request] of all) {
     test(example, async () => {
       const pdf = await renderPdf(request, { engine });
       const references = UPDATE ? [] : referencesOf(example);
@@ -85,12 +107,23 @@ suite("the examples as images", () => {
         return;
       }
       const failed = pages.flatMap((drawn, index) => {
-        const ok = typeof drawn.differing === "number" && drawn.differing <= DIFFERING_PIXELS;
-        if (!ok) keepFailure(example, index, drawn);
-        return ok ? [] : [`page ${String(index + 1)}: ${String(drawn.differing)}`];
+        const why = failureOf(drawn);
+        if (why !== undefined) keepFailure(example, index, drawn);
+        return why === undefined ? [] : [`page ${String(index + 1)}: ${why}`];
       });
-      assert.deepEqual(failed, [], `${example} differs from its references`);
-      assert.equal(pages.length, references.length, `${example}: pages printed vs references`);
+      // pages it no longer prints, such as after a section moved: their references go
+      const lost = referenceFiles(example)
+        .slice(pages.length)
+        .map((file) => `${file}: no page, delete it`);
+      assert.deepEqual([...failed, ...lost], [], `${example} differs from its references`);
     });
   }
+
+  test("every reference belongs to an example", () => {
+    const names = new Set(all.keys());
+    for (const name of names) assert.doesNotMatch(name, /-\d+$/u, `${name} ends in -<digits>`);
+    const stray = strayReferences(names);
+    if (UPDATE) for (const file of stray) rmSync(new URL(file, REFERENCES));
+    else assert.deepEqual(stray, [], "references of no example: delete them");
+  });
 });
