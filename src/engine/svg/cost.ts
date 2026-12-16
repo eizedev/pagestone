@@ -117,6 +117,7 @@ class Drawing {
 
   /** The most expensive target one paint may take. */
   paint({ own, given }: Paints): Cost {
+    this.#step(own.length + given.length);
     const costs = [
       ...own.map((id) => this.drawnBy(id, false)),
       ...given.map((id) => this.drawnBy(id, true)),

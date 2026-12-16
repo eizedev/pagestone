@@ -287,4 +287,14 @@ suite("what keeps nested targets quick", () => {
     const hrefs = Array.from({ length: 150_000 }, (_, n) => `url(#a${String(n)})`).join(" ");
     assert.equal(reason(svg(`<use style="href: ${hrefs}"/>`)), "accepted");
   });
+
+  test("a long dash array drawn many times costs by its size", () => {
+    const dashes = "1 ".repeat(10_000);
+    const path = `<path id="p" d="M0 0H99" stroke-dasharray="${dashes}"/>`;
+    assert.equal(extra(`<defs>${path}</defs>`), 1 + 1 + Math.floor(10_003 / 500));
+    assert.equal(
+      reason(svg(`<defs>${path}</defs>${'<use href="#p"/>'.repeat(3000)}`)),
+      "references that draw too much",
+    );
+  });
 });

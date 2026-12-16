@@ -81,7 +81,7 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | What is drawn | Cost |
 | --- | --- |
 | an element | 1 |
-| a path's data, or the text of an element | 1 more for each 500 numbers or characters |
+| the numbers of an element's attributes, such as its path or a dash array, and its text | 1 more for each 500 numbers or characters |
 | a gradient | 1, and 1 more for each 8 stops or part of them |
 | a filter primitive or CSS filter function, such as `feGaussianBlur` or `drop-shadow()` | 10 |
 | a filter primitive Chromium computes pixel by pixel: convolution, morphology, turbulence, displacement and lighting | 10,000 |

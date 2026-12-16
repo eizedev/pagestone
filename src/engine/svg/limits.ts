@@ -56,9 +56,10 @@ export const DRAWING_COST = Object.freeze({
   /** How many stops of a gradient count as one element: a few stops cost about what one element does. */
   stopsPerElement: 8,
   /**
-   * How many numbers of a path's data, or characters of a text, count as one element more: a
-   * path drawn many times draws all its segments each time. Not measured: chosen so that paths
-   * and labels as drawings have them, of a few dozen numbers or characters, count as one.
+   * How many numbers of an element's attributes, its path's data among them, or characters of
+   * its text count as one element more: a path drawn many times draws all its segments each time,
+   * and a dash array all its dashes. Not measured: chosen so that elements as drawings have them,
+   * with a few dozen numbers or characters, count as one.
    */
   partsPerElement: 500,
   /** Each filter primitive or CSS filter function, each time it applies. */

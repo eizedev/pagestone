@@ -119,12 +119,18 @@ export function ownOf(element: Element): Own {
 /** A number or a command in path data, read once each, from its start. */
 const PATH_TOKEN = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-df-z]/gi;
 
-/** The numbers and commands of an element's path or points, or the characters of its own text. */
+/** A number in any other attribute, such as a dash array, a list of transforms or a shadow. */
+const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)/g;
+
+/**
+ * The numbers and commands of an element's attributes, its path and points included, and the
+ * characters of its own text: whatever grows with them is drawn again each time it is drawn.
+ */
 function partsOf(element: Element): number {
   let parts = 0;
-  for (const name of ["d", "points"]) {
-    const data = element.getAttribute(name);
-    if (data !== null) parts += data.match(PATH_TOKEN)?.length ?? 0;
+  for (const { localName, value } of element.attributes) {
+    const token = localName === "d" || localName === "points" ? PATH_TOKEN : NUMBER;
+    parts += value.match(token)?.length ?? 0;
   }
   for (const child of element.childNodes) {
     if (child.nodeType === child.TEXT_NODE) parts += child.textContent?.length ?? 0;
