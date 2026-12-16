@@ -199,7 +199,8 @@ so no update is merged before its checks ran on what was read.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
   you reshaped it instead of appending. Write below the template's comment: CI fails while the
   section is missing or holds only the template's text. Editing the description runs that check
-  again at once; the required `done` follows with your next push, or a maintainer re-runs it.
+  again at once. The required `done` keeps the result of the last CI run: it follows with your next
+  push, or when a maintainer re-runs it, and it does not see a later edit of the description.
   Dependabot's pull requests, release pull requests and changes to `assets/` alone skip the check.
   The check sees that an answer is there; the review judges it.
 - Say what you tested.

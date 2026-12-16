@@ -157,7 +157,7 @@ jobs:
         run: |
           failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$NEEDS")
           if [ -n "$failed" ]; then
-            echo "::error::Not every job passed; the failed job says why. A Dependabot pull request runs CI only with the label run-ci."
+            echo "::error::Not every job passed; a failed job says why. A job skipped on a Dependabot pull request needs the label run-ci."
             echo "$failed"
             exit 1
           fi

@@ -69,6 +69,13 @@ test("a heading inside a code block ends nothing; an indented heading counts", (
   assert.equal(section("  ## Whole-change check\nRead whole.\n"), "Read whole.\n");
 });
 
+test("a heading inside a comment ends nothing and makes no release", () => {
+  const body = "## Whole-change check\n\n<!--\n## notes\n-->\nRead whole.\n";
+  assert.equal(check(body).ok, true);
+  const fake = "<!--\n## Release checklist\n-->\n## Whole-change check\n";
+  assert.equal(check(fake).ok, false);
+});
+
 test("a comment the author left open hides nothing after it as an answer", () => {
   assert.equal(check("## Whole-change check\n\n<!-- my notes\n\n## Test plan\n").ok, false);
 });

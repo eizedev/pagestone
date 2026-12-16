@@ -77,8 +77,12 @@ function headings(lines: string[]): ([number, string] | undefined)[] {
 
 /** The text under a heading, up to the next heading of the same or a higher level. */
 export function section(markdown: string, heading = HEADING): string | undefined {
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const found = headings(lines);
+  const text = markdown.replace(/\r\n?/g, "\n");
+  const lines = text.split("\n");
+  // a heading inside a comment is none: the comments are blanked, line for line, to find headings
+  const found = headings(
+    text.replace(COMMENT, (comment) => comment.replace(/[^\n]/g, "")).split("\n"),
+  );
   const start = found.findIndex((line) => line?.[1] === heading);
   const level = found[start]?.[0];
   if (level === undefined) return undefined;
