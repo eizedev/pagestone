@@ -178,11 +178,10 @@ chunk starts in the middle of a page, the heading shows there once more.
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. So a report prints at
-most 20,000 cells by default, over all its tables, pivots and text blocks together: about 4,000
-rows of five columns. It prints at most 100 pages, which a table of five columns fills at about
-3,800 rows. That is the report's print budget, and the [limits](../concepts/limits.md)
-page says where its defaults come from. A table also prints at most 20,000 rows, and its HTML may
+differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
+and text blocks together. That is the report's print budget, and the [limits](../concepts/limits.md)
+page says where its defaults come from. A table of five columns reaches the page limit before the
+cell limit, at fewer than 4,000 rows. A table also prints at most 20,000 rows, and its HTML may
 be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
 as if they were all. Set `limit` to show the first rows only.
 

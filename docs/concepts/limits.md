@@ -46,7 +46,7 @@ There are two layers:
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ:
+approximate, and your server's numbers differ. The default of 20 images is not measured yet.
 
 | Measured | About |
 | --- | --- |
@@ -59,8 +59,8 @@ approximate, and your server's numbers differ:
 The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
 print:
 
-- At 25,000 cells and 120 pages, the renderer took about 585 MiB, more than the slot. From the
-  measurements, 20,000 cells and 100 pages take it about 450 MiB.
+- At 25,000 cells and 120 pages, the renderer took about 585 MiB, more than the slot. Estimated from
+  the measurements, 20,000 cells and 100 pages take it about 450 MiB.
 - At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
   the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
   first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
