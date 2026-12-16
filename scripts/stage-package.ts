@@ -1,7 +1,8 @@
 // Builds the npm package, packs it and installs the tarball in a clean folder, as people will
 // install it. CI runs it on every pull request; the release workflow runs it before it publishes
 // (RELEASING.md). It prints what the tarball holds and its integrity, and fails when the tarball
-// holds a file that does not belong in it or a module that does not load under plain Node.js.
+// holds a file that does not belong in it, a module that does not load under plain Node.js, or a
+// command that does not run.
 //
 //   node scripts/stage-package.ts               # the tarball is removed at the end
 //   node scripts/stage-package.ts --out <dir>   # the tarball stays in <dir>
@@ -51,6 +52,33 @@ function run(command: string, args: string[], cwd: string): string {
   return result.stdout;
 }
 
+/**
+ * Runs each command of the installed package as people run it, through npm's link, and loads every
+ * other module under plain Node.js: Node.js strips no types in node_modules, so a .ts import the
+ * build left behind fails here. A program does its work on import, so it runs instead of loading.
+ */
+async function checkInstalled(
+  clean: string,
+  paths: readonly string[],
+  bin: Record<string, string>,
+): Promise<void> {
+  const installed = join(clean, "node_modules", "pagestone");
+  const programs = Object.entries(bin).map(([name, target]) => {
+    const path = target.replace(/^\.\//, "");
+    if (!paths.includes(path)) {
+      throw new Error(`bin ${name} names ${target}, which the package does not hold`);
+    }
+    return path;
+  });
+  run("npx", ["--no", "pagestone", "--version"], clean);
+  const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{ blocks: [] }] } };
+  writeFileSync(join(clean, "request.json"), JSON.stringify(request));
+  run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
+  for (const path of paths.filter((p) => p.endsWith(".js") && !programs.includes(p))) {
+    await import(pathToFileURL(join(installed, path)).href);
+  }
+}
+
 interface Packed {
   filename: string;
   files: { path: string }[];
@@ -91,19 +119,7 @@ async function stage(out: string): Promise<void> {
     if (manifest.version !== expected.version) {
       throw new Error(`installed ${manifest.version}, package.json says ${expected.version}`);
     }
-    // each command names a file the package holds; the pull request that adds the command line
-    // runs it here as people run it
-    for (const [name, target] of Object.entries(manifest.bin ?? {})) {
-      if (!paths.includes(target.replace(/^\.\//, ""))) {
-        throw new Error(`bin ${name} names ${target}, which the package does not hold`);
-      }
-    }
-    // every module loads under plain Node.js: Node.js strips no types in node_modules, so a .ts
-    // import the build left behind fails here. A module that does work on import, such as a
-    // command line or a server, is left out here once it exists.
-    for (const path of paths.filter((p) => p.endsWith(".js"))) {
-      await import(pathToFileURL(join(installed, path)).href);
-    }
+    await checkInstalled(clean, paths, manifest.bin ?? {});
     console.log(
       `Installed in a clean folder; ${String(paths.filter((p) => p.endsWith(".js")).length)} modules load.`,
     );

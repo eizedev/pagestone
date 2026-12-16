@@ -70,12 +70,13 @@ export type BlockErrorCode =
 
 /**
  * A block that cannot be rendered. `path` points into the block (JSON Pointer, "" for the block
- * itself), so a report can name the field. The message names fields of the block, never a value or
- * a column name from the data.
+ * itself), so a report can name the field; renderDocument puts the block's place in the report in
+ * front of it, on the same error, so a subclass keeps what it carries. The message names fields of
+ * the block, never a value or a column name from the data.
  */
 export class BlockError extends Error {
   readonly code: BlockErrorCode;
-  readonly path: string;
+  path: string;
 
   constructor(code: BlockErrorCode, message: string, path = "") {
     super(message);

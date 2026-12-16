@@ -27,8 +27,9 @@ export interface RenderOptions {
 
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
- * DataError, a TemplateError, a BlockError or a PdfEngineError, and a JobTimeoutError naming the
- * step that was running when the time ran out. The job's template worker and browser context are
+ * DataError, a TemplateError, a BlockError with a path into the report or a PdfEngineError, and a
+ * JobTimeoutError naming the step that was running when the time ran out; describeError
+ * (errors.ts) turns each into what a caller is told. The job's template worker and browser context are
  * ended before it rejects; the engine's shared browser stays.
  */
 export async function renderPdf(

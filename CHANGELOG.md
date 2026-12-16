@@ -8,6 +8,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [command line](https://pagestone.eize.dev/reference/cli/) `pagestone`: `render` prints a
+  render request to a PDF, `validate` checks one against the schemas. The request comes from a
+  file or standard input, the PDF goes to a file or standard output. A data set's content can be a
+  file given with `--data`, read only from under one root folder. A path with `..`, a path outside
+  and a symbolic link that leads out are refused, and so are a device, a pipe and a file over its
+  limit.
+  Errors keep the engine's codes and paths, as text or as JSON with `--json`, and the exit codes
+  tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use
+  ([#23](https://github.com/eizedev/pagestone/issues/23)).
 - One [time limit](https://pagestone.eize.dev/concepts/#the-time-limit-of-a-render) around the
   whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
   one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step

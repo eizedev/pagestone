@@ -25,7 +25,7 @@ hide:
 
 - [**Getting started**](getting-started/index.md)<br>Nothing to install yet: what the first release brings.
 - [**Concepts**](concepts/index.md)<br>Report schema, design tokens, templates and the three interfaces.
-- [**Reference**](reference/index.md)<br>Where the REST API, the command line, the MCP tools and the settings will be described.
+- [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and none it makes on its own.
 - [**Versioning**](versioning.md)<br>What counts as a break, and how a deprecation works.
 - [**Decisions**](decisions/index.md)<br>Each lasting decision with its reason.

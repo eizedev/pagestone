@@ -118,8 +118,10 @@ export {
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
-// a validated render request to a PDF, the path every interface takes, as one job in one time limit
+// a validated render request to a PDF, the path every interface takes, as one job in one time
+// limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
+export { describeError, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,
   JobTimeoutError,

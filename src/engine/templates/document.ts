@@ -4,6 +4,7 @@
 // template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
+import { BlockError } from "../blocks/limits.ts";
 import { blockStylesheet, renderBlock } from "../blocks/render.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
@@ -47,9 +48,24 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
+ * Renders the block at `place` in the report. A BlockError's path points into its block; it leaves
+ * with the block's place in front, pointing into the report as a DiagramError's does, so a caller
+ * can name the field. The same error goes on, so a subclass such as PivotViewError keeps its issues.
+ */
+function placed(place: string, render: () => string): string {
+  try {
+    return render();
+  } catch (error) {
+    if (error instanceof BlockError) error.path = place + error.path;
+    throw error;
+  }
+}
+
+/**
  * The HTML document of a report, from the template the input names, with every block rendered in
  * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
- * render fails or meets a limit, and the error of a block that cannot be rendered.
+ * render fails or meets a limit, and the error of a block that cannot be rendered: a BlockError
+ * with a path into the report, such as `/sections/0/blocks/2/limit`.
  */
 export async function renderDocument(
   input: DocumentInput,
@@ -65,8 +81,12 @@ export async function renderDocument(
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   const sections = await job.step("blocks", () =>
-    (placesBlocks ? input.report.sections : []).map(({ title, blocks }) => {
-      const html = blocks.map((block) => renderBlock(block, context));
+    (placesBlocks ? input.report.sections : []).map(({ title, blocks }, index) => {
+      const html = blocks.map((block, at) =>
+        placed(`/sections/${String(index)}/blocks/${String(at)}`, () =>
+          renderBlock(block, context),
+        ),
+      );
       return title === undefined ? { blocks: html } : { title, blocks: html };
     }),
   );
