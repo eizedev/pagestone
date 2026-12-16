@@ -82,7 +82,8 @@ A table shows rows of a data set. The block names the data set, and Pagestone se
 and formats its rows. It adds nothing up but an optional total row
 ([principle 5](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles)).
 
-This data set, named `services`:
+This data set, named `services`, with the column `checked` read as a date
+([types](../concepts/data.md#types)):
 
 ```json
 [
@@ -161,17 +162,20 @@ out a table as a whole, and one table of 50,000 rows does not print at all. So P
 the rows in chunks of 1,000, each a table with the same column widths and the same heading. Where a
 chunk starts in the middle of a page, the heading shows there once more.
 
-| Rows | Pages | Time to print |
-| --- | --- | --- |
-| 10,000 | about 230 | under a second |
-| 50,000 | about 1,140 | about 4 seconds |
-| 100,000 | about 2,280 | about 8 seconds |
+| Rows | Pages | Time to print | Memory of Chromium, at its peak |
+| --- | --- | --- | --- |
+| 10,000 | about 230 | under a second | about 0.8 GB |
+| 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
+| 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
-Measured with five short columns on a laptop; your server's times differ. A table prints at most
+Measured with five short columns on a laptop; your server's numbers differ. Plan memory for the
+largest tables your callers send, times the reports that print at the same time. A table prints at most
 100,000 rows, and its HTML may be at most 32 MiB. A table over either limit fails as a whole:
 Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
-only. The operator's settings for these limits come with the server's configuration
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+only. These limits hold per block: a bound on the whole report, across its blocks, and the
+operator's settings for all of them come with the server's configuration
+([#30](https://github.com/eizedev/pagestone/issues/30)). Until then, an operator with little memory
+keeps tables small.
 
 ## Formats
 
@@ -179,7 +183,7 @@ only. The operator's settings for these limits come with the server's configurat
 
 | Field | What it is |
 | --- | --- |
-| `style` | `decimal` (the default); `percent` for a value already in percent, so 99.95 shows as 99.95 %; or `currency` |
+| `style` | `decimal` (the default); `percent` for a value already in percent, so 99.95 shows as `99.95%` in `en-US`; or `currency` |
 | `currency` | the ISO 4217 code of a `currency` amount, such as `EUR`; needed for `currency` |
 | `digits` | exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own |
 | `compact` | `true` for short forms such as 1.2K |

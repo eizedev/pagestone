@@ -1,6 +1,6 @@
 // Exact decimal numbers for amounts, totals and deviations: a whole number of units and a scale,
 // so 12.50 is 1250 units at scale 2. A double cannot hold 0.1 exactly, and sums of doubles drift
-// (0.1 + 0.2 is 0.30000000000000004); a bigint of units never does. Only addition, multiplication,
+// (0.1 + 0.2 is 0.30000000000000004); a bigint of units never does. Only addition, subtraction and
 // comparison are needed, so this is a few functions over bigint, not a dependency. Formatting
 // rounds: Intl.NumberFormat reads the decimal's text exactly and rounds half away from zero.
 

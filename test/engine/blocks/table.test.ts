@@ -155,6 +155,11 @@ suite("errors", () => {
     }
   });
 
+  test("a value no format can show, from code that built the table, names its column", () => {
+    const table: Table = { columns: ["n"], rows: [[NaN]] };
+    fails(() => render({ columns: [{ column: "n" }] }, table), "block-value", "/columns/0/number");
+  });
+
   test("a format the renderer cannot use names its column", () => {
     fails(
       () =>

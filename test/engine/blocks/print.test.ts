@@ -32,7 +32,7 @@ const pages = (pdf: Uint8Array) =>
     .toString("latin1")
     .match(/\/Type\s*\/Page[^s]/g)?.length ?? 0;
 
-test("a table of 50,000 rows prints in chunks, every row on a page, in bounded time", async () => {
+test("a table of 50,000 rows prints in chunks, on as many pages as its rows need, in bounded time", async () => {
   const rows = 50_000;
   const data: Table = {
     columns: ["service", "region", "uptime", "checked"],
@@ -51,7 +51,9 @@ test("a table of 50,000 rows prints in chunks, every row on a page, in bounded t
   const started = performance.now();
   const pdf = await engine.print(document(blocks, data));
   const seconds = (performance.now() - started) / 1000;
-  // about 45 rows fit on a page; measured at about 4 seconds on a laptop
-  assert.ok(pages(pdf) > rows / 60, String(pages(pdf)));
-  assert.ok(seconds < 30, `${seconds.toFixed(1)} s`);
+  // about 42 rows fit on a page with the system's sans-serif font (1,192 pages on a laptop); the
+  // bounds leave room for another font, not for a missing chunk of 1,000 rows on top of that
+  assert.ok(pages(pdf) > rows / 50 && pages(pdf) < rows / 35, String(pages(pdf)));
+  // measured at about 4 seconds on a laptop; a CI runner is slower
+  assert.ok(seconds < 20, `${seconds.toFixed(1)} s`);
 });

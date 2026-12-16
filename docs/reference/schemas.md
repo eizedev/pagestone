@@ -176,7 +176,7 @@ path holds it.
 
 The codes are the JSON Schema keywords that can fail (`required`, `additionalProperties`, `type`,
 `const`, `enum`, `minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `minItems`, `maxItems`,
-`maxProperties`, `not`, `anyOf`, `oneOf`), and these checks beyond the schema:
+`maxProperties`, `not`, `anyOf`), and these checks beyond the schema:
 
 | Code | What it means |
 | --- | --- |

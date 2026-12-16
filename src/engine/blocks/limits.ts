@@ -19,6 +19,16 @@ export const BLOCK_LIMITS: BlockLimits = Object.freeze({
   outputBytes: 32 * 1024 * 1024,
 });
 
+/** Fails a block whose HTML, so far, is over the byte limit. */
+export function checkOutput(bytes: number, limits: BlockLimits): void {
+  if (bytes > limits.outputBytes) {
+    throw new BlockError(
+      "block-too-large",
+      `Makes more than ${String(limits.outputBytes)} bytes of HTML.`,
+    );
+  }
+}
+
 /** Why a block could not be rendered. */
 export type BlockErrorCode =
   /** The block names a data set the request does not have. */

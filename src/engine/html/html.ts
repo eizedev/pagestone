@@ -1,8 +1,10 @@
 // The one way blocks build HTML: the `markup` tag escapes every value it is given, unless the value is
 // already Html. Html is made only here, by the tag and by `trustedHtml` for markup that passed the
 // sanitiser, so a caller's text cannot reach a fragment unescaped by forgetting a call.
-// Attribute values are written in double quotes in the templates, and the escaping covers both
-// quote marks, so a value is safe in text and in an attribute alike.
+// The escaping makes a value safe as text and as the value of an attribute in double quotes, the
+// only way the templates write attributes. It does not make a value safe where it means more than
+// text: an address in `href` or `src`, CSS in `style` or `<style>`, an event attribute. Such a
+// value needs a check of its own before it is placed, as a number in a width does.
 
 const brand: unique symbol = Symbol("Html");
 

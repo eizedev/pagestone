@@ -33,6 +33,21 @@ function checked<T>(make: () => T, path: string): T {
   }
 }
 
+/**
+ * `show`, with the RangeError of a value no format can show (NaN, an invalid date) as a
+ * BlockError at `path`. The readers never give such a value; code that builds a table may.
+ */
+function shown<T>(show: (value: T) => string, path: string): (value: T) => string {
+  return (value) => {
+    try {
+      return show(value);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      throw new BlockError("block-value", "Holds a value that is no finite number or date.", path);
+    }
+  };
+}
+
 /** The number function of a block's format, at `path` in the block. */
 export function formatOf(
   locale: ResolvedLocale,
@@ -40,7 +55,10 @@ export function formatOf(
   path: string,
   options?: NumberFormatOptions,
 ): (value: number | Decimal) => string {
-  return checked(() => numberFormat(locale, format, options), path);
+  return shown(
+    checked(() => numberFormat(locale, format, options), path),
+    path,
+  );
 }
 
 /** The date function of a block's format, at `path` in the block. */
@@ -49,5 +67,8 @@ export function dateFormatOf(
   format: DateFormatSpec | undefined,
   path: string,
 ): (value: WallTime) => string {
-  return checked(() => wallTimeFormat(locale, format), path);
+  return shown(
+    checked(() => wallTimeFormat(locale, format), path),
+    path,
+  );
 }

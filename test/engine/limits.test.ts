@@ -21,7 +21,9 @@ suite("errors past the limit", () => {
     assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), [" maxErrors"]);
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({}));
     const sections = Array.from({ length: 28 }, () => ({ blocks }));
-    assert.equal(errors(validateReport({ schemaVersion: 1, sections })).at(-1)?.code, "moreErrors");
+    const found = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.equal(found.length, LIMITS.errors + 1);
+    assert.equal(found.at(-1)?.code, "moreErrors");
   });
 
   test("in a document of as many values as the limit allows are counted, quickly", () => {

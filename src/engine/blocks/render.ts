@@ -13,7 +13,7 @@ import { renderTextBlock } from "../text/text-block.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderKpi } from "./kpi.ts";
-import { BLOCK_LIMITS, BlockError } from "./limits.ts";
+import { BLOCK_LIMITS, checkOutput } from "./limits.ts";
 import { renderTable } from "./table/table.ts";
 
 type Renderers = {
@@ -29,15 +29,16 @@ const RENDERERS: Renderers = {
 
 /**
  * The HTML of one block of a report that passed validation. Throws a BlockError, or a
- * TextLimitError for a text block, when the block cannot be rendered within its limits.
+ * TextLimitError for a text block, when the block cannot be rendered within its limits. Each
+ * block has its own limits; a bound on the whole report, such as its rows and its HTML across
+ * blocks, belongs to the caller that renders the report (#30).
  */
 export function renderBlock(block: Block, context: BlockContext): string {
+  // an own property only: a type such as `constructor` is no renderer
+  if (!Object.hasOwn(RENDERERS, block.type)) throw new TypeError("Not a block of a known type.");
   const render = RENDERERS[block.type] as (block: Block, context: BlockContext) => Html;
   const { text } = render(block, context);
-  const limit = context.limits?.outputBytes ?? BLOCK_LIMITS.outputBytes;
-  if (Buffer.byteLength(text) > limit) {
-    throw new BlockError("block-too-large", `Makes more than ${String(limit)} bytes of HTML.`);
-  }
+  checkOutput(Buffer.byteLength(text), { ...BLOCK_LIMITS, ...context.limits });
   return text;
 }
 

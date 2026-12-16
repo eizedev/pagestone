@@ -1,23 +1,23 @@
 // A table block as HTML. The rows print as a series of tables of TABLE_CHUNK_ROWS rows each, with
 // the same column widths and the header repeated: Chromium lays out one table as a whole, and in a
 // measurement one table of 50,000 rows failed to print at all, as did one table with a tbody per
-// 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8. A chunk that starts in
-// the middle of a page shows the header there once more.
+// 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6
+// and 4.5 GB in Chromium. A chunk that starts in the middle of a page shows the header there once
+// more.
 import type { Cell, Table } from "../../data/table.ts";
-import type { Decimal } from "../../decimal/decimal.ts";
 import { markup, type Html } from "../../html/html.ts";
 import type { TableBlock } from "../../schema/types.ts";
-type TableTotal = NonNullable<TableBlock["total"]>;
-type Sums = ReadonlyMap<number, Decimal>;
 import type { BlockContext } from "../context.ts";
-import { BLOCK_LIMITS, BlockError } from "../limits.ts";
+import { BLOCK_LIMITS, BlockError, checkOutput } from "../limits.ts";
 import { columnFormat, type ColumnFormat } from "./cells.ts";
 import { selectRows, type Selection } from "./rows.ts";
-import { totals } from "./total.ts";
+import { totals, type Sums } from "./total.ts";
+
+type TableTotal = NonNullable<TableBlock["total"]>;
 
 /**
  * Rows per printed table. Time grows with the rows either way; larger chunks took more memory
- * (50,000 rows: 3.5 GB at 500, 5.3 GB at 5,000 rows per chunk, the whole process).
+ * (50,000 rows: a peak of 3.5 GB at 500, 5.3 GB at 5,000 rows per chunk, in the largest process).
  */
 export const TABLE_CHUNK_ROWS = 1000;
 
@@ -132,12 +132,7 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
     const printed = chunk(start, shown, columns, last ? end : undefined);
     // checked as the chunks are made, so a table over the limit stops early
     bytes += Buffer.byteLength(printed.text);
-    if (bytes > limits.outputBytes) {
-      throw new BlockError(
-        "block-too-large",
-        `Makes more than ${String(limits.outputBytes)} bytes of HTML.`,
-      );
-    }
+    checkOutput(bytes, limits);
     chunks.push(printed);
   }
   return markup`<div class="ps-table">${chunks}</div>`;
