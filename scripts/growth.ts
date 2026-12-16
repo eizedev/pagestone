@@ -19,7 +19,7 @@
 // so a renamed or moved offender counts as new. duplication and package have no baseline: any copy
 // of at least jscpd's default size (5 lines, 50 tokens) in src/ and scripts/ fails, and the package
 // has a budget here. Tests are left out of duplication: they repeat their setup on purpose, so
-// each case reads alone. CONTRIBUTING.md says what to do when a guard fails, and
+// each case reads alone. jscpd 5 is a native program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a guard fails, and
 // AGENTS.md how far a pull request may raise a limit on its own.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -248,5 +248,11 @@ async function main(argv: string[]): Promise<number> {
 // whether Node was started with this file; import.meta.main needs Node 24.2, engines allows 24.0
 const started = process.argv[1];
 if (started && realpathSync(started) === realpathSync(fileURLToPath(import.meta.url))) {
-  process.exitCode = await main(process.argv.slice(2));
+  try {
+    process.exitCode = await main(process.argv.slice(2));
+  } catch (error) {
+    // a usage error or a tool that failed: its message, not a stack trace
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 2;
+  }
 }

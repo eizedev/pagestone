@@ -1,6 +1,7 @@
 // The ratchet of scripts/growth.ts: a new or grown offender fails, a shrunk or gone one fails until
 // --update lowers the baseline, and the baseline file stays as Prettier formats it.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -104,4 +105,11 @@ test("the committed baseline is formatted as --update writes it", async () => {
   };
   const written = await formatBaseline(unsorted, file);
   assert.ok(written.indexOf('"a.ts"') < written.indexOf('"b.ts"'));
+});
+
+test("the script runs when started, and a usage error exits 2 with its message", () => {
+  const script = fileURLToPath(new URL("../../scripts/growth.ts", import.meta.url));
+  const result = spawnSync(process.execPath, [script, "nonsense"], { encoding: "utf8" });
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^growth: no guard nonsense;/);
 });

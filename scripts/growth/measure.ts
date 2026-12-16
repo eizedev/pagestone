@@ -138,9 +138,16 @@ export function measureUnused(cwd: string): string[] {
   throw new Error(`growth: knip failed (${String(result.status)})${hint}\n${result.stderr}`);
 }
 
-/** The clones jscpd finds with .jscpd.json, as its console report; empty when there are none. */
+/**
+ * The clones jscpd finds with .jscpd.json, as its console report; empty when there are none. A
+ * scan of no files fails (--fail-on-empty), so a path that matches nothing does not pass.
+ */
 export function measureDuplication(cwd: string): string[] {
-  const result = runTool(cwd, "jscpd/run-jscpd.js", ["--no-colors", "--no-tips"]);
+  const result = runTool(cwd, "jscpd/run-jscpd.js", [
+    "--no-colors",
+    "--no-tips",
+    "--fail-on-empty",
+  ]);
   if (result.status === 0) return [];
   if (result.status === 1 && /^Found [1-9]\d* clones?\./m.test(result.stdout))
     return [result.stdout.trim()];

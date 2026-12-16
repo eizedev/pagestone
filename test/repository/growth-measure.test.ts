@@ -143,6 +143,9 @@ test("jscpd finds a copy and passes without one", (t) => {
   assert.match(report ?? "", /Found 1 clones?\./);
   assert.deepEqual(rest, []);
   assert.deepEqual(measureDuplication(folder(t, { ".jscpd.json": config, "src/a.ts": code })), []);
+  // a path with no TypeScript in it is a guard that reads nothing
+  const empty = folder(t, { ".jscpd.json": config, "src/README.md": "# x\n" });
+  assert.throws(() => measureDuplication(empty), /jscpd failed/);
 });
 
 test("a docs page counts against the limit of its folder", (t) => {
