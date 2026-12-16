@@ -64,6 +64,10 @@ npm run growth   # the growth guards, below
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
+- A change to the schemas goes into `src/engine/schema/`, a limit into its `limits.ts`. Then run
+  `npm run schemas`: it writes the published files in `docs/schemas/`, and a test fails while they
+  are stale. Another test checks the examples and the table of limits on the
+  [schemas page](docs/reference/schemas.md) against the schemas.
 - `test/repository/literals.test.ts` fails on a colour (hex or a colour function, in CSS also a
   colour name) or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. In
   code it also fails on a number given to a style property, such as `fontSize: 12`. Use a token: a

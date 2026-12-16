@@ -19,9 +19,9 @@ Pagestone formats with the locale data of Node.js (ICU). It never uses the local
 of the machine it runs on: on the same Node.js release, the same request gives the same text on
 every server.
 
-The engine resolves and formats as this page describes. The request and server settings that carry
-these values come with the request schema ([#11](https://github.com/eizedev/pagestone/issues/11))
-and the server. Until then, code that uses the engine passes them itself, as
+The engine resolves and formats as this page describes. The
+[request schema](../reference/schemas.md#the-render-request) and the server settings do not carry
+these values yet. Until they do, code that uses the engine passes them itself, as
 [the example below](#use-it-from-code) shows.
 
 ## Resolution order

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pagestone.eize.dev/schemas/report-1.json",
+  "title": "Pagestone report, schema version 1",
+  "type": "object",
+  "description": "What a PDF holds: its sections, each with its blocks. The field names are public interface.",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "maxLength": 2000
+    },
+    "schemaVersion": {
+      "description": "The version of this schema the document follows. Always 1 for this schema.",
+      "const": 1
+    },
+    "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "sections": {
+      "type": "array",
+      "description": "The sections, in order: at least one, at most 500.",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "description": "A part of the report: an optional title and its blocks, in order.",
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "description": "The section's title.", "maxLength": 500 },
+          "blocks": {
+            "type": "array",
+            "description": "The blocks of the section, at most 1000.",
+            "maxItems": 1000,
+            "items": {
+              "description": "A block. Its `type` is one of heading, text.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "description": "A heading. Level 1 is the largest.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "description": "The kind of block.", "const": "heading" },
+                    "text": {
+                      "type": "string",
+                      "description": "The heading's text.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "level": {
+                      "type": "integer",
+                      "description": "1, 2 or 3. Default 1.",
+                      "minimum": 1,
+                      "maximum": 3
+                    }
+                  },
+                  "required": ["type", "text"]
+                },
+                {
+                  "type": "object",
+                  "description": "Text in Markdown or as an HTML fragment, sanitised before it is printed.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": { "description": "The kind of block.", "const": "text" },
+                    "format": {
+                      "description": "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+                      "enum": ["markdown", "html"]
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "The text, in the format `format` names: at most 256 KiB as UTF-8, which the renderer checks.",
+                      "maxLength": 262144
+                    }
+                  },
+                  "required": ["type", "format", "content"]
+                }
+              ]
+            }
+          }
+        },
+        "required": ["blocks"]
+      }
+    }
+  },
+  "required": ["schemaVersion", "sections"]
+}

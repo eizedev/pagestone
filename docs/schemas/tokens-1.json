@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pagestone.eize.dev/schemas/tokens-1.json",
+  "title": "Pagestone design tokens, schema version 1",
+  "description": "Design tokens in the DTCG format, with pt and mm as units: the colours, fonts, sizes and distances of a PDF. The field names are public interface.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tokens"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "maxLength": 2000
+    },
+    "schemaVersion": {
+      "description": "The version of this schema the document follows. Always 1 for this schema.",
+      "const": 1
+    },
+    "tokens": {
+      "description": "The token tree: tokens and groups by name.",
+      "$ref": "#/$defs/group1"
+    }
+  },
+  "$defs": {
+    "name": {
+      "description": "A token or group name: letters, digits, `_` and `-`, at most 64 characters, and none that every object has, such as `constructor` or `toString`. A group also takes `$type`, `$description`, `$extensions` and `$deprecated`.",
+      "maxLength": 64,
+      "pattern": "^(\\$type|\\$description|\\$extensions|\\$deprecated|[A-Za-z0-9_-]+)$",
+      "not": {
+        "enum": [
+          "__defineGetter__",
+          "__defineSetter__",
+          "__lookupGetter__",
+          "__lookupSetter__",
+          "__proto__",
+          "constructor",
+          "hasOwnProperty",
+          "isPrototypeOf",
+          "propertyIsEnumerable",
+          "toLocaleString",
+          "toString",
+          "valueOf"
+        ]
+      }
+    },
+    "type": {
+      "description": "The type of the token's value: color, dimension, fontFamily, fontWeight, number. A group's `$type` is the type of the tokens inside it that name none.",
+      "enum": ["color", "dimension", "fontFamily", "fontWeight", "number"]
+    },
+    "note": {
+      "type": "string",
+      "description": "A note for people; Pagestone ignores it.",
+      "maxLength": 1000
+    },
+    "color": {
+      "type": "object",
+      "description": "An sRGB colour: `{ \"colorSpace\": \"srgb\", \"components\": [r, g, b] }`, each component from 0 to 1, with an optional `alpha` from 0 to 1.",
+      "additionalProperties": false,
+      "required": ["colorSpace", "components"],
+      "properties": {
+        "colorSpace": { "description": "The colour space. Pagestone reads sRGB.", "const": "srgb" },
+        "components": {
+          "type": "array",
+          "description": "Red, green and blue, each from 0 to 1.",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Opacity from 0 (transparent) to 1 (opaque). Default 1."
+        },
+        "hex": {
+          "type": "string",
+          "description": "The same colour as six-digit hex, for people reading the file. Pagestone uses `components`.",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        }
+      }
+    },
+    "dimension": {
+      "type": "object",
+      "description": "A length: a `value` and a `unit`, one of px, rem, pt, mm.",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number", "description": "The number of units." },
+        "unit": { "description": "The unit.", "enum": ["px", "rem", "pt", "mm"] }
+      }
+    },
+    "fontFamily": {
+      "description": "A font name, or a list of names from first choice to fallback.",
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "A font name: letters with their combining marks, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]*$"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "A font name: letters with their combining marks, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]*$"
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      ]
+    },
+    "fontWeight": {
+      "type": "number",
+      "description": "A font weight from 1 to 1000, such as 400 for regular and 700 for bold.",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "number": { "type": "number", "description": "A number, such as a line height." },
+    "alias": {
+      "type": "string",
+      "description": "The path of another token in braces, such as `{color.accent}`.",
+      "pattern": "^\\{[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\}$",
+      "maxLength": 522
+    },
+    "token": {
+      "type": "object",
+      "description": "A token: a `$value`, with its `$type` or the type of its group or alias target.",
+      "additionalProperties": false,
+      "required": ["$value"],
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$value": {
+          "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`."
+        },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "if": { "required": ["$type"] },
+      "then": {
+        "allOf": [
+          {
+            "if": { "properties": { "$type": { "const": "color" } } },
+            "then": {
+              "properties": {
+                "$value": {
+                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/color" }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "$type": { "const": "dimension" } } },
+            "then": {
+              "properties": {
+                "$value": {
+                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/dimension" }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "$type": { "const": "fontFamily" } } },
+            "then": {
+              "properties": {
+                "$value": {
+                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/fontFamily" }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "$type": { "const": "fontWeight" } } },
+            "then": {
+              "properties": {
+                "$value": {
+                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/fontWeight" }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "$type": { "const": "number" } } },
+            "then": {
+              "properties": {
+                "$value": {
+                  "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/number" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "else": {
+        "properties": {
+          "$value": {
+            "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
+            "anyOf": [
+              { "$ref": "#/$defs/color" },
+              { "$ref": "#/$defs/dimension" },
+              { "$ref": "#/$defs/fontFamily" },
+              { "$ref": "#/$defs/fontWeight" },
+              { "$ref": "#/$defs/number" },
+              { "$ref": "#/$defs/alias" }
+            ]
+          }
+        }
+      }
+    },
+    "group1": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 1 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group2" }
+        }
+      }
+    },
+    "group2": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 2 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group3" }
+        }
+      }
+    },
+    "group3": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 3 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group4" }
+        }
+      }
+    },
+    "group4": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 4 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group5" }
+        }
+      }
+    },
+    "group5": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 5 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group6" }
+        }
+      }
+    },
+    "group6": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 6 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group7" }
+        }
+      }
+    },
+    "group7": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 7 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": {
+        "^[A-Za-z0-9_-]+$": {
+          "if": { "type": "object", "required": ["$value"] },
+          "then": { "$ref": "#/$defs/token" },
+          "else": { "$ref": "#/$defs/group8" }
+        }
+      }
+    },
+    "group8": {
+      "type": "object",
+      "description": "A group of tokens and groups, level 8 of at most 8.",
+      "additionalProperties": false,
+      "maxProperties": 200,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "properties": {
+        "$type": { "$ref": "#/$defs/type" },
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "maxProperties": 200,
+          "propertyNames": { "maxLength": 64 },
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
+      },
+      "patternProperties": { "^[A-Za-z0-9_-]+$": { "$ref": "#/$defs/token" } }
+    }
+  }
+}

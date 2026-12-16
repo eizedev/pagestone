@@ -1,13 +1,15 @@
 // Design tokens as CSS: the name of each custom property and the CSS text of each value. Templates
 // read the tokens only through these properties; the generated constants use the same text.
-import type { ColorValue, DimensionValue, ResolvedToken, TokenGroup } from "./dtcg.ts";
+import type { ResolvedToken, TokenGroup } from "./dtcg.ts";
 import { resolveTokens } from "./dtcg.ts";
+import type { ColorValue, DimensionValue, FontFamilyValue } from "./values.ts";
+import { FONT_NAME_PATTERN, valueFits } from "./values.ts";
 
 /** The prefix of every custom property. Token names are public interface (docs/versioning.md). */
 const CSS_PREFIX = "--ps-";
 
 /** The custom property of a token: `color.text.muted` is `--ps-color-text-muted`. */
-function cssName(path: readonly string[]): string {
+export function cssName(path: readonly string[]): string {
   return CSS_PREFIX + path.join("-");
 }
 
@@ -46,34 +48,38 @@ function dimensionCss({ value, unit }: DimensionValue): string {
   return `${String(finite(value))}${unit}`;
 }
 
-function familyCss(name: string): string {
+const FONT_NAME = new RegExp(FONT_NAME_PATTERN, "u");
+
+function familyCss(name: unknown): string {
+  // the token schema allows only such names; this keeps any other text out of the stylesheet
+  if (typeof name !== "string" || !FONT_NAME.test(name))
+    throw new Error("A font name is text of letters, digits, spaces, `_`, `.` and `-`");
   return GENERIC_FAMILIES.has(name) ? name : JSON.stringify(name);
 }
 
 /**
- * The CSS text of a token's value.
- *
- * This is the one place where a token value becomes CSS text. The values here come from our own
- * TypeScript source and are trusted. Before a design from outside reaches this function, the token
- * schema of #11 checks each value against its type (colour, length with unit, font name), so that
- * text such as `</style>`, `url(` or `;}` never reaches CSS; that check plugs in at resolveTokens's
- * input, and this function then sees typed values only.
+ * The CSS text of a token's value: the one place where a token value becomes CSS text. It writes
+ * only values of the shapes the value schemas (values.ts) allow, built from numbers, units from a
+ * fixed list and checked font names; token names and alias paths pass a fixed pattern. So no
+ * other text from a design reaches CSS. A
+ * design from outside passes the token schema and check.ts before it gets here; a value that does
+ * not fit its type throws.
  */
 export function cssValue(token: ResolvedToken): string {
   const { type, value } = token;
+  if (!valueFits(type, value)) throw new Error(`${token.path.join(".")} is not a ${type}`);
   switch (type) {
     case "color":
       return colorCss(value as ColorValue);
     case "dimension":
       return dimensionCss(value as DimensionValue);
-    case "fontFamily":
-      return (typeof value === "string" ? [value] : (value as readonly string[]))
-        .map(familyCss)
-        .join(", ");
+    case "fontFamily": {
+      const names = value as FontFamilyValue;
+      return (typeof names === "string" ? [names] : names).map(familyCss).join(", ");
+    }
     case "fontWeight":
     case "number":
-      if (typeof value !== "number") throw new Error(`${token.path.join(".")} is not a number`);
-      return String(finite(value));
+      return String(finite(value as number));
   }
 }
 

@@ -2,27 +2,11 @@
 // that turns a token tree into a flat list with every alias resolved. Decision 0003 says why the
 // units go beyond DTCG's px and rem; docs/concepts/design-tokens.md describes the format.
 //
-// The types here describe the tree a TypeScript source writes. A design file from outside (an
-// operator's or a caller's) is untrusted: the token schema of #11 validates and types its values
-// before they reach this walk or css.ts.
-
-type TokenType = "color" | "dimension" | "fontFamily" | "fontWeight" | "number";
-
-/** A colour in sRGB, each component from 0 to 1, as DTCG's colour module writes it. */
-export interface ColorValue {
-  colorSpace: "srgb";
-  components: readonly [number, number, number];
-  alpha?: number;
-  hex?: string;
-}
-
-/** DTCG allows px and rem; Pagestone adds pt and mm for print (decision 0003). */
-export type DimensionUnit = "px" | "rem" | "pt" | "mm";
-
-export interface DimensionValue {
-  value: number;
-  unit: DimensionUnit;
-}
+// The value types come from the value schemas in values.ts. A design file from outside (an
+// operator's or a caller's) is untrusted: the token schema checks it, and check.ts runs the checks
+// a schema cannot (aliases, inherited types), before it reaches this walk or css.ts.
+import type { ColorValue, DimensionUnit, DimensionValue, TokenType } from "./values.ts";
+import { INHERITED_NAMES, NAME_PATTERN } from "./values.ts";
 
 /** A value, or a string such as `{color.accent}` that refers to another token (an alias). */
 type TokenValue = ColorValue | DimensionValue | string | readonly string[] | number;
@@ -31,6 +15,9 @@ interface Token {
   $type?: TokenType;
   $value: TokenValue;
   $description?: string;
+  /** DTCG fields Pagestone reads past: the data of other tools and a deprecation. */
+  $extensions?: Record<string, unknown>;
+  $deprecated?: boolean | string;
 }
 
 /**
@@ -54,6 +41,8 @@ export interface ResolvedToken {
 }
 
 const ALIAS = /^\{([^{}]+)\}$/;
+const NAME = new RegExp(NAME_PATTERN);
+const INHERITED = new Set(INHERITED_NAMES);
 
 function isToken(node: unknown): node is Token {
   return typeof node === "object" && node !== null && "$value" in node;
@@ -85,7 +74,7 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
     // DTCG forbids { } and . in a name; Pagestone also keeps it a valid part of a CSS name, and
     // refuses a name an object inherits (__proto__, toString, ...), which would reach
     // Object.prototype where tokens become nested objects
-    if (!/^[\w-]+$/.test(name) || name in Object.prototype) {
+    if (!NAME.test(name) || INHERITED.has(name)) {
       throw new Error(
         `Name ${[...path, name].join(".")} is not allowed: use a-z, 0-9, _ and -, and no name of Object.prototype`,
       );
@@ -96,39 +85,119 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
   return found;
 }
 
-/**
- * Every token of the tree, in the order the tree lists them. A token's type is its own `$type`,
- * else the closest group's, else that of the token its alias points to. An alias to a missing
- * token, a cycle of aliases and a token without a type throw.
- */
-export function resolveTokens(tree: TokenGroup): ResolvedToken[] {
-  const found = collect(tree, [], undefined);
+/** The aliases of a cycle an error names before it counts the rest. */
+const CYCLE_SHOWN = 5;
 
-  function resolve(key: string, seen: string[]): { type: TokenType; value: TokenValue } {
-    const entry = found.get(key);
-    if (entry === undefined)
-      throw new Error(`Alias ${seen.at(-1) ?? ""} points to ${key}, which is missing`);
-    if (seen.includes(key)) throw new Error(`Aliases form a cycle: ${[...seen, key].join(" -> ")}`);
-    const target = aliasPath(entry.token.$value);
-    const own = entry.token.$type ?? entry.groupType;
-    if (target === undefined) {
-      if (own === undefined) throw new Error(`Token ${key} has no $type`);
-      return { type: own, value: entry.token.$value };
+/** Why a token cannot be resolved; `code` names the kind of problem for an error list. */
+export class TokenProblem extends Error {
+  readonly code: "aliasMissing" | "aliasCycle" | "typeMissing" | "typeMismatch";
+  /** The token where the problem is, as a path. */
+  readonly path: readonly string[];
+
+  constructor(code: TokenProblem["code"], key: string, message: string) {
+    super(message);
+    this.code = code;
+    this.path = key.split(".");
+  }
+}
+
+type Resolved = Pick<ResolvedToken, "type" | "value">;
+
+/**
+ * Resolves the tokens of one tree, each once, so a long chain of aliases costs no more than the
+ * tokens in it. A token's type is its own `$type`, else the closest group's, else that of the
+ * token its alias points to.
+ */
+class Resolver {
+  readonly #found: Map<string, Found>;
+  readonly #done = new Map<string, Resolved | TokenProblem>();
+  readonly #visiting = new Set<string>();
+
+  constructor(found: Map<string, Found>) {
+    this.#found = found;
+  }
+
+  /** The type and value of the token at `key`, reached from the token `from`. */
+  resolve(key: string, from: string): Resolved {
+    const cached = this.#done.get(key);
+    if (cached instanceof TokenProblem) throw cached;
+    if (cached !== undefined) return cached;
+    const entry = this.#found.get(key);
+    if (entry === undefined) {
+      throw new TokenProblem(
+        "aliasMissing",
+        from,
+        `Alias ${from} points to ${key}, which is missing`,
+      );
     }
-    const resolved = resolve(target.join("."), [...seen, key]);
+    if (this.#visiting.has(key)) {
+      const path = [...this.#visiting];
+      const hops = [...path.slice(path.indexOf(key)), key];
+      // a long cycle is named by its first hops, so the message stays short enough to log
+      const shown = hops.length > CYCLE_SHOWN ? [...hops.slice(0, CYCLE_SHOWN), "..."] : hops;
+      const cycle = `${shown.join(" -> ")}${hops.length > CYCLE_SHOWN ? ` (${String(hops.length - 1)} aliases)` : ""}`;
+      throw new TokenProblem("aliasCycle", key, `Aliases form a cycle: ${cycle}`);
+    }
+    this.#visiting.add(key);
+    try {
+      const result = this.#own(key, entry);
+      this.#done.set(key, result);
+      return result;
+    } catch (error) {
+      if (error instanceof TokenProblem) this.#done.set(key, error);
+      throw error;
+    } finally {
+      this.#visiting.delete(key);
+    }
+  }
+
+  #own(key: string, { token, groupType }: Found): Resolved {
+    const target = aliasPath(token.$value);
+    const own = token.$type ?? groupType;
+    if (target === undefined) {
+      if (own === undefined)
+        throw new TokenProblem("typeMissing", key, `Token ${key} has no $type`);
+      return { type: own, value: token.$value };
+    }
+    const resolved = this.resolve(target.join("."), key);
     if (own !== undefined && own !== resolved.type) {
-      throw new Error(`Token ${key} is ${own}, but its alias points to a ${resolved.type}`);
+      const message = `Token ${key} is ${own}, but its alias points to a ${resolved.type}`;
+      throw new TokenProblem("typeMismatch", key, message);
     }
     return resolved;
   }
+}
 
+/**
+ * Every token of the tree, in the order the tree lists them, each resolved or with the problem
+ * that keeps it from resolving.
+ */
+export function resolveEach(tree: TokenGroup): (ResolvedToken | TokenProblem)[] {
+  const found = collect(tree, [], undefined);
+  const resolver = new Resolver(found);
   return [...found].map(([key, { token }]) => {
     const aliasOf = aliasPath(token.$value);
-    return {
-      path: key.split("."),
-      ...resolve(key, []),
-      ...(aliasOf === undefined ? {} : { aliasOf }),
-    };
+    try {
+      return {
+        path: key.split("."),
+        ...resolver.resolve(key, key),
+        ...(aliasOf === undefined ? {} : { aliasOf }),
+      };
+    } catch (error) {
+      if (error instanceof TokenProblem) return error;
+      throw error;
+    }
+  });
+}
+
+/**
+ * Every token of the tree, in the order the tree lists them, with every alias resolved. The first
+ * problem throws: an alias to a missing token, a cycle of aliases, a token without a type.
+ */
+export function resolveTokens(tree: TokenGroup): ResolvedToken[] {
+  return resolveEach(tree).map((entry) => {
+    if (entry instanceof TokenProblem) throw entry;
+    return entry;
   });
 }
 

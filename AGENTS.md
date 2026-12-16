@@ -59,6 +59,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
 | The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
 | The token format and the CSS names of tokens | [design tokens](docs/concepts/design-tokens.md), [decision 0003](docs/decisions/0003-design-tokens.md) |
+| The JSON Schemas of the report, the design tokens and the render request, and their limits | `src/engine/schema/`, limits in [limits.ts](src/engine/schema/limits.ts), token values in [values.ts](src/engine/tokens/values.ts); described for callers on [schemas](docs/reference/schemas.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
 | Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), drawn into `docs/images/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
@@ -78,6 +79,11 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 - `src/engine/pdf/` - the `PdfEngine` interface and its Chromium implementation in `chromium/`: the
   launch with its sandbox and background-service check, the print page and the shared browser
   ([printing](docs/concepts/printing.md)). Its tests in `test/engine/pdf/` print in Chromium.
+- `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
+  every error with its path and a hint. `npm run schemas` writes them into `docs/schemas/`, where
+  the docs site publishes them; never edit those files by hand. `types.ts` holds the TypeScript
+  types of the documents, and a test fails while they differ from the types derived from the
+  schemas.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries and the design tokens' literals. It also checks the doc images, the decision records,
@@ -92,10 +98,10 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
-- `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
-  the design tokens (`tokens.ts`), the drawing of the doc images, the decision index (`decisions.ts`)
-  and the copy step of the docs site. `build.ts` and `stage-package.ts` build the npm package and
-  install it in a clean folder.
+- `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generators of
+  the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
+  images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
+  `stage-package.ts` build the npm package and install it in a clean folder.
   `whole-change.ts` checks a pull request's whole-change section.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the

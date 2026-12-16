@@ -1,5 +1,5 @@
 // Contrast between two colours, as WCAG 2.2 defines it, and the least contrast each use needs.
-import type { ColorValue } from "./dtcg.ts";
+import type { ColorValue } from "./values.ts";
 
 /**
  * The least contrast for each use: text needs 4.5:1 (WCAG 2.2, 1.4.3, normal text), a fill or a

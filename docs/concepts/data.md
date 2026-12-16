@@ -11,9 +11,10 @@ Pagestone reads it with a reader for each format. A reader checks the limits fir
 values and refuses anything it cannot read with certainty. It never guesses.
 
 REST and MCP take data only inline or as an upload. Only the command line reads data from a file
-([#23](https://github.com/eizedev/pagestone/issues/23)). The request and report schemas of
-[#11](https://github.com/eizedev/pagestone/issues/11) will carry the reading options this page names:
-the CSV delimiter and header, the decimal mark, the time zone and the column types.
+([#23](https://github.com/eizedev/pagestone/issues/23)). The [report schema](../reference/schemas.md#the-report)
+gains the data and the reading options this page names with the blocks that show data
+([#14](https://github.com/eizedev/pagestone/issues/14)): the CSV delimiter and header, the decimal
+mark, the time zone and the column types.
 
 ## JSON
 

@@ -11,7 +11,7 @@ A request to Pagestone has four parts. The pages of this section explain each on
 | --- | --- |
 | [Data](data.md) | JSON or CSV with the numbers and rows of the report |
 | [Text](text.md) | Markdown or HTML fragments, sanitised and printed in the operator's design |
-| Report schema | which blocks go where: headings, text, tables, charts, diagrams |
+| [Report schema](../reference/schemas.md#the-report) | which blocks go where: headings, text, tables, charts, diagrams |
 | [Design tokens](design-tokens.md) | how it looks, in the DTCG format: colours, fonts, spacing, page measures |
 
 A template lays out the blocks with the design tokens. The server brings templates for a report, an

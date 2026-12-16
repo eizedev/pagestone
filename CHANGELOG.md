@@ -21,6 +21,11 @@ All notable changes to Pagestone are listed here. The format follows
 - [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
+- [JSON Schemas](https://pagestone.eize.dev/reference/schemas/) for the report, the design tokens
+  and the render request, each with a `schemaVersion`. Validation returns every error at once, with
+  its path, the schema keyword and a hint, and never fetches a schema. Design token values are
+  typed, so only typed values and checked font names reach CSS. `$extensions` and `$deprecated`
+  from design tools are accepted and ignored ([#11](https://github.com/eizedev/pagestone/issues/11)).
 - [Printing](https://pagestone.eize.dev/concepts/printing/) in Chromium with its sandbox on, on a
   page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
   a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own
