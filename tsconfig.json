@@ -1,7 +1,7 @@
 {
   // The type check (npm run types). Node.js runs the .ts files as they are, by stripping the types,
   // so the code uses only syntax that can be erased: no enums, namespaces or parameter properties.
-  // Imports name the .ts file; the release build (#9) rewrites them to .js. The settings follow
+  // Imports name the .ts file; the release build (tsconfig.build.json) rewrites them to .js. The settings follow
   // Node.js's page on TypeScript, with strict checks on top. skipLibCheck skips the .d.ts files of
   // the dependencies, for speed; our own code is checked in full.
   "compilerOptions": {

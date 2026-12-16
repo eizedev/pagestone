@@ -1,0 +1,172 @@
+# Stages the npm package `pagestone` on npm, with provenance, when a tag v<version> is pushed. A
+# maintainer approves the staged version on npm with two-factor authentication; only then does it go
+# live. RELEASING.md describes the whole release and the one-time setup this workflow needs: trusted
+# publishing on npm for this workflow and the environment "npm", the GitHub environment "npm", and
+# the repository variable NPM_RELEASE_ENABLED set to "true". Without that variable every run is skipped.
+#
+# Two jobs:
+# - "build" has no publishing right. It checks the tag, waits for the green CI run of the tagged
+#   commit, builds, packs and installs the package in a clean folder (scripts/stage-package.ts), and
+#   only then runs lint, types and tests: they cannot change a tarball that is already packed.
+# - "publish" gets the OIDC token. It installs only npm itself, from a tarball whose integrity is
+#   committed here, and stages the tarball "build" made, after checking its integrity.
+#
+# The container image is published by a workflow of its own on the same tag (#37).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.NPM_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    # up to 60 minutes of waiting for CI, then the build's own work
+    timeout-minutes: 80
+    permissions:
+      contents: read
+      # to find the CI run of the tagged commit
+      actions: read
+    outputs:
+      tarball: ${{ steps.stage.outputs.file }}
+      integrity: ${{ steps.stage.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the whole history, for the check that the tag is on main
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test "$TAG" = "v$version" || { echo "::error::tag $TAG does not match package.json's version $version"; exit 1; }
+          test "$(node -p "require('./package.json').private === true")" = "false" || { echo "::error::package.json is still private: the release pull request removes it"; exit 1; }
+      - name: The tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main"; exit 1; }
+      - name: CI passed on the tagged commit
+        # the run of ci.yml for the push to main of this commit; the tag is pushed right after the
+        # merge, so the job waits for it, up to 60 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 60); do
+            run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$GITHUB_SHA" \
+              --limit 1 --json status,conclusion,url --jq '.[0] // empty | "\(.status) \(.url) \(.conclusion)"')"
+            # conclusion last: it is empty until the run completes
+            read -r status url conclusion <<< "$run"
+            if [ "$status" = "completed" ]; then
+              test "$conclusion" = "success" && { echo "CI passed: $url"; exit 0; }
+              echo "::error::CI ended with $conclusion: $url. Re-run it, then re-run this job."
+              exit 1
+            fi
+            echo "Waiting for CI of $GITHUB_SHA (${status:-not started}), minute $attempt of 60"
+            sleep 60
+          done
+          echo "::error::No finished CI run for $GITHUB_SHA after 60 minutes. Re-run this job once it passed."
+          exit 1
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Registry signatures
+        run: npm audit signatures
+      - name: Build, pack and install in a clean folder
+        # before lint, types and tests: only the TypeScript compiler has run yet
+        id: stage
+        run: node scripts/stage-package.ts --out "$RUNNER_TEMP/pack"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/pack/${{ steps.stage.outputs.file }}
+          if-no-files-found: error
+          retention-days: 7
+      - name: Lint, types, tests
+        run: npm run lint && npm run types && npm test
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      # the OIDC token for trusted publishing and the provenance attestation; no npm token is stored
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+          path: pack
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # trusted publishing needs Node.js 22.14.0 or later; the pinned npm needs ^22.22.2,
+          # ^24.15.0 or >=26 (its engines). No checkout here, so not from .node-version
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: npm for staged publishing
+        # staged publishing needs npm 11.15.0 or later. One pinned version instead of the one that
+        # ships with the runner's Node.js. This job holds the OIDC token, so npm is installed only
+        # from a tarball with the integrity committed here; npm bundles its dependencies, so the
+        # install fetches nothing else. Dependabot does not see this pin: RELEASING.md says how to raise it
+        env:
+          NPM_VERSION: "12.2.3"
+          NPM_INTEGRITY: "sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=="
+        run: |
+          file="$RUNNER_TEMP/npm-$NPM_VERSION.tgz"
+          curl --fail --silent --show-error --location --proto "=https" --output "$file" "https://registry.npmjs.org/npm/-/npm-$NPM_VERSION.tgz"
+          actual="sha512-$(openssl dgst -sha512 -binary "$file" | base64 -w0)"
+          test "$actual" = "$NPM_INTEGRITY" || { echo "::error::npm $NPM_VERSION has $actual, release.yml expects $NPM_INTEGRITY"; exit 1; }
+          npm install --global "$file" --offline --ignore-scripts --no-audit --no-fund
+          test "$(npm --version)" = "$NPM_VERSION" || { echo "::error::npm $(npm --version) is installed, not $NPM_VERSION"; exit 1; }
+      - name: Tarball is the one the build job packed
+        env:
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          actual="sha512-$(openssl dgst -sha512 -binary "pack/$TARBALL" | base64 -w0)"
+          test "$actual" = "$INTEGRITY" || { echo "::error::tarball has $actual, the build job recorded $INTEGRITY"; exit 1; }
+      - name: Tarball matches the tag
+        # the package.json inside the tarball, not the one in the repository
+        env:
+          TAG: ${{ github.ref_name }}
+          TARBALL: ${{ needs.build.outputs.tarball }}
+        run: |
+          actual="$(tar -xOzf "pack/$TARBALL" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p.name+"@v"+p.version)})')"
+          test "$actual" = "pagestone@$TAG" || { echo "::error::tarball holds $actual, tag is $TAG"; exit 1; }
+      - name: Stage on npm (not live until a maintainer approves it)
+        # the tarball only: nothing of the repository is installed or run in this job, and no
+        # lifecycle script runs while the OIDC token is available. The path starts with ./ : npm
+        # reads "pack/<file>" as the GitHub repository <owner>/<repo>. The trusted publisher allows
+        # staging only, so the version goes live when a maintainer approves it with two-factor
+        # authentication, which no token of this workflow can do
+        env:
+          TAG: ${{ github.ref_name }}
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          INTEGRITY: ${{ needs.build.outputs.integrity }}
+        run: |
+          set -o pipefail
+          npm stage publish "./pack/$TARBALL" --provenance --access public --ignore-scripts 2>&1 | tee stage.log
+          {
+            echo "## pagestone $TAG is staged on npm, not published"
+            echo
+            echo "Tarball: \`$TARBALL\`, integrity \`$INTEGRITY\`."
+            echo
+            echo "Nobody can install it until a maintainer approves it with two-factor authentication:"
+            echo "\`npm stage list pagestone\` shows the stage id, then \`npm stage approve <stage-id>\`,"
+            echo "or Staged Packages in the account settings on npmjs.com. Not approved, it never goes live."
+            echo
+            # a tilde fence: npm's output cannot close it with a line of backticks
+            echo '~~~~'
+            cat stage.log
+            echo '~~~~'
+          } >> "$GITHUB_STEP_SUMMARY"

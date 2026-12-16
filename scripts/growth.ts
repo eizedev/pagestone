@@ -31,6 +31,7 @@ import {
   measurePackage,
   measureUnused,
 } from "./growth/measure.ts";
+import { buildPackage } from "./build.ts";
 import {
   EMPTY_BASELINE,
   compareCounts,
@@ -77,10 +78,10 @@ export const DOCS_LIMITS = Object.freeze({
 export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
 
 /**
- * The most bytes npm may pack, unpacked, in KiB. The package holds the source, and the code guards
- * watch its growth. The budget catches what should not ship at all: test fixtures, build output,
- * fonts or a dependency copied in. So it has room for the code to come, and a release build (#9)
- * that changes what is packed sets it again. The container image gets its budget with #37.
+ * The most bytes npm may pack, unpacked, in KiB. The package holds the release build of the source
+ * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
+ * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
+ * copied in. So it has room for the code to come. The container image gets its budget with #37.
  */
 export const PACKAGE_BUDGET_KIB = 64;
 
@@ -114,6 +115,8 @@ const kib = (bytes: number) => Math.round((bytes / 1024) * 10) / 10;
 
 /** The package's size, with its largest files when it is over the budget. */
 function checkPackage(): Comparison {
+  // the package holds the release build, so the guard measures that, not an empty or stale dist/
+  buildPackage();
   const { unpackedSize, files } = measurePackage(root);
   const size = `${String(kib(unpackedSize))} KiB in ${String(files.length)} files`;
   console.log(`package: ${size}, budget ${String(PACKAGE_BUDGET_KIB)} KiB`);
