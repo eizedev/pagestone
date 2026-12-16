@@ -51,7 +51,14 @@ suite("one shared browser", () => {
     try {
       for (let job = 0; job < 5; job += 1) await engine.print(DOCUMENT);
       assert.equal(launched.length, 3);
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      // the old browsers close when their last job has ended, without the engine waiting
+      for (
+        let tries = 0;
+        tries < 100 && launched.filter((b) => b.isConnected()).length > 1;
+        tries += 1
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
       assert.deepEqual(
         launched.map((browser) => browser.isConnected()),
         [false, false, true],

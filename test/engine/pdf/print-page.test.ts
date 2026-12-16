@@ -14,6 +14,8 @@ const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
 
 let trap: Trap;
 let engine: PdfEngine;
+// a browser without the print page, for the controls and the single layers
+let browser: Browser;
 let files: ReturnType<typeof tempFiles>;
 // the canaries: each puts an image into the page if Chromium reads it
 let canary: (name: string) => string;
@@ -28,8 +30,10 @@ before(async () => {
     "canary.svg": `<svg xmlns="http://www.w3.org/2000/svg"><image href="${DATA_PNG}" width="9" height="9"/></svg>`,
   });
   canary = (name) => pathToFileURL(`${files.dir}/${name}`).href;
+  browser = await launchInto(trap)({});
 });
 after(async () => {
+  await browser.close();
   await engine.close();
   await trap.close();
   files.remove();
@@ -52,28 +56,21 @@ suite("the detectors see what got through", () => {
   });
 
   test("without the print page, the trap sees internal and outside addresses", async () => {
-    const browser: Browser = await launchInto(trap)({});
-    try {
-      const plain = await browser.newPage();
-      const seen = trap.requests.length;
-      await plain.setContent(
-        `<img alt="" src="${trap.origin}/internal"><img alt="" src="http://169.254.169.254/latest/meta-data/">`,
-      );
-      const seenNow = trap.requests.slice(seen).join("\n");
-      assert.match(seenNow, /\/internal/);
-      assert.match(seenNow, /169\.254\.169\.254/);
-    } finally {
-      await browser.close();
-    }
+    const plain = await browser.newPage();
+    const seen = trap.requests.length;
+    await plain.setContent(
+      `<img alt="" src="${trap.origin}/internal"><img alt="" src="http://169.254.169.254/latest/meta-data/">`,
+    );
+    const seenNow = trap.requests.slice(seen).join("\n");
+    assert.match(seenNow, /\/internal/);
+    assert.match(seenNow, /169\.254\.169\.254/);
+    await plain.close();
   });
 });
 
 suite("no file is read", () => {
   const attacks = {
     image: () => `<img alt="" src="${canary("canary.png")}">`,
-    frame: () => `<iframe src="${canary("canary.html")}"></iframe>`,
-    object: () => `<object data="${canary("canary.html")}"></object>`,
-    "embedded SVG": () => `<embed src="${canary("canary.svg")}">`,
     "style sheet": () => `<link rel="stylesheet" href="${canary("canary.css")}">`,
     "style import": () => `<style>@import url("${canary("canary.css")}");</style>`,
     "image in CSS": () => `<div style="background-image: url('${canary("canary.png")}')">x</div>`,
@@ -84,6 +81,19 @@ suite("no file is read", () => {
       assert.equal((await printsAlone(attack())).images, 0);
     });
   }
+  // frames, objects and embeds are refused before they load; "markup the print page refuses"
+  test("a frame, an object or an embed of a file", async () => {
+    for (const body of [
+      `<iframe src="${canary("canary.html")}"></iframe>`,
+      `<object data="${canary("canary.html")}"></object>`,
+      `<embed src="${canary("canary.svg")}">`,
+    ]) {
+      await assert.rejects(
+        engine.print(page(body)),
+        (error) => error instanceof PdfEngineError && error.code === "content",
+      );
+    }
+  });
 });
 
 suite("no internal address, cloud metadata or outside host is reached", () => {
@@ -93,7 +103,9 @@ suite("no internal address, cloud metadata or outside host is reached", () => {
     "image in CSS": () => `<p style="background: url('${trap.origin}/css')">x</p>`,
     "image in SVG": () =>
       `<svg width="9" height="9"><image href="${trap.origin}/svg" width="9" height="9"/></svg>`,
-    "cloud metadata": () => `<img alt="" src="${metadata}"><iframe src="${metadata}"></iframe>`,
+    "cloud metadata": () =>
+      `<img alt="" src="${metadata}"><link rel="stylesheet" href="${metadata}">` +
+      `<p style="background: url('${metadata}')">x</p>`,
     "prefetch and preload": () =>
       `<link rel="prefetch" href="${trap.origin}/prefetch"><link rel="preload" as="image" href="${trap.origin}/preload">`,
     // the headless shell opens no connection for these even without the print page, so this case
@@ -162,15 +174,30 @@ test("only https, mailto and fragment links reach the PDF", async () => {
   ]);
 });
 
-suite("single layers, with JavaScript on and no route", () => {
-  let browser: Browser;
-  before(async () => {
-    browser = await launchInto(trap)({});
-  });
-  after(async () => {
-    await browser.close();
-  });
+suite("markup the print page refuses", () => {
+  const refused = (code: string) => (error: unknown) =>
+    error instanceof PdfEngineError && error.code === code;
+  const cases = {
+    "an open declarative shadow root": `<div><template shadowrootmode="open"><a href="javascript:alert(1)">x</a></template></div>`,
+    "a closed declarative shadow root": `<div><template SHADOWROOTMODE="closed"><a href="file:///etc/passwd">x</a></template></div>`,
+    "a frame with its own document": `<iframe srcdoc="<a href='javascript:alert(1)'>x</a>"></iframe>`,
+    "a frame from data:": `<iframe src="data:text/html,<a href='file:///etc/passwd'>x</a>"></iframe>`,
+    "an object": `<object data="data:text/html,x"></object>`,
+    "an embed": `<embed src="data:text/html,x">`,
+  };
+  for (const [name, body] of Object.entries(cases)) {
+    test(name, async () => {
+      await assert.rejects(engine.print(page(body)), refused("content"));
+    });
+  }
 
+  test("a template without a shadow root prints", async () => {
+    await printsAlone(`<template><a href="javascript:alert(1)">x</a></template><p>Report`);
+  });
+});
+
+// Single layers, in a browser with JavaScript on and no route: each layer on its own.
+suite("the content security policy alone", () => {
   test("the content security policy stops scripts and requests, and keeps standards mode", async () => {
     const plain = await browser.newPage();
     const seen = trap.requests.length;
@@ -184,6 +211,20 @@ suite("single layers, with JavaScript on and no route", () => {
     await plain.close();
   });
 
+  test("the policy stays in the head whatever comes before the doctype", async () => {
+    const plain = await browser.newPage();
+    for (const lead of ["\uFEFF", "\u00A0", "\u2028", "\f", "x"]) {
+      await plain.setContent(withPolicy(`${lead}<!doctype html><title>T</title><p>Report`));
+      const where = await plain.evaluate(
+        () =>
+          document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.parentElement
+            ?.tagName,
+      );
+      assert.equal(where, "HEAD", JSON.stringify(lead));
+    }
+    await plain.close();
+  });
+
   test("the policy comes before markup that comments which end early would hide", async () => {
     const plain = await browser.newPage();
     const seen = trap.requests.length;
@@ -193,7 +234,9 @@ suite("single layers, with JavaScript on and no route", () => {
     assert.deepEqual(trap.requests.slice(seen), []);
     await plain.close();
   });
+});
 
+suite("the navigation watch alone", () => {
   test("the watch sees a navigation of the main frame, not of a frame inside it", async () => {
     const plain = await browser.newPage();
     const seen = watch(plain);

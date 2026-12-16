@@ -16,6 +16,6 @@ All notable changes to Pagestone are listed here. The format follows
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
 - [Printing](https://pagestone.eize.dev/concepts/printing/) in Chromium with its sandbox on, on a
-  page that runs no script, loads nothing but `data:`, refuses a meta refresh or a shadow root and
+  page that runs no script, loads nothing but `data:`, refuses a meta refresh, a shadow root or a frame, and
   keeps only `https`, `mailto` and `#` links. Chromium's own background services are switched off
   ([#21](https://github.com/eizedev/pagestone/issues/21)).

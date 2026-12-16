@@ -43,6 +43,7 @@ const SANDBOX_OFF = [
   "--disable-setuid-sandbox",
   "--disable-namespace-sandbox",
   "--disable-seccomp-filter-sandbox",
+  "--disable-gpu-sandbox",
 ] as const;
 
 /** How the engine starts Chromium: Playwright's headless shell, with its sandbox on. */
@@ -73,7 +74,7 @@ export async function startChromium(
   try {
     await checkBrowser(browser);
   } catch (error) {
-    await browser.close();
+    await browser.close().catch(() => undefined);
     throw error;
   }
   return browser;
@@ -95,7 +96,8 @@ export async function commandLine(browser: Browser): Promise<string[]> {
  * the running browser got, not what was asked for, so a launcher that drops a switch fails here.
  */
 async function checkBrowser(browser: Browser): Promise<void> {
-  const args = new Set(await commandLine(browser));
+  // a switch counts by its name, also when it carries a value (`--no-sandbox=1`)
+  const args = new Set((await commandLine(browser)).map((arg) => arg.split("=", 1)[0]));
   const unsafe = SANDBOX_OFF.filter((arg) => args.has(arg));
   if (unsafe.length > 0) {
     throw new PdfEngineError("unsafe", `Chromium runs without its sandbox (${unsafe.join(", ")}).`);

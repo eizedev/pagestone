@@ -5,7 +5,7 @@
 //   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
 //   route              every request except data: is aborted; it alone stops a meta refresh's request
 //   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   markup             a meta refresh or a shadow root fails the job before the page loads
+//   markup             a meta refresh, a shadow root or a frame fails the job before the page loads
 //   main frame         any navigation of the page fails the job
 //   links              only https, mailto and #fragment links reach the PDF
 //
@@ -29,18 +29,22 @@ const CONTENT_SECURITY_POLICY = [
 
 const POLICY_TAG = `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">`;
 
-// What may stand before the policy: white space and the doctype, which ends at the first ">" as it
-// does for the HTML parser. A tag before the doctype would switch the page into quirks mode.
-// Comments are left out on purpose: forms such as `<!-->` end a comment early, and a pattern that
-// read them differently from the parser would put markup before the policy. So a document with a
-// comment before its doctype prints in quirks mode.
-const PROLOGUE = /^\s*(?:<!doctype[^>]*>)?/i;
+// What may stand before the policy: the HTML parser's white space and the doctype, which ends at
+// the first ">" as it does for the parser. A tag before the doctype would switch the page into
+// quirks mode. JavaScript's \s is not used: it also matches characters the parser reads as text,
+// and the policy would follow them into the body, where Chromium ignores it. Comments are left out
+// on purpose: forms such as `<!-->` end a comment early, and a pattern that read them differently
+// from the parser would put markup before the policy. So a document with a comment before its
+// doctype prints in quirks mode.
+const PROLOGUE = /^[\t\n\f\r ]*(?:<!doctype[^>]*>)?/i;
 
 /**
  * The document with the policy as its first element, before anything it could load. A second,
  * looser policy in the document loosens nothing: every policy of a page applies.
  */
-export function withPolicy(html: string): string {
+export function withPolicy(source: string): string {
+  // a byte order mark is left over from decoding a file; in a string it is text
+  const html = source.startsWith("\uFEFF") ? source.slice(1) : source;
   const prologue = PROLOGUE.exec(html)?.[0] ?? "";
   return prologue + POLICY_TAG + html.slice(prologue.length);
 }
@@ -65,12 +69,15 @@ async function blockRequest(route: Route): Promise<void> {
  *   cancel it.
  * - a declarative shadow root: it is built also with JavaScript off, and a closed one hides its
  *   links from `limitLinks`.
+ * - a frame, an object or an embed: a document inside the document, whose links `limitLinks` does
+ *   not see either. A report has no use for one.
  */
 async function refuseMarkup(page: Page, html: string): Promise<void> {
   const found = await page.evaluate((source) => {
     const inert = new DOMParser().parseFromString(source, "text/html");
     if (inert.querySelector('meta[http-equiv="refresh" i]')) return "refresh";
     if (inert.querySelector("template[shadowrootmode], template[shadowroot]")) return "shadow";
+    if (inert.querySelector("iframe, frame, frameset, object, embed")) return "frame";
     return undefined;
   }, html);
   if (found === "refresh") {
@@ -78,6 +85,9 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
   }
   if (found === "shadow") {
     throw new PdfEngineError("content", "The document contains a declarative shadow root.");
+  }
+  if (found === "frame") {
+    throw new PdfEngineError("content", "The document contains a frame, an object or an embed.");
   }
 }
 
