@@ -15,6 +15,9 @@ permissions:
 
 jobs:
   check:
+    # A Dependabot pull request runs nothing before a maintainer read it: inside CI only after the
+    # label "run-ci" (ci.yml, "gate"), and not on its own here.
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Its own group per caller: the run of this workflow and the one inside CI must not cancel

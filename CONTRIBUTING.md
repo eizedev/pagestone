@@ -163,7 +163,7 @@ differs from the image's title. The script needs no network.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
-the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
+the update; `whole-change.yml` does not run for it on its own. Check that the head commit is the one you read, and add `run-ci` after any other label:
 a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
 remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
 was read.
@@ -192,7 +192,8 @@ was read.
   you reshaped it instead of appending. Write below the template's comment: CI fails while the
   section is missing or holds only the template's text. Editing the description runs that check
   again at once; the required `done` follows with your next push, or a maintainer re-runs it.
-  Dependabot's pull requests, and changes to `assets/` alone, skip the check.
+  Dependabot's pull requests, and changes to `assets/` alone, skip the check. The check sees that
+  an answer is there; the review judges it.
 - Say what you tested.
 - [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 

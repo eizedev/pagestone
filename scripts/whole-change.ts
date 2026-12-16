@@ -42,15 +42,33 @@ const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 /** A text with its line endings, comments and runs of white space made plain, for comparison. */
 const plain = (text: string) => text.replace(COMMENT, " ").replace(/\s+/g, " ").trim();
 
+/** A Markdown heading: its level and text. Up to three spaces may come before it. */
+const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$/;
+
+/** The start or end of a fenced code block, whose lines are never headings. */
+const FENCE = /^ {0,3}(```|~~~)/;
+
+/** Each line's heading as [level, text], or undefined for a line that is none. */
+function headings(lines: string[]): ([number, string] | undefined)[] {
+  let fenced = false;
+  return lines.map((line) => {
+    if (FENCE.test(line)) fenced = !fenced;
+    const match = fenced ? null : ATX.exec(line);
+    return match?.[1] ? [match[1].length, match[2] ?? ""] : undefined;
+  });
+}
+
 /** The text under the heading, up to the next heading of the same or a higher level. */
 export function section(markdown: string): string | undefined {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const start = lines.findIndex((line) => /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line)?.[2] === HEADING);
-  if (start < 0) return undefined;
-  const level = /^#+/.exec(lines[start] ?? "")?.[0].length ?? 2;
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((line) => (/^(#{1,6})\s/.exec(line)?.[1]?.length ?? 7) <= level);
-  return (end < 0 ? rest : rest.slice(0, end)).join("\n");
+  const found = headings(lines);
+  const start = found.findIndex((heading) => heading?.[1] === HEADING);
+  const level = found[start]?.[0];
+  if (level === undefined) return undefined;
+  const end = found.findIndex(
+    (heading, i) => i > start && heading !== undefined && heading[0] <= level,
+  );
+  return lines.slice(start + 1, end < 0 ? undefined : end).join("\n");
 }
 
 /** The answer in a description: the section without comments and without the template's text. */
@@ -73,10 +91,13 @@ export function verdict(pr: PullRequest, template: string): { ok: boolean; messa
   if (answer(pr.body ?? "", template)) {
     return { ok: true, message: `The description answers "${HEADING}".` };
   }
-  const missing = section(pr.body ?? "") === undefined ? "has no section" : "leaves empty";
+  const what =
+    section(pr.body ?? "") === undefined
+      ? `The description has no "## ${HEADING}" section`
+      : `The "## ${HEADING}" section holds no answer`;
   return {
     ok: false,
-    message: `The description ${missing} "## ${HEADING}". Write your answers below the template's comment (CONTRIBUTING.md, "Pull request").`,
+    message: `${what}. Write what you read whole and how you reshaped it, below the comment of the pull request template (CONTRIBUTING.md, "Pull request"). After the edit this check runs again; the required "done" follows with your next push or a re-run of CI.`,
   };
 }
 
@@ -99,7 +120,8 @@ async function readPullRequest(repository: string, number: string): Promise<Pull
   const base = `/repos/${repository}/pulls/${number}`;
   const pr = (await get(base)) as { user: { login: string }; body: string | null };
   const files: string[] = [];
-  for (let page = 1; page <= 30; page++) {
+  // one changed file outside the exceptions settles it, so the paging stops there
+  for (let page = 1; page <= 30 && files.every((file) => NOT_DOCS_OR_CODE.test(file)); page++) {
     const batch = (await get(`${base}/files?per_page=100&page=${String(page)}`)) as {
       filename: string;
     }[];
@@ -116,10 +138,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!/^\d+$/.test(number)) {
     console.log("Not a pull request: nothing to check.");
   } else {
-    const { ok, message } = verdict(
-      await readPullRequest(repository, number),
-      readFileSync(TEMPLATE, "utf8"),
-    );
+    const pr = await readPullRequest(repository, number).catch((error: unknown) => {
+      // GitHub's answer, not the pull request: say so, so nobody edits the description for it
+      console.log(
+        `::error::Could not read the pull request from GitHub (${String(error)}). Re-run the job.`,
+      );
+      process.exit(1);
+    });
+    const { ok, message } = verdict(pr, readFileSync(TEMPLATE, "utf8"));
     console.log(ok ? message : `::error::${message}`);
     process.exitCode = ok ? 0 : 1;
   }
