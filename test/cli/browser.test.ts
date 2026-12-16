@@ -46,6 +46,19 @@ test("control characters from the environment reach the terminal as ?", async ()
   assert.match(result.stdout.toString(), /\?\[2J/);
 });
 
+test("the plan leaves out a mirror's user and password", async () => {
+  const mirror = "http://user:secret@127.0.0.1:9";
+  const env = {
+    ...CLOSED,
+    PLAYWRIGHT_DOWNLOAD_HOST: mirror,
+    PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: mirror,
+  };
+  const result = await pagestone(["install-browser", "--dry-run"], { env });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.ok(!result.stdout.toString().includes("secret"), result.stdout.toString());
+  assert.match(result.stdout.toString(), /http:\/\/127\.0\.0\.1:9\//);
+});
+
 test("an installed browser needs no download, and starts with its sandbox", async () => {
   const result = await pagestone(["install-browser"], { env: CLOSED });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);

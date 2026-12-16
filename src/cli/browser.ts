@@ -16,7 +16,7 @@ import { UNPRINTABLE } from "./text.ts";
 /** Playwright's name of the browser the engine starts. */
 const BROWSER = "chromium-headless-shell";
 
-/** How much of Playwright's output is kept for the message and the plan: its start. */
+/** How much of Playwright's output is kept for the message and the plan, in characters. */
 const KEPT_BYTES = 64 * 1024;
 
 /** Playwright's installer program and version, from the playwright-core package Pagestone pins. */
@@ -45,12 +45,18 @@ const STACK_FRAME = /^\s+at /;
 
 /**
  * Playwright's text as it may reach the terminal: its lines carry addresses and paths from the
- * environment and a download server's answer, so control characters become "?" (text.ts).
+ * environment and a download server's answer, so control characters become "?" (text.ts), and
+ * the user and password of a mirror's address are left out.
  */
 const printable = (text: string) =>
   text
     .split("\n")
-    .map((line) => line.replace(/\r$/, "").replace(UNPRINTABLE, "?"))
+    .map((line) =>
+      line
+        .replace(/\r$/, "")
+        .replace(UNPRINTABLE, "?")
+        .replace(/\/\/[^/@\s]*@/g, "//"),
+    )
     .join("\n");
 
 /**
@@ -86,11 +92,15 @@ function playwright(args: readonly string[], io: Io, pass?: NodeJS.WritableStrea
   child.stderr.on("data", (text: string) => {
     if (stderr.length < KEPT_BYTES) stderr += text;
   });
+  // a stop of pagestone stops the download too
+  const stop = () => child.kill();
+  process.once("SIGTERM", stop);
   return new Promise((done) => {
     child.on("error", (error: NodeJS.ErrnoException) => {
       done({ code: null, signal: null, stdout, stderr: `Error: ${error.code ?? error.message}` });
     });
     child.on("close", (code, signal) => {
+      process.off("SIGTERM", stop);
       if (line !== "") show(line);
       done({ code, signal, stdout, stderr });
     });
@@ -100,13 +110,10 @@ function playwright(args: readonly string[], io: Io, pass?: NodeJS.WritableStrea
 /** The failure of Playwright's installer: its own first error line as the hint, if it gave one. */
 function installFailed(run: Run): CliError {
   // Playwright writes its errors to standard output, a cause to standard error
-  const said = `${run.stderr}\n${run.stdout}`
+  const said = printable(`${run.stderr}\n${run.stdout}`)
     .split("\n")
     .find((line) => line.startsWith("Error:"))
-    ?.replace(UNPRINTABLE, "?")
-    // a mirror address may carry a user and password; they stay out of the message
-    .replace(/\/\/[^/@\s]*@/g, "//")
-    .slice(0, 500);
+    ?.slice(0, 500);
   const network =
     "Check the network connection and any proxy (HTTPS_PROXY), or install where the download is allowed and copy the folder.";
   const hint =
