@@ -59,9 +59,10 @@ A report is a list of sections, each with a list of blocks.
 
 ### Blocks
 
-Each block has a `type` that says what it is: `heading`, `text`, `kpi`, `table` or `pivot`. Its `type` picks
-the one schema the block is checked against. The [blocks page](blocks.md) shows each block with its
-fields and an example.
+Each block has a `type` that says what it is, such as `heading`, `table` or `columns`. Its `type`
+picks the one schema the block is checked against. The [blocks page](blocks.md) lists every type and
+shows each block with its fields and an example. A column of a `columns` block holds blocks too,
+checked by the same schemas; the schema keeps them in its `$defs` as `contentBlock`.
 
 The report schema checks the shape of a block, not what it refers to. In a render request, the
 data set a block names is checked after the schema passed. The columns of a data set, a pivot's
@@ -176,7 +177,7 @@ do about it:
     "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
     "message": "Is not one of the allowed values.",
-    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg."
+    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover."
   }
 ]
 ```
@@ -252,6 +253,10 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `columns` | 200 | columns a table shows, or adds up in its total row, or a data set declares types for |
 | `dataSets` | 50 | data sets in one request |
 | `sortKeys` | 10 | columns a table sorts by |
+| `addressLines` | 10 | lines of an address block |
+| `keyValues` | 100 | pairs of a key-value block, or details of a cover |
+| `lineItems` | 1000 | lines of a line items block |
+| `layoutColumns` | 4 | columns of a columns block |
 | `title` | 500 | characters of a title, a heading, a label or a column name |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `image` | 13981016 | characters of an image block's base64, which decodes to the image limit on the [blocks page](blocks.md#image) |

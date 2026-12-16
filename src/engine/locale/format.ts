@@ -77,6 +77,17 @@ function currencyOf(style: unknown, currency: unknown): string | undefined {
     : refuse("currency", "The currency is not a known ISO 4217 code in capitals, such as EUR.");
 }
 
+/**
+ * The fraction digits a currency shows by its own rule, such as 2 for EUR and 0 for JPY; a
+ * LocaleError for a code that is no known currency. An amount rounded to them shows as it is.
+ */
+export function currencyDigits(currency: string): number {
+  const code = currencyOf("currency", currency) ?? currency;
+  // the digits are the currency's (ISO 4217 in ICU's data), the same in every locale
+  const intl = new Intl.NumberFormat("en-US", { style: "currency", currency: code });
+  return intl.resolvedOptions().maximumFractionDigits ?? 2;
+}
+
 function digitsOf(digits: unknown): number {
   const whole = typeof digits === "number" && Number.isInteger(digits);
   return whole && digits >= 0 && digits <= MAX_DIGITS

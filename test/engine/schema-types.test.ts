@@ -5,9 +5,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FromSchema } from "json-schema-to-ts";
+import { columns } from "../../src/engine/schema/blocks/columns.ts";
+import { cover, pagebreak } from "../../src/engine/schema/blocks/page.ts";
 import { type REPORT_FILE, reportSchema } from "../../src/engine/schema/report.ts";
 import { requestSchema } from "../../src/engine/schema/request.ts";
-import type { RenderRequest, Report } from "../../src/engine/schema/types.ts";
+import type {
+  Block,
+  ColumnsBlock,
+  ContentBlock,
+  CoverBlock,
+  PagebreakBlock,
+  RenderRequest,
+  Report,
+} from "../../src/engine/schema/types.ts";
 import { validateReport } from "../../src/engine/schema/validate.ts";
 import type {
   ColorValue,
@@ -34,11 +44,51 @@ type DerivedRequest = FromSchema<
   typeof requestSchema,
   { references: [ReportReference]; parseIfThenElseKeywords: true }
 >;
-// the report picks the schema of a block by its type with if and then (schema/report.ts)
-type DerivedReport = FromSchema<typeof reportSchema, { parseIfThenElseKeywords: true }>;
+// The report picks the schema of a block by its type with if and then (schema/report.ts). Derived
+// whole, the report goes deeper than TypeScript instantiates, so it is compared in three parts:
+// the report around its blocks, with a stub for a block; the content blocks, from the report's
+// `$defs`; and the layout blocks, with a column's blocks, a reference into `$defs`, left out.
+type Options = { parseIfThenElseKeywords: true };
+type Schema = typeof reportSchema;
+type Sections = Schema["properties"]["sections"];
+type Blocks = Sections["items"]["properties"]["blocks"];
+/** The report schema with `items` as the schema of each block. */
+type ReportWith<Item> = Omit<Schema, "properties"> & {
+  readonly properties: Omit<Schema["properties"], "sections"> & {
+    readonly sections: Omit<Sections, "items"> & {
+      readonly items: Omit<Sections["items"], "properties"> & {
+        readonly properties: Omit<Sections["items"]["properties"], "blocks"> & {
+          readonly blocks: Omit<Blocks, "items"> & { readonly items: Item };
+        };
+      };
+    };
+  };
+};
+interface StubSchema {
+  readonly type: "object";
+  readonly properties: { readonly type: { readonly const: "stub" } };
+  readonly required: readonly ["type"];
+  readonly additionalProperties: false;
+}
+type ReportOfStubs = Omit<Report, "sections"> & {
+  sections: (Omit<Report["sections"][number], "blocks"> & { blocks: { type: "stub" }[] })[];
+};
+type DerivedContent = FromSchema<Schema["$defs"]["contentBlock"], Options>;
+type Column = ColumnsBlock["columns"][number];
+type DerivedColumn = FromSchema<typeof columns>["columns"][number];
 
 test("the document types are the types their schemas describe", () => {
-  const report: Same<Report, DerivedReport> = true;
+  const report: Same<ReportOfStubs, FromSchema<ReportWith<StubSchema>, Options>> = true;
+  const content: Same<ContentBlock, DerivedContent> = true;
+  const layout: Same<
+    [Omit<Column, "blocks">, PagebreakBlock, CoverBlock],
+    [Omit<DerivedColumn, "blocks">, FromSchema<typeof pagebreak>, FromSchema<typeof cover>]
+  > = true;
+  // a column holds content blocks, and every block is a content block or one of the layout blocks
+  const blocks: Same<
+    [Column["blocks"], Block],
+    [ContentBlock[], ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock]
+  > = true;
   // the request's tokens are a TokenGroup: a token tree written out level by level has no
   // derivable type, so the request is compared without them, and without its report, which is
   // the report compared above
@@ -60,8 +110,19 @@ test("the document types are the types their schemas describe", () => {
     Omit<FromSchema<typeof TYPED_VALUES.color>, "components">
   > = true;
   assert.deepEqual(
-    [report, request, reportRequired, reportType, dimension, family, color],
-    [true, true, true, true, true, true, true],
+    [
+      report,
+      content,
+      layout,
+      blocks,
+      request,
+      reportRequired,
+      reportType,
+      dimension,
+      family,
+      color,
+    ],
+    [true, true, true, true, true, true, true, true, true, true],
   );
 });
 

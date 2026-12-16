@@ -99,7 +99,7 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
       header: [header(columns)],
       rowCount: shown.rows.length,
       rows: (start, end) => bodyRows(shown, columns, start, end),
-      end: block.total && totalRow(block.total, totals(block, table, shown), columns),
+      end: block.total && [totalRow(block.total, totals(block, table, shown), columns)],
     },
     limits,
     context.budget,

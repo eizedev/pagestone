@@ -70,6 +70,17 @@ All notable changes to Pagestone are listed here. The format follows
   scripts, HTML, links, styles that load something, or references that multiply what Chromium
   draws. Diagrams pass the same check, so a diagram with such references fails too
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- Blocks `address`, `keyvalue` and `lineitems` for letters and invoices. A key-value pair shows
+  text, an exact number or a date in the report's locale. Line items compute each line's amount,
+  the net total, the tax of each rate and the total as exact decimals. Each line and each rate's
+  tax is rounded to the currency's digits, so the printed amounts add up digit for digit. Their
+  cells count against the print budget like a table's
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- [Layout blocks](https://pagestone.eize.dev/reference/layout-blocks/) `columns`, `pagebreak` and
+  `cover`. Columns place blocks side by side and go on over the next pages. A cover stands on a
+  page of its own, the CSS page `ps-cover`. In the built-in template, a cover at the start of a
+  section takes the place of the report's and the section's title
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
   upload or a file under its name. Inline content counts against the data limits, not the

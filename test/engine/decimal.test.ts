@@ -1,5 +1,5 @@
-// Exact decimals: read from text and from numbers, added and compared without a double on the way,
-// and shown through the formatter module exactly.
+// Exact decimals: read from text and from numbers, added, multiplied, rounded and compared without a
+// double on the way, and shown through the formatter module exactly.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
@@ -7,7 +7,9 @@ import {
   compareDecimal,
   decimalOfNumber,
   decimalText,
+  multiplyDecimal,
   parseDecimal,
+  roundDecimal,
   subtractDecimal,
   type Decimal,
 } from "../../src/engine/decimal/decimal.ts";
@@ -57,6 +59,37 @@ suite("arithmetic", () => {
     assert.equal(compareDecimal(of("1.10"), of("1.1")), 0);
     assert.equal(compareDecimal(of("-0.01"), of("0")), -1);
     assert.equal(compareDecimal(of("10"), of("9.999")), 1);
+  });
+});
+
+suite("multiplying and rounding", () => {
+  test("a product keeps every digit", () => {
+    assert.equal(decimalText(multiplyDecimal(of("0.1"), of("0.2"))), "0.02");
+    assert.equal(decimalText(multiplyDecimal(of("3"), of("0.335"))), "1.005");
+    assert.equal(decimalText(multiplyDecimal(of("-1.5"), of("120.00"))), "-180.000");
+    const big = "123456789012345678901234567890";
+    assert.equal(decimalText(multiplyDecimal(of(big), of(big))), (BigInt(big) ** 2n).toString());
+  });
+
+  test("rounding is half away from zero, as Intl shows a value", () => {
+    const swiss = resolveLocale({ tag: "de-CH" });
+    const cases: [string, number, string][] = [
+      ["1.005", 2, "1.01"],
+      ["-1.005", 2, "-1.01"],
+      ["1.0049", 2, "1.00"],
+      ["-0.004", 2, "0.00"],
+      ["2.5", 0, "3"],
+      ["-2.5", 0, "-3"],
+      ["0.0005", 3, "0.001"],
+      ["12.5", 3, "12.5"],
+    ];
+    for (const [text, digits, rounded] of cases) {
+      const value = roundDecimal(of(text), digits);
+      assert.equal(decimalText(value), rounded, text);
+      // what Intl shows of the value is what rounding gave
+      const shown = numberFormat(swiss, { digits })(of(text));
+      assert.equal(numberFormat(swiss, { digits })(value), shown, text);
+    }
   });
 });
 
