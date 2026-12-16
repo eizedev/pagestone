@@ -86,12 +86,21 @@ function line(setting: BrandingSetting, value: string, limit: number): string {
   return text;
 }
 
-/** An absolute http or https address that ends with `/`, as links and `$id` values are built on it. */
+/**
+ * An absolute http or https address that ends with `/`, as links and `$id` values are built on it.
+ * A query or a fragment would be dropped from every link built on it, and a user name or password
+ * would be shown in every link, so each is refused.
+ */
 function base(setting: BrandingSetting, value: string): string {
   const text = line(setting, value, BRANDING_LIMITS.address);
   const url = URL.canParse(text) ? new URL(text) : undefined;
-  if (url === undefined || !["http:", "https:"].includes(url.protocol) || !text.endsWith("/")) {
-    throw new BrandingError(setting, "must be an absolute http or https address that ends with /.");
+  const plain =
+    url !== undefined && [url.search, url.hash, url.username, url.password].join("") === "";
+  if (!plain || !["http:", "https:"].includes(url.protocol) || !text.endsWith("/")) {
+    throw new BrandingError(
+      setting,
+      "must be an absolute http or https address that ends with /, without a query, fragment or user.",
+    );
   }
   return url.href;
 }

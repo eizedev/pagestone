@@ -21,8 +21,11 @@ const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 /** The files that hold the defaults by design. */
 const DEFAULTS = new Set(["engine/branding.ts"]);
 
-/** What a literal may hold: the variables, the command to type, and the display name's default. */
-const ALLOWED = [/PAGESTONE_[A-Z_]+/g, /`pagestone install-browser`/g, /^pagestone$/];
+/** What a literal may hold: the variables and the command to type. */
+const ALLOWED = [/PAGESTONE_[A-Z_]+/g, /`pagestone install-browser`/g];
+
+/** The display name's default, the command itself, in the one file that defines it. */
+const DISPLAY_DEFAULT = { file: "cli/name.ts", literal: "pagestone" };
 
 /** The name or its site, in any case. */
 const NAME = /pagestone/i;
@@ -50,7 +53,10 @@ test("no literal under src/ names Pagestone or its site, except the branding def
   const found = files.flatMap((file) => {
     const text = readFileSync(join(SRC, file), "utf8");
     const texts = file.endsWith(".ts") ? literals(text, file) : [text];
-    return texts.filter(named).map((literal) => `${file}: ${literal}`);
+    return texts
+      .filter((literal) => !(file === DISPLAY_DEFAULT.file && literal === DISPLAY_DEFAULT.literal))
+      .filter(named)
+      .map((literal) => `${file}: ${literal}`);
   });
   assert.deepEqual(found, []);
 });
@@ -61,9 +67,11 @@ test("the check finds the name in a message and lets the command and the variabl
     "const b = `see https://pagestone.eize.dev/${page}`;",
     'const c = "install it with `pagestone install-browser`";',
     'const d = "PAGESTONE_CLI_NAME";',
+    'const e = "pagestone";',
   ].join("\n");
   assert.deepEqual(literals(source, "x.ts").filter(named), [
     "Pagestone ignores it.",
     "see https://pagestone.eize.dev/",
+    "pagestone",
   ]);
 });

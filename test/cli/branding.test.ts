@@ -54,6 +54,11 @@ test("under another name, the help of every command shows the name and no link t
     assert.match(help, /Usage: Acme Reports/, args.join(" "));
     assert.ok(!named(help), help);
   }
+  // the plan of the installer, which downloads nothing
+  const plan = await pagestone(["install-browser", "--dry-run"], { env: NEUTRAL });
+  assert.equal(plan.code, EXIT_CODES.ok, plan.stderr);
+  assert.match(plan.stdout.toString(), /^Acme Reports installs the print browser/);
+  assert.ok(!named(plan.stdout.toString() + plan.stderr), plan.stdout.toString());
 });
 
 test("under another name, usage errors and every validation error, as text and as JSON, do not name Pagestone", async () => {

@@ -28,7 +28,7 @@ will hold the same settings ([#30](https://github.com/eizedev/pagestone/issues/3
 
 Setting the name alone renames the producer and the `User-Agent` too. Accents are dropped from the
 name for the `User-Agent`, and other characters outside ASCII are left out. A name with no ASCII
-letter at all gives the `User-Agent` `report-engine`.
+character left gives the `User-Agent` `report-engine`.
 
 `icon`, `schemaBaseUrl` and `webhookUserAgent` are checked when the command line starts, but only
 the server, MCP and webhooks use them. They come with the issues linked in the table.
@@ -39,8 +39,9 @@ the server, MCP and webhooks use them. They come with the issues linked in the t
 - A name is one line of at most 64 characters, and so is the producer. The support line and the
   `User-Agent` hold at most 200 characters, an address or the icon's path at most 2,000.
 - No setting may hold a control or formatting character.
-- `docsUrl` and `schemaBaseUrl` are absolute `http` or `https` addresses that end with `/`. Pages
-  are found below them, such as `reference/cli/` below `docsUrl`.
+- `docsUrl` and `schemaBaseUrl` are absolute `http` or `https` addresses that end with `/`, without
+  a query, a fragment, a user name or a password. Pages are found below them, such as
+  `reference/cli/` below `docsUrl`.
 - `webhookUserAgent` is visible ASCII, as a header value is.
 - `none` switches off `docsUrl`, `icon` and `support`. For any other setting it is a value.
 
@@ -49,11 +50,14 @@ before it does anything else. The message names the setting, and the hint the va
 
 ## Removing the name completely
 
-Set the name, and give your own links or none:
+The name alone renames the texts, but the links keep their defaults: the docs, the schemas and the
+support line still point to Pagestone's site and issue tracker. Set the name, and give your own
+links or none:
 
 ```bash
 export PAGESTONE_BRANDING_NAME="Acme Reports"
 export PAGESTONE_BRANDING_DOCS_URL=none
+export PAGESTONE_BRANDING_SCHEMA_BASE_URL=https://reports.example/schemas/
 export PAGESTONE_BRANDING_SUPPORT="Help: reports-team@example.com"
 ```
 

@@ -53,6 +53,9 @@ suite("resolveBranding", () => {
       { docsUrl: "https://docs.example" },
       { docsUrl: "ftp://docs.example/" },
       { schemaBaseUrl: "javascript:alert(1)/" },
+      { docsUrl: "https://docs.example/a?b/" },
+      { docsUrl: "https://docs.example/#a/" },
+      { docsUrl: "https://user:secret@docs.example/" },
       { webhookUserAgent: "Bérichte" },
       { icon: "" },
     ];
