@@ -11,8 +11,9 @@ export const LIMITS = Object.freeze({
   depth: 64,
   /**
    * Values in one document (objects, lists, texts, numbers), counted before the schema, so the
-   * cost of checking a document stays bounded. A report of a hundred pages holds a few thousand;
-   * tables come from data files (#12), not as values here.
+   * cost of checking a document stays bounded; the length of its texts is bounded by the size of
+   * a request (#30). A report of a hundred pages holds a few thousand values; tables come from
+   * data files (#12), not as values here.
    */
   values: 30_000,
   /** Errors reported for one document; the rest are counted, so a broken file stays readable. */

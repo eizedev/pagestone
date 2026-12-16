@@ -19,6 +19,16 @@ const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
 const VALUE =
   "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.";
 
+/**
+ * A value of one type, or an alias. A text in braces is read as an alias and anything else as the
+ * type, so an error names what the type needs, not the form of an alias.
+ */
+const typedOrAlias = (type: string) => ({
+  if: { type: "string", pattern: "^\\{" },
+  then: ref("alias"),
+  else: ref(type),
+});
+
 const token = {
   type: "object",
   description: "A token: a `$value`, with its `$type` or the type of its group or alias target.",
@@ -31,7 +41,7 @@ const token = {
   then: {
     allOf: TOKEN_TYPES.map((type) => ({
       if: { properties: { $type: { const: type } } },
-      then: { properties: { $value: { description: VALUE, anyOf: [ref(type), ref("alias")] } } },
+      then: { properties: { $value: { description: VALUE, ...typedOrAlias(type) } } },
     })),
   },
   else: {

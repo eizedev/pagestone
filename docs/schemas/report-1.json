@@ -63,7 +63,7 @@
                     "type": { "description": "The kind of block.", "const": "text" },
                     "markdown": {
                       "type": "string",
-                      "description": "The text in Markdown. Raw HTML in it is not rendered.",
+                      "description": "The text in Markdown.",
                       "maxLength": 200000
                     },
                     "html": {

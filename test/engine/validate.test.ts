@@ -119,12 +119,18 @@ suite("hostile text in a design", () => {
 
     test(`keep ${text} out of CSS even past the schema`, () => {
       const tree: TokenGroup = { f: { $type: "fontFamily", $value: [text] } };
-      assert.throws(() => tokensToCss(tree), /A font name holds a character CSS would read/);
+      assert.throws(() => tokensToCss(tree), /A font name is text of/);
     });
   }
 });
 
 suite("design token values", () => {
+  test("a value of the wrong kind gets the hint of its type, not of an alias", () => {
+    const found = errors(validateTokens(tokens({ w: { $type: "fontWeight", $value: "bold" } })));
+    assert.deepEqual(brief(found), ["/tokens/w/$value type"]);
+    assert.match(found[0]?.hint ?? "", /font weight/);
+  });
+
   test("a font name of spaces or dots alone is refused", () => {
     for (const name of ["   ", "."]) {
       const found = validateTokens(tokens({ f: { $type: "fontFamily", $value: name } }));

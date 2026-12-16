@@ -53,14 +53,14 @@ const FONT_NAME = new RegExp(FONT_NAME_PATTERN, "u");
 function familyCss(name: unknown): string {
   // the token schema allows only such names; this keeps any other text out of the stylesheet
   if (typeof name !== "string" || !FONT_NAME.test(name))
-    throw new Error("A font name holds a character CSS would read");
+    throw new Error("A font name is text of letters, digits, spaces, `_`, `.` and `-`");
   return GENERIC_FAMILIES.has(name) ? name : JSON.stringify(name);
 }
 
 /**
  * The CSS text of a token's value: the one place where a token value becomes CSS text. It writes
  * only values of the shapes the value schemas (values.ts) allow, built from numbers, units from a
- * fixed list and checked font names, so no text from a design reaches CSS as it was written. A
+ * fixed list and checked font names, so no other text from a design reaches CSS. A
  * design from outside passes the token schema and check.ts before it gets here; a value that does
  * not fit its type throws.
  */

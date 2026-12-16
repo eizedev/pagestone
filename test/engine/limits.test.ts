@@ -7,6 +7,15 @@ import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema
 import { brief, errors, report, tokens } from "./documents.ts";
 
 suite("errors past the limit", () => {
+  test("too many to list, inside the value limit, come back as one error", () => {
+    // an empty block fails twice per branch of a block; past about 100,000 such failures the
+    // validator cannot gather them
+    const blocks = Array.from({ length: LIMITS.blocks }, () => ({}));
+    const sections = Array.from({ length: 28 }, () => ({ blocks }));
+    const found = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.deepEqual(brief(found), [" maxErrors"]);
+  });
+
   test("in a document of as many values as the limit allows are counted, quickly", () => {
     // a heading with a wrong level is three values: the block, its type and its level
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
@@ -57,7 +66,7 @@ suite("oversized documents", () => {
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", text: "a" }));
     const sections = Array.from({ length: LIMITS.sections }, () => ({ blocks }));
     const started = performance.now();
-    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [" maxSize"]);
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [" maxValues"]);
     assert.ok(performance.now() - started < 1000);
   });
 

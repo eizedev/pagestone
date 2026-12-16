@@ -147,7 +147,9 @@
               "properties": {
                 "$value": {
                   "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
-                  "anyOf": [{ "$ref": "#/$defs/color" }, { "$ref": "#/$defs/alias" }]
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/color" }
                 }
               }
             }
@@ -158,7 +160,9 @@
               "properties": {
                 "$value": {
                   "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
-                  "anyOf": [{ "$ref": "#/$defs/dimension" }, { "$ref": "#/$defs/alias" }]
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/dimension" }
                 }
               }
             }
@@ -169,7 +173,9 @@
               "properties": {
                 "$value": {
                   "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
-                  "anyOf": [{ "$ref": "#/$defs/fontFamily" }, { "$ref": "#/$defs/alias" }]
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/fontFamily" }
                 }
               }
             }
@@ -180,7 +186,9 @@
               "properties": {
                 "$value": {
                   "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
-                  "anyOf": [{ "$ref": "#/$defs/fontWeight" }, { "$ref": "#/$defs/alias" }]
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/fontWeight" }
                 }
               }
             }
@@ -191,7 +199,9 @@
               "properties": {
                 "$value": {
                   "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.",
-                  "anyOf": [{ "$ref": "#/$defs/number" }, { "$ref": "#/$defs/alias" }]
+                  "if": { "type": "string", "pattern": "^\\{" },
+                  "then": { "$ref": "#/$defs/alias" },
+                  "else": { "$ref": "#/$defs/number" }
                 }
               }
             }

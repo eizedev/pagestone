@@ -83,6 +83,9 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
 }
 
 /** Why a token cannot be resolved; `code` names the kind of problem for an error list. */
+/** The aliases of a cycle an error names before it counts the rest. */
+const CYCLE_SHOWN = 5;
+
 export class TokenProblem extends Error {
   readonly code: "aliasMissing" | "aliasCycle" | "typeMissing" | "typeMismatch";
   /** The token where the problem is, as a path. */
@@ -125,7 +128,11 @@ class Resolver {
       );
     }
     if (this.#visiting.has(key)) {
-      const cycle = [...this.#visiting, key].join(" -> ");
+      const path = [...this.#visiting];
+      const hops = [...path.slice(path.indexOf(key)), key];
+      // a long cycle is named by its first hops, so the message stays short enough to log
+      const shown = hops.length > CYCLE_SHOWN ? [...hops.slice(0, CYCLE_SHOWN), "..."] : hops;
+      const cycle = `${shown.join(" -> ")}${hops.length > CYCLE_SHOWN ? ` (${String(hops.length - 1)} aliases)` : ""}`;
       throw new TokenProblem("aliasCycle", key, `Aliases form a cycle: ${cycle}`);
     }
     this.#visiting.add(key);

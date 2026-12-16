@@ -32,6 +32,15 @@ suite("generated files", () => {
 const BAD_TREES: [RegExp, TokenGroup][] = [
   [/points to b, which is missing/, { a: { $type: "number", $value: "{b}" } }],
   [/cycle: a -> b -> a/, { a: { $value: "{b}" }, b: { $value: "{a}" } }],
+  [
+    /cycle: t1 -> t2 -> t3 -> t4 -> t5 -> \.\.\. \(9 aliases\)$/,
+    Object.fromEntries(
+      Array.from({ length: 9 }, (_, i) => [
+        `t${String(i + 1)}`,
+        { $value: `{t${String(((i + 1) % 9) + 1)}}` },
+      ]),
+    ),
+  ],
   [/a has no \$type/, { a: { $value: 1 } }],
   [
     /b is color, but its alias points to a number/,

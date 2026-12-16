@@ -26,7 +26,7 @@ const textBlock = {
     "Text in Markdown or as an HTML fragment, with either `markdown` or `html`.",
     {
       type: blockType("text"),
-      markdown: text("The text in Markdown. Raw HTML in it is not rendered.", LIMITS.text),
+      markdown: text("The text in Markdown.", LIMITS.text),
       html: text("The text as an HTML fragment.", LIMITS.text),
     },
     ["type"],

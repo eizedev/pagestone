@@ -63,7 +63,7 @@ function unreadable(document: unknown): SchemaError | undefined {
   let count = 0;
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
     const [value, depth, path] = item;
-    if (++count > LIMITS.values) return UNREADABLE.size;
+    if (++count > LIMITS.values) return UNREADABLE.values;
     const refused = unreadableValue(value, depth);
     if (refused !== undefined) return { ...refused, path };
     if (typeof value !== "object" || value === null) continue;
@@ -119,6 +119,13 @@ const UNREADABLE = {
     code: "maxSize",
     message: "Is larger than the schema allows.",
     hint: "See the limits of the schema: one document holds at most a set number of values, lists and characters.",
+  },
+  values: {
+    path: "",
+    schemaPath: "",
+    code: "maxValues",
+    message: `The document holds more than ${String(LIMITS.values)} values: objects, lists, texts and numbers.`,
+    hint: "Send fewer blocks or tokens, or split the report into several.",
   },
   name: {
     path: "",

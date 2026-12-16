@@ -101,8 +101,8 @@ The schema types each value:
 - a length is a number with a unit from a fixed list
 - a font name holds letters, digits, spaces, `_`, `.` and `-`, and starts with a letter or a digit
 
-Text such as `</style>`, `url(` or `;}` is no valid value, so nothing from a design reaches the
-stylesheet as it was written.
+Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values and checked font names
+reach the stylesheet.
 
 Pagestone reads a part of DTCG: the types `color` (in sRGB), `dimension`, `fontFamily`,
 `fontWeight` (a number) and `number`, aliases in braces, and `$type` and `$description` on groups.
@@ -181,7 +181,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
 | `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
-| `maxSize` | a list, a text or an object is larger than any field of the schemas allows, or the document holds more values than the limit below; it is not checked further |
+| `maxSize` | a list, a text or an object is larger than any field of the schemas allows; it is not checked further |
+| `maxValues` | the document holds more values than the limit below; it is not checked further |
 | `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
@@ -194,9 +195,11 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 ## Limits
 
-Every list and text that grows with a document has a limit, and the schemas state it. The size of a
-whole request, the rows of a table and the pages of a PDF are limits of the server, which its
-operator sets.
+Every list and text that grows with a document has a limit. The schemas state each one except
+`depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
+the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds about 10,000
+blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
+server, which its operator sets. The size of a request also bounds the cost of checking its text.
 
 | Limit | Value | Counts |
 | --- | --- | --- |
