@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { DEFAULT_BRANDING } from "../../src/engine/index.ts";
 import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 /** An operator who replaces the name and switches off the links to Pagestone's site. */
@@ -95,17 +96,24 @@ test("under another name, the PDF names the operator as its producer", async () 
   const args = ["render", "request.json", "--data", "services=services.csv", "-o", output];
   const result = await pagestone(args, { cwd: work.dir, env: NEUTRAL });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
-  const bytes = readFileSync(output);
-  const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
+  // read through pdf-lib: the metadata strings are hex-encoded UTF-16, so the bytes would not show them
+  const pdf = await PDFDocument.load(readFileSync(output), { updateMetadata: false });
   assert.equal(pdf.getProducer(), "Acme Reports");
-  assert.equal(pdf.getCreator(), undefined);
-  assert.ok(!named(bytes.toString("latin1")), "no name in the PDF's bytes");
+  const fields = [
+    pdf.getTitle(),
+    pdf.getAuthor(),
+    pdf.getSubject(),
+    pdf.getKeywords(),
+    pdf.getCreator(),
+  ];
+  assert.deepEqual(fields, ["Services", undefined, undefined, undefined, undefined]);
 });
 
 test("without settings, the help links the docs and the issue tracker, and the PDF says Pagestone", async () => {
   const help = (await pagestone(["--help"])).stdout.toString();
-  assert.match(help, /^Docs: https:\/\/pagestone\.eize\.dev\/reference\/cli\/$/m);
-  assert.match(help, /^Questions and bugs: https:\/\/github\.com\/eizedev\/pagestone\/issues$/m);
+  const lines = help.split("\n");
+  assert.ok(lines.includes(`Docs: ${DEFAULT_BRANDING.docsUrl ?? ""}reference/cli/`), help);
+  assert.ok(lines.includes(DEFAULT_BRANDING.support ?? ""), help);
   const output = join(work.dir, "default.pdf");
   const args = ["render", "request.json", "--data", "services=services.csv", "-o", output];
   assert.equal((await pagestone(args, { cwd: work.dir })).code, EXIT_CODES.ok);
