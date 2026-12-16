@@ -225,14 +225,17 @@ pivotkit's docs describe the view: [views](https://pivotkit.eize.dev/concepts/vi
 [dates](https://pivotkit.eize.dev/concepts/dates/) and
 [filters](https://pivotkit.eize.dev/concepts/filters/). What a reader does in a report, and what
 the view then holds, is in pivotkit's [behaviour reference](https://pivotkit.eize.dev/use/behaviour/).
-Pagestone reads the view as pivotkit does, with these rules:
+Pagestone reads the view as pivotkit does, with the pivotkit-core release it brings. An update of
+that release can change what a pivot prints, and the changelog names it. The rules:
 
 - A view holds names only. pivotkit resolves each against the columns of the data set, without
   case, and never runs anything a view holds.
 - The view passes pivotkit's own check, with pivotkit's tighter
   [limits](https://pivotkit.eize.dev/concepts/limits/) for a view from outside, such as at most 50
-  filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too: a list
-  of at most 1000 items, such as the items of a filter, and field names of at most 64 characters. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
+  filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too. A
+  list holds at most 1000 items, such as the items of a filter. A key has at most 64 characters,
+  such as a field's name in `fieldLabels`. A field named in a value, such as in `rows`, may have up to 256
+  characters, pivotkit's limit. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
   every issue pivotkit counts as an error fails the block with `block-view`. A warning prints, as
   pivotkit shows it: a filter item that matches only by case selects nothing.
 - A column has the type its reader gave it. A text that looks like a date stays text, so a view
