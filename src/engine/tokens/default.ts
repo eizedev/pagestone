@@ -129,7 +129,7 @@ export const withoutContrastPair: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [
       `color.chart.${n}`,
-      "a chart series, named by its legend or label; its contrast comes with the charts (#16)",
+      "a chart series, named by its legend or label; a chart outlines a fill under 3:1 against the page in color.line.strong (src/engine/charts/theme.ts)",
     ]),
   ),
 };

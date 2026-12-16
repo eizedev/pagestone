@@ -12,6 +12,11 @@ All notable changes to Pagestone are listed here. The format follows
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
   docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
+- [Charts](https://pagestone.eize.dev/concepts/charts/): line, bar, pie, gauge and heatmap,
+  drawn by ECharts on the server as SVG in the colours and font of the design tokens. A caller
+  sends labels and numbers, never ECharts options; labels stay text, numbers and dates take the
+  request's formats, and the SVG passes an allowlist. Limits on labels, series, categories, values
+  and SVG size ([#16](https://github.com/eizedev/pagestone/issues/16)).
 - [Text blocks](https://pagestone.eize.dev/concepts/text/) from Markdown or HTML fragments, both
   sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and

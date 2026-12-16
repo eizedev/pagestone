@@ -1,0 +1,176 @@
+// The look of a chart, read from the design tokens: colours, the body font, type sizes and line
+// widths. Every value that ends up in the SVG comes from here, checked for its form first: a
+// design is input, and only a plain colour or a plain font name goes into the chart's SVG
+// attributes. Lengths become CSS pixels, the unit
+// ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
+import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
+import { srgb } from "../tokens/dtcg.ts";
+import { ChartError } from "./limits.ts";
+
+/** The design tokens a chart reads, as CSS text: the shape of the generated `tokens` constants. */
+export interface ChartDesign {
+  readonly color: {
+    readonly accent: string;
+    readonly text: {
+      readonly default: string;
+      readonly muted: string;
+      readonly "on-accent": string;
+    };
+    readonly surface: { readonly page: string; readonly subtle: string };
+    readonly line: { readonly default: string; readonly strong: string };
+    readonly chart: Readonly<Record<string, string>>;
+  };
+  readonly font: {
+    readonly family: { readonly body: string };
+    readonly size: { readonly small: string; readonly h3: string; readonly kpi: string };
+    readonly weight: { readonly bold: string };
+  };
+  readonly space: { readonly "3": string; readonly "4": string };
+  readonly border: { readonly width: string; readonly "width-strong": string };
+}
+
+/** The values a chart is drawn with: colours as six-digit hex, lengths in CSS pixels. */
+export interface ChartTheme {
+  readonly page: string;
+  readonly subtle: string;
+  readonly text: string;
+  readonly muted: string;
+  readonly onAccent: string;
+  readonly accent: string;
+  readonly line: string;
+  readonly lineStrong: string;
+  /** The series colours in order; a series after the last starts again at the first. */
+  readonly series: readonly string[];
+  /** The body font as a CSS font family list, each name checked and quoted. */
+  readonly fontFamily: string;
+  readonly bold: number;
+  readonly size: { readonly label: number; readonly title: number; readonly value: number };
+  readonly stroke: { readonly thin: number; readonly strong: number };
+  readonly gap: { readonly small: number; readonly medium: number };
+}
+
+function design(message: string): never {
+  throw new ChartError("chart-design", message);
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function colour(value: unknown, name: string): string {
+  if (typeof value === "string" && HEX.test(value)) return value.toLowerCase();
+  return design(`${name} must be a six-digit hex colour.`);
+}
+
+/** CSS pixels per unit: 96 per inch, 72 points and 25.4 millimetres to the inch. */
+const PX_PER = { px: 1, pt: 96 / 72, mm: 96 / 25.4 } as const;
+
+/** The largest length a chart takes from a token, in CSS pixels: far more than a page needs. */
+const MOST_PX = 1000;
+
+function pixels(value: unknown, name: string): number {
+  const match =
+    typeof value !== "string" ? null : /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
+  const px = match ? Number(match[1]) * PX_PER[match[2] as keyof typeof PX_PER] : Infinity;
+  return px <= MOST_PX
+    ? px
+    : design(`${name} must be a length in px, pt or mm, up to ${String(MOST_PX)}px.`);
+}
+
+/** The longest font family list a chart takes: it is repeated into every text of the SVG. */
+const MOST_FAMILY_LENGTH = 200;
+
+const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy"]);
+
+/**
+ * A font family list in CSS, with each name checked: letters, digits, spaces, `_` and `-` only.
+ * Names are quoted with single quotes, so the list fits into a double-quoted SVG attribute.
+ */
+function family(value: unknown): string {
+  if (typeof value !== "string") return design("font.family.body must be text.");
+  if (value.length > MOST_FAMILY_LENGTH) design("font.family.body is too long for a chart.");
+  return value
+    .split(",")
+    .map((part) => part.trim().replace(/^(["'])(.*)\1$/, "$2"))
+    .map((name) => {
+      if (!/^[A-Za-z0-9][A-Za-z0-9 _-]*$/.test(name))
+        design("font.family.body has a name a chart cannot use.");
+      return GENERIC.has(name) ? name : `'${name}'`;
+    })
+    .join(", ");
+}
+
+/**
+ * The chart theme of a design, or a ChartError (chart-design) for a value it cannot use or a token
+ * it needs and does not find.
+ */
+export function chartTheme(tokens: ChartDesign): ChartTheme {
+  try {
+    return readTheme(tokens);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    return design("The design lacks a token a chart needs.");
+  }
+}
+
+function readTheme(tokens: ChartDesign): ChartTheme {
+  const { color, font } = tokens;
+  const series = Object.keys(color.chart)
+    .sort((a, b) => Number(a) - Number(b))
+    .map((key) => colour(color.chart[key] ?? "", `color.chart.${key}`));
+  if (series.length === 0) design("color.chart has no colours.");
+  const bold = Number(font.weight.bold);
+  if (!Number.isInteger(bold) || bold < 1 || bold > 1000)
+    design("font.weight.bold must be 1 to 1000.");
+  return {
+    page: colour(color.surface.page, "color.surface.page"),
+    subtle: colour(color.surface.subtle, "color.surface.subtle"),
+    text: colour(color.text.default, "color.text.default"),
+    muted: colour(color.text.muted, "color.text.muted"),
+    onAccent: colour(color.text["on-accent"], "color.text.on-accent"),
+    accent: colour(color.accent, "color.accent"),
+    line: colour(color.line.default, "color.line.default"),
+    lineStrong: colour(color.line.strong, "color.line.strong"),
+    series,
+    fontFamily: family(font.family.body),
+    bold,
+    size: {
+      label: pixels(font.size.small, "font.size.small"),
+      title: pixels(font.size.h3, "font.size.h3"),
+      value: pixels(font.size.kpi, "font.size.kpi"),
+    },
+    stroke: {
+      thin: pixels(tokens.border.width, "border.width"),
+      strong: pixels(tokens.border["width-strong"], "border.width-strong"),
+    },
+    gap: {
+      small: pixels(tokens.space["3"], "space.3"),
+      medium: pixels(tokens.space["4"], "space.4"),
+    },
+  };
+}
+
+/** The colour of series `index`, counted from 0; the colours repeat after the last. */
+export function seriesColour(theme: ChartTheme, index: number): string {
+  return theme.series[index % theme.series.length] ?? theme.accent;
+}
+
+/**
+ * The outline of a filled mark (a bar, a slice, a point) in `fill`: none when the fill stands out
+ * from the page by 3:1 (WCAG 2.2, 1.4.11), otherwise a thin line in color.line.strong, which does.
+ */
+export function outline(
+  theme: ChartTheme,
+  fill: string,
+): { borderColor: string; borderWidth: number } {
+  const enough = contrastRatio(srgb(fill), srgb(theme.page)) >= MIN_CONTRAST.graphic;
+  return {
+    borderColor: enough ? fill : theme.lineStrong,
+    borderWidth: enough ? 0 : theme.stroke.thin,
+  };
+}
+
+/** The text colour for a label on `fill`: the default text or the text on the accent, whichever stands out more. */
+export function textOn(theme: ChartTheme, fill: string): string {
+  const back = srgb(fill);
+  const dark = contrastRatio(srgb(theme.text), back);
+  return dark >= contrastRatio(srgb(theme.onAccent), back) ? theme.text : theme.onAccent;
+}
