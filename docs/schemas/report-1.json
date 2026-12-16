@@ -87,7 +87,10 @@
               "value": {
                 "description": "The value.",
                 "anyOf": [
-                  { "type": "number", "description": "A number, such as 99.95." },
+                  {
+                    "type": "number",
+                    "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                  },
                   {
                     "type": "string",
                     "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -130,7 +133,10 @@
                   "value": {
                     "description": "The target value.",
                     "anyOf": [
-                      { "type": "number", "description": "A number, such as 99.95." },
+                      {
+                        "type": "number",
+                        "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                      },
                       {
                         "type": "string",
                         "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -628,7 +634,10 @@
                     "quantity": {
                       "description": "How many, such as 3 or \"1.5\".",
                       "anyOf": [
-                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "number",
+                          "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                        },
                         {
                           "type": "string",
                           "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -645,7 +654,10 @@
                     "unitPrice": {
                       "description": "The price of one unit, without tax, such as \"120.00\".",
                       "anyOf": [
-                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "number",
+                          "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                        },
                         {
                           "type": "string",
                           "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -656,7 +668,10 @@
                     "taxRate": {
                       "description": "The tax rate in percent, such as 19 or \"7.7\". Without it, the line is not taxed.",
                       "anyOf": [
-                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "number",
+                          "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                        },
                         {
                           "type": "string",
                           "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -791,7 +806,10 @@
                       "value": {
                         "description": "The value.",
                         "anyOf": [
-                          { "type": "number", "description": "A number, such as 99.95." },
+                          {
+                            "type": "number",
+                            "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                          },
                           {
                             "type": "string",
                             "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -834,7 +852,10 @@
                           "value": {
                             "description": "The target value.",
                             "anyOf": [
-                              { "type": "number", "description": "A number, such as 99.95." },
+                              {
+                                "type": "number",
+                                "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                              },
                               {
                                 "type": "string",
                                 "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -1338,7 +1359,10 @@
                             "quantity": {
                               "description": "How many, such as 3 or \"1.5\".",
                               "anyOf": [
-                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "number",
+                                  "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                                },
                                 {
                                   "type": "string",
                                   "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -1355,7 +1379,10 @@
                             "unitPrice": {
                               "description": "The price of one unit, without tax, such as \"120.00\".",
                               "anyOf": [
-                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "number",
+                                  "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                                },
                                 {
                                   "type": "string",
                                   "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
@@ -1366,7 +1393,10 @@
                             "taxRate": {
                               "description": "The tax rate in percent, such as 19 or \"7.7\". Without it, the line is not taxed.",
                               "anyOf": [
-                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "number",
+                                  "description": "A number, such as 99.95, with up to 30 digits before the point and 20 after."
+                                },
                                 {
                                   "type": "string",
                                   "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
