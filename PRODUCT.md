@@ -51,9 +51,9 @@ Every decision is measured against these.
    REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
 5. **Prepared data in, presentation out.** The caller sends data that is ready to show. Pagestone
-   selects, sorts, limits and formats rows, and adds a total row to a table, as a pivot view
-   defines its own totals. It does not group, compute shares or build a data model: those steps
-   come later as transforms.
+   selects, sorts, limits and formats rows. A table may end with a total row: the sum of the rows
+   it shows. A pivot view brings its own totals. Grouping, shares and any other calculation come
+   later as transforms.
 6. **Running in one step.** Starting the container is enough. Detailed setups stay possible but are
    not the default.
 7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
@@ -130,7 +130,6 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
   [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says what happens without one.
 - For a change to docs or code, a whole-change check in the description: each touched page or
   function read whole, and how the change reshaped it instead of appending.
-- Strongly recommended: an independent review before you open the pull request, and code you read,
-  ran and understand yourself. Every pull request gets an independent review before the merge anyway
-  ([AGENTS.md](AGENTS.md#reviews-and-merging)).
+- Code you read, ran and understand yourself, and an independent review
+  ([AGENTS.md](AGENTS.md#reviews) says who reviews and when).
 - Green CI on the commit that gets merged.

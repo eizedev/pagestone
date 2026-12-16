@@ -39,10 +39,14 @@ Every change to Markdown:
 vale $(git ls-files '*.md')
 ```
 
-[`.vale.ini`](.vale.ini) sets the rules: Vale's spelling check with the project's vocabulary in
-`styles/config/vocabularies/Pagestone/`, and the project's own style in `styles/Pagestone/`:
-British spelling, sentences of at most 35 words, no emojis.
-Accept a correctly spelt project term in the vocabulary; never add a typo to it to clear an alert.
+[`.vale.ini`](.vale.ini) sets the rules:
+
+- Vale's spelling check, with the project's vocabulary in `styles/config/vocabularies/Pagestone/`.
+  Accept a correctly spelt project term there; never add a typo to clear an alert.
+- The project's own style in `styles/Pagestone/`: British spelling (-ise, and the common -our and
+  -re words), no emojis, and a warning for a sentence over 35 words.
+
+The British rules are a net, not a full British dictionary. Add a word when a review finds one.
 
 The checks for code (lint, types, tests, growth guards) join this section with the pull requests
 that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
@@ -51,8 +55,7 @@ in CI only.
 
 ## Tests
 
-- The [hard rules](AGENTS.md#hard-rules) on tests apply: a fix comes with a test that fails without
-  it, and no test is weakened or deleted to get green.
+- The [hard rules](AGENTS.md#hard-rules) on tests apply.
 - If a test fails, the code or the test is wrong. Say which in the pull request.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
@@ -74,9 +77,7 @@ in CI only.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
   you reshaped it instead of appending.
 - Say what you tested.
-- An independent review before you open the pull request is strongly recommended.
-  [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) says why; [AGENTS.md](AGENTS.md#reviews-and-merging)
-  has the reviews a change gets and who merges it.
+- [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 
 ## Dependencies
 

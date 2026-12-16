@@ -14,8 +14,8 @@ A record's status says how far it binds:
 - **proposed**: context
 - **superseded**: history
 
-An accepted record is not edited. A change is a new record that supersedes the old one, and both
-link each other. [0001](0001-record-decisions.md) has the rules and the format. A pull request that
+A change to an accepted decision is a new record that supersedes the old one.
+[0001](0001-record-decisions.md) has the rules and the format. A pull request that
 adds or supersedes a record updates this list.
 
 | Number | Decision | Status | Date |

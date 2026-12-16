@@ -41,7 +41,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What | The one place |
 | --- | --- |
 | What Pagestone is, for whom, what it is not, what comes when | [PRODUCT.md](PRODUCT.md) |
-| The five questions a feature answers, what a pull request delivers | [PRODUCT.md](PRODUCT.md#before-building-a-feature) |
+| The five questions a feature answers, what a pull request delivers | [PRODUCT.md](PRODUCT.md#before-building-a-feature), [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) |
 | Lasting decisions and their reasons | [docs/decisions/](docs/decisions/index.md), format in [0001](docs/decisions/0001-record-decisions.md) |
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
@@ -91,17 +91,10 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 
 ## Hard rules
 
-- **Input stays contained.** Data, text, report schemas, design tokens and templates are untrusted.
-  Nothing in them runs code, reads a file, reaches the network, or reaches another caller's job.
-- **Offline.** Nothing fetches from the internet at run time: fonts and chart libraries are
-  bundled, and the container image brings Chromium. An npm install downloads Chromium once. No
-  telemetry, no update check, no error reporting. Pagestone connects only to targets the operator
-  configures.
+- **Input stays contained, offline and neutral**, as [PRODUCT.md's principles](PRODUCT.md#principles)
+  1 and 3 say. The decision record of #2 will list what an operator can rename and every connection.
 - **Every connection is listed.** A pull request that adds a connection lists it on the "Network
   requests" page that #2 creates.
-- **Neutral.** The operator must be able to rename every place people see the name Pagestone. Fixed
-  are the npm name, the `PAGESTONE_` environment prefix, the MCP tool names and the schema field
-  names. The decision record of #2 will hold the full list.
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.
 - **A fix comes with a test that fails without it.**
 - **CI is green on the exact head** before anything is merged, dependency updates included.
@@ -136,7 +129,7 @@ Every path from a request to a PDF must keep these. They are design rules for th
 ## Docs and changelogs
 
 - Docs describe the current state. History goes into the changelog, commits and pull requests.
-- Docs are British English, in short sentences. Vale checks both
+- Docs are British English, in short sentences. Vale helps with both
   ([CONTRIBUTING.md](CONTRIBUTING.md#check-your-change)).
 - A maintainer's change people notice adds a changelog entry. Format, commits and what outside
   contributors do: [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
@@ -154,8 +147,8 @@ Every path from a request to a PDF must keep these. They are design rules for th
   It also asks whether the change makes sense, reshapes instead of appending, and leaves every check on.
 - Whoever wrote a change does not review it. An independent review is done by a person or a
   separate AI session that did not write the change. A maintainer's AI-written change gets one
-  before the pull request; for outside contributors it is strongly recommended
-  ([PRODUCT.md](PRODUCT.md#what-a-contribution-delivers)). Findings come back as change requests.
+  before the pull request; for outside contributors it is strongly recommended. Findings come back
+  as change requests.
 - A larger feature gets reviews as user, operator and developer, run with the packed package or the
   container image.
 - A change to what a caller can send or reach gets an adversarial security review until it finds

@@ -1,21 +1,13 @@
 # British spelling of -ise and -yse words (organise, analyse), caught by pattern so every form counts.
 extends: existence
-message: "Use British spelling: '%s' is the American form (-ize, -yze)."
+message: "The docs spell -ise and -yse: change '%s'."
 level: error
 ignorecase: true
 tokens:
   - '[a-z]+(?:iz|yz)(?:e|es|ed|ing|ation|ations|er|ers)'
 exceptions:
-  - size
-  - sizes
-  - sized
-  - sizing
-  - resize
-  - resized
-  - resizing
-  - prize
-  - prizes
-  - seize
-  - seized
-  - capsize
-  - Authorization
+  # size, seize and prize are not -ize verbs, in any case and form (Size, oversized, seizing)
+  - '(?i)(?:over|down|out|up|re|cap|as|super|bit|font)?(?:siz|seiz|priz)(?:e|es|ed|ing|er|ers)'
+  - '(?i)maize'
+  # the HTTP header name
+  - 'Authorization'
