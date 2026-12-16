@@ -74,7 +74,7 @@ All notable changes to Pagestone are listed here. The format follows
   Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
   A tag is at most 35 characters, a time zone at most 64
   ([#87](https://github.com/eizedev/pagestone/issues/87)).
-- One [SVG check](https://pagestone.eize.dev/concepts/svg/) for charts, diagrams and the `svg`
+- One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
   block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
   an element counts once for each time it is drawn, a filter, a mask or a pattern more, also from a
   `<style>` rule. A drawing over a cost of 50,000 is refused, and the costs of all SVG blocks count
