@@ -59,12 +59,12 @@ A report is a list of sections, each with a list of blocks.
 
 ### Blocks
 
-Each block has a `type` that says what it is: `heading`, `text`, `kpi` or `table`. Its `type` picks
+Each block has a `type` that says what it is: `heading`, `text`, `kpi`, `table` or `pivot`. Its `type` picks
 the one schema the block is checked against. The [blocks page](blocks.md) shows each block with its
 fields and an example.
 
-The schema checks the shape of a block, not what it refers to. A table's data set and columns, and
-the content of a text, are checked when the report is rendered.
+The schema checks the shape of a block, not what it refers to. A table's data set and columns, a
+pivot's view, and the content of a text are checked when the report is rendered.
 
 ## Design tokens
 
@@ -161,7 +161,7 @@ do about it:
     "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
     "message": "Is not one of the allowed values.",
-    "hint": "Use one of: heading, text, kpi, table."
+    "hint": "Use one of: heading, text, kpi, table, pivot."
   }
 ]
 ```

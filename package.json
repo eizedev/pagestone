@@ -45,6 +45,7 @@
     "markdown-it": "15.0.3",
     "mermaid": "12.4.1",
     "parse5": "8.1.1",
+    "pivotkit-core": "0.13.0",
     "playwright-core": "1.65.2"
   },
   "devDependencies": {
