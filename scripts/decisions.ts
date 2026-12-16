@@ -1,12 +1,15 @@
-// The index of the decision records, written from their front matter, and the rules every record
-// passes. Run `npm run decisions` after adding a record or changing its status: it checks the
-// records and writes docs/decisions/index.md. test/repository/decisions.test.ts fails when a record
-// breaks a rule below or when the committed index differs from what this script writes.
+// The index of the decision records and the rules every record passes. Run `npm run decisions`
+// after adding a record or changing its front matter: it checks the records and writes the table of
+// docs/decisions/index.md from their front matter, between two marker comments. The prose around
+// the table is written by hand. test/repository/decisions.test.ts fails when a record breaks a rule
+// below or when the committed table differs from what this script writes.
 //
-// The rules come from record 0001: a record is docs/decisions/NNNN-<slug>.md, its front matter
-// holds title, description, status and date (superseded_by once it is replaced), its heading is its
-// number and title, it links its issue or pull request, and a superseded record and its successor
-// link each other.
+// From record 0001: the front matter holds title, description, status and date, and superseded_by
+// once another record replaces it; the status is one of 0001's; a record links its issue or pull
+// request; a superseded record and its successor link each other; and four-digit numbers, each used
+// once. This script's own conventions, so every record reads the same (CONTRIBUTING.md, "Record a
+// decision"): the file name is NNNN-<lowercase-slug>.md, the date is YYYY-MM-DD, the heading is
+// "# NNNN <title>", and superseded_by is the successor's file name.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -24,12 +27,19 @@ const REPOSITORY = (
   .replace(/^git\+/, "")
   .replace(/\.git$/, "");
 
-/** What each status means. Record 0001 and AGENTS.md say the same. */
-const STATUSES: Readonly<Record<string, string>> = Object.freeze({
-  accepted: "binding",
-  proposed: "context",
-  superseded: "history",
-});
+/** The statuses of record 0001, which says what each means. */
+const STATUSES: readonly string[] = ["accepted", "proposed", "superseded"];
+
+/** The comments around the written table in index.md. */
+export const START =
+  "<!-- The table below is written by npm run decisions. Do not edit it by hand. -->";
+export const END = "<!-- End of the written table. -->";
+
+/** A text as a regular expression that matches it literally. */
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** A link to an issue or pull request of this repository. */
+const SOURCE = new RegExp(`${literal(REPOSITORY)}/(issues|pull)/\\d+`);
 
 /** A record's file name: four digits, a dash, a lowercase slug. */
 const FILE = /^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
@@ -68,12 +78,22 @@ export function parseRecords(files: Record<string, string>): DecisionRecord[] {
       const text = raw.replace(/\r\n/g, "\n");
       return { file, number: FILE.exec(file)?.[1] ?? "", fields: frontMatter(text), text };
     })
-    .sort((a, b) => a.file.localeCompare(b.file));
+    .sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
 }
 
 /** A field of the front matter, or "" when it is missing. */
 const field = (record: DecisionRecord, key: string) =>
   Object.hasOwn(record.fields, key) ? (record.fields[key] ?? "") : "";
+
+/** A real day written as YYYY-MM-DD. */
+function isDate(text: string): boolean {
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
+}
+
+/** Whether a record links a file of this folder, also as ./file or with a #fragment. */
+const links = (record: DecisionRecord, file: string) =>
+  new RegExp(`\\]\\((\\./)?${literal(file)}(#[^)]*)?\\)`).test(record.text);
 
 /** The problems of one record on its own: its name, front matter, heading and source link. */
 function checkRecord(record: DecisionRecord): string[] {
@@ -83,19 +103,19 @@ function checkRecord(record: DecisionRecord): string[] {
     (key) => `${file}: the front matter has no ${key}`,
   );
   const status = field(record, "status");
-  if (status && !Object.hasOwn(STATUSES, status)) {
-    problems.push(`${file}: status "${status}" is none of ${Object.keys(STATUSES).join(", ")}`);
+  if (status && !STATUSES.includes(status)) {
+    problems.push(`${file}: status "${status}" is none of ${STATUSES.join(", ")}`);
   }
   const date = field(record, "date");
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    problems.push(`${file}: date "${date}" is not YYYY-MM-DD`);
+  if (date && !isDate(date)) {
+    problems.push(`${file}: date "${date}" is not a day as YYYY-MM-DD`);
   }
   const heading = /^# (.+)$/m.exec(record.text.replace(FRONT_MATTER, ""))?.[1] ?? "";
   const wanted = `${record.number} ${field(record, "title")}`;
   if (heading !== wanted) {
     problems.push(`${file}: the heading is "${heading}", expected "# ${wanted}"`);
   }
-  if (!new RegExp(`${REPOSITORY.replace(/\./g, "\\.")}/(issues|pull)/\\d+`).test(record.text)) {
+  if (!SOURCE.test(record.text)) {
     problems.push(`${file}: links no issue or pull request of ${REPOSITORY}`);
   }
   return problems;
@@ -110,12 +130,16 @@ function checkSuperseded(record: DecisionRecord, byFile: Map<string, DecisionRec
     return successor ? [`${file}: superseded_by is set, but the status is "${status}"`] : [];
   }
   const next = byFile.get(successor);
-  if (!next) return [`${file}: superseded, but superseded_by names no record ("${successor}")`];
+  if (!next) {
+    return [
+      `${file}: superseded, but superseded_by ("${successor}") is not the file name of a record here, such as 0003-a-new-decision.md`,
+    ];
+  }
   const problems: string[] = [];
-  if (!record.text.includes(`(${next.file})`)) {
+  if (!links(record, next.file)) {
     problems.push(`${file}: superseded by ${next.file}, but does not link it`);
   }
-  if (!next.text.includes(`(${file})`)) {
+  if (!links(next, file)) {
     problems.push(`${next.file}: supersedes ${file}, but does not link it`);
   }
   return problems;
@@ -142,40 +166,28 @@ export function checkRecords(records: DecisionRecord[]): string[] {
   ];
 }
 
-/** The text of docs/decisions/index.md. */
-export function indexText(records: DecisionRecord[]): string {
+/**
+ * The index with its table written from the records. Only the text between the marker comments
+ * changes; a page without them is an error, since the script would not know where the table goes.
+ */
+export function indexText(index: string, records: DecisionRecord[]): string {
+  const start = index.indexOf(START);
+  const end = index.indexOf(END);
+  if (start < 0 || end < start) {
+    throw new Error(
+      `docs/decisions/index.md: the table needs the comments "${START}" and "${END}"`,
+    );
+  }
   const rows = records.map(
     (r) =>
-      `| [${r.number}](${r.file}) | ${field(r, "title").replace(/\|/g, "\\|")} | ${field(r, "status")} | ${field(r, "date")} |`,
+      `| [${r.number}](${r.file}) | ${field(r, "title").replace(/([\\|[\]])/g, "\\$1")} | ${field(r, "status")} | ${field(r, "date")} |`,
   );
-  const statuses = Object.entries(STATUSES).map(
-    ([status, meaning]) => `- **${status}**: ${meaning}`,
-  );
-  return `---
-title: Decisions
-description: The decision records of Pagestone - each lasting decision with its reason, and what is binding.
----
-
-<!-- Written by scripts/decisions.ts from the records in this folder: run npm run decisions. -->
-
-# Decisions
-
-Each record states a decision and its reason, and links its issue or pull request. It follows the
-minimal template of [MADR](https://adr.github.io/madr/).
-
-A record's status says how far it binds:
-
-${statuses.join("\n")}
-
-A change to an accepted decision is a new record that supersedes or amends the old one.
-[0001](0001-record-decisions.md) has the rules and the format. \`npm run decisions\` checks the
-records and writes this list from their front matter.
-
-| Number | Decision | Status | Date |
-| --- | --- | --- | --- |
-${rows.join("\n")}
-`;
+  const table = ["| Number | Decision | Status | Date |", "| --- | --- | --- | --- |", ...rows];
+  return `${index.slice(0, start)}${START}\n\n${table.join("\n")}\n\n${index.slice(end)}`;
 }
+
+/** The committed index. */
+export const readIndex = () => readFileSync(new URL("index.md", DIRECTORY), "utf8");
 
 /** The Markdown files of docs/decisions/ as file name to text. */
 export function readRecords(): Record<string, string> {
@@ -194,6 +206,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(problems.join("\n"));
     process.exit(1);
   }
-  writeFileSync(new URL("index.md", DIRECTORY), indexText(records));
+  writeFileSync(new URL("index.md", DIRECTORY), indexText(readIndex(), records));
   console.log(`docs/decisions/index.md: ${String(records.length)} records`);
 }

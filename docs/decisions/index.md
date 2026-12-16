@@ -3,8 +3,6 @@ title: Decisions
 description: The decision records of Pagestone - each lasting decision with its reason, and what is binding.
 ---
 
-<!-- Written by scripts/decisions.ts from the records in this folder: run npm run decisions. -->
-
 # Decisions
 
 Each record states a decision and its reason, and links its issue or pull request. It follows the
@@ -20,7 +18,11 @@ A change to an accepted decision is a new record that supersedes or amends the o
 [0001](0001-record-decisions.md) has the rules and the format. `npm run decisions` checks the
 records and writes this list from their front matter.
 
+<!-- The table below is written by npm run decisions. Do not edit it by hand. -->
+
 | Number | Decision | Status | Date |
 | --- | --- | --- | --- |
 | [0001](0001-record-decisions.md) | Record decisions as decision records | accepted | 2026-12-16 |
 | [0002](0002-neutral-and-offline.md) | Neutral and offline by design | accepted | 2026-12-16 |
+
+<!-- End of the written table. -->

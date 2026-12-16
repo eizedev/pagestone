@@ -200,11 +200,15 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 [0001](docs/decisions/0001-record-decisions.md) defines the format.
 
 1. Copy the layout of an existing record. Take the next free number and link the issue or pull
-   request the decision comes from.
+   request the decision comes from. Name the file `NNNN-<lowercase-slug>.md`, start it with the
+   heading `# NNNN <title>`, and write `date` as `YYYY-MM-DD`.
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
-3. Run `npm run decisions`. It checks the records against the rules of 0001 and writes the
-   [index](docs/decisions/index.md) from their front matter. Commit both; `npm test` fails while the
-   index is stale.
+3. Run `npm run decisions`. It checks the records against 0001 and the layout above, and writes the
+   table of the [index](docs/decisions/index.md) from their front matter. Commit both; `npm test`
+   fails while the table is stale.
+
+A record that another one replaces gets `status: superseded` and `superseded_by` with the file name
+of its successor, such as `superseded_by: 0003-a-new-decision.md`.
 
 When and how a record becomes `accepted` or `superseded` is in
 [0001](docs/decisions/0001-record-decisions.md).
