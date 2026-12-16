@@ -34,11 +34,10 @@ The address takes two thirds of the width, the invoice number one third.
 | Field | Required | What it is |
 | --- | --- | --- |
 | `columns` | yes | the columns, from left to right, 2 to 4 |
-| `columns[].blocks` | yes | the blocks of the column, from top to bottom: any block of the [blocks page](blocks.md) |
+| `columns[].blocks` | yes | the blocks of the column, from top to bottom: any block of the [blocks page](blocks.md) but `columns`, `pagebreak` and `cover` |
 | `columns[].width` | no | the column's share of the width, 1 to 12, against the other columns' shares. Default 1, so columns without a width are equally wide |
 
-- A block in a column prints as it does in a section, in the column's width. A column holds no
-  `columns`, `pagebreak` or `cover`.
+- A block in a column prints as it does in a section, in the column's width.
 - A column longer than the page goes on over the next pages, its table headings repeated.
 - The blocks in the columns count towards the report's
   [print budget](../concepts/limits.md), like any other block.
@@ -76,7 +75,7 @@ A cover page: a title, a subtitle and details such as the date and who the repor
 | `details` | no | labels with their values at the foot of the cover, up to 100, as the pairs of a [key-value block](blocks.md#key-value-pairs) |
 
 - The cover stands on a page of its own: the title at the top, the details at the foot. The next
-  block starts on a new page.
+  block starts on a new page. Details that do not fit go on over the next page.
 - The cover's page is the CSS page `ps-cover`. A template can give it margins, a header and a
   footer of its own with `@page ps-cover`.
 - In the built-in template, a cover at the start of a section takes the place of the report's

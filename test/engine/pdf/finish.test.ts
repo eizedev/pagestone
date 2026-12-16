@@ -215,11 +215,12 @@ suite("every engine's PDF passes the check", () => {
     await assert.rejects(finished(engine).print("<p>Report"), failsWith("refused"));
   });
 
-  test("a harmless one gets its metadata, with the producer of the options", async () => {
+  test("a harmless one gets its metadata, with the producer of the job", async () => {
     const { engine, calls } = fakeEngine(buildPdf(basics()));
-    const wrapped = finished(engine, { producer: "Acme Reports" });
+    const wrapped = finished(engine);
     await wrapped.start();
-    const pdf = await wrapped.print("<p>Report", { title: "Report", date: DATE });
+    const job = { title: "Report", date: DATE, producer: "Acme Reports" };
+    const pdf = await wrapped.print("<p>Report", job);
     await wrapped.close();
     assert.deepEqual(calls, ["start", "close"]);
     const { Title, Producer, CreationDate } = await info(pdf);
@@ -236,7 +237,7 @@ suite("every engine's PDF passes the check", () => {
 
   test("an empty producer and an invalid date are errors of the caller", async () => {
     const { engine } = fakeEngine(buildPdf(basics()));
-    assert.throws(() => finished(engine, { producer: " " }), RangeError);
+    await assert.rejects(finished(engine).print("", { producer: " " }), RangeError);
     await assert.rejects(finished(engine).print("", { date: new Date(Number.NaN) }), RangeError);
   });
 });

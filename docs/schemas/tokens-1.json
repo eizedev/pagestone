@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pagestone.eize.dev/schemas/tokens-1.json",
-  "title": "Pagestone design tokens, schema version 1",
+  "$id": "https://pagestone.dev/schemas/tokens-1.json",
+  "title": "Design tokens, schema version 1",
   "description": "Design tokens in the DTCG format, with pt and mm as units: the colours, fonts, sizes and distances of a PDF. The field names are public interface.",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "description": "The address of this schema, for editors that check a file as it is written. A render ignores it.",
       "maxLength": 2000
     },
     "schemaVersion": {
@@ -49,7 +49,7 @@
     },
     "note": {
       "type": "string",
-      "description": "A note for people; Pagestone ignores it.",
+      "description": "A note for people; a render ignores it.",
       "maxLength": 1000
     },
     "color": {
@@ -58,7 +58,7 @@
       "additionalProperties": false,
       "required": ["colorSpace", "components"],
       "properties": {
-        "colorSpace": { "description": "The colour space. Pagestone reads sRGB.", "const": "srgb" },
+        "colorSpace": { "description": "The colour space: sRGB is the one read.", "const": "srgb" },
         "components": {
           "type": "array",
           "description": "Red, green and blue, each from 0 to 1.",
@@ -74,7 +74,7 @@
         },
         "hex": {
           "type": "string",
-          "description": "The same colour as six-digit hex, for people reading the file. Pagestone uses `components`.",
+          "description": "The same colour as six-digit hex, for people reading the file. A render uses `components`.",
           "pattern": "^#[0-9A-Fa-f]{6}$"
         }
       }
@@ -196,10 +196,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -309,10 +309,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -344,10 +344,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -379,10 +379,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -414,10 +414,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -449,10 +449,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -484,10 +484,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -519,10 +519,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {
@@ -554,10 +554,10 @@
           "type": "object",
           "maxProperties": 200,
           "propertyNames": { "maxLength": 64 },
-          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+          "description": "Data of other tools, by their name, such as `com.example.tool`. A render ignores it."
         },
         "$deprecated": {
-          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
           "anyOf": [
             { "type": "boolean" },
             {

@@ -36,7 +36,7 @@ export function schemaAddress<const N extends number>(maxLength: N) {
   return {
     type: "string",
     description:
-      "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "The address of this schema, for editors that check a file as it is written. A render ignores it.",
     maxLength,
   } as const;
 }

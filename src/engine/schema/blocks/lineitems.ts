@@ -36,7 +36,7 @@ const labels = object(
 );
 
 export const lineitems = object(
-  "The lines of an invoice. Pagestone computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
+  "The lines of an invoice. The engine computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
   {
     type: blockType("lineitems"),
     currency: {

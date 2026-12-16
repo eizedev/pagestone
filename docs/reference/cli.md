@@ -145,6 +145,7 @@ With `--json`, the same error is one JSON object on one line:
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
+| `docs` | for `launch` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
 The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the
 [data](../concepts/data.md#errors), the [blocks](blocks.md), the
@@ -159,6 +160,7 @@ command line adds its own:
 | Code | What went wrong |
 | --- | --- |
 | `usage` | an unknown command or option, a missing value, or a `--data` without a name or a file |
+| `branding-invalid` | a `PAGESTONE_BRANDING_` variable holds a value its [rules](branding.md#values) refuse; exit code 2 |
 | `request-syntax` | the request is not JSON in UTF-8 |
 | `request-invalid` | the request does not match the schemas; `errors` lists why |
 | `file-not-found` | a file does not exist |
@@ -169,7 +171,7 @@ command line adds its own:
 | `file-unreadable` | a file cannot be read: for lack of permission, a loop of symbolic links, or another file system error |
 | `file-unwritable` | the PDF cannot be written to the output file, or standard output closed first |
 | `browser-install` | the print browser cannot be downloaded or installed |
-| `internal` | an error the command line did not expect: a bug, to be reported |
+| `internal` | an error the command line did not expect: a bug, to be reported; the hint ends with the support line |
 
 ## Exit codes
 
@@ -185,12 +187,16 @@ command line adds its own:
 ## The display name
 
 The help and the messages call the command by its display name: `pagestone` by default. An
-operator sets another one in the environment variable `PAGESTONE_CLI_NAME`; the branding settings
-will add `branding.name` ([#25](https://github.com/eizedev/pagestone/issues/25)). Control
-characters are removed, and the name is cut to 64 characters.
+operator sets another one in the environment variable `PAGESTONE_CLI_NAME`, or names every
+interface at once with the [branding](branding.md) setting `name`. `PAGESTONE_CLI_NAME` wins, so
+the command line can have a name of its own. From `PAGESTONE_CLI_NAME`, control characters are
+removed, and the name is cut to 64 characters.
 
 The command itself stays `pagestone`. An operator who wants another command name adds a symbolic
 link. The display name never comes from the name the command was started under: a shell alias, a
 wrapper script and the npm shim on Windows show the real script path there
 ([decision 0002](../decisions/0002-neutral-and-offline.md)). The messages of the engine, such as
-those of validation, do not use the display name yet (#25).
+those of validation, name no product; the display name stands in front of each.
+
+The overview of the help ends with a `Docs:` line and the support line. Both come from the
+[branding](branding.md) settings, and each can be switched off.

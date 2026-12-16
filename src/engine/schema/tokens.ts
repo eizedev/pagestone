@@ -39,11 +39,11 @@ const IGNORED = {
     maxProperties: LIMITS.tokensPerGroup,
     propertyNames: { maxLength: LIMITS.name },
     description:
-      "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it.",
+      "Data of other tools, by their name, such as `com.example.tool`. A render ignores it.",
   },
   $deprecated: {
     description:
-      "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+      "Whether the token or group is deprecated: `true`, or a text that says what to use instead. A render ignores it.",
     anyOf: [
       { type: "boolean" },
       text("Why it is deprecated, or what to use instead.", LIMITS.description),
@@ -110,7 +110,7 @@ function groups() {
 export const tokensSchema: object = {
   $schema: DRAFT,
   $id: TOKENS_FILE,
-  title: `Pagestone design tokens, schema version ${String(TOKENS_VERSION)}`,
+  title: `Design tokens, schema version ${String(TOKENS_VERSION)}`,
   description:
     "Design tokens in the DTCG format, with pt and mm as units: the colours, fonts, sizes and distances of a PDF. The field names are public interface.",
   type: "object",
@@ -133,7 +133,7 @@ export const tokensSchema: object = {
       description: `The type of the token's value: ${TOKEN_TYPES.join(", ")}. A group's \`$type\` is the type of the tokens inside it that name none.`,
       enum: TOKEN_TYPES,
     },
-    note: text("A note for people; Pagestone ignores it.", LIMITS.description),
+    note: text("A note for people; a render ignores it.", LIMITS.description),
     ...TYPED_VALUES,
     alias: aliasValue,
     token,

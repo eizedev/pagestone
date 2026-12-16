@@ -7,7 +7,13 @@ import { suite, test } from "node:test";
 import { runCli, type Io } from "../../src/cli/index.ts";
 import { displayName } from "../../src/cli/name.ts";
 import { EXIT_CODES, problemOf } from "../../src/cli/problems.ts";
-import { PdfEngineError, ReportTooLargeError, TemplateError } from "../../src/engine/index.ts";
+import {
+  BrandingError,
+  PdfEngineError,
+  ReportTooLargeError,
+  resolveBranding,
+  TemplateError,
+} from "../../src/engine/index.ts";
 
 /** A stream that keeps what is written to it. */
 function sink(isTTY = false): Writable & { text: () => string; isTTY: boolean } {
@@ -44,6 +50,27 @@ suite("problemOf", () => {
     assert.equal(problem.code, "internal");
     assert.doesNotMatch(JSON.stringify(problem), /secret|EACCES|at /);
   });
+
+  test("the support line and the docs link come from the branding, and are left out without one", () => {
+    const own = resolveBranding({
+      support: "Ask the reports team.",
+      docsUrl: "https://docs.example/",
+    });
+    const internal = problemOf(new Error("x"), own).problem;
+    assert.match(internal.hint ?? "", /\(--version\)\. Ask the reports team\.$/);
+    const launch = problemOf(new PdfEngineError("launch", "x"), own).problem;
+    assert.equal(launch.docs, "https://docs.example/concepts/printing/");
+    const none = resolveBranding({ support: null, docsUrl: null });
+    assert.match(problemOf(new Error("x"), none).problem.hint ?? "", /\(--version\)\.$/);
+    assert.equal(problemOf(new PdfEngineError("launch", "x"), none).problem.docs, undefined);
+  });
+
+  test("a branding setting that cannot be used is wrong usage that names its variable", () => {
+    const { exit, problem } = problemOf(new BrandingError("docsUrl", "is empty."));
+    assert.equal(exit, EXIT_CODES.usage);
+    assert.equal(problem.code, "branding-invalid");
+    assert.match(problem.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
+  });
 });
 
 suite("displayName", () => {
@@ -52,6 +79,12 @@ suite("displayName", () => {
     assert.equal(displayName({ PAGESTONE_CLI_NAME: " \u0007 " }), "pagestone");
     assert.equal(displayName({ PAGESTONE_CLI_NAME: " Acme\nReports " }), "AcmeReports");
     assert.equal(displayName({ PAGESTONE_CLI_NAME: "x".repeat(100) }), "x".repeat(64));
+  });
+
+  test("is the branding name when the operator set one, and PAGESTONE_CLI_NAME wins over it", () => {
+    assert.equal(displayName({}, "Acme Reports"), "Acme Reports");
+    assert.equal(displayName({ PAGESTONE_CLI_NAME: "acme" }, "Acme Reports"), "acme");
+    assert.equal(displayName({ PAGESTONE_CLI_NAME: "\u0007" }, "Acme Reports"), "Acme Reports");
   });
 });
 

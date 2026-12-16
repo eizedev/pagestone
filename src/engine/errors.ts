@@ -2,8 +2,10 @@
 // the place in the request. The command line prints it, and the REST API's Problem Details (#31)
 // will carry the same codes and paths. Only the engine's own error classes are described: their
 // messages hold no value from the data and no path of the machine. Any other error, such as a
-// file system error with its path, is no answer for a caller and stays undescribed.
+// file system error with its path, is no answer for a caller and stays undescribed. Where a docs
+// page explains what to do, the problem links it under the operator's docs base (branding.ts).
 import { BlockError } from "./blocks/limits.ts";
+import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
@@ -28,6 +30,8 @@ export interface EngineProblem {
   readonly cause: "input" | "engine";
   /** For `report-too-large`: the limit of the print budget the report is over (budget.ts). */
   readonly budget?: BudgetProblem;
+  /** The docs page that says what to do, when there is one and docs links are on. */
+  readonly docs?: string;
 }
 
 /** Which limit of the print budget a report is over, and by how much. */
@@ -48,14 +52,23 @@ const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
   "closed",
 ]);
 
+/** The docs page of each code whose fix is the operator's: the host must allow the browser. */
+const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
+  launch: "concepts/printing/",
+  unsafe: "concepts/printing/#the-sandbox",
+};
+
 const CODED = [ChartError, JobTimeoutError, LocaleError, TemplateError, TextLimitError] as const;
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
  * the data set, or the place of a block in the report, prefixed with `/report`. Undefined for any
- * other error.
+ * other error. A problem of the PDF engine links its docs page under `branding`'s docs base.
  */
-export function describeError(error: unknown): EngineProblem | undefined {
+export function describeError(
+  error: unknown,
+  branding: Branding = DEFAULT_BRANDING,
+): EngineProblem | undefined {
   if (error instanceof BlockError || error instanceof DiagramError) {
     const { code, message, path } = error;
     return path === ""
@@ -71,7 +84,10 @@ export function describeError(error: unknown): EngineProblem | undefined {
   }
   if (error instanceof PdfEngineError) {
     const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";
-    return { code: error.code, message: error.message, cause };
+    const page = DOCS_PAGES[error.code];
+    const docs = page === undefined ? undefined : docsLink(branding, page);
+    const problem = { code: error.code, message: error.message, cause } as const;
+    return docs === undefined ? problem : { ...problem, docs };
   }
   if (error instanceof DataError) {
     // the data set in the request, or "" for data read without a request

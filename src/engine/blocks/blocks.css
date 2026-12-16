@@ -160,14 +160,15 @@ h3.ps-heading {
 
 /*
  * A cover on a page of its own: the CSS page ps-cover, which a template may style with
- * `@page ps-cover`. The title stands at the top, the details at the foot of the page.
+ * `@page ps-cover`. The title stands at the top, the details at the foot of the page. At least a
+ * page high, not exactly: a cover with more details than fit goes on over the next page.
  */
 .ps-cover {
   page: ps-cover;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 100vh;
+  min-height: 100vh;
   box-sizing: border-box;
   padding: var(--ps-space-6) 0;
   break-after: page;

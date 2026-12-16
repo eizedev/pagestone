@@ -7,6 +7,7 @@ import {
   renderPdf,
   REQUEST_DATA_LIMITS,
   validateRequest,
+  type Branding,
   type RenderRequest,
 } from "../engine/index.ts";
 import {
@@ -124,12 +125,13 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** Prints the request and writes the PDF, only once it is finished and checked. */
+/** Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s producer. */
 export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
   name: string,
+  branding: Branding,
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
@@ -145,7 +147,7 @@ export async function render(
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
   try {
-    pdf = await renderPdf(parsed, { engine, contents });
+    pdf = await renderPdf(parsed, { engine, contents, branding });
   } finally {
     await engine.close();
   }

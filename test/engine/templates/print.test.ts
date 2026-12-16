@@ -119,6 +119,12 @@ suite("the layout blocks in print", () => {
     assert.equal(await pages([cover, heading]), 2);
     // a cover after other blocks starts a page of its own too
     assert.equal(await pages([heading, cover, heading]), 3);
+    // a cover longer than a page goes on over the next one; no detail is cut off
+    const details = Array.from({ length: 60 }, (_, i) => ({
+      label: `Item ${String(i)}`,
+      value: "x",
+    }));
+    assert.equal(await pages([{ ...cover, details }, heading]), 3);
   });
 
   test("a page break ends the page", async () => {

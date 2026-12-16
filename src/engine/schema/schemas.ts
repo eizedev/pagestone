@@ -1,12 +1,12 @@
-// The JSON Schemas Pagestone publishes, each under its file name and an `$id` from a base URL. The
-// server serves them with the base the operator sets (#25, #39). They refer to each other by file
+// The JSON Schemas published for callers, each under its file name and an `$id` from a base URL.
+// The server serves them with the operator's branding setting schemaBaseUrl (branding.ts, #39). They refer to each other by file
 // name, so validation finds them in this set and never fetches one (decision 0002).
+import { DEFAULT_SCHEMA_BASE } from "../branding.ts";
 import { REPORT_FILE, reportSchema } from "./report.ts";
 import { REQUEST_FILE, requestSchema } from "./request.ts";
 import { TOKENS_FILE, tokensSchema } from "./tokens.ts";
 
-/** Where the schemas are published by default: the docs site, which serves docs/schemas/. */
-export const DEFAULT_SCHEMA_BASE = "https://pagestone.eize.dev/schemas/";
+export { DEFAULT_SCHEMA_BASE };
 
 export type SchemaFile = typeof REPORT_FILE | typeof REQUEST_FILE | typeof TOKENS_FILE;
 

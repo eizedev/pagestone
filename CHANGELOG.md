@@ -8,6 +8,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- [Branding](https://pagestone.eize.dev/reference/branding/) settings, so an operator can run
+  Pagestone under their own name. They cover the name, the docs base URL or no docs links, the
+  schema base URL, the icon, the support line, the PDF producer and the webhook `User-Agent`. The command line
+  reads them from `PAGESTONE_BRANDING_` variables. The name becomes its display name, unless
+  `PAGESTONE_CLI_NAME` is set, and every PDF's producer. The help ends with a docs link and the
+  support line, and a browser that does not start links the printing page. Engine messages and
+  schema descriptions no longer name Pagestone, and the schema titles drop the name. A test finds
+  the name in no help, error or PDF under another name. A branding variable the rules refuse
+  stops the command line with the new code `branding-invalid`, and a JSON error may carry a `docs`
+  link ([#25](https://github.com/eizedev/pagestone/issues/25)).
 - A [print budget](https://pagestone.eize.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
   blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes

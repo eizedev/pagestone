@@ -25,9 +25,14 @@ export interface RunOptions {
 
 /** Runs `pagestone <args>` and collects what it writes. */
 export function pagestone(args: string[], options: RunOptions = {}): Promise<Result> {
-  // the environment of the test without a display name, so a developer's setting changes nothing
-  const env: NodeJS.ProcessEnv = { ...process.env, ...options.env };
-  if (options.env?.PAGESTONE_CLI_NAME === undefined) delete env.PAGESTONE_CLI_NAME;
+  // the environment of the test without a display name or branding, so a developer's setting
+  // changes nothing
+  const own = ([variable]: [string, unknown]) =>
+    variable !== "PAGESTONE_CLI_NAME" && !variable.startsWith("PAGESTONE_BRANDING_");
+  const env: NodeJS.ProcessEnv = {
+    ...Object.fromEntries(Object.entries(process.env).filter(own)),
+    ...options.env,
+  };
   const child = spawn(process.execPath, [options.program ?? BIN, ...args], {
     cwd: options.cwd ?? process.cwd(),
     env,

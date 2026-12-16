@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pagestone.eize.dev/schemas/report-1.json",
-  "title": "Pagestone report, schema version 1",
+  "$id": "https://pagestone.dev/schemas/report-1.json",
+  "title": "Report, schema version 1",
   "$defs": {
     "contentBlock": {
       "type": "object",
@@ -58,7 +58,7 @@
             "properties": {
               "type": { "description": "The kind of block.", "const": "text" },
               "format": {
-                "description": "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+                "description": "How the content is written: `markdown` or `html`. It is never guessed.",
                 "enum": ["markdown", "html"]
               },
               "content": {
@@ -159,7 +159,7 @@
           "if": { "required": ["type"], "properties": { "type": { "const": "table" } } },
           "then": {
             "type": "object",
-            "description": "Rows of a data set as a table. Pagestone selects, sorts, limits and formats them; it does not calculate.",
+            "description": "Rows of a data set as a table, selected, sorted, limited and formatted, never calculated.",
             "additionalProperties": false,
             "properties": {
               "type": { "description": "The kind of block.", "const": "table" },
@@ -544,7 +544,7 @@
           "if": { "required": ["type"], "properties": { "type": { "const": "lineitems" } } },
           "then": {
             "type": "object",
-            "description": "The lines of an invoice. Pagestone computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
+            "description": "The lines of an invoice. The engine computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
             "additionalProperties": false,
             "properties": {
               "type": { "description": "The kind of block.", "const": "lineitems" },
@@ -681,7 +681,7 @@
   "properties": {
     "$schema": {
       "type": "string",
-      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "description": "The address of this schema, for editors that check a file as it is written. A render ignores it.",
       "maxLength": 2000
     },
     "schemaVersion": {
@@ -762,7 +762,7 @@
                     "properties": {
                       "type": { "description": "The kind of block.", "const": "text" },
                       "format": {
-                        "description": "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+                        "description": "How the content is written: `markdown` or `html`. It is never guessed.",
                         "enum": ["markdown", "html"]
                       },
                       "content": {
@@ -863,7 +863,7 @@
                   "if": { "required": ["type"], "properties": { "type": { "const": "table" } } },
                   "then": {
                     "type": "object",
-                    "description": "Rows of a data set as a table. Pagestone selects, sorts, limits and formats them; it does not calculate.",
+                    "description": "Rows of a data set as a table, selected, sorted, limited and formatted, never calculated.",
                     "additionalProperties": false,
                     "properties": {
                       "type": { "description": "The kind of block.", "const": "table" },
@@ -1254,7 +1254,7 @@
                   },
                   "then": {
                     "type": "object",
-                    "description": "The lines of an invoice. Pagestone computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
+                    "description": "The lines of an invoice. The engine computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
                     "additionalProperties": false,
                     "properties": {
                       "type": { "description": "The kind of block.", "const": "lineitems" },

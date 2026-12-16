@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pagestone.eize.dev/schemas/request-1.json",
-  "title": "Pagestone render request, schema version 1",
+  "$id": "https://pagestone.dev/schemas/request-1.json",
+  "title": "Render request, schema version 1",
   "type": "object",
   "description": "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {
       "type": "string",
-      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "description": "The address of this schema, for editors that check a file as it is written. A render ignores it.",
       "maxLength": 2000
     },
     "schemaVersion": {
@@ -108,7 +108,7 @@
         },
         "language": {
           "type": "string",
-          "description": "A BCP 47 language tag, such as de-CH, without extensions, for the text Pagestone writes itself and the document's language.",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for the text the report does not hold itself, such as labels, and the document's language.",
           "maxLength": 35
         },
         "numbers": {

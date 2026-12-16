@@ -12,12 +12,14 @@ This section holds the exact details of each interface:
 - the [blocks](blocks.md) a report is built from, and the [layout blocks](layout-blocks.md) that
   place them on the page, with an example of each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
+- the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
+  `PAGESTONE_BRANDING_` environment variables
 
 These come with the pull requests that build them:
 
 - the REST API under `/v1`, with its OpenAPI document
 - the MCP tools
-- the settings, including the `PAGESTONE_` environment variables
+- the other settings, including their `PAGESTONE_` environment variables
 
 Until then, [versioning](../versioning.md) says what counts as the public interface, and the
 [decision records](../decisions/index.md) hold the decisions behind it.

@@ -3,7 +3,15 @@
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
 // the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
 // about what only it does: arguments and files.
-import { describeError, type BudgetProblem, type SchemaError } from "../engine/index.ts";
+import {
+  BRANDING_VARIABLES,
+  BrandingError,
+  DEFAULT_BRANDING,
+  describeError,
+  type Branding,
+  type BudgetProblem,
+  type SchemaError,
+} from "../engine/index.ts";
 
 /** The exit codes. docs/reference/cli.md lists them, and a test checks the page against this. */
 export const EXIT_CODES = Object.freeze({
@@ -34,6 +42,8 @@ export interface Problem {
   readonly errors?: readonly SchemaError[];
   /** For `report-too-large`: the setting of the print budget, its limit and what was counted. */
   readonly budget?: BudgetProblem;
+  /** The docs page that says what to do, under the operator's docs base, if links are on. */
+  readonly docs?: string;
 }
 
 /** A failure of the command line itself, with its exit code. */
@@ -63,12 +73,22 @@ export function fileError(code: string, message: string, hint?: string): CliErro
 }
 
 /**
- * The exit code and the problem of any error. An error that is neither the command line's nor the
- * engine's is internal: its message may hold anything, so only its kind is shown, never its stack.
+ * The exit code and the problem of any error, with `branding`'s docs links and support line. A
+ * branding variable that cannot be used is wrong usage. An error that is neither the command
+ * line's nor the engine's is internal: its message may hold anything, so only its kind is shown,
+ * never its stack.
  */
-export function problemOf(error: unknown): { exit: ExitCode; problem: Problem } {
+export function problemOf(
+  error: unknown,
+  branding: Branding = DEFAULT_BRANDING,
+): { exit: ExitCode; problem: Problem } {
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
-  const described = describeError(error);
+  if (error instanceof BrandingError) {
+    const variable = BRANDING_VARIABLES[error.setting];
+    const hint = `Correct ${variable}, or leave it unset for the default.`;
+    return { exit: EXIT_CODES.usage, problem: { code: error.code, message: error.message, hint } };
+  }
+  const described = describeError(error, branding);
   if (described !== undefined) {
     const { cause, ...problem } = described;
     return { exit: cause === "engine" ? EXIT_CODES.engine : EXIT_CODES.input, problem };
@@ -79,7 +99,12 @@ export function problemOf(error: unknown): { exit: ExitCode; problem: Problem } 
     problem: {
       code: "internal",
       message: `An unexpected error (${kind}) stopped the command.`,
-      hint: "This is a bug. Report it with the command you ran and the version (--version).",
+      hint: [
+        "This is a bug. Report it with the command you ran and the version (--version).",
+        branding.support,
+      ]
+        .filter((part) => part !== null)
+        .join(" "),
     },
   };
 }

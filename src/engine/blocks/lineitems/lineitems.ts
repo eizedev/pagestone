@@ -104,7 +104,12 @@ function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: nu
     );
   }
   const taxes = amounts.taxes.map(({ rate, tax }) =>
-    sumRow(words.tax.replaceAll("{rate}", shown.rate(rate)), shown.amount(tax), span, "tax"),
+    sumRow(
+      words.tax.replaceAll("{rate}", () => shown.rate(rate)),
+      shown.amount(tax),
+      span,
+      "tax",
+    ),
   );
   return [sumRow(words.net, shown.amount(amounts.net), span, "net"), ...taxes, total];
 }

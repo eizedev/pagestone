@@ -8,10 +8,9 @@ import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { createChromiumEngine } from "../engine/index.ts";
+import { createChromiumEngine, UNPRINTABLE } from "../engine/index.ts";
 import type { Io } from "./commands.ts";
 import { CliError, EXIT_CODES, type ExitCode } from "./problems.ts";
-import { UNPRINTABLE } from "./text.ts";
 
 /** Playwright's name of the browser the engine starts. */
 const BROWSER = "chromium-headless-shell";
@@ -45,7 +44,7 @@ const STACK_FRAME = /^\s+at /;
 
 /**
  * Playwright's text as it may reach the terminal: its lines carry addresses and paths from the
- * environment and a download server's answer, so control characters become "?" (text.ts), and
+ * environment and a download server's answer, so control characters become "?" (UNPRINTABLE), and
  * the user and password of a mirror's address are left out.
  */
 const printable = (text: string) =>
