@@ -107,7 +107,7 @@ these too.
 | Rows of a table | 25,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
 | Rows of a pivot | 25,000 | as for a table, subtotals and totals included |
 | Cells of a pivot | 25,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
-| Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page; total columns count too |
+| Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page; total columns do not count |
 | Table cells of a text block | 25,000 | as many as `printedCells`, in Markdown and in HTML |
 | HTML of a block | 32 MiB | the page carries every block |
 

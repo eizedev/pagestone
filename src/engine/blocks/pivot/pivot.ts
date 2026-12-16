@@ -117,7 +117,9 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;
     throw new BlockError("block-too-large", message, "/view");
   }
-  if (grid.columnCount - grid.rowHeaderColumns > limits.pivotValueColumns) {
+  // the columns of items count, not the subtotal and grand total columns beside them
+  const itemColumns = grid.dataColumns.filter((column) => column.total === 0).length;
+  if (itemColumns > limits.pivotValueColumns) {
     const message = `Has more than ${String(limits.pivotValueColumns)} columns of values, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
     throw new BlockError("block-too-large", message, "/view");
   }

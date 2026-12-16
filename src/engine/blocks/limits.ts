@@ -18,7 +18,8 @@ export interface BlockLimits {
   /** The most UTF-8 bytes of HTML one block may make: 100,000 table rows make about 15 MiB. */
   readonly outputBytes: number;
   /**
-   * The most columns of values one pivot prints, beside its row labels. A field on the columns can
+   * The most columns of values one pivot prints for the items of its column fields, beside its row
+   * labels and its subtotal and grand total columns, which do not count. A field on the columns can
    * add a column for each of its values, hundreds of them. Measured with the default template on
    * A4 portrait: from about 12 columns, five-digit numbers break over two lines, and 28 columns
    * break them digit by digit. A landscape template (#20) can raise it.
