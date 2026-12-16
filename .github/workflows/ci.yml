@@ -60,8 +60,8 @@ jobs:
           # shellcheck disable=SC2046 # one argument per file is the intent
           vale $(git ls-files '*.md')
 
-  # The checks of the code, one job each so a red check names itself. The growth guards (#5) join
-  # this list. The Node.js version comes from .node-version, like everywhere else.
+  # The checks of the code, one job each so a red check names itself. The Node.js version comes
+  # from .node-version, like everywhere else.
   npm:
     needs: gate
     runs-on: ubuntu-latest
@@ -76,6 +76,9 @@ jobs:
             run: npm run types
           - check: test
             run: npm test
+          # the growth guards of scripts/growth.ts; the output names the guard that failed
+          - check: growth
+            run: npm run growth
           # the release build, packed and installed in a clean folder as the release does it; the
           # log lists what the npm package would hold (RELEASING.md)
           - check: package

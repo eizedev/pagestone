@@ -11,6 +11,7 @@ const root = new URL("../../", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
   version: string;
   private?: boolean;
+  bin?: Record<string, string>;
 };
 
 test("packProblems accepts the built modules and the files npm adds", () => {
@@ -47,13 +48,18 @@ test("packProblems fails a package without a built module", () => {
   assert.deepEqual(packProblems(["package.json", "README.md"]), ["dist/ holds no module"]);
 });
 
-test("package.json is unreleased and private, or released with its changelog section", () => {
+test("package.json is unreleased and private, or released with its command and changelog section", () => {
   if (manifest.version === "0.0.0") {
     // the guard against an early publish; the release pull request of 0.1.0 removes it
     assert.equal(manifest.private, true, "version 0.0.0 stays private");
     return;
   }
   assert.notEqual(manifest.private, true, `version ${manifest.version} must not be private`);
+  // the command `pagestone` is public interface (docs/versioning.md): a release ships it
+  assert.ok(
+    manifest.bin?.pagestone,
+    `version ${manifest.version} has the command pagestone in bin`,
+  );
   const changelog = readFileSync(new URL("CHANGELOG.md", root), "utf8");
   const heading = new RegExp(
     `^## \\[${manifest.version.replaceAll(".", "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`,

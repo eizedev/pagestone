@@ -64,8 +64,9 @@ jobs:
         run: |
           for attempt in $(seq 1 60); do
             run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event push --commit "$GITHUB_SHA" \
-              --limit 1 --json status,conclusion,url --jq '.[0] // empty | "\(.status) \(.conclusion) \(.url)"')"
-            read -r status conclusion url <<< "$run"
+              --limit 1 --json status,conclusion,url --jq '.[0] // empty | "\(.status) \(.url) \(.conclusion)"')"
+            # conclusion last: it is empty until the run completes
+            read -r status url conclusion <<< "$run"
             if [ "$status" = "completed" ]; then
               test "$conclusion" = "success" && { echo "CI passed: $url"; exit 0; }
               echo "::error::CI ended with $conclusion: $url. Re-run it, then re-run this job."

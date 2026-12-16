@@ -43,6 +43,8 @@ function run(command: string, args: string[], cwd: string): string {
     cwd,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
+    // npm is a script on Windows, which only a shell starts
+    shell: process.platform === "win32",
   });
   if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed in ${cwd}`);
   return result.stdout;
@@ -53,9 +55,14 @@ interface Packed {
   files: { path: string }[];
 }
 
-async function stage(out: string): Promise<void> {
+/** The release build into a fresh dist/: tsc leaves files of deleted sources behind. */
+export function buildPackage(): void {
   rmSync(join(root, "dist"), { recursive: true, force: true });
   run("npm", ["run", "build"], root);
+}
+
+async function stage(out: string): Promise<void> {
+  buildPackage();
 
   // .npmrc runs no lifecycle scripts, so npm pack runs no build of its own: the build ran above
   mkdirSync(out, { recursive: true });
@@ -89,8 +96,8 @@ async function stage(out: string): Promise<void> {
       throw new Error(`installed ${manifest.version}, package.json says ${expected.version}`);
     }
     // every module loads under plain Node.js: Node.js strips no types in node_modules, so a .ts
-    // import the build left behind fails here. The command line and the exports, once they exist,
-    // are run here as people run them.
+    // import the build left behind fails here. The pull request that adds the command line
+    // (`bin`) or `exports` runs them here as people run them; release.test.ts asks for `bin`.
     for (const path of paths.filter((p) => p.endsWith(".js"))) {
       await import(pathToFileURL(join(installed, path)).href);
     }
@@ -110,6 +117,7 @@ async function stage(out: string): Promise<void> {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const flag = process.argv.indexOf("--out");
   const keep = flag === -1 ? undefined : process.argv[flag + 1];
+  if (flag !== -1 && keep === undefined) throw new Error("--out needs a folder");
   const out = keep === undefined ? mkdtempSync(join(tmpdir(), "pagestone-pack-")) : resolve(keep);
   try {
     await stage(out);

@@ -122,8 +122,8 @@ function engine(c: Palette): string[] {
   ];
 }
 
-/** The finished PDF in the style of the Pagestone icon, and the way back to the sender. */
-function result(c: Palette): string[] {
+/** The finished PDF in the style of the Pagestone icon, with the arrow from the sandbox. */
+function pdf(c: Palette): string[] {
   const { x, y, width: w, height: h, fold } = PDF;
   const light = c.name === "light";
   const outline: [number, number][] = [
@@ -135,7 +135,6 @@ function result(c: Palette): string[] {
   ];
   const from = SANDBOX.x + SANDBOX.width;
   const middle = y + h / 2;
-  const centre = x + w / 2;
   const bars = [0.45, 0.75, 0.55, 0.95].map((v, i) =>
     rect({
       x: x + 14 + i * 16,
@@ -163,6 +162,14 @@ function result(c: Palette): string[] {
     rect({ x: x + 14, y: y + 16, width: 36, height: 7, radius: 2, fill: c.blue }),
     ...bars,
     rect({ x: x + 14, y: y + h - 24, width: w - 28, height: 10, radius: 3, fill: c.yellow }),
+  ];
+}
+
+/** The way back from the PDF to every sender. */
+function wayBack(c: Palette): string[] {
+  const { x, y, width: w, height: h } = PDF;
+  const centre = x + w / 2;
+  return [
     stroke(path`M${centre} ${y + h + 8} V${BACK} H${RAIL} V${senderMiddle(0)}`, c.sub),
     ...SENDER_LIST.flatMap((_, i) => [
       stroke(path`M${RAIL} ${senderMiddle(i)} H${SENDERS.x - 6}`, c.sub),
@@ -185,5 +192,6 @@ export const flow: DocImage = {
   title:
     "Scripts, applications and AI clients send data, text, a report schema and design tokens in " +
     "one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.",
-  draw: (c) => [...senders(c), ...call(c), ...engine(c), ...result(c)].filter(Boolean).join("\n"),
+  draw: (c) =>
+    [...senders(c), ...call(c), ...engine(c), ...pdf(c), ...wayBack(c)].filter(Boolean).join("\n"),
 };

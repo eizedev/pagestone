@@ -48,6 +48,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
 | Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
 | Local checks, what CI runs, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| The growth guards: their limits with the reasons, and the package's size budget | [scripts/growth.ts](scripts/growth.ts), its baseline in `scripts/growth-baseline.json` |
 | The toolchain: commands, Node.js major version, TypeScript settings, lint rules and import boundaries | [package.json](package.json) `scripts`, [.node-version](.node-version), [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
@@ -63,7 +64,6 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 These join the table with the pull requests that bring them:
 
 - the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
-- the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
 
 ## Layout
 
@@ -84,19 +84,34 @@ These join the table with the pull requests that bring them:
   `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
+- `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the staging of
+  the npm package (`stage-package.ts`), the drawing of the doc images and the copy step of the docs
+  site.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
   default one and `release.md`), CODEOWNERS, Dependabot.
-- `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore` - settings
-  for every contributor and tool.
+- `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore`,
+  `knip.json`, `.jscpd.json` - settings for every contributor and tool.
 
 ## Commands
 
 Before you push, run the local minimum in [CONTRIBUTING.md](CONTRIBUTING.md#check-your-change):
-lint, types and tests with npm, Vale on the Markdown files, and a site build for a change to the
-docs. The `scripts` of [package.json](package.json) hold the npm commands; `npm run format` lets
-Prettier fix the layout. The growth guards arrive with #5. CI runs the same checks and `npm audit`
+lint, types, tests and the growth guards with npm, Vale on the Markdown files, and a site build for
+a change to the docs. The `scripts` of [package.json](package.json) hold the npm commands;
+`npm run format` lets Prettier fix the layout. CI runs the same checks and `npm audit`
 ([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
+
+`npm run growth` keeps code and docs from growing by appending: lines per file and per function,
+complexity, unused exports, copied code and lines per docs page. A size budget keeps files that do
+not belong out of the npm package. Every offender in the baseline was accepted by a pull request
+that named it.
+[CONTRIBUTING.md](CONTRIBUTING.md#when-a-growth-guard-fails) says what to do when a guard fails.
+
+**Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
+cut words only to pass a number. A pull request may raise the package's size budget
+(`PACKAGE_BUDGET_KIB` in `scripts/growth.ts`) by up to 10 % of its value on main, after measuring,
+and names the raise with its measurement in the whole-change check. A new or raised entry in the
+baseline, a changed limit or a larger raise waits for a maintainer's decision.
 
 ## Hard rules
 
@@ -172,8 +187,9 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
   This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/CODEOWNERS`,
-  `.vale.ini` with `styles/`, and the decision records.
+  `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/workflows/release.yml`,
+  `.github/CODEOWNERS`, `.vale.ini` with `styles/`, `scripts/growth.ts` with
+  `scripts/growth-baseline.json`, and the decision records.
 - Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
@@ -186,5 +202,4 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 ## Exceptions to the repository standards
 
-None. Parts of the standard that are not built yet are open issues, not exceptions: the growth
-guards in CI (#5, #6).
+None.
