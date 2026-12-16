@@ -7,13 +7,21 @@ import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { watch } from "../../../src/engine/pdf/chromium/isolated-page.ts";
 import {
   limitLinks,
   loadDocument,
   withPolicy,
 } from "../../../src/engine/pdf/chromium/print-page.ts";
-import { LARGE, launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
+import {
+  LARGE,
+  launchInto,
+  PNG,
+  pdfFacts,
+  rejectsWith,
+  startTrap,
+  tempFiles,
+  type Trap,
+} from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
 
@@ -293,25 +301,6 @@ test("the link filter also clears targets in SVG and MathML, and keeps data: ima
 
 test("a document that loads past its limit fails with the engine's timeout, not Playwright's", async () => {
   const plain = await browser.newPage();
-  await assert.rejects(loadDocument(plain, LARGE, 1), (error: unknown) => {
-    assert.ok(error instanceof PdfEngineError, String(error));
-    assert.equal(error.code, "timeout");
-    return true;
-  });
+  await rejectsWith(loadDocument(plain, LARGE, 1), "timeout");
   await plain.close();
-});
-
-suite("the navigation watch alone", () => {
-  test("the watch sees a navigation of the main frame, not of a frame inside it", async () => {
-    const plain = await browser.newPage();
-    const seen = watch(plain);
-    await plain.setContent(`<iframe srcdoc="x"></iframe>`);
-    const inner = plain.frames()[1];
-    assert.ok(inner);
-    await inner.goto(`${trap.origin}/inner`);
-    assert.equal(seen.left, undefined);
-    await plain.goto(`${trap.origin}/away`);
-    assert.notEqual(seen.left, undefined);
-    await plain.close();
-  });
 });

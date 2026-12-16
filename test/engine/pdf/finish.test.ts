@@ -133,6 +133,30 @@ suite("a PDF the check cannot read", () => {
     );
     await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
   });
+
+  test("with more objects than its limit, also packed into an object stream", async () => {
+    const objects = basics().concat(Array<string>(50).fill("null"));
+    for (const many of [buildPdf(objects), buildPdf(objects, { packed: [4, 5, 6, 7, 8, 9] })]) {
+      await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), failsWith("unreadable"));
+    }
+    await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
+  });
+
+  /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
+  const nested = (depth: number, inner = "") =>
+    buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
+
+  test("nested deeper than its limit, also far deeper than pdf-lib reads", async () => {
+    await finishPdf(nested(32), METADATA);
+    await finishPdf(nested(32, "1"), METADATA);
+    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
+      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+    }
+    await assert.rejects(
+      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
+      failsWith("unreadable"),
+    );
+  });
 });
 
 /** The information dictionary of a PDF, as text. */
