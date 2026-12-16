@@ -5,22 +5,17 @@ import { after, before, suite, test } from "node:test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
-import { createChromiumEngine, PdfEngineError } from "../../../src/engine/index.ts";
+import { createChromiumEngine } from "../../../src/engine/index.ts";
 import {
   BACKGROUND_SERVICES_OFF,
   commandLine,
   WAYS_OUT_CLOSED,
 } from "../../../src/engine/pdf/chromium/launch.ts";
-import { launchInto, startTrap, type Trap } from "./trap.ts";
+import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
 
 const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
-
-/** Whether `promise` rejects with a PdfEngineError of `code`. */
-async function rejectsWith(promise: Promise<unknown>, code: string): Promise<void> {
-  await assert.rejects(promise, (error) => error instanceof PdfEngineError && error.code === code);
-}
 
 let trap: Trap;
 before(async () => {
