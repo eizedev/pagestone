@@ -341,14 +341,14 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
 - references that draw more than 50,000 elements in all, lead more than 8 referenced elements
   deep, form a loop, or point to no element. A `use`, a mask, a clip path, a marker, a pattern or
   a filter image draws its target again wherever it is referenced, so a few kilobytes of nested
-  references could keep Chromium busy for minutes. One level, such as a `use` in a clip path, is
-  fine
-- more filters and masks than about 50 drop shadows: each draws its element apart, at a cost by
-  area. A blur counts as 2, turbulence as 9 or more, a convolution by its kernel size. At the bound,
-  a drawing over a whole page printed in about 5 s on a laptop
-- a filter from a CSS variable or `inherit`, a style rule with a pseudo-class that applies a filter,
-  a mask or a reference, or a stylesheet the check cannot split. A drawing from a program has none
-  of these
+  references could keep Chromium busy for minutes. One level, such as a `use` in a clip path,
+  passes. A reference in a `<style>` element counts as if it applied to every element
+- a marker whose content references, filters, masks or clips: a marker is drawn again at every
+  point of its path
+
+The check does not bound what costs time in proportion to the drawing, such as many filters or
+masks over a large area: such a drawing can take Chromium tens of seconds to print. Pagestone does
+not yet bound the time of a whole render ([#28](https://github.com/eizedev/pagestone/issues/28)).
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA
@@ -359,7 +359,7 @@ What passes goes into the PDF as an image with a `data:` address, so even what t
 no script and loads nothing. An image sees none of the report's fonts, so Pagestone embeds its
 bundled body font, Inter, in the drawing: text that names `font-family: Inter` prints in it. Text
 in another font prints in whatever font the server has; convert it to paths where the font
-matters. Diagrams from [Mermaid](../concepts/diagrams.md) pass the same check.
+matters. Diagrams from [Mermaid](../concepts/diagrams.md) go through the same check.
 
 ## Formats
 

@@ -120,6 +120,9 @@ suite("the bounds of the pre-check", () => {
     const codes = (report: unknown) => errors(validateReport(report)).map((error) => error.code);
     assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [image] }] }), ["pattern"]);
     assert.deepEqual(codes({ schemaVersion: 1, title: long, sections: [] }), ["maxSize"]);
+    // within the bound of a block's content, a text block's own limit refuses a long text
+    const text = { type: "text", format: "markdown", content: long };
+    assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [text] }] }), ["maxLength"]);
     const larger = { ...image, content: "A".repeat(LARGEST.blockContent + 1) };
     assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [larger] }] }), ["maxSize"]);
   });

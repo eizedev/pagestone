@@ -10,7 +10,7 @@
 import { JSDOM } from "jsdom";
 import { BODY_FACES, fontStylesheet } from "../fonts/embed.ts";
 import { DiagramError } from "./errors.ts";
-import { checkCost } from "./svg-cost.ts";
+import { checkReferences } from "./svg-references.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
@@ -150,7 +150,7 @@ export function checkSvg(xml: string): CheckedSvg {
     const refused = refusal(element);
     if (refused !== undefined) throw refuse(refused);
   }
-  checkCost(root, MOST_ELEMENTS, refuse);
+  checkReferences(root, MOST_ELEMENTS, refuse);
   size(root);
   embedFonts(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";

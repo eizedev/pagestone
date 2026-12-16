@@ -35,7 +35,8 @@ All notable changes to Pagestone are listed here. The format follows
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds
-  scripts, HTML, links or styles that load something
+  scripts, HTML, links, styles that load something, or references that multiply what Chromium
+  draws. Diagrams pass the same check, so a diagram with such references fails too
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an

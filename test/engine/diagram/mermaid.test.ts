@@ -114,6 +114,20 @@ suite("a diagram becomes an image", () => {
   });
 });
 
+suite("the check of the SVG", () => {
+  test("diagrams of a real size pass the check of their SVG", async () => {
+    const lines = (count: number, line: (n: number) => string) =>
+      Array.from({ length: count }, (_, n) => `  ${line(n)}`).join("\n");
+    const kinds = [
+      `flowchart LR\n${lines(30, (n) => `N${String(n)}[Step ${String(n)}] --> N${String(n + 1)}`)}`,
+      `classDiagram\n${lines(40, (n) => `C${String(n)} <|-- C${String(n + 1)}`)}`,
+      `erDiagram\n${lines(40, (n) => `E${String(n)} ||--o{ E${String(n + 1)} : has`)}`,
+      `stateDiagram-v2\n${lines(30, (n) => `S${String(n)} --> S${String(n + 1)}`)}`,
+    ];
+    for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
+  });
+});
+
 suite("hostile diagram text", () => {
   test("script and HTML in labels stay text, and no HTML label is drawn", async () => {
     const svg = svgOf(
