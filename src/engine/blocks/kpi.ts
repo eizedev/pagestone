@@ -1,7 +1,7 @@
 // A key figure block as HTML: the label, the value and, with a target, the target and the
 // deviation from it. The deviation is computed exactly (decimal/decimal.ts), so 99.95 against 99.9
-// shows +0.05, never +0.04999999. Whether the target is met shows in colour and in the deviation's
-// sign, which reads also in black and white.
+// shows +0.05, never +0.04999999. Whether the target is met shows in colour only, as a bar; the
+// deviation's sign says the direction, which means a miss only together with `better`.
 import { compareDecimal, subtractDecimal, type Decimal } from "../decimal/decimal.ts";
 import { markup, type Html } from "../html/html.ts";
 import type { KpiBlock } from "../schema/types.ts";

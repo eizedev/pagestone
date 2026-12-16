@@ -75,7 +75,9 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
 - A met target is marked by a bar in the colour `status.ok` of the design, a missed one by a bar in
   `status.bad`. The status colours are for graphics, not for text, so the deviation stays in the
-  text colour. Its sign says the same in black and white.
+  text colour. In black and white the bar looks the same either way. The deviation's sign gives the
+  direction only: with `better: lower`, a plus is a miss. Write the target's `label` so that it
+  says which way is better, such as `Target (at most)`.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table

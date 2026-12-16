@@ -118,10 +118,7 @@ suite("the total row", () => {
       columns: [{ column: "uptime" }, { column: "cost" }],
       total: { label: "Total", columns: ["cost", "cost"] },
     });
-    assert.match(
-      html,
-      /<tr class="ps-table-total"><td>Total<\/td><td class="ps-number">3.3<\/td>/,
-    );
+    assert.match(html, /<tr class="ps-table-total"><td>Total<\/td><td class="ps-number">3.3<\/td>/);
   });
 
   test("a total of a column that is not shown, or that holds text, fails at its place", () => {
@@ -169,6 +166,9 @@ suite("errors", () => {
   test("a value no format can show, from code that built the table, names its column", () => {
     const table: Table = { columns: ["n", "d"], rows: [[NaN, { kind: "date", ms: 0 }]] };
     fails(() => render({ columns: [{ column: "n" }] }, table), "block-value", "/columns/0/number");
+    const infinite: Table = { columns: ["n"], rows: [[Infinity]] };
+    const total = { label: "T", columns: ["n"] };
+    fails(() => render({ total }, infinite), "block-value", "/total/columns/0");
     const dates: Table = { columns: ["d"], rows: [[{ kind: "date", ms: NaN }]] };
     fails(() => render({}, dates), "block-value", "/columns/0/date");
   });

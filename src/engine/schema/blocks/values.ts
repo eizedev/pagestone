@@ -34,7 +34,7 @@ const NUMBER_FORMAT = object(
   {
     style: {
       description:
-        "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95 %), or `currency`.",
+        "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
       enum: ["decimal", "percent", "currency"],
     },
     currency: {

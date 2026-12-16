@@ -118,7 +118,7 @@
                         "additionalProperties": false,
                         "properties": {
                           "style": {
-                            "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95 %), or `currency`.",
+                            "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
                             "enum": ["decimal", "percent", "currency"]
                           },
                           "currency": {
@@ -213,7 +213,7 @@
                               "additionalProperties": false,
                               "properties": {
                                 "style": {
-                                  "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95 %), or `currency`.",
+                                  "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
                                   "enum": ["decimal", "percent", "currency"]
                                 },
                                 "currency": {

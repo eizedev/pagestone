@@ -30,10 +30,11 @@ function sum(rows: readonly (readonly Cell[])[], index: number, path: string): D
   for (const row of rows) {
     const cell = row[index] ?? null;
     if (cell === null) continue;
-    if (typeof cell !== "number") {
+    // the readers never give NaN or Infinity; code that builds a table may
+    if (typeof cell !== "number" || !Number.isFinite(cell)) {
       throw new BlockError(
         "block-value",
-        "Adds up a column that holds values other than numbers.",
+        "Adds up a column that holds values other than finite numbers.",
         path,
       );
     }

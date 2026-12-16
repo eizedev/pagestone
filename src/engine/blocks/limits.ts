@@ -8,6 +8,8 @@ export interface BlockLimits {
    * The most rows one table prints, after its own row limit. 100,000 rows of five columns print in
    * about 8 seconds as 2,300 A4 pages (measured in chunks of TABLE_CHUNK_ROWS, table/table.ts).
    * A table with more rows fails: Pagestone never prints part of the data as if it were all.
+   * Equal to DATA_LIMITS.rows by default, but a limit of its own on purpose: that one bounds what a
+   * reader reads, this one what a table prints, and an operator may set them apart (#30).
    */
   readonly tableRows: number;
   /** The most UTF-8 bytes of HTML one block may make: 100,000 table rows make about 15 MiB. */
