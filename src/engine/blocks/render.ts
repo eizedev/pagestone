@@ -10,6 +10,7 @@ import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "..
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block, ContentBlock } from "../schema/types.ts";
+import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
 import { renderColumns } from "./columns.ts";
@@ -71,15 +72,19 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
 
 /**
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
- * BlockError's path points into its block, a ReportTooLargeError's is the block's own; each leaves
- * with the block's place in front, so a caller can name the field. The same error goes on, so a
- * subclass such as PivotViewError keeps its issues.
+ * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's is the
+ * block's own; each leaves with the block's place in front, so a caller can name the field. The
+ * same error goes on, so a subclass such as PivotViewError keeps its issues.
  */
 export function inBlock<T>(place: string, work: () => T): T {
   try {
     return work();
   } catch (error) {
-    if (error instanceof BlockError || error instanceof ReportTooLargeError) {
+    if (
+      error instanceof BlockError ||
+      error instanceof TextLimitError ||
+      error instanceof ReportTooLargeError
+    ) {
       error.path = place + error.path;
     }
     throw error;

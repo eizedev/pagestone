@@ -83,7 +83,18 @@ suite("schema base", () => {
     }
     assert.doesNotMatch(JSON.stringify(built), /pagestone\.eize\.dev/);
     assert.throws(() => buildSchemas("https://reports.example/schemas"), /ends with \//);
-    assert.throws(() => buildSchemas("schemas/"), /absolute URL/);
+    assert.throws(() => buildSchemas("schemas/"), /absolute/);
+  });
+
+  test("refuses a base that the branding setting schemaBaseUrl refuses", () => {
+    for (const base of [
+      "https://reports.example/schemas/?v=1/",
+      "https://reports.example/schemas/#top/",
+      "https://user:secret@reports.example/schemas/",
+      "ftp://reports.example/schemas/",
+    ]) {
+      assert.throws(() => buildSchemas(base), /http or https address/, base);
+    }
   });
 
   test("validate with any base and never fetch: every reference is in the set", async () => {

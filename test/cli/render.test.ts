@@ -78,6 +78,23 @@ test("an engine error exits with 1 and keeps its code and its path into the requ
   assert.equal(problem(unknown.stderr).code, "template-unknown");
 });
 
+test("a text block over a limit names its place in the request, as text and as JSON", async () => {
+  const deep = { type: "text", format: "html", content: "<div>".repeat(101) + "x" };
+  const stdin = JSON.stringify({
+    schemaVersion: 1,
+    report: { schemaVersion: 1, sections: [{ blocks: [{ type: "heading", text: "x" }, deep] }] },
+  });
+  const json = await pagestone(["render", "-", "--json"], { stdin });
+  assert.equal(json.code, EXIT_CODES.input, json.stderr);
+  const found = problem(json.stderr);
+  assert.deepEqual(
+    [found.code, found.path],
+    ["text-nesting-too-deep", "/report/sections/0/blocks/1/content"],
+  );
+  const text = await pagestone(["render", "-"], { stdin });
+  assert.match(text.stderr, /^ {2}at \/report\/sections\/0\/blocks\/1\/content$/m);
+});
+
 test("a --data that names no file, or a data set twice, is wrong usage", async () => {
   for (const data of [
     ["services"],
