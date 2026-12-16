@@ -27,13 +27,19 @@ const LOADS = /url\(\s*(?!['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
 /**
  * Bounds for the parser, checked on the text before it: jsdom's time grows with the square of the
- * nesting, and the parse blocks Node.js. Mermaid's diagrams nest about ten deep; a flowchart with
- * 500 edges has under 2,000 elements.
+ * nesting and of the attributes of one element, and the parse blocks Node.js. Mermaid's diagrams
+ * nest about ten deep, with the root counted, give an element under 30 attributes, and a flowchart
+ * with 500 edges has under 2,000 elements.
  */
 const MOST_DEPTH = 64;
 const MOST_ELEMENTS = 50_000;
-/** The largest width or height an image may have, in CSS pixels: far beyond any page. */
-const MOST_SIZE = 100_000;
+const MOST_ATTRIBUTES = 64;
+/**
+ * The largest width or height an image may have, and the largest area, in CSS pixels: far beyond
+ * any diagram that fits a page, which a template scales down to fit.
+ */
+const MOST_SIZE = 50_000;
+const MOST_AREA = 100_000_000;
 
 const refuse = (reason: string) =>
   new DiagramError("diagram-content", {}, { cause: new Error(`refused: ${reason}`) });
@@ -54,18 +60,27 @@ function scan(xml: string): void {
       continue;
     }
     elements += 1;
-    // the end of the tag, outside quoted attribute values
-    let end = at + 1;
-    for (let quote = ""; end < xml.length; end += 1) {
-      const char = xml[end];
-      if (quote !== "") quote = char === quote ? "" : quote;
-      else if (char === '"' || char === "'") quote = char;
-      else if (char === ">") break;
-    }
+    const { end, attributes } = tagEnd(xml, at);
     if (xml[end - 1] !== "/") depth += 1;
-    if (depth > MOST_DEPTH || elements > MOST_ELEMENTS) throw refuse("too deep or too large");
+    if (depth > MOST_DEPTH || elements > MOST_ELEMENTS || attributes > MOST_ATTRIBUTES) {
+      throw refuse("too deep or too large");
+    }
     at = end;
   }
+}
+
+/** The end of the tag that starts at `at`, outside quoted values, and its number of attributes. */
+function tagEnd(xml: string, at: number): { end: number; attributes: number } {
+  let end = at + 1;
+  let attributes = 0;
+  for (let quote = ""; end < xml.length; end += 1) {
+    const char = xml[end];
+    if (quote !== "") quote = char === quote ? "" : quote;
+    else if (char === '"' || char === "'") quote = char;
+    else if (char === "=") attributes += 1;
+    else if (char === ">") break;
+  }
+  return { end, attributes };
 }
 
 /** Why an element or attribute is refused, or undefined when it may stay. */
@@ -121,17 +136,21 @@ export function checkSvg(xml: string): CheckedSvg {
   }
 }
 
-/** Sets the width and height of the image from its viewBox, within MOST_SIZE. */
+/**
+ * Sets the width and height of the image from its viewBox, which every Mermaid diagram has, within
+ * the bounds. Any size the SVG gave itself goes, with Mermaid's max-width for a web page.
+ */
 function size(root: Element): void {
-  const [, , width, height] = (root.getAttribute("viewBox") ?? "")
+  const [, , width = Number.NaN, height = Number.NaN] = (root.getAttribute("viewBox") ?? "")
     .trim()
     .split(/[\s,]+/)
     .map(Number);
-  if (width === undefined || height === undefined || !(width > 0 && height > 0)) return;
-  if (width > MOST_SIZE || height > MOST_SIZE) throw refuse("an image larger than any page");
+  if (!(width > 0 && height > 0)) throw refuse("no usable viewBox");
+  if (width > MOST_SIZE || height > MOST_SIZE || width * height > MOST_AREA) {
+    throw refuse("an image larger than any page");
+  }
   root.setAttribute("width", String(Math.ceil(width)));
   root.setAttribute("height", String(Math.ceil(height)));
-  // Mermaid sets a max-width for a page; an image takes its size from the attributes
   root.removeAttribute("style");
 }
 

@@ -34,7 +34,8 @@ A diagram takes the operator's design and holds no way out. So:
   theme, its colours and fonts, CSS or the limits. Pagestone drops those settings. Others, such as
   the direction of a flowchart's curves, still apply.
 - `click` and links fail the block: an image in a PDF has no links.
-- An image or a style from an address fails the block. Nothing is fetched.
+- An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
+  a style, which could spell an address.
 - The same source gives the same image: ids are counted, not random.
 
 The colours and the font come from the default

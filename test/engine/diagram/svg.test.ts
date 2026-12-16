@@ -15,51 +15,80 @@ const refused = (xml: string) => {
   );
 };
 
-suite("what a diagram's SVG may not hold", () => {
-  const cases: Record<string, string> = {
-    "a script": svg("<script>alert(1)</script>"),
-    "a script in another namespace prefix": svg(
-      '<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>',
-    ),
-    "HTML in a foreignObject": svg(
-      '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>',
-    ),
-    "HTML without a foreignObject": svg('<div xmlns="http://www.w3.org/1999/xhtml">x</div>'),
-    "a link": svg('<a href="#x"><text>x</text></a>'),
-    "an event handler": svg('<rect width="1" height="1" onclick="alert(1)"/>'),
-    "an event handler on the root": svg("", 'onload="alert(1)"'),
-    "an image from an address": svg('<image href="https://example.com/x.png"/>'),
-    "an xlink to javascript:": svg(
-      '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="javascript:alert(1)"/>',
-    ),
-    "an image from data:": svg('<image href="data:image/png;base64,AAAA"/>'),
-    "a style that imports": svg('<style>@import "https://example.com/x.css";</style>'),
-    "a style with an outside url()": svg(
-      "<style>.x { background: url(https://example.com/x.png) }</style>",
-    ),
-    "an attribute with an outside url()": svg('<rect fill="url(https://example.com/#p)"/>'),
-    animation: svg('<rect width="1" height="1"><set attributeName="fill" to="red"/></rect>'),
-    "XML that is not well-formed": "<svg xmlns='http://www.w3.org/2000/svg'><g></svg>",
-    "a DOCTYPE with an entity": `<!DOCTYPE svg [<!ENTITY a "AAA">]>${svg("<text>&a;</text>")}`,
-    "a processing instruction": `<?xml-stylesheet href="https://example.com/x.css"?>${svg("")}`,
-    "a comment": svg("<!-- x -->"),
-    "an escape that spells url()": svg(
-      "<style>.x { background: u\\72l(https://example.com/x) }</style>",
-    ),
-    "an escape in a style attribute": svg('<rect style="fill: u\\72l(https://example.com/x)"/>'),
-    "image-set()": svg('<style>.x { background: image-set("https://example.com/x" 1x) }</style>'),
-    "nesting deeper than the parser's bound": svg("<g>".repeat(65) + "</g>".repeat(65)),
-    "nesting that would stall the parser": svg("<g>".repeat(50_000) + "</g>".repeat(50_000)),
-    "more elements than the bound": svg("<rect/>".repeat(50_001)),
-    "a size beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 1e999 40"'),
-    "a root that is not SVG": '<html xmlns="http://www.w3.org/1999/xhtml"></html>',
-  };
-  for (const [name, xml] of Object.entries(cases)) {
-    test(name, () => {
-      refused(xml);
-    });
-  }
-});
+/** Markup an image of a report does not take. */
+const MARKUP: Record<string, string> = {
+  "a script": svg("<script>alert(1)</script>"),
+  "a script in another namespace prefix": svg(
+    '<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>',
+  ),
+  "HTML in a foreignObject": svg(
+    '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>',
+  ),
+  "HTML without a foreignObject": svg('<div xmlns="http://www.w3.org/1999/xhtml">x</div>'),
+  "a link": svg('<a href="#x"><text>x</text></a>'),
+  "an event handler": svg('<rect width="1" height="1" onclick="alert(1)"/>'),
+  "an event handler on the root": svg("", 'onload="alert(1)"'),
+  "an image from an address": svg('<image href="https://example.com/x.png"/>'),
+  "an xlink to javascript:": svg(
+    '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="javascript:alert(1)"/>',
+  ),
+  "an image from data:": svg('<image href="data:image/png;base64,AAAA"/>'),
+  "a style that imports": svg('<style>@import "https://example.com/x.css";</style>'),
+  "a style with an outside url()": svg(
+    "<style>.x { background: url(https://example.com/x.png) }</style>",
+  ),
+  "an attribute with an outside url()": svg('<rect fill="url(https://example.com/#p)"/>'),
+  animation: svg('<rect width="1" height="1"><set attributeName="fill" to="red"/></rect>'),
+  "a root that is not SVG": '<html xmlns="http://www.w3.org/1999/xhtml"></html>',
+};
+
+/** What the parser could choke on, or a size no page takes. */
+const PARSER_AND_SIZE: Record<string, string> = {
+  "XML that is not well-formed": "<svg xmlns='http://www.w3.org/2000/svg'><g></svg>",
+  "a DOCTYPE with an entity": `<!DOCTYPE svg [<!ENTITY a "AAA">]>${svg("<text>&a;</text>")}`,
+  "a processing instruction": `<?xml-stylesheet href="https://example.com/x.css"?>${svg("")}`,
+  "a comment": svg("<!-- x -->"),
+  "an escape that spells url()": svg(
+    "<style>.x { background: u\\72l(https://example.com/x) }</style>",
+  ),
+  "an escape in a style attribute": svg('<rect style="fill: u\\72l(https://example.com/x)"/>'),
+  "image-set()": svg('<style>.x { background: image-set("https://example.com/x" 1x) }</style>'),
+  "nesting deeper than the parser's bound": svg("<g>".repeat(65) + "</g>".repeat(65)),
+  "nesting that would stall the parser": svg("<g>".repeat(50_000) + "</g>".repeat(50_000)),
+  "more elements than the bound": svg("<rect/>".repeat(50_001)),
+  "more attributes on one element than the bound": svg(
+    "<rect " + Array.from({ length: 100_000 }, (_, n) => `a${String(n)}="1"`).join(" ") + "/>",
+  ),
+  "namespace declarations that would stall the parser": svg(
+    "<g " +
+      Array.from({ length: 100_000 }, (_, n) => `xmlns:p${String(n)}="u:${String(n)}"`).join(" ") +
+      "/>",
+  ),
+  "no viewBox, with a size of its own": svg("").replace(
+    'viewBox="0 0 120.5 40"',
+    'width="999999999"',
+  ),
+  "a tall, thin image beyond any page": svg("").replace(
+    'viewBox="0 0 120.5 40"',
+    'viewBox="0 0 1 60000"',
+  ),
+  "an area beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 20000 20000"'),
+  CDATA: svg("<style><![CDATA[.x{}]]></style>"),
+  "a size beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 1e999 40"'),
+};
+
+for (const [title, cases] of Object.entries({
+  "what a diagram's SVG may not hold": MARKUP,
+  "what the parser and the page are kept from": PARSER_AND_SIZE,
+})) {
+  suite(title, () => {
+    for (const [name, xml] of Object.entries(cases)) {
+      test(name, () => {
+        refused(xml);
+      });
+    }
+  });
+}
 
 suite("what stays", () => {
   test("references inside the SVG, styles and text", () => {
