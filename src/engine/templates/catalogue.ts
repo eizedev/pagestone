@@ -73,8 +73,11 @@ function fileMap(template: Template): Readonly<Record<string, string>> {
 
 /** A copy of a template's block limits, each a limit a template may set, as a whole number over 0. */
 function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
-  // block limits come from the operator: checked as unknown
-  const limits = (template.blockLimits ?? {}) as Record<string, unknown>;
+  // block limits come from the operator: checked as unknown, first as a map of names
+  const limits: unknown = template.blockLimits;
+  if (typeof limits !== "object" || limits === null || Array.isArray(limits)) {
+    invalid(template.name, "its block limits are a map of names to numbers");
+  }
   for (const [limit, value] of Object.entries(limits)) {
     const known = (TEMPLATE_BLOCK_LIMITS as readonly string[]).includes(limit);
     if (!known || !Number.isSafeInteger(value) || (value as number) < 1) {

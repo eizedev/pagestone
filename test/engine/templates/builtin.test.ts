@@ -141,7 +141,13 @@ suite("a template's block limits", () => {
     const limits = (blockLimits: unknown) => () =>
       createCatalogue([{ ...plain, blockLimits } as Template]);
     assert.doesNotThrow(limits({ pivotValueColumns: 20 }));
-    for (const bad of [{ pivotValueColumns: 0 }, { pivotValueColumns: 1.5 }, { tableRows: 5 }]) {
+    const notMaps = [null, [], "", 18];
+    for (const bad of [
+      { pivotValueColumns: 0 },
+      { pivotValueColumns: 1.5 },
+      { tableRows: 5 },
+      ...notMaps,
+    ]) {
       assert.throws(limits(bad), TypeError, JSON.stringify(bad));
     }
   });
