@@ -5,8 +5,8 @@ description: Every network connection Pagestone makes, and the ones it never mak
 
 # Network requests
 
-Pagestone sends nothing home. It connects only to targets the operator configures, and a default
-render makes no connection at all. This page lists every connection, so an operator can set up a
+Pagestone sends nothing home. It connects only to targets the operator configures, and to a job's
+webhook when the operator has switched webhooks on. A default render makes no connection at all. This page lists every connection, so an operator can set up a
 firewall or answer for what Pagestone contacts.
 
 Pagestone is not released yet. Each entry names the issue that builds it.
@@ -42,14 +42,15 @@ A render with the default settings makes no connection, whatever the template, c
 An end-to-end test prints each default template in a container without network access
 ([#39](https://github.com/eizedev/pagestone/issues/39)).
 
-## Targets the operator configures
+## Targets the operator configures or allows
 
-The server connects only to addresses the operator writes in its configuration:
+The server connects to:
 
-- each OpenID Connect issuer, for its metadata and key set
+- each OpenID Connect issuer in its configuration, for its metadata and key set
   ([#35](https://github.com/eizedev/pagestone/issues/35))
-- the webhook a finished job calls ([#36](https://github.com/eizedev/pagestone/issues/36)). It
-  refuses private, loopback, link-local and cloud metadata addresses and follows no redirects.
+- the webhook a caller gives a job, sent when the job finishes or fails. Webhooks are off by
+  default; the operator switches them on. A webhook refuses private, loopback, link-local and cloud
+  metadata addresses and follows no redirects ([#36](https://github.com/eizedev/pagestone/issues/36)).
 
 Later:
 

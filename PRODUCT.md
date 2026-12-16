@@ -43,9 +43,9 @@ Every decision is measured against these.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
    libraries come with it, the container image also brings the browser, and there is no telemetry
-   and no update check. It connects only to targets the operator configures. An operator can
-   replace the name Pagestone in the service, its answers, its PDFs and the command line's help and
-   messages, as if they had built it themselves. The command itself stays `pagestone`.
+   and no update check. It connects only to targets the operator configures or allows. An operator
+   can replace the name Pagestone in the service, its answers, its PDFs and the command line's help
+   and messages, as if they had built it themselves. The command itself stays `pagestone`.
    [Decision 0002](docs/decisions/0002-neutral-and-offline.md) lists what is configurable and what
    stays fixed, and [network requests](docs/network-requests.md) every connection.
 4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,

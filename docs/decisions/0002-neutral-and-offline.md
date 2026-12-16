@@ -1,6 +1,6 @@
 ---
 title: Neutral and offline by design
-description: An operator can replace the name Pagestone in everything people see, the interface names stay fixed, and Pagestone works without internet access and connects only to targets the operator configures.
+description: An operator can replace the name Pagestone in everything people see, the interface names stay fixed, and Pagestone works without internet access and connects only to targets the operator configures or allows.
 status: accepted
 date: 2026-12-16
 ---
@@ -28,10 +28,17 @@ For the command line's display name:
 - the name it was started under (`argv[1]`)
 - a setting
 
+For the webhook of a job, whose address the caller gives:
+
+- always allowed, with protection against private addresses
+- off by default, switched on by the operator
+- only addresses from a list the operator keeps
+
 ## Decision Outcome
 
 Chosen option: pivotkit's settings plus served schemas, docs in the image and a CLI display name
-from a setting.
+from a setting. Webhooks are off by default and the operator switches them on; why not a list of
+allowed addresses: reason not recorded.
 
 **An operator can replace**, each with a default that says Pagestone and links its docs:
 
@@ -59,8 +66,11 @@ operator's choice.
   needs no download. An npm install downloads Chromium once; sites without internet access use the
   image.
 - No telemetry, no update check, no error reporting.
-- Pagestone connects only to targets the operator configures: OpenID Connect issuers, webhooks, and
-  later Kroki and connectors. A default render makes no connection.
+- Pagestone connects only to targets the operator configures: OpenID Connect issuers, and later
+  Kroki and connectors. The one other target is a webhook: a caller gives its address per job, only
+  when the operator has switched webhooks on. They are off by default, and a webhook never reaches
+  a private address ([#36](https://github.com/eizedev/pagestone/issues/36)).
+- A default render makes no connection.
 - The server serves its own JSON Schemas under `/v1/schemas/`, with `$id` values from the
   configured base URL. Validation never fetches.
 - The image serves the docs under `/docs`, so operators have them without internet access. A
