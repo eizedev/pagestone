@@ -55,8 +55,10 @@ Every decision is measured against these.
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
 5. **Prepared data in, presentation out.** The caller sends data that is ready to show. Pagestone
    selects, sorts, limits and formats rows. A table may end with a total row: the sum of the rows
-   it shows. A pivot view brings its own totals. Grouping, shares and any other calculation come
-   later as transforms.
+   it shows. A pivot view brings its own totals. Line items go further, because an invoice must
+   add up. The `lineitems` block computes each line's amount, the tax per rate and the total in exact
+   decimals, so the printed amounts add up to the digit. Grouping, shares and any other calculation
+   come later as transforms.
 6. **Running in one step.** Starting the container is enough. Detailed setups stay possible but are
    not the default.
 7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
