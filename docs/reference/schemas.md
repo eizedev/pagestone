@@ -98,7 +98,8 @@ The schema types each value:
 
 - a colour is an object of numbers
 - a length is a number with a unit from a fixed list
-- a font name holds letters, digits, spaces, `_`, `.` and `-`, and starts with a letter or a digit
+- a font name holds letters with their combining marks, digits, spaces, `_`, `.` and `-`, and starts
+  with a letter or a digit
 
 Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values, checked font names,
 and token names and alias paths of a fixed pattern reach the stylesheet.
@@ -201,7 +202,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 Every list and text that grows with a document has a limit. The schemas state each one except
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
-the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds about 7,000
+the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
 blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
 server, which its operator sets. The size of a request also bounds the cost of checking its text.
 

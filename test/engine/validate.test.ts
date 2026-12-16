@@ -155,6 +155,14 @@ suite("design token values", () => {
     assert.match(found[0]?.hint ?? "", /font weight/);
   });
 
+  test("a font name in any script, with combining marks, passes and is quoted in CSS", () => {
+    for (const name of ["Noto Sans Devanagari \u0926\u0947\u0935", "Caf\u0065\u0301 Sans"]) {
+      const tree = { f: { $type: "fontFamily" as const, $value: name } };
+      assert.equal(validateTokens(tokens(tree)).valid, true, name);
+      assert.match(tokensToCss(tree), new RegExp(`--ps-f: ${JSON.stringify(name)};`));
+    }
+  });
+
   test("a font name of spaces or dots alone is refused", () => {
     for (const name of ["   ", "."]) {
       const found = validateTokens(tokens({ f: { $type: "fontFamily", $value: name } }));

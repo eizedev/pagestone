@@ -87,7 +87,7 @@ const dimensionValue = {
 const fontName = {
   type: "string",
   description:
-    "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
+    "A font name: letters with their combining marks, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
   minLength: 1,
   maxLength: LIMITS.fontName,
   pattern: FONT_NAME_PATTERN,

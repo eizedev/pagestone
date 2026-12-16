@@ -94,7 +94,7 @@
       "anyOf": [
         {
           "type": "string",
-          "description": "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
+          "description": "A font name: letters with their combining marks, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
           "minLength": 1,
           "maxLength": 100,
           "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]*$"
@@ -103,7 +103,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "description": "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
+            "description": "A font name: letters with their combining marks, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
             "minLength": 1,
             "maxLength": 100,
             "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]*$"
