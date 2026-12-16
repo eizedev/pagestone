@@ -167,6 +167,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | --- | --- |
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
+| `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
 | `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |
@@ -174,6 +175,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c` |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
+| `maxErrors` | the document has too many errors to list at all; check one part of it |
 
 ## Limits
 

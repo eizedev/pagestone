@@ -8,7 +8,6 @@ import { mock, suite, test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
 import { generate, SCHEMA_FOLDER } from "../../scripts/schemas.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
-import type { Report } from "../../src/engine/schema/report.ts";
 import { buildSchemas, DEFAULT_SCHEMA_BASE, SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import {
   validateReport,
@@ -42,10 +41,8 @@ suite("published schemas", () => {
 
   test("each file name carries the schemaVersion of its schema", () => {
     for (const [file, schema] of Object.entries(SCHEMAS)) {
-      assert.equal(
-        file,
-        file.replace(/-\d+\.json$/, `-${String(schema.properties.schemaVersion.const)}.json`),
-      );
+      const { properties } = schema as { properties: { schemaVersion: { const: number } } };
+      assert.ok(file.endsWith(`-${String(properties.schemaVersion.const)}.json`), file);
     }
   });
 
@@ -155,17 +152,5 @@ suite("docs", () => {
       Number(value),
     ]);
     assert.deepEqual(Object.fromEntries(rows), { ...LIMITS });
-  });
-
-  test("a report typed in TypeScript is one the schema accepts", () => {
-    // the type is derived from the schema (json-schema-to-ts); `npm run types` checks this file
-    const report: Report = {
-      schemaVersion: 1,
-      sections: [{ blocks: [{ type: "heading", text: "Overview", level: 2 }] }],
-    };
-    // @ts-expect-error a block type the schema does not have is no Report either
-    const unknown: Report = { schemaVersion: 1, sections: [{ blocks: [{ type: "chart" }] }] };
-    assert.equal(validateReport(report).valid, true);
-    assert.equal(validateReport(unknown).valid, false);
   });
 });

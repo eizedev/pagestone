@@ -77,8 +77,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   ([design tokens](docs/concepts/design-tokens.md)).
 - `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
   every error with its path and a hint. `npm run schemas` writes them into `docs/schemas/`, where
-  the docs site publishes them; never edit those files by hand. The TypeScript types of a report
-  and a request are derived from the schemas.
+  the docs site publishes them; never edit those files by hand. `types.ts` holds the TypeScript
+  types of the documents, and a test fails while they differ from the types derived from the
+  schemas.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries, the doc images, the design tokens' literals, what the npm package holds and a

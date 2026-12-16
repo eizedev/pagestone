@@ -8,14 +8,14 @@ import { TOKENS_FILE, tokensSchema } from "./tokens.ts";
 /** Where the schemas are published by default: the docs site, which serves docs/schemas/. */
 export const DEFAULT_SCHEMA_BASE = "https://pagestone.eize.dev/schemas/";
 
+export type SchemaFile = typeof REPORT_FILE | typeof REQUEST_FILE | typeof TOKENS_FILE;
+
 /** Every schema by its file name, with its file name as its `$id`. */
-export const SCHEMAS = {
+export const SCHEMAS: Readonly<Record<SchemaFile, object>> = {
   [REPORT_FILE]: reportSchema,
   [REQUEST_FILE]: requestSchema,
   [TOKENS_FILE]: tokensSchema,
-} as const;
-
-export type SchemaFile = keyof typeof SCHEMAS;
+};
 
 /**
  * Every schema by its file name, with an `$id` of `base` and the file name. `base` is an absolute

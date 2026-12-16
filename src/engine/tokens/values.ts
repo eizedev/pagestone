@@ -1,8 +1,8 @@
 // The values of design tokens as JSON Schemas: the one place that says what a colour, a length, a
 // font name or a weight may be. The token schema (src/engine/schema/tokens.ts) is built from them,
-// dtcg.ts derives its TypeScript types from them, and css.ts writes only values they allow. A value
-// that passes them is typed data, so text such as `</style>`, `url(` or `;}` never reaches CSS.
-import type { FromSchema } from "json-schema-to-ts";
+// the TypeScript types below follow them (test/engine/schema-types.test.ts compares the two), and
+// css.ts writes only values they allow. A value that passes them is typed data, so text such as
+// `</style>`, `url(` or `;}` never reaches CSS.
 import { LIMITS } from "../schema/limits.ts";
 
 /** The token types Pagestone reads. DTCG has more; a design with another type is refused. */
@@ -17,9 +17,24 @@ export const NAME_PATTERN = "^[A-Za-z0-9_-]+$";
 
 /**
  * Names an object inherits (`__proto__`, `toString`, ...). They are refused as token names: a tree
- * becomes nested objects, where such a name would reach Object.prototype.
+ * becomes nested objects, where such a name would reach Object.prototype. Written out, so the
+ * published schema does not depend on the Node.js that built it; a test checks it covers
+ * Object.prototype.
  */
-export const INHERITED_NAMES: readonly string[] = Object.getOwnPropertyNames(Object.prototype);
+export const INHERITED_NAMES: readonly string[] = [
+  "__defineGetter__",
+  "__defineSetter__",
+  "__lookupGetter__",
+  "__lookupSetter__",
+  "__proto__",
+  "constructor",
+  "hasOwnProperty",
+  "isPrototypeOf",
+  "propertyIsEnumerable",
+  "toLocaleString",
+  "toString",
+  "valueOf",
+];
 
 /**
  * A font name: letters of any script, digits, spaces, `_`, `.` and `-`. No quote, bracket, slash,
@@ -111,16 +126,24 @@ export const TYPED_VALUES = {
   number: numberValue,
 } as const satisfies Record<TokenType, unknown>;
 
-/**
- * A colour. json-schema-to-ts reads `components` as a list of numbers; the schema allows exactly
- * three, so the type says so too.
- */
-export type ColorValue = Omit<FromSchema<typeof colorValue>, "components"> & {
+/** A colour; colorValue is its schema. test/engine/schema-types.test.ts checks they agree. */
+export interface ColorValue {
+  colorSpace: "srgb";
   components: readonly [number, number, number];
-};
-export type DimensionValue = FromSchema<typeof dimensionValue>;
-export type DimensionUnit = DimensionValue["unit"];
-export type FontFamilyValue = FromSchema<typeof fontFamilyValue>;
+  alpha?: number;
+  hex?: string;
+}
+
+export type DimensionUnit = (typeof DIMENSION_UNITS)[number];
+
+/** A length; dimensionValue is its schema. */
+export interface DimensionValue {
+  value: number;
+  unit: DimensionUnit;
+}
+
+/** One font name, or names from first choice to fallback; fontFamilyValue is its schema. */
+export type FontFamilyValue = string | readonly string[];
 
 /**
  * Whether a value has the shape of its token type: an object, a string or a number. The schema

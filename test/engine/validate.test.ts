@@ -98,6 +98,16 @@ suite("each error", () => {
 });
 
 suite("errors past the limit", () => {
+  test("in a document as large as the limits allow come back as one error, quickly", () => {
+    const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
+    const sections = Array.from({ length: 100 }, () => ({ blocks }));
+    const started = performance.now();
+    const found = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.ok(performance.now() - started < 5000);
+    assert.ok(["maxErrors", "moreErrors"].includes(found.at(-1)?.code ?? ""));
+    assert.ok(found.length <= LIMITS.errors + 1);
+  });
+
   test("are counted, not listed", () => {
     const blocks = Array.from({ length: LIMITS.errors + 50 }, () => ({ type: "heading" }));
     const found = errors(validateReport(report(...blocks)));
@@ -113,6 +123,11 @@ suite("unreadable documents", () => {
     for (let level = 0; level < 100_000; level++) deep = [deep];
     const found = errors(validateReport({ ...report(), sections: deep }));
     assert.deepEqual(brief(found), [" maxDepth"]);
+  });
+
+  test("a number JSON.parse reads as Infinity is refused before the schema", () => {
+    const tree = JSON.parse('{ "n": { "$type": "number", "$value": 1e999 } }') as unknown;
+    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), [" number"]);
   });
 
   test("text that is not well-formed Unicode is refused before the schema", () => {
@@ -216,6 +231,18 @@ suite("design token trees", () => {
       "/tokens/c typeMismatch",
       "/tokens/t typeMissing",
     ]);
+  });
+
+  test("a name with a character CSS names cannot hold gets one error", () => {
+    const found = errors(validateTokens(tokens({ "a b": { $type: "number", $value: 1 } })));
+    assert.deepEqual(brief(found), ["/tokens/a b pattern"]);
+  });
+
+  test("the names every object has are all refused", () => {
+    for (const name of Object.getOwnPropertyNames(Object.prototype)) {
+      const tree = JSON.parse(`{ "${name}": { "$type": "number", "$value": 1 } }`) as unknown;
+      assert.equal(validateTokens(tokens(tree)).valid, false, name);
+    }
   });
 
   test("two names that become one CSS property are refused", () => {

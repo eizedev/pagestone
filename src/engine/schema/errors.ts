@@ -216,14 +216,33 @@ function within(item: OutputUnit, unit: OutputUnit): boolean {
   );
 }
 
+/**
+ * The units that report on a choice, which follow it in the validator's output. A boolean schema
+ * `false` reports its own place as its keyword location; it belongs to the run as well.
+ */
+function belowChoice(units: readonly OutputUnit[], start: number): OutputUnit[] {
+  const unit = units[start];
+  let end = start + 1;
+  for (; unit !== undefined && end < units.length; end++) {
+    const item = units[end];
+    if (item === undefined) break;
+    const inside =
+      item.keyword === "false"
+        ? within({ ...item, keywordLocation: `${unit.keywordLocation}/` }, unit)
+        : within(item, unit);
+    if (!inside) break;
+  }
+  return units.slice(start + 1, end);
+}
+
 function failures(context: Context, units: readonly OutputUnit[]): Found[] {
   const found: Found[] = [];
-  const handled = new Set<OutputUnit>();
-  for (const [index, unit] of units.entries()) {
-    if (handled.has(unit) || SUMMARY.has(unit.keyword)) continue;
+  for (let index = 0; index < units.length; index++) {
+    const unit = units[index];
+    if (unit === undefined || SUMMARY.has(unit.keyword)) continue;
     if (unit.keyword === "anyOf" || unit.keyword === "oneOf") {
-      const below = units.slice(index + 1).filter((item) => within(item, unit));
-      for (const item of below) handled.add(item);
+      const below = belowChoice(units, index);
+      index += below.length;
       found.push(...choice(context, unit, below));
     } else {
       found.push(...leaf(context, unit));
@@ -232,20 +251,25 @@ function failures(context: Context, units: readonly OutputUnit[]): Found[] {
   return found;
 }
 
-/** The errors of a document from the validator's output, each once. */
+/**
+ * The errors of a document from the validator's output, each once. A name a group does not allow
+ * is reported by the rule for names alone, not again as a field that is not there.
+ */
 export function schemaErrors(
   output: readonly OutputUnit[],
   document: unknown,
   set: SchemaSet,
 ): SchemaError[] {
   const context: Context = { ...set, document, reported: new Set() };
+  const errors = failures(context, output).map(({ error }) => error);
+  const named = new Set(errors.filter((e) => e.code !== "additionalProperties").map((e) => e.path));
   const seen = new Set<string>();
-  return failures(context, output)
-    .map(({ error }) => error)
-    .filter((error) => {
-      const key = `${error.path}\n${error.code}\n${error.message}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+  return errors.filter((error) => {
+    const key = `${error.path}\n${error.code}\n${error.message}`;
+    if (seen.has(key) || (error.code === "additionalProperties" && named.has(error.path))) {
+      return false;
+    }
+    seen.add(key);
+    return true;
+  });
 }

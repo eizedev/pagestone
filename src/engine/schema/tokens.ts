@@ -71,7 +71,7 @@ function groups() {
 }
 
 /** The schema of a design token document, with its file name as its `$id`. */
-export const tokensSchema = {
+export const tokensSchema: object = {
   $schema: DRAFT,
   $id: TOKENS_FILE,
   title: `Pagestone design tokens, schema version ${String(TOKENS_VERSION)}`,
@@ -87,8 +87,10 @@ export const tokensSchema = {
   },
   $defs: {
     name: {
-      description: `A token or group name: letters, digits, \`_\` and \`-\`, at most ${String(LIMITS.name)} characters, and none that every object has, such as \`constructor\` or \`toString\`.`,
+      description: `A token or group name: letters, digits, \`_\` and \`-\`, at most ${String(LIMITS.name)} characters, and none that every object has, such as \`constructor\` or \`toString\`. A group also takes \`$type\` and \`$description\`.`,
       maxLength: LIMITS.name,
+      // the group's own $ keys, or a name
+      pattern: `^(\\$type|\\$description|${NAME_PATTERN.slice(1, -1)})$`,
       not: { enum: INHERITED_NAMES },
     },
     type: {

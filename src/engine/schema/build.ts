@@ -1,5 +1,5 @@
-// Small builders for the JSON Schemas. Each keeps the literal types of what it is given, so
-// json-schema-to-ts can derive the TypeScript type of a document from its schema (FromSchema).
+// Small builders for the JSON Schemas. Each keeps the literal types of what it is given, so a test
+// can derive the TypeScript type of a document from its schema (test/engine/schema-types.test.ts).
 
 /** The JSON Schema draft every schema follows. */
 export const DRAFT = "https://json-schema.org/draft/2020-12/schema";

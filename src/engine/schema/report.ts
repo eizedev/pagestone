@@ -1,6 +1,5 @@
 // The JSON Schema of a report: its sections and the blocks in them. Each block type has an object
 // of its own in BLOCKS, picked by its `type`; the issues that build a block type add it here.
-import type { FromSchema } from "json-schema-to-ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { LIMITS } from "./limits.ts";
 
@@ -77,5 +76,3 @@ export const reportSchema = {
     ["schemaVersion", "sections"],
   ),
 } as const;
-
-export type Report = FromSchema<typeof reportSchema>;

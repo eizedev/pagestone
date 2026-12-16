@@ -8,5 +8,4 @@ export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
-export type { Report } from "./schema/report.ts";
-export type { RenderRequest, TokenDocument } from "./schema/request.ts";
+export type { Block, Report, RenderRequest, Section, TokenDocument } from "./schema/types.ts";

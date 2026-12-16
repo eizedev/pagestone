@@ -23,22 +23,23 @@
   },
   "$defs": {
     "name": {
-      "description": "A token or group name: letters, digits, `_` and `-`, at most 64 characters, and none that every object has, such as `constructor` or `toString`.",
+      "description": "A token or group name: letters, digits, `_` and `-`, at most 64 characters, and none that every object has, such as `constructor` or `toString`. A group also takes `$type` and `$description`.",
       "maxLength": 64,
+      "pattern": "^(\\$type|\\$description|[A-Za-z0-9_-]+)$",
       "not": {
         "enum": [
-          "constructor",
           "__defineGetter__",
           "__defineSetter__",
-          "hasOwnProperty",
           "__lookupGetter__",
           "__lookupSetter__",
+          "__proto__",
+          "constructor",
+          "hasOwnProperty",
           "isPrototypeOf",
           "propertyIsEnumerable",
+          "toLocaleString",
           "toString",
-          "valueOf",
-          "__proto__",
-          "toLocaleString"
+          "valueOf"
         ]
       }
     },
