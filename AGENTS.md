@@ -51,6 +51,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The toolchain: commands, Node.js major version, TypeScript settings, lint rules and import boundaries | [package.json](package.json) `scripts`, [.node-version](.node-version), [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
+| How to release, and the one-time setup on npm and GitHub | [RELEASING.md](RELEASING.md), the checklist in [the release template](.github/PULL_REQUEST_TEMPLATE/release.md) |
+| What to change when a release breaks something | [docs/upgrading.md](docs/upgrading.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
@@ -62,7 +64,6 @@ These join the table with the pull requests that bring them:
 
 - the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
 - the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
-- the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
 
 ## Layout
 
@@ -71,9 +72,11 @@ These join the table with the pull requests that bring them:
   and `mcp` do not import from each other: code two of them need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
-- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
-  `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
-  boundaries, the doc images.
+- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
+  `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
+  boundaries, the doc images, what the npm package holds and a released version's changelog.
+- `dist/` - the release build of `src/` as JavaScript (`npm run build`, from
+  [tsconfig.build.json](tsconfig.build.json)): what the npm package holds. Never committed.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
@@ -82,8 +85,8 @@ These join the table with the pull requests that bring them:
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
-  Dependabot.
+- `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
+  default one and `release.md`), CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore` - settings
   for every contributor and tool.
 
@@ -169,8 +172,8 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
   This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `docs/versioning.md`, the pull request template, `.github/CODEOWNERS`, `.vale.ini` with `styles/`,
-  and the decision records.
+  `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/CODEOWNERS`,
+  `.vale.ini` with `styles/`, and the decision records.
 - Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
@@ -184,4 +187,4 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 ## Exceptions to the repository standards
 
 None. Parts of the standard that are not built yet are open issues, not exceptions: the growth
-guards in CI (#5, #6) and the release ruleset (#9).
+guards in CI (#5, #6).

@@ -11,6 +11,9 @@
   },
   "bugs": "https://github.com/eizedev/pagestone/issues",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=24"
   },
@@ -19,7 +22,8 @@
     "format": "prettier --write .",
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
-    "images": "node scripts/doc-images.ts"
+    "images": "node scripts/doc-images.ts",
+    "build": "tsc -p tsconfig.build.json"
   },
   "prettier": {
     "printWidth": 100

@@ -18,6 +18,7 @@ nav = [
   { "Reference" = "reference/index.md" },
   { "Network requests" = "network-requests.md" },
   { "Versioning" = "versioning.md" },
+  { "Upgrading" = "upgrading.md" },
   # the records themselves are reached from the index, so a new record needs no entry here
   { "Decisions" = "decisions/index.md" },
 ]

@@ -1,0 +1,24 @@
+## Release <version>
+
+<!-- The release pull request (RELEASING.md). Open it with: gh pr create --template release.md
+A maintainer merges it, then tags the merge commit. Tick each line when it is done. -->
+
+Release summary for the maintainer: every change people notice, with a picture where it shows.
+
+## Release checklist ([RELEASING.md](https://github.com/eizedev/pagestone/blob/main/RELEASING.md))
+
+Before the merge:
+
+- [ ] 1. Docs walked through with the packed package; what did not run is fixed
+- [ ] 1. Docs reviewed by someone who did not write them
+- [ ] 2. `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; every **Breaking** entry links its section on the upgrading page
+- [ ] 2. Upgrading page: "In the next release" renamed to "From <previous> to <version>"
+- [ ] 2. `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md); for 0.1.0, `"private": true` removed
+- [ ] 2. Dependencies still maintained; `NPM_VERSION` in `release.yml` checked against npm's latest
+- [ ] CI green on this pull request's head, the job `package` included
+
+After the merge:
+
+- [ ] 3. Tag `v<version>` on the merge commit pushed; one run of "Release"
+- [ ] 4. Staged version checked and approved on npm
+- [ ] 5. GitHub release published; README on npm and the docs site looked at
