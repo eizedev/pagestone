@@ -254,3 +254,26 @@ suite("what keeps the matching of many rules quick", () => {
     assert.ok(performance.now() - start < 5000);
   });
 });
+
+suite("what keeps nested targets quick", () => {
+  test("a heavy element inside many nested patterns is read once", () => {
+    const start = performance.now();
+    const ids = Array.from({ length: 60 }, (_, n) => `p${String(n)}`);
+    const fill = ids.map((id) => `url(#${id})`).join(" ");
+    const opened = ids.map((id) => `<pattern id="${id}">`).join("");
+    const heavy = `<path d="M0 0" style="${";".repeat(1_000_000)}" filter="${"url(#gone) ".repeat(50_000)}"/>`;
+    reason(svg(`<rect fill="${fill}"/>${opened}${heavy}${"</pattern>".repeat(60)}`));
+    // took over ten seconds when each pass read the element again
+    assert.ok(performance.now() - start < 5000);
+  });
+
+  test("a rule that draws nothing more, such as of widths, takes nothing from the matching budget", () => {
+    const colours = Array.from(
+      { length: 300 },
+      (_, n) => `#d .l${String(n)} rect, #d .l${String(n)} path { stroke-width: calc(1 + 1) }`,
+    ).join("");
+    const shadow = "#d .node rect { filter: drop-shadow(0 0 1em gray) }";
+    const nodes = '<g class="node"><rect/></g>'.repeat(10) + "<path/>".repeat(7000);
+    assert.equal(reason(svg(`<style>${colours}${shadow}</style>${nodes}`, 'id="d"')), "accepted");
+  });
+});

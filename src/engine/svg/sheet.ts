@@ -5,6 +5,7 @@
 import { DRAWING_ELEMENTS } from "./elements.ts";
 import {
   addPictures,
+  mayDraw,
   noPictures,
   picturesIn,
   picturesOf,
@@ -177,8 +178,8 @@ export function sheetCosts(root: Element): SheetCosts {
     const sheet = readStylesheet(style.textContent);
     addText(every, sheet.loose, targetOf);
     for (const { selector, body } of sheet.rules) {
-      // a rule that draws nothing more needs no match
-      if (!/url\(|\(|inherit/i.test(body)) continue;
+      // a rule that draws nothing more needs no match, such as one of colours alone
+      if (!mayDraw(body)) continue;
       // a rule of classes only takes the elements it matches; each costs a fixed amount more
       const names = classesOf(selector);
       const lists = names && [...names].map((name) => classes().get(name) ?? []);

@@ -29,6 +29,9 @@ const MASK_IMAGE =
   /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|-webkit-gradient\s*\(|\b(?:cross-fade|image|element|var)\s*\(/gi;
 /** What a value draws as a picture, or references, wherever it applies. */
 const DRAWS = new RegExp(`${FILTER_FUNCTION.source}|${MASK_IMAGE.source}|url\\(`, "i");
+
+/** Whether CSS could draw more or take what its parent draws: a rule without any of it adds nothing. */
+export const mayDraw = (css: string) => DRAWS.test(css) || /\binherit\b/i.test(css);
 const FILTER_PROPERTY = /^(?:-webkit-)?filter$/;
 const MASK_PROPERTY = /^(?:-webkit-)?mask(?:-|$)/;
 
@@ -109,10 +112,17 @@ export function declarations(list: string): [string, string][] {
   if (risky && /[{}@]|\/\*/.test(list)) {
     throw new SvgRefusal("a style attribute that is more than declarations");
   }
-  return list.split(";").map((declaration) => {
+  const found: [string, string][] = [];
+  for (const declaration of list.split(";")) {
+    // a declaration without a colon is no declaration, and Chromium skips it
     const colon = declaration.indexOf(":");
-    return [declaration.slice(0, colon).trim().toLowerCase(), declaration.slice(colon + 1).trim()];
-  });
+    if (colon === -1) continue;
+    found.push([
+      declaration.slice(0, colon).trim().toLowerCase(),
+      declaration.slice(colon + 1).trim(),
+    ]);
+  }
+  return found;
 }
 
 /** A rule of a stylesheet: its selector and its declarations, without comments. */

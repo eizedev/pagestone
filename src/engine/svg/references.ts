@@ -33,6 +33,9 @@ export interface Own {
   readonly hrefs: string[];
   /** What the element costs drawn once, by the parts of its path or its text (DRAWING_COST). */
   readonly drawn: number;
+  /** The markers it draws once, at its start or end, and at most how many vertices it has. */
+  readonly once: Set<string>;
+  readonly vertices: number;
   /** What it paints its fill and its stroke with; its children inherit them. */
   readonly fill: string[];
   readonly stroke: string[];
@@ -68,6 +71,9 @@ export function ownOf(element: Element): Own {
     targets: new Map(),
     hrefs: [],
     drawn: 1 + Math.floor(partsOf(element) / DRAWING_COST.partsPerElement),
+    // read once here: an element inside nested targets is counted once for each
+    once: onceMarkers(element),
+    vertices: verticesOf(element),
     fill: [],
     stroke: [],
     pictures: noPictures(),
@@ -130,13 +136,13 @@ function partsOf(element: Element): number {
  * At most how many vertices an element has a marker drawn at: each vertex of a path or a
  * polyline takes a command or a number, so their count bounds it from above.
  */
-export function verticesOf(element: Element): number {
+function verticesOf(element: Element): number {
   const data = `${element.getAttribute("d") ?? ""} ${element.getAttribute("points") ?? ""}`;
   return Math.max(data.match(PATH_TOKEN)?.length ?? 0, 2);
 }
 
 /** The markers an element draws once, at its start or end, and in no other attribute. */
-export function onceMarkers(element: Element): Set<string> {
+function onceMarkers(element: Element): Set<string> {
   const once = new Set<string>();
   const elsewhere = new Set<string>();
   const sources: [string, string][] = [

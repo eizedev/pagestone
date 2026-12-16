@@ -10,7 +10,7 @@
 import { COSTLY_PRIMITIVES, PRIMITIVES } from "./elements.ts";
 import { DRAWING_COST, type SvgLimits } from "./limits.ts";
 import { paintsOf, type Paints } from "./paints.ts";
-import { checkMarkers, onceMarkers, ownOf, verticesOf, type Own } from "./references.ts";
+import { checkMarkers, ownOf, type Own } from "./references.ts";
 import { SvgRefusal } from "./refusal.ts";
 import { sheetCosts, type SheetCosts } from "./sheet.ts";
 
@@ -65,8 +65,8 @@ class Drawing {
    * counted, though only the costliest is drawn, so the count could take far longer than the
    * cost it finds.
    */
-  #step(): void {
-    this.#steps += 1;
+  #step(weight = 1): void {
+    this.#steps += weight;
     if (this.#steps > MOST_STEPS) throw new SvgRefusal("references that draw too much");
   }
 
@@ -77,6 +77,10 @@ class Drawing {
     }
     this.#limits = limits;
     this.#own = new Map(elements.map((element) => [element, ownOf(element)]));
+    // a reference to nothing draws nothing; kept, it would be visited in every pass
+    for (const own of this.#own.values()) {
+      for (const id of own.targets.keys()) if (!this.#ids.has(id)) own.targets.delete(id);
+    }
     checkMarkers(elements, this.#own);
     this.#sheets = sheetCosts(root);
     this.#fill = paintsOf("fill", elements, this.#own, this.#sheets);
@@ -124,20 +128,21 @@ class Drawing {
 
   /** What one element costs, with what it references and paints with, but not its children. */
   alone(element: Element): Cost {
-    this.#step();
     const own = this.#own.get(element) ?? ownOf(element);
+    // each of its references and the rules it matches are visited again in every pass
+    this.#step(1 + own.targets.size + (this.#sheets.matched.get(element)?.length ?? 0));
     const total = { ...nothing(), drawn: own.drawn, elements: 1 };
     const styled = [this.#sheets.every, ...(this.#sheets.matched.get(element) ?? [])];
-    const once = onceMarkers(element);
+    const { once, vertices } = own;
     for (const [id, times] of own.targets) {
       // marker-mid, the marker shorthand and a style draw a marker at every vertex
       const everyVertex = this.#byId(id)?.localName === "marker" && !once.has(id);
-      this.add(total, this.drawnBy(id, false), times * (everyVertex ? verticesOf(element) : 1));
+      this.add(total, this.drawnBy(id, false), times * (everyVertex ? vertices : 1));
     }
     for (const more of styled) {
       for (const [id, times] of more.targets) this.add(total, this.drawnBy(id, true), times);
       for (const [id, times] of more.markers) {
-        this.add(total, this.drawnBy(id, true), times * verticesOf(element));
+        this.add(total, this.drawnBy(id, true), times * vertices);
       }
     }
     // a use's content inherits its paints, element by element
