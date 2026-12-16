@@ -29,3 +29,18 @@ export type { ReadOptions } from "./data/options.ts";
 export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
 export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
 export type { Cell, ColumnType, Table, WallTime } from "./data/table.ts";
+// locale per aspect and the one formatter module for numbers, amounts, dates and times
+export {
+  LOCALE_DEFAULTS,
+  resolveLocale,
+  type LocaleSettings,
+  type ResolvedLocale,
+} from "./locale/resolve.ts";
+export {
+  instantFormat,
+  numberFormat,
+  wallTimeFormat,
+  type DateFormatSpec,
+  type NumberFormatSpec,
+} from "./locale/format.ts";
+export { LocaleError, type LocaleErrorCode } from "./locale/errors.ts";

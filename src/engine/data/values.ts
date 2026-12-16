@@ -1,5 +1,6 @@
 // Text to typed values, for the columns a report schema declares. Numbers and dates are read from one
 // fixed form each, never in the machine's locale or time zone, and never with Date.parse.
+import { wallClockIn } from "../locale/time-zone.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import type { Reading } from "./options.ts";
 import type { Cell, ColumnType, WallTime } from "./table.ts";
@@ -67,20 +68,6 @@ function wallMs(parts: readonly number[]): number | null {
   return real ? date.getTime() : null;
 }
 
-/** The wall clock of the instant `utcMs` in the time zone `zone` formats. */
-function inZone(utcMs: number, zone: Intl.DateTimeFormat): number {
-  const fields: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
-  const parts = zone.formatToParts(utcMs);
-  for (const part of parts) fields[part.type] = Number(part.value);
-  const { month = 1, day = 1, hour = 0, minute = 0, second = 0 } = fields;
-  const before = parts.some((part) => part.type === "era" && part.value === "BC");
-  const year = before ? 1 - (fields.year ?? 1) : (fields.year ?? 0);
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  date.setUTCHours(hour, minute, second, ((utcMs % 1000) + 1000) % 1000);
-  return date.getTime();
-}
-
 function offsetMinutes(offset: string): number {
   if (offset === "Z") return 0;
   const sign = offset.startsWith("-") ? -1 : 1;
@@ -102,7 +89,7 @@ function dateTime(
   if (ms === null) refuse(type, place);
   if (offset === undefined) return { kind: type, ms };
   const instant = ms - offsetMinutes(offset) * MS_PER_MINUTE;
-  return { kind: type, ms: inZone(instant, reading.zone) };
+  return { kind: type, ms: wallClockIn(instant, reading.zone) };
 }
 
 /** Text as a value of the given type; blank text is null for every type but text. */
