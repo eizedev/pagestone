@@ -72,7 +72,7 @@ export interface DataSet {
   format: "json" | "csv";
   content?: string;
   decimal?: "." | ",";
-  columns?: { column: string; type: ColumnType }[];
+  types?: { column: string; type: ColumnType }[];
   delimiter?: CsvDelimiter;
   header?: boolean;
 }

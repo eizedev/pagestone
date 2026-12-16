@@ -64,7 +64,7 @@ const CASES: Record<DataErrorCode, (() => unknown)[]> = {
     () => jsonReader.read("[]", asOptions(`"${SECRET}"`)),
     () =>
       readDataSets(
-        [{ name: "a", format: "csv", content: "x\n", columns: [{ column: SECRET, type: "date" }] }],
+        [{ name: "a", format: "csv", content: "x\n", types: [{ column: SECRET, type: "date" }] }],
         { timeZone: "UTC" },
       ),
   ],

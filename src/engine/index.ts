@@ -66,7 +66,12 @@ export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
 export type { Reader, ReaderFactory } from "./data/reader.ts";
 // the data sets of a request, inline or as uploads and files, read into a table per name
-export { readDataSets, type DataSetOptions } from "./data/sets.ts";
+export {
+  readDataSets,
+  REQUEST_DATA_LIMITS,
+  type DataSetOptions,
+  type RequestDataLimits,
+} from "./data/sets.ts";
 export type { ReadOptions } from "./data/options.ts";
 export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
 export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";

@@ -49,7 +49,7 @@ suite("a request's data sets", () => {
         format: "csv",
         delimiter: ";",
         decimal: ",",
-        columns: [
+        types: [
           { column: "uptime", type: "number" },
           { column: "checked", type: "datetime" },
         ],
@@ -139,11 +139,11 @@ suite("reading options", () => {
       "/data/0/delimiter not",
       "/data/0/header not",
     ]);
-    const broken = { format: "xlsx", path: "/etc/passwd", columns: [{ column: "a" }] };
+    const broken = { format: "xlsx", path: "/etc/passwd", types: [{ column: "a" }] };
     assert.deepEqual(brief(errors(validateRequest(request([broken])))), [
       "/data/0/name required",
       "/data/0/format enum",
-      "/data/0/columns/0/type required",
+      "/data/0/types/0/type required",
       "/data/0/path additionalProperties",
     ]);
   });
@@ -160,9 +160,9 @@ suite("reading options", () => {
       { column: "a", type: "number" },
       { column: "a", type: "date" },
     ];
-    const sets = [{ name: "services", format: "csv", columns }];
+    const sets = [{ name: "services", format: "csv", types: columns }];
     assert.deepEqual(brief(errors(validateRequest(request(sets)))), [
-      "/data/0/columns/1/column duplicateColumn",
+      "/data/0/types/1/column duplicateColumn",
     ]);
   });
 });
@@ -236,13 +236,13 @@ suite("reading errors", () => {
         name: "b",
         format: "csv",
         content: "x\n1\n",
-        columns: [
+        types: [
           { column: "x", type: "number" },
           { column: "__proto__", type: "date" },
         ],
       },
     ];
-    refuses(() => readDataSets(declared, { timeZone: "UTC" }), "option", "/data/1/columns/1");
+    refuses(() => readDataSets(declared, { timeZone: "UTC" }), "option", "/data/1/types/1");
   });
 
   test("a reader's error names the data set and keeps its place", () => {
@@ -274,5 +274,34 @@ suite("reading errors", () => {
       "/data/1",
     );
     assert.throws(() => readDataSets(two, { timeZone: "UTC", limits: { rows: 0 } }), DataError);
+  });
+});
+
+suite("all data sets of a request together", () => {
+  const two: DataSet[] = [
+    { name: "a", format: "csv", content: "x,y\n1,2\n3,4\n" },
+    { name: "constructor", format: "json", content: '[{"x":1,"y":2},{"x":3,"y":4}]' },
+  ];
+
+  test("are held to the request's limits, before reading for their size", () => {
+    const options = { timeZone: "UTC", limits: { bytes: 1000 } };
+    assert.equal(readDataSets(two, options).get("constructor")?.rows.length, 2);
+    refuses(() => readDataSets(two, { ...options, total: { bytes: 20 } }), "too-large", "/data");
+    refuses(
+      () => readDataSets(two, { ...options, total: { cells: 7 } }),
+      "too-many-cells",
+      "/data",
+    );
+    assert.throws(() => readDataSets(two, { ...options, total: { cells: 0 } }), DataError);
+  });
+
+  test("share one time zone, whose error names no data set", () => {
+    refuses(() => readDataSets(two, { timeZone: "Nowhere/City" }), "option", "");
+  });
+
+  test("keep their content exemption to its one place in the request", () => {
+    const long = "x".repeat(LARGEST.text + 1);
+    const found = errors(validateRequest({ ...request([]), "data/0": { content: long } }));
+    assert.deepEqual(brief(found), ["/data~10/content maxSize"]);
   });
 });

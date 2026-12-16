@@ -44,7 +44,7 @@ const DATA_SET = {
         description: 'The decimal mark of numbers in text: "." (the default) or ",".',
         enum: [".", ","],
       },
-      columns: {
+      types: {
         type: "array",
         description: `The type of each column that is not to stay as the format gives it, at most ${String(LIMITS.columns)}. A column named here must be in the data.`,
         maxItems: LIMITS.columns,

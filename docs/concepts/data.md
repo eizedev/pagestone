@@ -24,7 +24,7 @@ page describes:
   "format": "csv",
   "delimiter": ";",
   "decimal": ",",
-  "columns": [{ "column": "checked", "type": "date" }],
+  "types": [{ "column": "checked", "type": "date" }],
   "content": "service;uptime;checked\nWeb;99,95;2026-12-01\n"
 }
 ```
@@ -35,7 +35,7 @@ page describes:
 | `format` | yes | `json` or `csv` |
 | `content` | no | the data as text: JSON text or CSV text |
 | `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
-| `columns` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data |
+| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data |
 | `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
 | `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
 
@@ -44,7 +44,8 @@ The time zone of a `datetime` comes from the [locale](locale.md), not from the d
 The content comes in one of two ways, never both:
 
 - **Inline**, in `content`. Its size counts against the [data limits](#limits), not against the
-  text limit of the request schema.
+  text limit of the request schema. So the server must bound the size of a whole request before
+  it checks it ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - **Under the data set's name**, without `content`: as an upload for REST and MCP
   ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the command line is given
   ([#23](https://github.com/eizedev/pagestone/issues/23)). REST and MCP take no file paths: only
@@ -95,7 +96,7 @@ computer's own encoding: save as UTF-8 and name the delimiter.
 
 ## Types
 
-A column keeps the values as its format gives them, unless the data set declares its type in `columns`.
+A column keeps the values as its format gives them, unless the data set declares its type in `types`.
 Then each value must have the one form of its type. Anything else is an error that names the row
 and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
 declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
@@ -133,6 +134,13 @@ code that uses the engine passes them.
 | Rows | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
 | Columns | 200 | the same |
 | Cells (rows times columns) | 1,000,000 | the same |
+
+All data sets of one request together, inline and uploaded, have limits of their own:
+
+| Limit | Default | Checked |
+| --- | --- | --- |
+| Size of all data sets | 32 MiB | before any data set is read |
+| Cells of all data sets | 2,000,000 | as each data set is read |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.

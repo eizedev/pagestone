@@ -12,7 +12,7 @@ function error(path: string, code: string, message: string, hint: string): Schem
 function duplicates(request: RenderRequest): SchemaError[] {
   const errors: SchemaError[] = [];
   const names = new Set<string>();
-  request.data?.forEach(({ name, columns }, index) => {
+  request.data?.forEach(({ name, types }, index) => {
     const at = `/data/${String(index)}`;
     if (names.has(name)) {
       errors.push(
@@ -26,11 +26,11 @@ function duplicates(request: RenderRequest): SchemaError[] {
     }
     names.add(name);
     const seen = new Set<string>();
-    columns?.forEach(({ column }, position) => {
+    types?.forEach(({ column }, position) => {
       if (seen.has(column)) {
         errors.push(
           error(
-            `${at}/columns/${String(position)}/column`,
+            `${at}/types/${String(position)}/column`,
             "duplicateColumn",
             "Names a column an earlier entry names.",
             "Declare each column's type once.",
