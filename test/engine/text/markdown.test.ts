@@ -69,6 +69,18 @@ suite("Markdown", () => {
     assert.match(html, /<p><s>old<\/s> <strong>new<\/strong><\/p>/);
   });
 
+  test("a link to javascript: and the like is no link: its source stays text", () => {
+    for (const address of [
+      "javascript:alert(1)",
+      "vbscript:x",
+      "file:///etc/passwd",
+      "data:text/html,x",
+    ]) {
+      const html = render(`[x](${address})`);
+      assert.deepEqual(elements(html), ["p"], html);
+    }
+  });
+
   test("a bare address stays text: links are written as links", () => {
     assert.equal(render("see https://example.com"), "<p>see https://example.com</p>\n");
   });

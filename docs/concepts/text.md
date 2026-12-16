@@ -47,14 +47,19 @@ every other one:
   `reversed` and `type`.
 - `style` and `class` are dropped: the text takes the operator's design.
 - An `id` stays as written, so a link to `#name` can reach it. Choose ids that no other block uses.
+  An id that is also the name of a property of a web page, such as `title`, `links` or `forms`, is
+  dropped.
 - Images, SVG, MathML, forms, frames, audio and video are dropped.
 
 ## Links
 
 A link points to `https`, `mailto` or a place in the document (`#name`), as in every PDF Pagestone
-makes. A link to anything else keeps its text and loses its address: `http`, a relative path and
-`javascript:` among them. In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is
-no link at all: its source is printed as written.
+makes. Any other address is dropped:
+
+- In HTML, and in Markdown for `http` or a relative path, the link keeps its text and loses its
+  address.
+- In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is no link at all: its source
+  is printed as written.
 
 ## Safe by more than one layer
 

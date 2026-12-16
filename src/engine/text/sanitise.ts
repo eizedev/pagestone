@@ -55,6 +55,8 @@ const CONFIG: Readonly<Config> = Object.freeze({
 
 // one window for every call: jsdom runs no scripts and loads no resources unless told to
 const purifier = createDOMPurify(new JSDOM("").window);
+// without the DOM features it needs, DOMPurify returns its input unchanged: refuse to start instead
+if (!purifier.isSupported) throw new Error("DOMPurify does not support this jsdom window");
 
 /**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
