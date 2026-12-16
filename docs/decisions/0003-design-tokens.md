@@ -44,6 +44,8 @@ Chosen options: DTCG with `pt` and `mm` added, from one TypeScript source.
 - In CSS a token is `--ps-` and its path joined with hyphens, such as `--ps-color-text-muted`. The
   prefix keeps the properties apart from a template's own. The names are
   [public interface](../versioning.md#what-is-public-interface).
+- Token and group names use letters, digits, `_` and `-`, so each is a valid part of a CSS name.
+  DTCG allows more.
 - Colour and absolute length literals appear only in the token source and the generated files. A
   test fails on any other, with a list of exceptions that only shrinks.
 

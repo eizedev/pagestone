@@ -73,7 +73,7 @@ export function cssValue(token: ResolvedToken): string {
     case "fontWeight":
     case "number":
       if (typeof value !== "number") throw new Error(`${token.path.join(".")} is not a number`);
-      return String(value);
+      return String(finite(value));
   }
 }
 

@@ -5,10 +5,9 @@ description: How Pagestone describes the look of a PDF with design tokens in the
 
 # Design tokens
 
-Design tokens hold every colour, font, size and distance of a PDF. Templates refer to them by name
-and never write a value of their own, so a change to a token reaches every template that uses it.
-The templates come with [#19](https://github.com/eizedev/pagestone/issues/19); this page describes
-the tokens they read.
+Design tokens hold every colour, font, size and distance of a PDF. The templates, which come with
+[#19](https://github.com/eizedev/pagestone/issues/19), will refer to them by name and write no
+value of their own, so a change to a token reaches every template that uses it.
 
 ## The format
 
@@ -39,6 +38,10 @@ Pagestone understands these types:
 | `fontWeight` | a number from 1 to 1000 |
 | `number` | a number, such as a line height |
 
+Today the only design is Pagestone's own default, so these values are not checked yet. The token
+schema of [#11](https://github.com/eizedev/pagestone/issues/11) will check each value of a design
+from outside against its type. Token names use letters, digits, `_` and `-`.
+
 DTCG allows only `px` and `rem` as units. Pagestone adds `pt` and `mm`, because a printed page is
 measured in them ([decision 0003](../decisions/0003-design-tokens.md)).
 
@@ -48,7 +51,7 @@ A token can refer to another one: `{ "$value": "{color.accent}" }` takes the val
 ## The default design
 
 The default design is neutral: a white page, one blue accent, Inter for text, JetBrains Mono for
-code, and quiet grey lines on A4. Templates fall back to it. A design of your own, checked
+code, and quiet grey lines on A4. Templates will fall back to it. A design of your own, checked
 by the token schema, comes with [#11](https://github.com/eizedev/pagestone/issues/11). The groups:
 
 | Group | Holds |
@@ -74,8 +77,8 @@ Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. 
 `color: var(--ps-color-text-muted)` and `margin-block: var(--ps-space-4)`.
 
 Pagestone's own code and stylesheets use no colour or absolute length of their own. A check fails
-on a hex colour, a colour function or a `px`, `pt` or `mm` value outside the tokens, and in CSS
-also on a colour name. It reads TypeScript, JavaScript and CSS files; template files join it with
-the templates.
+on a hex colour, a colour function or a `px`, `pt` or `mm` value outside the tokens. In CSS it
+also fails on a colour name, and in code on a number given to a style property such as `fontSize`.
+It reads TypeScript, JavaScript and CSS files; template files join it with the templates.
 [Contributing](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change)
 says how it works.

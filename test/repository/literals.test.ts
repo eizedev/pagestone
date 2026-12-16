@@ -1,25 +1,29 @@
 // No colour or length literals outside the design tokens. Colours (hex, colour functions and, in
 // CSS, colour names) and absolute lengths (px, pt, pc, mm, cm, in) live only in the token source,
 // src/engine/tokens/default.ts, and in the files generated from it. Everywhere else, CSS reads a
-// custom property and TypeScript reads the generated constants. Relative units (em, rem, %) and
-// unitless numbers stay allowed: they scale with the tokens.
+// custom property and TypeScript reads the generated constants. Relative units (em, rem, %) stay
+// allowed: they scale with the tokens.
 //
 // The check reads every TypeScript, JavaScript and CSS file git tracks or would track. In code it
-// reads string and template literals, and numbers given to a style property such as
-// `fontSize: 12`; comments do not count. In CSS it reads everything outside comments, colour names
-// included. The template files of #19 join it with their file type.
+// reads string and template literals, and a number given to a style property such as
+// `fontSize: 12` or `"line-height": 1.5` (style properties take numbers as pixels); comments do not
+// count. In CSS it reads everything outside comments, and colour names in declaration values. The
+// template files of #19 join it with their file type.
 //
-// Known limits: a colour name in a code string (`"red"`) passes, because words such as "red" are
-// also ordinary text; a CSS value that is a font or keyword named like a colour (`Gold`) fails, and
-// so does an id selector that reads as hex (`#bad`).
+// Known limits: a colour name in a code string (`"red"`) passes, because such words are also
+// ordinary text; a literal built at run time (`"#" + hex`, `${size}px`) passes; a CSS value that is
+// a font or keyword named like a colour (`Gold`) fails, and so does an id selector that reads as
+// hex (`#bad`).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { suite, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { GENERATED, SOURCE } from "../../scripts/tokens.ts";
 
-const root = new URL("../../", import.meta.url);
+const root = fileURLToPath(new URL("../../", import.meta.url));
 
 /**
  * The files that hold literals by design: the token source, the files generated from it, and this
@@ -29,7 +33,7 @@ const root = new URL("../../", import.meta.url);
 const STRUCTURAL = new Set([
   SOURCE,
   ...Object.values(GENERATED),
-  new URL(import.meta.url).pathname.slice(root.pathname.length),
+  relative(root, fileURLToPath(import.meta.url)).replaceAll("\\", "/"),
 ]);
 
 interface Exception {
@@ -75,38 +79,70 @@ const NAMED = new Set(
   seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal
   thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen`.split(/\s+/),
 );
-// style properties of CSS-in-JS and chart options, whose number is a length or a weight
+// style properties of CSS-in-JS and chart options, whose number is a length or a weight; a
+// kebab-case key (`font-size`) is read in camel case
 const STYLE_PROPERTY =
   /^(?:font(?:Size|Weight)|lineHeight|letterSpacing|border(?:Radius|Width)?|radius|(?:margin|padding)(?:Top|Right|Bottom|Left)?|gap|lineWidth|symbolSize|itemGap)$/;
+const camelCase = (name: string) => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 
 function inText(text: string): string[] {
   return [...text.matchAll(COLOUR), ...text.matchAll(LENGTH)].map((match) => match[0]);
 }
 
+/** The colour names in the declaration values of a stylesheet, outside strings and var(). */
+function namedColours(code: string): string[] {
+  const values = code
+    .replace(/"[^"]*"|'[^']*'/g, "")
+    .replace(/var\([^)]*\)/g, "")
+    .matchAll(/\{([^{}]*)\}/g); // the body of each innermost block: declarations, no selectors
+  return [...values].flatMap(([, body]) =>
+    (body ?? "")
+      .split(";")
+      .flatMap(
+        (declaration) =>
+          declaration
+            .split(":")
+            .slice(1)
+            .join(":")
+            .match(/[a-z]+/gi) ?? [],
+      )
+      .filter((word) => NAMED.has(word.toLowerCase())),
+  );
+}
+
 /** The colour and length literals in a stylesheet, outside its comments. */
 function cssLiterals(css: string): string[] {
   const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
-  const named = [...code.matchAll(/[\w-]+\s*:\s*([^;{}]+)/g)].flatMap(([, value]) =>
-    (value?.match(/[a-z]+/gi) ?? []).filter((word) => NAMED.has(word.toLowerCase())),
-  );
-  return [...inText(code), ...named];
+  return [...inText(code), ...namedColours(code)];
+}
+
+/** A number literal, also a negative one, as written. */
+function numberText(node: ts.Expression): string | undefined {
+  if (ts.isNumericLiteral(node)) return node.text;
+  if (
+    ts.isPrefixUnaryExpression(node) &&
+    node.operator === ts.SyntaxKind.MinusToken &&
+    ts.isNumericLiteral(node.operand)
+  ) {
+    return `-${node.operand.text}`;
+  }
+  return undefined;
 }
 
 /** The colour and length literals in code: in strings, and as numbers of style properties. */
-function tsLiterals(source: string): string[] {
+function tsLiterals(source: string, fileName = "file.ts"): string[] {
   const found: string[] = [];
-  const file = ts.createSourceFile("file.ts", source, ts.ScriptTarget.Latest, false);
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, false);
   const visit = (node: ts.Node): void => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
       found.push(...inText(node.text));
     } else if (
       ts.isPropertyAssignment(node) &&
       (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
-      STYLE_PROPERTY.test(node.name.text) &&
-      ts.isNumericLiteral(node.initializer) &&
-      Number(node.initializer.text) !== 0
+      STYLE_PROPERTY.test(camelCase(node.name.text))
     ) {
-      found.push(`${node.name.text}: ${node.initializer.text}`);
+      const number = numberText(node.initializer);
+      if (number !== undefined && Number(number) !== 0) found.push(`${node.name.text}: ${number}`);
     }
     ts.forEachChild(node, visit);
   };
@@ -114,32 +150,36 @@ function tsLiterals(source: string): string[] {
   return found;
 }
 
+const CODE = ["ts", "mts", "cts", "tsx", "js", "mjs", "cjs", "jsx"];
+
 /** Every file the check reads: tracked, or new and not ignored. */
 function checkedFiles(): string[] {
   const out = execFileSync(
     "git",
-    [
-      "ls-files",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      ...["*.ts", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", "*.css"],
-    ],
+    // -z: names as they are, without git's quoting of unusual characters
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"].concat(
+      [...CODE, "css"].map((extension) => `*.${extension}`),
+    ),
     { cwd: root, encoding: "utf8" },
   );
-  return out.split("\n").filter((file) => file !== "" && !STRUCTURAL.has(file));
+  return [...new Set(out.split("\0"))].filter((file) => file !== "" && !STRUCTURAL.has(file));
+}
+
+function read(file: string): string | undefined {
+  try {
+    return readFileSync(join(root, file), "utf8");
+  } catch (error) {
+    // deleted in the working tree, not yet in the index
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
 }
 
 function findings(): { file: string; literal: string }[] {
   return checkedFiles().flatMap((file) => {
-    let text: string;
-    try {
-      text = readFileSync(new URL(file, root), "utf8");
-    } catch {
-      return []; // deleted in the working tree, not yet in the index
-    }
-    const literals = file.endsWith(".css") ? cssLiterals(text) : tsLiterals(text);
+    const text = read(file);
+    if (text === undefined) return [];
+    const literals = file.endsWith(".css") ? cssLiterals(text) : tsLiterals(text, file);
     return literals.map((literal) => ({ file, literal }));
   });
 }
@@ -161,20 +201,25 @@ suite("the check itself", () => {
   });
 
   test("lets tokens, relative units and words through in CSS", () => {
-    const css = `.red:hover, #main { color: var(--ps-color-text-default); margin: 1.5em 2rem 0;
-      width: 50%; background: transparent; border-color: currentColor; font-weight: 700; }`;
+    const css = `.red:hover, #main, li:not(.pink) a.tan { color: var(--ps-color-text-default);
+      margin: 1.5em 2rem 0; width: 50%; background: transparent; border-color: currentColor;
+      font-weight: 700; fill: var(--ps-color-chart-gold); }
+      .q::before { content: "red"; }`;
     assert.deepEqual(cssLiterals(css), []);
   });
 
   test("finds colours and lengths in TypeScript strings and style numbers", () => {
     const source = `// #fff 4px in a comment
-      const a = { color: "#abc", fontSize: 12, borderRadius: 4, gap: 0 };
+      const a = { color: "#abc", fontSize: 12, borderRadius: 4, gap: 0, marginTop: -4 };
+      const k = { "font-size": 9 };
       const b = \`width: \${w}px; height: 3mm\`;
       const c = "hsl(10 50% 50%)";`;
     assert.deepEqual(tsLiterals(source), [
       "#abc",
       "fontSize: 12",
       "borderRadius: 4",
+      "marginTop: -4",
+      "font-size: 9",
       "3mm",
       "hsl(",
     ]);
@@ -218,7 +263,7 @@ suite("the repository", () => {
 
   test("every structural exemption names a file that exists", () => {
     for (const file of STRUCTURAL) {
-      assert.ok(readFileSync(new URL(file, root), "utf8").length > 0, file);
+      assert.ok(readFileSync(join(root, file), "utf8").length > 0, file);
     }
   });
 });

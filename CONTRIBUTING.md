@@ -57,9 +57,10 @@ npm test         # node --test on test/**/*.test.ts
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
-- `test/repository/literals.test.ts` fails on a colour (hex, a colour function, a CSS colour name)
-  or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. Use a token: a
-  CSS custom property in CSS, the generated constants in code.
+- `test/repository/literals.test.ts` fails on a colour (hex or a colour function, in CSS also a
+  colour name) or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. In
+  code it also fails on a number given to a style property, such as `fontSize: 12`. Use a token: a
+  CSS custom property in CSS, the generated constants in code. Its header names what it cannot see.
 - An exception to that check names its reason in the file's list. The list may only shrink: a new
   entry waits for a maintainer, and a test fails until the limit beside the list is raised.
 

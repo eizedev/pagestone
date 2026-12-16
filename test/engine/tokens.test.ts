@@ -61,15 +61,22 @@ suite("resolveTokens", () => {
   });
 
   test("throws on a missing target, a cycle, a missing type, a clash of types and a bad name", () => {
-    const cases: [string, TokenGroup][] = [
-      ["missing", { a: { $type: "number", $value: "{b}" } }],
-      ["cycle", { a: { $value: "{b}" }, b: { $value: "{a}" } }],
-      ["no type", { a: { $value: 1 } }],
-      ["clash", { a: { $type: "number", $value: 1 }, b: { $type: "color", $value: "{a}" } }],
-      ["name", { "a.b": { $type: "number", $value: 1 } }],
-      ["null", JSON.parse('{ "a": null }') as TokenGroup],
+    const cases: [RegExp, TokenGroup][] = [
+      [/points to b, which is missing/, { a: { $type: "number", $value: "{b}" } }],
+      [/cycle: a -> b -> a/, { a: { $value: "{b}" }, b: { $value: "{a}" } }],
+      [/a has no \$type/, { a: { $value: 1 } }],
+      [
+        /b is color, but its alias points to a number/,
+        {
+          a: { $type: "number", $value: 1 },
+          b: { $type: "color", $value: "{a}" },
+        },
+      ],
+      [/Name a\.b has a character/, { "a.b": { $type: "number", $value: 1 } }],
+      [/Name a b has a character/, { "a b": { $type: "number", $value: 1 } }],
+      [/a is neither a token nor a group/, JSON.parse('{ "a": null }') as TokenGroup],
     ];
-    for (const [name, tree] of cases) assert.throws(() => resolveTokens(tree), Error, name);
+    for (const [message, tree] of cases) assert.throws(() => resolveTokens(tree), message);
   });
 });
 
@@ -87,6 +94,16 @@ suite("CSS", () => {
     );
   });
 
+  test("throws on a number that is not finite, instead of writing it", () => {
+    const trees: TokenGroup[] = [
+      { n: { $type: "number", $value: Number.NaN } },
+      { w: { $type: "fontWeight", $value: Number.POSITIVE_INFINITY } },
+      { d: { $type: "dimension", $value: dimension(Number.NaN, "pt") } },
+      { c: { $type: "color", $value: { colorSpace: "srgb", components: [Number.NaN, 0, 0] } } },
+    ];
+    for (const tree of trees) assert.throws(() => tokensToCss(tree), /is not a finite number/);
+  });
+
   test("names every token by its path, and keeps an alias as var() of its target", () => {
     const tree: TokenGroup = {
       a: { b: { $type: "number", $value: 1 } },
@@ -100,7 +117,7 @@ suite("CSS", () => {
       a: { "b-c": { $type: "number", $value: 1 } },
       "a-b": { c: { $type: "number", $value: 2 } },
     };
-    assert.throws(() => tokensToCss(tree));
+    assert.throws(() => tokensToCss(tree), /Two tokens become --ps-a-b-c/);
   });
 });
 
