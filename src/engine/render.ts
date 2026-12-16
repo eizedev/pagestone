@@ -28,8 +28,8 @@ export async function renderPdf(
   options: RenderOptions,
 ): Promise<Uint8Array> {
   const date = new Date();
-  // the request's locale settings come with #87, the operator's with the settings of #30
-  const locale = resolveLocale();
+  // the operator's locale settings come with the settings of #30
+  const locale = resolveLocale(request.locale);
   const data = readDataSets(request.data, {
     timeZone: locale.timeZone,
     ...(options.contents === undefined ? {} : { contents: options.contents }),

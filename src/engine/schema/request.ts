@@ -1,8 +1,9 @@
-// The JSON Schema of a render request: the report and, optionally, the template, design tokens and
-// data sets. The report and the tokens are whole documents of their own schemas, each with its own
-// `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+// The JSON Schema of a render request: the report and, optionally, the template, design tokens,
+// data sets and locale settings. The report and the tokens are whole documents of their own
+// schemas, each with its own `schemaVersion`, so a report or a design kept in a file goes into a
+// request as it is.
 import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
-import { DRAFT, object, schemaAddress, schemaVersion } from "./build.ts";
+import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { dataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
@@ -11,13 +12,34 @@ import { TOKENS_FILE } from "./tokens.ts";
 const REQUEST_VERSION = 1;
 export const REQUEST_FILE = "request-1.json";
 
+const TAG = "A BCP 47 language tag, such as de-CH, without extensions";
+
+// the fields of LocaleSettings (locale/resolve.ts); validation checks each value beyond the schema
+const locale = object(
+  "The locale of this report, per aspect. Each aspect not set here comes from the operator's settings, then the default en-US and UTC.",
+  {
+    tag: text(`${TAG}, for every aspect.`, LIMITS.languageTag),
+    language: text(
+      `${TAG}, for the text Pagestone writes itself and the document's language.`,
+      LIMITS.languageTag,
+    ),
+    numbers: text(`${TAG}, for numbers, percentages and amounts.`, LIMITS.languageTag),
+    dates: text(`${TAG}, for dates and times.`, LIMITS.languageTag),
+    timeZone: text(
+      "The IANA time zone instants are shown in, such as Europe/Zurich, or an offset such as +01:00.",
+      LIMITS.timeZone,
+    ),
+  },
+  [],
+);
+
 /** The schema of a render request, without its absolute `$id`. */
 export const requestSchema = {
   $schema: DRAFT,
   $id: REQUEST_FILE,
   title: `Pagestone render request, schema version ${String(REQUEST_VERSION)}`,
   ...object(
-    "What a caller sends to get a PDF: the report and, optionally, the template, design tokens and the data sets its blocks show. The field names are public interface.",
+    "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REQUEST_VERSION),
@@ -39,6 +61,7 @@ export const requestSchema = {
         maxItems: LIMITS.dataSets,
         items: dataSet,
       },
+      locale,
     },
     ["schemaVersion", "report"],
   ),

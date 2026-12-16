@@ -214,7 +214,7 @@ a last row "All months" with 5 and 99.81%.
 
 | Field | Required | What it is |
 | --- | --- | --- |
-| `data` | yes | the name of the data set |
+| `data` | yes | the name of a data set of the request |
 | `view` | yes | a [pivotkit view](https://pivotkit.eize.dev/concepts/views/): its rows, columns, values, filters, date groups and sorting |
 | `labels` | no | the words the pivot writes itself: `total` (a subtotal, with `{label}` for the group's label), `grandTotal`, `blank`, `values`, `true` and `false` |
 

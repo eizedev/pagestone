@@ -3,7 +3,7 @@
   "$id": "https://pagestone.eize.dev/schemas/request-1.json",
   "title": "Pagestone render request, schema version 1",
   "type": "object",
-  "description": "What a caller sends to get a PDF: the report and, optionally, the template, design tokens and the data sets its blocks show. The field names are public interface.",
+  "description": "What a caller sends to get a PDF: the report and, optionally, the template, design tokens, the data sets its blocks show and the locale. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -95,6 +95,39 @@
           }
         }
       }
+    },
+    "locale": {
+      "type": "object",
+      "description": "The locale of this report, per aspect. Each aspect not set here comes from the operator's settings, then the default en-US and UTC.",
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for every aspect.",
+          "maxLength": 35
+        },
+        "language": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for the text Pagestone writes itself and the document's language.",
+          "maxLength": 35
+        },
+        "numbers": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for numbers, percentages and amounts.",
+          "maxLength": 35
+        },
+        "dates": {
+          "type": "string",
+          "description": "A BCP 47 language tag, such as de-CH, without extensions, for dates and times.",
+          "maxLength": 35
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "The IANA time zone instants are shown in, such as Europe/Zurich, or an offset such as +01:00.",
+          "maxLength": 64
+        }
+      },
+      "required": []
     }
   },
   "required": ["schemaVersion", "report"]

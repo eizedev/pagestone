@@ -12,6 +12,7 @@ import {
   TemplateError,
   validateRequest,
   type ChromiumEngine,
+  type PdfEngine,
   type RenderRequest,
 } from "../../src/engine/index.ts";
 
@@ -53,6 +54,21 @@ suite("renderPdf", () => {
   test("prints a request with its data set's content given beside it", async () => {
     const pdf = await renderPdf(request(), { engine, contents: new Map([["services", CSV]]) });
     assert.equal(Buffer.from(pdf.subarray(0, 5)).toString(), "%PDF-");
+  });
+
+  test("renders in the request's locale", async () => {
+    let printed = "";
+    const recorder: PdfEngine = {
+      start: () => Promise.resolve(),
+      print: (html) => {
+        printed = html;
+        return Promise.resolve(new Uint8Array());
+      },
+      close: () => Promise.resolve(),
+    };
+    const german = { ...request(), locale: { tag: "de-CH" } };
+    await renderPdf(german, { engine: recorder, contents: new Map([["services", CSV]]) });
+    assert.match(printed, /<html lang="de-CH"/);
   });
 
   test("a block's error points into the request, from its place in the report", async () => {
