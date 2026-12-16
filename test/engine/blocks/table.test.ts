@@ -10,8 +10,8 @@ import {
   type Table,
   type TableBlock,
 } from "../../../src/engine/index.ts";
-import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/table.ts";
-import { fails } from "./helpers.ts";
+import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
+import { fails, headers, rows } from "./helpers.ts";
 
 const services = jsonReader.read(
   JSON.stringify([
@@ -31,19 +31,6 @@ function render(block: Omit<TableBlock, "type" | "data">, table: Table = service
   };
   return renderBlock({ type: "table", data: "services", ...block }, context);
 }
-
-/** The text of each body row, cells joined by "|". */
-function rows(html: string): string[] {
-  const body = html.match(/<tbody>(.*?)<\/tbody>/g)?.join("") ?? "";
-  return [...body.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map(([, row]) =>
-    [...(row ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)].map(([, cell]) => cell).join("|"),
-  );
-}
-
-const headers = (html: string) =>
-  [...(html.match(/<thead>.*?<\/thead>/)?.[0] ?? "").matchAll(/<th(?: [^>]*)?>(.*?)<\/th>/g)].map(
-    ([, text]) => text,
-  );
 
 suite("columns and formats", () => {
   test("without columns: every column under its name, values as the data holds them, escaped", () => {

@@ -4,6 +4,7 @@
 // grow with the number of block types.
 import { heading } from "./heading.ts";
 import { kpi } from "./kpi.ts";
+import { pivot } from "./pivot.ts";
 import { table } from "./table.ts";
 import { textBlock } from "./text.ts";
 
@@ -34,13 +35,20 @@ function rule<const S extends Typed>(schema: S): Rule<S> {
  * The type names each schema instead of spelling it out, so the package's type declarations hold
  * each block's schema once.
  */
-export const BLOCK_RULES: BlockRules = [rule(heading), rule(textBlock), rule(kpi), rule(table)];
+export const BLOCK_RULES: BlockRules = [
+  rule(heading),
+  rule(textBlock),
+  rule(kpi),
+  rule(table),
+  rule(pivot),
+];
 
 export type BlockRules = readonly [
   Rule<typeof heading>,
   Rule<typeof textBlock>,
   Rule<typeof kpi>,
   Rule<typeof table>,
+  Rule<typeof pivot>,
 ];
 
 /** The `type` of every block. */

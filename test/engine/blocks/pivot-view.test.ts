@@ -1,0 +1,175 @@
+// The pivot block's view: it passes pivotkit's normalize() with the limits for a view from outside,
+// and every error issue fails the block at its place in the view, without names from the data. The
+// data keeps its reader's types and time zone; limits on columns, rows and cells.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { jsonReader, renderBlock, resolveLocale, type Table } from "../../../src/engine/index.ts";
+import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
+import { fails, rows } from "./helpers.ts";
+import { BY_MONTH, render, sales, SALES, viewError } from "./pivot-helpers.ts";
+
+suite("the view", () => {
+  test("every error issue fails the block, at its place in the view, without names from the data", () => {
+    const view = {
+      rows: ["Secret"],
+      values: [{ field: "units", agg: "evaluate" }],
+      filters: [{ field: "a/b~c", type: "include", items: ["x"] }],
+    };
+    const error = viewError(() => render({ view }));
+    assert.deepEqual([error.code, error.path], ["block-view", "/view/rows/0"]);
+    assert.deepEqual(error.issues, [
+      { code: "unknownField", path: "/view/rows/0" },
+      { code: "unknownAggregator", path: "/view/values/0" },
+      { code: "unknownField", path: "/view/filters/0" },
+    ]);
+    assert.doesNotMatch(error.message, /Secret|evaluate|units/);
+  });
+
+  test("an unknown key at the top of a view is named as written", () => {
+    const error = viewError(() => render({ view: { "rows.0/x": ["region"] } }));
+    assert.deepEqual(error.issues, [{ code: "unknownKey", path: "/view/rows.0~1x" }]);
+  });
+
+  test("a view holds names only: anything else is an issue, never code", () => {
+    const view = {
+      rows: [{ toString: "region" }],
+      values: [{ field: "units", agg: "sum", format: "() => 1" }],
+    };
+    const error = viewError(() => render({ view }));
+    assert.deepEqual(
+      error.issues.map((issue) => issue.code),
+      ["unknownField", "unknownFormat"],
+    );
+  });
+
+  test("a view from outside has pivotkit's tighter limits", () => {
+    const filters = Array.from({ length: 51 }, () => ({
+      field: "region",
+      type: "include",
+      items: ["North"],
+    }));
+    const error = viewError(() => render({ view: { rows: ["region"], filters } }));
+    assert.deepEqual([error.code, error.issues[0]?.code], ["block-view", "tooMany"]);
+  });
+});
+
+suite("types and time zones", () => {
+  test("a view made for another time zone fails; one for the request's prints", () => {
+    const view = { ...BY_MONTH, formatting: { timeZone: "Europe/Zurich" } };
+    const error = viewError(() => render({ view }));
+    assert.deepEqual(error.issues, [
+      { code: "timeZoneMismatch", path: "/view/formatting/timeZone" },
+    ]);
+    assert.match(render({ view }, { tag: "en-GB", timeZone: "Europe/Zurich" }), /Grand Total/);
+  });
+
+  test("columns keep the reader's types: a text that looks like a date is no date", () => {
+    const text = jsonReader.read(JSON.stringify(SALES));
+    const error = viewError(() => render({ view: BY_MONTH }, undefined, text));
+    // the month is left out, so the columns name a field the data does not have
+    assert.deepEqual(error.issues, [
+      { code: "groupingNeedsDate", path: "/view/derived/0" },
+      { code: "unknownField", path: "/view/cols/0" },
+    ]);
+  });
+
+  test("a column of mixed values is text; a date with a time keeps its time", () => {
+    const table: Table = {
+      columns: ["kind", "at"],
+      rows: [
+        [1, { kind: "datetime", ms: Date.UTC(2026, 0, 5, 8, 30) }],
+        ["one", { kind: "datetime", ms: Date.UTC(2026, 0, 5, 9, 45) }],
+      ],
+    };
+    const view = { rows: ["kind"], values: [{ field: "at", agg: "min" }] };
+    assert.deepEqual(rows(render({ view }, undefined, table)), [
+      "1|5 Jan 2026, 08:30",
+      "one|5 Jan 2026, 09:45",
+      "Grand Total|5 Jan 2026, 08:30",
+    ]);
+  });
+});
+
+suite("data", () => {
+  test("a data set the request does not have, or columns that differ only in case", () => {
+    fails(
+      () =>
+        renderBlock(
+          { type: "pivot", data: "none", view: {} },
+          {
+            locale: resolveLocale(),
+            data: () => undefined,
+          },
+        ),
+      "block-data-missing",
+      "/data",
+    );
+    const table: Table = { columns: ["Region", "region"], rows: [["a", "b"]] };
+    fails(
+      () => render({ view: { rows: ["region"] } }, undefined, table),
+      "block-column-case",
+      "/data",
+    );
+  });
+});
+
+suite("limits", () => {
+  test("more columns than a pivot prints fail as a whole", () => {
+    const view = { rows: ["product"], cols: ["sold"], values: [{ field: "units", agg: "sum" }] };
+    // the row labels, four dates and the grand total
+    assert.equal(render({ view }).match(/<col /g)?.length, 1 + 4 + 1);
+    fails(
+      () => render({ view }, undefined, sales, { limits: { pivotColumns: 5 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
+  test("more rows than a pivot prints fail as a whole, subtotals counted", () => {
+    const view = { rows: ["region", "product"], values: [{ field: "units", agg: "sum" }] };
+    // four rows of data, two subtotals and the grand total
+    assert.equal(rows(render({ view })).length, 7);
+    fails(
+      () => render({ view }, undefined, sales, { limits: { pivotRows: 6 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
+  test("more cells than a pivot prints fail before pivotkit builds the grid", () => {
+    const view = { rows: ["region", "product"], values: [{ field: "units", agg: "sum" }] };
+    fails(
+      () => render({ view }, undefined, sales, { limits: { pivotCells: 10 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+});
+
+suite("long pivots", () => {
+  test("a long pivot prints in chunks, each starting with the label of its group", () => {
+    const length = TABLE_CHUNK_ROWS + 5;
+    const table: Table = {
+      columns: ["group", "item", "n"],
+      rows: Array.from({ length }, (_, i) => [
+        i < length - 1 ? "A" : "B",
+        `Item ${String(i).padStart(5, "0")}`,
+        1,
+      ]),
+    };
+    const view = {
+      rows: ["group", "item"],
+      values: [{ field: "n", agg: "sum" }],
+      totals: { rowSubtotals: false },
+    };
+    const html = render({ view }, undefined, table);
+    assert.equal(html.match(/<table>/g)?.length, 2);
+    const all = rows(html);
+    assert.deepEqual(all.slice(0, 2), ["A|Item 00000|1", "|Item 00001|1"]);
+    // the first row of the second chunk carries its group's label again
+    assert.deepEqual(all.slice(TABLE_CHUNK_ROWS - 1, TABLE_CHUNK_ROWS + 1), [
+      "|Item 00999|1",
+      "A|Item 01000|1",
+    ]);
+  });
+});

@@ -44,7 +44,22 @@ export interface TableBlock {
   total?: { label: string; columns: string[] };
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | TableBlock;
+/** A pivot block: a pivotkit view, checked by pivotkit-core's normalize() when it is rendered. */
+export interface PivotBlock {
+  type: "pivot";
+  data: string;
+  view: Record<string, unknown>;
+  labels?: {
+    total?: string;
+    grandTotal?: string;
+    blank?: string;
+    values?: string;
+    true?: string;
+    false?: string;
+  };
+}
+
+export type Block = HeadingBlock | TextBlock | KpiBlock | TableBlock | PivotBlock;
 
 export interface Section {
   title?: string;

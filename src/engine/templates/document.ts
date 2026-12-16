@@ -44,15 +44,15 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
- * Renders the block at `place` in the report. A BlockError's path points into its block; the one
- * it leaves with points into the report, as a DiagramError's does, so a caller can name the field.
+ * Renders the block at `place` in the report. A BlockError's path points into its block; it leaves
+ * with the block's place in front, pointing into the report as a DiagramError's does, so a caller
+ * can name the field. The same error goes on, so a subclass such as PivotViewError keeps its issues.
  */
 function placed(place: string, render: () => string): string {
   try {
     return render();
   } catch (error) {
-    if (error instanceof BlockError)
-      throw new BlockError(error.code, error.message, place + error.path);
+    if (error instanceof BlockError) error.path = place + error.path;
     throw error;
   }
 }

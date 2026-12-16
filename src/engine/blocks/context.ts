@@ -1,7 +1,7 @@
 // What a block needs beside its own fields: the resolved locale and the request's data sets.
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
-import type { BlockLimits } from "./limits.ts";
+import { BlockError, type BlockLimits } from "./limits.ts";
 
 export interface BlockContext {
   /** The locale every number, date and text order in the block follows (locale/resolve.ts). */
@@ -13,4 +13,17 @@ export interface BlockContext {
   readonly data: (name: string) => Table | undefined;
   /** Limits to use instead of the defaults in BLOCK_LIMITS. */
   readonly limits?: Partial<BlockLimits>;
+}
+
+/** The data set a block names in its `data` field, or a BlockError at that field. */
+export function dataOf(block: { readonly data: string }, context: BlockContext): Table {
+  const table = context.data(block.data);
+  if (table === undefined) {
+    throw new BlockError(
+      "block-data-missing",
+      "Names a data set the request does not have.",
+      "/data",
+    );
+  }
+  return table;
 }
