@@ -1,5 +1,6 @@
 # CI for every pull request and every push to main. CONTRIBUTING.md ("What CI runs") describes it.
-# The branch ruleset requires only the job "done", so a new job joins its "needs" list and nothing else.
+# The job "done" is the one check the branch ruleset requires: a new job needs "gate" and joins the
+# "needs" list of "done".
 name: CI
 
 on:
@@ -12,17 +13,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # A newer event replaces a pull request's run; every commit on main keeps its own run.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  # Dependabot pull requests run nothing until a maintainer has looked at the update and added the
-  # label "run-ci". Every other job needs this one, so the rule lives in one place.
+  # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
+  # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
+  # that nobody read. Every other job needs this one, so the rule lives in one place.
   gate:
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.user.login != 'dependabot[bot]' ||
-      contains(github.event.pull_request.labels.*.name, 'run-ci')
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
