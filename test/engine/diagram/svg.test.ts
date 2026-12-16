@@ -88,6 +88,25 @@ const PARSER_AND_SIZE: Record<string, string> = {
       ).join("") +
       '</defs><use href="#l9"/>',
   ),
+  // a mask, clip path, marker, pattern or filter image that references another multiplies the same way
+  "a mask inside a referenced mask": svg(
+    '<defs><mask id="a"><rect width="1" height="1"/></mask><mask id="b"><rect width="1" height="1" mask="url(#a)"/></mask></defs><rect width="1" height="1" mask="url(#b)"/>',
+  ),
+  "a clip path inside a referenced clip path": svg(
+    '<defs><clipPath id="a"><rect width="1" height="1"/></clipPath><clipPath id="b"><rect width="1" height="1" clip-path="url(#a)"/></clipPath></defs><rect width="1" height="1" clip-path="url(#b)"/>',
+  ),
+  "a marker inside a referenced marker": svg(
+    '<defs><marker id="a"><rect width="1" height="1"/></marker><marker id="b"><path d="M0 0L1 1" marker-mid="url(#a)"/></marker></defs><path d="M0 0L1 1L2 2" marker-mid="url(#b)"/>',
+  ),
+  "a pattern inside a referenced pattern": svg(
+    '<defs><pattern id="a" width="1" height="1"><rect width="1" height="1"/></pattern><pattern id="b" width="2" height="2"><rect width="2" height="2" fill="url(#a)"/></pattern></defs><rect width="9" height="9" fill="url(#b)"/>',
+  ),
+  "a filter image of an element that references": svg(
+    '<defs><filter id="f"><feImage href="#g"/></filter><g id="g"><rect width="1" height="1" filter="url(#f)"/></g></defs><rect width="1" height="1" filter="url(#f)"/>',
+  ),
+  "a reference in a stylesheet to an element that references": svg(
+    '<style>rect{mask:url(#b)}</style><defs><mask id="a"><circle r="1"/></mask><mask id="b"><circle r="1" mask="url(#a)"/></mask></defs><rect width="1" height="1"/>',
+  ),
   "uses that together draw more elements than a drawing may hold": svg(
     `<defs><g id="g">${"<rect/>".repeat(1000)}</g></defs>${'<use xlink:href="#g"/>'.repeat(60)}`,
     'xmlns:xlink="http://www.w3.org/1999/xlink"',
@@ -117,6 +136,17 @@ suite("what stays", () => {
     );
     assert.match(xml, /marker-end="url\(#m\)"/);
     assert.match(xml, /A &amp; B/);
+  });
+
+  test("gradients that take their stops from another, and a filter with a gradient inside", () => {
+    const { xml } = checkSvg(
+      svg(
+        '<defs><linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" href="#a"/>' +
+          '<filter id="f"><feFlood flood-color="url(#b)"/></filter></defs>' +
+          '<rect width="9" height="9" fill="url(#b)" filter="url(#f)"/>',
+      ),
+    );
+    assert.match(xml, /href="#a"/);
   });
 
   test("nesting and an element count within the bounds, also with > in quoted values", () => {

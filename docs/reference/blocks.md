@@ -201,7 +201,7 @@ A picture you send in the block, as base64: a logo, a photo or a chart you drew 
 | `mediaType` | yes | `image/png` or `image/jpeg` |
 | `content` | yes | the file as base64, without line breaks and without a `data:` prefix |
 | `alt` | yes | what the picture shows, for readers who cannot see it; empty for a picture that only decorates |
-| `width` | no | its width in percent of the width it has room for, 1 to 100. Without it: its own size, one pixel to one CSS pixel, at most the full width |
+| `width` | no | its width in percent of the width it has room for, 1 to 100. Without it: its own size, one pixel to one CSS pixel, at most the full width. A picture taller than a page is scaled down to fit one, in its proportions |
 
 Pagestone checks the file before it places it:
 
@@ -245,8 +245,11 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
 - a style that loads something, such as `@import` or `url()` to an address
 - animation, which could change the drawing after the check
 - a DOCTYPE that defines anything, such as entities, or more than 64 levels of nesting
-- a `use` of an element that holds a `use`, or uses that together draw more than 50,000 elements:
-  each draws its target again, so a few of them can keep Chromium busy for minutes
+- a reference to an element that itself references another, other than a gradient, or references
+  that together draw more than 50,000 elements. A `use`, a mask, a clip path, a marker, a pattern
+  or a filter draws its target again wherever it is referenced, so a few nested ones can keep
+  Chromium busy for minutes. Filters also cost time by the area they cover; a drawing that takes
+  longer than the print's time limit fails the job
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA

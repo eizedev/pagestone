@@ -56,7 +56,7 @@ reaches the report.
 | Every request but `data:` is aborted, as on the print page | requests to any address, a file or the network |
 | WebRTC sends no UDP: Chromium starts with a switch for it, and Pagestone refuses a browser without it | the one way out the policy does not cover |
 | A time limit, after which the context is closed with what runs in it | a diagram that never finishes |
-| Pagestone checks the SVG itself, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses declarations, scripts, HTML, links, animation, event handlers, addresses other than `#`, escapes in CSS and a `use` of a `use` | markup that Mermaid let through, or a page that was taken over |
+| Pagestone checks the SVG itself, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses declarations, scripts, HTML, links, animation, event handlers, addresses other than `#`, escapes in CSS, and references that multiply what Chromium draws | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
 Mermaid runs with its strictest security level and without HTML labels. Each layer catches something

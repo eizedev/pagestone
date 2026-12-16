@@ -9,6 +9,7 @@
 // needs, and drawings that would take Chromium long to draw.
 import { JSDOM } from "jsdom";
 import { DiagramError } from "./errors.ts";
+import { checkReferences } from "./svg-references.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
@@ -148,35 +149,13 @@ export function checkSvg(xml: string): CheckedSvg {
     const refused = refusal(element);
     if (refused !== undefined) throw refuse(refused);
   }
-  checkUses(root);
+  checkReferences(root, MOST_ELEMENTS, refuse);
   size(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";
   try {
     return { xml: new window.XMLSerializer().serializeToString(root), title };
   } catch {
     throw refuse("not serialisable as XML");
-  }
-}
-
-const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
-
-/**
- * Bounds what `<use>` makes Chromium draw: each one draws its target again, so a few nested uses
- * multiply into millions of elements, and a page of 1 KB kept Chromium busy for half a minute. A
- * use of an element that is or holds a use is refused; the targets of all uses together may have
- * no more elements than a drawing may hold.
- */
-function checkUses(root: Element): void {
-  let drawn = 0;
-  for (const use of root.querySelectorAll("use")) {
-    const href = use.getAttribute("href") ?? use.getAttributeNS(XLINK_NAMESPACE, "href") ?? "";
-    const target = root.ownerDocument.getElementById(href.trim().slice(1));
-    if (target === null) continue;
-    if (target.localName === "use" || target.querySelector("use") !== null) {
-      throw refuse("a <use> of a <use>");
-    }
-    drawn += 1 + target.querySelectorAll("*").length;
-    if (drawn > MOST_ELEMENTS) throw refuse("too deep or too large");
   }
 }
 

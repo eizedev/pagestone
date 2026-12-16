@@ -58,6 +58,16 @@ suite("image block", () => {
       `<div class="ps-image"><img src="data:image/png;base64,${PNG}" alt="A &quot;logo&quot; &lt;b&gt;"></div>`,
     );
     assert.match(image({ mediaType: "image/jpeg", content: jpeg(640, 480) }), /data:image\/jpeg;/);
+    // the bytes of a frame inside an APP segment are skipped: the size is the real frame's
+    const fake = Buffer.from(jpeg(8, 8), "base64");
+    const app = Buffer.from([
+      0xff, 0xe1, 0x00, 0x0b, 0xff, 0xc0, 0x00, 0x11, 8, 0xff, 0xff, 0xff, 0xff,
+    ]);
+    const disguised = Buffer.concat([fake.subarray(0, 2), app, fake.subarray(2)]).toString(
+      "base64",
+    );
+    const big = { mediaType: "image/jpeg" as const, content: disguised };
+    assert.match(image(big, { limits: { imagePixels: 64 } }), /<img /);
     // a progressive JPEG has its size in another kind of frame
     assert.match(image({ mediaType: "image/jpeg", content: jpeg(8, 8, 0xc2) }), /<img /);
     assert.match(image({ width: 50 }), /style="width: 50%"/);
@@ -73,6 +83,11 @@ suite("image block", () => {
     const cut = Buffer.from([0xff, 0xd8, 0xff, 0xd9, 0, 0]).toString("base64");
     fails(() => image({ mediaType: "image/jpeg", content: cut }), "block-image", "/content");
     fails(() => image({ content: pngHeader(0, 10) }), "block-image", "/content");
+    // a PNG cut before its header ends, and a JPEG segment whose length cannot be
+    const short = Buffer.from(PNG, "base64").subarray(0, 20).toString("base64");
+    fails(() => image({ content: short }), "block-image", "/content");
+    const zero = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xc0]).toString("base64");
+    fails(() => image({ mediaType: "image/jpeg", content: zero }), "block-image", "/content");
   });
 
   test("only canonical base64 is taken, so nothing else reaches the address", () => {

@@ -79,7 +79,7 @@ h3.ps-heading {
   border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
 }
 
-/* a picture or drawing at its own size, never wider than its room */
+/* a picture or drawing at its own size, never wider than its room nor taller than a page */
 .ps-image {
   margin: 0 0 var(--ps-space-4);
   break-inside: avoid;
@@ -87,5 +87,7 @@ h3.ps-heading {
 .ps-image img {
   display: block;
   max-width: 100%;
+  max-height: 100vh;
   height: auto;
+  object-fit: contain;
 }
