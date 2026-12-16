@@ -49,7 +49,7 @@ miss:
 | A declarative shadow root, a frame, an object or an embed fails the job | a document inside the document, whose links the link check below would not see |
 | SVG animation fails the job | an animation that sets a link's target after the link check |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
-| Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images | links to `javascript:`, `file:` and other targets; the link text stays |
+| Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images. A `mailto` link may carry only the fields `subject`, `body`, `cc` and `bcc` | links to `javascript:`, `file:` and other targets, and mail links with other fields, such as an attachment; the link text stays |
 
 So a document brings everything it shows: images and fonts as `data:` addresses, charts and diagrams
 as SVG. A document starts with `<!doctype html>`; anything but white space before it, a comment
@@ -74,6 +74,7 @@ with the error `refused` when the PDF holds:
 - an annotation other than a link
 - an action other than a link to `https` or `mailto` and a jump to a place in the document, such as
   launching a program, opening another file, or submitting or importing data
+- a `mailto` link with a field other than `subject`, `body`, `cc` and `bcc`, such as an attachment
 - a base address for links, or a name tree other than the named places of the document
 
 A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted

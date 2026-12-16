@@ -33,7 +33,8 @@ All notable changes to Pagestone are listed here. The format follows
 - Every finished PDF is [checked](https://pagestone.eize.dev/concepts/printing/#the-finished-pdf)
   before it is returned: JavaScript, open and automatic actions, attachments, forms, annotations
   other than links and link targets other than `https`, `mailto` or a place in the document fail
-  the job. Pagestone sets the title, the producer and the job's date itself, and removes what
+  the job. A `mailto` link may carry only a subject, a body and copies: the print page drops any
+  other field, such as an attachment, and the check refuses it. Pagestone sets the title, the producer and the job's date itself, and removes what
   Chromium wrote, so a PDF names no browser, path, user or host
   ([#22](https://github.com/eizedev/pagestone/issues/22)).
 - [Data readers](https://pagestone.eize.dev/concepts/data/) for JSON and CSV. They check the size,

@@ -15,6 +15,7 @@ import {
   PDFString,
 } from "@cantoo/pdf-lib";
 import type { PDFContext, PDFObject } from "@cantoo/pdf-lib";
+import { onlyMailtoFields } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { dictionaries, nameOf, references, resolve, type Place } from "./objects.ts";
 
@@ -72,7 +73,9 @@ function each(context: PDFContext, value: PDFObject | undefined): (PDFObject | u
 function allowedUri(context: PDFContext, action: PDFDict): boolean {
   const uri = resolve(context, action.get(PDFName.of("URI")));
   if (!(uri instanceof PDFString || uri instanceof PDFHexString)) return false;
-  return ALLOWED_URI.test(Buffer.from(uri.asBytes()).toString("latin1"));
+  const address = Buffer.from(uri.asBytes()).toString("latin1");
+  if (!ALLOWED_URI.test(address)) return false;
+  return !/^mailto:/i.test(address) || onlyMailtoFields(address);
 }
 
 /** Refuses an action other than a link to an allowed address or a place in the document. */
@@ -81,7 +84,10 @@ function checkAction(context: PDFContext, action: PDFObject | undefined, object?
   const kind = nameOf(context, action, "S") ?? "";
   if (!ALLOWED_ACTIONS.has(kind)) throw refused(`an action of type ${kind || "none"}`, object);
   if (kind === "URI" && !allowedUri(context, action)) {
-    throw refused("a link to a target other than https, mailto or a place in the document", object);
+    throw refused(
+      "a link to a target other than https, mailto with a subject, body or copies, or a place in the document",
+      object,
+    );
   }
   return action;
 }

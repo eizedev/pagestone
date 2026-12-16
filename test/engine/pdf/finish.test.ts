@@ -8,99 +8,13 @@ import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { finished } from "../../../src/engine/pdf/finished-engine.ts";
 import { allText, basics, buildPdf, utf16 } from "./fixtures.ts";
+import { HOSTILE, linkWith } from "./hostile.ts";
 
 const DATE = new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
 const METADATA = { title: "Quarterly report", producer: "Pagestone", date: DATE };
 
 const failsWith = (code: string) => (error: unknown) =>
   error instanceof PdfEngineError && error.code === code;
-
-/** A link annotation on the page, with `entries` such as its action. */
-const linkWith = (entries: string) =>
-  basics("", "/Annots [4 0 R]").concat(
-    `<< /Type /Annot /Subtype /Link /Rect [0 0 10 10] ${entries} >>`,
-  );
-
-const HOSTILE: Record<string, string[]> = {
-  "an open action that runs JavaScript": basics(
-    "/OpenAction << /S /JavaScript /JS (app.alert(1)) >>",
-  ),
-  "an open action behind a reference": basics("/OpenAction 4 0 R").concat(
-    "<< /S /GoTo /D [3 0 R /Fit] >>",
-  ),
-  "an automatic action of the catalogue": basics("/AA << /WC << /S /GoTo /D [3 0 R /Fit] >> >>"),
-  "an automatic action of a page": basics("", "/AA << /O << /S /GoTo /D [3 0 R /Fit] >> >>"),
-  "an automatic action of a link": linkWith(
-    "/Dest [3 0 R /Fit] /AA << /E << /S /GoTo /D [3 0 R /Fit] >> >>",
-  ),
-  "a JavaScript name tree": basics("/Names << /JavaScript 4 0 R >>").concat(
-    "<< /Names [(a) << /S /JavaScript /JS (1) >>] >>",
-  ),
-  "an attachment name tree": basics("/Names << /EmbeddedFiles 4 0 R >>").concat("<< /Names [] >>"),
-  "any other name tree": basics("/Names << /AP 4 0 R >>").concat("<< /Names [] >>"),
-  "a form": basics("/AcroForm << /Fields [] >>"),
-  "an XFA form": basics("/AcroForm << /Fields [] /XFA 4 0 R >>").concat(
-    "<< /Length 0 >>\nstream\n\nendstream",
-  ),
-  "an attachment of the catalogue": basics("/AF [4 0 R]").concat(
-    "<< /Type /Filespec /F (a.txt) >>",
-  ),
-  "a portfolio": basics("/Collection << /Type /Collection >>"),
-  "a base address for links": basics("/URI << /Base (https://example.com/) >>"),
-  "a link that launches a program": linkWith("/A << /S /Launch /F (calc.exe) >>"),
-  "a link into another PDF": linkWith("/A << /S /GoToR /F (other.pdf) /D [0 /Fit] >>"),
-  "a link that submits a form": linkWith(
-    "/A << /S /SubmitForm /F << /FS /URL /F (https://example.com/) >> >>",
-  ),
-  "a link that imports data": linkWith("/A << /S /ImportData /F (data.fdf) >>"),
-  "a link that runs JavaScript": linkWith("/A << /S /JavaScript /JS (app.alert(1)) >>"),
-  "a link to javascript:": linkWith("/A << /S /URI /URI (javascript:alert\\(1\\)) >>"),
-  "a link to a file": linkWith("/A << /S /URI /URI (file:///etc/passwd) >>"),
-  "a link over http": linkWith("/A << /S /URI /URI (http://example.com/) >>"),
-  "a link with a space before https": linkWith("/A << /S /URI /URI ( https://example.com/) >>"),
-  "a link to javascript: in a hex string": linkWith(
-    `/A << /S /URI /URI <${Buffer.from("javascript:1").toString("hex")}> >>`,
-  ),
-  "a relative link": linkWith("/A << /S /URI /URI (/path) >>"),
-  "a link whose next action runs JavaScript": linkWith(
-    "/A << /S /GoTo /D [3 0 R /Fit] /Next [<< /S /GoTo /D [3 0 R /Fit] /Next << /S /JavaScript /JS (1) >> >>] >>",
-  ),
-  "an action with an owner, as attributes have": linkWith(
-    "/A << /O /Layout /S /JavaScript /JS (1) >>",
-  ),
-  "an action without a type": linkWith("/A << /URI (https://example.com/) >>"),
-  "an outline item that runs JavaScript": basics("/Outlines 4 0 R").concat(
-    "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
-    "<< /Title (a) /Parent 4 0 R /A << /S /JavaScript /JS (1) >> >>",
-  ),
-  "an attachment annotation": basics("", "/Annots [4 0 R]").concat(
-    "<< /Type /Annot /Subtype /FileAttachment /Rect [0 0 1 1] /FS 5 0 R >>",
-    "<< /Type /Filespec /EF << /F 6 0 R >> >>",
-    "<< /Type /EmbeddedFile /Length 0 >>\nstream\n\nendstream",
-  ),
-  "a form field annotation": basics("", "/Annots [4 0 R]").concat(
-    "<< /Type /Annot /Subtype /Widget /Rect [0 0 1 1] >>",
-  ),
-  "an annotation without a type in the page's list": basics("", "/Annots [4 0 R]").concat(
-    "<< /Rect [0 0 1 1] >>",
-  ),
-  "an annotation outside a page": basics().concat(
-    "<< /Type /Annot /Subtype /Screen /Rect [0 0 1 1] >>",
-  ),
-  "JavaScript that nothing refers to": basics().concat("<< /S /JavaScript /JS (app.alert(1)) >>"),
-  "an attachment that nothing refers to": basics().concat(
-    "<< /Type /EmbeddedFile /Length 0 >>\nstream\n\nendstream",
-  ),
-  "an action type escaped in upper case": linkWith("/A << /S /#4Caunch /F (calc.exe) >>"),
-  "a link's action for its parent page": linkWith(
-    "/Dest [3 0 R /Fit] /PA << /S /Launch /F (calc.exe) >>",
-  ),
-  "an action dressed as the attributes of a structure element": linkWith(
-    "/A << /O /Layout /URI (javascript:1) >>",
-  ),
-  "a name escaped in lower case": basics("/#4fpenAction << /S /GoTo /D [3 0 R /Fit] >>"),
-  "an action type behind a reference": linkWith("/A << /S 5 0 R /JS (1) >>").concat("/JavaScript"),
-};
 
 suite("the check refuses", () => {
   for (const [name, objects] of Object.entries(HOSTILE)) {
@@ -149,7 +63,7 @@ suite("the check lets a report through", () => {
   test("links to https, mailto and places in the document", async () => {
     const objects = basics("/Dests 7 0 R", "/Annots [4 0 R 5 0 R 6 0 R 8 0 R]").concat(
       "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /Type /Action /S /URI /URI (https://example.com/a?b=c#d) >> >>",
-      "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (MAILTO:someone@example.com) >> >>",
+      "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (MAILTO:someone@example.com?Subject=Hi&body=x&cc=b@example.com&bcc=c@example.com) >> >>",
       "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /Dest /top >>",
       "<< /top [3 0 R /XYZ 0 200 0] >>",
       "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /GoTo /D /top /Next << /S /URI /URI (https://example.com/) >> >> >>",

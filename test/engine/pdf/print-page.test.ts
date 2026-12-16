@@ -150,10 +150,14 @@ suite("a meta refresh fails the job", () => {
   }
 });
 
-test("only https, mailto and fragment links reach the PDF", async () => {
+test("only https, mailto with its allowed fields and fragment links reach the PDF", async () => {
   const links = [
     "https://example.invalid/report",
     "mailto:team@example.invalid",
+    "mailto:team@example.invalid?Subject=Report&body=See%20page%202&cc=a@example.invalid&bcc=b@example.invalid",
+    "mailto:team@example.invalid?subject=Report&attach=/etc/passwd",
+    "mailto:team@example.invalid?%61ttach=/etc/passwd",
+    "mailto:team@example.invalid?%zz=x",
     "#section",
     "javascript:alert(1)",
     " JavaScript:alert(2)",
@@ -171,6 +175,7 @@ test("only https, mailto and fragment links reach the PDF", async () => {
   assert.deepEqual(printed.sort(), [
     "https://example.invalid/report",
     "mailto:team@example.invalid",
+    "mailto:team@example.invalid?Subject=Report&body=See%20page%202&cc=a@example.invalid&bcc=b@example.invalid",
   ]);
 });
 
