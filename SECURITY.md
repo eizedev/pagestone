@@ -22,7 +22,7 @@ Report a way to:
 - exhaust memory or CPU past the configured limits on parallel jobs, input size or render time
 
 A vulnerability in a dependency, such as Chromium, LiquidJS, ECharts or Mermaid, belongs to that
-project. Tell me too if Pagestone ships an affected version.
+project. Please report it here too if Pagestone ships an affected version.
 
 ## Reporting a vulnerability
 
@@ -35,8 +35,8 @@ expected.
 
 ## What happens next
 
-- I confirm that I received the report and say whether I can reproduce it.
-- I fix it in private and release the fix.
+- The maintainer confirms that the report arrived and says whether it can be reproduced.
+- The fix is made in private and released.
 - After the fixed release, a GitHub security advisory and the changelog name the vulnerability,
   with credit to you unless you prefer not.
 
