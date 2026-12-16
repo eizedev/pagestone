@@ -23,6 +23,8 @@ import {
   type Report,
 } from "../../src/engine/index.ts";
 
+import { finished } from "../../src/engine/pdf/finished-engine.ts";
+import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
 import { LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
@@ -79,7 +81,7 @@ suite("a job's steps", () => {
     await timesOut(job, "print", 20);
   });
 
-  test("a job within its limit returns its result and leaves no timer", async () => {
+  test("a job within its limit returns its result", async () => {
     const result = await runJob((job) => job.step("data", () => 42), { timeoutMs: 1_000 });
     assert.equal(result, 42);
   });
@@ -109,7 +111,7 @@ suite("a slow template", () => {
   ]);
 
   test("ends at the job's limit with its worker", async () => {
-    const before = workers.started;
+    const startedBefore = workers.started;
     const report: Report = { schemaVersion: 1, sections: [] };
     const context = { locale: resolveLocale(), data: () => undefined };
     const job = runJob(
@@ -118,7 +120,7 @@ suite("a slow template", () => {
     );
     await until(() => (workers.live === 1 ? true : undefined), "the template's worker");
     await timesOut(job, "template", 500);
-    assert.equal(workers.started, before + 1);
+    assert.equal(workers.started, startedBefore + 1);
     assert.equal(workers.live, 0);
   });
 });
@@ -162,17 +164,17 @@ async function browserPrintsOn(): Promise<void> {
   assert.equal(Buffer.from(pdf.subarray(0, 5)).toString(), "%PDF-");
 }
 
-suite("a slow print", () => {
-  before(async () => {
-    trap = await startTrap();
-    engine = createChromiumEngine({ launch: launchInto(trap, launched) });
-    await engine.start();
-  });
-  after(async () => {
-    await engine.close();
-    await trap.close();
-  });
+before(async () => {
+  trap = await startTrap();
+  engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  await engine.start();
+});
+after(async () => {
+  await engine.close();
+  await trap.close();
+});
 
+suite("a slow print", () => {
   test("a render within its limit returns the checked PDF with the report's title", async () => {
     const { request, contents } = tableRequest(3);
     const pdf = await renderPdf(request, { engine, contents, timeoutMs: 30_000 });
@@ -198,6 +200,25 @@ suite("a slow print", () => {
     await assert.rejects(job, JobTimeoutError);
     await browserPrintsOn();
   });
+});
+
+suite("an abort at the end of a page's work", () => {
+  test("a page's work that ends just after the abort still fails with the job's reason", async () => {
+    const controller = new AbortController();
+    const reason = new JobTimeoutError("print", 1);
+    const work = inIsolatedPage(
+      browser(),
+      {},
+      "printing",
+      () => {
+        controller.abort(reason);
+        return Promise.resolve("done");
+      },
+      controller.signal,
+    );
+    await assert.rejects(work, (error) => error === reason);
+    await browserPrintsOn();
+  });
 
   test("a diagram's drawing ends with the job's reason, not a diagram error", async () => {
     const controller = new AbortController();
@@ -215,26 +236,48 @@ suite("a slow print", () => {
   });
 });
 
-suite("an engine and a job that ended", () => {
-  /** An engine whose browser starts only when `release` is called, and how often it started. */
-  function heldEngine() {
-    const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
-    const browsers: Browser[] = [];
-    const launch = async (options: LaunchOptions): Promise<Browser> => {
-      await held;
-      const started = await chromium.launch(options);
-      browsers.push(started);
-      return started;
-    };
-    return {
-      engine: createChromiumEngine({ launch }),
-      browsers,
-      release: () => {
-        release(undefined);
-      },
-    };
-  }
+/** An engine whose browser starts only when `release` is called, and how often it started. */
+function heldEngine() {
+  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+  const browsers: Browser[] = [];
+  const launch = async (options: LaunchOptions): Promise<Browser> => {
+    await held;
+    const started = await chromium.launch(options);
+    browsers.push(started);
+    return started;
+  };
+  return {
+    engine: createChromiumEngine({ launch }),
+    browsers,
+    release: () => {
+      release(undefined);
+    },
+  };
+}
 
+suite("a print checked after the abort", () => {
+  test("a print that ends while its PDF is checked after the abort fails with the job's reason", async () => {
+    const controller = new AbortController();
+    const reason = new JobTimeoutError("print", 1);
+    // an engine whose print returns a real PDF and aborts the job as it does
+    const printing = finished({
+      start: () => Promise.resolve(),
+      close: () => Promise.resolve(),
+      print: async () => {
+        const pdf = await PDFDocument.create();
+        pdf.addPage();
+        controller.abort(reason);
+        return pdf.save();
+      },
+    });
+    await assert.rejects(
+      printing.print("<p>x", { signal: controller.signal }),
+      (error) => error === reason,
+    );
+  });
+});
+
+suite("an engine and a job that ended", () => {
   test("a signal that aborted already starts no browser", async () => {
     const { engine: idle, browsers, release } = heldEngine();
     release();
