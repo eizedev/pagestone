@@ -6,7 +6,9 @@
 import { errors, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { inIsolatedPage } from "./isolated-page.ts";
+import { PDF_SIZE_LIMIT } from "../pdf-size.ts";
+import { inIsolatedPage, StepFailed } from "./isolated-page.ts";
+import { printToPdf } from "./pdf-stream.ts";
 
 /** The content security policy of the print page: data: for images and fonts, nothing else. */
 const CONTENT_SECURITY_POLICY = [
@@ -174,8 +176,6 @@ export async function limitLinks(page: Page): Promise<void> {
   }, MAILTO_FIELDS);
 }
 
-const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
-
 /**
  * The largest page limit printed as a range: past it, the range would be no number Chromium reads
  * for sure, and the whole document prints; the check of the finished PDF still counts its pages.
@@ -184,14 +184,13 @@ const MOST_RANGED_PAGES = 1_000_000;
 
 /**
  * The pages Chromium prints of a document that may have at most `maxPages`: the first ones, up to
- * one past the limit. Chromium lays out the whole document but prints only these, so a document
- * far past the limit costs no memory for printing its pages, and the check of the finished PDF sees
- * that it is over. Chromium caps a range at the document's last page.
+ * one past the limit, or all of them for an empty range. Chromium lays out the whole document but
+ * prints only these, so a document far past the limit costs no memory for printing its pages, and
+ * the check of the finished PDF sees that it is over. Chromium caps a range at the document's last
+ * page.
  */
 const pageRanges = (maxPages: number | undefined) =>
-  maxPages === undefined || maxPages >= MOST_RANGED_PAGES
-    ? {}
-    : { pageRanges: `1-${String(maxPages + 1)}` };
+  maxPages === undefined || maxPages >= MOST_RANGED_PAGES ? "" : `1-${String(maxPages + 1)}`;
 
 /**
  * How long the print page may take to load a document, in milliseconds: Playwright's own default,
@@ -218,20 +217,24 @@ export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_M
   }
 }
 
-/** How a print job ends early: its signal, and the most pages it may have. */
+/** How a print job ends early: its signal, the most pages it may have and the most bytes. */
 interface PrintOptions {
   readonly signal?: AbortSignal | undefined;
   readonly maxPages?: number | undefined;
+  /** The largest PDF in bytes. Default PDF_SIZE_LIMIT; tests give a smaller one. */
+  readonly maxBytes?: number | undefined;
 }
 
 /**
  * Prints one document in a fresh, isolated page of `browser`, at most one page past `maxPages`
- * (pageRanges above); `signal` ends the job.
+ * (pageRanges above) and at most `maxBytes`; `signal` ends the job. A failure of the print step
+ * itself is the engine's "crash": Chromium may report its renderer's end as a failed print before
+ * it reports the crash.
  */
 export async function printPage(
   browser: Browser,
   html: string,
-  { signal, maxPages }: PrintOptions = {},
+  { signal, maxPages, maxBytes = PDF_SIZE_LIMIT }: PrintOptions = {},
 ): Promise<Uint8Array> {
   return inIsolatedPage(
     browser,
@@ -241,7 +244,12 @@ export async function printPage(
       await refuseMarkup(page, html);
       await loadDocument(page, html);
       await limitLinks(page);
-      return page.pdf({ ...PDF_OPTIONS, ...pageRanges(maxPages) });
+      try {
+        return await printToPdf(page, pageRanges(maxPages), maxBytes);
+      } catch (error) {
+        if (error instanceof PdfEngineError) throw error;
+        throw new StepFailed(error);
+      }
     },
     signal,
   );

@@ -29,6 +29,17 @@ export function watch(page: Page): Watch {
   return seen;
 }
 
+/**
+ * A failure of a step that only a crash or a failed job explains, such as printing: the job fails
+ * with "crash", unless the page navigated or the job was ended from outside.
+ */
+export class StepFailed extends Error {
+  constructor(cause: unknown) {
+    super("The step failed.", { cause });
+    this.name = "StepFailed";
+  }
+}
+
 /** The job a page runs, as its errors name it. */
 type Job = "printing" | "drawing";
 
@@ -45,6 +56,11 @@ function jobError(error: unknown, seen: Watch, browser: Browser, job: Job): unkn
   }
   if (seen.left !== undefined) {
     return new PdfEngineError("navigation", LEFT[job], { cause: error });
+  }
+  if (error instanceof StepFailed) {
+    return new PdfEngineError("crash", `Chromium crashed or failed while ${job}.`, {
+      cause: error.cause,
+    });
   }
   return error;
 }
