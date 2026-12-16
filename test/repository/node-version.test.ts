@@ -1,6 +1,6 @@
 // One Node.js major version for every place that runs Pagestone's code: .node-version holds it, CI
-// installs it from there (actions/setup-node's node-version-file), and the container image (#37)
-// takes it from there too. package.json's engines and the Node.js types follow it.
+// installs it from there (actions/setup-node's node-version-file), and the container image (#37) is
+// to take it from there too. package.json's engines and the Node.js types follow it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

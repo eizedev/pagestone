@@ -16,8 +16,8 @@ const AREAS = ["engine", "cli", "server", "mcp"];
  * that leaves the area and enters another one, from src/ (`../cli/x.ts`) or from test/
  * (`../../src/cli/x.ts`), and the package's own name (`pagestone/cli`). So a folder inside an area
  * is never named after another area: `../server/` from `src/cli/sub/` counts as the server. The
- * rules do not see a computed import(), `import.meta.resolve()` or a detour such as
- * `../engine/../cli/`; review catches those.
+ * rules guard against mistakes, not against intent: they do not see a computed import(),
+ * `import.meta.resolve()`, a detour such as `../engine/../cli/`, or a file beside the area folders.
  * @param {string} area
  */
 function boundary(area) {
