@@ -214,11 +214,10 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
    heading `# NNNN <title>`, and write `date` as `YYYY-MM-DD`.
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
 3. Run `npm run decisions`. It checks the records against 0001 and the layout above, and writes the
-   table of the [index](docs/decisions/index.md) from their front matter. Commit both; `npm test`
-   fails while the table is stale.
-
-A record that another one replaces gets `status: superseded` and `superseded_by` with the file name
-of its successor, such as `superseded_by: 0003-a-new-decision.md`.
+   table of the [index](docs/decisions/index.md) from their front matter. Commit the record and the
+   index; `npm test` fails while the table is stale.
 
 When and how a record becomes `accepted` or `superseded` is in
-[0001](docs/decisions/0001-record-decisions.md).
+[0001](docs/decisions/0001-record-decisions.md). A superseded record names its successor's file
+name, such as `superseded_by: 0003-a-new-decision.md`. Front matter values stay on one line; put a
+value with `: ` or ` #` in double quotes.

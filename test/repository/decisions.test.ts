@@ -41,7 +41,7 @@ test("every decision record passes the rules", () => {
 test("the committed index is what scripts/decisions.ts writes (npm run decisions)", () => {
   const committed = readIndex();
   const written = indexText(committed, parseRecords(readRecords()));
-  assert.ok(committed === written, "docs/decisions/index.md is stale: run npm run decisions");
+  assert.equal(committed, written, "docs/decisions/index.md is stale: run npm run decisions");
 });
 
 // A page with the marker comments around a table, as index.md has them.
@@ -73,6 +73,7 @@ test("an index whose table lags behind a record's status is stale", () => {
 
 test("an index without the marker comments is refused", () => {
   assert.throws(() => indexText("# Decisions\n", []), /needs the comments/);
+  assert.throws(() => indexText(`${END}\n${START}\n`, []), /needs the comments/);
 });
 
 test("a record without title, description, status or date is refused", () => {
@@ -86,9 +87,9 @@ test("a record without title, description, status or date is refused", () => {
   }
   assert.deepEqual(
     problems({ "0001-a.md": `# 0001 A decision\n\n${SOURCE}\n` }),
-    ["title", "description", "status", "date"]
-      .map((key) => `0001-a.md: the front matter has no ${key}`)
-      .concat(['0001-a.md: the heading is "0001 A decision", expected "# 0001 "']),
+    ["title", "description", "status", "date"].map(
+      (key) => `0001-a.md: the front matter has no ${key}`,
+    ),
   );
 });
 
@@ -122,11 +123,11 @@ test("a superseded record names its successor, and both link each other", () => 
     [],
   );
   assert.deepEqual(problems({ "0001-a.md": record("0001", { status: "superseded" }) }), [
-    '0001-a.md: superseded, but superseded_by ("") is not the file name of a record here, such as 0003-a-new-decision.md',
+    '0001-a.md: superseded, but superseded_by ("") is not the file name of another record here, such as 0003-a-new-decision.md',
   ]);
   assert.deepEqual(problems({ "0001-a.md": old(""), "0002-b.md": next("") }), [
-    "0001-a.md: superseded by 0002-b.md, but does not link it",
-    "0002-b.md: supersedes 0001-a.md, but does not link it",
+    "0001-a.md: superseded by 0002-b.md, but has no link [text](0002-b.md)",
+    "0002-b.md: supersedes 0001-a.md, but has no link [text](0001-a.md)",
   ]);
   assert.deepEqual(
     problems({ "0001-a.md": record("0001", { extra: "superseded_by: 0002-b.md\n" }) }),
@@ -156,6 +157,32 @@ test("a bad file name, date, heading or a missing source link is refused", () =>
   assert.deepEqual(problems({ "0001-a.md": record("0001", { body: "No link." }) }), [
     "0001-a.md: links no issue or pull request of https://github.com/eizedev/pagestone",
   ]);
+});
+
+test("front matter that YAML would read differently is refused", () => {
+  const cases: Record<string, string> = {
+    "title: 'A decision'": `the front matter line "title: 'A decision'" is not key: value on one line`,
+    "description: >": 'the front matter line "description: >" is not key: value on one line',
+    "status: accepted # ok":
+      'the front matter line "status: accepted # ok" is not key: value on one line',
+    "title: A: B": 'the front matter line "title: A: B" is not key: value on one line',
+    "date: 2026-12-16": "the front matter sets date twice",
+  };
+  for (const [line, message] of Object.entries(cases)) {
+    const text = record("0001").replace("---\n\n", `${line}\n---\n\n`);
+    assert.ok(problems({ "0001-a.md": text }).includes(`0001-a.md: ${message}`), line);
+  }
+  const quoted = record("0001", { title: '"A: decision"', heading: "# 0001 A: decision" });
+  assert.deepEqual(problems({ "0001-a.md": quoted }), []);
+});
+
+test("a record cannot supersede itself", () => {
+  const self = record("0001", {
+    status: "superseded",
+    extra: "superseded_by: 0001-a.md\n",
+    body: `${SOURCE} [0001](0001-a.md)`,
+  });
+  assert.equal(problems({ "0001-a.md": self }).length, 1);
 });
 
 test("a record with Windows line endings reads like one with LF", () => {
