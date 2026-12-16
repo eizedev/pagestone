@@ -36,8 +36,8 @@ All notable changes to Pagestone are listed here. The format follows
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
   upload or a file under its name. Inline content counts against the data limits, not the
   request schema's text limit. Validation refuses a block that names a data set the request does
-  not have, with `block-data-missing` at the block's path. A table block's `data` now follows the
-  data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
+  not have, with `block-data-missing` at the block's path. The `data` of a table or pivot block
+  follows the data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

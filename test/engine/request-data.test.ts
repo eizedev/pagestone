@@ -8,6 +8,7 @@ import {
   readDataSets,
   renderBlock,
   resolveLocale,
+  validateReport,
   validateRequest,
   type DataErrorCode,
   type DataSet,
@@ -129,6 +130,18 @@ suite("data set names", () => {
       const paths = new Set(found.map(({ path }) => path));
       assert.deepEqual(paths, new Set(["/data/0/name", "/report/sections/0/blocks/0/data"]), name);
     }
+  });
+
+  test("follow the same pattern in every block that names a data set", () => {
+    const blocks = [
+      { type: "table", data: "a.csv" },
+      { type: "pivot", data: "a.csv", view: {} },
+    ];
+    const found = errors(validateReport(report(...blocks)));
+    assert.deepEqual(brief(found), [
+      "/sections/0/blocks/0/data pattern",
+      "/sections/0/blocks/1/data pattern",
+    ]);
   });
 });
 
