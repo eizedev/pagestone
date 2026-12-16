@@ -65,8 +65,10 @@ use is an error with a code, never skipped. So is a field the settings do not ha
   Pagestone refuses it.
 - A region or variant without data of its own falls back to its language, as BCP 47 lookup does:
   `de-XX` formats as `de`.
-- Tags and time zones are taken in any case and stored in their canonical form: `EN-gb` is `en-GB`,
-  `utc` is `UTC`.
+- Tags and time zones are taken in any case and stored in the spelling of the locale data: `EN-gb`
+  is `en-GB`, `utc` is `UTC`.
+- An extension also counts when only the canonical form has it: `en-US-POSIX` becomes
+  `en-US-u-va-posix` and is refused.
 - Official Node.js builds carry the full locale data of ICU. A Node.js built with less data refuses
   the missing languages with the `locale` error.
 - Without extensions, a locale shows its own digits: `ar-EG` writes Arabic-Indic digits, and there
@@ -103,7 +105,7 @@ same way.
   seconds when a format asks for them. Whether the clock has 12 or 24 hours comes from the dates
   locale.
 - Month names follow the dates aspect, not the language: a report in English with `de-DE` dates
-  shows `1. März 2026`.
+  shows `1. März 2026` in the long style.
 
 The exact text comes from the locale data of the Node.js release and can change with it, such as
 the grouping mark of `de-CH`. Like the look of the default templates, it is not public interface
@@ -124,7 +126,9 @@ time zone, with summer time where the zone has it. With the time zone `Europe/Zu
 
 Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
 the request's and the operator's settings and returns the four aspects. A format is plain data,
-checked when the formatter is made; the formatter is a function from a value to text.
+checked when the formatter is made; the formatter is a function from a value to text. Code inside
+the engine imports them from `src/engine/index.ts`. The text holds no-break spaces where the locale
+puts them, such as after `CHF`.
 
 ```ts
 const locale = resolveLocale({ tag: "de-CH", numbers: "en-GB" }, { timeZone: "Europe/Zurich" });

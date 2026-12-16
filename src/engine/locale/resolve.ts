@@ -67,7 +67,9 @@ function localeOf(tag: string, setting: string): string {
   // a subtag of one character starts an extension or private use; canonicalising can add one
   // (en-US-POSIX becomes en-US-u-va-posix), so the canonical form is checked, not the input
   if (/(?:^|-)[0-9a-z](?:-|$)/i.test(canonical)) {
-    refuse("has an extension (-u-, -t- or -x-); give the language, script and region only.");
+    refuse(
+      "has an extension (-u-, -t- or -x-), in its canonical form at least; give the language, script and region only.",
+    );
   }
   const supported =
     Intl.NumberFormat.supportedLocalesOf(canonical).length > 0 &&

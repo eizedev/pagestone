@@ -30,7 +30,7 @@ export interface NumberFormatSpec {
 export interface DateFormatSpec {
   /** "date", "time" or "datetime". Without it a WallTime shows what it holds, an instant both. */
   readonly show?: "date" | "time" | "datetime";
-  /** The length of the date: "short" (31/12/2026), "medium" (the default) or "long". */
+  /** The length of the date: "short" (31/12/2026 in en-GB), "medium" (the default) or "long". */
   readonly style?: "short" | "medium" | "long";
   /** Whether a time shows its seconds; default false. */
   readonly seconds?: boolean;

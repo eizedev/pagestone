@@ -55,7 +55,7 @@ function zoneOf(timeZone: unknown): ZoneClock {
   } catch {
     throw dataError(
       "option",
-      "The time zone is not a known IANA time zone, such as Europe/Zurich.",
+      "The time zone is neither an IANA time zone, such as Europe/Zurich, nor an offset such as +01:00.",
     );
   }
 }
