@@ -1,0 +1,66 @@
+// install-browser: it lists its plan without a download, installs only when asked, checks the
+// browser through the engine's launch path, and fails without a stack trace. The download host is
+// a closed local port in every test, so no test reaches the network: an installed browser needs
+// no download, and a missing one fails at once.
+import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { pagestone, problem, scratch } from "./run.ts";
+
+const CLOSED = { PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9" };
+
+let work: ReturnType<typeof scratch>;
+before(() => {
+  work = scratch();
+});
+after(() => {
+  work.remove();
+});
+
+test("--dry-run lists what it would download and where to, and downloads nothing", async () => {
+  const browsers = join(work.dir, "dry");
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: browsers };
+  const result = await pagestone(["install-browser", "--dry-run"], { env });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  const plan = result.stdout.toString();
+  assert.ok(plan.includes(join(browsers, "chromium_headless_shell-")), plan);
+  assert.ok(plan.includes("http://127.0.0.1:9/"), plan);
+  assert.equal(existsSync(browsers), false);
+});
+
+test("an installed browser needs no download, and starts with its sandbox", async () => {
+  const result = await pagestone(["install-browser"], { env: CLOSED });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.match(result.stdout.toString(), /install-browser --check/);
+  const check = await pagestone(["install-browser", "--check"], { env: CLOSED });
+  assert.equal(check.code, EXIT_CODES.ok, check.stderr);
+});
+
+test("a failed download exits with 4 and browser-install, without a stack trace", async () => {
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "failed") };
+  const result = await pagestone(["install-browser"], { env });
+  assert.equal(result.code, EXIT_CODES.engine, result.stderr);
+  assert.match(result.stderr, /\(browser-install\)/);
+  const output = `${result.stdout.toString()}${result.stderr}`;
+  assert.doesNotMatch(output, /\n\s+at /);
+  const json = await pagestone(["install-browser", "--json"], { env });
+  assert.equal(problem(json.stderr).code, "browser-install");
+});
+
+test("--check downloads nothing and names the missing browser", async () => {
+  const browsers = join(work.dir, "check");
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: browsers };
+  const result = await pagestone(["install-browser", "--check", "--json"], { env });
+  assert.equal(result.code, EXIT_CODES.engine);
+  assert.equal(problem(result.stderr).code, "launch");
+  assert.equal(existsSync(browsers) && readdirSync(browsers).length > 0, false);
+});
+
+test("--check with --dry-run, and a file, are wrong usage", async () => {
+  for (const args of [["--check", "--dry-run"], ["request.json"]]) {
+    const result = await pagestone(["install-browser", ...args, "--json"]);
+    assert.equal(result.code, EXIT_CODES.usage, args.join(" "));
+  }
+});

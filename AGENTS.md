@@ -89,7 +89,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   ([templates](docs/concepts/templates.md)). `src/engine/fonts/` names the bundled font files once
   (`faces.ts`): the templates embed them, and the chart metrics are measured from them.
 - `src/cli/` - the command line: `bin.ts` is the program behind `bin.pagestone`, `index.ts` parses
-  the arguments, and `files.ts` reads files only under the root folder
+  the arguments, `files.ts` reads files only under the root folder, and `browser.ts` installs the
+  print browser, the one download, only when asked
   ([command line](docs/reference/cli.md)). `src/engine/render.ts` is the path from a validated
   request to a PDF that every interface takes, and `src/engine/errors.ts` what its errors tell.
 - `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
