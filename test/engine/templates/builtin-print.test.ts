@@ -1,11 +1,15 @@
 // The examples of the built-in templates printed by the real engine: each prints on the pages it
 // was designed for, in the page's orientation, and only in the bundled fonts, the header and the
-// page numbers too, which a margin box would otherwise set in a font of the machine.
+// page numbers too, which a margin box would otherwise set in a font of the machine. Each page
+// shows the report's title at the top and its number of all pages at the foot, except where the
+// templates leave them out: no header on the first page, neither on a cover.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
+import type { RenderRequest } from "../../../src/engine/schema/types.ts";
 import { examples } from "./examples.ts";
+import { lettersOf, marginsOf, type Margins } from "./margins.ts";
 
 let engine: ChromiumEngine;
 before(() => {
@@ -37,13 +41,51 @@ const PAGES: Readonly<Record<string, number>> = {
   documentation: 4,
 };
 
+/** The longest title the header prints whole, ellipsis included (`truncate` in builtin/document.liquid). */
+const TITLE_LENGTH = 80;
+
+/** Whether a request starts with a cover, which takes the first page. */
+const startsWithCover = (request: RenderRequest) =>
+  request.report.sections[0]?.blocks[0]?.type === "cover";
+
+/** What each page of a request should show in its margins, as the templates page describes it. */
+function expectedMargins(
+  request: RenderRequest,
+  pages: number,
+): Pick<Margins, "header" | "footer">[] {
+  const title = request.report.title ?? "";
+  return Array.from({ length: pages }, (_, index) => {
+    const cover = index === 0 && startsWithCover(request);
+    return {
+      header: index === 0 ? "" : lettersOf(title),
+      footer: cover ? "" : lettersOf(`${String(index + 1)} / ${String(pages)}`),
+    };
+  });
+}
+
 suite("the examples in print", () => {
   test("each prints on its pages, landscape where its template says, in the bundled fonts", async () => {
     for (const [name, request] of examples()) {
-      const { pages, landscape, fonts } = await facts(await renderPdf(request, { engine }));
+      const pdf = await renderPdf(request, { engine });
+      const { pages, landscape, fonts } = await facts(pdf);
       assert.equal(pages, PAGES[name], name);
       assert.equal(landscape, name === "report-landscape", name);
       for (const font of fonts) assert.match(font, /^(Inter|JetBrainsMono)-/, `${name}: ${font}`);
+      const margins = (await marginsOf(pdf)).map(({ header, footer }) => ({ header, footer }));
+      assert.deepEqual(margins, expectedMargins(request, pages), name);
+    }
+  });
+
+  test("a long title is cut short in the header and stays inside the page", async () => {
+    const request = examples().get("documentation");
+    assert.ok(request !== undefined && startsWithCover(request));
+    const title = "Quarterly operations handbook ".repeat(6).trim();
+    const pdf = await renderPdf({ ...request, report: { ...request.report, title } }, { engine });
+    const [, ...rest] = await marginsOf(pdf);
+    assert.ok(rest.length > 0);
+    for (const page of rest) {
+      assert.equal(page.header, lettersOf(`${title.slice(0, TITLE_LENGTH - 1)}…`));
+      assert.ok(page.headerEnd <= page.width, `${String(page.headerEnd)} > ${String(page.width)}`);
     }
   });
 });

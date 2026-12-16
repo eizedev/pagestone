@@ -31,7 +31,8 @@
     "images": "node scripts/doc-images.ts",
     "decisions": "node scripts/decisions.ts",
     "build": "node scripts/build.ts",
-    "fonts": "node scripts/font-metrics.ts"
+    "fonts": "node scripts/font-metrics.ts",
+    "golden": "node --test \"test/golden/*.golden.ts\""
   },
   "prettier": {
     "printWidth": 100
@@ -59,6 +60,8 @@
     "jscpd": "5.4.3",
     "json-schema-to-ts": "3.1.1",
     "knip": "6.54.0",
+    "pdfjs-dist": "6.5.438",
+    "pixelmatch": "8.0.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
