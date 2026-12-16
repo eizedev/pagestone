@@ -43,7 +43,11 @@ function report(problem: Problem, json: boolean, name: string): string {
   if (json) {
     const escaped = JSON.stringify(problem).replace(
       UNPRINTABLE,
-      (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+      // every UTF-16 unit, so a character outside the BMP stays a valid pair
+      (c) =>
+        [...Array(c.length).keys()]
+          .map((i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, "0")}`)
+          .join(""),
     );
     return `${escaped}\n`;
   }
