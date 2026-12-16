@@ -15,6 +15,9 @@ interface Token {
   $type?: TokenType;
   $value: TokenValue;
   $description?: string;
+  /** DTCG fields Pagestone reads past: the data of other tools and a deprecation. */
+  $extensions?: Record<string, unknown>;
+  $deprecated?: boolean | string;
 }
 
 /**

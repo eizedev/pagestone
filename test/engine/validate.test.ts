@@ -90,6 +90,20 @@ suite("the default design", () => {
   test("passes the token schema and its checks", () => {
     assert.equal(validateTokens(tokens(defaultTokens)).valid, true);
   });
+
+  test("with $extensions and $deprecated, as a design tool exports it, passes and renders the same", () => {
+    const exported = JSON.parse(JSON.stringify(defaultTokens), (key, value: unknown) =>
+      typeof value === "object" && value !== null && !Array.isArray(value) && key !== "$value"
+        ? {
+            ...value,
+            $extensions: { "com.example.tool": { id: key } },
+            $deprecated: key === "color",
+          }
+        : value,
+    ) as TokenGroup;
+    assert.equal(validateTokens(tokens(exported)).valid, true);
+    assert.equal(tokensToCss(exported), tokensToCss(defaultTokens));
+  });
 });
 
 /** Values that would end a style element, load a URL or close a CSS rule, in every place a design

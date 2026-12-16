@@ -18,8 +18,8 @@ All notable changes to Pagestone are listed here. The format follows
 - [JSON Schemas](https://pagestone.eize.dev/reference/schemas/) for the report, the design tokens
   and the render request, each with a `schemaVersion`. Validation returns every error at once, with
   its path, the schema keyword and a hint, and never fetches a schema. Design token values are
-  typed, so only typed values and checked font names reach CSS
-  ([#11](https://github.com/eizedev/pagestone/issues/11)).
+  typed, so only typed values and checked font names reach CSS. `$extensions` and `$deprecated`
+  from design tools are accepted and ignored ([#11](https://github.com/eizedev/pagestone/issues/11)).
 - [Data readers](https://pagestone.eize.dev/concepts/data/) for JSON and CSV. They check the size,
   row, column and cell limits before parsing, and convert numbers and dates only where a column's
   type is declared. Their errors have a code and hold no value from the data

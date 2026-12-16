@@ -23,9 +23,9 @@
   },
   "$defs": {
     "name": {
-      "description": "A token or group name: letters, digits, `_` and `-`, at most 64 characters, and none that every object has, such as `constructor` or `toString`. A group also takes `$type` and `$description`.",
+      "description": "A token or group name: letters, digits, `_` and `-`, at most 64 characters, and none that every object has, such as `constructor` or `toString`. A group also takes `$type`, `$description`, `$extensions` and `$deprecated`.",
       "maxLength": 64,
-      "pattern": "^(\\$type|\\$description|[A-Za-z0-9_-]+)$",
+      "pattern": "^(\\$type|\\$description|\\$extensions|\\$deprecated|[A-Za-z0-9_-]+)$",
       "not": {
         "enum": [
           "__defineGetter__",
@@ -136,7 +136,22 @@
         "$value": {
           "description": "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`."
         },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "if": { "required": ["$type"] },
       "then": {
@@ -232,7 +247,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -250,7 +280,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -268,7 +313,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -286,7 +346,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -304,7 +379,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -322,7 +412,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -340,7 +445,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": {
         "^[A-Za-z0-9_-]+$": {
@@ -358,7 +478,22 @@
       "propertyNames": { "$ref": "#/$defs/name" },
       "properties": {
         "$type": { "$ref": "#/$defs/type" },
-        "$description": { "$ref": "#/$defs/note" }
+        "$description": { "$ref": "#/$defs/note" },
+        "$extensions": {
+          "type": "object",
+          "description": "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it."
+        },
+        "$deprecated": {
+          "description": "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+          "anyOf": [
+            { "type": "boolean" },
+            {
+              "type": "string",
+              "description": "Why it is deprecated, or what to use instead.",
+              "maxLength": 1000
+            }
+          ]
+        }
       },
       "patternProperties": { "^[A-Za-z0-9_-]+$": { "$ref": "#/$defs/token" } }
     }

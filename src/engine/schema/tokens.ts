@@ -29,12 +29,37 @@ const typedOrAlias = (type: string) => ({
   else: ref(type),
 });
 
+/**
+ * The DTCG properties Pagestone accepts and ignores, on a token and on a group: a note, the data of
+ * other tools and a deprecation, so a design exported from a design tool passes as it is.
+ */
+const IGNORED = {
+  $description: ref("note"),
+  $extensions: {
+    type: "object",
+    description:
+      "Data of other tools, by their name, such as `com.example.tool`. Pagestone ignores it.",
+  },
+  $deprecated: {
+    description:
+      "Whether the token or group is deprecated: `true`, or a text that says what to use instead. Pagestone ignores it.",
+    anyOf: [
+      { type: "boolean" },
+      text("Why it is deprecated, or what to use instead.", LIMITS.description),
+    ],
+  },
+};
+
 const token = {
   type: "object",
   description: "A token: a `$value`, with its `$type` or the type of its group or alias target.",
   additionalProperties: false,
   required: ["$value"],
-  properties: { $type: ref("type"), $value: { description: VALUE }, $description: ref("note") },
+  properties: {
+    $type: ref("type"),
+    $value: { description: VALUE },
+    ...IGNORED,
+  },
   // a token with a $type takes a value of that type or an alias; one without takes any value,
   // and check.ts compares it with the type of its group or alias target
   if: { required: ["$type"] },
@@ -73,7 +98,7 @@ function groups() {
       additionalProperties: false,
       maxProperties: LIMITS.tokensPerGroup,
       propertyNames: ref("name"),
-      properties: { $type: ref("type"), $description: ref("note") },
+      properties: { $type: ref("type"), ...IGNORED },
       patternProperties: { [NAME_PATTERN]: inside },
     };
   }
@@ -97,10 +122,10 @@ export const tokensSchema: object = {
   },
   $defs: {
     name: {
-      description: `A token or group name: letters, digits, \`_\` and \`-\`, at most ${String(LIMITS.name)} characters, and none that every object has, such as \`constructor\` or \`toString\`. A group also takes \`$type\` and \`$description\`.`,
+      description: `A token or group name: letters, digits, \`_\` and \`-\`, at most ${String(LIMITS.name)} characters, and none that every object has, such as \`constructor\` or \`toString\`. A group also takes \`$type\`, \`$description\`, \`$extensions\` and \`$deprecated\`.`,
       maxLength: LIMITS.name,
       // the group's own $ keys, or a name
-      pattern: `^(\\$type|\\$description|${NAME_PATTERN.slice(1, -1)})$`,
+      pattern: `^(\\$type|\\$description|\\$extensions|\\$deprecated|${NAME_PATTERN.slice(1, -1)})$`,
       not: { enum: INHERITED_NAMES },
     },
     type: {

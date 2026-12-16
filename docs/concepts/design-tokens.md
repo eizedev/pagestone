@@ -49,7 +49,9 @@ reaches a stylesheet. Token names use letters, digits, `_` and `-`, so each is a
 name, and no name a JavaScript object already has, such as `constructor`.
 
 DTCG allows only `px` and `rem` as units. Pagestone adds `pt` and `mm`, because a printed page is
-measured in them ([decision 0003](../decisions/0003-design-tokens.md)).
+measured in them ([decision 0003](../decisions/0003-design-tokens.md)). It reads a part of DTCG and
+ignores the data of other tools in `$extensions`; the
+[token schema](../reference/schemas.md#design-tokens) lists that part.
 
 A token can refer to another one: `{ "$value": "{color.accent}" }` takes the value of
 `color.accent`. A group's `$type` passes to the tokens inside it that have none.

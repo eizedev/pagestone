@@ -104,10 +104,15 @@ The schema types each value:
 Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values and checked font names
 reach the stylesheet.
 
-Pagestone reads a part of DTCG: the types `color` (in sRGB), `dimension`, `fontFamily`,
-`fontWeight` (a number) and `number`, aliases in braces, and `$type` and `$description` on groups.
+Pagestone reads a part of DTCG ([decision 0003](../decisions/0003-design-tokens.md#the-part-of-dtcg-pagestone-reads)):
+
+- the types `color` (in sRGB), `dimension`, `fontFamily`, `fontWeight` (a number) and `number`
+- aliases in braces, and `$type` on groups
+- `$description`, `$extensions` and `$deprecated` on tokens and groups, which it accepts and ignores,
+  so a design exported from a design tool passes as it is
+
 Anything else is refused with an error at its place, for example another type or colour space,
-`none` as a colour component, `$extensions`, `$deprecated`, `$root` and `$extends`.
+`none` as a colour component, `$root` and `$extends`.
 
 Some checks need the whole tree, so they run after the schema passed:
 
