@@ -21,6 +21,11 @@ All notable changes to Pagestone are listed here. The format follows
   chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
   are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- The render request carries [locale settings](https://pagestone.eize.dev/concepts/locale/) in
+  `locale`: `tag`, `language`, `numbers`, `dates` and `timeZone`. They come before the operator's.
+  Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
+  A tag is at most 35 characters, a time zone at most 64
+  ([#87](https://github.com/eizedev/pagestone/issues/87)).
 - The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
   upload or a file under its name. Inline content counts against the data limits, not the

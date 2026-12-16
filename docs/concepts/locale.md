@@ -19,10 +19,16 @@ Pagestone formats with the locale data of Node.js (ICU). It never uses the local
 of the machine it runs on: on the same Node.js release, the same request gives the same text on
 every server.
 
-The engine resolves and formats as this page describes. The
-[request schema](../reference/schemas.md#the-render-request) and the server settings do not carry
-these values yet. Until they do, code that uses the engine passes them itself, as
-[the example below](#use-it-from-code) shows.
+A request sets the locale in `locale`, with any of the fields `tag`, `language`, `numbers`,
+`dates` and `timeZone` ([request schema](../reference/schemas.md#the-render-request)):
+
+```json
+{ "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
+```
+
+The operator sets defaults for the same fields. They become server settings with
+[#30](https://github.com/eizedev/pagestone/issues/30); until then, code that uses the engine
+passes them, as [the example below](#use-it-from-code) shows.
 
 ## Resolution order
 
@@ -54,7 +60,8 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 
 Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
 use is an error with a code, never skipped. So is a field the settings do not have, such as
-`timezone` for `timeZone`:
+`timezone` for `timeZone`, and a tag longer than 35 characters or a time zone longer than 64.
+Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint:
 
 | Code | Refused |
 | --- | --- |
@@ -125,7 +132,8 @@ time zone, with summer time where the zone has it. With the time zone `Europe/Zu
 ## Use it from code
 
 Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
-the request's and the operator's settings and returns the four aspects. A format is plain data,
+the request's settings (`request.locale`) and the operator's and returns the four aspects. Its time
+zone is the one [data sets](data.md#data-sets-in-a-request) are read in. A format is plain data,
 checked when the formatter is made; the formatter is a function from a value to text. Code inside
 the engine imports them from `src/engine/index.ts`. The text holds no-break spaces where the locale
 puts them, such as after `CHF`.

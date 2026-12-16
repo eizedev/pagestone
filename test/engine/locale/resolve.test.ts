@@ -3,9 +3,10 @@
 // request's, the operator's, then UTC. A setting Pagestone cannot use is a coded error, never a
 // silent fall back to the machine's locale.
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
 import {
   LOCALE_DEFAULTS,
+  LOCALE_LIMITS,
   LocaleError,
   resolveLocale,
   type LocaleErrorCode,
@@ -109,6 +110,20 @@ suite("refused settings", () => {
     refuses(() => resolveLocale({}, { timeZone: "+01:00x" }), "time-zone");
   });
 
+  test("a value past its length, before Intl reads it", () => {
+    const canonical = mock.method(Intl, "getCanonicalLocales");
+    try {
+      refuses(() => resolveLocale({ tag: `de-${"a".repeat(LOCALE_LIMITS.tag)}` }), "locale");
+      assert.equal(canonical.mock.callCount(), 0);
+    } finally {
+      canonical.mock.restore();
+    }
+    const zone = "a".repeat(LOCALE_LIMITS.timeZone + 1);
+    refuses(() => resolveLocale({}, { timeZone: zone }), "time-zone");
+  });
+});
+
+suite("refused settings, whatever their place", () => {
   test("a field the settings do not have, such as a misspelt time zone", () => {
     refuses(
       () => resolveLocale(JSON.parse('{ "timezone": "Europe/Zurich" }') as LocaleSettings),
