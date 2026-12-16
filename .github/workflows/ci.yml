@@ -1,0 +1,81 @@
+# CI for every pull request and every push to main. CONTRIBUTING.md ("What CI runs") describes it.
+# The job "done" is the one check the branch ruleset requires: a new job needs "gate" and joins the
+# "needs" list of "done".
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer event replaces a pull request's run; every commit on main keeps its own run.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
+  # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
+  # that nobody read. Every other job needs this one, so the rule lives in one place.
+  gate:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "CI runs for this event."
+
+  vale:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Updated by hand: Dependabot does not see a downloaded binary. Take a release that is at
+      # least seven days old, like the cooldown in dependabot.yml, and its SHA-256 from the
+      # release's checksums file.
+      VALE_VERSION: 3.30.0
+      VALE_SHA256: 7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Vale
+        run: |
+          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/errata-ai/vale/releases/download/v${VALE_VERSION}/$archive"
+          echo "$VALE_SHA256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir "$RUNNER_TEMP/vale"
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/vale" vale
+          echo "$RUNNER_TEMP/vale" >> "$GITHUB_PATH"
+      - name: Vale
+        # The same command as in CONTRIBUTING.md: errors fail, warnings are shown.
+        run: |
+          # shellcheck disable=SC2046 # one argument per file is the intent
+          vale $(git ls-files '*.md')
+
+  # The one required check. It runs even when a job before it failed or was skipped, and passes
+  # only when every job passed: a skipped job would otherwise count as passed.
+  done:
+    if: always()
+    needs: [gate, vale]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "::error::Not every job passed. A Dependabot pull request runs CI only with the label run-ci."
+            echo "$failed"
+            exit 1
+          fi
+          echo "Every job passed."

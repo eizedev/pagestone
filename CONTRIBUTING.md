@@ -49,10 +49,24 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-The checks for code (lint, types, tests, growth guards) join this section with the pull requests
-that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
+The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
+requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
 [#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
 in CI only.
+
+### What CI runs
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+- Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
+  its comment says: Dependabot does not see it.
+- `done`, the one check a merge requires. It passes only when every other job passed.
+
+A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
+the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
+a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
+remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
+was read.
 
 ## Tests
 
