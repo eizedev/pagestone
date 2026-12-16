@@ -233,8 +233,11 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
   for (const { at, run } of checksBeyond(file, tokensAt)) {
-    const failed = errors.some(({ path }) => at === "" || path === at || path.startsWith(`${at}/`));
-    if (!failed) errors.push(...run(document));
+    // an error in the part a check needs, or any error for the whole document, holds it back
+    const blocked = errors.some(
+      ({ path }) => at === "" || path === at || path.startsWith(`${at}/`),
+    );
+    if (!blocked) errors.push(...run(document));
   }
   if (errors.length > 0) return { valid: false, errors: capped(errors) };
   return { valid: true, value: document as T };
@@ -251,8 +254,8 @@ export function validateTokens(document: unknown): Validation<TokenDocument> {
 }
 
 /**
- * Checks a render request, with its report, its design tokens, its data sets and its locale. A data set's
- * inline content has no length limit here: the data limits bound it when it is read
+ * Checks a render request, with its report, its design tokens, its data sets and its locale. A
+ * data set's inline content has no length limit here: the data limits bound it when it is read
  * (data/sets.ts). Check only a request whose size the server has already bounded (#30).
  */
 export function validateRequest(document: unknown): Validation<RenderRequest> {

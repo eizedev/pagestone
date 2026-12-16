@@ -20,10 +20,11 @@ of the machine it runs on: on the same Node.js release, the same request gives t
 every server.
 
 A request sets the locale in `locale`, with any of the fields `tag`, `language`, `numbers`,
-`dates` and `timeZone` ([request schema](../reference/schemas.md#the-render-request)):
+`dates` and `timeZone` ([request schema](../reference/schemas.md#the-render-request)). In a
+request:
 
 ```json
-{ "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
+"locale": { "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
 ```
 
 The operator sets defaults for the same fields. They become server settings with
@@ -60,8 +61,8 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 
 Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
 use is an error with a code, never skipped. So is a field the settings do not have, such as
-`timezone` for `timeZone`, and a tag longer than 35 characters or a time zone longer than 64.
-Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint:
+`timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
+Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint and one of these codes:
 
 | Code | Refused |
 | --- | --- |
@@ -77,7 +78,8 @@ Validation of a request reports each refused field at its path, such as `/locale
 - An extension also counts when only the canonical form has it: `en-US-POSIX` becomes
   `en-US-u-va-posix` and is refused.
 - Official Node.js builds carry the full locale data of ICU. A Node.js built with less data refuses
-  the missing languages with the `locale` error.
+  the missing languages with the `locale` error. The time zones, too, are those of the Node.js
+  release's data.
 - Without extensions, a locale shows its own digits: `ar-EG` writes Arabic-Indic digits, and there
   is no setting for Latin digits yet.
 
@@ -132,10 +134,9 @@ time zone, with summer time where the zone has it. With the time zone `Europe/Zu
 ## Use it from code
 
 Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
-the request's settings (`request.locale`) and the operator's and returns the four aspects. Its time
-zone is the one [data sets](data.md#data-sets-in-a-request) are read in. A format is plain data,
-checked when the formatter is made; the formatter is a function from a value to text. Code inside
-the engine imports them from `src/engine/index.ts`. The text holds no-break spaces where the locale
+the request's settings (`request.locale`) and the operator's and returns the four aspects. A format
+is plain data, checked when the formatter is made; the formatter is a function from a value to
+text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break spaces where the locale
 puts them, such as after `CHF`.
 
 ```ts

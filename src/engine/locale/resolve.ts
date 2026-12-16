@@ -42,9 +42,10 @@ export const LOCALE_DEFAULTS: ResolvedLocale = Object.freeze({
 });
 
 /**
- * The longest setting, in characters, checked before Intl sees it. A tag without extensions, which
- * is all Pagestone takes, fits in 35 characters (RFC 5646, section 4.4.1). The longest IANA time
- * zone of the locale data has 30 characters; an offset such as +01:00 has 6.
+ * The longest setting, in characters, checked before Intl sees it. A tag gets the 35 characters
+ * RFC 5646 (section 4.4.1) asks every implementation to support; Pagestone takes no extensions.
+ * The longest canonical IANA time zone of the locale data has 30 characters, the longest alias it
+ * accepts 32 (America/Argentina/ComodRivadavia), and an offset such as +01:00 has 6.
  */
 export const LOCALE_LIMITS = Object.freeze({ tag: 35, timeZone: 64 });
 

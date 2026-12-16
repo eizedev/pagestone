@@ -122,8 +122,8 @@ Some checks need the whole tree, so they run after the schema passed:
 ## The render request
 
 A render request carries a report and, optionally, the name of a template, design tokens, data
-sets and locale settings. The report and the tokens are whole documents with their own `schemaVersion`, so a report or
-a design kept in a file goes into a request as it is. `template` names one of the operator's
+sets and locale settings. The report and the tokens are whole documents with their own
+`schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template` names one of the operator's
 [templates](../concepts/templates.md), `report` by default: lower-case letters, digits, `.`, `_`
 and `-`.
 

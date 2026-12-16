@@ -1,6 +1,7 @@
 // The JSON Schema of a render request: the report and, optionally, the template, design tokens,
-// data sets and locale settings. The report and the tokens are whole documents of their own schemas, each with its own
-// `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+// data sets and locale settings. The report and the tokens are whole documents of their own
+// schemas, each with its own `schemaVersion`, so a report or a design kept in a file goes into a
+// request as it is.
 import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { dataSet } from "./data.ts";
