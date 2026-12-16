@@ -41,7 +41,9 @@ export interface PdfJob {
   date?: Date;
   /**
    * Ends the job when it aborts, such as at the job's time limit (job.ts): the engine stops what
-   * the job started, such as its browser context, and then rejects with the signal's reason.
+   * the job started, such as its browser context, and then rejects with the signal's reason. Every
+   * engine must keep this: the job waits for the engine, so one that ignores the signal holds the
+   * job past its time limit.
    */
   signal?: AbortSignal | undefined;
 }

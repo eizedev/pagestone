@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { subscribe } from "node:diagnostics_channel";
 import type { Worker } from "node:worker_threads";
 import { after, before, suite, test } from "node:test";
-import type { Browser } from "playwright-core";
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { chromium, type Browser, type LaunchOptions } from "playwright-core";
 import {
   createChromiumEngine,
   DiagramError,
@@ -126,7 +127,11 @@ suite("a slow template", () => {
 function tableRequest(rows: number): { request: RenderRequest; contents: Map<string, Uint8Array> } {
   const checked = validateRequest({
     schemaVersion: 1,
-    report: { schemaVersion: 1, sections: [{ blocks: [{ type: "table", data: "rows" }] }] },
+    report: {
+      schemaVersion: 1,
+      title: "Rows",
+      sections: [{ blocks: [{ type: "table", data: "rows" }] }],
+    },
     data: [{ name: "rows", format: "csv" }],
   });
   assert.ok(checked.valid, JSON.stringify(checked));
@@ -168,6 +173,13 @@ suite("a slow print", () => {
     await trap.close();
   });
 
+  test("a render within its limit returns the checked PDF with the report's title", async () => {
+    const { request, contents } = tableRequest(3);
+    const pdf = await renderPdf(request, { engine, contents, timeoutMs: 30_000 });
+    assert.equal((await PDFDocument.load(pdf)).getTitle(), "Rows");
+    await browserPrintsOn();
+  });
+
   test("a whole render ends in the print, with its context and page", async () => {
     // measured on a laptop: the print page opens after about 0.2 s, and the print takes about 5 s,
     // so the limit falls in the print with room both ways on a slower machine
@@ -200,5 +212,61 @@ suite("a slow print", () => {
       return true;
     });
     await browserPrintsOn();
+  });
+});
+
+suite("an engine and a job that ended", () => {
+  /** An engine whose browser starts only when `release` is called, and how often it started. */
+  function heldEngine() {
+    const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
+    const browsers: Browser[] = [];
+    const launch = async (options: LaunchOptions): Promise<Browser> => {
+      await held;
+      const started = await chromium.launch(options);
+      browsers.push(started);
+      return started;
+    };
+    return {
+      engine: createChromiumEngine({ launch }),
+      browsers,
+      release: () => {
+        release(undefined);
+      },
+    };
+  }
+
+  test("a signal that aborted already starts no browser", async () => {
+    const { engine: idle, browsers, release } = heldEngine();
+    release();
+    const reason = new JobTimeoutError("print", 1);
+    await assert.rejects(idle.print(LARGE, { signal: AbortSignal.abort(reason) }), (error) => {
+      assert.equal(error, reason);
+      return true;
+    });
+    await idle.close();
+    assert.equal(browsers.length, 0);
+  });
+
+  test("a job aborted while the browser starts stops waiting; the browser closes with the engine", async () => {
+    const { engine: starting, browsers, release } = heldEngine();
+    const controller = new AbortController();
+    const job = starting.print(LARGE, { signal: controller.signal });
+    controller.abort(new JobTimeoutError("print", 1));
+    await assert.rejects(job, JobTimeoutError);
+    release();
+    await starting.close();
+    assert.ok(browsers.every((started) => !started.isConnected()));
+  });
+
+  test("an aborted job keeps its reason when the engine closes at the same time", async () => {
+    const { engine: closing, browsers, release } = heldEngine();
+    release();
+    const controller = new AbortController();
+    const job = closing.print(LARGE, { signal: controller.signal });
+    await until(() => browsers[0]?.contexts()[0]?.pages()[0], "the print page");
+    controller.abort(new JobTimeoutError("print", 1));
+    const closed = closing.close();
+    await assert.rejects(job, JobTimeoutError);
+    await closed;
   });
 });
