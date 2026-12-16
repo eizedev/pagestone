@@ -88,6 +88,9 @@ const MARKERS = {
   "a marker on a group, behind a comment": svg(
     '<marker id="m"><circle r="1"/></marker><g style="marker-mid/**/: url(#m)"><path d="M0 0 L1 1"/></g>',
   ),
+  "a marker on a group, behind a comment a string opens": svg(
+    `<marker id="m"><circle r="1"/></marker><g style="font-family: '/*'; marker-mid: url(#m); x: '*/'"><path d="M0 0 L1 1"/></g>`,
+  ),
   "a marker a path takes from a custom property of its group": svg(
     '<marker id="m"><circle r="1"/></marker><g style="--m: url(#m)"><path d="M0 0 L1 1" marker-mid="var(--m)"/></g>',
   ),

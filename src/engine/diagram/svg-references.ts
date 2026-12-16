@@ -83,20 +83,16 @@ function referencesOf(element: Element, refuse: (reason: string) => Error): stri
 /** The elements a marker is drawn on, at their vertices. */
 const MARKED = new Set(["path", "line", "polyline", "polygon"]);
 const MARKER_PROPERTIES = new Set(["marker", "marker-start", "marker-mid", "marker-end"]);
-const CSS_COMMENT = /\/\*[\s\S]*?(?:\*\/|$)/g;
-
-/** The declarations of a style attribute as [property, value], its comments left out. */
+/**
+ * The declarations of a style attribute as [property, value]. Split at every semicolon, those in
+ * strings too, it holds every declaration the browser reads, and some more; a comment, which a
+ * string can hide from a reader this simple, is refused before.
+ */
 function declarations(style: string): [string, string][] {
-  return style
-    .replaceAll(CSS_COMMENT, " ")
-    .split(";")
-    .map((declaration) => {
-      const colon = declaration.indexOf(":");
-      return [
-        declaration.slice(0, colon).trim().toLowerCase(),
-        declaration.slice(colon + 1).trim(),
-      ];
-    });
+  return style.split(";").map((declaration) => {
+    const colon = declaration.indexOf(":");
+    return [declaration.slice(0, colon).trim().toLowerCase(), declaration.slice(colon + 1).trim()];
+  });
 }
 
 /**
@@ -106,7 +102,9 @@ function declarations(style: string): [string, string][] {
  * marker of `none` draws nothing.
  */
 function checkMarked(element: Element, refuse: (reason: string) => Error): void {
-  const style = declarations(element.getAttribute("style") ?? "");
+  const text = element.getAttribute("style") ?? "";
+  if (text.includes("/*")) throw refuse("a comment in a style attribute");
+  const style = declarations(text);
   if (style.some(([property, value]) => property.startsWith("--") && /url\(/i.test(value))) {
     throw refuse("a custom property that references");
   }
