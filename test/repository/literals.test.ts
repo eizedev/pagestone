@@ -18,7 +18,8 @@
 // - a style number written another way passes: an assignment (`el.style.fontSize = 12`), a
 //   computed key, `12 as number`, `(12)`, `+12`, arithmetic, a JSX attribute (`fontSize={12}`)
 // - a CSS value that is a font or keyword named like a colour (`Gold`) fails, and so does an id
-//   selector that reads as hex (`#bad`)
+//   selector that reads as hex (`#bad`); in code, a string that cites an issue with three or four
+//   digits (`"#123"`) or says `color(` fails
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
