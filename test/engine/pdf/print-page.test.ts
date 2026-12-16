@@ -8,8 +8,12 @@ import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { watch } from "../../../src/engine/pdf/chromium/isolated-page.ts";
-import { limitLinks, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
-import { launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
+import {
+  limitLinks,
+  loadDocument,
+  withPolicy,
+} from "../../../src/engine/pdf/chromium/print-page.ts";
+import { LARGE, launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
 
@@ -284,6 +288,16 @@ test("the link filter also clears targets in SVG and MathML, and keeps data: ima
     ),
   );
   assert.deepEqual(left, ["mi https://example.invalid/", "image data:image/png;base64,AA=="]);
+  await plain.close();
+});
+
+test("a document that loads past its limit fails with the engine's timeout, not Playwright's", async () => {
+  const plain = await browser.newPage();
+  await assert.rejects(loadDocument(plain, LARGE, 1), (error: unknown) => {
+    assert.ok(error instanceof PdfEngineError, String(error));
+    assert.equal(error.code, "timeout");
+    return true;
+  });
   await plain.close();
 });
 

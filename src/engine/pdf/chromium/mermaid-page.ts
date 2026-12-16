@@ -145,34 +145,46 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T> {
 
 /**
  * Runs `work` on a fresh drawing page of `browser`, with Mermaid loaded, within `ms`. The page's
- * context is closed in any case, also when its script still runs at the time limit.
+ * context is closed in any case, also when its script still runs at the time limit, and at once
+ * when `signal` aborts: the work then fails, and the job with the signal's reason.
  */
 export async function withDrawingPage<T>(
   browser: Browser,
   ms: number,
   work: (page: Page) => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
-  return inIsolatedPage(browser, CONTEXT_OPTIONS, "drawing", (page) =>
-    within(
-      openDrawingPage(page).then(() => work(page)),
-      ms,
-    ),
+  return inIsolatedPage(
+    browser,
+    CONTEXT_OPTIONS,
+    "drawing",
+    (page) =>
+      within(
+        openDrawingPage(page).then(() => work(page)),
+        ms,
+      ),
+    signal,
   );
 }
 
-/** Draws one diagram in a fresh drawing page of `browser`. */
+/** Draws one diagram in a fresh drawing page of `browser`; `signal` ends the job. */
 export async function drawMermaid(
   browser: Browser,
   source: string,
   limits: DiagramLimits,
+  signal?: AbortSignal,
 ): Promise<string> {
-  const answer: unknown = await withDrawingPage(browser, limits.timeMs, (page) =>
-    page.evaluate(drawInPage, {
-      source,
-      config: mermaidConfig(limits),
-      // a character is at least one byte, so more characters than bytes are too many
-      outputChars: limits.outputBytes,
-    }),
+  const answer: unknown = await withDrawingPage(
+    browser,
+    limits.timeMs,
+    (page) =>
+      page.evaluate(drawInPage, {
+        source,
+        config: mermaidConfig(limits),
+        // a character is at least one byte, so more characters than bytes are too many
+        outputChars: limits.outputBytes,
+      }),
+    signal,
   );
   return svgOf(answer, limits);
 }

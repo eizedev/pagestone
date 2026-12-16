@@ -1,5 +1,6 @@
 // What the print tests watch with: a trap server that records every connection Chromium makes, a
-// launcher that sends all of Chromium's traffic to it, and a reader for what a PDF holds.
+// launcher that sends all of Chromium's traffic to it, a reader for what a PDF holds, and a document
+// that is slow to print with a wait for what happens while it prints.
 //
 // The trap listens on 127.0.0.1. Chromium reaches it in two ways: directly, for an address on the
 // loopback interface, and as its proxy, for every other address. So a request to a cloud metadata
@@ -72,6 +73,19 @@ export function pdfFacts(pdf: Uint8Array): { images: number; links: string[] } {
     images: text.match(/\/Subtype\s*\/Image\b/g)?.length ?? 0,
     links: [...text.matchAll(/\/URI\s*\(((?:\\.|[^\\)])*)\)/g)].map((m) => m[1] ?? ""),
   };
+}
+
+/** A document that takes Chromium seconds to print: long enough for a test to act while it prints. */
+export const LARGE = `<!doctype html><html lang=en><title>T</title><table>${"<tr><td>row</td><td>value</td></tr>".repeat(40_000)}</table>`;
+
+/** What `find` returns once it is defined, checked every 10 ms for up to 4 s. */
+export async function until<T>(find: () => T | undefined, what: string): Promise<T> {
+  for (let tries = 0; tries < 400; tries += 1) {
+    const found = find();
+    if (found !== undefined) return found;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`waited in vain for ${what}`);
 }
 
 /** A temporary folder with files, removed by `remove`. */

@@ -103,7 +103,7 @@ render fails with the limit's code:
 | time LiquidJS renders, checked between the parts of a template | 5 s | `template-limit` |
 | what filters and loops allocate, in characters and items | 50,000,000 | `template-limit` |
 | the worker's heap | 512 MiB | `template-memory` |
-| the whole render, from starting the worker | 10 s | `template-timeout` |
+| the template's render, from starting the worker | 10 s | `template-timeout` |
 | the HTML, in UTF-8 bytes, counted while it renders | 64 MiB | `template-output` |
 
 The largest report measured, 500 sections of 1,000 text blocks, rendered in about a second. The
