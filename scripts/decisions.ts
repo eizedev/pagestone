@@ -11,7 +11,8 @@
 // decision"): the file name is NNNN-<lowercase-slug>.md, the date is YYYY-MM-DD, the heading is
 // "# NNNN <title>", and superseded_by is the successor's file name.
 // The front matter is read as one `key: value` per line, plain or in double quotes; a line in any
-// other YAML form is reported, so the index never shows a value YAML would read differently.
+// other form is reported (see LINE). This catches YAML's indicators, block values and words such as
+// true or null; it does not catch every value YAML reads as a number, such as 1.50.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 

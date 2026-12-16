@@ -219,6 +219,10 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 
 When and how a record becomes `accepted` or `superseded` is in
 [0001](docs/decisions/0001-record-decisions.md). A superseded record names its successor's file
-name, such as `superseded_by: 0003-a-new-decision.md`. Front matter values stay on one line. Put a value
-in double quotes when it starts with something other than a letter or a digit, holds `: ` or ` #`,
-or ends with `:`.
+name, such as `superseded_by: 0003-a-new-decision.md`.
+
+Front matter values stay on one line. Put a value in double quotes when it:
+
+- starts with something other than an ASCII letter or a digit
+- holds `: ` or ` #`, or ends with `:`
+- is one of `true`, `false`, `yes`, `no`, `on`, `off` or `null`
