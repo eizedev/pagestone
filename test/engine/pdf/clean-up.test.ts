@@ -46,17 +46,19 @@ async function killRenderers(browser: Browser): Promise<void> {
 }
 
 /**
- * When to end the renderer: as soon as the job has its page, while the document loads, or while
- * Chromium prints the loaded document, which LARGE keeps it doing for seconds. Chromium may report
- * a renderer that ends while it prints as a failed print before it reports the crash.
+ * When to end the renderer in each round: as soon as the job has its page, while the document
+ * loads, or while Chromium prints the loaded document, which LARGE keeps it doing for seconds.
+ * Chromium may report a renderer that ends while it prints as a failed print before it reports the
+ * crash. The delays after the load differ by round, so a slower or faster machine still has rounds
+ * that end the renderer while it prints, not while the links are limited.
  */
-const MOMENTS: Record<string, (page: Page) => Promise<void>> = {
+const MOMENTS: Record<string, (page: Page, round: number) => Promise<void>> = {
   "while it loads": () => Promise.resolve(),
-  "while it prints": async (page) => {
+  "while it prints": async (page, round) => {
     // the load event of the job's document: the fresh page counts as loaded already, so
     // waitForLoadState would not wait; the document takes Chromium seconds to load
     await page.waitForEvent("load");
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, [300, 600, 1000][round]));
   },
 };
 
@@ -69,7 +71,7 @@ for (const [moment, wait] of Object.entries(MOMENTS)) {
     assert.ok(readdirSync(temp).length > 0);
     for (let round = 0; round < 3; round += 1) {
       const job = engine.print(LARGE);
-      await wait(await until(runningPage(browser), "the job's page"));
+      await wait(await until(runningPage(browser), "the job's page"), round);
       await killRenderers(browser);
       await assert.rejects(job, crashed);
       assert.equal(browser.contexts().length, 0);

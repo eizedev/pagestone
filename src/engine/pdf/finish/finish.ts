@@ -113,14 +113,15 @@ export async function finishPdf(
   metadata: PdfMetadata,
   limits: FinishLimits = {},
 ): Promise<Uint8Array> {
-  const { sizeLimit = PDF_SIZE_LIMIT, maxPages } = limits;
+  const {
+    sizeLimit = PDF_SIZE_LIMIT,
+    objectLimit = OBJECT_LIMIT,
+    depthLimit = DEPTH_LIMIT,
+    maxPages,
+  } = limits;
   if (pdf.byteLength > sizeLimit) throw pdfTooLarge(sizeLimit);
   const document = await load(pdf);
-  checkShape(
-    document.context,
-    limits.objectLimit ?? OBJECT_LIMIT,
-    limits.depthLimit ?? DEPTH_LIMIT,
-  );
+  checkShape(document.context, objectLimit, depthLimit);
   dropFileStreams(document.context);
   setMetadata(document, metadata);
   let finished: Uint8Array;
