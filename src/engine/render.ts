@@ -44,9 +44,9 @@ export interface RenderOptions {
 
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
- * DataError, a TemplateError, a BlockError with a path into the report, a ReportTooLargeError or a
- * PdfEngineError, and a JobTimeoutError naming the step that was running when the time ran out;
- * describeError (errors.ts) turns each into what a caller is told. The job's template worker and
+ * DataError, a TemplateError, a BlockError or a TextLimitError with a path into the report, a
+ * ReportTooLargeError or a PdfEngineError, and a JobTimeoutError naming the step that was running
+ * when the time ran out; describeError (errors.ts) turns each into what a caller is told. The job's template worker and
  * browser context are ended before it rejects; the engine's shared browser stays. Throws a
  * RangeError for a budget limit that is no whole number of at least 0.
  */

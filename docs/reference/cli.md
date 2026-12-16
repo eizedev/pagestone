@@ -186,7 +186,8 @@ command line adds its own:
 
 ## The display name
 
-The help and the messages call the command by its display name: `pagestone` by default. An
+The help and the messages call the command line by its display name, except where a hint says
+what to type (below): `pagestone` by default. An
 operator sets another one in the environment variable `PAGESTONE_CLI_NAME`, or names every
 interface at once with the [branding](branding.md) setting `name`. `PAGESTONE_CLI_NAME` wins, so
 the command line can have a name of its own. From `PAGESTONE_CLI_NAME`, control characters are
@@ -195,10 +196,21 @@ removed, and the name is cut to 64 characters.
 The command itself stays `pagestone`. An operator who wants another command name adds a symbolic
 link. The display name never comes from the name the command was started under: a shell alias, a
 wrapper script and the npm shim on Windows show the real script path there
-([decision 0002](../decisions/0002-neutral-and-offline.md)). The messages of the engine, such as
-those of validation, do not name Pagestone
-([decision 0005](../decisions/0005-messages-without-pagestone.md)); in text output the display name
-stands in front of the message.
+([decision 0002](../decisions/0002-neutral-and-offline.md)).
+
+Where the display name stands:
+
+- in front of every message in text output, such as `Acme Reports: "print" is not a command.`
+- in the `Usage:` line of each help and in its text
+
+Where the command `pagestone` stays, because the display name may be no command at all:
+
+- in a hint that says what to type, such as `Run "pagestone --help" for the commands.`,
+  `pagestone install-browser` or `pagestone install-browser --check`
+- in the help's line on `--help`: `Show this help, or a command's with "pagestone <command> --help".`
+
+The messages of the engine, such as those of validation, do not name Pagestone
+([decision 0005](../decisions/0005-messages-without-pagestone.md)).
 
 The overview of the help ends with a `Docs:` line and the support line. Both come from the
 [branding](branding.md) settings, and each can be switched off.
