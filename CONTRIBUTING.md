@@ -17,8 +17,9 @@ Thanks for helping.
 
 ## Set up
 
-You need Node.js in the major version that [`.node-version`](.node-version) names, or later, and
-then, in the repository:
+You need Node.js in the major version that [`.node-version`](.node-version) names, or later. CI
+takes the newest release of that major version, so a Node.js patch reaches CI without a commit. Then,
+in the repository:
 
 ```bash
 npm ci
@@ -51,6 +52,8 @@ npm test         # node --test on test/**/*.test.ts
 - [`eslint.config.js`](eslint.config.js) uses typescript-eslint's strict, type-checked rules and
   checks the import boundaries between `engine`, `cli`, `server` and `mcp`
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
+  The rule reads the import's text, so a folder inside one part is never named after another part.
+  Its comment names what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 
 Every change to Markdown:
@@ -101,7 +104,9 @@ site only has the pages in `docs/`, and the strict build fails on such a relativ
 - `lint`, `types` and `test`, with the commands above, after `npm ci --ignore-scripts`, on the
   Node.js version of `.node-version`.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
-  `npm audit signatures` on a package without a valid registry signature.
+  `npm audit signatures` on a package without a valid registry signature. A new advisory fails
+  every pull request, also one that touches no package: update the package in a pull request of
+  its own first.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)).

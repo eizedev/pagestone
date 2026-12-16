@@ -70,6 +70,11 @@ test("type imports, re-exports and import() count as imports", async () => {
   assert.ok(await crossesBoundary(file, 'export const m = await import("../mcp/index.ts");\n'));
 });
 
+test("the package's own name and a folder named after another area count as that area", async () => {
+  assert.ok(await crossesBoundary("src/engine/a.ts", imports("pagestone/cli")));
+  assert.ok(await crossesBoundary("src/cli/sub/a.ts", imports("../server/a.ts")));
+});
+
 test("tests keep the boundaries of the area they test", async () => {
   assert.ok(await crossesBoundary("test/engine/a.test.ts", imports("../../src/cli/index.ts")));
   assert.equal(

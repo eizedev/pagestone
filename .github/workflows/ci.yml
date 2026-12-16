@@ -89,7 +89,7 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Install
-        # no install scripts: nothing here needs one, and a hijacked dependency could run one
+        # no install scripts, as .npmrc says, also if a change drops that line
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: ${{ matrix.check }}
         run: ${{ matrix.run }}

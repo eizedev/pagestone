@@ -48,9 +48,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
 | Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
 | Local checks, what CI runs, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| The commands for code: lint, types, tests | `scripts` in [package.json](package.json) |
-| The Node.js major version, for engines, CI and the container image | [.node-version](.node-version) |
-| TypeScript settings; lint rules and the import boundaries | [tsconfig.json](tsconfig.json); [eslint.config.js](eslint.config.js) |
+| The toolchain: commands, Node.js major version, TypeScript settings, lint rules and import boundaries | [package.json](package.json) `scripts`, [.node-version](.node-version), [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |

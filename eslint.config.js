@@ -12,14 +12,19 @@ const AREAS = ["engine", "cli", "server", "mcp"];
 
 /**
  * The rules that keep one area's files (in src/ and test/) from importing the areas it must not
- * reach. Imports are relative paths, so the pattern matches a path that leaves the area and enters
- * another one, from src/ (`../cli/x.ts`) or from test/ (`../../src/cli/x.ts`).
+ * reach. The pattern matches the text of the import, not the file it resolves to: a relative path
+ * that leaves the area and enters another one, from src/ (`../cli/x.ts`) or from test/
+ * (`../../src/cli/x.ts`), and the package's own name (`pagestone/cli`). So a folder inside an area
+ * is never named after another area: `../server/` from `src/cli/sub/` counts as the server. The
+ * rules do not see a computed import(), `import.meta.resolve()` or a detour such as
+ * `../engine/../cli/`; review catches those.
  * @param {string} area
  */
 function boundary(area) {
   const forbidden = area === "engine" ? AREAS.slice(1) : AREAS.slice(1).filter((a) => a !== area);
   // "/" is written as \x2F: the pattern also goes into an esquery selector, where "/" ends it
-  const regex = `^(\\.\\x2F)?(\\.\\.\\x2F)+(src\\x2F)?(${forbidden.join("|")})(\\x2F|$)`;
+  const target = `(${forbidden.join("|")})(\\x2F|$)`;
+  const regex = `^((\\.\\x2F)?(\\.\\.\\x2F)+(src\\x2F)?|pagestone\\x2F)${target}`;
   const message =
     area === "engine"
       ? "engine imports nothing from cli, server or mcp"
