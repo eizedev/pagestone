@@ -36,7 +36,7 @@ export const BACKGROUND_SERVICES_OFF = [
 const SANDBOX_OFF = ["--no-sandbox", "--single-process"] as const;
 
 /** How the engine starts Chromium: Playwright's headless shell, with its sandbox on. */
-export const LAUNCH_OPTIONS: LaunchOptions = Object.freeze({
+const LAUNCH_OPTIONS: LaunchOptions = Object.freeze({
   // Playwright turns the sandbox off unless this is true
   chromiumSandbox: true,
   // --enable-automation lets the check below read the browser's command line over CDP
@@ -56,7 +56,7 @@ export async function startChromium(
   } catch (error) {
     throw new PdfEngineError(
       "launch",
-      "Chromium did not start. Install it with `npx playwright-core install chromium-headless-shell`.",
+      "Chromium did not start. If it is missing, install it with `npx playwright-core install chromium-headless-shell`; if its sandbox failed, the host must allow it (https://pagestone.eize.dev/concepts/printing/).",
       { cause: error },
     );
   }
@@ -84,7 +84,7 @@ export async function commandLine(browser: Browser): Promise<string[]> {
  * Refuses a browser that runs without its sandbox or with a background service on. It reads what
  * the running browser got, not what was asked for, so a launcher that drops a switch fails here.
  */
-export async function checkBrowser(browser: Browser): Promise<void> {
+async function checkBrowser(browser: Browser): Promise<void> {
   const args = new Set(await commandLine(browser));
   const unsafe = SANDBOX_OFF.filter((arg) => args.has(arg));
   if (unsafe.length > 0) {

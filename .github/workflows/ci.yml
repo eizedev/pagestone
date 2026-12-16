@@ -107,6 +107,21 @@ jobs:
       - name: Chromium
         if: matrix.check == 'test'
         run: npx playwright-core install chromium-headless-shell
+      # Ubuntu's AppArmor keeps programs out of user namespaces, which Chromium's sandbox needs, so
+      # Chromium refuses to start. This profile lets the headless shell alone use them, as
+      # Chromium's docs/security/apparmor-userns-restrictions.md advises; the sandbox stays on.
+      - name: Chromium sandbox
+        if: matrix.check == 'test'
+        run: |
+          shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile chrome-headless-shell $shell flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
       - name: ${{ matrix.check }}
         run: ${{ matrix.run }}
 

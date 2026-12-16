@@ -5,7 +5,7 @@
 //   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
 //   route              every request except data: is aborted; it alone stops a meta refresh's request
 //   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   main frame         a meta refresh fails the job before printing, and any navigation after it
+//   main frame         a meta refresh fails the job before the page loads, any navigation after it
 //   links              only https, mailto and #fragment links reach the PDF
 //
 // AGENTS.md ("Rendering rules") holds the rules; docs/concepts/printing.md explains them.
@@ -13,7 +13,7 @@ import type { Browser, BrowserContextOptions, Page, Route } from "playwright-cor
 import { PdfEngineError } from "../pdf-engine.ts";
 
 /** The content security policy of the print page: data: for images and fonts, nothing else. */
-export const CONTENT_SECURITY_POLICY = [
+const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "img-src data:",
   "font-src data:",
@@ -54,13 +54,18 @@ async function blockRequest(route: Route): Promise<void> {
 }
 
 /**
- * Fails the job on a meta refresh. Chromium follows one after the page loaded, maybe during
- * printing, and the PDF would hold the blocked page or a blank one, without an error. Removing the
- * tag does not cancel a refresh that is already scheduled.
+ * Fails the job on a meta refresh. Chromium follows one as soon as the page has loaded, maybe
+ * during printing, and the PDF would hold the blocked page or a blank one, without an error.
+ * Removing the tag does not cancel it. So the browser's own parser reads the document first, into
+ * an inert document that loads nothing and refreshes nothing.
  */
-async function refuseRefresh(page: Page): Promise<void> {
+async function refuseRefresh(page: Page, html: string): Promise<void> {
   const refresh = await page.evaluate(
-    () => document.querySelector('meta[http-equiv="refresh" i]') !== null,
+    (source) =>
+      new DOMParser()
+        .parseFromString(source, "text/html")
+        .querySelector('meta[http-equiv="refresh" i]') !== null,
+    html,
   );
   if (refresh) {
     throw new PdfEngineError("navigation", "The document contains a meta refresh.");
@@ -131,8 +136,8 @@ export async function printPage(browser: Browser, html: string): Promise<Uint8Ar
     await context.route("**/*", blockRequest);
     const page = await context.newPage();
     seen = watch(page);
+    await refuseRefresh(page, html);
     await page.setContent(withPolicy(html), { waitUntil: "load" });
-    await refuseRefresh(page);
     await limitLinks(page);
     const pdf = await page.pdf(PDF_OPTIONS);
     // a navigation during printing replaced what was printed
