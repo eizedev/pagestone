@@ -218,11 +218,11 @@ notices "survived": a test stays green while the code is wrong. Run it on the fi
 npm run mutation -- src/engine/decimal/decimal.ts
 ```
 
-The first test run takes a few minutes, then each file adds its mutants. The terminal lists the
+The first test run takes a few minutes, then each file adds minutes more. The terminal lists the
 mutants that survived; `reports/mutation/mutation.html` shows them in the code. Coverage is read in
 the test's own thread, so code that runs only in a worker or a child process, such as the template
-worker, reports "no coverage" even when a test reaches it. A changed message text survives by
-design: tests do not check wording.
+worker, reports "no coverage" even when a test reaches it. The job summary names such a file. A
+changed message text survives by design: tests do not check wording.
 [`stryker.config.js`](stryker.config.js) holds the settings. An exclusion there names why it cannot
 change what people get, and waits for a maintainer ([AGENTS.md](AGENTS.md#merging)).
 

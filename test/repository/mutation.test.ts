@@ -32,6 +32,7 @@ test("the summary gives the score per file and lists the mutants the tests misse
           mutant("Timeout", 2),
           mutant("Survived", 3, "x\n  `y`"),
           mutant("NoCoverage", 4),
+          mutant("Survived", 5, "``"),
         ],
       },
     },
@@ -40,10 +41,11 @@ test("the summary gives the score per file and lists the mutants the tests misse
   const rows = text.split("\n").filter((line) => line.startsWith("| `src/"));
   // sorted by file; CompileError counts for neither side of the score
   assert.deepEqual(rows, [
-    "| `src/a.ts` | 50.0 % | 1 | 1 | 1 | 1 |",
+    "| `src/a.ts` | 40.0 % | 1 | 1 | 2 | 1 |",
     "| `src/b.ts` | 100.0 % | 1 | 0 | 0 | 0 |",
   ]);
   assert.match(text, /^- `src\/a\.ts:3:3` EqualityOperator, survived: `` x `y` ``$/m);
+  assert.match(text, /^- `src\/a\.ts:5:3` EqualityOperator, survived: ``` `` ```$/m);
   assert.match(text, /^- `src\/a\.ts:4:3` EqualityOperator, no test reached it: /m);
   assert.doesNotMatch(text, /src\/b\.ts:/);
 });
@@ -57,5 +59,13 @@ test("the summary caps the list and says how many more the HTML report holds", (
 
 test("a report without missed mutants says so", () => {
   const text = summary({ files: { "src/a.ts": { mutants: [mutant("Killed", 1)] } } });
-  assert.match(text, /The tests caught every mutant\./);
+  assert.match(text, /No other mutant survived\./);
+});
+
+test("a file no test reached is named once, not listed mutant by mutant", () => {
+  const worker = [mutant("NoCoverage", 1), mutant("NoCoverage", 2), mutant("CompileError", 3)];
+  const text = summary({ files: { "src/worker.ts": { mutants: worker } } });
+  assert.match(text, /^No test reached `src\/worker\.ts` in its own thread\./m);
+  assert.doesNotMatch(text, /^- `src\/worker\.ts:/m);
+  assert.match(text, /^\| `src\/worker\.ts` \| 0\.0 % \| 0 \| 0 \| 0 \| 2 \|$/m);
 });

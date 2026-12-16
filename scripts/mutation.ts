@@ -63,32 +63,54 @@ function score(statuses: readonly string[]): string {
   return valid === 0 ? "n/a" : `${((100 * detected) / valid).toFixed(1)} %`;
 }
 
-/** One line of code as a Markdown code span: on one line, cut to a readable length. */
+/**
+ * One line of code as a Markdown code span: on one line, cut to a readable length, between more
+ * backticks than any run of them inside, as CommonMark asks, so an empty template literal shows too.
+ */
 function code(text: string): string {
   const line = text.replace(/\s+/g, " ").trim();
-  return `\`\` ${line.length > 80 ? `${line.slice(0, 79)}…` : line} \`\``;
+  const shown = line.length > 80 ? `${line.slice(0, 79)}…` : line;
+  const longest = Math.max(0, ...(shown.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  return `${fence} ${shown} ${fence}`;
 }
+
+type Mutant = Report["files"][string]["mutants"][number];
+
+/** The list entries of the mutants of one file the tests missed, in the order of the code. */
+function missedMutants(file: string, mutants: readonly Mutant[]): string[] {
+  return mutants
+    .filter((mutant) => UNDETECTED.has(mutant.status))
+    .sort((a, b) => a.location.start.line - b.location.start.line)
+    .map(({ location: { start }, mutatorName, replacement, status }) => {
+      const where = `${file}:${String(start.line)}:${String(start.column)}`;
+      const what = status === "NoCoverage" ? "no test reached it" : "survived";
+      return `- \`${where}\` ${mutatorName}, ${what}: ${code(replacement ?? "")}`;
+    });
+}
+
+/**
+ * Whether no test reached any mutant of the file. Coverage is read in each test's own thread, so
+ * this is what a file that runs only in a worker or a child process looks like (stryker.config.js).
+ */
+const unreached = (mutants: readonly Mutant[]) =>
+  mutants.some((mutant) => mutant.status === "NoCoverage") &&
+  mutants.every((mutant) => !DETECTED.has(mutant.status) && mutant.status !== "Survived");
 
 /** The job summary: the score per file, then the mutants the tests missed. */
 export function summary(report: Report): string {
   const files = Object.entries(report.files).sort(([a], [b]) => (a < b ? -1 : 1));
-  const count = (statuses: string[], status: string) =>
-    statuses.filter((each) => each === status).length;
   const rows = files.map(([file, { mutants }]) => {
     const statuses = mutants.map((mutant) => mutant.status);
-    const counts = ["Killed", "Timeout", "Survived", "NoCoverage"].map((s) => count(statuses, s));
+    const counts = ["Killed", "Timeout", "Survived", "NoCoverage"].map(
+      (status) => statuses.filter((each) => each === status).length,
+    );
     return `| \`${file}\` | ${score(statuses)} | ${counts.join(" | ")} |`;
   });
-  const missed = files.flatMap(([file, { mutants }]) =>
-    mutants
-      .filter((mutant) => UNDETECTED.has(mutant.status))
-      .sort((a, b) => a.location.start.line - b.location.start.line)
-      .map(({ location: { start }, mutatorName, replacement, status }) => {
-        const where = `${file}:${String(start.line)}:${String(start.column)}`;
-        const what = status === "NoCoverage" ? "no test reached it" : "survived";
-        return `- \`${where}\` ${mutatorName}, ${what}: ${code(replacement ?? "")}`;
-      }),
-  );
+  const notReached = files.filter(([, { mutants }]) => unreached(mutants)).map(([file]) => file);
+  const missed = files
+    .filter(([file]) => !notReached.includes(file))
+    .flatMap(([file, { mutants }]) => missedMutants(file, mutants));
   const rest = missed.length - LISTED;
   return [
     "## Mutation testing (report-only)",
@@ -97,7 +119,12 @@ export function summary(report: Report): string {
     "| --- | --- | --- | --- | --- | --- |",
     ...rows,
     "",
-    missed.length === 0 ? "The tests caught every mutant." : "Mutants the tests missed:",
+    ...notReached.map(
+      (file) =>
+        `No test reached \`${file}\` in its own thread. Code that runs only in a worker or a ` +
+        "child process, such as the template worker, looks like this: its mutants were not tested.\n",
+    ),
+    missed.length === 0 ? "No other mutant survived." : "Mutants the tests missed:",
     "",
     ...missed.slice(0, LISTED),
     ...(rest > 0 ? [`- and ${String(rest)} more in the HTML report`] : []),
