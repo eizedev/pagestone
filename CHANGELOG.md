@@ -23,7 +23,8 @@ All notable changes to Pagestone are listed here. The format follows
   that was running. The job's template worker ends and its browser context closes at once; the
   shared browser stays ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The PDF engine takes a signal that ends a print or a drawing. Loading a document into the print
-  page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error
+  page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error.
+  Starting Chromium fails with `launch` after 30 seconds, not Playwright's 180
   ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
