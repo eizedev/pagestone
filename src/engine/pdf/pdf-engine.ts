@@ -13,11 +13,11 @@ export type PdfEngineErrorCode =
   | "content"
   /** The document took longer than its limit to load in the print page. */
   | "timeout"
-  /** The page or the browser crashed during the job. */
+  /** The page or the browser crashed during the job, or the print failed. */
   | "crash"
   /** The finished PDF holds something the check refuses, such as JavaScript or an attachment. */
   | "refused"
-  /** The finished PDF cannot be read: it is malformed, encrypted or over its size limit. */
+  /** The finished PDF cannot be read: it is malformed, encrypted or over a limit of the check. */
   | "unreadable"
   /** The engine was closed. */
   | "closed";

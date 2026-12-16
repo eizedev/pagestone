@@ -81,7 +81,18 @@ with the error `refused` when the PDF holds:
 - a base address for links, or a name tree other than the named places of the document
 
 A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
-PDF, one with an object of a later generation, or one over 256 MiB.
+PDF, or one with an object of a later generation. So does a PDF over one of these limits:
+
+| Limit | Value | When it is checked |
+| --- | --- | --- |
+| Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it, and again before any engine's PDF is read |
+| Indirect objects, the numbered ones | 100,000 | after the PDF is read, before it is written anew |
+| Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
+
+Chromium writes an object for each link. So a report at the
+[print budget's](limits.md#the-print-budget) 20,000 printed cells holds about 20,000 objects
+when every cell is a link; it nests 3 deep. The objects and the nesting are counted once the PDF is read, so reading a
+PDF that is near the size limit and made of tiny objects still costs time and memory.
 
 Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
 objects as they are written: one copy of each, with no older revision and no object stream. Links,
@@ -122,7 +133,9 @@ that switch too.
   own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
   with `launch` after that.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
-- When the page or the browser crashes, the job fails and the next job gets a working browser.
+- When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
+  crashed page costs only its job, and the shared browser prints on; after a crashed browser, the
+  next job gets a fresh one.
 - Chromium keeps its profile in the system's temporary folder. It is removed when the browser
   closes or crashes. Only if the whole process is killed does it stay, until the system clears the
   folder.

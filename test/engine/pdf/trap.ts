@@ -1,10 +1,12 @@
 // What the print tests watch with: a trap server that records every connection Chromium makes, a
 // launcher that sends all of Chromium's traffic to it, a reader for what a PDF holds, and a document
-// that is slow to print with a wait for what happens while it prints.
+// that is slow to print with a wait for what happens while it prints, and the check of an engine's
+// error.
 //
 // The trap listens on 127.0.0.1. Chromium reaches it in two ways: directly, for an address on the
 // loopback interface, and as its proxy, for every other address. So a request to a cloud metadata
 // address or to a font host lands here too, and nothing leaves the machine even when a layer fails.
+import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -12,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, LaunchOptions } from "playwright-core";
 import { chromium } from "playwright-core";
+import { PdfEngineError } from "../../../src/engine/index.ts";
 
 export interface Trap {
   /** The trap's own address, such as `http://127.0.0.1:1234`. */
@@ -98,4 +101,13 @@ export function tempFiles(files: Record<string, string | Buffer>) {
       rmSync(dir, { recursive: true, force: true });
     },
   };
+}
+
+/** Whether `promise` rejects with a PdfEngineError of `code`. */
+export async function rejectsWith(promise: Promise<unknown>, code: string): Promise<void> {
+  await assert.rejects(promise, (error: unknown) => {
+    assert.ok(error instanceof PdfEngineError, String(error));
+    assert.equal(error.code, code);
+    return true;
+  });
 }
