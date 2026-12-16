@@ -1,0 +1,50 @@
+// The size limits of the documents a caller sends: every list, text and nesting that grows with the
+// input has one. The JSON Schemas are built from this table, so a published schema states the same
+// limits that validation checks. docs/reference/schemas.md lists them for callers.
+//
+// These limits bound what one document may hold. The limits an operator sets, such as the size of
+// a request, the rows of a table and the pages of a report, come with the server configuration
+// (#30) and the data readers (#12).
+
+import { TEXT_LIMITS } from "../text/limits.ts";
+
+export const LIMITS = Object.freeze({
+  /** Nesting of any document, checked before the schema: the schemas need about 15 levels. */
+  depth: 64,
+  /**
+   * Values in one document (objects, lists, texts, numbers), counted before the schema, so the
+   * cost of checking a document stays bounded; the length of its texts is bounded by the size of
+   * a request (#30). A report of a hundred pages holds a few thousand values; tables come from
+   * data files (#12), not as values here.
+   */
+  values: 30_000,
+  /** Errors reported for one document; the rest are counted, so a broken file stays readable. */
+  errors: 200,
+  /** Sections of a report. Each starts a new part of the PDF; a long report has a few dozen. */
+  sections: 500,
+  /** Blocks in one section. A large table is one block, so this is room, not a page count. */
+  blocks: 1000,
+  /** A title or a heading, in characters: a line, not a paragraph. */
+  title: 500,
+  /**
+   * One text block, in characters: the byte limit of a text block's source (TEXT_LIMITS), so the
+   * schema refuses no text the renderer reads. The renderer checks the bytes.
+   */
+  text: TEXT_LIMITS.sourceBytes,
+  /** The `$schema` address of a document, in characters. */
+  address: 2000,
+  /** Group levels of a design token tree. The default design uses three. */
+  tokenDepth: 8,
+  /** Fields of one group: its tokens and groups, and its `$` fields such as `$type`. */
+  tokensPerGroup: 200,
+  /** Tokens in one design. The default design has about 70. */
+  tokens: 2000,
+  /** A token or group name, in characters. It becomes part of a CSS custom property name. */
+  name: 64,
+  /** Font names in one fontFamily token: the first choice and its fallbacks. */
+  fontNames: 10,
+  /** One font name, in characters. */
+  fontName: 100,
+  /** A `$description` of a token or group, in characters. */
+  description: 1000,
+});

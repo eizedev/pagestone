@@ -11,7 +11,8 @@ import {
   defaultTokens,
   withoutContrastPair,
 } from "../../src/engine/tokens/default.ts";
-import type { ColorValue, TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import type { TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import type { ColorValue } from "../../src/engine/tokens/values.ts";
 import { dimension, resolveTokens, srgb } from "../../src/engine/tokens/dtcg.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -31,6 +32,15 @@ suite("generated files", () => {
 const BAD_TREES: [RegExp, TokenGroup][] = [
   [/points to b, which is missing/, { a: { $type: "number", $value: "{b}" } }],
   [/cycle: a -> b -> a/, { a: { $value: "{b}" }, b: { $value: "{a}" } }],
+  [
+    /cycle: t1 -> t2 -> t3 -> t4 -> t5 -> \.\.\. \(9 aliases\)$/,
+    Object.fromEntries(
+      Array.from({ length: 9 }, (_, i) => [
+        `t${String(i + 1)}`,
+        { $value: `{t${String(((i + 1) % 9) + 1)}}` },
+      ]),
+    ),
+  ],
   [/a has no \$type/, { a: { $value: 1 } }],
   [
     /b is color, but its alias points to a number/,
@@ -115,6 +125,11 @@ suite("CSS", () => {
       { c: { $type: "color", $value: { colorSpace: "srgb", components: [Number.NaN, 0, 0] } } },
     ];
     for (const tree of trees) assert.throws(() => tokensToCss(tree), /is not a finite number/);
+  });
+
+  test("throws on a unit that is not a CSS length unit of the list, even without validation", () => {
+    const value = { value: 1, unit: "px;}</style>" } as unknown as ReturnType<typeof dimension>;
+    assert.throws(() => tokensToCss({ d: { $type: "dimension", $value: value } }), /is not a/);
   });
 
   test("names every token by its path, and keeps an alias as var() of its target", () => {

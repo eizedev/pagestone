@@ -1,6 +1,8 @@
 // The options of a read that come with the request: the declared column types, the decimal mark and
 // the time zone. They are caller input like the data, so they are checked once, before any row.
 // Limits are no option: the operator sets them (limits.ts).
+import { isPlainObject } from "../util/plain-object.ts";
+import { zoneClock, type ZoneClock } from "../locale/time-zone.ts";
 import { dataError } from "./errors.ts";
 import type { ColumnType } from "./table.ts";
 
@@ -13,7 +15,10 @@ export interface ReadOptions {
   readonly types?: Readonly<Record<string, ColumnType>>;
   /** The decimal mark of numbers in text: "." (the default) or ",". */
   readonly decimal?: "." | ",";
-  /** The IANA time zone a date with a time and an offset (or `Z`) is shown in; default "UTC". */
+  /**
+   * The IANA time zone a date with a time and an offset (or `Z`) is shown in; default "UTC". A
+   * request passes the time zone resolveLocale gives (locale/resolve.ts).
+   */
   readonly timeZone?: string;
 }
 
@@ -21,7 +26,7 @@ export interface ReadOptions {
 export interface Reading {
   readonly decimal: "." | ",";
   /** Gives the wall clock of an instant in the time zone of the options. */
-  readonly zone: Intl.DateTimeFormat;
+  readonly zone: ZoneClock;
   /** The declared type of a column, looked up as an own property only. */
   typeOf(column: string): ColumnType | undefined;
 }
@@ -33,13 +38,6 @@ const COLUMN_TYPES: readonly unknown[] = [
   "datetime",
 ] satisfies ColumnType[];
 
-/** An object as JSON makes it: no array, no Date, Map or class instance. */
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
 function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
   if (types === undefined) return {};
   if (!isPlainObject(types) || !Object.values(types).every((type) => COLUMN_TYPES.includes(type))) {
@@ -48,27 +46,16 @@ function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
   return types as Readonly<Record<string, ColumnType>>;
 }
 
-function zoneFormat(timeZone: unknown): Intl.DateTimeFormat {
+function zoneOf(timeZone: unknown): ZoneClock {
   if (timeZone !== undefined && typeof timeZone !== "string") {
     throw dataError("option", "The time zone must be text, such as Europe/Zurich.");
   }
   try {
-    return new Intl.DateTimeFormat("en-US", {
-      timeZone: timeZone ?? "UTC",
-      hourCycle: "h23",
-      // the era tells the years before 1 apart: 1 BC is the year 0
-      era: "short",
-      year: "numeric",
-      month: "numeric",
-      day: "numeric",
-      hour: "numeric",
-      minute: "numeric",
-      second: "numeric",
-    });
+    return zoneClock(timeZone ?? "UTC");
   } catch {
     throw dataError(
       "option",
-      "The time zone is not a known IANA time zone, such as Europe/Zurich.",
+      "The time zone is neither an IANA time zone, such as Europe/Zurich, nor an offset such as +01:00.",
     );
   }
 }
@@ -81,7 +68,7 @@ export function readingOf(options: unknown): Reading {
     throw dataError("option", 'The decimal mark must be "." or ",".');
   }
   const types = checkTypes(options.types);
-  const zone = zoneFormat(options.timeZone);
+  const zone = zoneOf(options.timeZone);
   return {
     decimal,
     zone,

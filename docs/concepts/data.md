@@ -11,9 +11,10 @@ Pagestone reads it with a reader for each format. A reader checks the limits fir
 values and refuses anything it cannot read with certainty. It never guesses.
 
 REST and MCP take data only inline or as an upload. Only the command line reads data from a file
-([#23](https://github.com/eizedev/pagestone/issues/23)). The request and report schemas of
-[#11](https://github.com/eizedev/pagestone/issues/11) will carry the reading options this page names:
-the CSV delimiter and header, the decimal mark, the time zone and the column types.
+([#23](https://github.com/eizedev/pagestone/issues/23)). The [report schema](../reference/schemas.md#the-report)
+gains the data and the reading options this page names with the blocks that show data
+([#14](https://github.com/eizedev/pagestone/issues/14)): the CSV delimiter and header, the decimal
+mark, the time zone and the column types.
 
 ## JSON
 
@@ -76,7 +77,8 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
   machine's locale and time zone never change a value.
 - A `datetime` with an offset or `Z` names an instant. Pagestone turns it into the wall clock of the
-  request's time zone, which is `UTC` by default. A `datetime` without an offset is shown as written.
+  time zone the [locale](locale.md#resolution-order) resolves, `UTC` by default. A `datetime`
+  without an offset is shown as written.
 - A `datetime` column also takes a date alone, as midnight.
 
 ## Limits

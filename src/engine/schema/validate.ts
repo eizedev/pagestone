@@ -1,0 +1,218 @@
+// Validation of the documents a caller sends: a report, design tokens or a whole render request.
+// Each returns every error at once, with its path, the keyword of the schema and a hint, or the
+// document typed. The validator interprets the schemas and runs no code built from them; it finds
+// every schema in the set it was given and never fetches one (decision 0002).
+import { Validator } from "@cfworker/json-schema";
+import { checkTokens } from "../tokens/check.ts";
+import type { TokenGroup } from "../tokens/dtcg.ts";
+import type { SchemaError } from "./errors.ts";
+import { schemaErrors } from "./errors.ts";
+import { escape } from "./locate.ts";
+import { LIMITS } from "./limits.ts";
+import { REPORT_FILE } from "./report.ts";
+import { REQUEST_FILE } from "./request.ts";
+import { buildSchemas, SCHEMAS, type SchemaFile } from "./schemas.ts";
+import { TOKENS_FILE } from "./tokens.ts";
+import type { RenderRequest, Report, TokenDocument } from "./types.ts";
+
+export type Validation<T> = { valid: true; value: T } | { valid: false; errors: SchemaError[] };
+
+const validators = new Map<SchemaFile, Validator>();
+
+/** The validator of one schema, with the others registered for its references. */
+function validator(file: SchemaFile): Validator {
+  let found = validators.get(file);
+  if (found === undefined) {
+    // the base of the $id values does not change a result: the schemas refer to each other by name
+    const built = buildSchemas();
+    found = new Validator(built[file], "2020-12", false);
+    for (const [other, schema] of Object.entries(built)) {
+      if (other !== file) found.addSchema(schema);
+    }
+    validators.set(file, found);
+  }
+  return found;
+}
+
+/**
+ * The largest list, text and object any schema allows: anything larger is refused unread. A test
+ * checks that no schema allows more. Texts are measured in UTF-16 units, the schemas in characters,
+ * so the text bound is twice the longest text.
+ */
+export const LARGEST = {
+  list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames),
+  text: 2 * Math.max(LIMITS.text, LIMITS.address),
+  // a group's tokens and groups, and its $type and $description
+  fields: LIMITS.tokensPerGroup + 2,
+  name: LIMITS.name,
+};
+
+/** A field name no schema has: with a control or formatting character, such as a line break. */
+const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+
+/**
+ * Why a document cannot be checked against its schema at all, before the validator spends memory
+ * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
+ * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
+ * or a list, a text or an object larger than any schema allows; or a field name no schema has. Field names are checked before
+ * they become part of a path, so an error never echoes a long or control-laden name. Walked
+ * without recursion, so no input overflows the stack.
+ */
+function unreadable(document: unknown): SchemaError | undefined {
+  const stack: [unknown, number, string][] = [[document, 0, ""]];
+  let count = 0;
+  for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
+    const [value, depth, path] = item;
+    if (++count > LIMITS.values) return UNREADABLE.values;
+    const refused = unreadableValue(value, depth);
+    if (refused !== undefined) return { ...refused, path };
+    if (typeof value !== "object" || value === null) continue;
+    for (const [key, inner] of Object.entries(value)) {
+      if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
+      // in characters, as the schemas count; the first test spares the count for short names
+      const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
+      if (long || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
+      stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
+    }
+  }
+  return undefined;
+}
+
+/** Why one value cannot be checked, its contents aside. */
+function unreadableValue(value: unknown, depth: number): SchemaError | undefined {
+  if (typeof value === "string") {
+    if (!value.isWellFormed()) return UNREADABLE.unicode;
+    return value.length > LARGEST.text ? UNREADABLE.size : undefined;
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? undefined : UNREADABLE.number;
+  if (typeof value !== "object" || value === null) return undefined;
+  if (depth >= LIMITS.depth) return UNREADABLE.depth;
+  const size = Array.isArray(value) ? value.length : Object.keys(value).length;
+  return size > (Array.isArray(value) ? LARGEST.list : LARGEST.fields)
+    ? UNREADABLE.size
+    : undefined;
+}
+
+const UNREADABLE = {
+  depth: {
+    path: "",
+    schemaPath: "",
+    code: "maxDepth",
+    message: `The document nests deeper than ${String(LIMITS.depth)} levels.`,
+    hint: "Check that the document has the shape its schema describes.",
+  },
+  unicode: {
+    path: "",
+    schemaPath: "",
+    code: "unicode",
+    message: "The document holds text that is not well-formed Unicode.",
+    hint: "Send the text as UTF-8 without lone surrogates.",
+  },
+  number: {
+    path: "",
+    schemaPath: "",
+    code: "number",
+    message: "The document holds a number too large for JSON to hold, such as 1e999.",
+    hint: "Send each number as a finite value.",
+  },
+  size: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: "Is larger than the schema allows.",
+    hint: "See the limits of the schema: one document holds at most a set number of values, lists and characters.",
+  },
+  values: {
+    path: "",
+    schemaPath: "",
+    code: "maxValues",
+    message: `The document holds more than ${String(LIMITS.values)} values: objects, lists, texts and numbers.`,
+    hint: "Send fewer blocks or tokens, or split the report into several.",
+  },
+  name: {
+    path: "",
+    schemaPath: "",
+    code: "fieldName",
+    message: `Holds a field name no schema has: longer than ${String(LIMITS.name)} characters, or with a control character.`,
+    hint: "Check the field names against the schema.",
+  },
+  errors: {
+    path: "",
+    schemaPath: "",
+    code: "maxErrors",
+    message: "The document has too many errors to list.",
+    hint: "Check one part of it, such as one section, to see its errors.",
+  },
+} as const;
+
+/** The token checks beyond the schema, for the tree at `at` in the document. */
+function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {
+  return checkTokens(tree, LIMITS.tokens).map(({ path, code, message, hint }) => ({
+    path: [at, ...path].join("/"),
+    schemaPath: "",
+    code,
+    message: `${message}.`,
+    hint,
+  }));
+}
+
+/** At most LIMITS.errors errors, and a last one that counts the rest. */
+function capped(errors: SchemaError[]): SchemaError[] {
+  if (errors.length <= LIMITS.errors) return errors;
+  const rest = errors.length - LIMITS.errors;
+  const more = {
+    path: "",
+    schemaPath: "",
+    code: "moreErrors",
+    message: `${String(rest)} more errors are not shown.`,
+    hint: "Fix the errors above, then check the document again.",
+  };
+  return [...errors.slice(0, LIMITS.errors), more];
+}
+
+/** The token tree of the token document at `at` ("" or "/tokens"), if the document has one. */
+function treeAt(document: unknown, at: string): TokenGroup | undefined {
+  const tokens = at === "" ? document : (document as { tokens?: unknown } | null)?.tokens;
+  const tree = (tokens as { tokens?: unknown } | null | undefined)?.tokens;
+  return typeof tree === "object" && tree !== null ? (tree as TokenGroup) : undefined;
+}
+
+function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Validation<T> {
+  const refused = unreadable(document);
+  if (refused !== undefined) return { valid: false, errors: [refused] };
+  let output;
+  try {
+    output = validator(file).validate(document);
+  } catch (error) {
+    // the validator gathers the errors of a part by spreading them into an array, which overflows
+    // the stack when a document holds more than about a hundred thousand of them
+    if (error instanceof RangeError && /call stack/i.test(error.message)) {
+      return { valid: false, errors: [UNREADABLE.errors] };
+    }
+    throw error;
+  }
+  const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
+  // the token checks need a tree that passed the token schema
+  const tree = tokensAt === undefined ? undefined : treeAt(document, tokensAt);
+  const at = `${tokensAt ?? ""}/tokens`;
+  if (tree !== undefined && !errors.some(({ path }) => path === at || path.startsWith(`${at}/`))) {
+    errors.push(...tokenErrors(tree, at));
+  }
+  if (errors.length > 0) return { valid: false, errors: capped(errors) };
+  return { valid: true, value: document as T };
+}
+
+/** Checks a report against the report schema. */
+export function validateReport(document: unknown): Validation<Report> {
+  return check(REPORT_FILE, document);
+}
+
+/** Checks a design token document against the token schema and the checks beyond it. */
+export function validateTokens(document: unknown): Validation<TokenDocument> {
+  return check(TOKENS_FILE, document, "");
+}
+
+/** Checks a render request, with its report and its design tokens. */
+export function validateRequest(document: unknown): Validation<RenderRequest> {
+  return check(REQUEST_FILE, document, "/tokens");
+}

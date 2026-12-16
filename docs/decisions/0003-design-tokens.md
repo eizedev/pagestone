@@ -7,7 +7,8 @@ date: 2026-12-16
 
 # 0003 Design tokens in DTCG form from one source, with print units
 
-Source: [#4](https://github.com/eizedev/pagestone/issues/4)
+Source: [#4](https://github.com/eizedev/pagestone/issues/4). Amended by
+[0004](0004-dtcg-subset.md), which names the part of DTCG Pagestone reads.
 
 ## Context and Problem Statement
 

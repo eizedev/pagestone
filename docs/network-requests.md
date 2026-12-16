@@ -44,8 +44,9 @@ A render with the default settings makes no connection, whatever the template, c
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
   off, and Pagestone refuses a browser that runs with one of them on. A test sees no request from
   Chromium while it starts, prints and idles ([printing](concepts/printing.md#background-services)).
-- Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server serves
-  them under `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
+- Validation uses the JSON Schemas that come with Pagestone and never fetches one; a test fails on
+  any fetch ([#11](https://github.com/eizedev/pagestone/issues/11)). The server serves them under
+  `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
 - The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
 - The docs the image serves under `/docs` load nothing from another host
   ([#38](https://github.com/eizedev/pagestone/issues/38)).

@@ -1,0 +1,123 @@
+// What validation does with documents too large, too deep or too broken to check in full.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { LIMITS } from "../../src/engine/schema/limits.ts";
+import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
+import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema/validate.ts";
+import { brief, errors, report, tokens } from "./documents.ts";
+
+suite("errors past the limit", () => {
+  test("too many to list, inside the value limit, come back as one error", () => {
+    // an empty block fails twice per branch of a block; past about 100,000 such failures the
+    // validator cannot gather them
+    const blocks = Array.from({ length: LIMITS.blocks }, () => ({}));
+    const sections = Array.from({ length: 28 }, () => ({ blocks }));
+    const found = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.deepEqual(brief(found), [" maxErrors"]);
+  });
+
+  test("in a document of as many values as the limit allows are counted, quickly", () => {
+    // a heading with a wrong level is three values: the block, its type and its level
+    const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
+    const count = Math.floor(LIMITS.values / (3 * LIMITS.blocks + 2)) - 1;
+    const sections = Array.from({ length: count }, () => ({ blocks }));
+    const started = performance.now();
+    const found = errors(validateReport({ schemaVersion: 1, sections }));
+    assert.ok(performance.now() - started < 5000);
+    assert.equal(found.at(-1)?.code, "moreErrors");
+    assert.equal(found.length, LIMITS.errors + 1);
+  });
+
+  test("are counted, not listed", () => {
+    const blocks = Array.from({ length: LIMITS.errors + 50 }, () => ({ type: "heading" }));
+    const found = errors(validateReport(report(...blocks)));
+    assert.equal(found.length, LIMITS.errors + 1);
+    assert.equal(found.at(-1)?.code, "moreErrors");
+    assert.match(found.at(-1)?.message ?? "", /^50 more/);
+  });
+});
+
+suite("unreadable documents", () => {
+  test("a document nested deeper than the limit is refused before the schema, without recursion", () => {
+    let deep: unknown = "end";
+    for (let level = 0; level < 100_000; level++) deep = [deep];
+    const found = errors(validateReport({ ...report(), sections: deep }));
+    assert.deepEqual(
+      found.map(({ code }) => code),
+      ["maxDepth"],
+    );
+  });
+
+  test("a number JSON.parse reads as Infinity is refused before the schema", () => {
+    const tree = JSON.parse('{ "n": { "$type": "number", "$value": 1e999 } }') as unknown;
+    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), ["/tokens/n/$value number"]);
+  });
+
+  test("text that is not well-formed Unicode is refused before the schema", () => {
+    const found = errors(validateReport(report({ type: "heading", text: "a\ud800" })));
+    assert.deepEqual(brief(found), ["/sections/0/blocks/0/text unicode"]);
+    const key = JSON.parse('{ "schemaVersion": 1, "sections": [], "\\udc00": 1 }') as unknown;
+    assert.deepEqual(brief(errors(validateReport(key))), [" unicode"]);
+  });
+});
+
+suite("oversized documents", () => {
+  test("a document of more values than the limit is refused unread", () => {
+    const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", text: "a" }));
+    const sections = Array.from({ length: LIMITS.sections }, () => ({ blocks }));
+    const started = performance.now();
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [" maxValues"]);
+    assert.ok(performance.now() - started < 1000);
+  });
+
+  test("a text of the longest length in characters is not refused for its UTF-16 length", () => {
+    const text = "\u{1F600}".repeat(LIMITS.text);
+    assert.equal(
+      validateReport(report({ type: "text", format: "markdown", content: text })).valid,
+      true,
+    );
+  });
+
+  test("lists, texts and objects larger than any schema allows are refused unread", () => {
+    const sections = Array.from({ length: 100_000 }, () => 1);
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [
+      "/sections maxSize",
+    ]);
+    const title = "x".repeat(LARGEST.text + 1);
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, title, sections: [] }))), [
+      "/title maxSize",
+    ]);
+  });
+
+  test("a field name no schema has is refused before it reaches a path", () => {
+    for (const name of [
+      "x".repeat(LIMITS.name + 1),
+      "a\nb",
+      "\u001b[31m",
+      "a\u202eb",
+      "a\u2028b",
+    ]) {
+      const found = errors(validateReport({ schemaVersion: 1, sections: [{ [name]: 1 }] }));
+      assert.deepEqual(brief(found), ["/sections/0 fieldName"]);
+    }
+  });
+});
+
+suite("the bounds of the pre-check", () => {
+  test("no schema allows a list, a text or an object larger than the pre-check does", () => {
+    const most = {
+      maxItems: LARGEST.list,
+      maxLength: LARGEST.text / 2,
+      maxProperties: LARGEST.fields,
+    };
+    const stack: unknown[] = Object.values(SCHEMAS);
+    for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
+      if (typeof node !== "object" || node === null) continue;
+      for (const [key, bound] of Object.entries(most)) {
+        const value = (node as Record<string, unknown>)[key];
+        if (typeof value === "number") assert.ok(value <= bound, `${key} ${String(value)}`);
+      }
+      stack.push(...(Object.values(node) as unknown[]));
+    }
+  });
+});

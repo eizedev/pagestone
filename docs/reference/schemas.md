@@ -1,0 +1,236 @@
+---
+title: Schemas
+description: The JSON Schemas of what a caller sends to Pagestone - the report, the design tokens and the render request - with their fields, their limits and the errors validation returns.
+---
+
+# Schemas
+
+Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each document:
+
+| Document | What it holds | Schema |
+| --- | --- | --- |
+| [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
+| [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, design tokens, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+
+The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
+a description, so an editor or a language model can write a document against them. Name the schema
+in `$schema` and an editor checks the file as you write it. Pagestone ignores `$schema`.
+
+## Versions and field names
+
+Each document has a `schemaVersion`: the version of its schema it follows. Today it is `1` for all
+three. The field names are public interface, as [versioning](../versioning.md#what-is-public-interface)
+says: a new field can come in any release, but renaming or removing one, or changing what it means,
+is a break. Such a change comes with a new `schemaVersion` and a new schema file.
+
+The schemas name each other by file name. Pagestone validates against the copies it comes with and
+never fetches a schema. Their `$id` values start with `https://pagestone.eize.dev/schemas/`, where
+the docs site publishes them.
+
+## The report
+
+A report is a list of sections, each with a list of blocks.
+
+```json
+{
+  "$schema": "https://pagestone.eize.dev/schemas/report-1.json",
+  "schemaVersion": 1,
+  "title": "Operations report, November",
+  "sections": [
+    {
+      "title": "Overview",
+      "blocks": [
+        { "type": "heading", "text": "All services within target" },
+        { "type": "text", "format": "markdown", "content": "Maintenance on the 12th is **not** counted." }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `schemaVersion` | yes | `1` |
+| `title` | no | the report's title |
+| `sections` | yes | the sections, in order, at least one |
+| `sections[].title` | no | the section's title |
+| `sections[].blocks` | yes | the blocks of the section, in order |
+
+### Blocks
+
+Each block has a `type` that says what it is.
+
+| `type` | Fields | What it shows |
+| --- | --- | --- |
+| `heading` | `text`, `level` (1 to 3, default 1) | a heading; level 1 is the largest |
+| `text` | `format` (`markdown` or `html`), `content` | text in Markdown or as an HTML fragment |
+
+The schema checks the shape of the text, not its content. How Pagestone sanitises and prints it is on
+the [text page](../concepts/text.md).
+
+## Design tokens
+
+A design token document holds a token tree in the DTCG format.
+[Design tokens](../concepts/design-tokens.md) explains the tree, the types and the CSS names.
+
+```json
+{
+  "$schema": "https://pagestone.eize.dev/schemas/tokens-1.json",
+  "schemaVersion": 1,
+  "tokens": {
+    "color": {
+      "accent": {
+        "$type": "color",
+        "$value": { "colorSpace": "srgb", "components": [0.05, 0.45, 0.35] }
+      }
+    },
+    "font": {
+      "family": {
+        "body": { "$type": "fontFamily", "$value": ["Source Sans 3", "sans-serif"] }
+      }
+    }
+  }
+}
+```
+
+The schema types each value:
+
+- a colour is an object of numbers
+- a length is a number with a unit from a fixed list
+- a font name holds letters with their combining marks, digits, spaces, `_`, `.` and `-`, and starts
+  with a letter or a digit
+
+Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values, checked font names,
+and token names and alias paths of a fixed pattern reach the stylesheet.
+
+Pagestone reads a part of DTCG ([decision 0004](../decisions/0004-dtcg-subset.md)):
+
+- the types `color` (in sRGB), `dimension`, `fontFamily`, `fontWeight` (a number) and `number`
+- aliases in braces, and `$type` on groups
+- `$description`, `$extensions` and `$deprecated` on tokens and groups, which it accepts and ignores,
+  so a design exported from a design tool passes as it is
+
+Anything else is refused with an error at its place, for example another type or colour space,
+`none` as a colour component, `$root` and `$extends`.
+
+Some checks need the whole tree, so they run after the schema passed:
+
+- An alias points to a token that exists, and aliases form no circle.
+- A token without a `$type` takes its group's or its alias target's, and its value fits that type.
+- No two names become the same CSS property.
+
+## The render request
+
+A render request carries a report and, optionally, design tokens. Each is a whole document with its
+own `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+
+```json
+{
+  "$schema": "https://pagestone.eize.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "report": {
+    "schemaVersion": 1,
+    "sections": [{ "blocks": [{ "type": "text", "format": "markdown", "content": "Hello." }] }]
+  },
+  "tokens": {
+    "schemaVersion": 1,
+    "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
+  }
+}
+```
+
+## Errors
+
+Validation returns every error at once, not only the first. Each error says where it is and what to
+do about it:
+
+```json
+[
+  {
+    "path": "/sections/0/blocks/0/level",
+    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/oneOf/0/properties/level/maximum",
+    "code": "maximum",
+    "message": "Is too large.",
+    "hint": "Use a number of at most 3."
+  },
+  {
+    "path": "/sections/0/blocks/1/type",
+    "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/oneOf",
+    "code": "enum",
+    "message": "Is not a known type.",
+    "hint": "Use one of: heading, text."
+  }
+]
+```
+
+| Field | What it is |
+| --- | --- |
+| `path` | where in the document, as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901); `""` is the whole document |
+| `schemaPath` | the keyword of the schema that failed, as the schema's file and a pointer into it; `""` for a check beyond the schema |
+| `code` | what kind of problem, from the list below |
+| `message` | what is wrong |
+| `hint` | what to do |
+
+Messages and hints come from the schema. They repeat no value from the document, only names of
+fields and tokens, so an error can go into a log without the data it is about. A `path` holds the field names of the document;
+a name longer than the name limit or with a control or formatting character is refused before any
+path holds it.
+
+The codes are the JSON Schema keywords that can fail (`required`, `additionalProperties`, `type`,
+`const`, `enum`, `minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `minItems`, `maxItems`,
+`maxProperties`, `not`, `anyOf`, `oneOf`), and these checks beyond the schema:
+
+| Code | What it means |
+| --- | --- |
+| `maxDepth` | the document nests deeper than the limit below; it is not checked further |
+| `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
+| `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
+| `maxSize` | a list, a text or an object is larger than any field of the schemas allows; it is not checked further |
+| `maxValues` | the document holds more values than the limit below; it is not checked further |
+| `fieldName` | a field name is longer than the name limit or holds a control or formatting character; it is not checked further |
+| `aliasMissing` | a token's alias points to a token that does not exist |
+| `aliasCycle` | aliases point to each other in a circle |
+| `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |
+| `typeMismatch` | a token's value is not of the type it has from its group, or its alias points to a token of another type |
+| `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c` |
+| `maxTokens` | the design holds more tokens than the limit below |
+| `moreErrors` | the errors past the limit below, counted |
+| `maxErrors` | the document has too many errors to list at all; check one part of it |
+
+## Limits
+
+Every list and text that grows with a document has a limit. The schemas state each one except
+`depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
+the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
+blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
+server, which its operator sets. The size of a request also bounds the cost of checking its text.
+
+Before the schema, every part of a document is held to the largest the schemas allow anywhere. This
+also applies inside `$extensions`, whose content the schemas leave open:
+
+- at most 202 fields in an object
+- at most 1000 items in a list
+- at most 524288 UTF-16 units in a text
+- at most 64 characters in a field name
+
+A larger part is refused with `maxSize` or `fieldName`. The `values` limit counts `$extensions` too, so a design of
+2000 tokens has room for a few values of tool data per token.
+
+| Limit | Value | Counts |
+| --- | --- | --- |
+| `depth` | 64 | levels of nesting in any document |
+| `values` | 30000 | objects, lists, texts and numbers in one document |
+| `errors` | 200 | errors reported for one document; the rest are counted |
+| `sections` | 500 | sections of a report |
+| `blocks` | 1000 | blocks in one section |
+| `title` | 500 | characters of a title or a heading |
+| `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
+| `address` | 2000 | characters of `$schema` |
+| `tokenDepth` | 8 | levels of groups in a token tree |
+| `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
+| `tokens` | 2000 | tokens in one design |
+| `name` | 64 | characters of a token or group name |
+| `fontNames` | 10 | font names in one `fontFamily` token |
+| `fontName` | 100 | characters of one font name |
+| `description` | 1000 | characters of a `$description` |
