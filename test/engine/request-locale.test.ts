@@ -5,7 +5,9 @@ import { suite, test } from "node:test";
 import {
   readDataSets,
   resolveLocale,
+  validateReport,
   validateRequest,
+  validateTokens,
   type RenderRequest,
 } from "../../src/engine/index.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
@@ -122,6 +124,9 @@ suite("the checks beyond the schema", () => {
         codes.join(),
       );
     }
-    assert.deepEqual(brief(errors(validateRequest(null))), [" type"]);
+    for (const validate of [validateRequest, validateReport, validateTokens]) {
+      assert.deepEqual(brief(errors(validate(null))), [" type"]);
+      assert.deepEqual(brief(errors(validate([]))), [" type"]);
+    }
   });
 });

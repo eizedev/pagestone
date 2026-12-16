@@ -137,8 +137,8 @@ time zone, with summer time where the zone has it. With the time zone `Europe/Zu
 Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
 the request's settings (`request.locale`) and the operator's and returns the four aspects. A format
 is plain data, checked when the formatter is made; the formatter is a function from a value to
-text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break spaces where the locale
-puts them, such as after `CHF`.
+text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break
+spaces where the locale puts them, such as after `CHF`.
 
 ```ts
 const locale = resolveLocale({ tag: "de-CH", numbers: "en-GB" }, { timeZone: "Europe/Zurich" });

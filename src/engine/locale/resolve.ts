@@ -110,7 +110,8 @@ export function checkLocaleField(field: Field, value: unknown, source: Source): 
   if (field === "timeZone") return zoneOf(value, `${source}'s time zone`);
   const setting = `${source}'s locale ${field}`;
   if (typeof value !== "string") throw new LocaleError("locale", `The ${setting} must be text.`);
-  if (value.length > LOCALE_LIMITS.tag) {
+  // in characters, as the schema counts; the first test spares the count for short tags
+  if (value.length > LOCALE_LIMITS.tag && Array.from(value).length > LOCALE_LIMITS.tag) {
     const most = String(LOCALE_LIMITS.tag);
     throw new LocaleError("locale", `The ${setting} is longer than ${most} characters.`);
   }
