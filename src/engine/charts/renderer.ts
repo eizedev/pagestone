@@ -2,7 +2,10 @@
 // rules). The ECharts renderer draws charts; diagrams (#17) and other chart engines can follow
 // behind the same interface.
 
-/** Draws one kind of block as SVG. The result is safe to place into the print page as it is. */
+/**
+ * Draws one kind of block as SVG for the print page: HTML-serialised, to place inline as it is,
+ * not a standalone SVG file.
+ */
 export interface Renderer<Input, Options> {
   /**
    * The SVG of `input`. The input is untrusted and checked again here, also when its type says it

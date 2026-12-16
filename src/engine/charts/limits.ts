@@ -32,6 +32,15 @@ export const CHART_LIMITS: ChartLimits = Object.freeze({
   outputBytes: 4 * 1024 * 1024,
 });
 
+/**
+ * The largest value a chart draws, either sign: a thousand trillion, past any amount a report
+ * shows, and small enough that the sums and ranges of the layout stay finite and exact.
+ */
+export const CHART_VALUE_MAX = 1e15;
+
+/** The largest date, either side of 1970, as milliseconds: the range JavaScript dates have. */
+export const CHART_DATE_MAX_MS = 8.64e15;
+
 /** The size a chart may be drawn at, in points: from a small inline chart to an A3 page. */
 export const CHART_SIZE_PT = Object.freeze({ min: 36, max: 1200 });
 
@@ -39,7 +48,10 @@ export const CHART_SIZE_PT = Object.freeze({ min: 36, max: 1200 });
 export type ChartErrorCode =
   /** The chart is no chart Pagestone knows: an unknown type, a missing or wrong field. */
   | "chart-shape"
-  /** A value that is no finite number, or a pie slice or scale that cannot be drawn. */
+  /**
+   * A value that is no finite number or is beyond CHART_VALUE_MAX, a date beyond
+   * CHART_DATE_MAX_MS, or values ECharts cannot lay out, such as a range too small to divide.
+   */
   | "chart-value"
   /** A title, label, category or series name over `labelLength`. */
   | "chart-label-too-long"

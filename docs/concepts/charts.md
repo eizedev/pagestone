@@ -89,9 +89,9 @@ value fails the chart with `chart-design`.
 ## Fonts
 
 The PDF prints charts in the body font. To lay out labels, legends and titles, Pagestone measures
-text with the advance widths of the regular and bold faces of Inter. They come from the font files
-of Inter, and a test fails when they differ from them. A character Inter does not have counts as one
-em wide. A design with another body font is measured as Inter, so its labels can be a little
+text with the advance widths of the regular and bold faces of Inter, in its Latin and Latin
+Extended subsets. They come from the font files of Inter, and a test fails when they differ from
+them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide. A design with another body font is measured as Inter, so its labels can be a little
 shorter or longer than the room ECharts leaves.
 
 ## Safe by more than one layer
@@ -101,6 +101,9 @@ ECharts returns then passes an allowlist: shapes, text, gradients and clip paths
 attribute checked for its form. Anything else is dropped, such as links, images, scripts, styles,
 event handlers and foreign content. Every id in the SVG starts with an id the template gives, so two
 charts on one page never share one, and the same chart always gives the same SVG.
+
+The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
+standalone SVG file.
 
 The print page is the other layer: it runs without JavaScript and loads nothing but `data:` URLs
 ([network requests](../network-requests.md)). ECharts makes no request of its own.
@@ -118,6 +121,7 @@ out a chart in one step that no timeout can stop, so the limits are checked befo
 | Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
 | SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
 | Size | 36 to 1,200 points wide and high | from a small inline chart to an A3 page |
+| Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
 
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,

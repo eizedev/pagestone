@@ -91,21 +91,42 @@ function draw(option: EChartsOption, width: number, height: number): string {
   }
 }
 
+/** The default limits with those of the options, each a whole number above zero. */
+function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
+  const limits: ChartLimits = { ...CHART_LIMITS, ...replace };
+  for (const value of Object.values(limits)) {
+    if (!Number.isSafeInteger(value) || value <= 0) {
+      throw new ChartError("chart-option", "A limit must be a whole number above zero.");
+    }
+  }
+  return limits;
+}
+
+/**
+ * ECharts' SVG of a checked chart. ECharts throws plain errors for values it cannot lay out, such
+ * as a range too small to divide: those become a ChartError without their message.
+ */
+function drawChart(ctx: Context, chart: ChartSpec): string {
+  try {
+    return draw(option(ctx, chart), ctx.width, ctx.height);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    throw new ChartError("chart-value", "The chart has values that cannot be laid out.");
+  }
+}
+
 /** The SVG of a chart, or a ChartError for a chart or option it refuses. */
 function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
-  const limits: ChartLimits = { ...CHART_LIMITS, ...options.limits };
+  const limits = chartLimits(options.limits);
   const width = size(options.width, "width");
   const height = size(options.height, "height");
-  if (!ID_PREFIX.test(options.id)) {
+  if (typeof options.id !== "string" || !ID_PREFIX.test(options.id)) {
     throw new ChartError("chart-option", "id must be lower-case letters, digits and -.");
   }
   const theme = chartTheme(options.design ?? tokens);
   const chart = checkChart(input, limits);
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
-  const svg = sanitiseSvg(
-    draw(option({ theme, formats, width, height }, chart), width, height),
-    options.id,
-  );
+  const svg = sanitiseSvg(drawChart({ theme, formats, width, height }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(
       "chart-output-too-large",

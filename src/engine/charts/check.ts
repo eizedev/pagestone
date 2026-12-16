@@ -5,7 +5,7 @@
 // nothing in a label is read as markup or as a template.
 import type { WallTime } from "../data/table.ts";
 import { isPlainObject } from "../util/plain-object.ts";
-import { ChartError, type ChartLimits } from "./limits.ts";
+import { CHART_DATE_MAX_MS, CHART_VALUE_MAX, ChartError, type ChartLimits } from "./limits.ts";
 import {
   CHART_TYPES,
   type Category,
@@ -34,8 +34,9 @@ function fields(value: unknown, what: string, allowed?: readonly string[]): Fiel
   return Object.fromEntries(own);
 }
 
+/** A list, with any hole of a sparse array as undefined, so it fails the check of its entries. */
 function list(value: unknown, what: string): readonly unknown[] {
-  return Array.isArray(value) ? value : shape(`${what} must be a list.`);
+  return Array.isArray(value) ? Array.from(value as unknown[]) : shape(`${what} must be a list.`);
 }
 
 function flag(value: unknown, what: string): boolean | undefined {
@@ -43,9 +44,12 @@ function flag(value: unknown, what: string): boolean | undefined {
   return shape(`${what} must be true or false.`);
 }
 
-function finite(value: unknown, what: string): number {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  throw new ChartError("chart-value", `${what} must be a finite number.`);
+function finite(value: unknown, what: string, max = CHART_VALUE_MAX): number {
+  if (typeof value === "number" && Math.abs(value) <= max) return value;
+  throw new ChartError(
+    "chart-value",
+    `${what} must be a number from -${String(max)} to ${String(max)}.`,
+  );
 }
 
 // C0 and C1 control characters, apart from the line break, which starts a new line in a label
@@ -55,14 +59,16 @@ const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g;
 /** A label as text, without control characters, within the length limit. */
 function text(value: unknown, what: string, limits: ChartLimits): string {
   if (typeof value !== "string") return shape(`${what} must be text.`);
-  const clean = value.replace(CONTROL, "");
-  // counted in characters (code points), so a label in any script has the same room
-  if (clean.length > limits.labelLength && Array.from(clean).length > limits.labelLength) {
-    throw new ChartError(
+  const tooLong = () =>
+    new ChartError(
       "chart-label-too-long",
       `${what} is longer than ${String(limits.labelLength)} characters.`,
     );
-  }
+  // a character is one or two UTF-16 units: a longer string is over the limit without a look at it
+  if (value.length > 2 * limits.labelLength) throw tooLong();
+  const clean = value.replace(CONTROL, "");
+  // counted in characters (code points), so a label in any script has the same room
+  if (Array.from(clean).length > limits.labelLength) throw tooLong();
   return clean;
 }
 
@@ -70,7 +76,7 @@ function category(value: unknown, what: string, limits: ChartLimits): Category {
   if (typeof value === "string") return text(value, what, limits);
   const { kind, ms } = fields(value, what, ["kind", "ms"]);
   if (kind !== "date" && kind !== "datetime") shape(`${what} must be text or a date.`);
-  return { kind, ms: finite(ms, what) } satisfies WallTime;
+  return { kind, ms: finite(ms, what, CHART_DATE_MAX_MS) } satisfies WallTime;
 }
 
 function categories(value: unknown, what: string, limits: ChartLimits): Category[] {

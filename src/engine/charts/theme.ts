@@ -62,11 +62,19 @@ function colour(value: string, name: string): string {
 /** CSS pixels per unit: 96 per inch, 72 points and 25.4 millimetres to the inch. */
 const PX_PER = { px: 1, pt: 96 / 72, mm: 96 / 25.4 } as const;
 
+/** The largest length a chart takes from a token, in CSS pixels: far more than a page needs. */
+const MOST_PX = 1000;
+
 function pixels(value: string, name: string): number {
-  const match = /^(\d+(?:\.\d+)?)(px|pt|mm)$/.exec(value);
-  if (!match) return design(`${name} must be a length in px, pt or mm.`);
-  return Number(match[1]) * PX_PER[match[2] as keyof typeof PX_PER];
+  const match = /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
+  const px = match ? Number(match[1]) * PX_PER[match[2] as keyof typeof PX_PER] : Infinity;
+  return px <= MOST_PX
+    ? px
+    : design(`${name} must be a length in px, pt or mm, up to ${String(MOST_PX)}px.`);
 }
+
+/** The longest font family list a chart takes: it is repeated into every text of the SVG. */
+const MOST_FAMILY_LENGTH = 200;
 
 const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy"]);
 
@@ -75,6 +83,7 @@ const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursi
  * Names are quoted with single quotes, so the list fits into a double-quoted SVG attribute.
  */
 function family(value: string): string {
+  if (value.length > MOST_FAMILY_LENGTH) design("font.family.body is too long for a chart.");
   return value
     .split(",")
     .map((part) => part.trim().replace(/^(["'])(.*)\1$/, "$2"))

@@ -23,8 +23,12 @@ function mix(from: string, to: string, t: number): string {
 }
 
 function range(chart: HeatmapChart): { min: number; max: number } {
-  const all = chart.values.flat().filter((value) => value !== null);
-  return { min: all.length > 0 ? Math.min(...all) : 0, max: all.length > 0 ? Math.max(...all) : 0 };
+  let [min, max] = [Infinity, -Infinity];
+  for (const value of chart.values.flat()) {
+    if (value === null) continue;
+    [min, max] = [Math.min(min, value), Math.max(max, value)];
+  }
+  return min <= max ? { min, max } : { min: 0, max: 0 };
 }
 
 /** The cells with a value, each with a label colour that stands out from its shade. */

@@ -40,9 +40,12 @@ const REFERENCE = /^url\(#zr\d+-([A-Za-z0-9-]+)\)$/;
 const COLOUR = /^(?:none|#[0-9a-f]{3,8}|rgba?\(\s*[\d.]+%?(?:\s*,\s*[\d.]+%?){2,3}\s*\))$/i;
 /** The font declarations ECharts writes into `style`, and nothing else. */
 const DECLARATION =
-  /^(?:font-size:\d+(?:\.\d+)?px|font-family:[A-Za-z0-9 ,'_-]+|font-weight:(?:normal|bold|\d{3})|font-style:(?:normal|italic))$/;
-/** Numbers, path commands and transforms: no quotes, colons, semicolons or angle brackets. */
-const PLAIN = /^[A-Za-z0-9\s.,()+%#-]*$/;
+  /^(?:font-size:\d+(?:\.\d+)?px|font-family:[A-Za-z0-9 ,'_-]+|font-weight:(?:normal|bold|\d{1,4})|font-style:(?:normal|italic))$/;
+/**
+ * Numbers, path commands and transforms: no quotes, colons, semicolons, angle brackets or `#`, so
+ * no reference to anything; `url(` only where `checked` rewrites it.
+ */
+const PLAIN = /^(?!.*url\()[A-Za-z0-9\s.,()+%-]*$/i;
 
 /** The value an attribute keeps, with ids prefixed, or undefined to drop it. */
 function checked(name: string, value: string, prefix: string): string | undefined {
