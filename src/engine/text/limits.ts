@@ -20,8 +20,8 @@ export interface TextLimits {
    */
   readonly tableCells: number;
   /**
-   * The deepest nesting of elements an HTML fragment may have. Sanitising takes time that grows
-   * with the square of the depth, and no printed text needs more.
+   * The deepest nesting of elements an HTML fragment may have. No printed text needs more, and the
+   * limit keeps the time sanitising takes in proportion to the size of the fragment.
    */
   readonly nestingDepth: number;
 }

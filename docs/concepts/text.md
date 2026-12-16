@@ -69,7 +69,7 @@ A block over a limit fails the render with a clear error, and nothing of the blo
 | Source | 256 KiB | a long chapter is well under it, and every step takes time in proportion to it |
 | HTML | 1 MiB | Markdown can be much larger as HTML than as source: a link reference is written once and used many times |
 | Table cells | 100,000 per block | a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
-| Nesting | 100 elements deep | sanitising takes time that grows with the square of the depth, and no printed text needs more |
+| Nesting | 100 elements deep | no printed text needs more, and it keeps the time sanitising takes in proportion to the size |
 
 The server's settings will make these adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
