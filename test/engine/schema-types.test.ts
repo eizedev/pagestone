@@ -22,10 +22,15 @@ type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 /** An array type without `readonly`: the derived value types have mutable arrays. */
 type Writable<T> = T extends readonly (infer U)[] ? U[] : T;
 
-type DerivedRequest = FromSchema<typeof requestSchema, { references: [typeof reportSchema] }>;
+type DerivedRequest = FromSchema<
+  typeof requestSchema,
+  { references: [typeof reportSchema]; parseIfThenElseKeywords: true }
+>;
+// the report picks the schema of a block by its type with if and then (schema/report.ts)
+type DerivedReport = FromSchema<typeof reportSchema, { parseIfThenElseKeywords: true }>;
 
 test("the document types are the types their schemas describe", () => {
-  const report: Same<Report, FromSchema<typeof reportSchema>> = true;
+  const report: Same<Report, DerivedReport> = true;
   // the request's tokens are a TokenGroup: a token tree written out level by level has no
   // derivable type, so the request is compared without them
   const request: Same<Omit<RenderRequest, "tokens">, Omit<DerivedRequest, "tokens">> = true;

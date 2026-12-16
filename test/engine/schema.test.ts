@@ -2,7 +2,7 @@
 // property is described, each base URL gives a schema set that validates alone without a fetch,
 // and the examples and limits on the docs pages are what the schemas say.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { jsonBlocks, read } from "./docs-pages.ts";
 import net from "node:net";
 import { mock, suite, test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
@@ -16,20 +16,11 @@ import {
   validateTokens,
 } from "../../src/engine/schema/validate.ts";
 
-const root = new URL("../../", import.meta.url);
-const read = (path: string) => readFile(new URL(path, root), "utf8");
-
 const VALIDATE = {
   "report-1.json": validateReport,
   "request-1.json": validateRequest,
   "tokens-1.json": validateTokens,
 } as const;
-
-/** The fenced JSON blocks of a docs page. */
-async function jsonBlocks(page: string): Promise<unknown[]> {
-  const blocks = [...(await read(page)).matchAll(/```json\n([\s\S]*?)```/g)];
-  return blocks.map(([, body]) => JSON.parse(body ?? "") as unknown);
-}
 
 const EXAMPLE_PAGES = ["docs/reference/schemas.md", "docs/concepts/design-tokens.md"];
 

@@ -9,6 +9,7 @@ This section holds the exact details of each interface:
 
 - the [schemas](schemas.md) of the report, the design tokens and the render request, with their
   limits and the errors validation returns
+- the [blocks](blocks.md) a report is built from, with an example of each
 
 These come with the pull requests that build them:
 

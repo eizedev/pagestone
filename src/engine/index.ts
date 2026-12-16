@@ -8,7 +8,27 @@ export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
-export type { Block, Report, RenderRequest, Section, TokenDocument } from "./schema/types.ts";
+export type {
+  Block,
+  HeadingBlock,
+  KpiBlock,
+  Report,
+  RenderRequest,
+  Section,
+  TableBlock,
+  TableColumn,
+  TokenDocument,
+} from "./schema/types.ts";
+
+// the blocks of a report as HTML fragments for a template, and the stylesheet of their classes
+export { blockStylesheet, renderBlock } from "./blocks/render.ts";
+export type { BlockContext } from "./blocks/context.ts";
+export {
+  BLOCK_LIMITS,
+  BlockError,
+  type BlockErrorCode,
+  type BlockLimits,
+} from "./blocks/limits.ts";
 
 // a text block, Markdown or an HTML fragment, as sanitised HTML for a template
 export {
@@ -60,6 +80,7 @@ export {
   numberFormat,
   wallTimeFormat,
   type DateFormatSpec,
+  type NumberFormatOptions,
   type NumberFormatSpec,
 } from "./locale/format.ts";
 export { LocaleError, type LocaleErrorCode } from "./locale/errors.ts";

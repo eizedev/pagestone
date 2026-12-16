@@ -15,7 +15,7 @@ nav = [
   { "Home" = "index.md" },
   { "Getting started" = "getting-started/index.md" },
   { "Concepts" = ["concepts/index.md", { "Data" = "concepts/data.md" }, { "Text" = "concepts/text.md" }, { "Charts" = "concepts/charts.md" }, { "Diagrams" = "concepts/diagrams.md" }, { "Design tokens" = "concepts/design-tokens.md" }, { "Locale" = "concepts/locale.md" }, { "Printing" = "concepts/printing.md" }] },
-  { "Reference" = ["reference/index.md", { "Schemas" = "reference/schemas.md" }] },
+  { "Reference" = ["reference/index.md", { "Schemas" = "reference/schemas.md" }, { "Blocks" = "reference/blocks.md" }] },
   { "Network requests" = "network-requests.md" },
   { "Versioning" = "versioning.md" },
   { "Upgrading" = "upgrading.md" },

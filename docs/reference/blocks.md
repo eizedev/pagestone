@@ -1,0 +1,238 @@
+---
+title: Blocks
+description: The blocks a report is built from - heading, text, key figure and table - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+---
+
+# Blocks
+
+A report is a list of sections, and each section a list of blocks. A block is an object with a
+`type` that says what it is. This page shows what each block prints, with an example. The
+[schemas page](schemas.md#the-report) has the report around them.
+
+| `type` | What it prints |
+| --- | --- |
+| [`heading`](#heading) | a heading |
+| [`text`](#text) | Markdown or an HTML fragment, sanitised |
+| [`kpi`](#key-figure) | a key figure, optionally against a target |
+| [`table`](#table) | rows of a data set |
+
+Two rules hold for every block:
+
+- **Every word comes from you.** Pagestone writes no word of its own into a block, such as "Total"
+  or "Target": each label is a field of the block, in the language of your report. Pagestone writes
+  only numbers, dates and signs.
+- **Numbers and dates follow the locale.** Decimal mark, grouping, currency symbol and date order
+  come from the [locale](../concepts/locale.md), never from the server's settings.
+
+## Heading
+
+```json
+{ "type": "heading", "text": "Availability", "level": 2 }
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `text` | yes | the heading's text |
+| `level` | no | 1, 2 or 3; 1 is the largest. Default 1 |
+
+## Text
+
+```json
+{ "type": "text", "format": "markdown", "content": "All services met the **SLA** in November." }
+```
+
+`format` is `markdown` or `html`. Pagestone sanitises the text before it prints it: the
+[text page](../concepts/text.md) says what stays and what goes.
+
+## Key figure
+
+A key figure shows one value large, with its label. With a target, it also shows the target and the
+deviation from it, and marks whether the target is met.
+
+```json
+{
+  "type": "kpi",
+  "label": "Uptime",
+  "value": 99.95,
+  "format": { "style": "percent", "digits": 2 },
+  "target": { "value": 99.9, "label": "Target", "better": "higher" }
+}
+```
+
+This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked as met.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `label` | yes | what the value is |
+| `value` | yes | the value: a number, or a [decimal as text](#exact-numbers) |
+| `format` | no | how the value shows: a [number format](#number-formats) |
+| `target.value` | with `target` | the value to measure against |
+| `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
+| `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
+
+- The deviation is the value minus the target, computed exactly and shown in the value's format with
+  its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
+  one keeps its sign even where it rounds to zero, such as `-0.00%`.
+- A met target is marked by a bar in the colour `status.ok` of the design, a missed one by a bar in
+  `status.bad`. The status colours are for graphics, not for text, so the deviation stays in the
+  text colour. In black and white the bar looks the same either way. The deviation's sign gives the
+  direction only: with `better: lower`, a plus is a miss. Write the target's `label` so that it
+  says which way is better, such as `Target (at most)`.
+- Key figures next to each other in a section stand side by side while the page has room.
+
+## Table
+
+A table shows rows of a data set. The block names the data set, and Pagestone selects, sorts, limits
+and formats its rows. It adds nothing up but an optional total row
+([principle 5](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles)).
+
+This data set, named `services`, with the column `checked` read as a date
+([types](../concepts/data.md#types)):
+
+```json
+[
+  { "service": "Web", "uptime": 99.95, "incidents": 1, "checked": "2026-12-01" },
+  { "service": "Mail", "uptime": 99.5, "incidents": 4, "checked": "2026-12-01" },
+  { "service": "Item 10", "uptime": 99.99, "incidents": 0, "checked": "2026-11-30" }
+]
+```
+
+with this block:
+
+```json
+{
+  "type": "table",
+  "data": "services",
+  "columns": [
+    { "column": "service", "label": "Service" },
+    { "column": "uptime", "label": "Uptime", "number": { "style": "percent", "digits": 2 } },
+    { "column": "incidents", "label": "Incidents" },
+    { "column": "checked", "label": "Checked", "date": { "style": "short" } }
+  ],
+  "sort": [{ "column": "uptime", "order": "descending" }],
+  "limit": 10,
+  "total": { "label": "Total", "columns": ["incidents"] }
+}
+```
+
+prints three rows, `Item 10` first, and a total row with 5 incidents.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `data` | yes | the name of the data set |
+| `columns` | no | the columns to show, in order. Default: every column of the data set, under its name |
+| `columns[].column` | yes | the column's name in the data set |
+| `columns[].label` | no | the column's heading. Default: its name |
+| `columns[].number` | no | how numbers in the column show: a [number format](#number-formats) |
+| `columns[].date` | no | how dates in the column show: a [date format](#date-formats) |
+| `sort` | no | the columns to sort by, the first one first; each with `order`, `ascending` (the default) or `descending` |
+| `limit` | no | the most rows to show, after sorting |
+| `total` | no | a last row with the sum of the rows shown, for the columns in `total.columns`, and `total.label` in the first column that is not added up |
+
+### Where the data comes from
+
+The request will carry its data sets, each with a name, its format and how to read it
+([#91](https://github.com/eizedev/pagestone/issues/91)). Until then, code that uses the engine
+passes each data set as a table it read with the [data readers](../concepts/data.md). The readers
+also decide which columns hold numbers and dates.
+
+### Rows and columns
+
+- A column the block names must be in the data set, by its exact name.
+- A column of numbers aligns right, its heading too.
+- Text, `true` and `false` show as the data holds them. An empty value shows empty.
+- Each column is as wide as its longest value suggests, within bounds, so a long text column takes
+  more of the page than a column of small numbers.
+
+### Sorting
+
+- Text sorts in the order of the report's language, and numbers inside text by their value:
+  `Item 9` comes before `Item 10`.
+- Numbers sort by value, dates by time, `false` before `true`.
+- Empty values come last, in both orders.
+- Rows with equal values keep the order of the data.
+
+### The total row
+
+The total row adds up the rows the table shows, after `limit`. The values are added as exact
+decimals, so 0.1 and 0.2 add up to 0.3. Each column in `total.columns` must be shown and hold only
+numbers or empty values. The sum shows in the column's number format. If every column is added up,
+the row has no room for its label.
+
+### Long tables
+
+A table of many rows prints over many pages, with its heading on top of each page. Chromium lays
+out a table as a whole, and one table of 50,000 rows does not print at all. So Pagestone prints
+the rows in chunks of 1,000, each a table with the same column widths and the same heading. Where a
+chunk starts in the middle of a page, the heading shows there once more.
+
+| Rows | Pages | Time to print | Memory of Chromium, at its peak |
+| --- | --- | --- | --- |
+| 10,000 | about 230 | under a second | about 0.8 GB |
+| 50,000 | about 1,140 | about 4 seconds | about 3.6 GB |
+| 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
+
+Measured with five short columns on a laptop; your server's numbers differ. Plan memory for the
+largest tables your callers send, times the reports that print at the same time. A table prints at most
+100,000 rows, and its HTML may be at most 32 MiB. A table over either limit fails as a whole:
+Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
+only. These limits hold per block. A bound on the whole report, across its blocks, comes with the
+server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)), and so do the
+operator's settings for all of them. Until then, the limits above are fixed.
+
+## Formats
+
+### Number formats
+
+| Field | What it is |
+| --- | --- |
+| `style` | `decimal` (the default); `percent` for a value already in percent, so 99.95 shows as `99.95%` in `en-US`; or `currency` |
+| `currency` | the ISO 4217 code of a `currency` amount, such as `EUR`; needed for `currency` |
+| `digits` | exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own |
+| `compact` | `true` for short forms such as 1.2K |
+
+### Date formats
+
+| Field | What it is |
+| --- | --- |
+| `show` | `date`, `time` or `datetime`. Without it: what the value holds |
+| `style` | the length of the date: `short`, `medium` (the default) or `long` |
+| `seconds` | `true` to show the seconds of a time |
+
+### Exact numbers
+
+Write a value that must stay exact, such as an amount, as text: `"1234.50"`. The text holds an
+optional minus, up to 30 digits, and up to 20 more after a point. Pagestone computes with such
+values as decimals and never turns them into floating point.
+
+A JSON number is read as the shortest decimal that stands for it. So the number `99.95` is
+exactly the decimal `99.95`. A number with more than 15 significant digits may not be what you
+wrote. Send such a number as text.
+
+Shown with fewer digits than it has, a value rounds half away from zero: 0.125 shows as 0.13, and
+-0.125 as -0.13.
+
+## Errors
+
+A block that passed the schema can still fail when it is rendered. The error names the field of the
+block as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/columns/1/column`. It
+never repeats a value or a column name from the data, since both can be customer data.
+
+| Code | What it means |
+| --- | --- |
+| `block-data-missing` | the block names a data set the request does not have |
+| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
+| `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
+| `block-format` | a format cannot be used, such as `currency` without a known currency code |
+| `block-too-large` | the block shows more rows, or makes more HTML, than its limit |
+
+A text block fails with the codes on the [text page](../concepts/text.md#limits).
+
+## Blocks in a template
+
+The engine renders each block on its own into a fragment of HTML, and a template places the
+fragments on the page ([#19](https://github.com/eizedev/pagestone/issues/19)). The fragment is safe
+by construction: every value from a request passes one escaping helper, and text passes the
+sanitiser. A template places it as a value, never as template source, and does not escape it again.
+The fragments use classes that start with `ps-`, and a stylesheet that comes with the engine styles
+them with the [design tokens](../concepts/design-tokens.md).

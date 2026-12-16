@@ -1,45 +1,11 @@
-// The JSON Schema of a report: its sections and the blocks in them. Each block type has an object
-// of its own in BLOCKS, picked by its `type`; the issues that build a block type add it here.
-import { TEXT_LIMITS } from "../text/limits.ts";
+// The JSON Schema of a report: its sections and the blocks in them. Each block type has a schema
+// of its own in blocks/, picked by its `type`; blocks/index.ts lists them.
+import { BLOCK_RULES, BLOCK_TYPES } from "./blocks/index.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { LIMITS } from "./limits.ts";
 
 const REPORT_VERSION = 1;
 export const REPORT_FILE = "report-1.json";
-
-/** The `type` of a block, and its description. */
-function blockType<const T extends string>(type: T) {
-  return { description: "The kind of block.", const: type } as const;
-}
-
-const heading = object(
-  "A heading. Level 1 is the largest.",
-  {
-    type: blockType("heading"),
-    text: { ...text("The heading's text.", LIMITS.title), minLength: 1 },
-    level: { type: "integer", description: "1, 2 or 3. Default 1.", minimum: 1, maximum: 3 },
-  },
-  ["type", "text"],
-);
-
-const textBlock = object(
-  "Text in Markdown or as an HTML fragment, sanitised before it is printed.",
-  {
-    type: blockType("text"),
-    format: {
-      description: "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
-      enum: ["markdown", "html"],
-    },
-    content: text(
-      `The text, in the format \`format\` names: at most ${String(TEXT_LIMITS.sourceBytes / 1024)} KiB as UTF-8, which the renderer checks.`,
-      LIMITS.text,
-    ),
-  },
-  ["type", "format", "content"],
-);
-
-/** Every block type, by its `type`. */
-const BLOCKS = { heading, text: textBlock } as const;
 
 const section = object(
   "A part of the report: an optional title and its blocks, in order.",
@@ -50,8 +16,16 @@ const section = object(
       description: `The blocks of the section, at most ${String(LIMITS.blocks)}.`,
       maxItems: LIMITS.blocks,
       items: {
-        description: `A block. Its \`type\` is one of ${Object.keys(BLOCKS).join(", ")}.`,
-        oneOf: [heading, textBlock],
+        type: "object",
+        description: `A block. Its \`type\` is one of ${BLOCK_TYPES.join(", ")}.`,
+        properties: {
+          type: {
+            description: `The kind of block: one of ${BLOCK_TYPES.join(", ")}.`,
+            enum: BLOCK_TYPES,
+          },
+        },
+        required: ["type"],
+        allOf: BLOCK_RULES,
       },
     },
   },

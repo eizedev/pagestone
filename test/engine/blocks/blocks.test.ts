@@ -1,0 +1,116 @@
+// Heading, text and key figure blocks as HTML, and the seam every block shares: escaped values,
+// errors with the block's field and the output limit.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import {
+  renderBlock,
+  resolveLocale,
+  type Block,
+  type BlockContext,
+  type KpiBlock,
+} from "../../../src/engine/index.ts";
+import { fails } from "./helpers.ts";
+
+const context: BlockContext = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
+const render = (block: Block, given: Partial<BlockContext> = {}) =>
+  renderBlock(block, { ...context, ...given });
+
+suite("heading and text", () => {
+  test("a heading is h1 to h3, its text escaped", () => {
+    assert.equal(
+      render({ type: "heading", text: "<b>Uptime</b> & more" }),
+      '<h1 class="ps-heading">&lt;b&gt;Uptime&lt;/b&gt; &amp; more</h1>',
+    );
+    assert.match(render({ type: "heading", text: "x", level: 3 }), /^<h3 [^>]*>x<\/h3>$/);
+  });
+
+  test("a text block is the sanitised HTML of its text", () => {
+    assert.equal(
+      render({ type: "text", format: "html", content: "<p onclick=x>Hi<script>1</script></p>" }),
+      '<div class="ps-text"><p>Hi</p></div>',
+    );
+  });
+});
+
+const uptime: KpiBlock = {
+  type: "kpi",
+  label: "Uptime",
+  value: 99.95,
+  format: { style: "percent", digits: 2 },
+  target: { value: 99.9, label: "Target" },
+};
+
+suite("key figures", () => {
+  test("the value alone, in its format", () => {
+    const plain: KpiBlock = {
+      type: "kpi",
+      label: "Uptime",
+      value: 99.95,
+      format: { style: "percent", digits: 2 },
+    };
+    assert.equal(
+      render(plain),
+      '<div class="ps-kpi"><div class="ps-kpi-label">Uptime</div><div class="ps-kpi-value">99.95%</div></div>',
+    );
+  });
+
+  test("with a target: the target, the exact deviation with its sign, and whether it is met", () => {
+    const html = render(uptime);
+    assert.match(html, /^<div class="ps-kpi ps-kpi-met">/);
+    assert.match(html, /Target 99\.90% <span class="ps-kpi-deviation">\+0\.05%<\/span>/);
+    const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
+    assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
+    const equal = render({ ...uptime, value: "99.90" });
+    assert.match(equal, /ps-kpi-met.*>0\.00%</);
+    // a miss that rounds to zero keeps its minus, so the figure says what the mark says
+    const close = render({ ...uptime, value: "99.8996" });
+    assert.match(close, /ps-kpi-missed.*>-0\.00%</);
+  });
+
+  test("amounts as decimal text stay exact, in the locale of numbers", () => {
+    const swiss = resolveLocale({ tag: "de-CH" });
+    const html = render(
+      {
+        type: "kpi",
+        label: "Kosten",
+        value: "1234567890123456789.05",
+        format: { style: "currency", currency: "CHF" },
+        target: { value: "1234567890123456789", label: "Budget", better: "lower" },
+      },
+      { locale: swiss },
+    );
+    assert.match(html, /CHF\u00a01&#39;234&#39;567&#39;890&#39;123&#39;456&#39;789\.05</);
+    assert.match(html, /ps-kpi-missed/);
+    assert.match(html, /CHF\+0\.05</);
+  });
+});
+
+suite("key figures that cannot be shown", () => {
+  test("a value or format the schema lets through but the renderer cannot use names its field", () => {
+    fails(() => render({ ...uptime, value: "1e3" }), "block-value", "/value");
+    fails(() => render({ ...uptime, format: { style: "currency" } }), "block-format", "/format");
+    fails(
+      () => render({ ...uptime, format: { style: "currency", currency: "XYZ" } }),
+      "block-format",
+      "/format",
+    );
+  });
+
+  test("the label and the target's word are escaped", () => {
+    const html = render({ ...uptime, label: "<i>", target: { value: 1, label: '"><x' } });
+    assert.doesNotMatch(html, /<i>|"><x/);
+  });
+});
+
+test("a block of a type that is no own renderer is refused", () => {
+  for (const type of ["constructor", "__proto__", "toString"]) {
+    assert.throws(() => render({ type } as unknown as Block), TypeError, type);
+  }
+});
+
+test("a block over the output limit fails as a whole", () => {
+  fails(
+    () => render({ type: "heading", text: "x".repeat(100) }, { limits: { outputBytes: 100 } }),
+    "block-too-large",
+  );
+});
