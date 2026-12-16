@@ -35,7 +35,7 @@ page describes:
 | `format` | yes | `json` or `csv` |
 | `content` | no | the data as text: JSON text or CSV text |
 | `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
-| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data |
+| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data, unless the data has no columns at all |
 | `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
 | `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
 
@@ -140,7 +140,7 @@ All data sets of one request together, inline and uploaded, have limits of their
 | Limit | Default | Checked |
 | --- | --- | --- |
 | Size of all data sets | 32 MiB | before any data set is read |
-| Cells of all data sets | 2,000,000 | as each data set is read |
+| Cells of all data sets | 2,000,000 | after each data set is read, which its own limits bound |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.
@@ -152,7 +152,7 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
-`/data/1`. Neither the message nor the error holds a value or a column
+`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the message nor the error holds a value or a column
 name from the data, since both can be customer data and messages reach logs.
 
 | Code | Meaning |

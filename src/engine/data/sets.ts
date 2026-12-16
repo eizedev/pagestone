@@ -99,8 +99,12 @@ function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path
   return content;
 }
 
-/** Fails when a column the data set declares a type for is not in its table. */
+/**
+ * Fails when a column the data set declares a type for is not in its table. Data without columns,
+ * such as an empty JSON array from an empty query, has nothing to check.
+ */
 function checkDeclared(set: DataSet, table: Table, path: string): void {
+  if (table.columns.length === 0) return;
   const columns = new Set(table.columns);
   set.types?.forEach(({ column }, index) => {
     if (columns.has(column)) return;
