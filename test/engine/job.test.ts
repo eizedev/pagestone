@@ -24,6 +24,7 @@ import {
 } from "../../src/engine/index.ts";
 
 import { finished } from "../../src/engine/pdf/finished-engine.ts";
+import { LAUNCH_TIMEOUT_MS } from "../../src/engine/pdf/chromium/launch.ts";
 import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
@@ -278,6 +279,19 @@ suite("a print checked after the abort", () => {
 });
 
 suite("an engine and a job that ended", () => {
+  test("Chromium gets a launch limit, so a hung start holds the engine's close only that long", async () => {
+    const asked: LaunchOptions[] = [];
+    const starting = createChromiumEngine({
+      launch: (options) => {
+        asked.push(options);
+        return chromium.launch(options);
+      },
+    });
+    await starting.start();
+    await starting.close();
+    assert.equal(asked[0]?.timeout, LAUNCH_TIMEOUT_MS);
+  });
+
   test("a signal that aborted already starts no browser", async () => {
     const { engine: idle, browsers, release } = heldEngine();
     release();

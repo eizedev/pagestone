@@ -62,8 +62,16 @@ const SANDBOX_OFF = [
  * its process and profile would stay behind. A service that drains jobs on shutdown (#33) decides
  * this again.
  */
+/**
+ * How long Chromium may take to start, in milliseconds. A start takes a few hundred milliseconds;
+ * Playwright's own default of 180 s would keep the engine's close() waiting that long for a browser
+ * that hangs, after the job that wanted it ended at its time limit.
+ */
+export const LAUNCH_TIMEOUT_MS = 30_000;
+
 function launchOptions(): LaunchOptions {
   return {
+    timeout: LAUNCH_TIMEOUT_MS,
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
     // --enable-automation lets the check below read the browser's command line over CDP
