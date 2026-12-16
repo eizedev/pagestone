@@ -16,7 +16,9 @@ import { BlockError } from "./limits.ts";
 
 /** The exact decimal of a block's value: a number as JavaScript writes it, or a decimal text. */
 export function decimalValue(value: DecimalValue, path: string): Decimal {
-  const decimal = typeof value === "number" ? decimalOfNumber(value) : parseDecimal(value);
+  let decimal: Decimal | undefined;
+  if (typeof value === "string") decimal = parseDecimal(value);
+  else if (Number.isFinite(value)) decimal = decimalOfNumber(value);
   if (decimal === undefined) {
     throw new BlockError("block-value", "The value is not a decimal such as 1234.50.", path);
   }

@@ -15,9 +15,7 @@ All notable changes to Pagestone are listed here. The format follows
   are never turned into floating point. Every block renders to escaped HTML for a template. For
   now only code that uses the engine renders blocks: the request carries data sets with
   [#91](https://github.com/eizedev/pagestone/issues/91), and templates come with
-  [#19](https://github.com/eizedev/pagestone/issues/19). The report schema now checks each block
-  against the schema of its `type` alone, so a block of an unknown type gets the error of an
-  unknown value, `enum`, at its `type`
+  [#19](https://github.com/eizedev/pagestone/issues/19)
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).

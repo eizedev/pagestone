@@ -86,7 +86,9 @@ function totalRow(total: TableTotal, sums: Sums, columns: readonly Column[]): Ht
     const sum = sums.get(i);
     return sum === undefined ? (i === at ? total.label : "") : column.format.total(sum);
   });
-  return markup`<tr class="ps-table-total">${row(cells, columns)}</tr>`;
+  // the label is text, so its cell aligns left also in a column of numbers
+  const tds = row(cells, columns).map((td, i) => (i === at ? markup`<td>${total.label}</td>` : td));
+  return markup`<tr class="ps-table-total">${tds}</tr>`;
 }
 
 /** The rows from `start` as one printed table, the total row after the last one. */

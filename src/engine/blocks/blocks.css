@@ -45,12 +45,6 @@ h3.ps-heading {
   line-height: var(--ps-font-line-height-heading);
   font-variant-numeric: tabular-nums;
 }
-.ps-kpi-met .ps-kpi-deviation {
-  color: var(--ps-color-status-ok);
-}
-.ps-kpi-missed .ps-kpi-deviation {
-  color: var(--ps-color-status-bad);
-}
 
 /* a table prints in chunks of the same widths (table/table.ts); they read as one table */
 .ps-table {

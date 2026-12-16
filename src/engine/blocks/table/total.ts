@@ -18,7 +18,9 @@ export function totals(block: TableBlock, table: Table, shown: Selection): Sums 
     if (position < 0) {
       throw new BlockError("block-column-missing", "Names a column the table does not show.", path);
     }
-    sums.set(position, sum(shown.rows, shown.columns[position] ?? -1, path));
+    // a column named twice is added up once
+    if (!sums.has(position))
+      sums.set(position, sum(shown.rows, shown.columns[position] ?? -1, path));
   }
   return sums;
 }

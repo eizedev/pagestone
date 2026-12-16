@@ -113,6 +113,17 @@ suite("the total row", () => {
     assert.equal(rows(limited).at(-1), "Σ|0.3");
   });
 
+  test("the label aligns left in a column of numbers, and a column named twice adds up once", () => {
+    const html = render({
+      columns: [{ column: "uptime" }, { column: "cost" }],
+      total: { label: "Total", columns: ["cost", "cost"] },
+    });
+    assert.match(
+      html,
+      /<tr class="ps-table-total"><td>Total<\/td><td class="ps-number">3.3<\/td>/,
+    );
+  });
+
   test("a total of a column that is not shown, or that holds text, fails at its place", () => {
     fails(
       () => render({ columns: [{ column: "service" }], total: { label: "T", columns: ["cost"] } }),

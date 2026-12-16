@@ -102,6 +102,12 @@ suite("key figures that cannot be shown", () => {
   });
 });
 
+test("a block of a type that is no own renderer is refused", () => {
+  for (const type of ["constructor", "__proto__", "toString"]) {
+    assert.throws(() => render({ type } as unknown as Block), TypeError, type);
+  }
+});
+
 test("a block over the output limit fails as a whole", () => {
   fails(
     () => render({ type: "heading", text: "x".repeat(100) }, { limits: { outputBytes: 100 } }),
