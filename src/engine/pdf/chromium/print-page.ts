@@ -1,10 +1,12 @@
 // The print page: one job in a fresh browser context that has no way out. Its layers came from the
 // concept spike, where 24 attacks ran against them; each catches something the others miss.
 // docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
-// holds the rule. Each function below names the layer it builds.
-import type { Browser, BrowserContextOptions, Page, Route } from "playwright-core";
+// holds the rule. Each function below names the layer it builds; the request block, the navigation
+// watch and the clean-up are in isolated-page.ts, shared with the page that draws diagrams.
+import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
+import { inIsolatedPage } from "./isolated-page.ts";
 
 /** The content security policy of the print page: data: for images and fonts, nothing else. */
 const CONTENT_SECURITY_POLICY = [
@@ -47,12 +49,6 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   serviceWorkers: "block",
   acceptDownloads: false,
 });
-
-/** Aborts every request but data:. Chromium serves data: itself, so it rarely reaches the route. */
-async function blockRequest(route: Route): Promise<void> {
-  if (route.request().url().startsWith("data:")) await route.continue();
-  else await route.abort("blockedbyclient");
-}
 
 /** Markup the print page refuses, with the code and message of the job's error. */
 const REFUSED: readonly { selector: string; code: "navigation" | "content"; message: string }[] = [
@@ -178,56 +174,12 @@ export async function limitLinks(page: Page): Promise<void> {
 
 const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
 
-/** What happened to a page while it printed. */
-interface Watch {
-  /** The address the main frame went to, if it left the print page. */
-  left?: string;
-  crashed: boolean;
-}
-
-export function watch(page: Page): Watch {
-  const seen: Watch = { crashed: false };
-  page.on("crash", () => {
-    seen.crashed = true;
-  });
-  page.on("framenavigated", (frame) => {
-    if (frame === page.mainFrame()) seen.left ??= frame.url();
-  });
-  return seen;
-}
-
-/** The error a failed job reports: a crash or a navigation explains the error Playwright gave. */
-function jobError(error: unknown, seen: Watch, browser: Browser): unknown {
-  if (error instanceof PdfEngineError) return error;
-  if (seen.crashed || !browser.isConnected()) {
-    return new PdfEngineError("crash", "Chromium crashed while printing.", { cause: error });
-  }
-  if (seen.left !== undefined) {
-    return new PdfEngineError("navigation", "The document left the print page.", { cause: error });
-  }
-  return error;
-}
-
-/** Prints one document in a fresh context of `browser`, and closes the context in any case. */
+/** Prints one document in a fresh, isolated page of `browser`. */
 export async function printPage(browser: Browser, html: string): Promise<Uint8Array> {
-  const context = await browser.newContext(CONTEXT_OPTIONS);
-  let seen: Watch = { crashed: false };
-  try {
-    await context.route("**/*", blockRequest);
-    const page = await context.newPage();
-    seen = watch(page);
+  return inIsolatedPage(browser, CONTEXT_OPTIONS, "printing", async (page) => {
     await refuseMarkup(page, html);
     await page.setContent(withPolicy(html), { waitUntil: "load" });
     await limitLinks(page);
-    const pdf = await page.pdf(PDF_OPTIONS);
-    // a navigation during printing replaced what was printed
-    if (seen.left !== undefined) {
-      throw new PdfEngineError("navigation", "The document left the print page.");
-    }
-    return pdf;
-  } catch (error) {
-    throw jobError(error, seen, browser);
-  } finally {
-    await context.close().catch(() => undefined);
-  }
+    return page.pdf(PDF_OPTIONS);
+  });
 }

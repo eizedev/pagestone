@@ -1,0 +1,170 @@
+// The drawing page: Mermaid needs a DOM and JavaScript, which the print page never has. So each
+// diagram is drawn in a fresh browser context of the engine's shared browser, with JavaScript on
+// only there, and the same way out closed as on the print page: every request but data: aborted, a
+// content security policy that runs only the bundled Mermaid script, and a time limit after which
+// the context is closed with whatever runs in it. The diagram's text reaches the page only as an
+// argument of the drawing call, never as script. docs/concepts/diagrams.md lists the layers.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { MermaidConfig } from "mermaid";
+import type { Browser, BrowserContextOptions, Page } from "playwright-core";
+import { DiagramError } from "../../diagram/errors.ts";
+import type { DiagramLimits } from "../../diagram/limits.ts";
+import { inIsolatedPage } from "./isolated-page.ts";
+import { mermaidConfig } from "./mermaid-config.ts";
+
+/** The bundled Mermaid script, with its hash for the policy; read once, when first needed. */
+let mermaidScript: { source: string; hash: string } | undefined;
+
+function script(): { source: string; hash: string } {
+  if (mermaidScript === undefined) {
+    // the self-contained browser build: it imports nothing and loads nothing
+    const source = readFileSync(
+      fileURLToPath(import.meta.resolve("mermaid/dist/mermaid.min.js")),
+      "utf8",
+    );
+    mermaidScript = { source, hash: createHash("sha256").update(source).digest("base64") };
+  }
+  return mermaidScript;
+}
+
+/**
+ * The policy of the drawing page: the one script whose hash it names, styles inline (Mermaid puts
+ * its styles into the SVG), images and fonts from data:, and nothing else: no eval, no requests.
+ */
+function policyTag(hash: string): string {
+  const policy = [
+    "default-src 'none'",
+    `script-src 'sha256-${hash}'`,
+    "style-src 'unsafe-inline'",
+    "img-src data:",
+    "font-src data:",
+    "base-uri 'none'",
+    "form-action 'none'",
+  ].join("; ");
+  // a script could still ask for DNS lookups with <link rel="dns-prefetch">, which the policy does
+  // not cover; once off, a page cannot switch prefetching on again
+  return `<meta http-equiv="Content-Security-Policy" content="${policy}"><meta http-equiv="x-dns-prefetch-control" content="off">`;
+}
+
+const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
+  javaScriptEnabled: true,
+  serviceWorkers: "block",
+  acceptDownloads: false,
+});
+
+/** What the page answers: the SVG as XML, or what went wrong. Untrusted, like the source. */
+type Answer = { svg: string } | { tooLarge: true } | { failed: string };
+
+/**
+ * Runs in the page: draws one diagram and serialises it as XML. Exported for the tests only.
+ *
+ * It starts with a task of the page's own: code that runs within the call from Playwright, and in
+ * the microtasks right after it, may use eval whatever the page's policy says, because Chromium's
+ * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
+ */
+export async function drawInPage(input: {
+  source: string;
+  config: MermaidConfig;
+  outputChars: number;
+}): Promise<Answer> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
+  try {
+    mermaid.initialize(input.config);
+    const { svg } = await mermaid.render("diagram", input.source);
+    // Mermaid's text is HTML; XML keeps the image readable (`<br>` and `&nbsp;` are not XML)
+    const root = new DOMParser().parseFromString(svg, "text/html").querySelector("svg");
+    if (root === null) return { failed: "no SVG" };
+    const xml = new XMLSerializer().serializeToString(root);
+    return xml.length > input.outputChars ? { tooLarge: true } : { svg: xml };
+  } catch (error) {
+    return { failed: error instanceof Error ? error.message : "unknown" };
+  }
+}
+
+/** The page with Mermaid loaded and nothing else, behind its policy. */
+async function openDrawingPage(page: Page): Promise<void> {
+  const { source, hash } = script();
+  await page.setContent(`<!doctype html><html><head>${policyTag(hash)}</head><body></body></html>`);
+  await page.addScriptTag({ content: source });
+}
+
+/** The DiagramError of a failed drawing. Mermaid's message quotes the source: only a line number is kept. */
+function failure(message: string, limits: DiagramLimits): DiagramError {
+  if (/edge limit exceeded/i.test(message)) {
+    return new DiagramError("diagram-too-many-edges", { limit: limits.edges });
+  }
+  const line = /\bline (\d{1,6})\b/i.exec(message)?.[1];
+  return new DiagramError("diagram-syntax", line === undefined ? {} : { line: Number(line) });
+}
+
+/**
+ * The SVG of the page's answer, or its error. The answer is read as untrusted: a diagram that got
+ * script to run in the page could have changed what the page returns.
+ */
+function svgOf(answer: unknown, limits: DiagramLimits): string {
+  const field = (name: string): unknown =>
+    typeof answer === "object" && answer !== null && Object.hasOwn(answer, name)
+      ? (answer as Record<string, unknown>)[name]
+      : undefined;
+  const svg = field("svg");
+  if (typeof svg === "string") return svg;
+  if (field("tooLarge") === true) {
+    throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
+  }
+  const failed = field("failed");
+  throw failure(typeof failed === "string" ? failed : "", limits);
+}
+
+/** `work`, or a DiagramError "diagram-timeout" once `ms` have passed. */
+async function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new DiagramError("diagram-timeout", { limit: ms }));
+    }, ms);
+  });
+  // the work fails too once its context is closed; that is no longer anyone's error
+  work.catch(() => undefined);
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Runs `work` on a fresh drawing page of `browser`, with Mermaid loaded, within `ms`. The page's
+ * context is closed in any case, also when its script still runs at the time limit.
+ */
+export async function withDrawingPage<T>(
+  browser: Browser,
+  ms: number,
+  work: (page: Page) => Promise<T>,
+): Promise<T> {
+  return inIsolatedPage(browser, CONTEXT_OPTIONS, "drawing", (page) =>
+    within(
+      openDrawingPage(page).then(() => work(page)),
+      ms,
+    ),
+  );
+}
+
+/** Draws one diagram in a fresh drawing page of `browser`. */
+export async function drawMermaid(
+  browser: Browser,
+  source: string,
+  limits: DiagramLimits,
+): Promise<string> {
+  const answer: unknown = await withDrawingPage(browser, limits.timeMs, (page) =>
+    page.evaluate(drawInPage, {
+      source,
+      config: mermaidConfig(limits),
+      // a character is at least one byte, so more characters than bytes are too many
+      outputChars: limits.outputBytes,
+    }),
+  );
+  return svgOf(answer, limits);
+}

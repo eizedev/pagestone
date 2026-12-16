@@ -1,10 +1,14 @@
 // The Chromium PDF engine: one shared browser, a fresh context for each job, and a fresh browser
 // after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
-// a few; a browser that lives for ever collects whatever its jobs left behind.
+// a few; a browser that lives for ever collects whatever its jobs left behind. A job prints a
+// document or draws a Mermaid diagram; both count the same.
 import type { Browser, LaunchOptions } from "playwright-core";
+import type { DiagramLimits } from "../../diagram/limits.ts";
+import type { MermaidRenderer } from "../../diagram/renderer.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
 import { startChromium } from "./launch.ts";
+import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
 
 export interface ChromiumEngineOptions {
@@ -33,7 +37,10 @@ interface Generation {
   retired: boolean;
 }
 
-class ChromiumEngine implements PdfEngine {
+/** The Chromium engine prints PDFs and draws Mermaid diagrams, in one shared browser. */
+export type ChromiumEngine = PdfEngine & MermaidRenderer;
+
+class Engine implements ChromiumEngine {
   readonly #jobsPerBrowser: number;
   readonly #launch: ChromiumEngineOptions["launch"];
   #current: Generation | undefined;
@@ -57,12 +64,21 @@ class ChromiumEngine implements PdfEngine {
   }
 
   async print(html: string): Promise<Uint8Array> {
+    return this.#job((browser) => printPage(browser, html));
+  }
+
+  async renderMermaid(source: string, limits: DiagramLimits): Promise<string> {
+    return this.#job((browser) => drawMermaid(browser, source, limits));
+  }
+
+  /** Runs one job in the current browser, counted against it, so it is not closed under the job. */
+  async #job<T>(work: (browser: Browser) => Promise<T>): Promise<T> {
     const generation = this.#generation();
     generation.jobs += 1;
     generation.running += 1;
     if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
     try {
-      return await printPage(await generation.browser, html);
+      return await work(await generation.browser);
     } catch (error) {
       // a job the engine's close cut off
       if (this.#closed)
@@ -132,7 +148,14 @@ class ChromiumEngine implements PdfEngine {
   }
 }
 
-/** A PDF engine that prints in Chromium; every PDF passes the check before it is returned. */
-export function createChromiumEngine(options: ChromiumEngineOptions = {}): PdfEngine {
-  return finished(new ChromiumEngine(options), { producer: options.producer });
+/**
+ * A PDF engine that prints in Chromium, and draws Mermaid diagrams in the same browser; every PDF
+ * passes the check before it is returned.
+ */
+export function createChromiumEngine(options: ChromiumEngineOptions = {}): ChromiumEngine {
+  const engine = new Engine(options);
+  return {
+    ...finished(engine, { producer: options.producer }),
+    renderMermaid: (source, limits) => engine.renderMermaid(source, limits),
+  };
 }

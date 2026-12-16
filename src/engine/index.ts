@@ -45,7 +45,21 @@ export {
   type PdfEngineErrorCode,
   type PdfJob,
 } from "./pdf/pdf-engine.ts";
-export { createChromiumEngine, type ChromiumEngineOptions } from "./pdf/chromium/engine.ts";
+export {
+  createChromiumEngine,
+  type ChromiumEngine,
+  type ChromiumEngineOptions,
+} from "./pdf/chromium/engine.ts";
+// a Mermaid diagram block as an image for a template, drawn in a page of its own
+export {
+  renderDiagramBlock,
+  type DiagramBlock,
+  type DiagramBlockOptions,
+  type DiagramFormat,
+} from "./diagram/diagram-block.ts";
+export type { MermaidRenderer } from "./diagram/renderer.ts";
+export { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
+export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from "./diagram/errors.ts";
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";

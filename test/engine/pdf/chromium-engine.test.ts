@@ -6,7 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
 import { createChromiumEngine, PdfEngineError } from "../../../src/engine/index.ts";
-import { BACKGROUND_SERVICES_OFF, commandLine } from "../../../src/engine/pdf/chromium/launch.ts";
+import {
+  BACKGROUND_SERVICES_OFF,
+  commandLine,
+  WAYS_OUT_CLOSED,
+} from "../../../src/engine/pdf/chromium/launch.ts";
 import { launchInto, startTrap, type Trap } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
@@ -97,6 +101,21 @@ suite("close", () => {
   });
 });
 
+/**
+ * Starts an engine whose launcher changes the engine's options, and checks that the engine refuses
+ * the browser for every job and closes it.
+ */
+async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions): Promise<void> {
+  const launched: Browser[] = [];
+  const engine = createChromiumEngine({
+    launch: (options) => launchInto(trap, launched)(change(options)),
+  });
+  await rejectsWith(engine.start(), "unsafe");
+  await rejectsWith(engine.print(DOCUMENT), "unsafe");
+  assert.ok(launched.length > 0 && launched.every((browser) => !browser.isConnected()));
+  await engine.close();
+}
+
 suite("the check at start", () => {
   test("the running browser has its sandbox on and every background service off", async () => {
     const launched: Browser[] = [];
@@ -108,37 +127,29 @@ suite("the check at start", () => {
       const args = await commandLine(browser);
       assert.ok(!args.includes("--no-sandbox"));
       for (const arg of BACKGROUND_SERVICES_OFF) assert.ok(args.includes(arg), arg);
+      for (const arg of WAYS_OUT_CLOSED) assert.ok(args.includes(arg), arg);
     } finally {
       await engine.close();
     }
   });
 
   test("refuses to start a browser without its sandbox, and closes it", async () => {
-    const launched: Browser[] = [];
-    const withoutSandbox = (options: LaunchOptions) =>
-      launchInto(trap, launched)({ ...options, chromiumSandbox: false });
-    const engine = createChromiumEngine({ launch: withoutSandbox });
-    await rejectsWith(engine.start(), "unsafe");
-    await rejectsWith(engine.print(DOCUMENT), "unsafe");
-    assert.ok(launched.length > 0 && launched.every((browser) => !browser.isConnected()));
-    await engine.close();
+    await refusesLaunch((options) => ({ ...options, chromiumSandbox: false }));
   });
 
   test("refuses a browser that lacks a switch for a background service", async () => {
-    const launched: Browser[] = [];
-    const withUpdates = (options: LaunchOptions) =>
-      launchInto(
-        trap,
-        launched,
-      )({
-        ...options,
-        args: options.args?.filter((arg) => arg !== "--disable-component-update") ?? [],
-        ignoreDefaultArgs: ["--disable-component-update"],
-      });
-    const engine = createChromiumEngine({ launch: withUpdates });
-    await rejectsWith(engine.start(), "unsafe");
-    assert.ok(launched.every((browser) => !browser.isConnected()));
-    await engine.close();
+    await refusesLaunch((options) => ({
+      ...options,
+      args: options.args?.filter((arg) => arg !== "--disable-component-update") ?? [],
+      ignoreDefaultArgs: ["--disable-component-update"],
+    }));
+  });
+
+  test("refuses a browser that opens WebRTC's UDP again with a later value", async () => {
+    await refusesLaunch((options) => ({
+      ...options,
+      args: [...(options.args ?? []), "--force-webrtc-ip-handling-policy=default"],
+    }));
   });
 
   test("a browser that does not start is an error, never a download", async () => {

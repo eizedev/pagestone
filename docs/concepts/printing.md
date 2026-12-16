@@ -105,13 +105,15 @@ Chromium has services that contact Google by themselves: update checks, safe bro
 reports and statistics. Pagestone starts Chromium with each of them switched off, and refuses a
 browser that runs without one of these switches. A test watches Chromium start, print and idle, and
 sees no request. The headless shell has fewer such services than full Chromium, so the test guards
-against a later change rather than proving each switch.
+against a later change rather than proving each switch. Chromium also starts with WebRTC's UDP off,
+for the page that draws [diagrams](diagrams.md) with script, and Pagestone refuses a browser without
+that switch too.
 [Network requests](../network-requests.md) lists every connection Pagestone makes.
 
 ## Jobs and clean-up
 
-- One browser serves every job. Each job gets a fresh browser context, which is closed when the job
-  ends, also when it fails.
+- One browser serves every job: printing a document or drawing a [diagram](diagrams.md). Each job
+  gets a fresh browser context, which is closed when the job ends, also when it fails.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
 - When the page or the browser crashes, the job fails and the next job gets a working browser.
 - Chromium keeps its profile in the system's temporary folder. It is removed when the browser

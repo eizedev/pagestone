@@ -77,10 +77,12 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   and absolute length literals live only there, apart from the exceptions the literal check lists
   ([design tokens](docs/concepts/design-tokens.md)).
 - `src/engine/pdf/` - the `PdfEngine` interface and its Chromium implementation in `chromium/`: the
-  launch with its sandbox and background-service check, the print page and the shared browser
-  ([printing](docs/concepts/printing.md)). `finish/` checks every finished PDF and sets its
+  launch with its sandbox and background-service check, the print page, the page that draws Mermaid
+  diagrams and the shared browser ([printing](docs/concepts/printing.md),
+  [diagrams](docs/concepts/diagrams.md)). `finish/` checks every finished PDF and sets its
   metadata, with pdf-lib; `finished-engine.ts` wraps each engine in it, so no PDF leaves without the
   check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
+  `src/engine/diagram/` holds the diagram block, its limits and the check of its SVG.
 - `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
   every error with its path and a hint. `npm run schemas` writes them into `docs/schemas/`, where
   the docs site publishes them; never edit those files by hand. `types.ts` holds the TypeScript
@@ -153,8 +155,8 @@ baseline, a changed limit or a larger raise waits for a maintainer's decision.
 
 Every path from a request to a PDF must keep these. The print page and the check of every finished
 PDF ([printing](docs/concepts/printing.md)), the sanitising of text
-([text](docs/concepts/text.md)) and the locale keep theirs today; the others are design rules for
-the code to come.
+([text](docs/concepts/text.md)) and the locale keep theirs today. So does the drawing page of
+Mermaid ([diagrams](docs/concepts/diagrams.md)); the others are design rules for the code to come.
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main

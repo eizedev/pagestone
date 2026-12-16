@@ -55,6 +55,12 @@ All notable changes to Pagestone are listed here. The format follows
   row, column and cell limits before parsing, and convert numbers and dates only where a column's
   type is declared. Their errors have a code and hold no value from the data
   ([#12](https://github.com/eizedev/pagestone/issues/12)).
+- [Mermaid diagrams](https://pagestone.eize.dev/concepts/diagrams/) as images in the report, drawn
+  in a page of their own. JavaScript runs only there, behind a policy that runs only the bundled
+  Mermaid script, with every request but `data:` blocked and a time limit. A diagram's directives
+  cannot loosen Mermaid's strict settings, and the SVG is checked before it is placed as an
+  `<img>`. Limits on source, edges, SVG size and time; errors name the block's path. Chromium now
+  starts with WebRTC's UDP off ([#17](https://github.com/eizedev/pagestone/issues/17)).
 - [Locale per aspect](https://pagestone.eize.dev/concepts/locale/): language, numbers, dates and
   the time zone are resolved one by one from the request and the operator, never from the machine.
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times

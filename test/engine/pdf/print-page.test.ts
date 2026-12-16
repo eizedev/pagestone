@@ -7,7 +7,8 @@ import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { limitLinks, watch, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
+import { watch } from "../../../src/engine/pdf/chromium/isolated-page.ts";
+import { limitLinks, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;

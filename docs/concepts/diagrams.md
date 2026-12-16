@@ -1,0 +1,96 @@
+---
+title: Diagrams
+description: How Pagestone draws Mermaid diagrams for a report - the block, what a diagram can and cannot do, the page that draws it, its limits and its errors.
+---
+
+# Diagrams
+
+A diagram block holds the source of a [Mermaid](https://mermaid.js.org/) diagram: a flowchart, a
+sequence, a state or class diagram, a Gantt chart and the like. Pagestone draws it and places it in
+the report as an image. Mermaid comes with Pagestone, so drawing needs no network.
+
+```json
+{
+  "type": "diagram",
+  "format": "mermaid",
+  "content": "flowchart LR\n  accTitle: Order flow\n  Order --> Invoice --> Payment"
+}
+```
+
+`format` is `mermaid`. Kroki's formats, such as PlantUML and Graphviz, come later
+([#51](https://github.com/eizedev/pagestone/issues/51)). The report schema takes the block with the
+other blocks ([#14](https://github.com/eizedev/pagestone/issues/14)).
+
+The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
+one, the image has an empty alternative text.
+
+## What a diagram can and cannot do
+
+A diagram takes the operator's design and holds no way out. So:
+
+- Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
+  runs.
+- A `%%{init: ...}%%` directive or front matter cannot change the security level, HTML labels, the
+  theme, its colours and fonts, CSS or the limits. Pagestone drops those settings. Others, such as
+  the direction of a flowchart's curves, still apply.
+- `click` and links fail the block: an image in a PDF has no links.
+- An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
+  a style, which could spell an address.
+- The same source gives the same image: ids are counted, not random.
+
+The colours and the font come from the default
+[design tokens](design-tokens.md). The diagram is measured and drawn in the design's body font as
+Chromium finds it on the machine, so its text fits its boxes in the PDF too.
+
+## How it is drawn
+
+Mermaid needs JavaScript, which the [print page](printing.md) never runs. So each diagram is drawn
+on a page of its own, in a fresh browser context of the same Chromium, and only its finished SVG
+reaches the report.
+
+| Layer | What it stops |
+| --- | --- |
+| The diagram's text is an argument of the drawing call, never script | the text running as code |
+| A content security policy that runs only the bundled Mermaid script, by its hash, without `eval` | any other script, also one that Mermaid would put into the page |
+| Mermaid draws after the call from Pagestone has returned | `eval` during drawing: Chromium allows it within that call |
+| Every request but `data:` is aborted, as on the print page | requests to any address, a file or the network |
+| WebRTC sends no UDP: Chromium starts with a switch for it, and Pagestone refuses a browser without it | the one way out the policy does not cover |
+| A time limit, after which the context is closed with what runs in it | a diagram that never finishes |
+| Pagestone checks the SVG itself, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS | markup that Mermaid let through, or a page that was taken over |
+| The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
+
+Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
+the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
+
+## Limits
+
+A block over a limit fails the render, and nothing of the block is printed.
+
+| Limit | Default | Why |
+| --- | --- | --- |
+| Source | 50 KiB | a flowchart with a few hundred nodes is well under it |
+| Edges | 500 | layout time grows faster than the number of edges, and no diagram that fits a page needs more; Mermaid's own default |
+| SVG | 2 MiB | the image goes into the document the print page loads |
+| Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
+
+The server's settings will make these adjustable
+([#30](https://github.com/eizedev/pagestone/issues/30)). Each diagram is one job of the shared
+browser, like a print; the limit on parallel jobs
+([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once. Chromium
+bounds the memory of each page, and a page that runs out crashes and fails its block.
+
+## Errors
+
+A diagram that cannot be drawn fails with a `DiagramError`. It names the block's place in the
+report as a JSON Pointer, such as `/sections/0/blocks/2`, and a code. Its message never quotes the
+diagram's text, so it can go into a log.
+
+| Code | What it means |
+| --- | --- |
+| `diagram-source-too-large` | the source is over its limit |
+| `diagram-too-many-edges` | the diagram has more edges than its limit |
+| `diagram-output-too-large` | the SVG is over its limit |
+| `diagram-timeout` | drawing took longer than its limit |
+| `diagram-syntax` | Mermaid cannot read the source; the error names the line when Mermaid does |
+| `diagram-content` | the SVG holds something a report does not take, such as a link |
+| `diagram-aborted` | the page that drew the diagram crashed or navigated away |
