@@ -8,6 +8,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- [Templates](https://pagestone.dev/reference/templates/) `report-landscape`, `sla`, `invoice` and
+  `documentation` beside `report`, each with an example request in the `examples` folder. Every
+  page names the report's title at the top and its number of all pages at the foot, as `3 / 12`;
+  a cover and the first page have no header. On the landscape pages of `report-landscape`, a pivot
+  prints up to 18 columns of values instead of 12, unless the operator set the limit. The invoice
+  is a designed PDF, not an e-invoice. The Liquid filter `css_escape` writes text into a
+  stylesheet ([#20](https://github.com/eizedev/pagestone/issues/20)).
 - [Branding](https://pagestone.dev/reference/branding/) settings, so an operator can run
   Pagestone under their own name. They cover the name, the docs base URL or no docs links, the
   schema base URL, the icon, the support line, the PDF producer and the webhook `User-Agent`. The command line

@@ -1,0 +1,21 @@
+/*
+ * Documentation. Each section starts on a new page and is numbered; the headings in its text are
+ * not, so a writer numbers no more than the chapters.
+ */
+.ps-documentation {
+  counter-reset: ps-chapter;
+}
+
+.ps-documentation .ps-section + .ps-section {
+  break-before: page;
+  margin-top: 0;
+}
+
+.ps-documentation .ps-section-title {
+  counter-increment: ps-chapter;
+}
+
+.ps-documentation .ps-section-title::before {
+  content: counter(ps-chapter) "\2003";
+  color: var(--ps-color-text-muted);
+}

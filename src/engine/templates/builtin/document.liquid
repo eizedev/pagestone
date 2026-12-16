@@ -1,0 +1,28 @@
+{%- comment -%}
+The page every built-in template prints: the stylesheet, the page with its header and footer
+(page.css), the titles and sections, and the template's own rules in the block `style`.
+{%- endcomment -%}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+{% if title %}<title>{{ title }}</title>{% endif %}
+<style>
+{{ stylesheet | raw }}
+{% include page.css %}
+{% if title %}@page { @top-left { content: "{{ title | truncate: 80, "…" | css_escape }}"; } }{% endif %}
+{% include titles.css %}
+{% block style %}{% endblock %}
+</style>
+</head>
+<body class="{% block kind %}{% endblock %}">
+{% if title %}<h1 class="ps-report-title">{{ title }}</h1>{% endif %}
+{% for section in sections %}
+<section class="ps-section">
+{% if section.title %}<h2 class="ps-section-title">{{ section.title }}</h2>{% endif %}
+{% for block in section.blocks %}{{ block | raw }}
+{% endfor %}
+</section>
+{% endfor %}
+</body>
+</html>
