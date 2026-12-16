@@ -327,9 +327,10 @@
                       "type": { "description": "The kind of block.", "const": "pivot" },
                       "data": {
                         "type": "string",
-                        "description": "The name of the data set.",
+                        "description": "The name of a data set of the request.",
+                        "minLength": 1,
                         "maxLength": 64,
-                        "minLength": 1
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
                       },
                       "view": {
                         "type": "object",

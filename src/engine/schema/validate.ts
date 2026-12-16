@@ -5,6 +5,7 @@
 import { Validator } from "@cfworker/json-schema";
 import { checkTokens } from "../tokens/check.ts";
 import { dataErrors } from "./data-checks.ts";
+import { localeErrors } from "./locale-checks.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
@@ -187,6 +188,35 @@ function treeAt(document: unknown, at: string): TokenGroup | undefined {
   return typeof tree === "object" && tree !== null ? (tree as TokenGroup) : undefined;
 }
 
+/**
+ * A check beyond the schema: the part of the document it needs to have passed (`at`, "" for the
+ * whole document, errors of earlier checks included), and the errors it finds there.
+ */
+interface Beyond {
+  at: string;
+  run: (document: unknown) => SchemaError[];
+}
+
+/** The checks beyond the schema of a document, in the order their errors are reported. */
+function checksBeyond(file: SchemaFile, tokensAt: string | undefined): Beyond[] {
+  const checks: Beyond[] = [];
+  if (tokensAt !== undefined) {
+    const at = `${tokensAt}/tokens`;
+    const run = (document: unknown) => {
+      const tree = treeAt(document, tokensAt);
+      return tree === undefined ? [] : tokenErrors(tree, at);
+    };
+    checks.push({ at, run });
+  }
+  if (file === REQUEST_FILE) {
+    checks.push(
+      { at: "/locale", run: (document) => localeErrors(document as RenderRequest) },
+      { at: "", run: (document) => dataErrors(document as RenderRequest) },
+    );
+  }
+  return checks;
+}
+
 function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Validation<T> {
   const refused = unreadable(document, file);
   if (refused !== undefined) return { valid: false, errors: [refused] };
@@ -202,15 +232,14 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
     throw error;
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
-  // the token checks need a tree that passed the token schema
-  const tree = tokensAt === undefined ? undefined : treeAt(document, tokensAt);
-  const at = `${tokensAt ?? ""}/tokens`;
-  if (tree !== undefined && !errors.some(({ path }) => path === at || path.startsWith(`${at}/`))) {
-    errors.push(...tokenErrors(tree, at));
-  }
-  // the data checks need a whole request that passed the schema
-  if (file === REQUEST_FILE && errors.length === 0) {
-    errors.push(...dataErrors(document as RenderRequest));
+  for (const { at, run } of checksBeyond(file, tokensAt)) {
+    // an error in the part a check needs, inside it or around it, holds it back; a check of the
+    // whole document ("") waits for no error at all
+    const blocked = errors.some(
+      ({ path }) =>
+        at === "" || path === at || path.startsWith(`${at}/`) || at.startsWith(`${path}/`),
+    );
+    if (!blocked) errors.push(...run(document));
   }
   if (errors.length > 0) return { valid: false, errors: capped(errors) };
   return { valid: true, value: document as T };
@@ -227,8 +256,8 @@ export function validateTokens(document: unknown): Validation<TokenDocument> {
 }
 
 /**
- * Checks a render request, with its report, its design tokens and its data sets. A data set's
- * inline content has no length limit here: the data limits bound it when it is read
+ * Checks a render request, with its report, its design tokens, its data sets and its locale. A
+ * data set's inline content has no length limit here: the data limits bound it when it is read
  * (data/sets.ts). Check only a request whose size the server has already bounded (#30).
  */
 export function validateRequest(document: unknown): Validation<RenderRequest> {

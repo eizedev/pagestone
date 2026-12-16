@@ -81,6 +81,7 @@ export type { Cell, ColumnType, Table, WallTime } from "./data/table.ts";
 // locale per aspect and the one formatter module for numbers, amounts, dates and times
 export {
   LOCALE_DEFAULTS,
+  LOCALE_LIMITS,
   resolveLocale,
   type LocaleSettings,
   type ResolvedLocale,

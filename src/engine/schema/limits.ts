@@ -8,6 +8,7 @@
 // and columns of a data set are the data readers' (data/limits.ts), also for content inline.
 
 import { DATA_LIMITS } from "../data/limits.ts";
+import { LOCALE_LIMITS } from "../locale/resolve.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
 
 export const LIMITS = Object.freeze({
@@ -45,6 +46,10 @@ export const LIMITS = Object.freeze({
    * schema refuses no text the renderer reads. The renderer checks the bytes.
    */
   text: TEXT_LIMITS.sourceBytes,
+  /** A language tag of the locale settings, in characters: the bound the locale check keeps. */
+  languageTag: LOCALE_LIMITS.tag,
+  /** A time zone of the locale settings, in characters: the bound the locale check keeps. */
+  timeZone: LOCALE_LIMITS.timeZone,
   /** The name of a template a request picks, in characters. */
   template: 64,
   /** The `$schema` address of a document, in characters. */

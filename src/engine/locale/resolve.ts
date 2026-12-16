@@ -8,8 +8,9 @@ import { LocaleError } from "./errors.ts";
 import { zoneClock } from "./time-zone.ts";
 
 /**
- * The locale settings of a request or of the operator. Every field is optional. The request and
- * server schemas map their fields onto this shape.
+ * The locale settings of a request or of the operator. Every field is optional. The request schema
+ * has the same fields; the operator's come with the server settings (#30), and until then the code
+ * that renders passes them to resolveLocale.
  */
 export interface LocaleSettings {
   /** A BCP 47 language tag for every aspect, such as "de-CH". */
@@ -40,13 +41,23 @@ export const LOCALE_DEFAULTS: ResolvedLocale = Object.freeze({
   timeZone: "UTC",
 });
 
+/**
+ * The longest setting, in characters, checked before Intl sees it. A tag gets the 35 characters
+ * RFC 5646 (section 4.4.1) asks every implementation to support; Pagestone takes no extensions.
+ * The longest canonical IANA time zone of the locale data has 30 characters, the longest alias it
+ * accepts 32 (America/Argentina/ComodRivadavia), and an offset such as +01:00 has 6.
+ */
+export const LOCALE_LIMITS = Object.freeze({ tag: 35, timeZone: 64 });
+
 type Source = "request" | "operator";
 const TAG_FIELDS = ["tag", "language", "numbers", "dates"] as const;
-const FIELDS: readonly string[] = [...TAG_FIELDS, "timeZone"];
-type TagField = (typeof TAG_FIELDS)[number];
+/** The fields of LocaleSettings, in the order the docs list them. */
+export const LOCALE_FIELDS = [...TAG_FIELDS, "timeZone"] as const;
+const FIELDS: readonly string[] = LOCALE_FIELDS;
+type Field = (typeof LOCALE_FIELDS)[number];
 
 /** Settings with every value checked: tags as the locale they use, the time zone as given. */
-type Checked = Partial<Record<TagField | "timeZone", string>>;
+type Checked = Partial<Record<Field, string>>;
 
 /**
  * The locale a tag formats with, or a LocaleError. Intl falls back to the machine's locale for a
@@ -78,6 +89,35 @@ function localeOf(tag: string, setting: string): string {
   return new Intl.NumberFormat(canonical).resolvedOptions().locale;
 }
 
+/** The time zone in the spelling of the locale data, or a LocaleError. */
+function zoneOf(zone: unknown, setting: string): string {
+  try {
+    if (typeof zone !== "string" || zone.length > LOCALE_LIMITS.timeZone) throw new TypeError();
+    return zoneClock(zone).resolvedOptions().timeZone;
+  } catch {
+    throw new LocaleError(
+      "time-zone",
+      `The ${setting} is neither an IANA time zone, such as UTC, nor an offset such as +01:00.`,
+    );
+  }
+}
+
+/**
+ * One field of the settings, checked: a tag as the locale it uses, the time zone in the spelling
+ * of the locale data. Throws a LocaleError that names the setting, never its value.
+ */
+export function checkLocaleField(field: Field, value: unknown, source: Source): string {
+  if (field === "timeZone") return zoneOf(value, `${source}'s time zone`);
+  const setting = `${source}'s locale ${field}`;
+  if (typeof value !== "string") throw new LocaleError("locale", `The ${setting} must be text.`);
+  // in characters, as the schema counts; the first test spares the count for short tags
+  if (value.length > LOCALE_LIMITS.tag && Array.from(value).length > LOCALE_LIMITS.tag) {
+    const most = String(LOCALE_LIMITS.tag);
+    throw new LocaleError("locale", `The ${setting} is longer than ${most} characters.`);
+  }
+  return localeOf(value, setting);
+}
+
 function checked(settings: unknown, source: Source): Checked {
   if (settings === undefined) return {};
   if (!isPlainObject(settings)) {
@@ -90,25 +130,9 @@ function checked(settings: unknown, source: Source): Checked {
     );
   }
   const result: Checked = {};
-  for (const field of TAG_FIELDS) {
+  for (const field of LOCALE_FIELDS) {
     const value = settings[field];
-    if (value === undefined) continue;
-    const setting = `${source}'s locale ${field}`;
-    if (typeof value !== "string") throw new LocaleError("locale", `The ${setting} must be text.`);
-    result[field] = localeOf(value, setting);
-  }
-  const zone = settings.timeZone;
-  if (zone !== undefined) {
-    const setting = `${source}'s time zone`;
-    try {
-      if (typeof zone !== "string") throw new TypeError();
-      result.timeZone = zoneClock(zone).resolvedOptions().timeZone;
-    } catch {
-      throw new LocaleError(
-        "time-zone",
-        `The ${setting} is neither an IANA time zone, such as UTC, nor an offset such as +01:00.`,
-      );
-    }
+    if (value !== undefined) result[field] = checkLocaleField(field, value, source);
   }
   return result;
 }

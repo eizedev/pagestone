@@ -4,6 +4,7 @@
 import type { CsvDelimiter } from "../data/csv.ts";
 import type { ColumnType } from "../data/table.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
+import type { LocaleSettings } from "../locale/resolve.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 
@@ -100,4 +101,5 @@ export interface RenderRequest {
   template?: string;
   tokens?: TokenDocument;
   data?: DataSet[];
+  locale?: LocaleSettings;
 }
