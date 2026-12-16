@@ -81,7 +81,7 @@ function launchOptions(): LaunchOptions {
 
 /**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
- * fails, and so does this, with the command that installs it.
+ * fails, and so does this, with the command that installs it (src/cli/browser.ts).
  */
 export async function startChromium(
   launch: (options: LaunchOptions) => Promise<Browser> = (options) => chromium.launch(options),
@@ -93,7 +93,7 @@ export async function startChromium(
   } catch (error) {
     throw new PdfEngineError(
       "launch",
-      "Chromium did not start. If it is missing, install it with `npx playwright-core install chromium-headless-shell`; if its sandbox failed, the host must allow it, as the docs page Printing describes.",
+      "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it, as the docs page Printing describes.",
       { cause: error },
     );
   }

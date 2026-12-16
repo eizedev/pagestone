@@ -1,4 +1,5 @@
-// The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one.
+// The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
+// and `install-browser` installs the print browser once.
 // It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { readFileSync } from "node:fs";
@@ -6,6 +7,7 @@ import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
+import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
 import { UNPRINTABLE } from "./text.ts";
 
@@ -24,6 +26,11 @@ const OPTIONS = {
     data: { type: "string", multiple: true },
   },
   validate: COMMON,
+  "install-browser": {
+    ...COMMON,
+    "dry-run": { type: "boolean" },
+    check: { type: "boolean" },
+  },
 } as const satisfies Record<string, ParseArgsConfig["options"]>;
 
 type Command = keyof typeof OPTIONS;
@@ -81,13 +88,25 @@ async function run(command: Command, args: string[], io: Io, name: string): Prom
     io.stdout.write(helpText(command, name));
     return EXIT_CODES.ok;
   }
-  if (positionals.length > 1) {
-    throw usageError("Give one request.", `Run "${name} ${command} --help" for the usage.`);
+  const usage = `Run "${name} ${command} --help" for the usage.`;
+  if (command === "install-browser") {
+    if (positionals.length > 0) throw usageError("install-browser takes no file.", usage);
+    const { check, "dry-run": dryRun } = values as { check?: boolean; "dry-run"?: boolean };
+    if (check === true && dryRun === true) {
+      throw usageError("Give --check or --dry-run, not both.", usage);
+    }
+    return installBrowser({ check: check === true, dryRun: dryRun === true }, io, name);
   }
+  if (positionals.length > 1) throw usageError("Give one request.", usage);
   const request = positionals[0] ?? "-";
-  if (command === "validate") return validate(request, io);
-  const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-  return render(request, { output, root, data }, io, name);
+  switch (command) {
+    case "validate":
+      return validate(request, io);
+    case "render": {
+      const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
+      return render(request, { output, root, data }, io, name);
+    }
+  }
 }
 
 /**

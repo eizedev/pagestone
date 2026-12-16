@@ -84,6 +84,7 @@ export const SERVICES_CSV = "service,uptime\nMail,99.95\nWeb,99.99\n";
 /** The one JSON object an error with --json writes to standard error. */
 export function problem(stderr: string): {
   code: string;
+  message?: string;
   path?: string;
   errors?: { path: string }[];
 } {

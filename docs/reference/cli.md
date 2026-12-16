@@ -5,17 +5,19 @@ description: The Pagestone command line - render a request to a PDF or validate 
 
 # Command line
 
-The command `pagestone` prints a render request to a PDF, or checks a request without printing.
+The command `pagestone` prints a render request to a PDF, checks a request without printing, and
+installs the print browser.
 It is the way in for scripts and CI. This page lists its commands, options, exit codes and errors.
 
-It comes with the npm package `pagestone`. Printing needs Chromium, installed once as
-[printing](../concepts/printing.md#installing-chromium) says. Validating does not.
+It comes with the npm package `pagestone`. Printing needs Chromium, installed once with
+`pagestone install-browser` ([the print browser](#the-print-browser)). Validating does not.
 
 ## Commands
 
 ```bash
 pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json
+pagestone install-browser
 pagestone --help
 pagestone render --help
 ```
@@ -24,6 +26,7 @@ pagestone render --help
 | --- | --- |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. It prints nothing and reads no data file. |
+| `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
@@ -37,8 +40,10 @@ at most 64 MiB; a larger one is refused before it is read.
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
 | `--data <name>=<file>` | `render` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render` | The folder every `--data` file must lie in. |
-| `--json` | both | Writes an error as one JSON object to standard error. |
-| `-h`, `--help` | both | Shows the help of the command. |
+| `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
+| `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
+| `--json` | all | Writes an error as one JSON object to standard error. |
+| `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, given without a command. |
 
 Without `--output`, `render` refuses to write a PDF to standard output when that is a terminal:
@@ -71,6 +76,37 @@ command reads such a file only when it lies under the root folder:
 A `--data` for a name the request does not have fails, and so does a data set with content both
 inline and from a file. The command line reads no other file, and it makes no network connection
 ([network requests](../network-requests.md)).
+
+## The print browser
+
+`pagestone install-browser` installs the browser that prints: Chrome Headless Shell, the build the
+pinned Playwright version names. It is the only command that downloads anything, and it runs only
+when an operator starts it. Rendering never downloads a browser: without one, it fails with the code
+`launch` and names this command.
+
+```bash
+pagestone install-browser --dry-run   # which files, from where, to where; downloads nothing
+pagestone install-browser             # downloads, then starts the browser once
+pagestone install-browser --check     # downloads nothing; starts the installed browser once
+```
+
+Before it downloads, the command lists each file with its first address and the folder it goes
+to, as Playwright reports them. A file installed already is listed but not downloaded again.
+Playwright installs FFmpeg with the browser, and shows the size of each download as it starts.
+The output leaves out the user and password of a mirror's address.
+[Network requests](../network-requests.md#installing) names the hosts.
+
+The browser goes to Playwright's folder for browsers: `~/.cache/ms-playwright` on Linux (or under
+`XDG_CACHE_HOME`),
+`~/Library/Caches/ms-playwright` on macOS and `%LOCALAPPDATA%\ms-playwright` on Windows, or the
+folder in `PLAYWRIGHT_BROWSERS_PATH`. Pagestone reads the same variable when it prints. Other
+browsers in that folder stay. A proxy is set with `HTTPS_PROXY`, a mirror with
+`PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
+
+At the end, and with `--check`, the command starts the browser once the way every print does, with
+its sandbox. If that fails, it exits with 4 and the code `launch`: the browser is missing, or the
+host does not let it set up its sandbox ([printing](../concepts/printing.md#the-sandbox)). A
+failed download exits with 4 and the code `browser-install`.
 
 ## Errors
 
@@ -130,6 +166,7 @@ command line adds its own:
 | `file-too-large` | a file, standard input or the data files together are over their limit |
 | `file-unreadable` | a file cannot be read: for lack of permission, a loop of symbolic links, or another file system error |
 | `file-unwritable` | the PDF cannot be written to the output file, or standard output closed first |
+| `browser-install` | the print browser cannot be downloaded or installed |
 | `internal` | an error the command line did not expect: a bug, to be reported |
 
 ## Exit codes
@@ -140,7 +177,7 @@ command line adds its own:
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
 | 2 | Wrong usage: an unknown command or option, or a missing value. |
 | 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. |
-| 4 | The PDF engine failed on its own, such as a browser that is not installed. |
+| 4 | The print browser cannot be installed or does not start, or the PDF engine failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |
 
 ## The display name

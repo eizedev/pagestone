@@ -91,12 +91,15 @@ test("a --data that names no file, or a data set twice, is wrong usage", async (
   }
 });
 
-test("a browser that is not installed exits with 4 and the code launch", async () => {
-  const env = { PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "no-browsers") };
+test("a browser that is not installed exits with 4 and the code launch, and downloads nothing", async () => {
+  const browsers = join(work.dir, "no-browsers");
+  const env = { PLAYWRIGHT_BROWSERS_PATH: browsers };
   const args = ["render", "request.json", "--data", "services=services.csv", "--json"];
   const result = await pagestone(args, { cwd: work.dir, env });
   assert.equal(result.code, EXIT_CODES.engine, result.stderr);
   assert.equal(problem(result.stderr).code, "launch");
+  assert.match(problem(result.stderr).message ?? "", /pagestone install-browser/);
+  assert.equal(existsSync(browsers), false, "no browser was downloaded");
 });
 
 test("a reader that closes standard output early gets exit 3 and no stack trace", async () => {

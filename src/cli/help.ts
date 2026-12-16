@@ -9,13 +9,15 @@ tokens, as JSON.
 Commands:
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request against the schemas, without printing.
+  install-browser     Install the print browser once, or check it.
 
 Options:
   -h, --help          Show this help, or a command's with "{name} <command> --help".
   --version           Show the version.
 
 Exit codes: 0 done, 1 the request cannot be rendered as sent, 2 wrong usage, 3 a file
-cannot be read or written, 4 the PDF engine failed, 5 an unexpected error.`;
+cannot be read or written, 4 the print browser cannot be installed or started, 5 an
+unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
@@ -45,12 +47,27 @@ Options:
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
-export type HelpTopic = "overview" | "render" | "validate";
+const INSTALL_BROWSER = `Usage: {name} install-browser [options]
+
+Installs the print browser once: Chrome Headless Shell of the Playwright version {name}
+uses. It first lists the files, from where and to where; files installed already are not
+downloaded again. It shows the size of each download as it starts, and at the end starts
+the browser once with its sandbox. Nothing else in {name} downloads anything.
+
+Options:
+  --dry-run           Only list the files, from where and to where; download nothing.
+  --check             Download nothing: start the installed browser once and say whether
+                      it starts with its sandbox.
+${JSON_OPTION}
+  -h, --help          Show this help.`;
+
+export type HelpTopic = "overview" | "render" | "validate" | "install-browser";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
   render: RENDER,
   validate: VALIDATE,
+  "install-browser": INSTALL_BROWSER,
 };
 
 /** The help of a topic, with `name` as the command. */

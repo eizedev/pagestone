@@ -15,3 +15,4 @@ Dependabot
 Zensical
 (?i)(sanitis|rasteris|tokenis|anonymis|serialis)\w*
 eizedev
+FFmpeg

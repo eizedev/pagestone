@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
+  what it downloads, from where and to where, and Playwright shows the size of each download. Then
+  it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
+  installed browser without a download. A render without a browser names this command
+  ([#85](https://github.com/eizedev/pagestone/issues/85)).
 - The [command line](https://pagestone.eize.dev/reference/cli/) `pagestone`: `render` prints a
   render request to a PDF, `validate` checks one against the schemas. The request comes from a
   file or standard input, the PDF goes to a file or standard output. A data set's content can be a
