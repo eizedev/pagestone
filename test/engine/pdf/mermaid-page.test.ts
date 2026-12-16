@@ -130,6 +130,18 @@ test("requests of every kind reach nothing", async () => {
       frame.src = `${origin}/frame`;
       document.body.append(frame);
       window.open(`${origin}/window`);
+      for (const rel of ["preconnect", "dns-prefetch", "prefetch", "prerender", "preload"]) {
+        const hint = document.createElement("link");
+        hint.rel = rel;
+        hint.href = `${origin}/${rel}`;
+        if (rel === "preload") hint.as = "image";
+        document.head.append(hint);
+      }
+      const ping = document.createElement("a");
+      ping.href = `${origin}/link`;
+      ping.ping = `${origin}/ping`;
+      document.body.append(ping);
+      ping.click();
       await Promise.allSettled(tries);
     }, trap.origin),
   );

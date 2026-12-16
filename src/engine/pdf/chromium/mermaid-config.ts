@@ -23,6 +23,8 @@ const SECURE = [
   ...["theme", "themeVariables", "themeCSS", "fontFamily", "altFontFamily", "fontSize", "darkMode"],
   // the same drawing for the same request: random looks and ids stay fixed
   ...["look", "handDrawnSeed", "deterministicIds", "deterministicIDSeed", "layout"],
+  // markers addressed through the page's own address, which the SVG check refuses
+  "arrowMarkerAbsolute",
 ];
 
 /** Mermaid's settings for diagrams within `limits`, in the default design. */

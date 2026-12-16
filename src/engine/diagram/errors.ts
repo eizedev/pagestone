@@ -14,7 +14,9 @@ export type DiagramErrorCode =
   /** Mermaid cannot read the source: a syntax error or an unknown kind of diagram. */
   | "diagram-syntax"
   /** The SVG holds markup a report does not take, such as a link, a script or HTML. */
-  | "diagram-content";
+  | "diagram-content"
+  /** The page that drew the diagram crashed or navigated away; the cause holds the engine's error. */
+  | "diagram-aborted";
 
 /** Where a diagram error happened, and the limit or line it is about. */
 export interface DiagramErrorDetails {

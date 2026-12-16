@@ -6,6 +6,7 @@ import { after, before, suite, test } from "node:test";
 import {
   createChromiumEngine,
   DiagramError,
+  PdfEngineError,
   renderDiagramBlock,
   type ChromiumEngine,
   type DiagramBlock,
@@ -227,6 +228,19 @@ suite("errors", () => {
 
   test("text that is no diagram is a syntax error", async () => {
     await failsWith(draw("no diagram here"), "diagram-syntax");
+  });
+
+  test("a crash or a navigation while drawing names the block's path", async () => {
+    for (const code of ["crash", "navigation"] as const) {
+      const failing: MermaidRenderer = {
+        renderMermaid: () => Promise.reject(new PdfEngineError(code, "x")),
+      };
+      const error = await failsWith(
+        renderDiagramBlock(failing, mermaid("flowchart TD\n  A --> B"), { path: PATH }),
+        "diagram-aborted",
+      );
+      assert.ok(error.cause instanceof PdfEngineError);
+    }
   });
 
   test("a closed engine draws nothing", async () => {

@@ -3,7 +3,8 @@
 // runs Mermaid with JavaScript on, and its answer is untrusted like the source it came from.
 //
 // The SVG goes into the report as an <img> with a data: address, never inline. An image runs no
-// script, loads nothing and keeps its styles to itself, whatever the check below misses.
+// script, loads nothing and keeps its styles to itself, whatever the check below misses. The
+// check is a second layer, not complete filtering: it refuses what Mermaid never draws.
 import { JSDOM } from "jsdom";
 import { DiagramError } from "./errors.ts";
 
@@ -18,26 +19,67 @@ const REFUSED_ELEMENTS = new Set([
   ...["set", "animate", "animateMotion", "animateTransform", "discard"],
 ]);
 
-/** A reference to anything but a fragment of the SVG itself, such as `url(https://...)`. */
-const OUTSIDE_URL = /url\(\s*(?!['"]?#)/i;
-/** A style sheet that loads another. */
-const IMPORT = /@import/i;
+/**
+ * CSS that could load something: a `url()` to anything but a fragment of the SVG itself, the other
+ * functions that take an address, `@import`, and escapes, which could spell any of them.
+ */
+const LOADS = /url\(\s*(?!['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
+
+/**
+ * Bounds for the parser, checked on the text before it: jsdom's time grows with the square of the
+ * nesting, and the parse blocks Node.js. Mermaid's diagrams nest about ten deep; a flowchart with
+ * 500 edges has under 2,000 elements.
+ */
+const MOST_DEPTH = 64;
+const MOST_ELEMENTS = 50_000;
+/** The largest width or height an image may have, in CSS pixels: far beyond any page. */
+const MOST_SIZE = 100_000;
+
+const refuse = (reason: string) =>
+  new DiagramError("diagram-content", {}, { cause: new Error(`refused: ${reason}`) });
+
+/**
+ * Counts elements and nesting in one pass over the text. In well-formed XML every `<` starts
+ * markup, so the count matches what the parser would build; declarations, comments and processing
+ * instructions are refused, since Mermaid writes none and a DOCTYPE could define entities.
+ */
+function scan(xml: string): void {
+  let depth = 0;
+  let elements = 0;
+  for (let at = xml.indexOf("<"); at !== -1; at = xml.indexOf("<", at + 1)) {
+    const next = xml[at + 1];
+    if (next === "!" || next === "?") throw refuse("a declaration or comment");
+    if (next === "/") {
+      depth -= 1;
+      continue;
+    }
+    elements += 1;
+    // the end of the tag, outside quoted attribute values
+    let end = at + 1;
+    for (let quote = ""; end < xml.length; end += 1) {
+      const char = xml[end];
+      if (quote !== "") quote = char === quote ? "" : quote;
+      else if (char === '"' || char === "'") quote = char;
+      else if (char === ">") break;
+    }
+    if (xml[end - 1] !== "/") depth += 1;
+    if (depth > MOST_DEPTH || elements > MOST_ELEMENTS) throw refuse("too deep or too large");
+    at = end;
+  }
+}
 
 /** Why an element or attribute is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
   if (REFUSED_ELEMENTS.has(element.localName)) return `<${element.localName}>`;
-  if (
-    element.localName === "style" &&
-    (IMPORT.test(element.textContent) || OUTSIDE_URL.test(element.textContent))
-  ) {
+  if (element.localName === "style" && LOADS.test(element.textContent)) {
     return "a style that loads something";
   }
   for (const attribute of element.attributes) {
     const name = attribute.localName.toLowerCase();
     if (name.startsWith("on")) return "an event handler";
     if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
-    if (OUTSIDE_URL.test(attribute.value) || IMPORT.test(attribute.value)) {
+    if (LOADS.test(attribute.value)) {
       return "an attribute that loads something";
     }
   }
@@ -56,38 +98,41 @@ interface CheckedSvg {
  * "diagram-content" without a path.
  */
 export function checkSvg(xml: string): CheckedSvg {
+  scan(xml);
   let window: JSDOM["window"];
   try {
     window = new JSDOM(xml, { contentType: "image/svg+xml" }).window;
-  } catch (error) {
-    throw new DiagramError(
-      "diagram-content",
-      {},
-      { cause: new Error("not well-formed XML", { cause: error }) },
-    );
+  } catch {
+    // the parser's message quotes the SVG; the reason is enough
+    throw refuse("not well-formed XML");
   }
   const root = window.document.documentElement;
-  if (root.namespaceURI !== SVG_NAMESPACE || root.localName !== "svg") {
-    throw new DiagramError("diagram-content", {}, { cause: new Error("no SVG") });
-  }
+  if (root.namespaceURI !== SVG_NAMESPACE || root.localName !== "svg") throw refuse("no SVG");
   for (const element of [root, ...root.querySelectorAll("*")]) {
     const refused = refusal(element);
-    if (refused !== undefined) {
-      throw new DiagramError("diagram-content", {}, { cause: new Error(`refused: ${refused}`) });
-    }
+    if (refused !== undefined) throw refuse(refused);
   }
+  size(root);
+  const title = root.querySelector(":scope > title")?.textContent ?? "";
+  try {
+    return { xml: new window.XMLSerializer().serializeToString(root), title };
+  } catch {
+    throw refuse("not serialisable as XML");
+  }
+}
+
+/** Sets the width and height of the image from its viewBox, within MOST_SIZE. */
+function size(root: Element): void {
   const [, , width, height] = (root.getAttribute("viewBox") ?? "")
     .trim()
     .split(/[\s,]+/)
     .map(Number);
-  if (width !== undefined && height !== undefined && width > 0 && height > 0) {
-    root.setAttribute("width", String(Math.ceil(width)));
-    root.setAttribute("height", String(Math.ceil(height)));
-    // Mermaid sets a max-width for a page; an image takes its size from the attributes
-    root.removeAttribute("style");
-  }
-  const title = root.querySelector(":scope > title")?.textContent ?? "";
-  return { xml: new window.XMLSerializer().serializeToString(root), title };
+  if (width === undefined || height === undefined || !(width > 0 && height > 0)) return;
+  if (width > MOST_SIZE || height > MOST_SIZE) throw refuse("an image larger than any page");
+  root.setAttribute("width", String(Math.ceil(width)));
+  root.setAttribute("height", String(Math.ceil(height)));
+  // Mermaid sets a max-width for a page; an image takes its size from the attributes
+  root.removeAttribute("style");
 }
 
 const escapeAttribute = (text: string) =>

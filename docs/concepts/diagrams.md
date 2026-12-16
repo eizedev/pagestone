@@ -55,7 +55,7 @@ reaches the report.
 | Every request but `data:` is aborted, as on the print page | requests to any address, a file or the network |
 | WebRTC sends no UDP: Chromium starts with a switch for it, and Pagestone refuses a browser without it | the one way out the policy does not cover |
 | A time limit, after which the context is closed with what runs in it | a diagram that never finishes |
-| Pagestone checks the SVG itself and refuses scripts, HTML, links, animation, event handlers, and addresses other than `#` | markup that Mermaid let through, or a page that was taken over |
+| Pagestone checks the SVG itself, after bounding its nesting and size, and refuses declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
 Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
@@ -73,7 +73,10 @@ A block over a limit fails the render, and nothing of the block is printed.
 | Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
 The server's settings will make these adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+([#30](https://github.com/eizedev/pagestone/issues/30)). Each diagram is one job of the shared
+browser, like a print; the limit on parallel jobs
+([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once. Chromium
+bounds the memory of each page, and a page that runs out crashes and fails its block.
 
 ## Errors
 
@@ -89,3 +92,4 @@ diagram's text, so it can go into a log.
 | `diagram-timeout` | drawing took longer than its limit |
 | `diagram-syntax` | Mermaid cannot read the source; the error names the line when Mermaid does |
 | `diagram-content` | the SVG holds something a report does not take, such as a link |
+| `diagram-aborted` | the page that drew the diagram crashed or navigated away |

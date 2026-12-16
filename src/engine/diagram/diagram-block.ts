@@ -1,6 +1,7 @@
 // A diagram block: Mermaid source from a caller, drawn to SVG in a page of its own and placed in
 // the report as an image. The report schema (#11, #14) will describe the block; this is the input
 // the engine takes until then.
+import { PdfEngineError } from "../pdf/pdf-engine.ts";
 import { utf8Bytes } from "../text/limits.ts";
 import { DiagramError } from "./errors.ts";
 import { DIAGRAM_LIMITS, type DiagramLimits } from "./limits.ts";
@@ -26,8 +27,8 @@ export interface DiagramBlockOptions {
 
 /**
  * The <img> of a diagram block, ready for a template to place as a value. Throws a DiagramError
- * with the block's path when the diagram is over a limit, broken, or draws markup a report does
- * not take.
+ * with the block's path when the diagram is over a limit, broken, draws markup a report does not
+ * take, or brings down the page that draws it.
  */
 export async function renderDiagramBlock(
   renderer: MermaidRenderer,
@@ -45,7 +46,15 @@ export async function renderDiagramBlock(
     }
     return svgImage(checkSvg(xml));
   } catch (error) {
-    if (error instanceof DiagramError) throw error.at(options.path ?? "");
+    const path = options.path ?? "";
+    if (error instanceof DiagramError) throw error.at(path);
+    // a crash or a navigation while drawing is most likely the diagram's doing; a closed engine is not
+    if (
+      error instanceof PdfEngineError &&
+      (error.code === "crash" || error.code === "navigation")
+    ) {
+      throw new DiagramError("diagram-aborted", { path }, { cause: error });
+    }
     throw error;
   }
 }

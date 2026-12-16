@@ -40,6 +40,18 @@ suite("what a diagram's SVG may not hold", () => {
     "an attribute with an outside url()": svg('<rect fill="url(https://example.com/#p)"/>'),
     animation: svg('<rect width="1" height="1"><set attributeName="fill" to="red"/></rect>'),
     "XML that is not well-formed": "<svg xmlns='http://www.w3.org/2000/svg'><g></svg>",
+    "a DOCTYPE with an entity": `<!DOCTYPE svg [<!ENTITY a "AAA">]>${svg("<text>&a;</text>")}`,
+    "a processing instruction": `<?xml-stylesheet href="https://example.com/x.css"?>${svg("")}`,
+    "a comment": svg("<!-- x -->"),
+    "an escape that spells url()": svg(
+      "<style>.x { background: u\\72l(https://example.com/x) }</style>",
+    ),
+    "an escape in a style attribute": svg('<rect style="fill: u\\72l(https://example.com/x)"/>'),
+    "image-set()": svg('<style>.x { background: image-set("https://example.com/x" 1x) }</style>'),
+    "nesting deeper than the parser's bound": svg("<g>".repeat(65) + "</g>".repeat(65)),
+    "nesting that would stall the parser": svg("<g>".repeat(50_000) + "</g>".repeat(50_000)),
+    "more elements than the bound": svg("<rect/>".repeat(50_001)),
+    "a size beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 1e999 40"'),
     "a root that is not SVG": '<html xmlns="http://www.w3.org/1999/xhtml"></html>',
   };
   for (const [name, xml] of Object.entries(cases)) {
@@ -59,6 +71,11 @@ suite("what stays", () => {
     );
     assert.match(xml, /marker-end="url\(#m\)"/);
     assert.match(xml, /A &amp; B/);
+  });
+
+  test("nesting and an element count within the bounds, also with > in quoted values", () => {
+    const deep = "<g>".repeat(63) + '<rect data-x="a>b"/>' + "</g>".repeat(63);
+    assert.match(checkSvg(svg(deep)).xml, /<rect/);
   });
 
   test("the image takes its size from the viewBox, not from Mermaid's style", () => {
