@@ -52,6 +52,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The toolchain: commands, Node.js major version, TypeScript settings, lint rules and import boundaries | [package.json](package.json) `scripts`, [.node-version](.node-version), [tsconfig.json](tsconfig.json), [eslint.config.js](eslint.config.js) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
+| How to release, and the one-time setup on npm and GitHub | [RELEASING.md](RELEASING.md), the checklist in [the release template](.github/PULL_REQUEST_TEMPLATE/release.md) |
+| What to change when a release breaks something | [docs/upgrading.md](docs/upgrading.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
 | The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
@@ -60,10 +62,6 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | Images of the README and the docs site, such as the flow diagram | [scripts/doc-images.ts](scripts/doc-images.ts), drawn into `docs/images/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
-
-These join the table with the pull requests that bring them:
-
-- the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
 
 ## Layout
 
@@ -76,9 +74,13 @@ These join the table with the pull requests that bring them:
   stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
   and absolute length literals live only there, apart from the exceptions the literal check lists
   ([design tokens](docs/concepts/design-tokens.md)).
-- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
-  `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
-  boundaries, the doc images, the design tokens' literals.
+- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
+  `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
+  boundaries, the doc images, the design tokens' literals, what the npm package holds and a
+  released version's changelog.
+- `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
+  [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
+  token stylesheet: what the npm package holds. Never committed.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
@@ -88,9 +90,10 @@ These join the table with the pull requests that bring them:
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
   the design tokens (`tokens.ts`), the drawing of the doc images and the copy step of the docs site.
+  `build.ts` and `stage-package.ts` build the npm package and install it in a clean folder.
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
-  Dependabot.
+- `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
+  default one and `release.md`), CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore`,
   `knip.json`, `.jscpd.json` - settings for every contributor and tool.
 
@@ -188,8 +191,9 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
   This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `docs/versioning.md`, the pull request template, `.github/CODEOWNERS`, `.vale.ini` with `styles/`,
-  `scripts/growth.ts` with `scripts/growth-baseline.json`, and the decision records.
+  `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/workflows/release.yml`,
+  `.github/CODEOWNERS`, `.vale.ini` with `styles/`, `scripts/growth.ts` with
+  `scripts/growth-baseline.json`, and the decision records.
 - Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
@@ -202,5 +206,4 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 ## Exceptions to the repository standards
 
-None. Parts of the standard that are not built yet are open issues, not exceptions: the release
-ruleset (#9).
+None.

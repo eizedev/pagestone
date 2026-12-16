@@ -25,7 +25,8 @@ in the repository:
 npm ci
 ```
 
-Node.js runs the TypeScript files as they are, so there is no build step. [`.npmrc`](.npmrc) runs no
+Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
+npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
 install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
 and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
@@ -146,11 +147,17 @@ differs from the image's title. The script needs no network.
 
 - `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
   on the Node.js version of `.node-version`. `test` includes the check of the [images](#images).
+- `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
+  it and installs it in a clean folder, as a release does. Its log lists every file the package
+  would hold.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of
   its own first. If no fixed version exists, open an issue that links the advisory; a maintainer
   decides there how the check handles it.
+- `actionlint` on the workflows in `.github/workflows/`, with their shell scripts. The release
+  workflow runs only on a release tag, so this is its one check before a release. Run `actionlint`
+  locally after a change to a workflow.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
@@ -173,7 +180,8 @@ was read.
 
 - Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for a change people notice. It
   is welcome, not required: if it is missing, the maintainer adds it before the merge. A break is
-  marked **Breaking**, with who is affected and what to do ([versioning](docs/versioning.md)).
+  marked **Breaking**, with who is affected and a link to its steps on the
+  [upgrading page](docs/upgrading.md) ([versioning](docs/versioning.md)).
 - Once your pull request is open, end your entry with it and your name, after any issue link:
   `([#123](https://github.com/eizedev/pagestone/pull/123), thanks @you)`. If you leave it out, the
   maintainer adds it.
