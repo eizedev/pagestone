@@ -1,0 +1,75 @@
+---
+title: Text
+description: How Pagestone prints Markdown and HTML fragments from wikis, GitHub or GitLab in the operator's design - what a text block keeps, what it drops, where links may point, and its limits.
+---
+
+# Text
+
+A text block holds Markdown or an HTML fragment, for example a page from a wiki, GitHub or GitLab.
+Pagestone prints it in the operator's design. Both formats take the same path, and the caller's
+text is untrusted on it: Pagestone keeps the words and their structure, and drops everything that
+could run code, load something or change the design.
+
+```json
+{ "type": "text", "format": "markdown", "content": "## Uptime\n\nAll services met the **SLA**." }
+```
+
+`format` is `markdown` or `html`. Pagestone never guesses it from the content.
+
+## Markdown
+
+Markdown follows [CommonMark](https://commonmark.org/), with GitHub's
+[tables and strikethrough](https://github.github.com/gfm/).
+
+- Raw HTML in Markdown is printed as text, as you wrote it.
+- An image prints as its alternative text. Images come as image blocks, with their own limits
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- A bare address stays text. Write a link as `[text](https://...)` or `<https://...>`.
+
+## HTML fragments
+
+An HTML fragment is a part of a page: headings, paragraphs, lists, tables. A whole page with its own
+styles and scripts is a template, not a text block. Pagestone keeps these elements and drops
+every other one:
+
+| Kind | Elements |
+| --- | --- |
+| Structure | `p`, `br`, `hr`, `div`, `span`, `h1` to `h6`, `blockquote`, `figure`, `figcaption` |
+| Inline | `a`, `strong`, `b`, `em`, `i`, `u`, `s`, `del`, `ins`, `mark`, `small`, `sub`, `sup`, `abbr`, `cite`, `dfn`, `q`, `time` |
+| Code | `code`, `pre`, `kbd`, `samp`, `var` |
+| Lists | `ul`, `ol`, `li`, `dl`, `dt`, `dd` |
+| Tables | `table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `th`, `td` |
+
+- A dropped element keeps its text, except scripts, styles and the like, which go with their
+  content.
+- The attributes that stay are `href`, `id`, `title`, `lang`, `dir`, `datetime`, and the layout
+  attributes of lists and tables: `align`, `colspan`, `rowspan`, `scope`, `span`, `start`,
+  `reversed` and `type`.
+- `style` and `class` are dropped: the text takes the operator's design.
+- Images, SVG, MathML, forms, frames, audio and video are dropped.
+
+## Links
+
+A link points to `https`, `mailto` or a place in the document (`#name`), as in every PDF Pagestone
+makes. A link to anything else keeps its text and loses its address: `http`, a relative path and
+`javascript:` among them.
+
+## Safe by more than one layer
+
+Sanitising is one layer of its own. The print page is another: it runs without JavaScript and loads
+nothing but `data:` URLs ([network requests](../network-requests.md)). Neither relies on the other.
+Text that looks like a template expression, such as `{{ name }}`, is printed as it is.
+
+## Limits
+
+A block over a limit fails the render with a clear error, and nothing of the block is printed.
+
+| Limit | Default | Why |
+| --- | --- | --- |
+| Source | 256 KiB | a long chapter is well under it, and every step takes time in proportion to it |
+| HTML | 1 MiB | Markdown can be much larger as HTML than as source: a link reference is written once and used many times |
+| Table cells | 100,000 per block | a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
+| Nesting | 100 elements deep | sanitising takes time that grows with the square of the depth, and no printed text needs more |
+
+The server's settings will make these adjustable
+([#30](https://github.com/eizedev/pagestone/issues/30)).
