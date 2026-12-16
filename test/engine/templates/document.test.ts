@@ -1,0 +1,226 @@
+// A report's document from a template: the template a request picks by name, its contract, the
+// fonts and the design tokens as CSS, and the request field that names the template.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { suite, test } from "node:test";
+import { validateRequest } from "../../../src/engine/schema/validate.ts";
+import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
+import { FACES, faceFile, SUBSETS } from "../../../src/engine/fonts/faces.ts";
+import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
+import {
+  createCatalogue,
+  type Catalogue,
+  type Template,
+} from "../../../src/engine/templates/catalogue.ts";
+import { renderDocument, type DocumentOptions } from "../../../src/engine/templates/document.ts";
+import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
+import type { Block, Report } from "../../../src/engine/schema/types.ts";
+import { TemplateError, type TemplateErrorCode } from "../../../src/engine/templates/limits.ts";
+import { tokens } from "../../../src/engine/tokens/generated/default.ts";
+import type { TokenDocument } from "../../../src/engine/schema/types.ts";
+
+const text = (content: string): Block => ({ type: "text", format: "markdown", content });
+const SECTIONS: Report["sections"] = [{ title: "Overview", blocks: [text("Hello")] }];
+const CONTEXT = { locale: resolveLocale({ tag: "de-CH" }), data: () => undefined };
+
+interface Input {
+  readonly title?: string;
+  readonly template?: string;
+  readonly tokens?: TokenDocument;
+  readonly sections: Report["sections"];
+}
+
+/** The document of a report with these sections, in Swiss German. */
+function render(input: Input, options?: DocumentOptions): Promise<string> {
+  const { title, template, tokens, sections } = input;
+  const report: Report = { schemaVersion: 1, sections, ...(title === undefined ? {} : { title }) };
+  return renderDocument({ report, template, tokens }, CONTEXT, options);
+}
+
+async function rejects(rendering: Promise<string>, code: TemplateErrorCode): Promise<void> {
+  await assert.rejects(rendering, (error: unknown) => {
+    assert.ok(error instanceof TemplateError);
+    assert.equal(error.code, code);
+    return true;
+  });
+}
+
+const template = (fields: Template["fields"], main = "{{ sections | size }}"): Template => ({
+  name: "plain",
+  version: "1.0.0",
+  fields,
+  entry: "main.liquid",
+  files: { "main.liquid": main },
+});
+
+suite("the template a request picks", () => {
+  test("the built-in report places the title, the sections and their fragments", async () => {
+    const html = await render({ title: "Q3 <report>", sections: SECTIONS });
+    assert.match(html, /^<!doctype html>/);
+    assert.match(html, /<title>Q3 &lt;report&gt;<\/title>/);
+    assert.match(html, /<h2 class="ps-section-title">Overview<\/h2>/);
+    assert.match(html, /<html lang="de-CH">/);
+    // a block's fragment is placed as it is, not escaped again, with the blocks' stylesheet
+    assert.match(html, /<div class="ps-text"><p>Hello<\/p>\s*<\/div>/);
+    assert.match(html, /\.ps-kpi \{/);
+  });
+
+  test("without a title the report has none", async () => {
+    const html = await render({ sections: SECTIONS });
+    assert.doesNotMatch(html, /<title>|ps-report-title"/);
+  });
+
+  for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty", "missing"]) {
+    test(`the name ${name} finds no template`, async () => {
+      await rejects(render({ template: name, sections: SECTIONS }), "template-unknown");
+    });
+  }
+});
+
+suite("a template's contract", () => {
+  test("an operator's catalogue replaces the built-in one", async () => {
+    const catalogue = createCatalogue([template({ sections: "required" })]);
+    assert.equal(await render({ template: "plain", sections: SECTIONS }, { catalogue }), "1");
+    await rejects(render({ sections: SECTIONS }, { catalogue }), "template-unknown");
+  });
+
+  test("a template gets the fields of its contract and nothing else", async () => {
+    const catalogue = createCatalogue([template({ sections: "required" }, "{{ stylesheet }}")]);
+    await rejects(
+      render({ template: "plain", sections: SECTIONS }, { catalogue }),
+      "template-render",
+    );
+  });
+
+  test("a required field the render lacks fails before the template runs", async () => {
+    const catalogue = createCatalogue([template({ title: "required" })]);
+    await rejects(
+      render({ template: "plain", sections: SECTIONS }, { catalogue }),
+      "template-contract",
+    );
+  });
+
+  test("fragments past the output cap are refused before a worker starts", async () => {
+    const sections = [{ blocks: [text("x".repeat(2048))] }];
+    await rejects(render({ sections }, { limits: { outputBytes: 1024 } }), "template-output");
+  });
+
+  test("the built-in templates each have a version and a contract", () => {
+    for (const each of Object.values(builtinTemplates())) {
+      assert.match(each.version, /^\d+\.\d+\.\d+$/);
+      assert.ok(Object.keys(each.fields).length > 0);
+    }
+  });
+});
+
+suite("a catalogue built by hand and a template without blocks", () => {
+  test("a catalogue built by hand gets only the fields Pagestone offers, and needs its entry", async () => {
+    const plain = template({ sections: "required" });
+    const fields = { constructor: "required" } as unknown as Template["fields"];
+    const catalogue = (offer: Template): Catalogue => ({ plain: offer });
+    await rejects(
+      render(
+        { template: "plain", sections: SECTIONS },
+        { catalogue: catalogue({ ...plain, fields }) },
+      ),
+      "template-contract",
+    );
+    await assert.rejects(
+      render(
+        { template: "plain", sections: SECTIONS },
+        { catalogue: catalogue({ ...plain, entry: "gone" }) },
+      ),
+      TypeError,
+    );
+  });
+
+  test("a template without sections renders no block", async () => {
+    const catalogue = createCatalogue([template({ title: "optional" }, "done")]);
+    // a table of an unknown data set would fail to render
+    const table: Block = { type: "table", data: "missing" };
+    const html = await render(
+      { template: "plain", sections: [{ blocks: [table] }] },
+      { catalogue },
+    );
+    assert.equal(html, "done");
+  });
+});
+
+suite("a catalogue refuses templates that are not well-formed", () => {
+  const cases: Record<string, Partial<Template>> = {
+    "a name with a slash": { name: "../plain" },
+    "a name in capitals": { name: "Plain" },
+    "a version that is no version": { version: "1" },
+    "a field no render gives": { fields: { invoice: "required" } as Template["fields"] },
+    "an entry that is no file": { entry: "other.liquid" },
+    "a file name with a slash": { files: { "main.liquid": "", "a/b": "" } },
+  };
+  for (const [what, change] of Object.entries(cases)) {
+    test(what, () => {
+      assert.throws(
+        () => createCatalogue([{ ...template({ sections: "required" }), ...change }]),
+        TypeError,
+      );
+    });
+  }
+
+  test("a name offered twice", () => {
+    const plain = template({ sections: "required" });
+    assert.throws(() => createCatalogue([plain, plain]), TypeError);
+  });
+
+  test("names on Object.prototype stay no templates", () => {
+    const catalogue = createCatalogue([template({ sections: "required" })]);
+    assert.equal(Object.getPrototypeOf(catalogue), null);
+    assert.equal(Object.getPrototypeOf(catalogue.plain?.files), null);
+  });
+});
+
+suite("fonts and design tokens as CSS", () => {
+  test("the document embeds every bundled face, each file exactly as the package has it", async () => {
+    const require = createRequire(import.meta.url);
+    const html = await render({ sections: SECTIONS });
+    for (const face of Object.values(FACES)) {
+      for (const subset of SUBSETS) {
+        const data = readFileSync(require.resolve(faceFile(face, subset))).toString("base64");
+        assert.ok(html.includes(`url(data:font/woff;base64,${data})`), faceFile(face, subset));
+      }
+    }
+    assert.equal(fontStylesheet().match(/@font-face/g)?.length, 6);
+    // the families are the ones the default design names
+    assert.ok(tokens.font.family.body.startsWith(`"${FACES.regular.family}"`));
+    assert.ok(tokens.font.family.mono.startsWith(`"${FACES.mono.family}"`));
+  });
+
+  test("the default design comes first, the request's design after it", async () => {
+    const design: TokenDocument = {
+      schemaVersion: 1,
+      tokens: {
+        color: {
+          accent: { $type: "color", $value: { colorSpace: "srgb", components: [1, 0, 0] } },
+        },
+      },
+    };
+    const html = await render({ sections: SECTIONS, tokens: design });
+    const values = [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].map(([, value]) => value);
+    assert.equal(values.length, 2);
+    assert.equal(values[0], tokens.color.accent);
+    assert.notEqual(values[1], tokens.color.accent);
+  });
+});
+
+suite("the request names its template", () => {
+  const report = { schemaVersion: 1, sections: [{ blocks: [] }] };
+
+  test("a template name is optional", () => {
+    assert.equal(validateRequest({ schemaVersion: 1, report }).valid, true);
+    assert.equal(validateRequest({ schemaVersion: 1, report, template: "report" }).valid, true);
+  });
+
+  for (const template of ["../report", "Report", "", "a".repeat(65), "report/x"]) {
+    test(`${JSON.stringify(template.slice(0, 20))} is no template name`, () => {
+      assert.equal(validateRequest({ schemaVersion: 1, report, template }).valid, false);
+    });
+  }
+});

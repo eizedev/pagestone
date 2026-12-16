@@ -189,3 +189,16 @@ test("a script that never ends is stopped at the time limit, and its context is 
   assert.equal(browser.contexts().length, 0);
   assert.equal(await withDrawingPage(browser, 5000, (page) => page.evaluate(() => 1 + 1)), 2);
 });
+
+test("the body font is loaded before drawing, so labels are measured in it", async () => {
+  const faces = await contained((page) =>
+    page.evaluate(() =>
+      [...document.fonts].map((face) => `${face.family} ${face.weight} ${face.status}`),
+    ),
+  );
+  assert.ok(faces.length > 0);
+  assert.ok(
+    faces.every((face) => /^"?Inter"? (400|700) loaded$/.test(face)),
+    faces.join(", "),
+  );
+});

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+{% if title %}<title>{{ title }}</title>{% endif %}
+<style>
+{{ stylesheet | raw }}
+{% include report.css %}
+</style>
+</head>
+<body>
+{% if title %}<h1 class="ps-report-title">{{ title }}</h1>{% endif %}
+{% for section in sections %}
+<section class="ps-section">
+{% if section.title %}<h2 class="ps-section-title">{{ section.title }}</h2>{% endif %}
+{% for block in section.blocks %}{{ block | raw }}
+{% endfor %}
+</section>
+{% endfor %}
+</body>
+</html>

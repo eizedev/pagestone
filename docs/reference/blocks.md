@@ -231,9 +231,10 @@ A text block fails with the codes on the [text page](../concepts/text.md#limits)
 
 ## Blocks in a template
 
-The engine renders each block on its own into a fragment of HTML, and a template places the
-fragments on the page ([#19](https://github.com/eizedev/pagestone/issues/19)). The fragment is safe
+The engine renders each block on its own into a fragment of HTML, and a
+[template](../concepts/templates.md) places the fragments on the page. The fragment is safe
 by construction: every value from a request passes one escaping helper, and text passes the
 sanitiser. A template places it as a value, never as template source, and does not escape it again.
 The fragments use classes that start with `ps-`, and a stylesheet that comes with the engine styles
-them with the [design tokens](../concepts/design-tokens.md).
+them with the [design tokens](../concepts/design-tokens.md); a template places it with the rest of
+its `stylesheet`.

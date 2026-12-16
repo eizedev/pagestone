@@ -8,13 +8,18 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
+  operator's templates by name in the new optional field `template`, `report` by default. A
+  template is Liquid, with a version and a contract of the fields it gets, and reads its partials
+  from memory only. It places the blocks with the bundled fonts, Inter and JetBrains Mono, and the
+  design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
+  and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
+  image ([#19](https://github.com/eizedev/pagestone/issues/19)).
 - [Blocks](https://pagestone.eize.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
   chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
-  are never turned into floating point. Every block renders to escaped HTML for a template. For
-  now only code that uses the engine renders blocks; templates come with
-  [#19](https://github.com/eizedev/pagestone/issues/19)
+  are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an

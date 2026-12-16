@@ -45,6 +45,8 @@ export const LIMITS = Object.freeze({
    * schema refuses no text the renderer reads. The renderer checks the bytes.
    */
   text: TEXT_LIMITS.sourceBytes,
+  /** The name of a template a request picks, in characters. */
+  template: 64,
   /** The `$schema` address of a document, in characters. */
   address: 2000,
   /** Group levels of a design token tree. The default design uses three. */

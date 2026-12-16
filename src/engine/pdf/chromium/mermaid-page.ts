@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { MermaidConfig } from "mermaid";
 import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
+import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
 import { mermaidConfig } from "./mermaid-config.ts";
@@ -84,10 +85,17 @@ export async function drawInPage(input: {
   }
 }
 
-/** The page with Mermaid loaded and nothing else, behind its policy. */
+/**
+ * The page with Mermaid and the body font loaded and nothing else, behind its policy. The fonts
+ * load before drawing, so Mermaid measures its labels in the faces the image prints them in.
+ */
 async function openDrawingPage(page: Page): Promise<void> {
   const { source, hash } = script();
-  await page.setContent(`<!doctype html><html><head>${policyTag(hash)}</head><body></body></html>`);
+  const fonts = `<style>${fontStylesheet(BODY_FACES)}</style>`;
+  await page.setContent(
+    `<!doctype html><html><head>${policyTag(hash)}${fonts}</head><body></body></html>`,
+  );
+  await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
   await page.addScriptTag({ content: source });
 }
 

@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, design tokens and data sets, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, a template, design tokens and data sets, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -121,9 +121,11 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, design tokens and data sets. The report and
-the design tokens are whole documents with their own `schemaVersion`, so a report or a design kept
-in a file goes into a request as it is.
+A render request carries a report and, optionally, the name of a template, design tokens and data
+sets. The report and the tokens are whole documents with their own `schemaVersion`, so a report or
+a design kept in a file goes into a request as it is. `template` names one of the operator's
+[templates](../concepts/templates.md), `report` by default: lower-case letters, digits, `.`, `_`
+and `-`.
 
 ```json
 {
@@ -133,6 +135,7 @@ in a file goes into a request as it is.
     "schemaVersion": 1,
     "sections": [{ "blocks": [{ "type": "table", "data": "services" }] }]
   },
+  "template": "report",
   "tokens": {
     "schemaVersion": 1,
     "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
@@ -145,6 +148,7 @@ in a file goes into a request as it is.
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
 | `report` | yes | the report |
+| `template` | no | the name of one of the operator's templates, `report` by default |
 | `tokens` | no | design tokens for this report |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
 
@@ -245,6 +249,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `sortKeys` | 10 | columns a table sorts by |
 | `title` | 500 | characters of a title, a heading, a label or a column name |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
+| `template` | 64 | characters of a template's name |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
