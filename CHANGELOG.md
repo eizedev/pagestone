@@ -9,13 +9,13 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - A [print budget](https://pagestone.eize.dev/concepts/limits/) for each report, counted over all
-  its blocks together: at most 25,000 printed cells in tables, pivots and the tables of text
-  blocks, and 120 pages. Image and diagram blocks will count against 20 each once the report takes
+  its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
+  blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
   them. A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults are provisional, from a laptop
-  measurement, and aim at one job in about 512 MiB. A table now prints at most 25,000 rows, and a
-  text block at most 25,000 table cells, in HTML as in Markdown
+  limit. The defaults come from a measurement in a container, so that one job fits in a slot of
+  512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
+  most 20,000 table cells, in HTML as in Markdown
   ([#100](https://github.com/eizedev/pagestone/issues/100)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
@@ -44,7 +44,7 @@ All notable changes to Pagestone are listed here. The format follows
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails
   the block with its place in the view. The pivot prints through the table's styling and chunks, in
-  the report's locale, with at most 12 columns of values, 25,000 rows and 25,000 cells
+  the report's locale, with at most 12 columns of values, 20,000 rows and 20,000 cells
   ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
 - [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A

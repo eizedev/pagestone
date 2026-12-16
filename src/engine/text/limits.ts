@@ -31,7 +31,7 @@ export interface TextLimits {
 export const TEXT_LIMITS: TextLimits = Object.freeze({
   sourceBytes: 256 * 1024,
   outputBytes: 1024 * 1024,
-  tableCells: 25_000,
+  tableCells: 20_000,
   nestingDepth: 100,
 });
 
