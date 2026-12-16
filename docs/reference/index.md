@@ -1,11 +1,16 @@
 ---
 title: Reference
-description: The reference for the REST API, the command line, the MCP tools and the settings of Pagestone, added as each part is built.
+description: The reference for the schemas, the REST API, the command line, the MCP tools and the settings of Pagestone, added as each part is built.
 ---
 
 # Reference
 
-This section will hold the exact details of each interface, added with the pull request that builds it:
+This section holds the exact details of each interface:
+
+- the [schemas](schemas.md) of the report, the design tokens and the render request, with their
+  limits and the errors validation returns
+
+These come with the pull requests that build them:
 
 - the REST API under `/v1`, with its OpenAPI document
 - the command line `pagestone`

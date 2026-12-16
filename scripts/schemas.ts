@@ -1,0 +1,28 @@
+// Writes the JSON Schemas into docs/schemas/, where the docs site publishes them at the default
+// schema base (DEFAULT_SCHEMA_BASE). Their one source is src/engine/schema/; run
+// `npm run schemas` after a change there. test/engine/schema.test.ts fails while a file is stale.
+import { writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { format, resolveConfig } from "prettier";
+import { buildSchemas } from "../src/engine/schema/schemas.ts";
+
+/** The folder of the published schemas, from the repository root. */
+export const SCHEMA_FOLDER = "docs/schemas/";
+
+/** Each schema file's content: the schema with the default `$id`, formatted as Prettier does. */
+export async function generate(): Promise<Record<string, string>> {
+  const options = { ...(await resolveConfig(new URL(`../${SCHEMA_FOLDER}`, import.meta.url))) };
+  const files = Object.entries(buildSchemas()).map(async ([file, schema]) => [
+    file,
+    await format(JSON.stringify(schema), { ...options, parser: "json" }),
+  ]);
+  return Object.fromEntries(await Promise.all(files)) as Record<string, string>;
+}
+
+// run as a script, not imported by the test
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const [file, text] of Object.entries(await generate())) {
+    await writeFile(new URL(`../${SCHEMA_FOLDER}${file}`, import.meta.url), text);
+    console.log(`wrote ${SCHEMA_FOLDER}${file}`);
+  }
+}

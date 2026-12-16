@@ -11,7 +11,8 @@ import {
   defaultTokens,
   withoutContrastPair,
 } from "../../src/engine/tokens/default.ts";
-import type { ColorValue, TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import type { TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import type { ColorValue } from "../../src/engine/tokens/values.ts";
 import { dimension, resolveTokens, srgb } from "../../src/engine/tokens/dtcg.ts";
 
 const root = new URL("../../", import.meta.url);

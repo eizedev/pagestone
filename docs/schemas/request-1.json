@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pagestone.eize.dev/schemas/request-1.json",
+  "title": "Pagestone render request, schema version 1",
+  "type": "object",
+  "description": "What a caller sends to get a PDF: the report and, optionally, design tokens. The field names are public interface.",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema, for editors that check a file as it is written. Pagestone ignores it.",
+      "maxLength": 2000
+    },
+    "schemaVersion": {
+      "description": "The version of this schema the document follows. Always 1 for this schema.",
+      "const": 1
+    },
+    "report": {
+      "description": "The report, as the report schema describes it.",
+      "$ref": "report-1.json"
+    },
+    "tokens": {
+      "description": "Design tokens for this report, as the design token schema describes them.",
+      "$ref": "tokens-1.json"
+    }
+  },
+  "required": ["schemaVersion", "report"]
+}

@@ -82,7 +82,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * fonts or a dependency copied in. So it has room for the code to come, and a release build (#9)
  * that changes what is packed sets it again. The container image gets its budget with #37.
  */
-export const PACKAGE_BUDGET_KIB = 64;
+export const PACKAGE_BUDGET_KIB = 70;
 
 const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
   .map(([kind, lines]) => `${kind === "." ? "root" : kind}/ ${String(lines)}`)
