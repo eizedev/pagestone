@@ -39,8 +39,8 @@ export async function renderPdf(
   return runJob(
     async (job) => {
       const date = new Date();
-      // the request's locale settings come with #87, the operator's with the settings of #30
-      const locale = resolveLocale();
+      // the operator's locale settings come with the settings of #30
+      const locale = resolveLocale(request.locale);
       const data = await job.step("data", () =>
         readDataSets(request.data, {
           timeZone: locale.timeZone,
