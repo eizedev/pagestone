@@ -85,7 +85,7 @@ PDF, or one with an object of a later generation. So does a PDF over one of thes
 
 | Limit | Value | When it is checked |
 | --- | --- | --- |
-| Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it |
+| Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it, and again before any engine's PDF is read |
 | Indirect objects, the numbered ones | 100,000 | after the PDF is read, before it is written anew |
 | Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
 

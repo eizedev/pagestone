@@ -44,7 +44,10 @@ export function* references(context: PDFContext): Generator<PDFRef> {
  * counts as its dictionary.
  */
 export function nestedDeeperThan(context: PDFContext, limit: number): number | undefined | false {
-  for (const [, object, depth] of values(context)) if (depth > limit) return object;
+  for (const [value, object, depth] of values(context)) {
+    const container = value instanceof PDFArray || value instanceof PDFDict;
+    if (container && depth + 1 > limit) return object;
+  }
   return false;
 }
 

@@ -50,16 +50,21 @@ async function readStream(session: CDPSession, handle: string, maxBytes: number)
 }
 
 /**
- * Rejects when `page` crashes. Chromium answers a print whose renderer ended with an error, but the
- * extra session gets no rejection of its own from Playwright on a crash: this keeps a job from
- * waiting for an answer that does not come.
+ * A promise that rejects when `page` crashes, and the function that stops watching. Chromium
+ * answers a print whose renderer ended with an error, but the extra session gets no rejection of its
+ * own from Playwright on a crash: this keeps a job from waiting for an answer that does not come.
  */
-function crashOf(page: Page): Promise<never> {
-  return new Promise((_resolve, reject) => {
-    page.once("crash", () => {
+function watchCrash(page: Page): { crashed: Promise<never>; stop: () => void } {
+  let stop: () => void = () => undefined;
+  // the executor runs at once, so stop is set before watchCrash returns
+  const crashed = new Promise<never>((_resolve, reject) => {
+    const onCrash = () => {
       reject(new Error("The page crashed while printing."));
-    });
+    };
+    page.once("crash", onCrash);
+    stop = () => page.off("crash", onCrash);
   });
+  return { crashed, stop };
 }
 
 /** Prints `page` and reads the PDF; see printToPdf. */
@@ -84,6 +89,15 @@ export async function printToPdf(
   pageRanges: string,
   maxBytes: number,
 ): Promise<Uint8Array> {
-  const session = await page.context().newCDPSession(page);
-  return Promise.race([print(session, pageRanges, maxBytes), crashOf(page)]);
+  // watching starts before the first wait, so a crash after the previous step is seen too
+  const { crashed, stop } = watchCrash(page);
+  const work = async () => {
+    const session = await page.context().newCDPSession(page);
+    return print(session, pageRanges, maxBytes);
+  };
+  try {
+    return await Promise.race([work(), crashed]);
+  } finally {
+    stop();
+  }
 }

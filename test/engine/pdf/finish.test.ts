@@ -142,14 +142,15 @@ suite("a PDF the check cannot read", () => {
     await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
   });
 
-  /** A PDF whose fourth object holds `depth` arrays inside each other, the innermost with a value. */
-  const nested = (depth: number) =>
-    buildPdf(basics().concat("[".repeat(depth) + "1" + "]".repeat(depth)));
+  /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
+  const nested = (depth: number, inner = "") =>
+    buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
 
   test("nested deeper than its limit, also far deeper than pdf-lib reads", async () => {
     await finishPdf(nested(32), METADATA);
-    for (const depth of [33, 100_000]) {
-      await assert.rejects(finishPdf(nested(depth), METADATA), failsWith("unreadable"));
+    await finishPdf(nested(32, "1"), METADATA);
+    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
+      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
     }
     await assert.rejects(
       finishPdf(nested(32), METADATA, { depthLimit: 31 }),

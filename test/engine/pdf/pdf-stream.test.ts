@@ -9,29 +9,58 @@ import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
 
 const MIB = 1024 * 1024;
 
+/** How the fake page behaves beyond the plain stream. */
+interface Fake {
+  /** The most bytes one read returns, as a stream that answers short reads. */
+  perRead?: number;
+  /** The page crashes while the print's session is made, and Chromium never answers the print. */
+  crashes?: boolean;
+  /** Reading fails, as when the session goes away. */
+  readFails?: boolean;
+}
+
 /**
  * A page whose DevTools session prints `pdf` as a stream: each read returns at most the bytes it
- * asks for. It records the size of each read and whether the stream was closed.
+ * asks for. It records the size of each read, whether the stream was closed and the crash
+ * listeners left on the page.
  */
-function streamingPage(pdf: Buffer) {
-  const seen = { sizes: [] as number[], closed: false };
+function streamingPage(pdf: Buffer, fake: Fake = {}) {
+  const seen = { sizes: [] as number[], closed: false, listeners: 0 };
+  let onCrash: (() => void) | undefined;
   let position = 0;
+  const read = (size: number) => {
+    seen.sizes.push(size);
+    if (fake.readFails === true) return Promise.reject(new Error("Target closed"));
+    const data = pdf.subarray(position, position + Math.min(size, fake.perRead ?? size));
+    position += data.length;
+    const eof = position >= pdf.length;
+    return Promise.resolve({ data: data.toString("base64"), base64Encoded: true, eof });
+  };
   const session = {
     send: (method: string, params: { size?: number } = {}) => {
+      if (method === "Page.printToPDF" && fake.crashes === true)
+        return new Promise(() => undefined);
       if (method === "Page.printToPDF") return Promise.resolve({ stream: "pdf" });
       if (method === "IO.close") seen.closed = true;
-      if (method !== "IO.read") return Promise.resolve({});
-      const size = params.size ?? pdf.length;
-      seen.sizes.push(size);
-      const data = pdf.subarray(position, position + size);
-      position += data.length;
-      const eof = position >= pdf.length;
-      return Promise.resolve({ data: data.toString("base64"), base64Encoded: true, eof });
+      return method === "IO.read" ? read(params.size ?? pdf.length) : Promise.resolve({});
     },
   };
   const page = {
-    context: () => ({ newCDPSession: () => Promise.resolve(session) }),
-    once: () => page,
+    context: () => ({
+      newCDPSession: () => {
+        if (fake.crashes === true) onCrash?.();
+        return Promise.resolve(session);
+      },
+    }),
+    once: (_event: string, listener: () => void) => {
+      seen.listeners += 1;
+      onCrash = listener;
+      return page;
+    },
+    off: () => {
+      seen.listeners -= 1;
+      return page;
+    },
   };
   return { page: page as unknown as Page, seen };
 }
@@ -56,6 +85,29 @@ suite("the stream", () => {
       assert.deepEqual(seen.sizes, sizes);
       assert.equal(seen.closed, true);
     }
+  });
+
+  test("counts the bytes it got when reads come back short", async () => {
+    const { page, seen } = streamingPage(pdf, { perRead: 300 * 1024 });
+    assert.ok(pdf.equals(await printToPdf(page, "", pdf.length)));
+    await rejectsWith(
+      printToPdf(streamingPage(pdf, { perRead: 300 * 1024 }).page, "", MIB),
+      "unreadable",
+    );
+    assert.equal(seen.closed, true);
+  });
+
+  test("is closed when a read fails", async () => {
+    const { page, seen } = streamingPage(pdf, { readFails: true });
+    await assert.rejects(printToPdf(page, "", pdf.length), /Target closed/);
+    assert.equal(seen.closed, true);
+    assert.equal(seen.listeners, 0);
+  });
+
+  test("a crash before the print ends the print Chromium does not answer, and no listener stays", async () => {
+    const { page, seen } = streamingPage(pdf, { crashes: true });
+    await assert.rejects(printToPdf(page, "", pdf.length), /crashed/);
+    assert.equal(seen.listeners, 0);
   });
 });
 

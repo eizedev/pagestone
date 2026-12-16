@@ -53,8 +53,9 @@ async function killRenderers(browser: Browser): Promise<void> {
 const MOMENTS: Record<string, (page: Page) => Promise<void>> = {
   "while it loads": () => Promise.resolve(),
   "while it prints": async (page) => {
-    // resolves at once when the document has loaded already
-    await page.waitForLoadState("load");
+    // the load event of the job's document: the fresh page counts as loaded already, so
+    // waitForLoadState would not wait; the document takes Chromium seconds to load
+    await page.waitForEvent("load");
     await new Promise((resolve) => setTimeout(resolve, 500));
   },
 };
