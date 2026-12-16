@@ -17,7 +17,7 @@ Pagestone is 0.x and under active development.
 - A minor release, from 0.y to 0.(y+1), can break things. A patch release does not, except under
   [the security exception](#the-security-exception).
 - Each break is marked **Breaking** in the [changelog](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md),
-  with who is affected and what to do.
+  with who is affected. Its section on the [upgrading page](upgrading.md) says what to do.
 
 In a project's `package.json`, a caret range on a 0.x release such as `^0.1.0` covers patch releases
 only, so `npm update` stays on the same minor release.

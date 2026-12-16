@@ -1,0 +1,16 @@
+{
+  // The release build (npm run build, scripts/build.ts): src/ to dist/ as JavaScript with type
+  // declarations, for the npm package. Node.js does not strip types in node_modules, so the package
+  // ships no .ts file.
+  // rewriteRelativeImportExtensions (tsconfig.json) turns the imports of .ts files into .js.
+  // allowImportingTsExtensions only works without emit; the rewrite allows .ts imports on its own.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true
+  },
+  "include": ["src"]
+}

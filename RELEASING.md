@@ -1,0 +1,196 @@
+# Releasing
+
+Only maintainers release. This page is their checklist; the release pull request template holds the
+same steps as boxes to tick.
+
+A release is one npm package, `pagestone`, from one tag, `v<version>`. The release workflow
+([`release.yml`](.github/workflows/release.yml)) stages the package on npm. A maintainer approves
+the staged version on npm with two-factor authentication. Then it goes live. The container image
+joins this flow with [#37](https://github.com/eizedev/pagestone/issues/37). Staged publishing and
+trusted publishers are described by `npm help stage` and `npm help trust`.
+
+The first release needs the [one-time setup](#one-time-setup) first. Prerelease versions such as
+`0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the workflow sets none.
+
+## Each release
+
+### 1. Walk through the docs
+
+- Pack the package and install it in a clean folder, as people do:
+  `node scripts/stage-package.ts --out <folder>` leaves the tarball there; install it with
+  `npm install <folder>/pagestone-<version>.tgz` in an empty project.
+- Follow the getting-started pages exactly as written. Fix what does not run.
+- Have someone who did not write them review the whole documentation against the release: the
+  README, the docs site and the changelog.
+
+### 2. Prepare one pull request
+
+Open it from a branch `release/v<version>` with the release template:
+
+```bash
+gh pr create --draft --template release.md
+```
+
+- Move the `[Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under `## [<version>] - <date>`.
+- On the [upgrading page](docs/upgrading.md), rename "In the next release" to
+  "From 0.x to 0.y", with the anchor of the version it starts from: "From 0.1 to 0.2" is
+  `{ #from-0-1 }`. In the changelog, point the links to
+  `https://pagestone.eize.dev/upgrading/#next` at that anchor. A release without a break has no
+  section there. The first section replaces the sentence that no release has a breaking change yet.
+- Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
+  `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
+  remove `"private": true`: it guards against publishing before the first release.
+- For 0.1.0, check that `package.json` names the command `pagestone` in `bin`, and decide whether
+  the package has `exports`. Without `exports`, every file in `dist/` can be imported. A test fails
+  for a released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts` must run the command from the
+  clean folder as people run it.
+- Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
+  says for a new one. Name what you find in the pull request.
+- Check the npm that the `publish` job pins: `NPM_VERSION` in `release.yml` against
+  `npm view npm dist-tags.latest`. When it is behind, raise it in this pull request, with
+  `NPM_INTEGRITY` from `npm view npm@<version> dist.integrity`, in one commit. Take the integrity on
+  a machine you trust: CI compares against it and cannot check it. A new major of npm can change
+  `npm stage`: read its release notes first.
+- Write the release summary into the description: every change people notice.
+- CI checks that a released version has its changelog section and is not private
+  (`test/repository/release.test.ts`), and builds, packs and installs the package (the job
+  `package`).
+- A maintainer merges it.
+
+### 3. Tag
+
+Tag the merge commit right after the merge, with an annotated tag, and push it:
+
+```bash
+git tag -a v<version> -m "pagestone <version>" <merge commit>
+git push origin v<version>
+```
+
+Only maintainers can create, move or delete a `v*` tag (the tag ruleset "Release tags"). Check in
+Actions that the tag has its run of "Release" and that its jobs run: skipped jobs mean the variable
+`NPM_RELEASE_ENABLED` of the [one-time setup](#one-time-setup) is missing.
+
+### 4. Approve on npm
+
+The `build` job:
+
+- checks that the tag is `v` plus the version in `package.json`, that the package is not private,
+  and that the commit is on main
+- waits up to 60 minutes for the green CI run of the push to main of that commit. A CI run that
+  failed ends the wait: re-run it, then the job
+- installs, checks the registry signatures (`npm audit signatures`), then builds, packs and installs
+  the package in a clean folder (`scripts/stage-package.ts`). Its log lists every file of the
+  tarball and its integrity
+- runs lint, types and tests only after the pack: they cannot change the tarball
+
+The `publish` job:
+
+- installs npm only from a tarball whose integrity `release.yml` pins
+- refuses a tarball whose integrity differs from the one `build` recorded, or whose `package.json`
+  does not match the tag
+- stages the tarball on npm with provenance: `npm stage publish --provenance`
+
+Before you approve:
+
+- Read `release.yml` at the tag: that version ran.
+- Check name, version and publisher: `npm stage list pagestone`.
+- Fetch the staged tarball and compare its integrity with the run's summary:
+
+  ```bash
+  npm stage download <stage-id>
+  echo "sha512-$(openssl dgst -sha512 -binary pagestone-<version>.tgz | openssl base64 -A)"
+  ```
+
+Then approve with two-factor authentication:
+
+```bash
+npm stage approve <stage-id>   # or: npm stage reject <stage-id>
+```
+
+You can also approve on npmjs.com, account settings, Staged Packages. No workflow token can approve,
+and an unapproved version never goes live. After the approval,
+`npm view pagestone@<version> dist.integrity` shows the integrity from the run's summary.
+
+### 5. GitHub release
+
+- Publish a GitHub release for the tag: a short summary, the changelog section and a link to it.
+- End it with a section `## Contributors`. It thanks everyone whose pull request is in the release,
+  except maintainers and bots.
+- Once it is out, look at the README on npm and the docs site, light and dark, wide and at phone
+  width. Each image must show. A problem here is fixed in the docs, or with a patch release.
+
+## When something goes wrong
+
+- **A check of `build` fails, before anything is staged.** Fix it in a pull request. The tag then
+  points at a commit without the fix, and only an admin can move or delete it. Either an admin
+  deletes the tag and tags the new merge commit, or the fix is released as the next patch version.
+  A tag nobody saw on npm can be moved; once a version is live, never move its tag.
+- **The staged version is wrong.** Reject it (`npm stage reject <stage-id>`) and release the fix as
+  the next patch version. npm counts a staged version against its versions; whether a rejected one
+  can be staged again is not checked, so do not plan on it.
+- **CI of the tagged commit failed.** Re-run that CI run, then the `build` job.
+- **`publish` fails before npm staged anything**, for example on a trusted publisher that does not
+  match. Fix the setting on npm, then re-run `publish`: it stages the same tarball, as long as
+  the run's artifact exists (seven days); later, re-run the whole run. Check with
+  `npm stage list pagestone` first that nothing is staged, so nothing is staged twice.
+- **A wrong version is live.** A live version stays. Deprecate it with
+  `npm deprecate pagestone@<version> "<reason>"` and release the fix as the next patch version.
+
+## The container image
+
+[#37](https://github.com/eizedev/pagestone/issues/37) adds the image on ghcr.io. Its workflow starts
+from the same `v*` tag, and its steps join this page then.
+
+## One-time setup
+
+Done once, before the first release. `npm view pagestone` answers E404 while the package is not on
+npm.
+
+On npm, with an account that has two-factor authentication:
+
+1. Create the package with a placeholder version, `0.0.0-stage`. npm adds a trusted publisher only
+   to a package that exists, and the placeholder must not be a version that a tag will stage. In an
+   empty folder, write a short README and a `package.json` with these fields:
+   `"name": "pagestone"`, `"version": "0.0.0-stage"`,
+   `"description": "Placeholder for staged publishing"`, `"license": "MIT"`, and the `repository`
+   of this repository's `package.json`. Then:
+
+   ```bash
+   npm pack --pack-destination ..
+   npm publish ../pagestone-0.0.0-stage.tgz --tag stage
+   ```
+
+   npm requires `--tag` for a prerelease version. After the first approved release, check with
+   `npm view pagestone dist-tags` that `latest` names the release, not the placeholder.
+2. Add a trusted publisher to the package `pagestone` that may stage, not publish. On the command
+   line:
+
+   ```bash
+   npm trust github pagestone --file release.yml --repo eizedev/pagestone --env npm --allow-stage-publish
+   ```
+
+   On npmjs.com it is the package's settings: GitHub Actions, owner `eizedev`, repository
+   `pagestone`, workflow `release.yml`, environment `npm`, "Allow npm publish" unchecked and no
+   dist-tag action.
+3. Set the package's publishing access to "Require two-factor authentication and disallow tokens".
+
+On GitHub:
+
+1. The environment `npm`, without required reviewers, deploying from tags `v*` only.
+2. The tag ruleset "Release tags" for `refs/tags/v*`: creating, moving and deleting a tag is
+   restricted, and only the admin role bypasses it.
+3. The repository variable `NPM_RELEASE_ENABLED` set to `true`, after step 2 on npm:
+   `gh variable set NPM_RELEASE_ENABLED --body true`. Until then a tag starts a run of "Release"
+   whose jobs are all skipped: a skipped run releases nothing.
+
+## Why the setup looks like this
+
+- No npm token is stored in GitHub.
+- A version goes live only when a maintainer approves it on npm with two-factor authentication. The
+  workflow can only stage, and only maintainers create release tags. So the environment `npm` has
+  no reviewers: a second approval in GitHub would gate the same step again.
+- The `build` job has no publishing right. Only `publish` holds the OIDC token, and it runs nothing
+  from the repository.
+- Provenance attests the workflow and the commit that built the tarball.
+- The same script that stages the package in a release runs on every pull request, so a package that
+  does not install is found before the tag.
