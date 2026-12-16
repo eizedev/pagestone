@@ -40,6 +40,8 @@ A render with the default settings makes no connection, whatever the template, c
 - Markdown and HTML text loads nothing. Sanitising drops images, styles, frames and every other
   element that could fetch, before the print page sees the text
   ([text](concepts/text.md)).
+- Charts are drawn on the server. ECharts makes no request, and the SVG it gives passes an
+  allowlist without links or images ([charts](concepts/charts.md)).
 - Fonts, ECharts and Mermaid come with Pagestone.
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
   off, and Pagestone refuses a browser that runs with one of them on. A test sees no request from

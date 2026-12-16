@@ -1,0 +1,160 @@
+// Charts with ECharts, rendered on the server to SVG without a browser: ECharts' server-side mode
+// (`ssr: true` with the SVG renderer). Only the chart types and components Pagestone uses are
+// registered. The chart is checked against its limits before ECharts sees it, ECharts gets an
+// option Pagestone built (never one from the caller), and its SVG passes the allowlist of svg.ts.
+import { BarChart, GaugeChart, HeatmapChart, LineChart, PieChart } from "echarts/charts";
+import {
+  GridComponent,
+  LegendComponent,
+  TitleComponent,
+  VisualMapComponent,
+} from "echarts/components";
+import { init, use } from "echarts/core";
+import { SVGRenderer } from "echarts/renderers";
+import { tokens } from "../../tokens/generated/default.ts";
+import { checkChart } from "../check.ts";
+import type { DateFormatSpec, NumberFormatSpec } from "../../locale/format.ts";
+import type { ResolvedLocale } from "../../locale/resolve.ts";
+import { chartFormats } from "../formats.ts";
+import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../limits.ts";
+import type { Renderer } from "../renderer.ts";
+import type { ChartSpec } from "../spec.ts";
+import { ID_PREFIX, sanitiseSvg } from "../svg.ts";
+import { chartTheme, type ChartDesign } from "../theme.ts";
+import { cartesianOption } from "./cartesian.ts";
+import { heatmapOption } from "./heatmap.ts";
+import "./measure.ts";
+import type { Context, EChartsOption } from "./options.ts";
+import { gaugeOption, pieOption } from "./round.ts";
+
+use([BarChart, GaugeChart, HeatmapChart, LineChart, PieChart]);
+use([GridComponent, LegendComponent, TitleComponent, VisualMapComponent, SVGRenderer]);
+
+/** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
+export interface ChartRenderOptions {
+  /** The width in points, from CHART_SIZE_PT's min to its max. */
+  readonly width: number;
+  /** The height in points, from CHART_SIZE_PT's min to its max. */
+  readonly height: number;
+  /**
+   * The start of every id in the SVG, unique on the page, such as `chart-3`: lower-case letters,
+   * digits and `-`, starting with a letter, up to 64 characters.
+   */
+  readonly id: string;
+  /** The request's locale, resolved per aspect: numbers and dates show in it. */
+  readonly locale: ResolvedLocale;
+  /** How values show; a plain number in the numbers locale without it. */
+  readonly valueFormat?: NumberFormatSpec;
+  /** How categories that are dates show; what each date holds without it. */
+  readonly dateFormat?: DateFormatSpec;
+  /** The design tokens as CSS text; the default design without them. */
+  readonly design?: ChartDesign;
+  /** Limits to use instead of the defaults in CHART_LIMITS. */
+  readonly limits?: Partial<ChartLimits>;
+}
+
+/** CSS pixels per point: ECharts lays out in pixels, a page is measured in points. */
+const PX_PER_PT = 96 / 72;
+
+function size(value: number, name: string): number {
+  if (Number.isFinite(value) && value >= CHART_SIZE_PT.min && value <= CHART_SIZE_PT.max) {
+    return value * PX_PER_PT;
+  }
+  throw new ChartError(
+    "chart-option",
+    `${name} must be ${String(CHART_SIZE_PT.min)} to ${String(CHART_SIZE_PT.max)} points.`,
+  );
+}
+
+function option(ctx: Context, chart: ChartSpec): EChartsOption {
+  switch (chart.type) {
+    case "line":
+    case "bar":
+      return cartesianOption(ctx, chart);
+    case "pie":
+      return pieOption(ctx, chart);
+    case "gauge":
+      return gaugeOption(ctx, chart);
+    case "heatmap":
+      return heatmapOption(ctx, chart);
+  }
+}
+
+/** ECharts' SVG of an option, with the instance disposed of whatever happens. */
+function draw(option: EChartsOption, width: number, height: number): string {
+  const chart = init(null, null, { renderer: "svg", ssr: true, width, height, locale: "EN" });
+  try {
+    chart.setOption(option);
+    return chart.renderToSVGString({ useViewBox: true });
+  } finally {
+    chart.dispose();
+  }
+}
+
+/** The default limits with those of the options, each a whole number above zero. */
+function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
+  const limits: ChartLimits = { ...CHART_LIMITS, ...replace };
+  for (const value of Object.values(limits)) {
+    if (!Number.isSafeInteger(value) || value <= 0) {
+      throw new ChartError("chart-option", "A limit must be a whole number above zero.");
+    }
+  }
+  return limits;
+}
+
+/**
+ * ECharts' SVG of a checked chart. ECharts throws plain errors for values it cannot lay out, such
+ * as a range too small to divide: those become a ChartError without their message.
+ */
+function drawChart(ctx: Context, chart: ChartSpec): string {
+  try {
+    return draw(option(ctx, chart), ctx.width, ctx.height);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    throw new ChartError("chart-value", "The chart has values that cannot be laid out.");
+  }
+}
+
+/**
+ * The checked chart. An object from JavaScript can throw from a getter or a proxy while it is
+ * read: that becomes a chart-shape error without its message, which could hold anything.
+ */
+function checkCaller(input: ChartSpec, limits: ChartLimits): ChartSpec {
+  try {
+    return checkChart(input, limits);
+  } catch (error) {
+    if (error instanceof ChartError) throw error;
+    throw new ChartError("chart-shape", "The chart could not be read.");
+  }
+}
+
+/** The SVG of a chart, or a ChartError for a chart or option it refuses. */
+function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
+  const limits = chartLimits(options.limits);
+  const width = size(options.width, "width");
+  const height = size(options.height, "height");
+  if (typeof options.id !== "string" || !ID_PREFIX.test(options.id)) {
+    throw new ChartError("chart-option", "id must be lower-case letters, digits and -.");
+  }
+  const theme = chartTheme(options.design ?? tokens);
+  const chart = checkCaller(input, limits);
+  const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
+  const svg = sanitiseSvg(drawChart({ theme, formats, width, height }, chart), options.id);
+  if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
+    throw new ChartError(
+      "chart-output-too-large",
+      `The chart is larger than ${String(limits.outputBytes)} bytes.`,
+    );
+  }
+  return svg;
+}
+
+/** Line, bar, pie, gauge and heatmap charts as SVG, drawn by ECharts on the server. */
+export const echartsRenderer: Renderer<ChartSpec, ChartRenderOptions> = {
+  render(input, options) {
+    // a promise also for a refusal, so a caller handles both in one place
+    return new Promise((resolve) => {
+      resolve(renderChart(input, options));
+    });
+  },
+};
