@@ -64,8 +64,8 @@ fixed as in pivotkit; the reason is not recorded. All but the npm name are also
 **Offline:**
 
 - Fonts, ECharts and Mermaid come with Pagestone. The container image also brings Chromium and
-  needs no download. An npm install downloads Chromium once; sites without internet access use the
-  image.
+  needs no download. An npm install downloads no browser: `npx playwright-core install
+  chromium-headless-shell` fetches Chromium once. Sites without internet access use the image.
 - No telemetry, no update check, no error reporting.
 - Pagestone connects only to targets the operator configures: OpenID Connect issuers, and later
   Kroki and connectors. The one other target is a webhook: a caller gives its address per job, only

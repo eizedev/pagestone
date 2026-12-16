@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { watch, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
+import { limitLinks, watch, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
@@ -248,6 +248,25 @@ suite("the content security policy alone", () => {
     assert.deepEqual(trap.requests.slice(seen), []);
     await plain.close();
   });
+});
+
+test("the link filter also clears targets in SVG and MathML, and keeps data: images", async () => {
+  const plain = await browser.newPage();
+  await plain.setContent(
+    `<math><mi href="javascript:alert(1)">x</mi><mi href="https://example.invalid/">y</mi></math>` +
+      `<svg><text href="file:///etc/passwd">t</text><image xlink:href="javascript:alert(2)"/>` +
+      `<image href="data:image/png;base64,AA=="/><a href="data:text/html,x"><rect/></a></svg>`,
+  );
+  await limitLinks(plain);
+  const left = await plain.evaluate(() =>
+    [...document.querySelectorAll("*")].flatMap((element) =>
+      [...element.attributes]
+        .filter((attribute) => attribute.localName === "href")
+        .map((attribute) => `${element.localName} ${attribute.value}`),
+    ),
+  );
+  assert.deepEqual(left, ["mi https://example.invalid/", "image data:image/png;base64,AA=="]);
+  await plain.close();
 });
 
 suite("the navigation watch alone", () => {

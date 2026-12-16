@@ -102,7 +102,8 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
   release, 0.1.0. Before 1.0.0 a minor release can break things, and every break is marked
   **Breaking** in the changelog. [Versioning](docs/versioning.md) says what the public interface is.
 - It runs on Node.js 24 or later, and as a container image that brings everything it needs. An npm
-  install downloads Chromium once; sites without internet access use the image.
+  install downloads no browser: `npx playwright-core install chromium-headless-shell` fetches
+  Chromium once. Sites without internet access use the image.
 - This page changes through an issue first. The maintainer decides.
 - Lasting decisions and their reasons are [decision records](docs/decisions/index.md).
 

@@ -105,25 +105,30 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
 }
 
 /**
- * Removes every link target but https, mailto and a fragment (`#...`): Chromium writes `href` into
+ * Removes every link target but https, mailto and a fragment (`#...`) from links and from every
+ * element inside SVG or MathML, where newer browsers may link more elements: Chromium writes `href` into
  * the PDF as it stands, `javascript:` and `file:` included. The text of the link stays. It runs in
  * the page, which works with JavaScript off: Playwright evaluates over CDP.
  */
-async function limitLinks(page: Page): Promise<void> {
+export async function limitLinks(page: Page): Promise<void> {
   await page.evaluate(() => {
     // the URL parser drops tabs and line breaks anywhere and controls and spaces at the start
-    const allowed = (value: string) => {
+    // an element that is not a link may also keep a data: target: an SVG image or pattern loads it
+    const allowed = (element: Element, value: string) => {
       // eslint-disable-next-line no-control-regex -- the URL parser's leading characters
       const target = value.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, "");
-      return /^(?:https:|mailto:|#)/i.test(target);
+      const pattern =
+        element.localName === "a" ? /^(?:https:|mailto:|#)/i : /^(?:https:|mailto:|#|data:)/i;
+      return pattern.test(target);
     };
     // from the prototype: a named element such as <img name="querySelectorAll"> hides the document's own
     // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
     const queryAll = Document.prototype.querySelectorAll;
-    for (const link of queryAll.call(document, "a, area")) {
+    // HTML links, and any element in SVG or MathML: both may turn an href into a link
+    for (const link of queryAll.call(document, "a, area, svg *, math *")) {
       // `href` and SVG's `xlink:href`, by any prefix
       for (const attribute of [...link.attributes]) {
-        if (attribute.localName === "href" && !allowed(attribute.value)) {
+        if (attribute.localName === "href" && !allowed(link, attribute.value)) {
           link.removeAttributeNode(attribute);
         }
       }
