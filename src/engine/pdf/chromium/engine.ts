@@ -2,6 +2,7 @@
 // after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
 // a few; a browser that lives for ever collects whatever its jobs left behind.
 import type { Browser, LaunchOptions } from "playwright-core";
+import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
 import { startChromium } from "./launch.ts";
 import { printPage } from "./print-page.ts";
@@ -12,6 +13,8 @@ export interface ChromiumEngineOptions {
    * last job ends. Default 100.
    */
   jobsPerBrowser?: number;
+  /** The producer written into every PDF's metadata. Default "Pagestone". */
+  producer?: string;
   /**
    * Starts Chromium with the engine's options. Tests use it to watch the browser; the engine checks
    * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
@@ -129,7 +132,7 @@ class ChromiumEngine implements PdfEngine {
   }
 }
 
-/** A PDF engine that prints in Chromium. */
+/** A PDF engine that prints in Chromium; every PDF passes the check before it is returned. */
 export function createChromiumEngine(options: ChromiumEngineOptions = {}): PdfEngine {
-  return new ChromiumEngine(options);
+  return finished(new ChromiumEngine(options), { producer: options.producer });
 }

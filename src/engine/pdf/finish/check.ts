@@ -1,0 +1,150 @@
+// The check of a finished PDF. It reads every object the PDF holds, also objects nothing refers
+// to, and refuses what a report never needs and a viewer might run, open or send: JavaScript, open
+// and automatic actions, attachments, forms, and links to anything but https, mailto or a place in
+// the document. Where the format is open-ended it allows a list rather than refusing one:
+// annotations are links, and actions go to a web address or a place in the document.
+// docs/concepts/printing.md lists what it refuses.
+import {
+  PDFArray,
+  PDFDict,
+  PDFHexString,
+  PDFInvalidObject,
+  PDFName,
+  PDFRef,
+  PDFString,
+} from "@cantoo/pdf-lib";
+import type { PDFContext, PDFObject } from "@cantoo/pdf-lib";
+import { PdfEngineError } from "../pdf-engine.ts";
+import { dictionaries, nameOf, resolve, type Place } from "./objects.ts";
+
+/** Keys that never belong in a report, wherever they stand, with what they hold. */
+const FORBIDDEN_KEYS: ReadonlyMap<string, string> = new Map([
+  ["JS", "JavaScript"],
+  ["JavaScript", "JavaScript"],
+  ["OpenAction", "an open action"],
+  ["AA", "an automatic action"],
+  ["AcroForm", "a form"],
+  ["XFA", "a form"],
+  ["NeedsRendering", "a form"],
+  ["EmbeddedFiles", "an attachment"],
+  ["EF", "an attachment"],
+  ["AF", "an attachment"],
+  ["Collection", "an attachment"],
+]);
+
+/** Values of `/Type` that never belong in a report. */
+const FORBIDDEN_TYPES: ReadonlyMap<string, string> = new Map([
+  ["Filespec", "an attachment"],
+  ["EmbeddedFile", "an attachment"],
+]);
+
+/** The one annotation a report has: a link. */
+const LINK = "Link";
+
+/** Actions a link may have: a web or mail address, or a place in the same document. */
+const ALLOWED_ACTIONS = new Set(["URI", "GoTo"]);
+
+/**
+ * Link targets the print page lets through, as in limitLinks: https and mailto, in printable
+ * ASCII, which is how Chromium writes every address. A place in the document is a /GoTo action or
+ * a /Dest, not a URI.
+ */
+const ALLOWED_URI = /^(?:https:|mailto:)[\x21-\x7e]*$/i;
+
+/** The job's error for something the check refuses, with where it stands. */
+function refused(what: string, object: number | undefined): PdfEngineError {
+  const where = object === undefined ? "in its trailer" : `in object ${String(object)}`;
+  return new PdfEngineError("refused", `The finished PDF holds ${what} (${where}).`);
+}
+
+/** The objects a key holds: one, or each of an array, resolved. */
+function each(context: PDFContext, value: PDFObject | undefined): (PDFObject | undefined)[] {
+  const resolved = resolve(context, value);
+  if (resolved instanceof PDFArray) return resolved.asArray().map((item) => resolve(context, item));
+  return resolved === undefined ? [] : [resolved];
+}
+
+/** Whether a URI action's address is one the check allows. */
+function allowedUri(context: PDFContext, action: PDFDict): boolean {
+  const uri = resolve(context, action.get(PDFName.of("URI")));
+  if (!(uri instanceof PDFString || uri instanceof PDFHexString)) return false;
+  return ALLOWED_URI.test(Buffer.from(uri.asBytes()).toString("latin1"));
+}
+
+/** Refuses an action other than a link to an allowed address or a place in the document. */
+function checkAction(context: PDFContext, action: PDFObject | undefined, object?: number): void {
+  if (!(action instanceof PDFDict)) throw refused("an action that is not a dictionary", object);
+  const kind = nameOf(context, action, "S") ?? "";
+  if (!ALLOWED_ACTIONS.has(kind)) throw refused(`an action of type ${kind || "none"}`, object);
+  if (kind === "URI" && !allowedUri(context, action)) {
+    throw refused("a link to a target other than https, mailto or a place in the document", object);
+  }
+}
+
+/** Refuses an annotation other than a link. */
+function checkAnnotation(context: PDFContext, annotation: PDFObject | undefined, object?: number) {
+  const subtype =
+    annotation instanceof PDFDict ? nameOf(context, annotation, "Subtype") : undefined;
+  if (subtype !== LINK) throw refused(`an annotation of type ${subtype ?? "none"}`, object);
+}
+
+/** The checks every dictionary passes, wherever it stands. */
+function checkDictionary(context: PDFContext, { dict, object }: Place): void {
+  for (const key of dict.keys()) {
+    const what = FORBIDDEN_KEYS.get(key.decodeText());
+    if (what !== undefined) throw refused(what, object);
+  }
+  const type = nameOf(context, dict, "Type");
+  const what = type === undefined ? undefined : FORBIDDEN_TYPES.get(type);
+  if (what !== undefined) throw refused(what, object);
+  if (type === "Action") checkAction(context, dict, object);
+  if (type === "Annot") checkAnnotation(context, dict, object);
+  // an action and the actions that follow it
+  for (const key of ["A", "Next"]) {
+    for (const action of each(context, dict.get(PDFName.of(key)))) {
+      checkAction(context, action, object);
+    }
+  }
+  for (const annotation of each(context, dict.get(PDFName.of("Annots")))) {
+    checkAnnotation(context, annotation, object);
+  }
+}
+
+/** The document catalogue's own entries: no base address for links, and only named places. */
+function checkCatalog(context: PDFContext): void {
+  const root = context.trailerInfo.Root;
+  const catalog = resolve(context, root);
+  const object = root instanceof PDFRef ? root.objectNumber : undefined;
+  if (!(catalog instanceof PDFDict) || nameOf(context, catalog, "Type") !== "Catalog") {
+    throw new PdfEngineError("unreadable", "The finished PDF has no document catalogue.");
+  }
+  if (catalog.has(PDFName.of("URI"))) throw refused("a base address for links", object);
+  const names = resolve(context, catalog.get(PDFName.of("Names")));
+  if (names === undefined) return;
+  if (!(names instanceof PDFDict)) throw refused("a names entry that is no dictionary", object);
+  for (const key of names.keys()) {
+    if (key.decodeText() !== "Dests") throw refused(`a name tree of ${key.decodeText()}`, object);
+  }
+}
+
+/** Refuses an object pdf-lib could not read; loading with throwOnInvalidObject leaves none. */
+function checkReadable(context: PDFContext): void {
+  for (const [ref, value] of context.enumerateIndirectObjects()) {
+    if (value instanceof PDFInvalidObject) {
+      throw new PdfEngineError(
+        "unreadable",
+        `The finished PDF holds an object that cannot be read (object ${String(ref.objectNumber)}).`,
+      );
+    }
+  }
+}
+
+/**
+ * Checks every object of a PDF and throws a PdfEngineError "refused" at the first thing it refuses,
+ * or "unreadable" when the PDF has no catalogue.
+ */
+export function checkPdf(context: PDFContext): void {
+  checkReadable(context);
+  checkCatalog(context);
+  for (const place of dictionaries(context)) checkDictionary(context, place);
+}

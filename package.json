@@ -32,6 +32,7 @@
     "printWidth": 100
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "dompurify": "3.5.1",
     "jsdom": "31.0.1",
     "markdown-it": "15.0.3",
