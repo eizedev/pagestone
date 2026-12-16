@@ -108,7 +108,9 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     return await run(first, rest, io, name);
   } catch (error) {
     const { exit, problem } = problemOf(error);
-    io.stderr.write(report(problem, args.includes("--json"), name));
+    // read from the arguments themselves, also when parsing them failed; "--" ends the options
+    const options = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
+    io.stderr.write(report(problem, options.includes("--json"), name));
     return exit;
   }
 }

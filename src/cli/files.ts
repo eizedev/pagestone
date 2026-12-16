@@ -1,11 +1,15 @@
 // The files the command line reads and writes. It is the only part of Pagestone that reads files,
 // and only those it is given (AGENTS.md, rendering rules): the request, and the files a request
-// refers to, which must lie under one root folder. Every file is opened once and checked on the
-// open handle: a regular file, not a device or a pipe, and not over its size limit, before a byte
-// is read.
+// refers to, which must lie under one root folder. A path is resolved with its links and checked
+// against the root; the resolved file is then opened once, without following a link in its last
+// part, and checked on the open handle: a regular file, not a device or a pipe, and not over its
+// size limit, before a byte is read. A folder on the path swapped for a link between the check and
+// the open is not seen: Node.js has no openat(). Only someone who can write under the root at that
+// moment could do it, and the command runs with its user's rights.
+import { randomUUID } from "node:crypto";
 import { constants, type Stats } from "node:fs";
-import { open, realpath, stat } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { open, realpath, rename, rm, stat } from "node:fs/promises";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileError } from "./problems.ts";
 
 /** The folder every file a request refers to must lie in: as given, and with links resolved. */
@@ -26,21 +30,24 @@ const OPEN_FLAGS =
 const codeOf = (error: unknown) =>
   error instanceof Error && "code" in error ? String(error.code) : "";
 
-/** A file error for a failed open or resolve; anything else passes on. */
+/**
+ * A file error for a failed open or resolve, from the file system's code. An error without one is
+ * no file system error and passes on.
+ */
 function notReadable(error: unknown, shown: string): never {
   const code = codeOf(error);
   if (code === "ENOENT" || code === "ENOTDIR") {
     throw fileError("file-not-found", `${shown} does not exist.`);
   }
   if (code === "ELOOP") {
+    // from realpath: a loop of links; from open with O_NOFOLLOW: a link swapped in after realpath
     throw fileError(
-      "file-refused",
-      `${shown} is a symbolic link that was swapped in while it was read.`,
+      "file-unreadable",
+      `${shown} cannot be read: it leads through a loop of symbolic links, or a link was swapped in while it was read.`,
     );
   }
-  if (code === "EACCES" || code === "EPERM" || code === "EISDIR") {
-    throw fileError("file-unreadable", `${shown} cannot be read.`);
-  }
+  if (/^E[A-Z]+$/.test(code))
+    throw fileError("file-unreadable", `${shown} cannot be read (${code}).`);
   throw error;
 }
 
@@ -134,7 +141,7 @@ export async function readUnderRoot(
     fileError(
       "file-outside-root",
       `${path} ${why}`,
-      "Put the file in the root folder, or give another root with --root.",
+      "Put the file in the root folder, or give another root with --root. A path is taken from the current folder.",
     );
   if (path.split(/[\\/]/).includes("..")) throw outside('uses "..", which is not allowed.');
   const absolute = resolve(path);
@@ -152,4 +159,43 @@ export async function readUnderRoot(
     );
   }
   return readChecked(real, maxBytes, path);
+}
+
+/**
+ * Writes the PDF to the file the user named: first to a new file beside it, then renamed in its
+ * place, so a write that fails, such as on a full disk, leaves no partial file behind.
+ */
+export async function writeOutput(path: string, bytes: Uint8Array): Promise<void> {
+  const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
+  try {
+    await open(temporary, "wx").then(async (handle) => {
+      try {
+        await handle.writeFile(bytes);
+      } finally {
+        await handle.close();
+      }
+    });
+    await rename(temporary, path);
+  } catch {
+    await rm(temporary, { force: true });
+    throw fileError("file-unwritable", `${path} cannot be written.`);
+  }
+}
+
+/**
+ * Writes to standard output and waits until it is written. A reader that went away, such as
+ * `head`, fails the write with EPIPE: that is a file error, not a crash with a stack trace.
+ */
+export function writeStream(stream: NodeJS.WritableStream, bytes: Uint8Array): Promise<void> {
+  return new Promise((done, fail) => {
+    const failed = () => {
+      fail(fileError("file-unwritable", "Standard output was closed before the PDF was written."));
+    };
+    stream.once("error", failed);
+    stream.write(bytes, (error) => {
+      stream.off("error", failed);
+      if (error === null || error === undefined) done();
+      else failed();
+    });
+  });
 }

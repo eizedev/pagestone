@@ -1,11 +1,12 @@
 // render as people run it: the request from a file or standard input, the PDF to a file or
 // standard output, data files only from under the root, and the engine's errors with their codes.
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+import { BIN, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 const PDF = Buffer.from("%PDF-");
 
@@ -96,4 +97,20 @@ test("a browser that is not installed exits with 4 and the code launch", async (
   const result = await pagestone(args, { cwd: work.dir, env });
   assert.equal(result.code, EXIT_CODES.engine, result.stderr);
   assert.equal(problem(result.stderr).code, "launch");
+});
+
+test("a reader that closes standard output early gets exit 3 and no stack trace", async () => {
+  const child = spawn(process.execPath, [BIN, "render", "--data", "services=services.csv"], {
+    cwd: work.dir,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  // the reader goes away before the PDF is written, as `head -c 0` would
+  child.stdout.destroy();
+  child.stdin.end(JSON.stringify(REQUEST));
+  let stderr = "";
+  child.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+  const code = await new Promise((done) => child.on("close", done));
+  assert.equal(code, EXIT_CODES.file, stderr);
+  assert.match(stderr, /\(file-unwritable\)/);
+  assert.doesNotMatch(stderr, /\n\s+at /);
 });

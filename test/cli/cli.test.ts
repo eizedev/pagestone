@@ -42,6 +42,12 @@ suite("help and usage", () => {
     }
   });
 
+  test('a request file named "--json" after "--" does not switch errors to JSON', async () => {
+    const result = await pagestone(["validate", "--", "--json"]);
+    assert.equal(result.code, EXIT_CODES.file);
+    assert.match(result.stderr, /^pagestone: /);
+  });
+
   test("--version prints the package's version", async () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
     const result = await pagestone(["--version"]);

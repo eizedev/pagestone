@@ -3,7 +3,7 @@
 // folder or a file over its limit.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, test } from "node:test";
@@ -12,6 +12,7 @@ import {
   readGivenFile,
   readLimited,
   readUnderRoot,
+  writeOutput,
   type Root,
 } from "../../src/cli/files.ts";
 import { CliError, EXIT_CODES } from "../../src/cli/problems.ts";
@@ -133,4 +134,31 @@ test("says a file does not exist, and a root that is no folder", async () => {
   await refused(readGivenFile(join(rootDir, "missing.json"), 100), "file-not-found");
   await refused(openRoot(join(rootDir, "data.csv")), "file-not-folder");
   await refused(openRoot(join(rootDir, "missing")), "file-not-found");
+});
+
+test(
+  "says a file cannot be read for a loop of links and any other file system error",
+  { skip: !posix },
+  async () => {
+    symlinkSync(join(rootDir, "loop-b"), join(rootDir, "loop-a"));
+    symlinkSync(join(rootDir, "loop-a"), join(rootDir, "loop-b"));
+    await refused(readUnderRoot(root, join(rootDir, "loop-a"), 100), "file-unreadable");
+    // a name over the file system's limit fails with ENAMETOOLONG
+    await refused(readUnderRoot(root, join(rootDir, "x".repeat(300)), 100), "file-unreadable");
+    await refused(readGivenFile(join(rootDir, "x".repeat(300)), 100), "file-unreadable");
+  },
+);
+
+test("writes an output file whole or not at all, and leaves no temporary file", async () => {
+  const output = join(rootDir, "out.pdf");
+  await writeOutput(output, Buffer.from("%PDF-1"));
+  assert.equal(readFileSync(output, "utf8"), "%PDF-1");
+  await refused(
+    writeOutput(join(rootDir, "missing", "out.pdf"), Buffer.from("x")),
+    "file-unwritable",
+  );
+  assert.deepEqual(
+    readdirSync(rootDir).filter((name) => name.endsWith(".tmp")),
+    [],
+  );
 });

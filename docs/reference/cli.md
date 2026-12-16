@@ -41,8 +41,9 @@ is refused before it is read.
 | `--version` | none | Shows the version, given without a command. |
 
 `render` refuses to write a PDF to a terminal: give `--output`, or send standard output to a
-file. It writes the PDF only once it is printed and checked, so a failed render leaves no file
-behind.
+file. It writes the PDF only once it is printed and checked, to a new file it then renames to the
+output file. So a failed render or write leaves no file behind. An existing output file is
+replaced.
 
 ## Data files and the root folder
 
@@ -57,6 +58,10 @@ command reads such a file only when it lies under the root folder:
 - The path is resolved with its symbolic links. A link that leads outside the root is refused,
   whether it is the file itself or a folder on the way.
 - Only a regular file is read: a folder, a device such as `/dev/zero` and a named pipe are refused.
+- The resolved file is opened without following a link in its last part, and checked on the open
+  file. A folder on the path that someone swaps for a link at the same moment is not seen. So give
+  a root that only you, or people you trust, can write to. A hard link counts as a file under the
+  root.
 - A data file is at most 10 MiB, and all of them together at most 32 MiB, the
   [data limits](../concepts/data.md#limits). A file over its limit is refused before it is read.
 
@@ -117,9 +122,8 @@ command line adds its own:
 | `file-not-regular` | a file is a folder, a device or a named pipe |
 | `file-not-folder` | the root is not a folder |
 | `file-too-large` | a file, standard input or the data files together are over their limit |
-| `file-unreadable` | a file cannot be read, for example for lack of permission |
-| `file-unwritable` | the PDF cannot be written to the output file |
-| `file-refused` | a file was replaced by a symbolic link while it was opened |
+| `file-unreadable` | a file cannot be read: for lack of permission, a loop of symbolic links, or another file system error |
+| `file-unwritable` | the PDF cannot be written to the output file, or standard output closed first |
 | `internal` | an error the command line did not expect: a bug, to be reported |
 
 ## Exit codes

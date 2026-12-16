@@ -1,6 +1,5 @@
 // The two commands: `validate` checks a request against the schemas, `render` prints it. Both read
 // the request the same way, from a file or standard input, bounded before it is parsed.
-import { writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import {
   createChromiumEngine,
@@ -10,7 +9,15 @@ import {
   validateRequest,
   type RenderRequest,
 } from "../engine/index.ts";
-import { openRoot, readGivenFile, readLimited, readUnderRoot, type Root } from "./files.ts";
+import {
+  openRoot,
+  readGivenFile,
+  readLimited,
+  readUnderRoot,
+  writeOutput,
+  writeStream,
+  type Root,
+} from "./files.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
 
 /** The streams and environment a command works with: the process's, or a test's. */
@@ -132,8 +139,8 @@ export async function render(
     );
   }
   const files = dataFiles(flags, name);
-  const root = await rootOf(request, flags);
   const parsed = await readRequest(request, io);
+  const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
@@ -142,12 +149,6 @@ export async function render(
   } finally {
     await engine.close();
   }
-  if (output === undefined) {
-    io.stdout.write(pdf);
-  } else {
-    await writeFile(output, pdf).catch(() => {
-      throw fileError("file-unwritable", `${output} cannot be written.`);
-    });
-  }
+  await (output === undefined ? writeStream(io.stdout, pdf) : writeOutput(output, pdf));
   return EXIT_CODES.ok;
 }
