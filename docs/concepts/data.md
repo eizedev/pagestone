@@ -44,8 +44,8 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 | Column names | none may be empty, none may repeat |
 | Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""` |
 | Broken quotes | a quote that is never closed, text after a closing quote and a quote inside a value without quotes are errors |
-| Rows | every row has as many values as the first row. An empty line is skipped |
-| Line ends | CRLF, LF or CR. A line break at the end adds no row |
+| Rows | every row has as many values as the first row. An empty line is a row with one empty value, so in data with more than one column it is an error |
+| Line ends | CRLF, LF or CR. Line breaks at the end add no row |
 | Encoding | UTF-8, with or without a byte order mark. Other encodings are refused, not guessed |
 | Values | text, as written, spaces included, unless the column's type is declared |
 
@@ -75,7 +75,9 @@ and the column. A blank value is `null`, except in a `text` column.
 
 ## Limits
 
-Each limit is checked before the work it guards, so data over a limit costs little.
+Each limit is checked before the work it guards, so data over a limit costs little. The limits are
+the operator's: a request cannot change them. The settings to change them come with the server's
+configuration.
 
 | Limit | Default | Checked |
 | --- | --- | --- |
@@ -101,7 +103,7 @@ name from the data, since both can be customer data and messages reach logs.
 | `shape` | no table: JSON that is no array of objects, a nested value, a CSV row of another width |
 | `header` | a CSV column without a name, or a name twice |
 | `value` | a value that does not have the form of its column's type |
-| `option` | an option the reader cannot use, such as an unknown delimiter or time zone |
+| `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone |
 
 The REST API will give each code as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem
 Details type.

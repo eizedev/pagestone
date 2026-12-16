@@ -23,11 +23,3 @@ export interface Table {
   /** The rows, each with one value per column. */
   readonly rows: readonly (readonly Cell[])[];
 }
-
-/** The declared type of a column, looked up as an own property only. */
-export function declaredType(
-  types: Readonly<Record<string, ColumnType>> | undefined,
-  column: string,
-): ColumnType | undefined {
-  return types !== undefined && Object.hasOwn(types, column) ? types[column] : undefined;
-}

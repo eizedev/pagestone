@@ -1,5 +1,6 @@
-// The limits of one data set. They are checked before the work they guard: the size before the text
-// is decoded or parsed, the columns while a row is read, the rows and cells as each row is added.
+// The limits of one data set. The operator sets them, never a caller. Each is checked before the
+// work it guards: the size before the text is decoded or parsed, the columns while a row is read,
+// the rows and cells as each row is added.
 // The defaults suit a printed report: 100,000 rows are about 2,000 pages of a plain table, and a
 // caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5).
 import { dataError } from "./errors.ts";

@@ -1,15 +1,8 @@
 // Text to typed values, for the columns a report schema declares. Numbers and dates are read from one
 // fixed form each, never in the machine's locale or time zone, and never with Date.parse.
 import { dataError, type DataErrorPlace } from "./errors.ts";
+import type { Reading } from "./options.ts";
 import type { Cell, ColumnType, WallTime } from "./table.ts";
-
-/** How a reader turns text into a typed value. */
-export interface ValueOptions {
-  /** The decimal mark of numbers in text: "." (the default) or ",". */
-  readonly decimal?: "." | ",";
-  /** The IANA time zone a date with a time and an offset (or `Z`) is shown in; default "UTC". */
-  readonly timeZone?: string;
-}
 
 const NUMBER = {
   ".": /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/,
@@ -34,8 +27,8 @@ function refuse(type: ColumnType, place: DataErrorPlace): never {
   );
 }
 
-function number(text: string, options: ValueOptions, place: DataErrorPlace): number {
-  const decimal = options.decimal ?? ".";
+function number(text: string, reading: Reading, place: DataErrorPlace): number {
+  const decimal = reading.decimal;
   if (!NUMBER[decimal].test(text)) refuse("number", place);
   const value = Number(decimal === "," ? text.replace(",", ".") : text);
   if (!Number.isFinite(value)) refuse("number", place);
@@ -54,40 +47,10 @@ function wallMs(parts: readonly number[]): number | null {
   return real ? date.getTime() : null;
 }
 
-// one format per time zone; only zones Intl knows are kept, so the map stays small
-const offsetFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** The format that gives the wall clock of an instant in a time zone; a bad zone is an option error. */
-function zoneFormat(timeZone: string): Intl.DateTimeFormat {
-  let format = offsetFormats.get(timeZone);
-  if (format === undefined) {
-    try {
-      format = new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        hourCycle: "h23",
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-        hour: "numeric",
-        minute: "numeric",
-        second: "numeric",
-      });
-    } catch {
-      throw dataError(
-        "option",
-        "The time zone is not a known IANA time zone, such as Europe/Zurich.",
-      );
-    }
-    offsetFormats.set(timeZone, format);
-  }
-  return format;
-}
-
-/** The wall clock in `timeZone` of the instant `utcMs`. */
-function inZone(utcMs: number, timeZone: string): number {
+/** The wall clock of the instant `utcMs` in the time zone `zone` formats. */
+function inZone(utcMs: number, zone: Intl.DateTimeFormat): number {
   const fields: Partial<Record<Intl.DateTimeFormatPartTypes, number>> = {};
-  for (const part of zoneFormat(timeZone).formatToParts(utcMs))
-    fields[part.type] = Number(part.value);
+  for (const part of zone.formatToParts(utcMs)) fields[part.type] = Number(part.value);
   const { year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = fields;
   const date = new Date(0);
   date.setUTCFullYear(year, month - 1, day);
@@ -104,7 +67,7 @@ function offsetMinutes(offset: string): number {
 function dateTime(
   text: string,
   type: "date" | "datetime",
-  options: ValueOptions,
+  reading: Reading,
   place: DataErrorPlace,
 ): WallTime {
   const match = (type === "date" ? DATE : DATETIME).exec(text);
@@ -116,28 +79,20 @@ function dateTime(
   if (ms === null) refuse(type, place);
   if (offset === undefined) return { kind: type, ms };
   const instant = ms - offsetMinutes(offset) * MS_PER_MINUTE;
-  return { kind: type, ms: inZone(instant, options.timeZone ?? "UTC") };
+  return { kind: type, ms: inZone(instant, reading.zone) };
 }
 
 /** Text as a value of the given type; blank text is null for every type but text. */
 export function typedText(
   text: string,
   type: ColumnType,
-  options: ValueOptions,
+  reading: Reading,
   place: DataErrorPlace,
 ): Cell {
   if (type === "text") return text;
   const trimmed = text.trim();
   if (trimmed === "") return null;
   return type === "number"
-    ? number(trimmed, options, place)
-    : dateTime(trimmed, type, options, place);
-}
-
-/** Checks the options of values once, before any row: an unknown time zone or decimal mark fails at once. */
-export function checkValueOptions(options: ValueOptions): void {
-  if (options.decimal !== undefined && !Object.hasOwn(NUMBER, options.decimal)) {
-    throw dataError("option", 'The decimal mark must be "." or ",".');
-  }
-  if (options.timeZone !== undefined) zoneFormat(options.timeZone);
+    ? number(trimmed, reading, place)
+    : dateTime(trimmed, type, reading, place);
 }

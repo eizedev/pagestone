@@ -95,17 +95,21 @@ function row(text: string, cursor: Cursor, delimiter: string, limits: DataLimits
   return { fields, line };
 }
 
+/** Whether only line breaks follow from `at` to the end of the text. */
+function onlyBreaksFrom(text: string, at: number): boolean {
+  let end = at;
+  while (isBreak(text[end])) end += 1;
+  return end === text.length;
+}
+
 /**
  * The rows of CSV text, one at a time, so the caller can check its limits before the next row is
- * read. An empty line is skipped; a line break at the end of the text ends the last row.
+ * read. Line breaks at the end of the text add no row. An empty line before them is a row with one
+ * empty value, as RFC 4180 reads it: nothing is dropped unseen.
  */
 export function* csvRows(text: string, delimiter: string, limits: DataLimits): Generator<CsvRow> {
   const cursor: Cursor = { at: 0, line: 1 };
-  while (cursor.at < text.length) {
-    if (isBreak(text[cursor.at])) {
-      skipBreak(text, cursor);
-      continue;
-    }
+  while (!onlyBreaksFrom(text, cursor.at)) {
     yield row(text, cursor, delimiter, limits);
   }
 }

@@ -5,9 +5,10 @@
 import { decode } from "./decode.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import { checkColumns, checkRows, limitsOf, type DataLimits } from "./limits.ts";
-import type { ReadOptions, Reader } from "./reader.ts";
-import { declaredType, type Cell, type ColumnType, type Table } from "./table.ts";
-import { checkValueOptions, typedText, type ValueOptions } from "./values.ts";
+import { readingOf, type ReadOptions, type Reading } from "./options.ts";
+import type { Reader } from "./reader.ts";
+import type { Cell, ColumnType, Table } from "./table.ts";
+import { typedText } from "./values.ts";
 
 const SHAPE = "The JSON data must be an array of objects, one per row.";
 
@@ -33,7 +34,7 @@ function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
 function cell(
   value: unknown,
   type: ColumnType | undefined,
-  options: ValueOptions,
+  reading: Reading,
   place: DataErrorPlace,
 ): Cell {
   if (value === null || value === undefined) return null;
@@ -51,27 +52,31 @@ function cell(
     return value === 0 ? 0 : value;
   }
   // a number or a boolean in a column of another type is read as its JSON text
-  return typedText(String(value), type, options, place);
+  return typedText(String(value), type, reading, place);
 }
 
 /**
  * Reads data that is already parsed, such as the data inside a JSON request: the same checks and
  * rules as reading JSON text, without the byte limit, which the request's own size limit covers.
  */
-export function readJsonValue(value: unknown, options: ReadOptions = {}): Table {
-  checkValueOptions(options);
-  const limits = limitsOf(options.limits);
+export function readJsonValue(
+  value: unknown,
+  options: ReadOptions = {},
+  given?: Partial<DataLimits>,
+): Table {
+  const reading = readingOf(options);
+  const limits = limitsOf(given);
   if (!Array.isArray(value)) throw dataError("shape", SHAPE);
   const rows: readonly unknown[] = value;
   checkRows(rows.length, 0, limits);
   const columns = columnNames(rows, limits);
   checkRows(rows.length, columns.length, limits);
-  const types = columns.map((name) => declaredType(options.types, name));
+  const types = columns.map((name) => reading.typeOf(name));
   const table = rows.map((row, index) =>
     columns.map((name, column) => {
       const record = row as Record<string, unknown>;
       const place = { row: index + 1, column: column + 1 };
-      return cell(Object.hasOwn(record, name) ? record[name] : null, types[column], options, place);
+      return cell(Object.hasOwn(record, name) ? record[name] : null, types[column], reading, place);
     }),
   );
   return { columns, rows: table };
@@ -96,9 +101,13 @@ function parse(text: string): unknown {
   }
 }
 
-function read(input: Uint8Array | string, options: ReadOptions = {}): Table {
-  checkValueOptions(options);
-  return readJsonValue(parse(decode(input, limitsOf(options.limits))), options);
+function read(
+  input: Uint8Array | string,
+  options: ReadOptions = {},
+  given?: Partial<DataLimits>,
+): Table {
+  readingOf(options);
+  return readJsonValue(parse(decode(input, limitsOf(given))), options, given);
 }
 
 export const jsonReader: Reader = { format: "json", read };

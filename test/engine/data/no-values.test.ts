@@ -11,16 +11,16 @@ const asOptions = (json: string): object => JSON.parse(json) as object;
 
 /** For every code (the type fails when one is missing), inputs that end in that code. */
 const CASES: Record<DataErrorCode, (() => unknown)[]> = {
-  "too-large": [() => csvReader.read(`${SECRET}\n${SECRET}\n`, { limits: { bytes: 8 } })],
+  "too-large": [() => csvReader.read(`${SECRET}\n${SECRET}\n`, {}, { bytes: 8 })],
   "too-many-rows": [
-    () => csvReader.read(`${SECRET}\n${SECRET}\n${SECRET}\n`, { limits: { rows: 1 } }),
-    () => jsonReader.read(`[{"${SECRET}":"${SECRET}"},{"a":1}]`, { limits: { rows: 1 } }),
+    () => csvReader.read(`${SECRET}\n${SECRET}\n${SECRET}\n`, {}, { rows: 1 }),
+    () => jsonReader.read(`[{"${SECRET}":"${SECRET}"},{"a":1}]`, {}, { rows: 1 }),
   ],
   "too-many-columns": [
-    () => csvReader.read(`${SECRET},${SECRET}x\n`, { limits: { columns: 1 } }),
-    () => jsonReader.read(`[{"${SECRET}":1,"${SECRET}x":2}]`, { limits: { columns: 1 } }),
+    () => csvReader.read(`${SECRET},${SECRET}x\n`, {}, { columns: 1 }),
+    () => jsonReader.read(`[{"${SECRET}":1,"${SECRET}x":2}]`, {}, { columns: 1 }),
   ],
-  "too-many-cells": [() => csvReader.read(`${SECRET},b\n${SECRET},2\n`, { limits: { cells: 1 } })],
+  "too-many-cells": [() => csvReader.read(`${SECRET},b\n${SECRET},2\n`, {}, { cells: 1 })],
   encoding: [() => csvReader.read(new Uint8Array([...bytes(SECRET), 0xfc]))],
   syntax: [
     () => csvReader.read(`a\n"${SECRET}`),
@@ -47,6 +47,13 @@ const CASES: Record<DataErrorCode, (() => unknown)[]> = {
     () => csvReader.read(`${SECRET}\n`, asOptions(`{"delimiter":"${SECRET}"}`)),
     () => csvReader.read(`${SECRET}\n`, { timeZone: SECRET }),
     () => csvReader.read(`${SECRET}\n`, asOptions(`{"decimal":"${SECRET}"}`)),
+    () => csvReader.read(`${SECRET}\n`, asOptions(`{"header":"${SECRET}"}`)),
+    () =>
+      jsonReader.read(
+        `[{"${SECRET}":"${SECRET}"}]`,
+        asOptions(`{"types":{"${SECRET}":"${SECRET}"}}`),
+      ),
+    () => jsonReader.read("[]", asOptions(`"${SECRET}"`)),
   ],
 };
 

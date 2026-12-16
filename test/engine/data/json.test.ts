@@ -72,24 +72,12 @@ suite("parsed data", () => {
 
 suite("limits", () => {
   test("bytes before parsing, rows before columns, columns as they appear", () => {
-    refuses(
-      () => jsonReader.read("[" + " ".repeat(20) + "]", { limits: { bytes: 10 } }),
-      "too-large",
-    );
-    refuses(
-      () => jsonReader.read('[{"a":1},{"a":2},{"a":3}]', { limits: { rows: 2 } }),
-      "too-many-rows",
-    );
+    refuses(() => jsonReader.read("[" + " ".repeat(20) + "]", {}, { bytes: 10 }), "too-large");
+    refuses(() => jsonReader.read('[{"a":1},{"a":2},{"a":3}]', {}, { rows: 2 }), "too-many-rows");
     // the row limit fails before the rows' shape is looked at
-    refuses(() => jsonReader.read("[1,2,3]", { limits: { rows: 2 } }), "too-many-rows");
-    refuses(
-      () => jsonReader.read('[{"a":1,"b":2,"c":3}]', { limits: { columns: 2 } }),
-      "too-many-columns",
-    );
-    refuses(
-      () => jsonReader.read('[{"a":1,"b":2},{"a":3}]', { limits: { cells: 3 } }),
-      "too-many-cells",
-    );
+    refuses(() => jsonReader.read("[1,2,3]", {}, { rows: 2 }), "too-many-rows");
+    refuses(() => jsonReader.read('[{"a":1,"b":2,"c":3}]', {}, { columns: 2 }), "too-many-columns");
+    refuses(() => jsonReader.read('[{"a":1,"b":2},{"a":3}]', {}, { cells: 3 }), "too-many-cells");
   });
 });
 

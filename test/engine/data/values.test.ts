@@ -127,6 +127,21 @@ suite("dates with a time", () => {
   test("an unknown time zone is refused before any row", () => {
     refuses(() => csvReader.read("v\n", { timeZone: "Mars/Olympus" }), "option");
   });
+
+  test("time zone names are read as Intl reads them", () => {
+    assert.deepEqual(
+      csvValue("2026-01-01T10:00:00Z", "datetime", { timeZone: "europe/zurich" }),
+      wall("datetime", "2026-01-01T11:00:00"),
+    );
+  });
+});
+
+suite("declared types", () => {
+  test("a type that is not text, number, date or datetime is refused before any row", () => {
+    const types = JSON.parse('{"other":"bogus"}') as Record<string, ColumnType>;
+    refuses(() => csvReader.read("v\n1\n", { types }), "option");
+    refuses(() => jsonReader.read("[]", { types }), "option");
+  });
 });
 
 suite("JSON values", () => {

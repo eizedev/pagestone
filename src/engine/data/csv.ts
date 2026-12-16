@@ -4,10 +4,11 @@
 import { csvRows, type CsvRow } from "./csv-scan.ts";
 import { decode } from "./decode.ts";
 import { dataError } from "./errors.ts";
-import { checkRows, limitsOf } from "./limits.ts";
-import type { ReadOptions, Reader } from "./reader.ts";
-import { declaredType, type Cell, type ColumnType, type Table } from "./table.ts";
-import { checkValueOptions, typedText } from "./values.ts";
+import { checkRows, limitsOf, type DataLimits } from "./limits.ts";
+import { readingOf, type ReadOptions, type Reading } from "./options.ts";
+import type { Reader } from "./reader.ts";
+import type { Cell, ColumnType, Table } from "./table.ts";
+import { typedText } from "./values.ts";
 
 /** The delimiters a caller can choose; a comma is the default, as in RFC 4180. */
 export type CsvDelimiter = "," | ";" | "\t" | "|";
@@ -51,14 +52,14 @@ function generatedNames(width: number): string[] {
 function rowCells(
   fields: readonly string[],
   types: readonly (ColumnType | undefined)[],
-  options: CsvOptions,
+  reading: Reading,
   place: { row: number; line: number },
 ): Cell[] {
   return fields.map((field, index) => {
     const type = types[index];
     return type === undefined
       ? field
-      : typedText(field, type, options, { ...place, column: index + 1 });
+      : typedText(field, type, reading, { ...place, column: index + 1 });
   });
 }
 
@@ -68,19 +69,30 @@ function* withFirst(first: CsvRow, rest: Iterable<CsvRow>): Generator<CsvRow> {
   yield* rest;
 }
 
-function read(input: Uint8Array | string, options: CsvOptions = {}): Table {
-  const delimiter = options.delimiter ?? ",";
-  if (!DELIMITERS.includes(delimiter)) {
+/** The delimiter and the header setting, checked: both come with the request. */
+function csvSettings(options: CsvOptions): { delimiter: string; header: boolean } {
+  const { delimiter = ",", header = true } = options as { delimiter?: unknown; header?: unknown };
+  if (typeof delimiter !== "string" || !DELIMITERS.includes(delimiter)) {
     throw dataError("option", 'The delimiter must be ",", ";", a tab or "|".');
   }
-  checkValueOptions(options);
-  const limits = limitsOf(options.limits);
+  if (typeof header !== "boolean")
+    throw dataError("option", "The header setting must be true or false.");
+  return { delimiter, header };
+}
+
+function read(
+  input: Uint8Array | string,
+  options: CsvOptions = {},
+  given?: Partial<DataLimits>,
+): Table {
+  const reading = readingOf(options);
+  const { delimiter, header } = csvSettings(options);
+  const limits = limitsOf(given);
   const lines = csvRows(decode(input, limits), delimiter, limits);
   const first = lines.next();
   if (first.done === true) return { columns: [], rows: [] };
-  const header = options.header ?? true;
   const columns = header ? headerNames(first.value) : generatedNames(first.value.fields.length);
-  const types = columns.map((name) => declaredType(options.types, name));
+  const types = columns.map((name) => reading.typeOf(name));
   const rows: Cell[][] = [];
   for (const line of header ? lines : withFirst(first.value, lines)) {
     const place = { row: rows.length + 1, line: line.line };
@@ -92,7 +104,7 @@ function read(input: Uint8Array | string, options: CsvOptions = {}): Table {
         place,
       );
     }
-    rows.push(rowCells(line.fields, types, options, place));
+    rows.push(rowCells(line.fields, types, reading, place));
   }
   return { columns, rows };
 }
