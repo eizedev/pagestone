@@ -1,0 +1,42 @@
+# Checks that a pull request's description answers the template's whole-change check
+# (scripts/whole-change.ts). It runs on its own when a description is edited, without the rest of CI,
+# and ci.yml calls it, so it is part of the required check "done". The script reads the description
+# from GitHub's API: no text of the pull request is put into a command here.
+name: Whole-change check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    # A Dependabot pull request runs nothing before a maintainer read it: not on its own here, and
+    # inside CI only after the label "run-ci" (ci.yml, "gate"), where the script passes it. A called
+    # workflow sees the caller's name in github.workflow, so this skips only the run of this file,
+    # whose name is the one at the top.
+    if: github.workflow != 'Whole-change check' || github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Its own group per caller: the run of this workflow and the one inside CI must not cancel
+    # each other. An edit replaces the check of the edit before it.
+    concurrency:
+      group: whole-change-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # no npm ci: the script uses Node.js alone
+      - name: Whole-change check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/whole-change.ts

@@ -82,8 +82,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   schemas.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
-  boundaries, the doc images, the design tokens' literals, what the npm package holds and a
-  released version's changelog.
+  boundaries and the design tokens' literals. It also checks the doc images, the decision records,
+  what the npm package holds and a released version's changelog.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
   [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
   token stylesheet: what the npm package holds. Never committed.
@@ -96,8 +96,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generators of
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
-  images and the copy step of the docs site. `build.ts` and `stage-package.ts` build the npm package
-  and install it in a clean folder.
+  images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
+  `stage-package.ts` build the npm package and install it in a clean folder.
+  `whole-change.ts` checks a pull request's whole-change section.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
   default one and `release.md`), CODEOWNERS, Dependabot.

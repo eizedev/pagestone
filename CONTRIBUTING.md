@@ -150,7 +150,8 @@ differs from the image's title. The script needs no network.
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
 - `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
-  on the Node.js version of `.node-version`. `test` includes the check of the [images](#images).
+  on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
+  and the [decision records](#record-a-decision).
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold.
@@ -166,13 +167,18 @@ differs from the image's title. The script needs no network.
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
   page title repeats the site name.
+- `whole-change`: the description answers the template's whole-change check
+  ([pull request](#pull-request)), read by
+  [`scripts/whole-change.ts`](scripts/whole-change.ts). Its own workflow,
+  [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the description is
+  edited.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
-the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
-a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
-remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
-was read.
+the update; `whole-change.yml` does not run for it on its own. Check that the head commit is the
+one you read, and add `run-ci` after any other label: a later label starts a run without it. Each
+new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
+so no update is merged before its checks ran on what was read.
 
 ## Tests
 
@@ -196,7 +202,12 @@ was read.
 
 - Link the issue. Write `Fixes #n` in the description, not in commit messages.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
-  you reshaped it instead of appending.
+  you reshaped it instead of appending. Write below the template's comment: CI fails while the
+  section is missing or holds only the template's text. Editing the description runs that check
+  again at once. The required `done` keeps the result of the last CI run: it follows with your next
+  push, or when a maintainer re-runs it, and it does not see a later edit of the description.
+  Dependabot's pull requests, release pull requests and changes to `assets/` alone skip the check.
+  The check sees that an answer is there; the review judges it.
 - Say what you tested.
 - [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 
@@ -221,9 +232,19 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 [0001](docs/decisions/0001-record-decisions.md) defines the format.
 
 1. Copy the layout of an existing record. Take the next free number and link the issue or pull
-   request the decision comes from.
+   request the decision comes from. Name the file `NNNN-<lowercase-slug>.md`, start it with the
+   heading `# NNNN <title>`, and write `date` as `YYYY-MM-DD`.
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
-3. Add the record to the [index](docs/decisions/index.md).
+3. Run `npm run decisions`. It checks the records against 0001 and the layout above, and writes the
+   table of the [index](docs/decisions/index.md) from their front matter. Commit the record and the
+   index; `npm test` fails while the table is stale.
 
 When and how a record becomes `accepted` or `superseded` is in
-[0001](docs/decisions/0001-record-decisions.md).
+[0001](docs/decisions/0001-record-decisions.md). A superseded record names its successor's file
+name, such as `superseded_by: 0003-a-new-decision.md`.
+
+Front matter values stay on one line. Put a value in double quotes when it:
+
+- starts with something other than an ASCII letter or a digit
+- holds `: ` or ` #`, or ends with `:`
+- is one of `true`, `false`, `yes`, `no`, `on`, `off` or `null`
