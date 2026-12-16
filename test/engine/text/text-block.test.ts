@@ -1,0 +1,84 @@
+// A text block from start to end: both formats through the one sanitising path, and its limits.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { TEXT_LIMITS, TextLimitError } from "../../../src/engine/text/limits.ts";
+import { renderTextBlock, type TextFormat } from "../../../src/engine/text/text-block.ts";
+
+const render = (format: TextFormat, content: string) =>
+  renderTextBlock({ type: "text", format, content });
+
+suite("both formats", () => {
+  test("Markdown and HTML give the same sanitised HTML for the same text", () => {
+    const markdown = render(
+      "markdown",
+      "## Uptime\n\nAll **99.9 %**, see [the SLA](https://example.com/sla).",
+    );
+    const html = render(
+      "html",
+      '<h2 class="x">Uptime</h2>\n<p style="color:red">All <strong>99.9 %</strong>, see' +
+        ' <a href="https://example.com/sla" target="_blank">the SLA</a>.</p>\n',
+    );
+    assert.equal(markdown, html);
+  });
+
+  test("a Markdown link outside https, mailto and fragments keeps only its text", () => {
+    assert.equal(
+      render("markdown", "[a](http://example.com) [b](/x) [c](#top) [d](mailto:x@example.com)"),
+      '<p><a>a</a> <a>b</a> <a href="#top">c</a> <a href="mailto:x@example.com">d</a></p>\n',
+    );
+  });
+
+  test("an HTML fragment loses what is not text, and keeps the words", () => {
+    assert.equal(
+      render("html", "<div>Hello <script>alert(1)</script><form>World<input></form></div>"),
+      "<div>Hello World</div>",
+    );
+  });
+});
+
+suite("limits", () => {
+  test("a source over the limit is refused before it is parsed", () => {
+    const content = "x".repeat(TEXT_LIMITS.sourceBytes + 1);
+    for (const format of ["markdown", "html"] as const) {
+      assert.throws(() => render(format, content), { code: "text-source-too-large" });
+    }
+  });
+
+  test("the limit counts UTF-8 bytes, not characters", () => {
+    const content = "ä".repeat(600);
+    const limits = { sourceBytes: 1000 };
+    assert.throws(
+      () => renderTextBlock({ type: "text", format: "html", content }, { limits }),
+      TextLimitError,
+    );
+  });
+
+  test("an output over the limit is refused, for both formats", () => {
+    const limits = { outputBytes: 100 };
+    const block = (format: TextFormat, content: string) => ({
+      type: "text" as const,
+      format,
+      content,
+    });
+    // Markdown grows on its way to HTML: the source is under the limit, its HTML over it
+    assert.throws(() => renderTextBlock(block("markdown", "- a\n".repeat(20)), { limits }), {
+      code: "text-output-too-large",
+    });
+    assert.throws(() => renderTextBlock(block("html", "<p>x</p>".repeat(20)), { limits }), {
+      code: "text-output-too-large",
+    });
+  });
+
+  test("a limit given as an option replaces the default", () => {
+    const deep = "<div>".repeat(20) + "x";
+    assert.doesNotThrow(() => render("html", deep));
+    assert.throws(
+      () =>
+        renderTextBlock(
+          { type: "text", format: "html", content: deep },
+          { limits: { nestingDepth: 10 } },
+        ),
+      { code: "text-nesting-too-deep" },
+    );
+  });
+});
