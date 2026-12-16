@@ -172,8 +172,8 @@ function partAt(css: string, at: number): { end: number; text: string } {
 
 /**
  * The stylesheet of a <style> element, read as CSS reads it: comments go, strings and url() stay
- * whole, and brackets nest. A rule nested in another, or any at-rule such as @keyframes, which can
- * animate a filter, goes into `loose`. Throws an SvgRefusal for what is not well-formed CSS: an
+ * whole, and brackets nest. A rule nested in another, a rule with a comment in its selector, or
+ * any at-rule such as @keyframes, which can animate a filter, goes into `loose`. Throws an SvgRefusal for what is not well-formed CSS: an
  * open comment, string or bracket, or a bracket closed by the wrong one.
  */
 export function readStylesheet(css: string): Stylesheet {
@@ -182,8 +182,11 @@ export function readStylesheet(css: string): Stylesheet {
   let prelude = "";
   let body = "";
   let nested = false;
+  // a comment in a selector joins what is either side of it, unlike the space it is read as
+  let commented = false;
   const open: string[] = [];
   for (let at = 0; at < css.length;) {
+    if (open.length === 0 && css.startsWith("/*", at)) commented = true;
     const { end, text } = partAt(css, at);
     at = end;
     const closer = CLOSERS.get(text);
@@ -192,10 +195,10 @@ export function readStylesheet(css: string): Stylesheet {
       if (open.pop() !== text) throw unreadable();
     }
     if (open.length === 0 && text === "}") {
-      const isRule = !nested && !prelude.trimStart().startsWith("@");
+      const isRule = !nested && !commented && !prelude.trimStart().startsWith("@");
       if (isRule) rules.push({ selector: prelude.trim(), body });
       else loose += `${prelude}{${body}}`;
-      [prelude, body, nested] = ["", "", false];
+      [prelude, body, nested, commented] = ["", "", false, false];
     } else if (open[0] === "}" && !(open.length === 1 && text === "{")) {
       nested ||= text === "{";
       body += text;

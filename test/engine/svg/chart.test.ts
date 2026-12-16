@@ -50,7 +50,9 @@ suite("svg sanitiser", () => {
     assert.equal(found.find((e) => e.tag === "g")?.attrs["clip-path"], "url(#c-c0)");
     assert.equal(found.at(-1)?.attrs.fill, "url(#c-g1)");
   });
+});
 
+suite("svg sanitiser, refused", () => {
   test("refuses what the parser and the cost are kept from, as for a drawing", () => {
     for (const inner of [
       "<g>".repeat(65) + "</g>".repeat(65),
@@ -60,6 +62,10 @@ suite("svg sanitiser", () => {
         '<rect fill="url(#zr0-g)"></rect>'.repeat(300),
     ]) {
       assert.throws(() => clean(inner), SvgRefusal);
+    }
+    // what comes back beside the root counts with it
+    for (const inner of ["<g></g>".repeat(50_001)]) {
+      assert.throws(() => sanitiseSvg(`${wrap("")}<svg>${inner}</svg>`, "c"), SvgRefusal);
     }
   });
 });

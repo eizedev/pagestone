@@ -16,15 +16,22 @@ import {
 
 /** What CSS adds to one element: references by what they draw, and pictures. */
 export interface Styled {
-  /** Targets drawn once for the element, such as a filter or a mask. */
-  readonly targets: string[];
+  /**
+   * Targets drawn for the element, such as a filter or a mask, each with how often the rules name
+   * it: more than Chromium draws, since one value of a property applies, never less.
+   */
+  readonly targets: Map<string, number>;
   /** Targets the element paints its fill or its stroke with; its children inherit them. */
-  readonly fill: string[];
-  readonly stroke: string[];
-  /** Markers, drawn at every vertex. */
-  readonly markers: string[];
+  readonly fill: Set<string>;
+  readonly stroke: Set<string>;
+  /** Markers, drawn at every vertex, each with how often the rules name it. */
+  readonly markers: Map<string, number>;
   readonly pictures: Pictures;
 }
+
+/** Adds `times` to the count of `id`. */
+const counted = (counts: Map<string, number>, id: string, times = 1) =>
+  counts.set(id, (counts.get(id) ?? 0) + times);
 
 /** What the stylesheets add: to the elements their rules match, and to every element. */
 export interface SheetCosts {
@@ -33,10 +40,10 @@ export interface SheetCosts {
 }
 
 const empty = (): Styled => ({
-  targets: [],
-  fill: [],
-  stroke: [],
-  markers: [],
+  targets: new Map(),
+  fill: new Set(),
+  stroke: new Set(),
+  markers: new Map(),
   pictures: noPictures(),
 });
 
@@ -82,8 +89,8 @@ function addDeclaration(
   for (const id of referencedIds(value)) {
     // a reference to nothing draws nothing; kept, it would be visited for every element matched
     if (targetOf(id) === null) continue;
-    if (placed && OWN.test(property)) styled.targets.push(id);
-    else if (placed && (property === "fill" || property === "stroke")) styled[property].push(id);
+    if (placed && OWN.test(property)) counted(styled.targets, id);
+    else if (placed && (property === "fill" || property === "stroke")) styled[property].add(id);
     else addLoose(every, id, targetOf);
   }
   const pictures = placed ? picturesOf(property, value) : picturesIn(value);
@@ -95,11 +102,11 @@ function addDeclaration(
 function addLoose(every: Styled, id: string, targetOf: (id: string) => Element | null) {
   const target = targetOf(id);
   if (target === null) return;
-  if (target.localName === "marker") every.markers.push(id);
+  if (target.localName === "marker") counted(every.markers, id);
   else if (PAINT_TARGETS.has(target.localName)) {
-    every.fill.push(id);
-    every.stroke.push(id);
-  } else every.targets.push(id);
+    every.fill.add(id);
+    every.stroke.add(id);
+  } else counted(every.targets, id);
 }
 
 /** Adds CSS that is not read declaration by declaration to `every`. */
@@ -109,19 +116,22 @@ function addText(every: Styled, text: string, targetOf: (id: string) => Element 
   addPictures(every.pictures, pictures);
 }
 
-/** `more` added to `styled`, a new record when there is none yet. */
-function merged(styled: Styled | undefined, more: Styled): Styled {
-  if (styled === undefined) return more;
-  return {
-    targets: [...styled.targets, ...more.targets],
-    fill: [...styled.fill, ...more.fill],
-    stroke: [...styled.stroke, ...more.stroke],
-    markers: [...styled.markers, ...more.markers],
-    pictures: {
-      filters: styled.pictures.filters + more.pictures.filters,
-      masks: styled.pictures.masks + more.pictures.masks,
-    },
-  };
+/** `more` added to `styled`, in place: copying would take the square of the rules' size. */
+function merge(styled: Styled, more: Styled): void {
+  for (const [id, times] of more.targets) counted(styled.targets, id, times);
+  for (const [id, times] of more.markers) counted(styled.markers, id, times);
+  for (const id of more.fill) styled.fill.add(id);
+  for (const id of more.stroke) styled.stroke.add(id);
+  addPictures(styled.pictures, more.pictures);
+}
+
+/** The elements `selector` matches, or undefined for one jsdom cannot read, which Chromium skips. */
+function matching(document: Document, selector: string): NodeListOf<Element> | undefined {
+  try {
+    return document.querySelectorAll(selector);
+  } catch {
+    return undefined;
+  }
 }
 
 /** What the stylesheets of the drawing under `root` add to its elements. */
@@ -143,7 +153,11 @@ export function sheetCosts(root: Element): SheetCosts {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
       }
-      const elementsOf = document.querySelectorAll(selector);
+      const elementsOf = matching(document, selector);
+      if (elementsOf === undefined) {
+        addText(every, `${selector}{${body}}`, targetOf);
+        continue;
+      }
       if (elementsOf.length === 0) continue;
       const rule = empty();
       for (const declaration of splitTop(body, ";")) {
@@ -151,7 +165,11 @@ export function sheetCosts(root: Element): SheetCosts {
         const property = declaration.slice(0, colon).trim().toLowerCase();
         addDeclaration(rule, every, [property, declaration.slice(colon + 1)], targetOf);
       }
-      for (const element of elementsOf) matched.set(element, merged(matched.get(element), rule));
+      for (const element of elementsOf) {
+        const styled = matched.get(element) ?? empty();
+        merge(styled, rule);
+        matched.set(element, styled);
+      }
     }
   }
   return { matched, every };

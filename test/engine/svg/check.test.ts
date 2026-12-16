@@ -156,4 +156,10 @@ suite("what stays", () => {
     assert.match(html, /^<img src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+" alt="[^"<>]*">$/);
     assert.match(html, /alt="Flow &quot;A&quot; &lt;b&gt;"/);
   });
+
+  test("a space inside url() before a fragment, and a refusal that quotes no long name", () => {
+    assert.equal(reason(svg('<linearGradient id="a"/><rect fill="url( #a)"/>')), "accepted");
+    const long = "x".repeat(1000);
+    assert.equal(reason(svg(`<${long}/>`)), "an element a drawing does not take");
+  });
 });

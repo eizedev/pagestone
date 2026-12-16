@@ -40,12 +40,16 @@ const CSS_PATH = /\bpath\(/i;
  * CSS that could load something: a `url()` to anything but a fragment of the SVG itself, the other
  * functions that take an address, `@import`, and escapes, which could spell any of them.
  */
-const LOADS = /url\(\s*(?!['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
+const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
-  if (!DRAWING_ELEMENTS.has(element.localName)) return `<${element.localName}>`;
+  if (!DRAWING_ELEMENTS.has(element.localName)) {
+    // the name, when it is short and plain: a reason quotes nothing else of the drawing
+    const name = element.localName;
+    return /^[a-zA-Z][\w-]{0,39}$/.test(name) ? `<${name}>` : "an element a drawing does not take";
+  }
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style) || CSS_PATH.test(element.getAttribute("style") ?? "")) {
     return "a path in CSS";

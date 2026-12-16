@@ -113,18 +113,20 @@ class Drawing {
       (more): more is Styled => more !== undefined,
     );
     const once = onceMarkers(element);
-    for (const id of own.targets) {
+    for (const [id, times] of own.targets) {
       // marker-mid, the marker shorthand and a style draw a marker at every vertex
       const everyVertex = this.#byId(id)?.localName === "marker" && !once.has(id);
-      this.add(total, this.drawnBy(id, false), everyVertex ? verticesOf(element) : 1);
+      this.add(total, this.drawnBy(id, false), times * (everyVertex ? verticesOf(element) : 1));
     }
     for (const more of styled) {
-      for (const id of more.targets) this.add(total, this.drawnBy(id, true));
-      for (const id of more.markers) this.add(total, this.drawnBy(id, true), verticesOf(element));
+      for (const [id, times] of more.targets) this.add(total, this.drawnBy(id, true), times);
+      for (const [id, times] of more.markers) {
+        this.add(total, this.drawnBy(id, true), times * verticesOf(element));
+      }
     }
     // a use's content inherits its paints, element by element
-    const href = element.localName === "use" ? own.targets[0] : undefined;
-    const times = href === undefined ? 1 : 1 + this.drawnBy(href, false).elements;
+    const hrefs = element.localName === "use" ? own.hrefs : [];
+    const times = 1 + Math.max(0, ...hrefs.map((id) => this.drawnBy(id, false).elements));
     const none = { own: [], given: [] };
     this.add(total, this.paint(this.#fill.get(element) ?? none), times);
     this.add(total, this.paint(this.#stroke.get(element) ?? none), times);
@@ -149,7 +151,7 @@ class Drawing {
       const stops = target.querySelectorAll("stop").length;
       const drawn = 1 + Math.ceil(stops / DRAWING_COST.stopsPerElement);
       this.add(total, { ...nothing(), drawn, elements: 1 });
-      for (const id of this.#own.get(target)?.targets ?? []) {
+      for (const id of this.#own.get(target)?.targets.keys() ?? []) {
         const next = this.#byId(id);
         if (next !== null && GRADIENTS.has(next.localName)) this.add(total, this.costOf(next));
       }

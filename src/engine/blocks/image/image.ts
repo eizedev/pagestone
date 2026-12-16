@@ -62,7 +62,7 @@ export function renderSvg(block: SvgBlock, context: BlockContext): Html {
     svg = checkDrawing(block.content, "caller");
   } catch (error) {
     if (!(error instanceof SvgRefusal)) throw error;
-    // the reason is one of the check's own words, never a part of the drawing
+    // the reason is in the check's own words, quoting at most a short, plain element name
     const message = `The drawing is refused: ${error.reason}.`;
     throw new BlockError("block-image", message, "/content");
   }

@@ -130,3 +130,63 @@ suite("what is never weighed less than Chromium draws", () => {
     assert.equal(reason(svg(filtered)), "references that draw too much");
   });
 });
+
+suite("what a reference written twice may not hide", () => {
+  const COSTLY =
+    '<filter id="e"><feTurbulence baseFrequency="0.1"/></filter><filter id="c"><feOffset/></filter>';
+
+  test("an attribute and a style each name a filter: the costlier one counts", () => {
+    const rects = (rect: string) => svg(COSTLY + rect.repeat(10));
+    assert.equal(
+      reason(rects('<rect filter="url(#c)" style="filter: url(#e)"/>')),
+      "references that draw too much",
+    );
+  });
+
+  test("a use with an href and an xlink:href: the larger target counts", () => {
+    const defs = `<defs><rect id="small"/><g id="big">${"<rect/>".repeat(100)}</g></defs>`;
+    const uses = '<use xlink:href="#small" href="#big"/>'.repeat(600);
+    assert.equal(
+      reason(svg(defs + uses, 'xmlns:xlink="http://www.w3.org/1999/xlink"')),
+      "references that draw too much",
+    );
+  });
+
+  test("a use with another reference before its href still paints all of its target", () => {
+    const defs =
+      '<pattern id="p" width="1" height="1"><rect/></pattern><clipPath id="c"><rect/></clipPath>' +
+      `<defs><g id="g">${"<rect/>".repeat(300)}</g></defs>`;
+    const uses = '<use clip-path="url(#c)" href="#g" fill="url(#p)"/>'.repeat(50);
+    assert.equal(reason(svg(defs + uses)), "references that draw too much");
+  });
+
+  test("a comment inside a selector does not hide the elements it matches", () => {
+    const rule = `<style>rect/**/.a { filter: url(#e) }</style>${COSTLY}`;
+    assert.equal(
+      reason(svg(rule + '<rect class="a"/>'.repeat(10))),
+      "references that draw too much",
+    );
+  });
+});
+
+suite("what keeps the check itself quick", () => {
+  test("many rules for one element, and many for elements inside their own target", () => {
+    const start = performance.now();
+    const rules = "g{filter:url(#f)}".repeat(60_000);
+    assert.equal(
+      reason(svg(`<style>${rules}</style>${BLUR}<g/>`)),
+      "references that draw too much",
+    );
+    // a rule the check cannot place references the group every element inside it is drawn with
+    const loose = ":x{a:url(#t)}".repeat(2000);
+    reason(svg(`<style>${loose}</style><g id="t">${"<g/>".repeat(48_000)}</g>`));
+    // both took over ten seconds when each rule was kept as a copy of its own
+    assert.ok(performance.now() - start < 5000);
+  });
+
+  test("an attribute with more references than a call takes, a selector jsdom cannot read", () => {
+    const list = "url(#f)".repeat(200_000);
+    assert.equal(reason(svg(`${BLUR}<rect filter="${list}"/>`)), "references that draw too much");
+    assert.equal(reason(svg(`<style>.1a { filter: url(#f) }</style>${BLUR}<rect/>`)), "accepted");
+  });
+});

@@ -102,10 +102,10 @@ export function sanitiseSvg(svg: string, idPrefix: string): string {
   } finally {
     prefix = "";
   }
-  const root = body?.firstElementChild;
-  if (root) {
-    scanTree(root, SVG_LIMITS);
-    drawingCost(root, SVG_LIMITS);
+  // the whole of what stays, which is one root as ECharts writes it, and anything beside it
+  if (body) {
+    scanTree(body, SVG_LIMITS);
+    drawingCost(body, SVG_LIMITS);
   }
   return body?.innerHTML ?? "";
 }

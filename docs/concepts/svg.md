@@ -80,7 +80,7 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | What is drawn | Cost |
 | --- | --- |
 | an element | 1 |
-| a gradient | 1, and 1 for every 8 stops |
+| a gradient | 1, and 1 more for each 8 stops or part of them |
 | a filter primitive or CSS filter function, such as `feGaussianBlur` or `drop-shadow()` | 10 |
 | a filter primitive Chromium computes pixel by pixel: convolution, morphology, turbulence, displacement and lighting | 10,000 |
 | a mask, or a mask image in CSS | 10 |
@@ -95,9 +95,11 @@ computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulen
 30 MB to the PDF.
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
-`#id` or `[data-look="neo"] rect`, counts for the elements it matches; any other rule, and a
-rule in `@keyframes`, counts for every element. A fill or stroke counts for every element that could inherit
-it, and a `use` paints each element of its target with its own. A marker in `marker-mid`,
+`#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for
+every element: one with a comment in its selector, a nested rule and a rule in `@keyframes`. Where
+an attribute and a style, or an `href` and an `xlink:href`, both name a reference, each counts. A
+fill or stroke counts for every element that could inherit it, and a `use` paints each element of
+its target with its own. A marker in `marker-mid`,
 `marker` or a style is drawn at every point of its path and counts for each; at the start or end
 it counts once.
 
@@ -105,7 +107,10 @@ One drawing may cost at most 50,000, and the drawings of all SVG blocks of a rep
 most `drawingCost` of the [print budget](limits.md#the-print-budget). At 50,000, a drawing of plain
 elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop. These
 weights are provisional: they come from measurements on a laptop, not yet from the container the
-rest of the budget was measured in. A flowchart of 500 edges costs about 26,000, most other diagrams under 2,000.
+rest of the budget was measured in. A flowchart of 500 edges costs about 26,000, most other
+diagrams under 2,000. A diagram's or a chart's cost is checked against the limit of one drawing,
+but not added to `drawingCost`: the budget's `diagrams` setting and a chart's
+[own limits](charts.md#limits) bound them.
 
 ## Fonts
 

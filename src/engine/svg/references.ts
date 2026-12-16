@@ -23,8 +23,13 @@ const PLAIN_ID = /^[\p{L}\p{M}\p{N}_.:-]+$/u;
 
 /** What an element's own attributes reference and draw as pictures. */
 export interface Own {
-  /** Targets drawn for the element: a use's, a filter, a mask, a clip path, a marker. */
-  readonly targets: string[];
+  /**
+   * Targets drawn for the element, each with how often: a use's, a filter, a mask, a clip path, a
+   * marker. A filter listed twice applies twice.
+   */
+  readonly targets: Map<string, number>;
+  /** What a use draws: its href, or its xlink:href. */
+  readonly hrefs: string[];
   /** What it paints its fill and its stroke with; its children inherit them. */
   readonly fill: string[];
   readonly stroke: string[];
@@ -56,25 +61,27 @@ const presentation = (element: Element) =>
 
 /** What `element`'s attributes, its `style` included, reference and draw as pictures. */
 export function ownOf(element: Element): Own {
-  const own: Own = { targets: [], fill: [], stroke: [], pictures: noPictures() };
-  // a property takes one value: from its attribute, or its last declaration in the style. Of
-  // those, the one with the most references counts, each as often as it is listed: a filter
-  // listed twice applies twice
-  const lists = new Map<string, string[]>();
+  const own: Own = { targets: new Map(), hrefs: [], fill: [], stroke: [], pictures: noPictures() };
+  // a property takes one value: from an attribute, or a declaration in the style, and which one
+  // Chromium takes depends on rules the count does not follow. So each id counts as often as the
+  // source that names it most often
+  const counts = new Map<string, Map<string, number>>();
   for (const attribute of element.attributes) {
     // a loop, not a spread: an attribute of 2 MiB holds more references than a call takes
-    let source = "";
-    let list: string[] = [];
+    let source = new Map<string, number>();
+    let property = "";
     const close = () => {
-      if (list.length > (lists.get(source)?.length ?? 0)) lists.set(source, list);
+      const known = counts.get(property) ?? new Map<string, number>();
+      for (const [id, times] of source) known.set(id, Math.max(known.get(id) ?? 0, times));
+      counts.set(property, known);
     };
-    for (const [property, id] of attributeReferences(attribute)) {
+    for (const [named, id] of attributeReferences(attribute)) {
       if (!PLAIN_ID.test(id)) throw new SvgRefusal("a reference the check cannot read");
-      if (property !== source) {
+      if (named !== property) {
         close();
-        [source, list] = [property, []];
+        [source, property] = [new Map<string, number>(), named];
       }
-      list.push(id);
+      source.set(id, (source.get(id) ?? 0) + 1);
     }
     close();
     const name = attribute.localName;
@@ -82,10 +89,13 @@ export function ownOf(element: Element): Own {
       name === "style" ? picturesOfStyle(attribute.value) : picturesOf(name, attribute.value);
     addPictures(own.pictures, pictures);
   }
-  for (const [property, ids] of lists) {
-    // a paint is one paint, however often it is named
-    if (property === "fill" || property === "stroke") own[property].push(...new Set(ids));
-    else own.targets.push(...ids);
+  for (const [property, ids] of counts) {
+    for (const [id, times] of ids) {
+      // a paint is one paint, however often it is named
+      if (property === "fill" || property === "stroke") own[property].push(id);
+      else own.targets.set(id, (own.targets.get(id) ?? 0) + times);
+      if (property === "href") own.hrefs.push(id);
+    }
   }
   return own;
 }
@@ -140,9 +150,9 @@ function checkMarker(marker: Element, own: Map<Element, Own>) {
   for (const element of marker.querySelectorAll("*")) {
     const style = element.getAttribute("style") ?? "";
     const apart = DRAWS_APART.some((name) => element.hasAttribute(name) || style.includes(name));
-    const { targets = [], fill = [], stroke = [], pictures } = own.get(element) ?? {};
+    const { targets, fill = [], stroke = [], pictures } = own.get(element) ?? {};
     const pictured = pictures !== undefined && pictures.filters + pictures.masks > 0;
-    if (apart || pictured || targets.length + fill.length + stroke.length > 0) {
+    if (apart || pictured || (targets?.size ?? 0) + fill.length + stroke.length > 0) {
       throw new SvgRefusal("a marker that draws more than shapes");
     }
   }
