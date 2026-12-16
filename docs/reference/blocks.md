@@ -1,6 +1,6 @@
 ---
 title: Blocks
-description: The blocks a report is built from - heading, text, key figure and table - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+description: The blocks a report is built from - heading, text, key figure, table, image and SVG drawing - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
 ---
 
 # Blocks
@@ -15,6 +15,8 @@ A report is a list of sections, and each section a list of blocks. A block is an
 | [`text`](#text) | Markdown or an HTML fragment, sanitised |
 | [`kpi`](#key-figure) | a key figure, optionally against a target |
 | [`table`](#table) | rows of a data set |
+| [`image`](#image) | a picture in PNG or JPEG |
+| [`svg`](#svg-drawing) | a drawing in SVG |
 
 Two rules hold for every block:
 
@@ -180,6 +182,77 @@ only. These limits hold per block. A bound on the whole report, across its block
 server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)), and so do the
 operator's settings for all of them. Until then, the limits above are fixed.
 
+## Image
+
+A picture you send in the block, as base64: a logo, a photo or a chart you drew yourself.
+
+```json
+{
+  "type": "image",
+  "mediaType": "image/png",
+  "content": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC",
+  "alt": "Company logo",
+  "width": 25
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `mediaType` | yes | `image/png` or `image/jpeg` |
+| `content` | yes | the file as base64, without line breaks and without a `data:` prefix |
+| `alt` | yes | what the picture shows, for readers who cannot see it; empty for a picture that only decorates |
+| `width` | no | its width in percent of the width it has room for, 1 to 100. Without it: its own size, one pixel to one CSS pixel, at most the full width |
+
+Pagestone checks the file before it places it:
+
+- Its first bytes must be those of the type in `mediaType`. A file of another type is refused, so a
+  page cannot pass as a picture.
+- It may be at most 10 MiB and 25 million pixels. Pagestone reads the size from the file's header,
+  before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
+- It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
+  compress it, and never fetches a picture from an address.
+
+Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million pixels
+took Chromium to about 0.6 GB in a measurement, ten different ones to about 1 GB. The limits hold per
+picture; a bound on the whole report comes with the server's configuration
+([#30](https://github.com/eizedev/pagestone/issues/30)).
+
+## SVG drawing
+
+A drawing you send in the block as SVG text, such as a floor plan or a diagram from another tool.
+
+```json
+{
+  "type": "svg",
+  "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 40\"><rect width=\"120\" height=\"40\" rx=\"6\" fill=\"#2563eb\"/></svg>",
+  "alt": "Blue bar",
+  "width": 50
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `content` | yes | the SVG text, with a `viewBox` |
+| `alt` | yes | what the drawing shows, for readers who cannot see it; empty for a drawing that only decorates |
+| `width` | no | as for an [image](#image). Without it: the size of the `viewBox`, in CSS pixels, at most the full width |
+
+Pagestone never places your SVG in the page itself. It parses it as XML and refuses it if it holds:
+
+- a script, an event handler such as `onload`, or HTML in a `foreignObject`
+- a link or a reference to anything outside the drawing, such as `href` to an address, or a picture
+  embedded in it; send a picture as an [image block](#image) instead
+- a style that loads something, such as `@import` or `url()` to an address
+- animation, which could change the drawing after the check
+- a DOCTYPE, which could define entities, or more than 64 levels of nesting
+
+What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
+DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. The
+drawing may be at most 2 MiB, and its `viewBox` at most 50,000 CSS pixels wide or high. Text in a
+drawing uses the fonts of the server, not those of the report: convert text to paths where the font
+matters. What passes goes
+into the PDF as an image with a `data:` address, so even what the check missed runs no script and
+loads nothing. Diagrams from [Mermaid](../concepts/diagrams.md) pass the same check.
+
 ## Formats
 
 ### Number formats
@@ -223,8 +296,9 @@ never repeats a value or a column name from the data, since both can be customer
 | `block-data-missing` | the block names a data set the request does not have |
 | `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
+| `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code |
-| `block-too-large` | the block shows more rows, or makes more HTML, than its limit |
+| `block-too-large` | the block shows more rows, makes more HTML, or holds a larger image or drawing than its limit |
 
 A text block fails with the codes on the [text page](../concepts/text.md#limits).
 

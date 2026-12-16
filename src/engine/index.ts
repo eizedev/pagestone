@@ -11,10 +11,12 @@ export type { Validation } from "./schema/validate.ts";
 export type {
   Block,
   HeadingBlock,
+  ImageBlock,
   KpiBlock,
   Report,
   RenderRequest,
   Section,
+  SvgBlock,
   TableBlock,
   TableColumn,
   TokenDocument,

@@ -1,0 +1,54 @@
+// The image and SVG blocks: a caller's picture or drawing, placed as an image (blocks/image/).
+import { BLOCK_LIMITS } from "../../blocks/limits.ts";
+import { blockType, object, text } from "../build.ts";
+import { LIMITS } from "../limits.ts";
+
+const MIB = 1024 * 1024;
+
+const alt = text(
+  "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
+  LIMITS.title,
+);
+
+const width = {
+  type: "integer",
+  description:
+    "Its width in percent of the width it has room for, 1 to 100. Without it: its own size, at most the full width.",
+  minimum: 1,
+  maximum: 100,
+} as const;
+
+export const image = object(
+  "A picture in PNG or JPEG, sent as base64 and placed as it is.",
+  {
+    type: blockType("image"),
+    mediaType: {
+      description: "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
+      enum: ["image/png", "image/jpeg"],
+    },
+    content: {
+      ...text(
+        `The file as base64, at most ${String(BLOCK_LIMITS.imageBytes / MIB)} MiB once decoded and ${String(BLOCK_LIMITS.imagePixels / 1_000_000)} million pixels.`,
+        LIMITS.image,
+      ),
+      pattern: "^[A-Za-z0-9+/]*={0,2}$",
+    },
+    alt,
+    width,
+  },
+  ["type", "mediaType", "content", "alt"],
+);
+
+export const svg = object(
+  "A drawing in SVG, checked and placed as an image: no scripts, HTML, links or loaded styles.",
+  {
+    type: blockType("svg"),
+    content: text(
+      `The SVG text, with a viewBox: at most ${String(BLOCK_LIMITS.svgBytes / MIB)} MiB as UTF-8, which the renderer checks.`,
+      LIMITS.svg,
+    ),
+    alt,
+    width,
+  },
+  ["type", "content", "alt"],
+);

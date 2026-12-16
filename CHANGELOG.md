@@ -17,6 +17,11 @@ All notable changes to Pagestone are listed here. The format follows
   [#91](https://github.com/eizedev/pagestone/issues/91), and templates come with
   [#19](https://github.com/eizedev/pagestone/issues/19)
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
+  an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
+  25 million pixels read from its header. A drawing is parsed as XML and refused if it holds
+  scripts, HTML, links or styles that load something
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

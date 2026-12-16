@@ -12,6 +12,7 @@ import type { Block } from "../schema/types.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
+import { renderImage, renderSvg } from "./image/image.ts";
 import { renderKpi } from "./kpi.ts";
 import { BLOCK_LIMITS, checkOutput } from "./limits.ts";
 import { renderTable } from "./table/table.ts";
@@ -25,6 +26,8 @@ const RENDERERS: Renderers = {
   text: (block) => markup`<div class="ps-text">${trustedHtml(renderTextBlock(block))}</div>`,
   kpi: renderKpi,
   table: renderTable,
+  image: renderImage,
+  svg: renderSvg,
 };
 
 /**

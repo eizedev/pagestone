@@ -36,4 +36,13 @@ test("every block type has an example on the blocks page that validates and rend
   assert.equal(table.match(/<tr>/g)?.length, 4);
   assert.match(table, /<tbody><tr><td>Item 10<\/td>/);
   assert.match(table, /<tr class="ps-table-total"><td>Total<\/td><td[^>]*><\/td><td[^>]*>5<\/td>/);
+  // the picture and the drawing as images at the widths the page gives
+  assert.match(
+    shown.get("image") ?? "",
+    /<img src="data:image\/png;base64,[^"]+" alt="Company logo" style="width: 25%">/,
+  );
+  assert.match(
+    shown.get("svg") ?? "",
+    /<img src="data:image\/svg\+xml;base64,[^"]+" alt="Blue bar" style="width: 50%">/,
+  );
 });

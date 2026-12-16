@@ -59,3 +59,18 @@ test("a table of 50,000 rows prints in chunks, on as many pages as its rows need
   // many times slower
   assert.ok(seconds < 60, `${seconds.toFixed(1)} s`);
 });
+
+test("a picture and a drawing print as images from their data: addresses", async () => {
+  const png =
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC";
+  const drawing =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20"/></svg>';
+  const blocks: Block[] = [
+    { type: "image", mediaType: "image/png", content: png, alt: "Logo", width: 20 },
+    { type: "svg", content: drawing, alt: "Bar", width: 20 },
+  ];
+  const pdf = Buffer.from(await engine.print(document(blocks, { columns: [], rows: [] })));
+  // the PNG becomes an image object of the PDF; the drawing stays vector paths
+  assert.match(pdf.toString("latin1"), /\/Subtype\s*\/Image/);
+  assert.equal(pages(pdf), 1);
+});

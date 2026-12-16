@@ -4,6 +4,7 @@ ECharts
 Mermaid
 Chromium
 Kroki
+Inkscape
 DTCG
 ZUGFeRD
 XRechnung

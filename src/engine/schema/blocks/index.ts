@@ -3,6 +3,7 @@
 // (oneOf) would check every block against every schema, and the failures of a broken report would
 // grow with the number of block types.
 import { heading } from "./heading.ts";
+import { image, svg } from "./image.ts";
 import { kpi } from "./kpi.ts";
 import { table } from "./table.ts";
 import { textBlock } from "./text.ts";
@@ -34,13 +35,22 @@ function rule<const S extends Typed>(schema: S): Rule<S> {
  * The type names each schema instead of spelling it out, so the package's type declarations hold
  * each block's schema once.
  */
-export const BLOCK_RULES: BlockRules = [rule(heading), rule(textBlock), rule(kpi), rule(table)];
+export const BLOCK_RULES: BlockRules = [
+  rule(heading),
+  rule(textBlock),
+  rule(kpi),
+  rule(table),
+  rule(image),
+  rule(svg),
+];
 
 export type BlockRules = readonly [
   Rule<typeof heading>,
   Rule<typeof textBlock>,
   Rule<typeof kpi>,
   Rule<typeof table>,
+  Rule<typeof image>,
+  Rule<typeof svg>,
 ];
 
 /** The `type` of every block. */

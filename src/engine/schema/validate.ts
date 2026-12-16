@@ -41,7 +41,7 @@ function validator(file: SchemaFile): Validator {
  */
 export const LARGEST = {
   list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames, LIMITS.columns),
-  text: 2 * Math.max(LIMITS.text, LIMITS.address),
+  text: 2 * Math.max(LIMITS.text, LIMITS.address, LIMITS.image, LIMITS.svg),
   // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,

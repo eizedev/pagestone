@@ -6,6 +6,7 @@
 // a request, the rows of a table and the pages of a report, come with the server configuration
 // (#30) and the data readers (#12).
 
+import { BLOCK_LIMITS, base64Length } from "../blocks/limits.ts";
 import { DATA_LIMITS } from "../data/limits.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
 
@@ -36,6 +37,13 @@ export const LIMITS = Object.freeze({
    * schema refuses no text the renderer reads. The renderer checks the bytes.
    */
   text: TEXT_LIMITS.sourceBytes,
+  /** An image block's file as base64, in characters: the image byte limit (BLOCK_LIMITS). */
+  image: base64Length(BLOCK_LIMITS.imageBytes),
+  /**
+   * An SVG block's drawing, in characters: its byte limit (BLOCK_LIMITS), so the schema refuses no
+   * drawing the renderer reads. The renderer checks the bytes.
+   */
+  svg: BLOCK_LIMITS.svgBytes,
   /** The `$schema` address of a document, in characters. */
   address: 2000,
   /** Group levels of a design token tree. The default design uses three. */

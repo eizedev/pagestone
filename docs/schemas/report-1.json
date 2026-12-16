@@ -33,11 +33,11 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "description": "A block. Its `type` is one of heading, text, kpi, table.",
+              "description": "A block. Its `type` is one of heading, text, kpi, table, image, svg.",
               "properties": {
                 "type": {
-                  "description": "The kind of block: one of heading, text, kpi, table.",
-                  "enum": ["heading", "text", "kpi", "table"]
+                  "description": "The kind of block: one of heading, text, kpi, table, image, svg.",
+                  "enum": ["heading", "text", "kpi", "table", "image", "svg"]
                 }
               },
               "required": ["type"],
@@ -314,6 +314,67 @@
                       }
                     },
                     "required": ["type", "data"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "image" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A picture in PNG or JPEG, sent as base64 and placed as it is.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "image" },
+                      "mediaType": {
+                        "description": "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
+                        "enum": ["image/png", "image/jpeg"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
+                        "maxLength": 13981016,
+                        "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                      },
+                      "alt": {
+                        "type": "string",
+                        "description": "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
+                        "maxLength": 500
+                      },
+                      "width": {
+                        "type": "integer",
+                        "description": "Its width in percent of the width it has room for, 1 to 100. Without it: its own size, at most the full width.",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": ["type", "mediaType", "content", "alt"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "svg" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A drawing in SVG, checked and placed as an image: no scripts, HTML, links or loaded styles.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "svg" },
+                      "content": {
+                        "type": "string",
+                        "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
+                        "maxLength": 2097152
+                      },
+                      "alt": {
+                        "type": "string",
+                        "description": "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
+                        "maxLength": 500
+                      },
+                      "width": {
+                        "type": "integer",
+                        "description": "Its width in percent of the width it has room for, 1 to 100. Without it: its own size, at most the full width.",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": ["type", "content", "alt"]
                   }
                 }
               ]
