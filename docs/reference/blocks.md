@@ -178,11 +178,11 @@ chunk starts in the middle of a page, the heading shows there once more.
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. So a report prints at
-most 25,000 cells by default, over all its tables, pivots and text blocks together: about 5,000
-rows of five columns. That is the report's print budget, and the [limits](../concepts/limits.md)
-page says where its defaults come from. A table also prints at most 25,000 rows, and its HTML may
-be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
+differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
+and text blocks together. That is the report's print budget, and the [limits](../concepts/limits.md)
+page says where its defaults come from. In the container measurement there, a table of five
+columns reaches the page limit before the cell limit. A table also prints at most 20,000 rows, and
+its HTML may be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
 as if they were all. Set `limit` to show the first rows only.
 
 ## Pivot
@@ -270,8 +270,8 @@ that release can change what a pivot prints, and the changelog names it. The rul
   subtotal and grand total columns do not count. On an A4 page in the default template, from about
   12 columns, five-digit numbers break over two lines.
   Put a field with many values on the rows.
-- A pivot prints at most 25,000 rows, its subtotals and totals included, as many as a table, and at
-  most 25,000 cells, headers included. pivotkit counts the cells before it builds the table.
+- A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
+  most 20,000 cells, headers included. pivotkit counts the cells before it builds the table.
   pivotkit's own limits on groups and work apply too.
 - A pivot over a limit fails as a whole with `block-too-large`.
 - A pivot's cells count towards the report's [print budget](../concepts/limits.md), with those of

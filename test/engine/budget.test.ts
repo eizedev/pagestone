@@ -3,8 +3,10 @@
 // past it, and the cells of several blocks are tested to add up.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { BLOCK_LIMITS } from "../../src/engine/blocks/limits.ts";
 import { countBlock } from "../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
+import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
 import { read } from "./docs-pages.ts";
 import {
   createChromiumEngine,
@@ -185,6 +187,13 @@ suite("the budget's settings", () => {
       Number(value?.replaceAll(",", "")),
     ]);
     assert.deepEqual(Object.fromEntries(rows), PRINT_BUDGET);
+  });
+
+  test("by default no block prints more than the whole report may", () => {
+    const { tableRows, pivotRows, pivotCells } = BLOCK_LIMITS;
+    for (const guard of [tableRows, pivotRows, pivotCells, TEXT_LIMITS.tableCells]) {
+      assert.ok(guard <= PRINT_BUDGET.printedCells, `${String(guard)} is over the budget`);
+    }
   });
 
   test("a limit that is no whole number of at least 0 is refused, 0 forbids what it counts", () => {

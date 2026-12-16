@@ -19,8 +19,8 @@ There are two layers:
 
 | Setting | Default | What it counts |
 | --- | --- | --- |
-| `printedCells` | 25,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
-| `pages` | 120 | the pages of the PDF |
+| `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
+| `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report |
 | `diagrams` | 20 | the diagram blocks of the report |
 
@@ -44,31 +44,33 @@ There are two layers:
 
 ## Where the defaults come from
 
-The defaults are **provisional**. They come from measurements on a laptop running macOS, not yet
-from the container image. They will change once the print step has been measured in a container.
-
-The measurements took the resident memory of all Chromium processes, sampled every 100 ms. Pages
-that processes share count more than once, so every number is approximate:
+The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
+with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
+approximate, and your server's numbers differ. The default of 20 images is not measured yet.
 
 | Measured | About |
 | --- | --- |
-| Chromium with nothing to print | 0.45 GB |
-| each printed cell, in the print step | 20 KB |
-| each printed page | 4 MB |
-| Node.js beside it, even for a table of 100,000 rows | under 0.5 GB |
-| 50 charts | under 0.1 GB |
-| 20 Mermaid diagrams | 0.25 GB |
+| a container with nothing to print | 300 MiB |
+| each printed cell, in Chromium's renderer | 21 KB |
+| each printed page, in Chromium's renderer | 4.3 MiB |
+| 20 charts | 50 to 90 MiB |
+| 20 Mermaid diagrams | 185 MiB |
 
-The target is a small container with 1 GB of memory, where one job takes about 512 MiB:
+The target is one job in a slot of 512 MiB, on top of what the container takes with nothing to
+print:
 
-- 25,000 cells at 20 KB each take about 0.5 GB.
-- 120 pages at 4 MB each take about 0.5 GB.
-- A table of five columns at the cell limit prints about 115 pages. The two limits measure much
-  the same memory, seen two ways, so their costs do not add up.
+- At 25,000 cells and 120 pages, the renderer took about 585 MiB, more than the slot. Estimated from
+  the measurements, 20,000 cells and 100 pages take it about 450 MiB.
+- At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
+  the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
+  first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
+- When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
+  may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
 For an image, the count alone does not bound the memory. Chromium decodes each image to four
 bytes per pixel, so a few large photos can take more than the slot. One picture at the
-[limit of 25 million pixels](../reference/blocks.md#image) took Chromium to about 0.6 GB.
+[limit of 25 million pixels](../reference/blocks.md#image) took Chromium to about 0.6 GB in a
+measurement on a laptop.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
@@ -82,9 +84,9 @@ Chromium is touched. Only the pages are checked while printing. A report over a 
 ```json
 {
   "code": "report-too-large",
-  "message": "The report has at least 25008 printed cells, more than its limit of 25000. Print less of the data, split the report, or ask the operator to raise the setting printedCells.",
+  "message": "The report has at least 20008 printed cells, more than its limit of 20000. Print less of the data, split the report, or ask the operator to raise the setting printedCells.",
   "path": "/report/sections/1/blocks/3",
-  "budget": { "setting": "printedCells", "limit": 25000, "counted": 25008 }
+  "budget": { "setting": "printedCells", "limit": 20000, "counted": 20008 }
 }
 ```
 
@@ -105,11 +107,11 @@ these too.
 
 | Limit | Default | Why |
 | --- | --- | --- |
-| Rows of a table | 25,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
-| Rows of a pivot | 25,000 | as for a table, subtotals and totals included |
-| Cells of a pivot | 25,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
+| Rows of a table | 20,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
+| Rows of a pivot | 20,000 | as for a table, subtotals and totals included |
+| Cells of a pivot | 20,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
 | Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page; total columns do not count |
-| Table cells of a text block | 25,000 | as many as `printedCells`, in Markdown and in HTML |
+| Table cells of a text block | 20,000 | as many as `printedCells`, in Markdown and in HTML |
 | HTML of a block | 32 MiB | the page carries every block |
 
 The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) say more about each.
