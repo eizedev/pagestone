@@ -8,6 +8,9 @@ import { TemplateError } from "./limits.ts";
 export const TEMPLATE_NAME_PATTERN = "^[a-z0-9][a-z0-9._-]*$";
 const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 
+/** The longest name of a template's file: a short word, as a partial is named in the template. */
+const FILE_NAME_LENGTH = 64;
+
 const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 /**
@@ -47,7 +50,7 @@ function invalid(name: string, why: string): never {
 function fileMap(template: Template): Readonly<Record<string, string>> {
   const files = Object.create(null) as Record<string, string>;
   for (const [name, source] of Object.entries(template.files)) {
-    if (!NAME.test(name) || name.length > LIMITS.template) invalid(template.name, "a file name");
+    if (!NAME.test(name) || name.length > FILE_NAME_LENGTH) invalid(template.name, "a file name");
     if (typeof source !== "string") invalid(template.name, `${name} is not text`);
     files[name] = source;
   }

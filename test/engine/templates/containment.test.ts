@@ -143,6 +143,12 @@ suite("the worker's heap ends a render", () => {
       RangeError,
     );
   });
+
+  test("a timeout Node.js cannot keep is refused, since its timer would fire at once", () => {
+    for (const timeoutMs of [0, Infinity, 2 ** 31]) {
+      assert.throws(() => render({ main: "x" }, {}, { timeoutMs }), RangeError);
+    }
+  });
 });
 
 suite("the timeout, the output cap and an abort end a render", () => {

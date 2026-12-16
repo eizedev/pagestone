@@ -8,7 +8,11 @@ import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
 import { FACES, faceFile, SUBSETS } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
-import { createCatalogue, type Template } from "../../../src/engine/templates/catalogue.ts";
+import {
+  createCatalogue,
+  type Catalogue,
+  type Template,
+} from "../../../src/engine/templates/catalogue.ts";
 import { renderDocument, type DocumentOptions } from "../../../src/engine/templates/document.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { Block, Report } from "../../../src/engine/schema/types.ts";
@@ -107,6 +111,39 @@ suite("a template's contract", () => {
       assert.match(each.version, /^\d+\.\d+\.\d+$/);
       assert.ok(Object.keys(each.fields).length > 0);
     }
+  });
+});
+
+suite("a catalogue built by hand and a template without blocks", () => {
+  test("a catalogue built by hand gets only the fields Pagestone offers, and needs its entry", async () => {
+    const plain = template({ sections: "required" });
+    const fields = { constructor: "required" } as unknown as Template["fields"];
+    const catalogue = (offer: Template): Catalogue => ({ plain: offer });
+    await rejects(
+      render(
+        { template: "plain", sections: SECTIONS },
+        { catalogue: catalogue({ ...plain, fields }) },
+      ),
+      "template-contract",
+    );
+    await assert.rejects(
+      render(
+        { template: "plain", sections: SECTIONS },
+        { catalogue: catalogue({ ...plain, entry: "gone" }) },
+      ),
+      TypeError,
+    );
+  });
+
+  test("a template without sections renders no block", async () => {
+    const catalogue = createCatalogue([template({ title: "optional" }, "done")]);
+    // a table of an unknown data set would fail to render
+    const table: Block = { type: "table", data: "missing" };
+    const html = await render(
+      { template: "plain", sections: [{ blocks: [table] }] },
+      { catalogue },
+    );
+    assert.equal(html, "done");
   });
 });
 

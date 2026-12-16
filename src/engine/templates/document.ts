@@ -57,7 +57,9 @@ export async function renderDocument(
     options.catalogue ?? builtinTemplates(),
     input.template ?? DEFAULT_TEMPLATE,
   );
-  const sections = input.report.sections.map(({ title, blocks }) => {
+  // the blocks render only for a template that places them
+  const placesBlocks = Object.hasOwn(template.fields, "sections");
+  const sections = (placesBlocks ? input.report.sections : []).map(({ title, blocks }) => {
     const html = blocks.map((block) => renderBlock(block, context));
     return title === undefined ? { blocks: html } : { title, blocks: html };
   });

@@ -70,15 +70,28 @@ export interface RunOptions {
  */
 const HEAP_PER_OUTPUT = 6;
 
-/**
- * The HTML of one render, or a TemplateError when it fails or meets a limit. Throws a RangeError
- * when the heap is too small for the output cap (HEAP_PER_OUTPUT).
- */
-export function runTemplate(job: WorkerJob, options: RunOptions = {}): Promise<string> {
-  const { limits } = job;
+/** The longest timer Node.js keeps: 2^31 - 1 milliseconds. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+/** Throws when a job's limits cannot hold or its entry is not one of its files. */
+function checkJob({ limits, files, entry }: WorkerJob): void {
   if (limits.heapMiB * 2 ** 20 < HEAP_PER_OUTPUT * limits.outputBytes) {
     throw new RangeError(`heapMiB must be at least ${String(HEAP_PER_OUTPUT)} times outputBytes`);
   }
+  // a timer longer than this fires at once in Node.js
+  if (!(limits.timeoutMs > 0 && limits.timeoutMs <= MAX_TIMEOUT_MS)) {
+    throw new RangeError(`timeoutMs must be from 1 to ${String(MAX_TIMEOUT_MS)}`);
+  }
+  if (!Object.hasOwn(files, entry)) throw new TypeError("The entry is not a file of the template.");
+}
+
+/**
+ * The HTML of one render, or a TemplateError when it fails or meets a limit. Throws a RangeError
+ * when the heap is too small for the output cap (HEAP_PER_OUTPUT) or the timeout is out of range,
+ * and a TypeError when the entry is not a file of the job.
+ */
+export function runTemplate(job: WorkerJob, options: RunOptions = {}): Promise<string> {
+  checkJob(job);
   const { signal } = options;
   if (signal?.aborted) return Promise.reject(signal.reason as Error);
   return new Promise((resolve, reject) => {

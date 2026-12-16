@@ -83,11 +83,13 @@ place of the default one.
 
 Pagestone brings Inter for text, in its regular and bold faces, and JetBrains Mono for code, in its
 regular face. Each comes in its Latin and Latin Extended subsets, which cover the languages of
-Western, Central and Northern Europe. They are installed with Pagestone from the
+Western, Central and Northern Europe. No italic face is bundled, so italic text prints in a slanted
+form of the regular face. They are installed with Pagestone from the
 [Fontsource](https://fontsource.org/) packages, under the SIL Open Font License, and the
 stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
 the subsets of the body font its text uses in its image, so its labels print as they were
-measured; that adds about 110 KB of HTML per diagram for Latin text. A character outside the
+measured; that adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
+also uses Latin Extended. A character outside the
 subsets prints in a font of the machine.
 
 ## Limits
