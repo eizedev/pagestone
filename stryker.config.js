@@ -16,7 +16,9 @@ const config = {
   testRunner: "tap",
   tap: {
     // the test files of `npm test` but test/repository/: those check the repository's rules on the
-    // files git lists, and git lists none in StrykerJS's sandbox, a folder .gitignore names
+    // files git lists, and git lists none in StrykerJS's sandbox, a folder .gitignore names. The
+    // golden tests (test/golden/) are no part of `npm test` either: their references are drawn on
+    // Linux, so they fail on other systems before the first mutant runs.
     testFiles: ["test/!(repository)/**/*.test.ts"],
   },
   coverageAnalysis: "perTest",

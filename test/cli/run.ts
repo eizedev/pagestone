@@ -97,3 +97,16 @@ export function problem(stderr: string): {
   assert.equal(lines.length, 1, stderr);
   return JSON.parse(lines[0] ?? "") as { code: string };
 }
+
+/**
+ * Whether `text` names Pagestone apart from the command to type, which stays `pagestone` on every
+ * installation: the command followed by one of its commands or `--help`. A leaked site address
+ * such as pagestone.dev still counts.
+ */
+export const namesPagestone = (text: string) =>
+  /pagestone/i.test(
+    text.replace(
+      /\bpagestone(?= (?:render|validate|install-browser|--help|<command>)(?![\w-]))/g,
+      "",
+    ),
+  );

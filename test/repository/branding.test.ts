@@ -6,7 +6,8 @@
 //
 // What stays allowed, because decision 0002 keeps it fixed: the command `pagestone` where a message
 // names it to be typed (`pagestone install-browser`), and the `PAGESTONE_` environment variables.
-// The command line's display name defaults to the command, `pagestone`, in src/cli/name.ts.
+// The command line names the command once, `pagestone`, in src/cli/name.ts: the command its hints
+// tell the reader to type, and the display name without a setting.
 //
 // Known limit: a name built at run time (`"Page" + "stone"`) passes.
 import assert from "node:assert/strict";
@@ -24,8 +25,8 @@ const DEFAULTS = new Set(["engine/branding.ts"]);
 /** What a literal may hold: the variables and the command to type. */
 const ALLOWED = [/PAGESTONE_[A-Z_]+/g, /`pagestone install-browser`/g];
 
-/** The display name's default, the command itself, in the one file that defines it. */
-const DISPLAY_DEFAULT = { file: "cli/name.ts", literal: "pagestone" };
+/** The command, in the one file of the command line that defines it. */
+const COMMAND = { file: "cli/name.ts", literal: "pagestone" };
 
 /** The name or its site, in any case. */
 const NAME = /pagestone/i;
@@ -54,7 +55,7 @@ test("no literal under src/ names Pagestone or its site, except the branding def
     const text = readFileSync(join(SRC, file), "utf8");
     const texts = file.endsWith(".ts") ? literals(text, file) : [text];
     return texts
-      .filter((literal) => !(file === DISPLAY_DEFAULT.file && literal === DISPLAY_DEFAULT.literal))
+      .filter((literal) => !(file === COMMAND.file && literal === COMMAND.literal))
       .filter(named)
       .map((literal) => `${file}: ${literal}`);
   });

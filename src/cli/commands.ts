@@ -19,6 +19,7 @@ import {
   writeStream,
   type Root,
 } from "./files.ts";
+import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
 
 /** The streams and environment a command works with: the process's, or a test's. */
@@ -84,9 +85,9 @@ export interface RenderFlags {
 }
 
 /** The data set name and the file of each --data, each name once. */
-function dataFiles(flags: RenderFlags, name: string): Map<string, string> {
+function dataFiles(flags: RenderFlags): Map<string, string> {
   const files = new Map<string, string>();
-  const hint = `Write --data <name>=<file>, once per data set. Run "${name} render --help" for the usage.`;
+  const hint = `Write --data <name>=<file>, once per data set. Run "${COMMAND} render --help" for the usage.`;
   for (const given of flags.data ?? []) {
     const at = given.indexOf("=");
     const set = given.slice(0, Math.max(at, 0));
@@ -130,17 +131,16 @@ export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
-  name: string,
   branding: Branding,
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
     throw usageError(
       "The PDF would go to the terminal.",
-      `Give a file with --output, or send standard output to a file: ${name} render request.json > report.pdf`,
+      `Give a file with --output, or send standard output to a file: ${COMMAND} render request.json > report.pdf`,
     );
   }
-  const files = dataFiles(flags, name);
+  const files = dataFiles(flags);
   const parsed = await readRequest(request, io);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);

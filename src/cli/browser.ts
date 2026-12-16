@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { createChromiumEngine, UNPRINTABLE } from "../engine/index.ts";
 import type { Io } from "./commands.ts";
+import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, type ExitCode } from "./problems.ts";
 
 /** Playwright's name of the browser the engine starts. */
@@ -151,7 +152,7 @@ export interface BrowserFlags {
 
 /** Installs the print browser, or shows the plan, or checks the installed one. */
 export async function installBrowser(flags: BrowserFlags, io: Io, name: string): Promise<ExitCode> {
-  const checkHint = `Check it again at any time with "${name} install-browser --check".`;
+  const checkHint = `Check it again at any time with "${COMMAND} install-browser --check".`;
   if (flags.check) {
     await startBrowser();
     io.stdout.write("The print browser starts, with its sandbox.\n");

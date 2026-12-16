@@ -1,7 +1,9 @@
-// The help of the command line, with the display name in place of the command (name.ts), and the
-// operator's docs link and support line under the overview (branding.ts).
+// The help of the command line, with the display name in its usage lines and text, the command
+// where it says what to type (name.ts), and the operator's docs link and support line under the
+// overview (branding.ts).
 // docs/reference/cli.md describes the same commands and options for readers of the docs.
 import { DEFAULT_BRANDING, docsLink, type Branding } from "../engine/index.ts";
+import { COMMAND } from "./name.ts";
 
 const OVERVIEW = `Usage: {name} <command> [options]
 
@@ -14,7 +16,7 @@ Commands:
   install-browser     Install the print browser once, or check it.
 
 Options:
-  -h, --help          Show this help, or a command's with "{name} <command> --help".
+  -h, --help          Show this help, or a command's with "{command} <command> --help".
   --version           Show the version.
 
 Exit codes: 0 done, 1 the request cannot be rendered as sent, 2 wrong usage, 3 a file
@@ -80,13 +82,13 @@ function footer(branding: Branding): string[] {
   );
 }
 
-/** The help of a topic, with `name` as the command; the overview ends with `branding`'s links. */
+/** The help of a topic under the display name `name`; the overview ends with `branding`'s links. */
 export function helpText(
   topic: HelpTopic,
   name: string,
   branding: Branding = DEFAULT_BRANDING,
 ): string {
-  const text = TEXTS[topic].replaceAll("{name}", () => name);
+  const text = TEXTS[topic].replaceAll("{name}", () => name).replaceAll("{command}", COMMAND);
   const end = topic === "overview" ? footer(branding) : [];
   return `${[text, ...(end.length === 0 ? [] : ["", ...end])].join("\n")}\n`;
 }

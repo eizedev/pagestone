@@ -3,6 +3,7 @@
 // PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the configuration file of #30 gives the
 // same settings. This file is the one place for the defaults: no other text of the engine or an
 // interface names Pagestone or links its docs, and test/repository/branding.test.ts checks it.
+import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";
 
 /** The docs site, which also publishes the JSON Schemas under schemas/. */
@@ -89,22 +90,10 @@ function line(setting: BrandingSetting, value: string, limit: number): string {
   return text;
 }
 
-/**
- * An absolute http or https address that ends with `/`, as links and `$id` values are built on it.
- * A query or a fragment would be dropped from every link built on it, and a user name or password
- * would be shown in every link, so each is refused.
- */
+/** A base address, as links and `$id` values are built on it (util/base-address.ts). */
 function base(setting: BrandingSetting, value: string): string {
-  const text = line(setting, value, BRANDING_LIMITS.address);
-  const url = URL.canParse(text) ? new URL(text) : undefined;
-  const plain =
-    url !== undefined && [url.search, url.hash, url.username, url.password].join("") === "";
-  if (!plain || !["http:", "https:"].includes(url.protocol) || !text.endsWith("/")) {
-    throw new BrandingError(
-      setting,
-      "must be an absolute http or https address that ends with /, without a query, fragment or user.",
-    );
-  }
+  const url = baseAddress(line(setting, value, BRANDING_LIMITS.address));
+  if (url === undefined) throw new BrandingError(setting, BASE_ADDRESS_RULE);
   return url.href;
 }
 
