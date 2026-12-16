@@ -5,9 +5,9 @@ description: How Pagestone describes the look of a PDF with design tokens in the
 
 # Design tokens
 
-Design tokens hold every colour, font, size and distance of a PDF. The templates, which come with
-[#19](https://github.com/eizedev/pagestone/issues/19), will refer to them by name and write no
-value of their own, so a change to a token reaches every template that uses it.
+Design tokens hold every colour, font, size and distance of a PDF. The
+[templates](templates.md) refer to them by name and write no value of their own, so a change to a
+token reaches every template that uses it.
 
 ## The format
 
@@ -59,7 +59,8 @@ A token can refer to another one: `{ "$value": "{color.accent}" }` takes the val
 ## The default design
 
 The default design is neutral: a white page, one blue accent, Inter for text, JetBrains Mono for
-code, and quiet grey lines on A4. Templates will fall back to it. The groups:
+code, and quiet grey lines on A4. A request's design takes the place of its tokens one by one. The
+groups:
 
 | Group | Holds |
 | --- | --- |

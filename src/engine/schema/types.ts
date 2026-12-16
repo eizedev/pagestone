@@ -38,5 +38,6 @@ export interface RenderRequest {
   $schema?: string;
   schemaVersion: 1;
   report: Report;
+  template?: string;
   tokens?: TokenDocument;
 }

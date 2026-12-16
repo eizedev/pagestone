@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, design tokens, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, a template and design tokens, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -122,8 +122,11 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, design tokens. Each is a whole document with its
-own `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+A render request carries a report and, optionally, the name of a template and design tokens. The
+report and the tokens are whole documents with their own `schemaVersion`, so a report or a design
+kept in a file goes into a request as it is. `template` names one of the operator's
+[templates](../concepts/templates.md), `report` by default: lower-case letters, digits, `.`, `_`
+and `-`.
 
 ```json
 {
@@ -133,6 +136,7 @@ own `schemaVersion`, so a report or a design kept in a file goes into a request 
     "schemaVersion": 1,
     "sections": [{ "blocks": [{ "type": "text", "format": "markdown", "content": "Hello." }] }]
   },
+  "template": "report",
   "tokens": {
     "schemaVersion": 1,
     "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
@@ -226,6 +230,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `blocks` | 1000 | blocks in one section |
 | `title` | 500 | characters of a title or a heading |
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
+| `template` | 64 | characters of a template's name |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |

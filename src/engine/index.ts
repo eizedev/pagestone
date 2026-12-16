@@ -86,3 +86,25 @@ export {
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
+// templates: the report's HTML document from an operator's template, rendered in a worker
+export {
+  renderDocument,
+  type DocumentInput,
+  type DocumentOptions,
+  type RenderedSection,
+} from "./templates/document.ts";
+export {
+  createCatalogue,
+  TEMPLATE_FIELDS,
+  type Catalogue,
+  type Template,
+  type TemplateField,
+} from "./templates/catalogue.ts";
+export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export {
+  TEMPLATE_LIMITS,
+  TemplateError,
+  type TemplateErrorCode,
+  type TemplateLimits,
+  type TemplatePosition,
+} from "./templates/limits.ts";

@@ -8,6 +8,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
+  operator's templates by name in the new optional field `template`, `report` by default. A
+  template is Liquid, with a version and a contract of the fields it gets, and reads its partials
+  from memory only. It places the blocks with the bundled fonts, Inter and JetBrains Mono, and the
+  design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
+  and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
+  image ([#19](https://github.com/eizedev/pagestone/issues/19)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

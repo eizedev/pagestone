@@ -1,6 +1,7 @@
-// The JSON Schema of a render request: the report and, optionally, design tokens. Both are whole
-// documents of their own schemas, each with its own `schemaVersion`, so a report or a design kept
-// in a file goes into a request as it is.
+// The JSON Schema of a render request: the report and, optionally, the template and design tokens.
+// The report and the tokens are whole documents of their own schemas, each with its own
+// `schemaVersion`, so a report or a design kept in a file goes into a request as it is.
+import { TEMPLATE_NAME_PATTERN } from "../templates/catalogue.ts";
 import { DRAFT, object, schemaAddress, schemaVersion } from "./build.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
@@ -15,11 +16,18 @@ export const requestSchema = {
   $id: REQUEST_FILE,
   title: `Pagestone render request, schema version ${String(REQUEST_VERSION)}`,
   ...object(
-    "What a caller sends to get a PDF: the report and, optionally, design tokens. The field names are public interface.",
+    "What a caller sends to get a PDF: the report and, optionally, the template and design tokens. The field names are public interface.",
     {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REQUEST_VERSION),
       report: { description: "The report, as the report schema describes it.", $ref: REPORT_FILE },
+      template: {
+        type: "string",
+        description:
+          "The name of one of the operator's templates. Default `report`. A name the operator does not offer fails the render.",
+        pattern: TEMPLATE_NAME_PATTERN,
+        maxLength: LIMITS.template,
+      },
       tokens: {
         description: "Design tokens for this report, as the design token schema describes them.",
         $ref: TOKENS_FILE,
