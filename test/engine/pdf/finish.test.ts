@@ -91,7 +91,13 @@ const HOSTILE: Record<string, string[]> = {
   "an attachment that nothing refers to": basics().concat(
     "<< /Type /EmbeddedFile /Length 0 >>\nstream\n\nendstream",
   ),
-  "a name escaped in upper case": basics("/OpenAction << /S /#4AavaScript /#4AS (1) >>"),
+  "an action type escaped in upper case": linkWith("/A << /S /#4Caunch /F (calc.exe) >>"),
+  "a link's action for its parent page": linkWith(
+    "/Dest [3 0 R /Fit] /PA << /S /Launch /F (calc.exe) >>",
+  ),
+  "an action dressed as the attributes of a structure element": linkWith(
+    "/A << /O /Layout /URI (javascript:1) >>",
+  ),
   "a name escaped in lower case": basics("/#4fpenAction << /S /GoTo /D [3 0 R /Fit] >>"),
   "an action type behind a reference": linkWith("/A << /S 5 0 R /JS (1) >>").concat("/JavaScript"),
 };
@@ -108,6 +114,14 @@ suite("the check refuses", () => {
     const pdf = buildPdf(objects, { packed: [1, 4] });
     assert.ok(!Buffer.from(pdf).toString("latin1").includes("JavaScript"));
     await assert.rejects(finishPdf(pdf, METADATA), failsWith("refused"));
+  });
+
+  test("a second object of the same number in a later generation", async () => {
+    const pdf = Buffer.concat([
+      buildPdf(linkWith("/A 5 0 R").concat("<< /S /URI /URI (https://example.com/) >>")),
+      Buffer.from("5 1 obj\n<< /S /Launch /F (calc.exe) >>\nendobj\n", "latin1"),
+    ]);
+    await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
   });
 
   test("an older revision's object that a later one no longer uses", async () => {
@@ -139,6 +153,17 @@ suite("the check lets a report through", () => {
       "<< /Type /StructElem /S /TH /P 4 0 R /A << /O /Table /Scope /Column >> >>",
       "<< /S /L /P 4 0 R /A [<< /O /List /ListNumbering /Decimal >> 0 7 0 R] >>",
       "<< /O /Layout /Placement /Block >>",
+    );
+    await finishPdf(buildPdf(objects), METADATA);
+  });
+
+  test("an outline whose items follow each other, an escaped action type and a long array", async () => {
+    const objects = basics("/Outlines 4 0 R", "/Annots [7 0 R]").concat(
+      "<< /Type /Outlines /First 5 0 R /Last 6 0 R /Count 2 >>",
+      "<< /Title (One) /Parent 4 0 R /Next 6 0 R /Dest [3 0 R /Fit] >>",
+      "<< /Title (Two) /Parent 4 0 R /Prev 5 0 R /Dest [3 0 R /Fit] >>",
+      "<< /Subtype /Link /Rect [0 0 1 1] /A << /S /#55RI /URI (https://example.com/) >> >>",
+      `[${"0 ".repeat(600_000)}]`,
     );
     await finishPdf(buildPdf(objects), METADATA);
   });
@@ -207,7 +232,8 @@ suite("the metadata", () => {
       xmpStream,
       xmpStream,
     );
-    const pdf = await finishPdf(buildPdf(objects, { trailer: "/Info 4 0 R" }), METADATA);
+    const trailer = "/Info 4 0 R /ID [<0123> <0123>]";
+    const pdf = await finishPdf(buildPdf(objects, { trailer }), METADATA);
     assert.deepEqual(await info(pdf), {
       Title: "Quarterly report",
       Producer: "Pagestone",
@@ -215,7 +241,7 @@ suite("the metadata", () => {
       ModDate: "D:20260102030405Z",
     });
     const text = await allText(pdf);
-    for (const gone of [MARKER, utf16(MARKER), "Skia", "/Metadata", "xmpmeta", "Old"]) {
+    for (const gone of [MARKER, utf16(MARKER), "Skia", "/Metadata", "xmpmeta", "Old", "/ID"]) {
       assert.ok(!text.includes(gone), gone);
     }
   });

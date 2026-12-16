@@ -76,18 +76,41 @@ function allowedUri(context: PDFContext, action: PDFDict): boolean {
 }
 
 /** Refuses an action other than a link to an allowed address or a place in the document. */
-function checkAction(context: PDFContext, action: PDFObject | undefined, object?: number): void {
+function checkAction(context: PDFContext, action: PDFObject | undefined, object?: number): PDFDict {
   if (!(action instanceof PDFDict)) throw refused("an action that is not a dictionary", object);
   const kind = nameOf(context, action, "S") ?? "";
   if (!ALLOWED_ACTIONS.has(kind)) throw refused(`an action of type ${kind || "none"}`, object);
   if (kind === "URI" && !allowedUri(context, action)) {
     throw refused("a link to a target other than https, mailto or a place in the document", object);
   }
+  return action;
 }
 
 /**
- * Whether an /A entry holds the attributes of a structure element in a tagged PDF: one dictionary
- * or an array of them with revision numbers, each with an owner (/O) and no type of action (/S).
+ * Checks an action and every action that follows it (/Next, one or an array). Only an action's
+ * /Next is a chain of actions: an outline item's /Next is its next sibling.
+ */
+function checkActions(context: PDFContext, first: PDFObject | undefined, object?: number): void {
+  const queue = [first];
+  const seen = new Set<PDFObject>();
+  for (let index = 0; index < queue.length; index += 1) {
+    const value = queue[index];
+    if (value !== undefined && seen.has(value)) continue;
+    if (value !== undefined) seen.add(value);
+    const action = checkAction(context, value, object);
+    for (const next of each(context, action.get(PDFName.of("Next")))) queue.push(next);
+  }
+}
+
+/** Whether a dictionary is a structure element of a tagged PDF, whose /A holds attributes. */
+function isStructureElement(context: PDFContext, dict: PDFDict): boolean {
+  if (nameOf(context, dict, "Type") === "StructElem") return true;
+  return dict.has(S) && dict.has(PDFName.of("P")) && !dict.has(PDFName.of("Subtype"));
+}
+
+/**
+ * Whether an /A entry holds the attributes of a structure element: one dictionary or an array of
+ * them with revision numbers, each with an owner (/O) and no type of action (/S).
  */
 function isAttributes(context: PDFContext, value: PDFObject): boolean {
   const items = value instanceof PDFArray ? value.asArray() : [value];
@@ -98,12 +121,15 @@ function isAttributes(context: PDFContext, value: PDFObject): boolean {
   });
 }
 
-/** The actions a dictionary starts: its action (/A) and the actions that follow it (/Next). */
-function actionsOf(context: PDFContext, dict: PDFDict): (PDFObject | undefined)[] {
-  const next = each(context, dict.get(PDFName.of("Next")));
+/** The actions a dictionary starts: its action (/A) and a link's action for its parent (/PA). */
+function actionsOf(context: PDFContext, dict: PDFDict): PDFObject[] {
+  const actions: PDFObject[] = [];
   const action = resolve(context, dict.get(PDFName.of("A")));
-  if (action === undefined || isAttributes(context, action)) return next;
-  return [action, ...next];
+  const attributes = action !== undefined && isStructureElement(context, dict);
+  if (action !== undefined && !(attributes && isAttributes(context, action))) actions.push(action);
+  const parent = resolve(context, dict.get(PDFName.of("PA")));
+  if (parent !== undefined) actions.push(parent);
+  return actions;
 }
 
 /** Refuses an annotation other than a link. */
@@ -122,9 +148,9 @@ function checkDictionary(context: PDFContext, { dict, object }: Place): void {
   const type = nameOf(context, dict, "Type");
   const what = type === undefined ? undefined : FORBIDDEN_TYPES.get(type);
   if (what !== undefined) throw refused(what, object);
-  if (type === "Action") checkAction(context, dict, object);
+  if (type === "Action") checkActions(context, dict, object);
   if (type === "Annot") checkAnnotation(context, dict, object);
-  for (const action of actionsOf(context, dict)) checkAction(context, action, object);
+  for (const action of actionsOf(context, dict)) checkActions(context, action, object);
   for (const annotation of each(context, dict.get(PDFName.of("Annots")))) {
     checkAnnotation(context, annotation, object);
   }
@@ -147,13 +173,25 @@ function checkCatalog(context: PDFContext): void {
   }
 }
 
-/** Refuses an object pdf-lib could not read; loading with throwOnInvalidObject leaves none. */
+/**
+ * Refuses an object pdf-lib could not read, which loading with throwOnInvalidObject leaves none
+ * of, and an object of a generation other than 0. pdf-lib keeps two objects with the same number
+ * and different generations apart and writes both, but a viewer that ignores generations may take
+ * the one the check did not follow. Chromium writes every object in generation 0.
+ */
 function checkReadable(context: PDFContext): void {
   for (const [ref, value] of context.enumerateIndirectObjects()) {
+    const number = String(ref.objectNumber);
     if (value instanceof PDFInvalidObject) {
       throw new PdfEngineError(
         "unreadable",
-        `The finished PDF holds an object that cannot be read (object ${String(ref.objectNumber)}).`,
+        `The finished PDF holds an object that cannot be read (object ${number}).`,
+      );
+    }
+    if (ref.generationNumber !== 0) {
+      throw new PdfEngineError(
+        "unreadable",
+        `The finished PDF holds an object of a later generation (object ${number}).`,
       );
     }
   }

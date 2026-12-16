@@ -34,11 +34,12 @@ export function* dictionaries(context: PDFContext): Generator<Place> {
     for (let value = stack.pop(); value !== undefined; value = stack.pop()) {
       if (seen.has(value)) continue;
       seen.add(value);
+      // one push per item: spreading a long array, such as a page tree's /Kids, overflows
       if (value instanceof PDFStream) stack.push(value.dict);
-      else if (value instanceof PDFArray) stack.push(...value.asArray());
+      else if (value instanceof PDFArray) for (const item of value.asArray()) stack.push(item);
       else if (value instanceof PDFDict) {
         yield { dict: value, object };
-        stack.push(...value.entries().map(([, entry]) => entry));
+        for (const [, entry] of value.entries()) stack.push(entry);
       }
     }
   }

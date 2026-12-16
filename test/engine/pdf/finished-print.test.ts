@@ -100,17 +100,19 @@ suite("writing anew keeps what the reader sees", () => {
   });
 });
 
-test("a tagged PDF with an outline, which the print page does not ask for yet, passes", async () => {
+test("a tagged PDF with an outline of several items, which the print page does not ask for yet, passes", async () => {
   const browser = await startChromium(launchInto(trap));
   try {
     const context = await browser.newContext({ javaScriptEnabled: false });
     await context.route("**/*", (route) => route.abort());
     const page = await context.newPage();
     await page.setContent(
-      `${REPORT}<table><tr><th scope=col>Head<td>Cell</table><ol start=3><li>One<li>Two</ol>`,
+      `${REPORT}<h2>One</h2><table><tr><th scope=col>Head<td>Cell</table><h2>Two</h2><ol start=3><li>One<li>Two</ol>`,
     );
     const tagged = await page.pdf({ tagged: true, outline: true });
     assert.ok(Buffer.from(tagged).includes("/StructTreeRoot"));
+    // outline items that follow each other, whose /Next is no action
+    assert.ok(Buffer.from(tagged).includes("/Next"));
     await finishPdf(tagged, METADATA);
   } finally {
     await browser.close();

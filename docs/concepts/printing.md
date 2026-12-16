@@ -77,10 +77,11 @@ with the error `refused` when the PDF holds:
 - a base address for links, or a name tree other than the named places of the document
 
 A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
-PDF, or one over 256 MiB.
+PDF, one with an object of a later generation, or one over 256 MiB.
 
-Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads
-exactly what is written. Links, places in the document, images and fonts stay as they were.
+Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
+objects as they are written: one copy of each, with no older revision and no object stream. Links,
+places in the document, images and fonts stay as they were.
 
 ### Metadata
 

@@ -50,6 +50,8 @@ export function setMetadata(document: PDFDocument, metadata: PdfMetadata): void 
   const old = context.trailerInfo.Info;
   if (old instanceof PDFRef) context.delete(old);
   delete context.trailerInfo.Info;
+  // the file identifier: a viewer does not need it, and a producer may derive it from the old metadata
+  delete context.trailerInfo.ID;
   removeXmp(context);
   // pdf-lib creates a fresh information dictionary for the first of these
   if (title) document.setTitle(title);

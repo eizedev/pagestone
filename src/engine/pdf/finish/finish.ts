@@ -1,7 +1,7 @@
 // The last step of every job: the PDF an engine printed is read, gets its metadata, is written
-// anew and checked. The check reads the objects that were just written, so what it passed is what
-// the caller gets: no second copy of an object, no older revision and no object stream it did not
-// see. finished-engine.ts runs it for every engine.
+// anew and checked. The check reads the objects that were just written: no older revision and no
+// object stream it did not see, and one copy of each object, since it refuses a later generation.
+// finished-engine.ts runs it for every engine.
 import { PDFDocument, PDFStream } from "@cantoo/pdf-lib";
 import type { PDFContext } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../pdf-engine.ts";
