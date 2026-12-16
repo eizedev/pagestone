@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FromSchema } from "json-schema-to-ts";
-import { REPORT_FILE, reportSchema } from "../../src/engine/schema/report.ts";
+import { type REPORT_FILE, reportSchema } from "../../src/engine/schema/report.ts";
 import { requestSchema } from "../../src/engine/schema/request.ts";
 import type { RenderRequest, Report } from "../../src/engine/schema/types.ts";
 import { validateReport } from "../../src/engine/schema/validate.ts";
@@ -24,10 +24,12 @@ type Writable<T> = T extends readonly (infer U)[] ? U[] : T;
 
 // the request references the report by its $id; the report is compared on its own above, and
 // deriving it again inside the request goes deeper than TypeScript instantiates
-const reportReference = { $id: REPORT_FILE } as const;
+interface ReportReference {
+  readonly $id: typeof REPORT_FILE;
+}
 type DerivedRequest = FromSchema<
   typeof requestSchema,
-  { references: [typeof reportReference]; parseIfThenElseKeywords: true }
+  { references: [ReportReference]; parseIfThenElseKeywords: true }
 >;
 // the report picks the schema of a block by its type with if and then (schema/report.ts)
 type DerivedReport = FromSchema<typeof reportSchema, { parseIfThenElseKeywords: true }>;
