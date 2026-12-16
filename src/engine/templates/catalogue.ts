@@ -1,6 +1,7 @@
 // The templates an operator offers, by name. A request picks one by its name; the name is looked up
 // as an own property of a map without a prototype, so a name such as `constructor` finds nothing.
 // Each template has a version and a contract: the fields of the render it expects.
+import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
 import { TemplateError } from "./limits.ts";
 
@@ -37,7 +38,19 @@ export interface Template {
   readonly entry: string;
   /** Its Liquid files by name. A partial is included by its name, written without quotes. */
   readonly files: Readonly<Record<string, string>>;
+  /**
+   * Block limits its page holds, in place of the defaults (TEMPLATE_BLOCK_LIMITS names which): a
+   * landscape page prints more columns of a pivot. A limit the operator sets for the render wins.
+   */
+  readonly blockLimits?: Readonly<Partial<Record<TemplateBlockLimit, number>>>;
 }
+
+/** The block limits a template may set: those its page decides. */
+const TEMPLATE_BLOCK_LIMITS = [
+  "pivotValueColumns",
+] as const satisfies readonly (keyof BlockLimits)[];
+
+type TemplateBlockLimit = (typeof TEMPLATE_BLOCK_LIMITS)[number];
 
 /** The templates by name, in a map without a prototype. */
 export type Catalogue = Readonly<Record<string, Template>>;
@@ -56,6 +69,22 @@ function fileMap(template: Template): Readonly<Record<string, string>> {
   }
   if (!Object.hasOwn(files, template.entry)) invalid(template.name, "its entry is not a file");
   return Object.freeze(files);
+}
+
+/** A copy of a template's block limits, each a limit a template may set, as a whole number over 0. */
+function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
+  // block limits come from the operator: checked as unknown
+  const limits = (template.blockLimits ?? {}) as Record<string, unknown>;
+  for (const [limit, value] of Object.entries(limits)) {
+    const known = (TEMPLATE_BLOCK_LIMITS as readonly string[]).includes(limit);
+    if (!known || !Number.isSafeInteger(value) || (value as number) < 1) {
+      invalid(
+        template.name,
+        `its block limits are whole numbers over 0 of ${TEMPLATE_BLOCK_LIMITS.join(", ")}`,
+      );
+    }
+  }
+  return Object.freeze({ ...template.blockLimits });
 }
 
 /** The catalogue of the templates; throws a TypeError on a template that is not well-formed. */
@@ -77,6 +106,7 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
       ...template,
       fields: Object.freeze({ ...fields }),
       files: fileMap(template),
+      ...(template.blockLimits === undefined ? {} : { blockLimits: limitMap(template) }),
     });
   }
   return Object.freeze(catalogue);
