@@ -3,7 +3,7 @@
 // folder or a file over its limit.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, test } from "node:test";
@@ -149,7 +149,7 @@ test(
   },
 );
 
-test("writes an output file whole or not at all, and leaves no temporary file", async () => {
+test("writes an output file, keeps an existing file's mode and says when it cannot", async () => {
   const output = join(rootDir, "out.pdf");
   await writeOutput(output, Buffer.from("%PDF-1"));
   assert.equal(readFileSync(output, "utf8"), "%PDF-1");
@@ -157,8 +157,10 @@ test("writes an output file whole or not at all, and leaves no temporary file", 
     writeOutput(join(rootDir, "missing", "out.pdf"), Buffer.from("x")),
     "file-unwritable",
   );
-  assert.deepEqual(
-    readdirSync(rootDir).filter((name) => name.endsWith(".tmp")),
-    [],
-  );
+  if (posix) {
+    chmodSync(output, 0o600);
+    await writeOutput(output, Buffer.from("%PDF-2"));
+    assert.equal(statSync(output).mode & 0o777, 0o600);
+    await writeOutput("/dev/null", Buffer.from("x"));
+  }
 });

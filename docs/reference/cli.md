@@ -41,9 +41,10 @@ is refused before it is read.
 | `--version` | none | Shows the version, given without a command. |
 
 `render` refuses to write a PDF to a terminal: give `--output`, or send standard output to a
-file. It writes the PDF only once it is printed and checked, to a new file it then renames to the
-output file. So a failed render or write leaves no file behind. An existing output file is
-replaced.
+file. It writes the PDF only once it is printed and checked, so a failed render leaves no file
+behind. It writes the output file as a shell redirection would: an existing file is replaced, a
+link is followed, and a device such as `/dev/stdout` works. A write that fails part-way removes the
+file it left.
 
 ## Data files and the root folder
 

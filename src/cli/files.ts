@@ -6,10 +6,9 @@
 // size limit, before a byte is read. A folder on the path swapped for a link between the check and
 // the open is not seen: Node.js has no openat(). Only someone who can write under the root at that
 // moment could do it, and the command runs with its user's rights.
-import { randomUUID } from "node:crypto";
 import { constants, type Stats } from "node:fs";
-import { open, realpath, rename, rm, stat } from "node:fs/promises";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { open, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileError } from "./problems.ts";
 
 /** The folder every file a request refers to must lie in: as given, and with links resolved. */
@@ -79,6 +78,8 @@ function checkFile(info: Stats, maxBytes: number, shown: string): void {
  * was checked. A file that grows while it is read is refused when it passes the limit.
  */
 async function readChecked(path: string, maxBytes: number, shown: string): Promise<Uint8Array> {
+  // refused before it is opened: opening some devices has effects of its own
+  checkFile(await stat(path).catch((error: unknown) => notReadable(error, shown)), maxBytes, shown);
   const handle = await open(path, OPEN_FLAGS).catch((error: unknown) => notReadable(error, shown));
   try {
     checkFile(await handle.stat(), maxBytes, shown);
@@ -162,22 +163,16 @@ export async function readUnderRoot(
 }
 
 /**
- * Writes the PDF to the file the user named: first to a new file beside it, then renamed in its
- * place, so a write that fails, such as on a full disk, leaves no partial file behind.
+ * Writes the PDF to the file the user named, as a shell redirection would: through a link, to a
+ * device such as /dev/stdout, and keeping an existing file's owner and mode. A write that fails
+ * part-way, such as on a full disk, removes the regular file it left, so no partial PDF stays.
  */
 export async function writeOutput(path: string, bytes: Uint8Array): Promise<void> {
-  const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {
-    await open(temporary, "wx").then(async (handle) => {
-      try {
-        await handle.writeFile(bytes);
-      } finally {
-        await handle.close();
-      }
-    });
-    await rename(temporary, path);
+    await writeFile(path, bytes);
   } catch {
-    await rm(temporary, { force: true });
+    const left = await stat(path).catch(() => undefined);
+    if (left?.isFile() === true) await rm(path, { force: true }).catch(() => undefined);
     throw fileError("file-unwritable", `${path} cannot be written.`);
   }
 }
