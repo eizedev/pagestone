@@ -112,7 +112,7 @@ small polish do not. A "no" to the first or second means: do not build it, or ch
 1. **Does it fit?** It helps a user, operator or developer turn prepared data into a finished PDF,
    and it is not on the "not" list.
 2. **Does it keep the promise?** Input stays contained, it works offline, and an operator can still
-   rename what the service and its PDFs show.
+   rename what the service, its answers and its PDFs show.
 3. **What does getting started look like?** Does it work with the defaults and without other tools?
    What does a user or operator have to do?
 4. **What does it cost for good?** A new setting, dependency, docs page or test path: is it worth it,

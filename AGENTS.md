@@ -125,7 +125,7 @@ Every path from a request to a PDF must keep these. They are design rules for th
 - REST and MCP take no file paths. Only the command line reads files, and only those it is given.
 - One timeout covers the whole render.
 - Locale is resolved per aspect (language, numbers, dates, time zone): the request's aspect, the
-  request's tag, the operator's aspect, the operator's tag. Never the machine's locale or time zone.
+  request's language tag (such as `de-CH`), the operator's aspect, the operator's tag. Never the machine's locale or time zone.
 
 ## Docs and changelogs
 
@@ -160,10 +160,11 @@ Every path from a request to a PDF must keep these. They are design rules for th
 Maintainers are listed in [.github/CODEOWNERS](.github/CODEOWNERS). A merge needs green CI on the
 exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#reviews)).
 
-- A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work,
-  releases and rule files included. Rule files are this file, `PRODUCT.md`,
-  `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template,
-  `.github/CODEOWNERS`, `.vale.ini` with `styles/`, and the decision records.
+- A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
+  This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `docs/versioning.md`, the pull request template, `.github/CODEOWNERS`, `.vale.ini` with `styles/`,
+  and the decision records.
+- Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
 

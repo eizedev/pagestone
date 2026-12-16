@@ -1,7 +1,7 @@
 # The docs use British spelling. Vale's built-in dictionary accepts both spellings, so this rule
 # names American forms other than -ize and -yze, which Ise.yml catches by pattern. Each line holds a
 # word with its usual forms. Words that British computing also spells this way (dialog, analog,
-# program, judgment in law) are left out on purpose. Extend the list when a review finds another one.
+# program, judgment in law, catalog) and product names (Harbor, Vapor) are left out on purpose. Extend the list when a review finds another one.
 extends: existence
 message: "Use the British spelling of '%s'."
 level: error
@@ -12,12 +12,11 @@ tokens:
   - 'favors?|favored|favoring|favorites?|favorable'
   - 'honors?|honored|honoring|honorable'
   - 'neighbors?|neighborhoods?|neighboring'
-  - '(?:flavor|humor|odor|rumor|armor|labor|harbor|endeavor|vapor|vigor|tumor|savior)(?:s|ed|ing|less)?'
+  - '(?:flavor|humor|odor|rumor|armor|labor|endeavor|vigor|tumor|savior)(?:s|ed|ing|less)?'
   - 'colorless|discolored|grayscale|molded|molding|acknowledgments?'
   - 'centers?|centered|centering|fibers?|theaters?|liters?|meager'
   - 'labeled|labeling|canceled|canceling|modeled|modeling|signaled|signaling'
   - 'leveled|leveling|traveled|traveling|traveler|fueled|fueling|totaled|totaling'
-  - 'catalogs?|cataloged|cataloging'
   - 'grays?|grayed|defenses?|offenses?|pretense'
   - 'fulfills?|fulfillment|enrolls?|enrollment|skillful|willful|installment'
   - 'aluminum|maneuvers?|jewelry|plows?|molds?'

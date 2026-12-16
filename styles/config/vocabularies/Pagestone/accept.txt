@@ -11,5 +11,5 @@ OpenAPI
 Liquid(JS)?
 Dependabot
 Zensical
-(?i)sanitis(e|ed|ing)
+(?i)(sanitis|rasteris|tokenis|anonymis|serialis)\w*
 eizedev
