@@ -160,6 +160,26 @@ npm run images
 `npm test` fails while a committed image differs from its drawing, and while a page's alt text
 differs from the image's title. The script needs no network.
 
+### Golden tests
+
+CI prints each example request in [`examples/`](examples/) and compares every page, drawn as an
+image, with its reference in `test/golden/references/`. A line that moves by a point, a changed
+digit or a changed colour fails. The edges of glyphs that anti-aliasing smooths do not count.
+`npm test` leaves these tests out, so the local checks stay fast; `npm run golden` runs them.
+
+The references are drawn on Linux, as CI runs. macOS draws the edges of glyphs differently, so the
+comparison fails there. When a change moves a page on purpose, such as a change to a template, a
+token, a font or Chromium:
+
+1. Push it. The `golden` job fails and uploads the artifact `golden-pages` to the run: each
+   differing page as printed (`-actual.png`), and with the differing pixels in red (`-diff.png`).
+2. Look at every diff. If each change is intended, copy each `-actual.png` over its reference,
+   named without the suffix, and commit them.
+
+On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes all the references at once. A new
+example fails until its references exist. Dependabot updates `playwright-core`, and with it
+Chromium, in a pull request of its own: its `golden` job shows what the new Chromium moves.
+
 ### What CI runs
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
@@ -168,6 +188,8 @@ differs from the image's title. The script needs no network.
   on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
   and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
   build, with the AppArmor profile its sandbox needs on the runner.
+- `golden`: the [golden tests](#golden-tests), in the same Chromium as `test`. A failed page is
+  uploaded with its diff.
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.

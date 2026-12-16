@@ -9,6 +9,27 @@ const mm = (length: string) => Number.parseFloat(length) * POINTS_PER_MM;
 /** The margins of the default design, in points. */
 const MARGIN = { top: mm(tokens.page.margin.top), bottom: mm(tokens.page.margin.bottom) };
 
+/** A gap wider than this, in points, is a space: Chromium may split a word into several runs. */
+const SPACE = 1;
+
+interface Run {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+}
+
+/** The text of runs on one line, as a reader sees it. */
+function lineOf(runs: readonly Run[]): string {
+  let line = "";
+  let end = -Infinity;
+  for (const run of [...runs].sort((a, b) => a.x - b.x)) {
+    line += (run.x - end > SPACE ? " " : "") + run.text;
+    end = run.x + run.width;
+  }
+  return line.replace(/\s+/gu, " ").trim();
+}
+
 /** What a page shows in its margins, and how far its text reaches to the right, in points. */
 export interface Margins {
   header: string;
@@ -27,7 +48,7 @@ export async function marginsOf(pdf: Uint8Array): Promise<Margins[]> {
   for (let number = 1; number <= document.numPages; number++) {
     const page = await document.getPage(number);
     const [, , width = 0, height = 0] = page.view;
-    const items = (await page.getTextContent()).items.flatMap((item) =>
+    const items = (await page.getTextContent()).items.flatMap((item): Run[] =>
       "str" in item && item.str.trim() !== ""
         ? [
             {
@@ -40,15 +61,11 @@ export async function marginsOf(pdf: Uint8Array): Promise<Margins[]> {
         : [],
     );
     const inBand = (top: boolean) =>
-      items
-        .filter(({ y }) => (top ? y > height - MARGIN.top : y < MARGIN.bottom))
-        .sort((a, b) => a.x - b.x);
+      items.filter(({ y }) => (top ? y > height - MARGIN.top : y < MARGIN.bottom));
     const header = inBand(true);
     pages.push({
-      header: header.map(({ text }) => text).join(" "),
-      footer: inBand(false)
-        .map(({ text }) => text)
-        .join(" "),
+      header: lineOf(header),
+      footer: lineOf(inBand(false)),
       headerEnd: Math.max(0, ...header.map(({ x, width: w }) => x + w)),
       width,
     });
