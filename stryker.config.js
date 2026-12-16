@@ -21,7 +21,8 @@ const config = {
   },
   coverageAnalysis: "perTest",
   // StrykerJS adds no `// @ts-nocheck` line: Node.js strips the types without checking them, and
-  // the line would change the generated files the tests compare with their source. So no checker
+  // the line would land in every file of the sandbox, also the generated token files, which
+  // test/engine/tokens.test.ts compares with what `npm run tokens` writes. So no checker
   // removes a mutant that tsc would refuse, such as a string where a number is typed: it runs, and
   // can survive although no caller could write it.
   disableTypeChecks: false,

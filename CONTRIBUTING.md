@@ -211,9 +211,10 @@ job summary lists the mutants that survived, and the artifact `mutation-report` 
 ### Mutation testing
 
 Mutation testing is on trial until a decision in
-[#167](https://github.com/eizedev/pagestone/issues/167), and it reports only. [StrykerJS](https://stryker-mutator.io/) changes
-the code in small ways, such as `<` for `<=`, and runs the tests that reach it. A change no test
-notices "survived": a test stays green while the code is wrong. Run it on the files you changed:
+[#167](https://github.com/eizedev/pagestone/issues/167), and it reports only.
+[StrykerJS](https://stryker-mutator.io/) changes the code in small ways, such as `<` for `<=`, and
+runs the tests that reach it. A change no test notices "survived": a test stays green while the
+code is wrong. Run it on the files you changed:
 
 ```bash
 npm run mutation -- src/engine/decimal/decimal.ts
@@ -226,7 +227,9 @@ worker, reports "no coverage" even when a test reaches it. The job summary names
 changed message text survives by design: tests do not check wording. No type check removes a mutant
 that TypeScript would refuse, so a survivor can be one no caller could write.
 [`stryker.config.js`](stryker.config.js) holds the settings. An exclusion there names why it cannot
-change what people get, and waits for a maintainer ([AGENTS.md](AGENTS.md#merging)).
+change what people get, and waits for a maintainer ([AGENTS.md](AGENTS.md#merging)). The
+`overrides` in `package.json` give StrykerJS newer `minimatch` and `glob` releases, so `npm audit`
+finds no advisory; drop them once StrykerJS requires those releases itself.
 
 ## Changelog and commits
 

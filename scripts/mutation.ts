@@ -10,7 +10,7 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, matchesGlob } from "node:path";
+import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -138,9 +138,17 @@ export function summary(report: Report): string {
 
 // Run as a script (npm run mutation), not when the test imports it; see scripts/doc-images.ts.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = selectFiles(process.argv.slice(2), await readMutate());
+  // paths as the patterns write them: from the repository root, with forward slashes
+  const given = process.argv
+    .slice(2)
+    .map((arg) => relative(root, resolve(arg)).split(sep).join("/"));
+  const files = selectFiles(given, await readMutate());
+  const summaryFile = process.env.GITHUB_STEP_SUMMARY;
   if (files.length === 0) {
-    console.log("No file to mutate: give files of src/ that stryker.config.js's `mutate` takes.");
+    const message =
+      "No file to mutate: give files of src/ that stryker.config.js's `mutate` takes.";
+    console.log(message);
+    if (summaryFile) appendFileSync(summaryFile, `${message}\n`);
   } else {
     const core = createRequire(import.meta.url).resolve("@stryker-mutator/core/package.json");
     const stryker = join(dirname(core), "bin/stryker.js");
@@ -148,7 +156,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       cwd: root,
       stdio: "inherit",
     });
-    const summaryFile = process.env.GITHUB_STEP_SUMMARY;
     if (run.status === 0 && summaryFile) {
       const report = JSON.parse(readFileSync(REPORT, "utf8")) as Report;
       appendFileSync(summaryFile, summary(report));

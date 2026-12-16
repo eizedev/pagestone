@@ -93,7 +93,7 @@ jobs:
         if: always() && steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'
         run: |
           {
-            echo "StrykerJS gave no result: it failed or ran out of time; the log of the step before says which."
+            echo "StrykerJS gave no result: it did not run, failed or ran out of time; the log says which."
             echo "Run it locally on fewer files: \`npm run mutation -- <files>\` (CONTRIBUTING.md)."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
