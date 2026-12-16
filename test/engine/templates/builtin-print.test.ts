@@ -70,7 +70,8 @@ suite("the examples in print", () => {
       const { pages, landscape, fonts } = await facts(pdf);
       assert.equal(pages, PAGES[name], name);
       assert.equal(landscape, name === "report-landscape", name);
-      for (const font of fonts) assert.match(font, /^(Inter|JetBrainsMono)-/, `${name}: ${font}`);
+      for (const font of fonts)
+        assert.match(font, /^(Inter-|JetBrainsMono-|DejaVuSans(-|$))/, `${name}: ${font}`);
       const margins = (await marginsOf(pdf)).map(({ header, footer }) => ({ header, footer }));
       assert.deepEqual(margins, expectedMargins(request, pages), name);
     }
@@ -87,5 +88,30 @@ suite("the examples in print", () => {
       assert.equal(page.header, lettersOf(`${title.slice(0, TITLE_LENGTH - 1)}…`));
       assert.ok(page.headerEnd <= page.width, `${String(page.headerEnd)} > ${String(page.width)}`);
     }
+  });
+});
+
+suite("symbols in print", () => {
+  test("arrows, check marks, shapes and maths print in the bundled symbol font", async () => {
+    // what reports use; the symbol font lacks only a few, such as ⓘ, ⌚ and ⏱, left out here
+    const symbols = "← → ↑ ↓ ⇒ ✓ ✔ ✗ ☐ ☑ • ◦ ▪ ▸ ● ○ ■ □ ▲ ▼ ◆ ★ ⚠ ≤ ≥ ≠ ≈ ∞ √ ∑ ‰ ‡ №";
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          {
+            blocks: [{ type: "text", format: "markdown", content: `${symbols}\n\n**${symbols}**` }],
+          },
+        ],
+      },
+    };
+    const { fonts } = await facts(await renderPdf(request, { engine }));
+    assert.deepEqual([...fonts].sort(), [
+      "DejaVuSans",
+      "DejaVuSans-Bold",
+      "Inter-Bold",
+      "Inter-Regular",
+    ]);
   });
 });

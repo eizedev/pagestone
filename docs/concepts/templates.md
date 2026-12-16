@@ -125,8 +125,15 @@ form of the regular face. They are installed with Pagestone from the
 stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
 the subsets of the body font its text uses in its image, so its labels print as they were
 measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
-also uses Latin Extended. A character outside the
-subsets prints in a font of the machine.
+also uses Latin Extended.
+
+Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets. They print in
+DejaVu Sans, regular and bold, which the default design names after Inter and JetBrains Mono. Its
+[licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) allows commercial use
+and redistribution, as the SIL Open Font License does. A document gets it, about 950 KB of HTML,
+only when its text has a character the bundled subsets lack. A design that names its own font
+families can name `DejaVu Sans` after them to keep it. A character none of these fonts has, such as
+`ⓘ` or `⏱`, prints in a font of the machine. A diagram's labels carry only the body font.
 
 ## Limits
 

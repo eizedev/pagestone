@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { suite, test } from "node:test";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
 import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
-import { FACES, faceFile, SUBSETS } from "../../../src/engine/fonts/faces.ts";
+import { FACES, faceFile, SUBSETS, SYMBOL_FACES } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import {
   createCatalogue,
@@ -193,6 +193,28 @@ suite("fonts and design tokens as CSS", () => {
     // the families are the ones the default design names
     assert.ok(tokens.font.family.body.startsWith(`"${FACES.regular.family}"`));
     assert.ok(tokens.font.family.mono.startsWith(`"${FACES.mono.family}"`));
+  });
+
+  test("the symbol font comes along only when the document prints a character the faces lack", async () => {
+    const require = createRequire(import.meta.url);
+    const embeds = (html: string) =>
+      SYMBOL_FACES.map((face) => {
+        const data = readFileSync(require.resolve(faceFile(face, "latin"))).toString("base64");
+        return html.includes(`url(data:font/woff;base64,${data})`);
+      });
+    const latin = await render({
+      title: "Grüezi Łódź",
+      sections: [{ blocks: [text("Café – 5 €")] }],
+    });
+    assert.deepEqual(embeds(latin), [false, false]);
+    const inText = await render({ sections: [{ blocks: [text("Target ≥ 99.9 %")] }] });
+    assert.deepEqual(embeds(inText), [true, true]);
+    const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
+    assert.deepEqual(embeds(inTitle), [true, true]);
+    // the default design names it after the bundled faces, so it stands in only for what they lack
+    for (const family of [tokens.font.family.body, tokens.font.family.mono]) {
+      assert.match(family, /^"[^"]+", "DejaVu Sans", /);
+    }
   });
 
   test("the default design comes first, the request's design after it", async () => {

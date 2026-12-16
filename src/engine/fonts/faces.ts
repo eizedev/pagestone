@@ -33,6 +33,23 @@ export const FACES = {
   mono: { ...mono, weight: 400 },
 } as const satisfies Record<string, FontFace>;
 
+const dejavu = {
+  family: "DejaVu Sans",
+  package: "@fontsource/dejavu-sans",
+  prefix: "dejavu-sans",
+} as const;
+
+/**
+ * The faces of the symbol font, which the default design names after Inter and JetBrains Mono:
+ * arrows, check marks, shapes and maths operators their subsets lack (#26). Fontsource ships DejaVu
+ * Sans whole, as one file per face named `latin`, with no unicode range: a browser takes from it
+ * only what the faces before it in the family list do not have.
+ */
+export const SYMBOL_FACES = [
+  { ...dejavu, weight: 400 },
+  { ...dejavu, weight: 700 },
+] as const satisfies readonly FontFace[];
+
 /**
  * The module name of a face's file in one subset, such as
  * `@fontsource/inter/files/inter-latin-400-normal.woff`. WOFF 1.0, because the font metrics read

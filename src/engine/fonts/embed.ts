@@ -3,7 +3,7 @@
 // their unicode ranges come from the Fontsource packages that faces.ts names.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { FACES, faceFile, SUBSETS, type FontFace } from "./faces.ts";
+import { FACES, faceFile, SUBSETS, SYMBOL_FACES, type FontFace } from "./faces.ts";
 
 const require = createRequire(import.meta.url);
 
@@ -34,6 +34,20 @@ function intervals(range: string): [number, number][] {
   });
 }
 
+/** One @font-face rule with its file as a data: address, limited to `range` when given. */
+function fontFace(face: FontFace, file: string, range?: string): string {
+  const data = readFileSync(require.resolve(file)).toString("base64");
+  return [
+    "@font-face {",
+    `  font-family: ${JSON.stringify(face.family)};`,
+    "  font-style: normal;",
+    `  font-weight: ${String(face.weight)};`,
+    `  src: url(data:font/woff;base64,${data}) format("woff");`,
+    ...(range === undefined ? [] : [`  unicode-range: ${range};`]),
+    "}",
+  ].join("\n");
+}
+
 interface Rule {
   readonly css: string;
   readonly covers: [number, number][];
@@ -47,17 +61,7 @@ function rule(face: FontFace, subset: (typeof SUBSETS)[number]): Rule {
   let found = rules.get(file);
   if (found === undefined) {
     const range = unicodeRanges(face)[subset];
-    const data = readFileSync(require.resolve(file)).toString("base64");
-    const css = [
-      "@font-face {",
-      `  font-family: ${JSON.stringify(face.family)};`,
-      "  font-style: normal;",
-      `  font-weight: ${String(face.weight)};`,
-      `  src: url(data:font/woff;base64,${data}) format("woff");`,
-      `  unicode-range: ${range};`,
-      "}",
-    ].join("\n");
-    found = { css, covers: intervals(range) };
+    found = { css: fontFace(face, file, range), covers: intervals(range) };
     rules.set(file, found);
   }
   return found;
@@ -70,6 +74,31 @@ function uses(text: string, covers: [number, number][]): boolean {
     if (covers.some(([first, last]) => code >= first && code <= last)) return true;
   }
   return false;
+}
+
+/** Every interval the bundled faces' subsets cover. */
+const bundledCover = (): [number, number][] =>
+  Object.values(FACES).flatMap((face) => SUBSETS.flatMap((subset) => rule(face, subset).covers));
+
+let symbolRules: string | undefined;
+
+/**
+ * The @font-face rules of the symbol font when the text has a character the bundled subsets do not
+ * cover, else nothing: most documents need no symbol, and its faces add about 950 KB of HTML.
+ */
+export function symbolStylesheet(text: string): string {
+  const cover = bundledCover();
+  let outside = false;
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    if (!cover.some(([first, last]) => code >= first && code <= last)) {
+      outside = true;
+      break;
+    }
+  }
+  if (!outside) return "";
+  symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join("\n");
+  return symbolRules;
 }
 
 /** The faces of the body font: what a diagram's text is measured and printed in. */

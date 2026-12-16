@@ -72,6 +72,9 @@ All notable changes to Pagestone are listed here. The format follows
   design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
   and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
   image ([#19](https://github.com/eizedev/pagestone/issues/19)).
+- A symbol font: arrows, check marks, shapes and maths operators such as `≥` print in DejaVu Sans,
+  embedded only in documents that use them, instead of a font of the machine
+  ([#26](https://github.com/eizedev/pagestone/issues/26)).
 - [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
