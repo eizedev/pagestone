@@ -1,6 +1,6 @@
 ---
 title: Blocks
-description: The blocks a report is built from - heading, text, key figure, table, pivot, image and SVG drawing - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+description: The blocks a report is built from - heading, text, key figure, table, pivot, image, SVG drawing, address, key-value pairs and line items, and the layout blocks - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
 ---
 
 # Blocks
@@ -18,6 +18,14 @@ A report is a list of sections, and each section a list of blocks. A block is an
 | [`pivot`](#pivot) | a pivot table of a data set, from a pivotkit view |
 | [`image`](#image) | a picture in PNG or JPEG |
 | [`svg`](#svg-drawing) | a drawing in SVG |
+| [`address`](#address) | a postal address, line by line |
+| [`keyvalue`](#key-value-pairs) | labels with their values, such as an invoice's number and date |
+| [`lineitems`](#line-items) | the lines of an invoice, with the net total, the tax of each rate and the total |
+| [`columns`](layout-blocks.md#columns) | blocks side by side |
+| [`pagebreak`](layout-blocks.md#page-break) | the end of a page |
+| [`cover`](layout-blocks.md#cover) | a cover page |
+
+The last three lay out the page. They have a [page of their own](layout-blocks.md).
 
 Two rules hold for every block:
 
@@ -375,6 +383,110 @@ bundled body font, Inter, in the drawing: text that names `font-family: Inter` p
 in another font prints in whatever font the server has; convert it to paths where the font
 matters. Diagrams from [Mermaid](../concepts/diagrams.md) go through the same check.
 
+## Address
+
+```json
+{ "type": "address", "label": "Bill to", "lines": ["Example Ltd", "Accounts", "1 Main Street", "London EC1A 1AA"] }
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `lines` | yes | the lines of the address, in order, 1 to 10. An empty line between two lines leaves a gap |
+| `label` | no | a word above the address, such as `Bill to` |
+
+Each line prints as you send it. Pagestone does not order, check or complete an address. Two
+addresses side by side, such as the sender's and the recipient's, go into
+[columns](layout-blocks.md#columns).
+
+## Key-value pairs
+
+Labels with their values, one pair to a line, such as the number, date and due date of an invoice.
+
+```json
+{
+  "type": "keyvalue",
+  "items": [
+    { "label": "Invoice", "value": "2026-0042" },
+    { "label": "Date", "value": "2026-12-01", "date": { "style": "long" } },
+    { "label": "Amount due", "value": "1144.97", "number": { "style": "currency", "currency": "EUR" } }
+  ]
+}
+```
+
+This prints `2026-0042`, `December 1, 2026` and `€1,144.97` in `en-US`.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `items` | yes | the pairs, in order, 1 to 100 |
+| `items[].label` | yes | what the value is |
+| `items[].value` | yes | the value: text or a number |
+| `items[].number` | no | a [number format](#number-formats): text is then read as a [decimal](#exact-numbers) |
+| `items[].date` | no | a [date format](#date-formats): text is then read as a date |
+
+- Text prints as it is, and a number in the locale of numbers.
+- With `date`, the text is a date such as `2026-12-31`, or a date and time such as
+  `2026-12-31T14:30`. A time with an offset or `Z` shows in the report's time zone.
+- A pair has a number format or a date format, not both.
+- Each pair counts two cells of the [print budget](../concepts/limits.md).
+
+## Line items
+
+The lines of an invoice. Each line has a quantity and a unit price. Pagestone computes each line's
+amount, the net total, the tax of each rate and the total.
+
+```json
+{
+  "type": "lineitems",
+  "currency": "EUR",
+  "labels": {
+    "description": "Description",
+    "quantity": "Quantity",
+    "unitPrice": "Unit price",
+    "taxRate": "VAT",
+    "amount": "Amount",
+    "net": "Net",
+    "tax": "VAT {rate}",
+    "total": "Total"
+  },
+  "items": [
+    { "description": "Consulting", "quantity": "8", "unit": "h", "unitPrice": "120.00", "taxRate": "19" },
+    { "description": "Book", "quantity": 3, "unitPrice": "0.335", "taxRate": "7" }
+  ]
+}
+```
+
+In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, then `Net` `€961.01`,
+`VAT 7%` `€0.07`, `VAT 19%` `€182.40` and `Total` `€1,143.48`.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `currency` | yes | the ISO 4217 code of every amount, such as `EUR` |
+| `items` | yes | the lines, in order, 1 to 1000 |
+| `items[].description` | yes | what was supplied |
+| `items[].quantity` | yes | how many, as a [decimal](#exact-numbers); below zero for a credit |
+| `items[].unit` | no | the unit, such as `h`, printed after the quantity |
+| `items[].unitPrice` | yes | the price of one unit, without tax |
+| `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
+| `labels` | yes | the words the block prints: the headings `description`, `quantity`, `unitPrice` and `amount`, and the label `total`. With a taxed line, also the heading `taxRate` and the labels `net` and `tax`, in which `{rate}` stands for the rate. With more than one rate, `tax` must hold `{rate}` |
+
+How the amounts are computed:
+
+- A line's amount is its quantity times its unit price, rounded to the currency's digits, such as
+  2 for `EUR` and 0 for `JPY`. A half rounds away from zero.
+- The net total adds the rounded amounts of the lines.
+- The tax of a rate is that rate of the net amount of its lines, rounded the same way. `19` and
+  `19.0` are one rate. The rates print from the lowest to the highest.
+- The total adds the net total and the taxes.
+
+So every printed amount adds up, digit for digit, to the amounts printed under it. This is how
+EN 16931, the European standard for e-invoices, computes VAT: once per rate, over its lines. A unit
+price keeps all its digits, such as `€0.0125`. Pagestone computes with decimals throughout,
+never with floating point. Without a taxed line, the block prints only the total, and no tax column.
+
+The block makes a designed invoice, not an e-invoice such as ZUGFeRD or XRechnung. A long invoice
+prints like a [long table](#long-tables), its sums after the last line. Its cells count towards the
+[print budget](../concepts/limits.md): the heading, the lines and the sums, times the columns.
+
 ## Formats
 
 ### Number formats
@@ -407,6 +519,8 @@ wrote. Send such a number as text.
 Shown with fewer digits than it has, a value rounds half away from zero: 0.125 shows as 0.13, and
 -0.125 as -0.13.
 
+[Line items](#line-items) round each amount the same way before they add it up.
+
 ## Errors
 
 A block that passed the schema can still fail when it is rendered. The error names the field of the
@@ -417,9 +531,9 @@ never repeats a value or a column name from the data, since both can be customer
 | --- | --- |
 | `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
 | `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
-| `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
+| `block-value` | a value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist, or a tax rate above 100. Also a line items block with a taxed line but without the words for its tax |
 | `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
-| `block-format` | a format cannot be used, such as `currency` without a known currency code |
+| `block-format` | a format cannot be used, such as `currency` without a known currency code, or a pair with both a number and a date format |
 | `block-too-large` | the block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's |
 | `block-view` | a pivot's view has an issue pivotkit counts as an error |
 | `block-column-case` | a pivot's data set has column names that differ only in case, which a pivot reads as one |

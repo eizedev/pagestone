@@ -29,7 +29,8 @@ There are two layers:
   add up. A table's cells are its rows times its columns, with the header and the total row. A
   pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
   table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
-  say, even where the table has fewer rows.
+  say, even where the table has fewer rows. A line items block counts as a table: its heading,
+  lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
 - **Pivots.** pivotkit's own limits on the groups it builds and the cells of its table are set to
   the cells the budget has left. So a pivot past the budget stops while pivotkit computes it, or
   before it builds its table.
@@ -38,9 +39,9 @@ There are two layers:
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images. No block of a report draws a diagram yet. Each block type
-  names in one place what it counts, so a new type cannot leave the budget out, and the blocks
-  are counted before the first one renders.
+  `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
+  draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
+  leave the budget out, and the blocks are counted before the first one renders.
 
 ## Where the defaults come from
 

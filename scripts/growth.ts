@@ -97,7 +97,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come. The container image gets its budget with #37.
  * It is wide until the release; #43 sets the final value from the measured package.
  */
-export const PACKAGE_BUDGET_KIB = 595;
+export const PACKAGE_BUDGET_KIB = 645;
 
 const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
   .map(([kind, lines]) => `${kind === "." ? "root" : kind}/ ${String(lines)}`)

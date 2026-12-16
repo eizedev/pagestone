@@ -1,0 +1,84 @@
+---
+title: Layout blocks
+description: The blocks that lay out the page - columns, page break and cover - with an example of each and how they print.
+---
+
+# Layout blocks
+
+These blocks place other blocks on the page, or start a new one. They stand in a section, like the
+blocks on the [blocks page](blocks.md), but not in a column.
+
+| `type` | What it does |
+| --- | --- |
+| [`columns`](#columns) | places blocks side by side |
+| [`pagebreak`](#page-break) | ends the page |
+| [`cover`](#cover) | prints a cover on a page of its own |
+
+## Columns
+
+Columns side by side, each with blocks of its own: the sender's and the recipient's address of an
+invoice, or a key figure beside a short text.
+
+```json
+{
+  "type": "columns",
+  "columns": [
+    { "width": 2, "blocks": [{ "type": "address", "label": "Bill to", "lines": ["Example Ltd", "1 Main Street"] }] },
+    { "blocks": [{ "type": "keyvalue", "items": [{ "label": "Invoice", "value": "2026-0042" }] }] }
+  ]
+}
+```
+
+The address takes two thirds of the width, the invoice number one third.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `columns` | yes | the columns, from left to right, 2 to 4 |
+| `columns[].blocks` | yes | the blocks of the column, from top to bottom: any block of the [blocks page](blocks.md) but `columns`, `pagebreak` and `cover` |
+| `columns[].width` | no | the column's share of the width, 1 to 12, against the other columns' shares. Default 1, so columns without a width are equally wide |
+
+- A block in a column prints as it does in a section, in the column's width.
+- A column longer than the page goes on over the next pages, its table headings repeated.
+- The blocks in the columns count towards the report's
+  [print budget](../concepts/limits.md), like any other block.
+- An error in a block of a column names its place through the column, such as
+  `/sections/0/blocks/2/columns/1/blocks/0/data`.
+
+## Page break
+
+```json
+{ "type": "pagebreak" }
+```
+
+The next block starts on a new page. A page break has no fields besides `type`.
+
+## Cover
+
+A cover page: a title, a subtitle and details such as the date and who the report is for.
+
+```json
+{
+  "type": "cover",
+  "title": "Service report",
+  "subtitle": "December 2026",
+  "details": [
+    { "label": "Prepared for", "value": "Example Ltd" },
+    { "label": "Date", "value": "2026-12-31", "date": { "style": "long" } }
+  ]
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `title` | yes | the title on the cover |
+| `subtitle` | no | a line under the title |
+| `details` | no | labels with their values at the foot of the cover, up to 100, as the pairs of a [key-value block](blocks.md#key-value-pairs) |
+
+- The cover stands on a page of its own: the title at the top, the details at the foot. The next
+  block starts on a new page. Details that do not fit go on over the next page.
+- The cover's page is the CSS page `ps-cover`. A template can give it margins, a header and a
+  footer of its own with `@page ps-cover`.
+- In the built-in template, a cover at the start of a section takes the place of the report's
+  title and the section's title. They do not print before it, so the cover is the first page.
+  The report's title stays the title of the PDF.
+- Each detail counts two cells of the [print budget](../concepts/limits.md), as a pair does.

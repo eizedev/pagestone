@@ -43,7 +43,14 @@ function validator(file: SchemaFile): Validator {
  * @internal exported for its tests
  */
 export const LARGEST = {
-  list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames, LIMITS.columns, LIMITS.dataSets),
+  list: Math.max(
+    LIMITS.sections,
+    LIMITS.blocks,
+    LIMITS.fontNames,
+    LIMITS.columns,
+    LIMITS.dataSets,
+    LIMITS.lineItems,
+  ),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
   /** A block's `content`, which may be an image's base64 or a drawing. */
   blockContent: 2 * Math.max(LIMITS.text, LIMITS.image, LIMITS.svg),
@@ -59,8 +66,12 @@ export const LARGEST = {
  */
 const DATA_CONTENT = /^\/data\/\d+\/content$/;
 
-/** Where a report holds a block's `content`, in a report or in a request's report. */
-const BLOCK_CONTENT = /^(?:\/report)?\/sections\/\d+\/blocks\/\d+\/content$/;
+/**
+ * Where a report holds a block's `content`, in a report or in a request's report, also of a block
+ * in a column of a columns block.
+ */
+const BLOCK_CONTENT =
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/content$/;
 
 /** A field name no schema has: with a control or formatting character, such as a line break. */
 const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;

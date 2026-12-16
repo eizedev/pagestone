@@ -40,7 +40,8 @@ export interface DateFormatSpec {
 const NUMBER_STYLES: readonly unknown[] = ["decimal", "percent", "currency"];
 const SHOWS: readonly unknown[] = ["date", "time", "datetime"];
 const DATE_STYLES: readonly unknown[] = ["short", "medium", "long"];
-const MAX_DIGITS = 20;
+/** The most fraction digits a number format shows. */
+export const MAX_DIGITS = 20;
 // the ISO 4217 codes the ICU data of this Node.js knows; Intl would print any other three letters
 const CURRENCIES: ReadonlySet<string> = new Set(Intl.supportedValuesOf("currency"));
 
@@ -75,6 +76,17 @@ function currencyOf(style: unknown, currency: unknown): string | undefined {
   return typeof currency === "string" && CURRENCIES.has(currency)
     ? currency
     : refuse("currency", "The currency is not a known ISO 4217 code in capitals, such as EUR.");
+}
+
+/**
+ * The fraction digits a currency shows by its own rule, such as 2 for EUR and 0 for JPY; a
+ * LocaleError for a code that is no known currency. An amount rounded to them shows as it is.
+ */
+export function currencyDigits(currency: string): number {
+  const code = currencyOf("currency", currency) ?? currency;
+  // the digits are the currency's (ISO 4217 in ICU's data), the same in every locale
+  const intl = new Intl.NumberFormat("en-US", { style: "currency", currency: code });
+  return intl.resolvedOptions().maximumFractionDigits ?? 2;
 }
 
 function digitsOf(digits: unknown): number {

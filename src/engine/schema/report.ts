@@ -1,5 +1,8 @@
 // The JSON Schema of a report: its sections and the blocks in them. Each block type has a schema
-// of its own in blocks/, picked by its `type`; blocks/index.ts lists them.
+// of its own in blocks/, picked by its `type`; blocks/index.ts lists them. The content blocks are
+// also in `$defs`, where a column of a columns block refers to them.
+import { CONTENT_BLOCK } from "./blocks/columns.ts";
+import { blockItem, CONTENT_RULES, CONTENT_TYPES } from "./blocks/content.ts";
 import { BLOCK_RULES, BLOCK_TYPES } from "./blocks/index.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { LIMITS } from "./limits.ts";
@@ -15,18 +18,7 @@ const section = object(
       type: "array",
       description: `The blocks of the section, at most ${String(LIMITS.blocks)}.`,
       maxItems: LIMITS.blocks,
-      items: {
-        type: "object",
-        description: `A block. Its \`type\` is one of ${BLOCK_TYPES.join(", ")}.`,
-        properties: {
-          type: {
-            description: `The kind of block: one of ${BLOCK_TYPES.join(", ")}.`,
-            enum: BLOCK_TYPES,
-          },
-        },
-        required: ["type"],
-        allOf: BLOCK_RULES,
-      },
+      items: blockItem(BLOCK_TYPES, BLOCK_RULES),
     },
   },
   ["blocks"],
@@ -37,6 +29,7 @@ export const reportSchema = {
   $schema: DRAFT,
   $id: REPORT_FILE,
   title: `Report, schema version ${String(REPORT_VERSION)}`,
+  $defs: { [CONTENT_BLOCK]: blockItem(CONTENT_TYPES, CONTENT_RULES) },
   ...object(
     "What a PDF holds: its sections, each with its blocks. The field names are public interface.",
     {

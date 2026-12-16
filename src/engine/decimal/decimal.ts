@@ -1,8 +1,11 @@
 // Exact decimal numbers for amounts, totals and deviations: a whole number of units and a scale,
 // so 12.50 is 1250 units at scale 2. A double cannot hold 0.1 exactly, and sums of doubles drift
-// (0.1 + 0.2 is 0.30000000000000004); a bigint of units never does. Only addition, subtraction and
-// comparison are needed, so this is a few functions over bigint, not a dependency. Formatting
-// rounds: Intl.NumberFormat reads the decimal's text exactly and rounds half away from zero.
+// (0.1 + 0.2 is 0.30000000000000004); a bigint of units never does. Addition, subtraction,
+// multiplication, comparison and one rounding are needed, so this is a few functions over bigint,
+// not a dependency. Formatting rounds too: Intl.NumberFormat reads the decimal's text exactly and
+// rounds half away from zero. roundDecimal rounds the same way, for an amount that must be rounded
+// before it is added up, such as a line of an invoice: the printed lines then add up to the
+// printed total.
 
 /** A decimal number: `units` divided by 10 to the power `scale`. */
 export interface Decimal {
@@ -65,6 +68,34 @@ export function addDecimal(a: Decimal, b: Decimal): Decimal {
 export function subtractDecimal(a: Decimal, b: Decimal): Decimal {
   const [x, y, scale] = aligned(a, b);
   return of(x - y, scale);
+}
+
+export function multiplyDecimal(a: Decimal, b: Decimal): Decimal {
+  return of(a.units * b.units, a.scale + b.scale);
+}
+
+/**
+ * `value` with at most `digits` digits after the point, rounded half away from zero as
+ * Intl.NumberFormat rounds what it shows: 0.125 is 0.13 and -0.125 is -0.13 at two digits.
+ */
+export function roundDecimal(value: Decimal, digits: number): Decimal {
+  if (value.scale <= digits) return value;
+  const divisor = TEN ** BigInt(value.scale - digits);
+  const negative = value.units < 0n;
+  const magnitude = negative ? -value.units : value.units;
+  // half of the divisor or more rounds up, away from zero
+  const rounded = (magnitude + divisor / 2n) / divisor;
+  return of(negative ? -rounded : rounded, digits);
+}
+
+/** `value` without the zeros at the end of its fraction, so 19.0 is 19. */
+export function trimDecimal(value: Decimal): Decimal {
+  let { units, scale } = value;
+  while (scale > 0 && units % TEN === 0n) {
+    units /= TEN;
+    scale -= 1;
+  }
+  return of(units, scale);
 }
 
 /** -1, 0 or 1 as `a` is less than, equal to or greater than `b`. */

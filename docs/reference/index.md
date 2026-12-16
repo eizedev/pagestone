@@ -9,7 +9,8 @@ This section holds the exact details of each interface:
 
 - the [schemas](schemas.md) of the report, the design tokens and the render request, with their
   limits and the errors validation returns
-- the [blocks](blocks.md) a report is built from, with an example of each
+- the [blocks](blocks.md) a report is built from, and the [layout blocks](layout-blocks.md) that
+  place them on the page, with an example of each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
   `PAGESTONE_BRANDING_` environment variables

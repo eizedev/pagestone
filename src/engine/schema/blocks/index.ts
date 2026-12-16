@@ -1,59 +1,41 @@
-// Every block type of the report schema, picked by its `type`: one rule per block type. A block
-// whose `type` names a rule is checked against that rule's schema, and only against it. A choice
-// (oneOf) would check every block against every schema, and the failures of a broken report would
-// grow with the number of block types.
-import { heading } from "./heading.ts";
-import { image, svg } from "./image.ts";
-import { kpi } from "./kpi.ts";
-import { pivot } from "./pivot.ts";
-import { table } from "./table.ts";
-import { textBlock } from "./text.ts";
-
-interface Typed {
-  readonly properties: { readonly type: { readonly const: string } };
-}
-
-/** The rule of one block type: its schema, for a block of its `type`. */
-interface Rule<S extends Typed> {
-  // without `required`, a block with no type would match every rule
-  readonly if: {
-    readonly required: readonly ["type"];
-    readonly properties: { readonly type: { readonly const: S["properties"]["type"]["const"] } };
-  };
-  readonly then: S;
-}
-
-function rule<const S extends Typed>(schema: S): Rule<S> {
-  return {
-    if: { required: ["type"], properties: { type: { const: schema.properties.type.const } } },
-    then: schema,
-  };
-}
+// Every block type of the report schema: the content blocks (content.ts), then the blocks that
+// lay out a page, which stand only in a section.
+import { columns } from "./columns.ts";
+import { CONTENT_RULES, rule, type ContentRules, type Rule } from "./content.ts";
+import { cover, pagebreak } from "./page.ts";
 
 /**
- * The rules, in the order the docs list the blocks. A new block type goes at the end: an error's
- * `schemaPath` names a rule by its place, so reordering the rules changes the paths callers see.
- * The type names each schema instead of spelling it out, so the package's type declarations hold
- * each block's schema once.
+ * The rules of every block type, in the order the docs list the blocks. A new block type goes at
+ * the end: an error's `schemaPath` names a rule by its place, so reordering the rules changes the
+ * paths callers see.
  */
 export const BLOCK_RULES: BlockRules = [
-  rule(heading),
-  rule(textBlock),
-  rule(kpi),
-  rule(table),
-  rule(pivot),
-  rule(image),
-  rule(svg),
+  ...CONTENT_RULES,
+  rule(columns),
+  rule(pagebreak),
+  rule(cover),
 ];
 
+/**
+ * The content rules one by one, then the layout rules. Not a spread of ContentRules: TypeScript
+ * flattens a spread tuple into a type without a name, and the package's type declarations would
+ * spell out every block's schema again where the report names the rules. BLOCK_RULES checks that
+ * the content rules come first, in their order.
+ */
 export type BlockRules = readonly [
-  Rule<typeof heading>,
-  Rule<typeof textBlock>,
-  Rule<typeof kpi>,
-  Rule<typeof table>,
-  Rule<typeof pivot>,
-  Rule<typeof image>,
-  Rule<typeof svg>,
+  ContentRules[0],
+  ContentRules[1],
+  ContentRules[2],
+  ContentRules[3],
+  ContentRules[4],
+  ContentRules[5],
+  ContentRules[6],
+  ContentRules[7],
+  ContentRules[8],
+  ContentRules[9],
+  Rule<typeof columns>,
+  Rule<typeof pagebreak>,
+  Rule<typeof cover>,
 ];
 
 /** The `type` of every block. */

@@ -2,6 +2,679 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://pagestone.dev/schemas/report-1.json",
   "title": "Report, schema version 1",
+  "$defs": {
+    "contentBlock": {
+      "type": "object",
+      "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+      "properties": {
+        "type": {
+          "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+          "enum": [
+            "heading",
+            "text",
+            "kpi",
+            "table",
+            "pivot",
+            "image",
+            "svg",
+            "address",
+            "keyvalue",
+            "lineitems"
+          ]
+        }
+      },
+      "required": ["type"],
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "heading" } } },
+          "then": {
+            "type": "object",
+            "description": "A heading. Level 1 is the largest.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "heading" },
+              "text": {
+                "type": "string",
+                "description": "The heading's text.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "level": {
+                "type": "integer",
+                "description": "1, 2 or 3. Default 1.",
+                "minimum": 1,
+                "maximum": 3
+              }
+            },
+            "required": ["type", "text"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "text" } } },
+          "then": {
+            "type": "object",
+            "description": "Text in Markdown or as an HTML fragment, sanitised before it is printed.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "text" },
+              "format": {
+                "description": "How the content is written: `markdown` or `html`. It is never guessed.",
+                "enum": ["markdown", "html"]
+              },
+              "content": {
+                "type": "string",
+                "description": "The text, in the format `format` names: at most 256 KiB as UTF-8, which the renderer checks.",
+                "maxLength": 262144
+              }
+            },
+            "required": ["type", "format", "content"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "kpi" } } },
+          "then": {
+            "type": "object",
+            "description": "A key figure: a value with its label and, optionally, its target and the deviation from it.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "kpi" },
+              "label": {
+                "type": "string",
+                "description": "What the value is, such as Uptime.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "value": {
+                "description": "The value.",
+                "anyOf": [
+                  { "type": "number", "description": "A number, such as 99.95." },
+                  {
+                    "type": "string",
+                    "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                    "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                  }
+                ]
+              },
+              "format": {
+                "type": "object",
+                "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                "additionalProperties": false,
+                "properties": {
+                  "style": {
+                    "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                    "enum": ["decimal", "percent", "currency"]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "digits": {
+                    "type": "integer",
+                    "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "compact": {
+                    "type": "boolean",
+                    "description": "Short forms such as 1.2K. Default false."
+                  }
+                },
+                "required": []
+              },
+              "target": {
+                "type": "object",
+                "description": "The value it is measured against. The block shows the target and the deviation from it.",
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "description": "The target value.",
+                    "anyOf": [
+                      { "type": "number", "description": "A number, such as 99.95." },
+                      {
+                        "type": "string",
+                        "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                        "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                      }
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "The word printed before the target, in the report's language, such as Target.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "better": {
+                    "description": "Whether a value above the target is better (`higher`, the default) or below it (`lower`).",
+                    "enum": ["higher", "lower"]
+                  }
+                },
+                "required": ["value", "label"]
+              }
+            },
+            "required": ["type", "label", "value"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "table" } } },
+          "then": {
+            "type": "object",
+            "description": "Rows of a data set as a table, selected, sorted, limited and formatted, never calculated.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "table" },
+              "data": {
+                "type": "string",
+                "description": "The name of a data set of the request.",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "columns": {
+                "type": "array",
+                "description": "The columns, in order, at most 200. Default: every column of the data set.",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "description": "A column to show.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "column": {
+                      "type": "string",
+                      "description": "The column's name in the data set.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "The column's heading. Default: its name in the data set.",
+                      "maxLength": 500
+                    },
+                    "number": {
+                      "type": "object",
+                      "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "style": {
+                          "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                          "enum": ["decimal", "percent", "currency"]
+                        },
+                        "currency": {
+                          "type": "string",
+                          "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        "digits": {
+                          "type": "integer",
+                          "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                          "minimum": 0,
+                          "maximum": 20
+                        },
+                        "compact": {
+                          "type": "boolean",
+                          "description": "Short forms such as 1.2K. Default false."
+                        }
+                      },
+                      "required": []
+                    },
+                    "date": {
+                      "type": "object",
+                      "description": "How dates and times show, in the locale of dates.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "show": {
+                          "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                          "enum": ["date", "time", "datetime"]
+                        },
+                        "style": {
+                          "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                          "enum": ["short", "medium", "long"]
+                        },
+                        "seconds": {
+                          "type": "boolean",
+                          "description": "Whether a time shows its seconds. Default false."
+                        }
+                      },
+                      "required": []
+                    }
+                  },
+                  "required": ["column"]
+                }
+              },
+              "sort": {
+                "type": "array",
+                "description": "The columns to sort by, the first one first, at most 10. Default: the order of the data.",
+                "maxItems": 10,
+                "items": {
+                  "type": "object",
+                  "description": "A column to sort by.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "column": {
+                      "type": "string",
+                      "description": "The column's name in the data set.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "order": {
+                      "description": "`ascending` (the default) or `descending`. Empty values come last in both.",
+                      "enum": ["ascending", "descending"]
+                    }
+                  },
+                  "required": ["column"]
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "description": "The most rows to show, after sorting. Default: every row.",
+                "minimum": 1
+              },
+              "total": {
+                "type": "object",
+                "description": "A last row with the sum of the rows shown, for the columns it names.",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "The word in the first column of the total row, such as Total.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "columns": {
+                    "type": "array",
+                    "description": "The columns to add up. Each holds numbers.",
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "description": "The column's name in the data set.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    }
+                  }
+                },
+                "required": ["label", "columns"]
+              }
+            },
+            "required": ["type", "data"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "pivot" } } },
+          "then": {
+            "type": "object",
+            "description": "A pivot table of a data set, computed by pivotkit-core from a pivotkit view, with its subtotals and totals.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "pivot" },
+              "data": {
+                "type": "string",
+                "description": "The name of a data set of the request.",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "view": {
+                "type": "object",
+                "description": "A pivotkit view: rows, columns, values, filters and the other parts pivotkit describes at https://pivotkit.eize.dev/concepts/views/. Its names refer to the data set's columns."
+              },
+              "labels": {
+                "type": "object",
+                "description": "The words the pivot writes itself, in the report's language. Each one left out is pivotkit's, in English or German by the report's language.",
+                "additionalProperties": false,
+                "properties": {
+                  "total": {
+                    "type": "string",
+                    "description": "The label of a subtotal; {label} stands for the group's label. Default: {label} Total.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "grandTotal": {
+                    "type": "string",
+                    "description": "The label of the grand totals. Default: Grand Total.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "blank": {
+                    "type": "string",
+                    "description": "The label of an empty value. Default: (blank).",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "values": {
+                    "type": "string",
+                    "description": "The heading over the names of the values. Default: Values.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "true": {
+                    "type": "string",
+                    "description": "A true value. Default: Yes.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "false": {
+                    "type": "string",
+                    "description": "A false value. Default: No.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": ["type", "data", "view"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "image" } } },
+          "then": {
+            "type": "object",
+            "description": "A picture in PNG or JPEG, sent as base64 and placed as it is.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "image" },
+              "mediaType": {
+                "description": "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
+                "enum": ["image/png", "image/jpeg"]
+              },
+              "content": {
+                "type": "string",
+                "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
+                "maxLength": 13981016,
+                "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+              },
+              "alt": {
+                "type": "string",
+                "description": "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
+                "maxLength": 500
+              },
+              "width": {
+                "type": "integer",
+                "description": "Its width in percent of the width it has room for, 1 to 100. Without it: its own size, at most the full width.",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": ["type", "mediaType", "content", "alt"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "svg" } } },
+          "then": {
+            "type": "object",
+            "description": "A drawing in SVG, checked and placed as an image: no scripts, HTML, links or loaded styles.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "svg" },
+              "content": {
+                "type": "string",
+                "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
+                "maxLength": 2097152
+              },
+              "alt": {
+                "type": "string",
+                "description": "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
+                "maxLength": 500
+              },
+              "width": {
+                "type": "integer",
+                "description": "Its width in percent of the width it has room for, 1 to 100. Without it: its own size, at most the full width.",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": ["type", "content", "alt"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "address" } } },
+          "then": {
+            "type": "object",
+            "description": "A postal address, line by line, such as the recipient of an invoice.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "address" },
+              "label": {
+                "type": "string",
+                "description": "A word printed above the address, such as Bill to. Default: none.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "lines": {
+                "type": "array",
+                "description": "The lines of the address, in order, at most 10. An empty line between two lines leaves a gap.",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "description": "One line of the address.",
+                  "maxLength": 500
+                }
+              }
+            },
+            "required": ["type", "lines"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "keyvalue" } } },
+          "then": {
+            "type": "object",
+            "description": "Labels with their values, one pair to a line.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "keyvalue" },
+              "items": {
+                "type": "array",
+                "description": "The pairs, in order, at most 100.",
+                "minItems": 1,
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "description": "A label and its value.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "description": "What the value is, such as Invoice number.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "value": {
+                      "description": "The value. Text prints as it is, a number in the locale of numbers. With `number`, text is read as an exact decimal; with `date`, as a date such as 2026-12-31 or a date and time such as 2026-12-31T14:30.",
+                      "anyOf": [{ "type": "string", "maxLength": 500 }, { "type": "number" }]
+                    },
+                    "number": {
+                      "type": "object",
+                      "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "style": {
+                          "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                          "enum": ["decimal", "percent", "currency"]
+                        },
+                        "currency": {
+                          "type": "string",
+                          "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        "digits": {
+                          "type": "integer",
+                          "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                          "minimum": 0,
+                          "maximum": 20
+                        },
+                        "compact": {
+                          "type": "boolean",
+                          "description": "Short forms such as 1.2K. Default false."
+                        }
+                      },
+                      "required": []
+                    },
+                    "date": {
+                      "type": "object",
+                      "description": "How dates and times show, in the locale of dates.",
+                      "additionalProperties": false,
+                      "properties": {
+                        "show": {
+                          "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                          "enum": ["date", "time", "datetime"]
+                        },
+                        "style": {
+                          "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                          "enum": ["short", "medium", "long"]
+                        },
+                        "seconds": {
+                          "type": "boolean",
+                          "description": "Whether a time shows its seconds. Default false."
+                        }
+                      },
+                      "required": []
+                    }
+                  },
+                  "required": ["label", "value"]
+                }
+              }
+            },
+            "required": ["type", "items"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "lineitems" } } },
+          "then": {
+            "type": "object",
+            "description": "The lines of an invoice. The engine computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "lineitems" },
+              "currency": {
+                "type": "string",
+                "description": "The ISO 4217 code of every amount, such as EUR. Amounts round to its digits, such as 2 for EUR.",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "labels": {
+                "type": "object",
+                "description": "The words the block prints, in the report's language.",
+                "additionalProperties": false,
+                "properties": {
+                  "description": {
+                    "type": "string",
+                    "description": "The heading of the descriptions, such as Description.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "quantity": {
+                    "type": "string",
+                    "description": "The heading of the quantities, such as Quantity.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "unitPrice": {
+                    "type": "string",
+                    "description": "The heading of the unit prices, such as Unit price.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "taxRate": {
+                    "type": "string",
+                    "description": "The heading of the tax rates, such as VAT. Needed when a line has one.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "amount": {
+                    "type": "string",
+                    "description": "The heading of the amounts, such as Amount.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "net": {
+                    "type": "string",
+                    "description": "The label of the net total, such as Net. Needed when a line has a tax rate.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "tax": {
+                    "type": "string",
+                    "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  },
+                  "total": {
+                    "type": "string",
+                    "description": "The label of the total, such as Total.",
+                    "maxLength": 500,
+                    "minLength": 1
+                  }
+                },
+                "required": ["description", "quantity", "unitPrice", "amount", "total"]
+              },
+              "items": {
+                "type": "array",
+                "description": "The lines, in order, at most 1000.",
+                "minItems": 1,
+                "maxItems": 1000,
+                "items": {
+                  "type": "object",
+                  "description": "One line: what was supplied, how much of it, and at what price.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "description": {
+                      "type": "string",
+                      "description": "What was supplied.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "quantity": {
+                      "description": "How many, such as 3 or \"1.5\".",
+                      "anyOf": [
+                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "string",
+                          "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                          "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                        }
+                      ]
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "The unit of the quantity, such as h or pcs. Printed after it.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "unitPrice": {
+                      "description": "The price of one unit, without tax, such as \"120.00\".",
+                      "anyOf": [
+                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "string",
+                          "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                          "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                        }
+                      ]
+                    },
+                    "taxRate": {
+                      "description": "The tax rate in percent, such as 19 or \"7.7\". Without it, the line is not taxed.",
+                      "anyOf": [
+                        { "type": "number", "description": "A number, such as 99.95." },
+                        {
+                          "type": "string",
+                          "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                          "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                        }
+                      ]
+                    }
+                  },
+                  "required": ["description", "quantity", "unitPrice"]
+                }
+              }
+            },
+            "required": ["type", "currency", "labels", "items"]
+          }
+        }
+      ]
+    }
+  },
   "type": "object",
   "description": "What a PDF holds: its sections, each with its blocks. The field names are public interface.",
   "additionalProperties": false,
@@ -33,11 +706,25 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg.",
+              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
               "properties": {
                 "type": {
-                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg.",
-                  "enum": ["heading", "text", "kpi", "table", "pivot", "image", "svg"]
+                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
+                  "enum": [
+                    "heading",
+                    "text",
+                    "kpi",
+                    "table",
+                    "pivot",
+                    "image",
+                    "svg",
+                    "address",
+                    "keyvalue",
+                    "lineitems",
+                    "columns",
+                    "pagebreak",
+                    "cover"
+                  ]
                 }
               },
               "required": ["type"],
@@ -443,6 +1130,405 @@
                       }
                     },
                     "required": ["type", "content", "alt"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "address" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A postal address, line by line, such as the recipient of an invoice.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "address" },
+                      "label": {
+                        "type": "string",
+                        "description": "A word printed above the address, such as Bill to. Default: none.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "lines": {
+                        "type": "array",
+                        "description": "The lines of the address, in order, at most 10. An empty line between two lines leaves a gap.",
+                        "minItems": 1,
+                        "maxItems": 10,
+                        "items": {
+                          "type": "string",
+                          "description": "One line of the address.",
+                          "maxLength": 500
+                        }
+                      }
+                    },
+                    "required": ["type", "lines"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "keyvalue" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "Labels with their values, one pair to a line.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "keyvalue" },
+                      "items": {
+                        "type": "array",
+                        "description": "The pairs, in order, at most 100.",
+                        "minItems": 1,
+                        "maxItems": 100,
+                        "items": {
+                          "type": "object",
+                          "description": "A label and its value.",
+                          "additionalProperties": false,
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "description": "What the value is, such as Invoice number.",
+                              "maxLength": 500,
+                              "minLength": 1
+                            },
+                            "value": {
+                              "description": "The value. Text prints as it is, a number in the locale of numbers. With `number`, text is read as an exact decimal; with `date`, as a date such as 2026-12-31 or a date and time such as 2026-12-31T14:30.",
+                              "anyOf": [
+                                { "type": "string", "maxLength": 500 },
+                                { "type": "number" }
+                              ]
+                            },
+                            "number": {
+                              "type": "object",
+                              "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                              "additionalProperties": false,
+                              "properties": {
+                                "style": {
+                                  "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                                  "enum": ["decimal", "percent", "currency"]
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "digits": {
+                                  "type": "integer",
+                                  "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                                  "minimum": 0,
+                                  "maximum": 20
+                                },
+                                "compact": {
+                                  "type": "boolean",
+                                  "description": "Short forms such as 1.2K. Default false."
+                                }
+                              },
+                              "required": []
+                            },
+                            "date": {
+                              "type": "object",
+                              "description": "How dates and times show, in the locale of dates.",
+                              "additionalProperties": false,
+                              "properties": {
+                                "show": {
+                                  "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                                  "enum": ["date", "time", "datetime"]
+                                },
+                                "style": {
+                                  "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                                  "enum": ["short", "medium", "long"]
+                                },
+                                "seconds": {
+                                  "type": "boolean",
+                                  "description": "Whether a time shows its seconds. Default false."
+                                }
+                              },
+                              "required": []
+                            }
+                          },
+                          "required": ["label", "value"]
+                        }
+                      }
+                    },
+                    "required": ["type", "items"]
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": { "type": { "const": "lineitems" } }
+                  },
+                  "then": {
+                    "type": "object",
+                    "description": "The lines of an invoice. The engine computes each line's amount, the net total, the tax of each rate and the total, as exact decimals.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "lineitems" },
+                      "currency": {
+                        "type": "string",
+                        "description": "The ISO 4217 code of every amount, such as EUR. Amounts round to its digits, such as 2 for EUR.",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      "labels": {
+                        "type": "object",
+                        "description": "The words the block prints, in the report's language.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "description": {
+                            "type": "string",
+                            "description": "The heading of the descriptions, such as Description.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "quantity": {
+                            "type": "string",
+                            "description": "The heading of the quantities, such as Quantity.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "unitPrice": {
+                            "type": "string",
+                            "description": "The heading of the unit prices, such as Unit price.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "taxRate": {
+                            "type": "string",
+                            "description": "The heading of the tax rates, such as VAT. Needed when a line has one.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "amount": {
+                            "type": "string",
+                            "description": "The heading of the amounts, such as Amount.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "net": {
+                            "type": "string",
+                            "description": "The label of the net total, such as Net. Needed when a line has a tax rate.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "tax": {
+                            "type": "string",
+                            "description": "The label of the tax of one rate; {rate} stands for the rate, such as VAT {rate}. Needed when a line has a tax rate, with {rate} when the lines have several.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "total": {
+                            "type": "string",
+                            "description": "The label of the total, such as Total.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          }
+                        },
+                        "required": ["description", "quantity", "unitPrice", "amount", "total"]
+                      },
+                      "items": {
+                        "type": "array",
+                        "description": "The lines, in order, at most 1000.",
+                        "minItems": 1,
+                        "maxItems": 1000,
+                        "items": {
+                          "type": "object",
+                          "description": "One line: what was supplied, how much of it, and at what price.",
+                          "additionalProperties": false,
+                          "properties": {
+                            "description": {
+                              "type": "string",
+                              "description": "What was supplied.",
+                              "maxLength": 500,
+                              "minLength": 1
+                            },
+                            "quantity": {
+                              "description": "How many, such as 3 or \"1.5\".",
+                              "anyOf": [
+                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "string",
+                                  "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                                  "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                                }
+                              ]
+                            },
+                            "unit": {
+                              "type": "string",
+                              "description": "The unit of the quantity, such as h or pcs. Printed after it.",
+                              "maxLength": 500,
+                              "minLength": 1
+                            },
+                            "unitPrice": {
+                              "description": "The price of one unit, without tax, such as \"120.00\".",
+                              "anyOf": [
+                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "string",
+                                  "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                                  "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                                }
+                              ]
+                            },
+                            "taxRate": {
+                              "description": "The tax rate in percent, such as 19 or \"7.7\". Without it, the line is not taxed.",
+                              "anyOf": [
+                                { "type": "number", "description": "A number, such as 99.95." },
+                                {
+                                  "type": "string",
+                                  "description": "An exact decimal as text: an optional minus, up to 30 digits, and up to 20 after a point, such as \"1234.50\". Use it for amounts.",
+                                  "pattern": "^-?[0-9]{1,30}(\\.[0-9]{1,20})?$"
+                                }
+                              ]
+                            }
+                          },
+                          "required": ["description", "quantity", "unitPrice"]
+                        }
+                      }
+                    },
+                    "required": ["type", "currency", "labels", "items"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "columns" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "Columns side by side, each with blocks of its own, such as a sender's and a recipient's address.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "columns" },
+                      "columns": {
+                        "type": "array",
+                        "description": "The columns, from left to right: at least 2, at most 4.",
+                        "minItems": 2,
+                        "maxItems": 4,
+                        "items": {
+                          "type": "object",
+                          "description": "One column and its blocks, from top to bottom.",
+                          "additionalProperties": false,
+                          "properties": {
+                            "width": {
+                              "type": "integer",
+                              "description": "Its share of the width, 1 to 12, against the other columns' shares. Default 1: columns of equal width.",
+                              "minimum": 1,
+                              "maximum": 12
+                            },
+                            "blocks": {
+                              "type": "array",
+                              "description": "The blocks of the column, at most 1000: any block but columns, pagebreak and cover.",
+                              "maxItems": 1000,
+                              "items": { "$ref": "#/$defs/contentBlock" }
+                            }
+                          },
+                          "required": ["blocks"]
+                        }
+                      }
+                    },
+                    "required": ["type", "columns"]
+                  }
+                },
+                {
+                  "if": {
+                    "required": ["type"],
+                    "properties": { "type": { "const": "pagebreak" } }
+                  },
+                  "then": {
+                    "type": "object",
+                    "description": "The end of a page: the next block starts on a new page.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "pagebreak" }
+                    },
+                    "required": ["type"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "cover" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A cover page: a title, a subtitle and details such as the date, on a page of their own.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "cover" },
+                      "title": {
+                        "type": "string",
+                        "description": "The title on the cover.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "subtitle": {
+                        "type": "string",
+                        "description": "A line under the title.",
+                        "maxLength": 500
+                      },
+                      "details": {
+                        "type": "array",
+                        "description": "Labels with their values at the foot of the cover, such as Prepared for and Date, at most 100.",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "object",
+                          "description": "A label and its value.",
+                          "additionalProperties": false,
+                          "properties": {
+                            "label": {
+                              "type": "string",
+                              "description": "What the value is, such as Invoice number.",
+                              "maxLength": 500,
+                              "minLength": 1
+                            },
+                            "value": {
+                              "description": "The value. Text prints as it is, a number in the locale of numbers. With `number`, text is read as an exact decimal; with `date`, as a date such as 2026-12-31 or a date and time such as 2026-12-31T14:30.",
+                              "anyOf": [
+                                { "type": "string", "maxLength": 500 },
+                                { "type": "number" }
+                              ]
+                            },
+                            "number": {
+                              "type": "object",
+                              "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                              "additionalProperties": false,
+                              "properties": {
+                                "style": {
+                                  "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                                  "enum": ["decimal", "percent", "currency"]
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "digits": {
+                                  "type": "integer",
+                                  "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                                  "minimum": 0,
+                                  "maximum": 20
+                                },
+                                "compact": {
+                                  "type": "boolean",
+                                  "description": "Short forms such as 1.2K. Default false."
+                                }
+                              },
+                              "required": []
+                            },
+                            "date": {
+                              "type": "object",
+                              "description": "How dates and times show, in the locale of dates.",
+                              "additionalProperties": false,
+                              "properties": {
+                                "show": {
+                                  "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                                  "enum": ["date", "time", "datetime"]
+                                },
+                                "style": {
+                                  "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                                  "enum": ["short", "medium", "long"]
+                                },
+                                "seconds": {
+                                  "type": "boolean",
+                                  "description": "Whether a time shows its seconds. Default false."
+                                }
+                              },
+                              "required": []
+                            }
+                          },
+                          "required": ["label", "value"]
+                        }
+                      }
+                    },
+                    "required": ["type", "title"]
                   }
                 }
               ]

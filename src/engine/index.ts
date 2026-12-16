@@ -24,11 +24,20 @@ export { validateReport, validateRequest, validateTokens } from "./schema/valida
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
+  AddressBlock,
   Block,
+  ColumnsBlock,
+  ContentBlock,
+  CoverBlock,
   DataSet,
   HeadingBlock,
   ImageBlock,
+  KeyValueBlock,
+  KeyValuePair,
   KpiBlock,
+  LineItem,
+  LineItemsBlock,
+  PagebreakBlock,
   PivotBlock,
   Report,
   RenderRequest,

@@ -70,8 +70,11 @@ const DATE_FORMAT = object(
   [],
 );
 
-// named types, so the package's type declarations spell each format out once (blocks/index.ts)
-export type NumberFormatSchema = typeof NUMBER_FORMAT;
-export type DateFormatSchema = typeof DATE_FORMAT;
+// interfaces, so the package's type declarations name each format where a block uses it instead
+// of spelling it out again: TypeScript prints an alias of a typeof in full
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the name is the point
+export interface NumberFormatSchema extends Readonly<typeof NUMBER_FORMAT> {}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- the name is the point
+export interface DateFormatSchema extends Readonly<typeof DATE_FORMAT> {}
 export const numberFormat: NumberFormatSchema = NUMBER_FORMAT;
 export const dateFormat: DateFormatSchema = DATE_FORMAT;
