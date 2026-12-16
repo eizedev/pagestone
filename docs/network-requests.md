@@ -50,10 +50,9 @@ An end-to-end test prints each default template in a container without network a
 
 ## Targets the operator configures or switches on
 
-The server connects to these. Each connection to a host name starts with a lookup through the
-system's resolver.
+The server connects to these. Each connection to a host name starts with a DNS lookup.
 
-- each OpenID Connect issuer in its configuration, for its discovery document and signing keys
+- each OpenID Connect issuer in its configuration, to read its signing keys
   ([#35](https://github.com/eizedev/pagestone/issues/35))
 - the webhook a caller gives a job, sent when the job finishes or fails. Webhooks are off by
   default; the operator switches them on. A webhook refuses private, loopback, link-local and cloud

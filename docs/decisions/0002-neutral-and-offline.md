@@ -37,8 +37,9 @@ For the webhook of a job, whose address the caller gives:
 ## Decision Outcome
 
 Chosen option: pivotkit's settings plus served schemas, docs in the image and a CLI display name
-from a setting. Webhooks are off by default and the operator switches them on; why not a list of
-allowed addresses: reason not recorded.
+from a setting. Webhooks are off by default and the operator switches them on, as the secure
+default ([PRODUCT.md, principle 2](../../PRODUCT.md#principles)); why not a list of allowed
+addresses: reason not recorded.
 
 **An operator can replace**, each with a default that says Pagestone and links its docs:
 
