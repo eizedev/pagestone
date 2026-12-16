@@ -24,6 +24,12 @@ const REFUSED_ELEMENTS = new Set([
 ]);
 
 /**
+ * A path in CSS, such as the `d` property: its vertices would escape what the check counts for
+ * markers (svg-references.ts), and a drawing writes its paths as attributes.
+ */
+const CSS_PATH = /\bpath\(/i;
+
+/**
  * CSS that could load something: a `url()` to anything but a fragment of the SVG itself, the other
  * functions that take an address, `@import`, and escapes, which could spell any of them.
  */
@@ -110,6 +116,8 @@ function tagEnd(xml: string, at: number): { end: number; attributes: number } {
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
   if (REFUSED_ELEMENTS.has(element.localName)) return `<${element.localName}>`;
+  if (element.localName === "style" && CSS_PATH.test(element.textContent)) return "a path in CSS";
+  if (CSS_PATH.test(element.getAttribute("style") ?? "")) return "a path in CSS";
   if (element.localName === "style" && LOADS.test(element.textContent)) {
     return "a style that loads something";
   }

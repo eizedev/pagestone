@@ -343,10 +343,12 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   deep, form a loop, or point to no element. A `use`, a mask, a clip path, a marker, a pattern or
   a filter image draws its target again wherever it is referenced, so a few kilobytes of nested
   references could keep Chromium busy for minutes. One level, such as a `use` in a clip path,
-  passes. A gradient may take its stops from another, up to 8 deep. A reference in a `<style>`
-  element counts as if it applied to every element
-- a marker whose content references, filters, masks or clips in its attributes. A marker is drawn
-  again at every point of its path, so its elements count once for each point
+  passes. A gradient counts with its stops, and may take them from another, up to 8 deep. A
+  reference in a `<style>` element counts as if it applied to every element
+- a marker whose content references, filters, masks or clips in its attributes. A marker in
+  `marker-mid`, `marker` or a style is drawn at every point of its path, so its elements count
+  once for each point; at the start or end it counts once
+- a path in CSS, such as `d: path(...)`: write paths as attributes
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or
 masks over a large area. Such a drawing can take Chromium tens of seconds and much memory to

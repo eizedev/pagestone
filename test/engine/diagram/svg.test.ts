@@ -164,6 +164,13 @@ const MARKERS = {
     `<style>path { marker-mid: url(#m) }</style><marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
       `<path d="M0 0${" L1 1".repeat(1000)}"/>`,
   ),
+  "a gradient of many stops that fills many elements": svg(
+    `<linearGradient id="g">${"<stop/>".repeat(300)}</linearGradient>` +
+      '<rect fill="url(#g)"/>'.repeat(300),
+  ),
+  "a path in CSS, whose vertices the marker count does not see": svg(
+    `<marker id="m"><circle r="1"/></marker><path style="d: path('M0 0 L1 1')" marker-mid="url(#m)"/>`,
+  ),
   "gradients chained deeper than drawings need": svg(
     Array.from(
       { length: 9 },
@@ -279,6 +286,9 @@ suite("what stays of references", () => {
       '<clipPath id="c1"><rect width="5" height="5"/></clipPath><clipPath id="c2"><rect width="9" height="9" clip-path="url(#c1)"/></clipPath><rect width="9" height="9" clip-path="url(#c2)"/>',
       '<defs><marker id="m"><path d="M0 0L1 1"/></marker><symbol id="s"><path d="M0 0L5 5" marker-end="url(#m)"/></symbol></defs><use href="#s"/>',
       '<defs><rect id="r" width="1" height="1"/><pattern id="p" width="2" height="2"><use href="#r"/></pattern></defs><rect fill="url(#p)" width="9" height="9"/>',
+      // a marker at the end of a long path is drawn once, as on Mermaid's edges
+      `<marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
+        `<path d="M0 0${" L1 1".repeat(1000)}" marker-end="url(#m)"/>`,
       // a shadow rule that matches a few elements, as Mermaid writes them
       "<style>#d .node rect { filter: drop-shadow(0 0 0 gray) } /* } */</style>" +
         '<g class="node"><rect width="9" height="9"/></g>'.repeat(20),

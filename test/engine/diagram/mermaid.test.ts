@@ -123,6 +123,8 @@ suite("the check of the SVG", () => {
       `classDiagram\n${lines(40, (n) => `C${String(n)} <|-- C${String(n + 1)}`)}`,
       `erDiagram\n${lines(40, (n) => `E${String(n)} ||--o{ E${String(n + 1)} : has`)}`,
       `stateDiagram-v2\n${lines(30, (n) => `S${String(n)} --> S${String(n + 1)}`)}`,
+      // dense edges: each carries its arrow at its end, once, however long its path
+      `flowchart TD\n${lines(144, (n) => `A${String(n % 12)} --> B${String(Math.floor(n / 12))}`)}`,
     ];
     for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
   });

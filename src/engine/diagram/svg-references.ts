@@ -43,6 +43,20 @@ function verticesOf(element: Element): number {
   return Math.max(data.match(PATH_TOKEN)?.length ?? 0, 2);
 }
 
+/** The markers an element draws once, at its start or end, and in no other attribute. */
+function onceMarkers(element: Element): Set<string> {
+  const once = new Set<string>();
+  const elsewhere = new Set<string>();
+  for (const attribute of element.attributes) {
+    const ends = attribute.localName === "marker-start" || attribute.localName === "marker-end";
+    for (const match of attribute.value.matchAll(URL_REFERENCE)) {
+      (ends ? once : elsewhere).add(match[1] ?? "");
+    }
+  }
+  for (const id of elsewhere) once.delete(id);
+  return once;
+}
+
 /** The ids an element's attributes reference, its `style` attribute included. */
 function referencesOf(element: Element, refuse: (reason: string) => Error): string[] {
   const ids: string[] = [];
@@ -85,8 +99,8 @@ function gradientsOf(gradient: Element, ids: Map<Element, string[]>): Element[] 
 /**
  * The elements references in <style> elements draw, each with how often it may be drawn: what a
  * rule's selector matches is not read, so on every element, and a marker at every vertex of
- * every path. A gradient only paints; a reference to nothing draws nothing there, like Mermaid's
- * rules for a gradient it left out.
+ * every path. A reference to nothing draws nothing there, like Mermaid's rules for a gradient it
+ * left out.
  */
 function styleReferences(root: Element, elements: Element[]): [Element, number][] {
   const found: [Element, number][] = [];
@@ -94,7 +108,7 @@ function styleReferences(root: Element, elements: Element[]): [Element, number][
   for (const style of root.querySelectorAll("style")) {
     for (const match of style.textContent.matchAll(URL_REFERENCE)) {
       const target = root.ownerDocument.getElementById(match[1] ?? "");
-      if (target === null || PAINT_ONLY.has(target.localName)) continue;
+      if (target === null) continue;
       vertices ??= elements.reduce((sum, element) => sum + verticesOf(element), 0);
       found.push([target, target.localName === "marker" ? vertices : elements.length]);
     }
@@ -128,7 +142,9 @@ export function checkReferences(
     for (const id of ids.get(element) ?? []) {
       const target = document.getElementById(id);
       if (target === null) throw refuse("a reference to nothing");
-      add(total, costOf(target), target.localName === "marker" ? verticesOf(element) : 1);
+      // marker-mid, the marker shorthand and a style draw a marker at every vertex
+      const everyVertex = target.localName === "marker" && !onceMarkers(element).has(id);
+      add(total, costOf(target), everyVertex ? verticesOf(element) : 1);
     }
     return total;
   };
@@ -142,9 +158,9 @@ export function checkReferences(
     open.add(target);
     const total = { drawn: 0, depth: 0 };
     if (PAINT_ONLY.has(target.localName)) {
-      // a gradient paints once, but may take its stops from another, which Chromium follows
-      total.drawn = 1;
-      for (const next of gradientsOf(target, ids)) add(total, { ...costOf(next), drawn: 0 });
+      // a gradient paints with its stops, or with those of the gradient it takes them from
+      total.drawn = 1 + target.querySelectorAll("*").length;
+      for (const next of gradientsOf(target, ids)) add(total, costOf(next));
     } else {
       for (const element of [target, ...target.querySelectorAll("*")]) add(total, alone(element));
     }
