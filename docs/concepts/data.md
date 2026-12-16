@@ -1,0 +1,117 @@
+---
+title: Data
+description: How Pagestone reads the data of a report from JSON or CSV into a table, which values it converts, the limits it checks first and the errors it gives.
+---
+
+# Data
+
+The data of a report is a table: named columns and rows of values. A caller sends it as JSON or
+CSV, prepared and ready to show ([principle 5](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles)).
+Pagestone reads it with a reader for each format. A reader checks the limits first, reads the
+values and refuses anything it cannot read with certainty. It never guesses.
+
+REST and MCP take data only inline or as an upload. Only the command line reads data from a file
+([#23](https://github.com/eizedev/pagestone/issues/23)). The request and report schemas of
+[#11](https://github.com/eizedev/pagestone/issues/11) will carry the reading options this page names:
+the CSV delimiter and header, the decimal mark, the time zone and the column types.
+
+## JSON
+
+JSON data is an array of objects, one per row. Each key is a column, in the order the keys first
+appear. A row without a key has `null` in that column.
+
+```json
+[
+  { "service": "Mail", "uptime": 99.95, "checked": "2026-12-01" },
+  { "service": "Web", "uptime": 99.99, "checked": "2026-12-01" }
+]
+```
+
+- A value is text, a number, `true`, `false` or `null`. A nested object or array is refused: send
+  the values you want to show, flat.
+- JSON says what is a number. Text stays text, unless the report schema declares its column (see
+  [types](#types)).
+- A key such as `__proto__` or `constructor` is a column name like any other. If a row names a
+  key twice, the last value counts, as in JavaScript; for the [limits](#limits) the key counts twice.
+
+## CSV
+
+CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
+
+| Rule | What Pagestone does |
+| --- | --- |
+| Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data |
+| Header | the first row names the columns. Without a header row, the columns are `column1`, `column2` and so on |
+| Column names | none may be empty, none may repeat |
+| Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""`: `5" pipe` is written `"5"" pipe"` |
+| Broken quotes | a quote that is never closed, text after a closing quote and a quote inside a value without quotes are errors |
+| Rows | every row has as many values as the first row. An empty line is a row with one empty value, so in data with more than one column it is an error |
+| Line ends | CRLF, LF or CR. Line breaks at the end add no row |
+| Encoding | UTF-8, with or without a byte order mark. Other encodings are refused, not guessed |
+| Values | text, as written, spaces included, unless the column's type is declared |
+
+Excel saves UTF-8 with "CSV UTF-8". Its "CSV" in a German or Swiss locale uses `;` and the
+computer's own encoding: save as UTF-8 and name the delimiter.
+
+## Types
+
+A column keeps the values as its format gives them, unless the report schema declares its type.
+Then each value must have the one form of its type. Anything else is an error that names the row
+and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
+declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
+
+| Type | Form | Examples |
+| --- | --- | --- |
+| `text` | any text; a JSON number or boolean becomes text as JavaScript writes it (`1.50` as `1.5`) | `Mail`, `12.5` |
+| `number` | an optional sign, digits, a decimal mark, an optional exponent. No thousands separators | `-1234.5`, `.5`, `1e3` |
+| `date` | a calendar date that exists, in the ISO 8601 extended form | `2026-12-31` |
+| `datetime` | a date and time in the common form of RFC 3339: `T` or a space between them, seconds and fractions optional, an optional offset such as `+01:00` or `Z`, `T` and `Z` in capitals | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
+
+- A number must stay exact enough to print. Pagestone refuses a whole number beyond
+  9,007,199,254,740,991, such as an ID of 20 digits. In text it also refuses a number too small to
+  tell from 0. A JSON number is read as JavaScript reads it, so `1e-999` there becomes 0. Send such
+  values as text.
+- The decimal mark is `.`; a request can name `,` instead. It applies to numbers in text, in CSV
+  and in JSON alike.
+- Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
+  machine's locale and time zone never change a value.
+- A `datetime` with an offset or `Z` names an instant. Pagestone turns it into the wall clock of the
+  request's time zone, which is `UTC` by default. A `datetime` without an offset is shown as written.
+- A `datetime` column also takes a date alone, as midnight.
+
+## Limits
+
+Each limit is checked before the work it guards. The limits are the operator's: a request cannot
+change them. The settings to change them come with the server's configuration.
+
+| Limit | Default | Checked |
+| --- | --- | --- |
+| Size | 10 MiB | before the data is decoded or parsed |
+| Rows | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
+| Columns | 200 | the same |
+| Cells (rows times columns) | 1,000,000 | the same |
+
+100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
+Pagestone never prints part of the data as if it were all of it.
+
+Before JSON is parsed, a first pass over the text counts its rows, the keys of each row and its
+nesting. So JSON over a limit, or with a nested value, is refused before it takes memory.
+
+## Errors
+
+An error has a code and a message that says in plain words what was refused and where: the row,
+the CSV line and the column, by number. Neither the message nor the error holds a value or a column
+name from the data, since both can be customer data and messages reach logs.
+
+| Code | Meaning |
+| --- | --- |
+| `too-large`, `too-many-rows`, `too-many-columns`, `too-many-cells` | the data is over a [limit](#limits) |
+| `encoding` | the bytes are not UTF-8 |
+| `syntax` | no valid JSON, or a broken quote in CSV |
+| `shape` | no table: JSON that is no array of objects, a nested value, a CSV row of another width |
+| `header` | a CSV column without a name, or a name twice |
+| `value` | a value that does not have the form of its column's type |
+| `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone |
+
+The REST API will give each code as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem
+Details type.

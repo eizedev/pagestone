@@ -6,3 +6,11 @@ export { tokens } from "./tokens/generated/default.ts";
 // printing HTML to PDF, behind an interface another engine can implement
 export { PdfEngineError, type PdfEngine, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 export { createChromiumEngine, type ChromiumEngineOptions } from "./pdf/chromium/engine.ts";
+// data readers: JSON and CSV into a table, with limits and errors that hold no data values
+export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
+export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
+export type { Reader, ReaderFactory } from "./data/reader.ts";
+export type { ReadOptions } from "./data/options.ts";
+export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
+export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
+export type { Cell, ColumnType, Table, WallTime } from "./data/table.ts";
