@@ -109,7 +109,8 @@ All notable changes to Pagestone are listed here. The format follows
 - [Text blocks](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, both
   sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
-  nesting ([#13](https://github.com/eizedev/pagestone/issues/13)).
+  nesting; a block over one fails with the limit's code at the block's `content` in the request
+  ([#13](https://github.com/eizedev/pagestone/issues/13), [#112](https://github.com/eizedev/pagestone/issues/112)).
 - Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
   install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`
