@@ -63,8 +63,10 @@ in CI only.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
-the update. Each new commit Dependabot pushes needs it again: remove the label and add it. Until
-then `done` fails, so no update is merged before its checks ran on what was read.
+the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
+a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
+remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
+was read.
 
 ## Tests
 
