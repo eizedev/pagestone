@@ -12,7 +12,7 @@ raised by [#131](https://github.com/eizedev/pagestone/pull/131), which built the
 
 ## Context and Problem Statement
 
-0002 says that each setting an operator can replace has a default that says Pagestone, and it
+0002 says that each setting an operator can replace has "a default that says Pagestone", and it
 counts error texts among the places that show the name. #131 reworded the engine's messages and the
 schema descriptions, which become validation hints, so that they name no product. The schema titles
 lost the name too: "Report, schema version 1" instead of "Pagestone report, schema version 1". A
@@ -31,7 +31,10 @@ different name can then not leak through a validation hint. This differs from 00
 Chosen option: neutral texts, so that an operator who renames Pagestone never shows a name that is
 not theirs.
 
-- The engine's messages and error texts name no product, by default and with any setting.
+- The texts of messages and errors name no product, by default and with any setting. This
+  replaces "error texts" in 0002's list of what an operator can replace, on every interface, the
+  MCP server's errors included. Where the command line puts its display name in front of a
+  message, that name comes from a branding setting.
 - The titles and descriptions of the JSON Schemas name no product, such as
   "Report, schema version 1".
 - The name appears only where a branding setting puts it: the command line's display name and help,
@@ -41,7 +44,8 @@ not theirs.
   still names the command `pagestone` where it is typed, such as `pagestone install-browser`.
 
 [Branding](../reference/branding.md) describes the settings. A test reads every text of the code and
-finds the name only in the branding defaults.
+finds the name only in the branding defaults, the command `pagestone` and the `PAGESTONE_`
+variables.
 
 ### Consequences
 

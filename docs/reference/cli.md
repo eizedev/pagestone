@@ -196,7 +196,9 @@ The command itself stays `pagestone`. An operator who wants another command name
 link. The display name never comes from the name the command was started under: a shell alias, a
 wrapper script and the npm shim on Windows show the real script path there
 ([decision 0002](../decisions/0002-neutral-and-offline.md)). The messages of the engine, such as
-those of validation, name no product; the display name stands in front of each.
+those of validation, name no product
+([decision 0005](../decisions/0005-messages-name-no-product.md)); the display name stands in front
+of each.
 
 The overview of the help ends with a `Docs:` line and the support line. Both come from the
 [branding](branding.md) settings, and each can be switched off.
