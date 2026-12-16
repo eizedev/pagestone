@@ -16,8 +16,7 @@ export const TOKENS_FILE = "tokens-1.json";
 
 const ref = (name: string) => ({ $ref: `#/$defs/${name}` });
 
-const VALUE =
-  "The value: a colour, a length, a font name or names, a number, or an alias such as `{color.accent}`.";
+const VALUE = `The value: a colour, a length of at most ${String(LIMITS.dimension)} pt either way, a font name or names, a number from ${String(-LIMITS.number)} to ${String(LIMITS.number)}, or an alias such as \`{color.accent}\`.`;
 
 /**
  * A value of one type, or an alias. A text in braces is read as an alias and anything else as the
