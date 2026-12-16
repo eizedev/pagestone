@@ -33,11 +33,11 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "description": "A block. Its `type` is one of heading, text, kpi, table.",
+              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot.",
               "properties": {
                 "type": {
-                  "description": "The kind of block: one of heading, text, kpi, table.",
-                  "enum": ["heading", "text", "kpi", "table"]
+                  "description": "The kind of block: one of heading, text, kpi, table, pivot.",
+                  "enum": ["heading", "text", "kpi", "table", "pivot"]
                 }
               },
               "required": ["type"],
@@ -315,6 +315,72 @@
                       }
                     },
                     "required": ["type", "data"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "pivot" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A pivot table of a data set, computed by pivotkit-core from a pivotkit view, with its subtotals and totals.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "pivot" },
+                      "data": {
+                        "type": "string",
+                        "description": "The name of the data set.",
+                        "maxLength": 64,
+                        "minLength": 1
+                      },
+                      "view": {
+                        "type": "object",
+                        "description": "A pivotkit view: rows, columns, values, filters and the other parts pivotkit describes at https://pivotkit.eize.dev/concepts/views/. Its names refer to the data set's columns."
+                      },
+                      "labels": {
+                        "type": "object",
+                        "description": "The words the pivot writes itself, in the report's language. Each one left out is pivotkit's, in English or German by the report's language.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "total": {
+                            "type": "string",
+                            "description": "The label of a subtotal; {label} stands for the group's label. Default: {label} Total.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "grandTotal": {
+                            "type": "string",
+                            "description": "The label of the grand totals. Default: Grand Total.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "blank": {
+                            "type": "string",
+                            "description": "The label of an empty value. Default: (blank).",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "values": {
+                            "type": "string",
+                            "description": "The heading over the names of the values. Default: Values.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "true": {
+                            "type": "string",
+                            "description": "A true value. Default: Yes.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          },
+                          "false": {
+                            "type": "string",
+                            "description": "A false value. Default: No.",
+                            "maxLength": 500,
+                            "minLength": 1
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "required": ["type", "data", "view"]
                   }
                 }
               ]

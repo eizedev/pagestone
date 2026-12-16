@@ -78,3 +78,8 @@ h3.ps-heading {
   font-weight: var(--ps-font-weight-bold);
   border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
 }
+/* a pivot (pivot/grid.ts): its subtotal rows and its total columns, such as the grand total */
+.ps-pivot-subtotal td,
+.ps-table .ps-pivot-total {
+  font-weight: var(--ps-font-weight-bold);
+}

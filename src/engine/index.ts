@@ -13,6 +13,7 @@ export type {
   DataSet,
   HeadingBlock,
   KpiBlock,
+  PivotBlock,
   Report,
   RenderRequest,
   Section,
@@ -30,6 +31,7 @@ export {
   type BlockErrorCode,
   type BlockLimits,
 } from "./blocks/limits.ts";
+export { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
 
 // a text block, Markdown or an HTML fragment, as sanitised HTML for a template
 export {

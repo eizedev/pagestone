@@ -11,6 +11,7 @@ import {
 } from "../../../src/engine/index.ts";
 import { BLOCK_TYPES } from "../../../src/engine/schema/blocks/index.ts";
 import { jsonBlocks } from "../docs-pages.ts";
+import { rows } from "./helpers.ts";
 
 const PAGE = "docs/reference/blocks.md";
 
@@ -36,4 +37,11 @@ test("every block type has an example on the blocks page that validates and rend
   assert.equal(table.match(/<tr>/g)?.length, 4);
   assert.match(table, /<tbody><tr><td>Item 10<\/td>/);
   assert.match(table, /<tr class="ps-table-total"><td>Total<\/td><td[^>]*><\/td><td[^>]*>5<\/td>/);
+
+  // what the page says the pivot prints
+  assert.deepEqual(rows(shown.get("pivot") ?? ""), [
+    "Nov 2026|0|99.99%",
+    "Dec 2026|5|99.73%",
+    "All months|5|99.81%",
+  ]);
 });

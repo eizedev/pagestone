@@ -1,0 +1,70 @@
+// The view of a pivot block, checked by pivotkit-core's own normalize() under its limits for a view
+// from outside (outsideLimits). A view is user input: it holds names only, which pivotkit resolves
+// against the data's columns and never evaluates. normalize() leaves out what it cannot use and says
+// so in an issue; Pagestone prints no pivot of what is left, since it would show other numbers than
+// the view asks for. Every issue of the severity "error" fails the block. A warning, such as an item
+// that matches only by case, prints: pivotkit uses the view as it is.
+import { normalize, type Encoded, type Issue, type Limits, type View } from "pivotkit-core";
+import { BlockError } from "../limits.ts";
+
+/** An issue of a view: pivotkit's code and where it is in the block, as a JSON Pointer. */
+export interface ViewIssue {
+  readonly code: string;
+  readonly path: string;
+}
+
+/**
+ * A view pivotkit-core cannot compute as it is. `path` and `code` are those of the first issue;
+ * `issues` lists every error issue, as pivotkit's code and a JSON Pointer into the block. Neither
+ * holds pivotkit's message or its details, which name columns of the data.
+ */
+export class PivotViewError extends BlockError {
+  readonly issues: readonly ViewIssue[];
+
+  constructor(issues: readonly ViewIssue[]) {
+    const first = issues[0] ?? { code: "notView", path: "/view" };
+    const more = issues.length > 1 ? ` and ${String(issues.length - 1)} more` : "";
+    super(
+      "block-view",
+      `The view is not one pivotkit can compute as it is: the issue ${first.code}${more}.`,
+      first.path,
+    );
+    this.name = "PivotViewError";
+    this.issues = issues;
+  }
+}
+
+/** A step of a JSON Pointer, with `~` and `/` escaped (RFC 6901). */
+const escapeStep = (step: string): string => step.replaceAll("~", "~0").replaceAll("/", "~1");
+
+/** A path of pivotkit's, such as `filters[0].items`, as a JSON Pointer under /view. */
+function viewPointer(path: string): string {
+  const steps = path
+    .replace(/\[(\d+)\]/g, ".$1")
+    .split(".")
+    .filter((step) => step !== "");
+  return ["/view", ...steps.map(escapeStep)].join("/");
+}
+
+/**
+ * The place of an error issue. An unknown key is an error only at the top of a view (inside a part
+ * it is a warning), and its path is the key as written, dots and brackets included, cut at 100
+ * characters by pivotkit.
+ */
+const placeOf = (issue: Issue): string =>
+  issue.code === "unknownKey" ? `/view/${escapeStep(issue.path)}` : viewPointer(issue.path);
+
+/** The issues of the severity "error", as ViewIssues; pivotkit gives every issue a code. */
+export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
+  return issues
+    .filter((issue) => issue.severity !== "warning")
+    .map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
+}
+
+/** The view normalised against the data, or a PivotViewError with its error issues. */
+export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {
+  const { view, issues } = normalize(input, data, { limits });
+  const errors = errorsOf(issues);
+  if (errors.length > 0) throw new PivotViewError(errors);
+  return view;
+}

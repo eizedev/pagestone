@@ -10,7 +10,7 @@ CSV, prepared and ready to show ([principle 5](https://github.com/eizedev/pagest
 Pagestone reads it with a reader for each format. A reader checks the limits first, reads the
 values and refuses anything it cannot read with certainty. It never guesses.
 
-A [table block](../reference/blocks.md#table) shows a data set by its name. The render request
+A [table](../reference/blocks.md#table) or [pivot](../reference/blocks.md#pivot) block shows a data set by its name. The render request
 names each data set, says how to read it and carries its content or points to an upload.
 
 ## Data sets in a request

@@ -1,6 +1,6 @@
 ---
 title: Blocks
-description: The blocks a report is built from - heading, text, key figure and table - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+description: The blocks a report is built from - heading, text, key figure, table and pivot - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
 ---
 
 # Blocks
@@ -15,12 +15,14 @@ A report is a list of sections, and each section a list of blocks. A block is an
 | [`text`](#text) | Markdown or an HTML fragment, sanitised |
 | [`kpi`](#key-figure) | a key figure, optionally against a target |
 | [`table`](#table) | rows of a data set |
+| [`pivot`](#pivot) | a pivot table of a data set, from a pivotkit view |
 
 Two rules hold for every block:
 
 - **Every word comes from you.** Pagestone writes no word of its own into a block, such as "Total"
   or "Target": each label is a field of the block, in the language of your report. Pagestone writes
-  only numbers, dates and signs.
+  only numbers, dates and signs. A pivot is the one exception: pivotkit names its totals and values,
+  unless you name them ([words](#words-and-locale)).
 - **Numbers and dates follow the locale.** Decimal mark, grouping, currency symbol and date order
   come from the [locale](../concepts/locale.md), never from the server's settings.
 
@@ -181,6 +183,95 @@ only. These limits hold per block. A bound on the whole report, across its block
 server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)), and so do the
 operator's settings for all of them. Until then, the limits above are fixed.
 
+## Pivot
+
+A pivot block prints a pivot table of a data set, as [pivotkit](https://pivotkit.eize.dev/)
+shows it: rows and columns grouped by fields, values added up, with subtotals and totals. The block
+takes a pivotkit view, the JSON a pivotkit report saves, and pivotkit-core computes the table. So
+the numbers are the ones the reader saw in pivotkit. The view brings its own totals
+([principle 5](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles)).
+
+With the `services` data set of the [table](#table) above, this block:
+
+```json
+{
+  "type": "pivot",
+  "data": "services",
+  "view": {
+    "rows": ["Month"],
+    "derived": [{ "name": "Month", "field": "checked", "by": "yearMonth" }],
+    "values": [
+      { "field": "incidents", "agg": "sum", "label": "Incidents" },
+      { "field": "uptime", "agg": "average", "format": "percent100:2", "label": "Uptime" }
+    ]
+  },
+  "labels": { "grandTotal": "All months" }
+}
+```
+
+prints a row for Nov 2026 with 0 incidents and 99.99%, a row for Dec 2026 with 5 and 99.73%, and
+a last row "All months" with 5 and 99.81%.
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `data` | yes | the name of the data set |
+| `view` | yes | a [pivotkit view](https://pivotkit.eize.dev/concepts/views/): its rows, columns, values, filters, date groups and sorting |
+| `labels` | no | the words the pivot writes itself: `total` (a subtotal, with `{label}` for the group's label), `grandTotal`, `blank`, `values`, `true` and `false` |
+
+### The view
+
+pivotkit's docs describe the view: [views](https://pivotkit.eize.dev/concepts/views/),
+[values and formats](https://pivotkit.eize.dev/concepts/values/),
+[dates](https://pivotkit.eize.dev/concepts/dates/) and
+[filters](https://pivotkit.eize.dev/concepts/filters/). What a reader does in a report, and what
+the view then holds, is in pivotkit's [behaviour reference](https://pivotkit.eize.dev/use/behaviour/).
+Pagestone reads the view as pivotkit does, with the pivotkit-core release it brings. An update of
+that release can change what a pivot prints, and the changelog names it. The rules:
+
+- A view holds names only. pivotkit resolves each against the columns of the data set, without
+  case, and never runs anything a view holds.
+- The view passes pivotkit's own check, with pivotkit's tighter
+  [limits](https://pivotkit.eize.dev/concepts/limits/) for a view from outside, such as at most 50
+  filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too. A
+  list holds at most 1000 items, such as the items of a filter. A key has at most 64 characters,
+  such as a field's name in `fieldLabels`. A field named in a value, such as in `rows`, may have up to 256
+  characters, pivotkit's limit. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
+  every issue pivotkit counts as an error fails the block with `block-view`. A warning prints, as
+  pivotkit shows it: a filter item that matches only by case selects nothing.
+- A column has the type its reader gave it. A text that looks like a date stays text, so a view
+  can group a column by month only when the reader reads it as a date
+  ([types](../concepts/data.md#types)).
+- Dates are in the request's time zone. A view made for another time zone fails, with the issue
+  `timeZoneMismatch`. A relative date filter, such as the last 30 days, counts from the time of
+  printing.
+- Colour scales and data bars do not print, nor does the view's chart.
+
+### Words and locale
+
+- Values print in pivotkit's [formats](https://pivotkit.eize.dev/concepts/values/): numbers in the
+  locale of numbers, so `percent100:2` shows 99.73 as `99.73%`, and dates in the locale of dates.
+- pivotkit's own text follows the locale of dates: the headings of rows and columns, such as month
+  names, and the order of text items. A number in a heading shows as pivotkit writes it, such as
+  `1234.5`. The view's own `formatting.locale` does not apply: the pivot reads like the rest of the
+  report.
+- pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
+  such as "Sum of incidents". It writes them in German for a report in German, in English for any
+  other language. Give a value its name with `label` in the view, and the other words with
+  `labels` in the block.
+
+### Wide and long pivots
+
+- A pivot prints through the table's chunks, so a long pivot prints like a [long table](#long-tables).
+  A row label stands in the first row of its group, and again at the top of each chunk.
+- A field on the columns can add a column for each of its values. A pivot prints at most 20
+  columns, its row labels included. On an A4 page in the default template, 12 columns of
+  five-digit numbers already break each number over two lines. Put a field with many values on the
+  rows.
+- A pivot prints at most 100,000 rows, its subtotals and totals included, as many as a table, and at
+  most 500,000 cells, headers included. pivotkit counts the cells before it builds the table.
+  pivotkit's own limits on groups and work apply too.
+- A pivot over a limit fails as a whole with `block-too-large`.
+
 ## Formats
 
 ### Number formats
@@ -225,7 +316,13 @@ never repeats a value or a column name from the data, since both can be customer
 | `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code |
-| `block-too-large` | the block shows more rows, or makes more HTML, than its limit |
+| `block-too-large` | the block shows more rows, columns or cells, or makes more HTML, than its limit, or a pivot needs more than a limit of pivotkit's |
+| `block-view` | a pivot's view has an issue pivotkit counts as an error |
+| `block-column-case` | a pivot's data set has column names that differ only in case, which a pivot reads as one |
+
+A `block-view` error names the first issue's place in the view, such as `/view/filters/0`, and lists
+every issue with pivotkit's code and place in `issues`. pivotkit's
+[issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
 A text block fails with the codes on the [text page](../concepts/text.md#limits).
 

@@ -8,6 +8,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
+  data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
+  view passes pivotkit's own check with its limits for a view from outside; every error issue fails
+  the block with its place in the view. The pivot prints through the table's styling and chunks, in
+  the report's locale, with at most 20 columns, 100,000 rows and 500,000 cells
+  ([#15](https://github.com/eizedev/pagestone/issues/15)).
 - [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials

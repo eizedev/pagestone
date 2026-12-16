@@ -1,0 +1,71 @@
+// Rows as printed tables, for every block that prints a table (the table and the pivot block). The
+// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, with the same column widths and
+// the header repeated: Chromium lays out one table as a whole, and in a measurement one table of
+// 50,000 rows failed to print at all, as did one table with a tbody per 500 rows. In chunks, 50,000
+// rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
+// that starts in the middle of a page shows the header there once more. A cell never spans rows,
+// so no cell crosses from one chunk into the next.
+import { markup, type Html } from "../../html/html.ts";
+import { checkOutput, type BlockLimits } from "../limits.ts";
+
+/**
+ * Rows per printed table. Time grows with the rows either way; larger chunks took more memory
+ * (50,000 rows: a peak of 3.5 GB at 500, 5.3 GB at 5,000 rows per chunk, in the largest process).
+ */
+export const TABLE_CHUNK_ROWS = 1000;
+
+/** The width of a column in characters, as its widest text, within these bounds. */
+const WIDTH = { least: 4, most: 30 };
+
+/** Whether a column holding text this many characters long is as wide as a column gets. */
+export const widest = (characters: number): boolean => characters >= WIDTH.most;
+
+/** The width of a column whose widest text has this many characters. */
+export function columnWidth(characters: number): number {
+  return Math.min(Math.max(characters, WIDTH.least), WIDTH.most);
+}
+
+/** A cell of the body: a number aligns right. */
+export function td(text: string, numeric: boolean): Html {
+  return numeric ? markup`<td class="ps-number">${text}</td>` : markup`<td>${text}</td>`;
+}
+
+/** What a block prints as a table. */
+export interface PrintedTable {
+  /** The width of each column in characters (columnWidth). */
+  readonly widths: readonly number[];
+  /** The header rows, each a `<tr>`, the same in every chunk. */
+  readonly header: readonly Html[];
+  readonly rowCount: number;
+  /** The body rows from `start` to before `end`, each a `<tr>`; asked for one chunk at a time. */
+  readonly rows: (start: number, end: number) => Html[];
+  /** A row after the last one, such as a total. */
+  readonly end?: Html | undefined;
+}
+
+function head(widths: readonly number[], header: readonly Html[]): Html {
+  const sum = widths.reduce((all, width) => all + width, 0);
+  const cols = widths.map(
+    (width) => markup`<col style="width: ${((width / sum) * 100).toFixed(2)}%">`,
+  );
+  return markup`<colgroup>${cols}</colgroup><thead>${header}</thead>`;
+}
+
+/** The table in chunks, its HTML checked against the byte limit as the chunks are made. */
+export function printTable(table: PrintedTable, limits: BlockLimits): Html {
+  const top = head(table.widths, table.header);
+  const chunks: Html[] = [];
+  let bytes = 0;
+  // one chunk at least, so a table without rows still shows its header and its end row
+  for (let start = 0; start === 0 || start < table.rowCount; start += TABLE_CHUNK_ROWS) {
+    const stop = Math.min(start + TABLE_CHUNK_ROWS, table.rowCount);
+    const body = table.rows(start, stop);
+    if (stop === table.rowCount && table.end !== undefined) body.push(table.end);
+    const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
+    // checked as the chunks are made, so a table over the limit stops early
+    bytes += Buffer.byteLength(printed.text);
+    checkOutput(bytes, limits);
+    chunks.push(printed);
+  }
+  return markup`<div class="ps-table">${chunks}</div>`;
+}
