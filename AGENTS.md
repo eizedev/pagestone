@@ -76,8 +76,8 @@ These join the table with the pull requests that bring them:
   stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
   and absolute length literals live only there, apart from the exceptions the literal check lists
   ([design tokens](docs/concepts/design-tokens.md)).
-- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
-  `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
+- `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
+  `test/repository/` tests the rules of the repository: exact pins, the Node.js version, the import
   boundaries, the doc images, the design tokens' literals, the decision records.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
