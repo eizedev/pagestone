@@ -88,7 +88,7 @@ form of the regular face. They are installed with Pagestone from the
 [Fontsource](https://fontsource.org/) packages, under the SIL Open Font License, and the
 stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
 the subsets of the body font its text uses in its image, so its labels print as they were
-measured; that adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
+measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
 also uses Latin Extended. A character outside the
 subsets prints in a font of the machine.
 
