@@ -3,7 +3,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { HEADING, TEMPLATE, answer, section, verdict } from "../../scripts/whole-change.ts";
+import {
+  HEADING,
+  RELEASE_HEADING,
+  RELEASE_TEMPLATE,
+  TEMPLATE,
+  answer,
+  section,
+  verdict,
+} from "../../scripts/whole-change.ts";
 
 const template = readFileSync(TEMPLATE, "utf8");
 const code = ["src/engine/index.ts"];
@@ -70,4 +78,10 @@ test("Dependabot and changes to the brand images alone pass deliberately", () =>
   assert.equal(check(null, code, "dependabot[bot]").ok, true);
   assert.equal(check(null, ["assets/icon.svg"]).ok, true);
   assert.equal(check(null, ["assets/icon.svg", "README.md"]).ok, false);
+});
+
+test("a release pull request, written from its own template, passes deliberately", () => {
+  const release = readFileSync(RELEASE_TEMPLATE, "utf8");
+  assert.ok(release.includes(`## ${RELEASE_HEADING}`), "release.md lost its checklist heading");
+  assert.match(check(release, ["package.json", "CHANGELOG.md"]).message, /release pull request/);
 });

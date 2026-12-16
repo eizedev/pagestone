@@ -16,6 +16,18 @@ export const HEADING = "Whole-change check";
 export const TEMPLATE = new URL("../.github/PULL_REQUEST_TEMPLATE.md", import.meta.url);
 
 /**
+ * The heading of the release pull request's template. A release pull request moves the changelog
+ * and the version; each change in it had its own whole-change check, so it has none (RELEASING.md).
+ */
+export const RELEASE_HEADING = "Release checklist";
+
+/** The template of release pull requests. */
+export const RELEASE_TEMPLATE = new URL(
+  "../.github/PULL_REQUEST_TEMPLATE/release.md",
+  import.meta.url,
+);
+
+/**
  * Pull requests that skip the check, with the reason. Dependabot writes its own description, the
  * release notes of an update, and a maintainer reads the update before CI runs (ci.yml, "gate").
  */
@@ -48,21 +60,24 @@ const ATX = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*#*[ \t]*$/;
 /** The start or end of a fenced code block, whose lines are never headings. */
 const FENCE = /^ {0,3}(```|~~~)/;
 
-/** Each line's heading as [level, text], or undefined for a line that is none. */
+/** Each line's heading as [level, name], or undefined for a line that is none. */
 function headings(lines: string[]): ([number, string] | undefined)[] {
   let fenced = false;
   return lines.map((line) => {
     if (FENCE.test(line)) fenced = !fenced;
     const match = fenced ? null : ATX.exec(line);
-    return match?.[1] ? [match[1].length, match[2] ?? ""] : undefined;
+    // a link in parentheses after the text is no part of the name, as in the release template's
+    // "Release checklist ([RELEASING.md](...))"
+    const text = (match?.[2] ?? "").replace(/\s*\(\[.*\)$/, "");
+    return match?.[1] ? [match[1].length, text] : undefined;
   });
 }
 
-/** The text under the heading, up to the next heading of the same or a higher level. */
-export function section(markdown: string): string | undefined {
+/** The text under a heading, up to the next heading of the same or a higher level. */
+export function section(markdown: string, heading = HEADING): string | undefined {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const found = headings(lines);
-  const start = found.findIndex((heading) => heading?.[1] === HEADING);
+  const start = found.findIndex((line) => line?.[1] === heading);
   const level = found[start]?.[0];
   if (level === undefined) return undefined;
   const end = found.findIndex(
@@ -84,6 +99,9 @@ export function answer(body: string, template: string): string {
 export function verdict(pr: PullRequest, template: string): { ok: boolean; message: string } {
   if (Object.hasOwn(SKIPPED_AUTHORS, pr.author)) {
     return { ok: true, message: `Skipped for ${pr.author}: ${SKIPPED_AUTHORS[pr.author] ?? ""}.` };
+  }
+  if (section(pr.body ?? "", RELEASE_HEADING) !== undefined) {
+    return { ok: true, message: "A release pull request: each change in it had its own check." };
   }
   if (!pr.files.some((file) => !NOT_DOCS_OR_CODE.test(file))) {
     return { ok: true, message: "The pull request changes no docs or code: nothing to check." };
