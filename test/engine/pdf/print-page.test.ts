@@ -253,14 +253,21 @@ suite("the content security policy alone", () => {
 test("the link filter also clears targets in SVG and MathML, and keeps data: images", async () => {
   const plain = await browser.newPage();
   await plain.setContent(
-    `<math><mi href="javascript:alert(1)">x</mi><mi href="https://example.invalid/">y</mi></math>` +
-      `<svg><text href="file:///etc/passwd">t</text><image xlink:href="javascript:alert(2)"/>` +
-      `<image href="data:image/png;base64,AA=="/><a href="data:text/html,x"><rect/></a></svg>`,
+    `<math href="javascript:alert(0)"><mi href="javascript:alert(1)">x</mi><mi href="https://example.invalid/">y</mi></math>` +
+      `<svg href="file:///etc/hosts"><text href="file:///etc/passwd">t</text><image xlink:href="javascript:alert(2)"/>` +
+      `<image href="data:image/png;base64,AA=="/><a href="data:text/html,x"><rect/></a>` +
+      `<foreignObject><form><input name="attributes"><input name="localName"><input name="removeAttributeNode"></form></foreignObject></svg>` +
+      `<map><area href="data:text/html,x"></map>`,
   );
   await limitLinks(plain);
   const left = await plain.evaluate(() =>
     [...document.querySelectorAll("*")].flatMap((element) =>
-      [...element.attributes]
+      // from the prototype, as the filter reads it: the form below hides the element's own
+      [
+        ...(Object.getOwnPropertyDescriptor(Element.prototype, "attributes")?.get?.call(
+          element,
+        ) as NamedNodeMap),
+      ]
         .filter((attribute) => attribute.localName === "href")
         .map((attribute) => `${element.localName} ${attribute.value}`),
     ),

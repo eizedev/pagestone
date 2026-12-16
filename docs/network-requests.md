@@ -27,7 +27,8 @@ Pagestone has none of these:
 
 - **Container image**: needs no download at run time. It brings Chromium, the fonts, ECharts and
   Mermaid ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- **npm**: `npm install` downloads Chromium once. Sites without internet access use the image.
+- **npm**: `npm install` downloads no browser. `npx playwright-core install chromium-headless-shell`
+  fetches Chromium once. Sites without internet access use the image.
 
 ## Rendering
 

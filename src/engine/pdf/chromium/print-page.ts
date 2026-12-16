@@ -112,24 +112,38 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
  */
 export async function limitLinks(page: Page): Promise<void> {
   await page.evaluate(() => {
-    // the URL parser drops tabs and line breaks anywhere and controls and spaces at the start
+    // Element and document methods come from their prototypes: a form's named controls, such as
+    // <input name="attributes">, and named elements, such as <img name="querySelectorAll">, would
+    // hide the object's own.
+    const getter = (property: string) => {
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
+      const get = Object.getOwnPropertyDescriptor(Element.prototype, property)?.get;
+      if (!get) throw new Error(`Element.prototype.${property} is missing`);
+      return get;
+    };
+    const attributes = getter("attributes");
+    const localName = getter("localName");
+    const attributesOf = (element: Element) => attributes.call(element) as NamedNodeMap;
+    const nameOf = (element: Element) => localName.call(element) as string;
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- .call binds it
+    const remove = Element.prototype.removeAttributeNode;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
+    const queryAll = Document.prototype.querySelectorAll;
+
+    // the URL parser drops tabs and line breaks anywhere and controls and spaces at the start;
     // an element that is not a link may also keep a data: target: an SVG image or pattern loads it
     const allowed = (element: Element, value: string) => {
       // eslint-disable-next-line no-control-regex -- the URL parser's leading characters
       const target = value.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, "");
-      const pattern =
-        element.localName === "a" ? /^(?:https:|mailto:|#)/i : /^(?:https:|mailto:|#|data:)/i;
-      return pattern.test(target);
+      const link = ["a", "area"].includes(nameOf(element));
+      return (link ? /^(?:https:|mailto:|#)/i : /^(?:https:|mailto:|#|data:)/i).test(target);
     };
-    // from the prototype: a named element such as <img name="querySelectorAll"> hides the document's own
-    // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
-    const queryAll = Document.prototype.querySelectorAll;
-    // HTML links, and any element in SVG or MathML: both may turn an href into a link
-    for (const link of queryAll.call(document, "a, area, svg *, math *")) {
+    // HTML links, and SVG and MathML with every element in them: both may turn an href into a link
+    for (const element of queryAll.call(document, "a, area, svg, svg *, math, math *")) {
       // `href` and SVG's `xlink:href`, by any prefix
-      for (const attribute of [...link.attributes]) {
-        if (attribute.localName === "href" && !allowed(link, attribute.value)) {
-          link.removeAttributeNode(attribute);
+      for (const attribute of [...attributesOf(element)]) {
+        if (attribute.localName === "href" && !allowed(element, attribute.value)) {
+          remove.call(element, attribute);
         }
       }
     }
