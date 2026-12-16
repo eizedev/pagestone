@@ -11,7 +11,8 @@ Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a repor
 tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts,
 sandboxed headless Chromium. MIT.
 
-Pagestone works offline, phones home to nobody, and takes your name and design instead of its own.
+Pagestone works offline (the container image needs no download), phones home to nobody, and takes
+your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
 
 ## Status

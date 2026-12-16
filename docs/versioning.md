@@ -20,8 +20,7 @@ Pagestone is 0.x and under active development.
   with who is affected and what to do.
 
 In a project's `package.json`, a caret range on a 0.x release such as `^0.1.0` covers patch releases
-only, so `npm update` stays on the same minor release. A container image tag that names the minor
-release, such as `0.1`, does the same.
+only, so `npm update` stays on the same minor release.
 
 ### From 1.0.0
 
@@ -80,9 +79,9 @@ From 1.0.0, nothing public goes away without a deprecation first.
 
 1. **An id.** Each deprecation gets a number of its own, `PGS-DEP-NNNN`, counted up from
    `PGS-DEP-0001`. An id never changes, even if the deprecation is withdrawn.
-2. **A warning.** Using the old form warns at run time, in the way that fits the interface: a
-   `Deprecation` header in a REST answer, a line on standard error from the command line, a log
-   line for a configuration key. Every warning names the id and the replacement.
+2. **A warning.** Using the old form warns at run time, in the way that fits the interface. A REST
+   answer carries a `Deprecation` header. The command line writes a line to standard error. A
+   configuration key gives a log line. Every warning names the id and the replacement.
 3. **Old input keeps working.** Where possible, Pagestone reads the old form and turns it into the
    new one until the next major release.
 4. **A register entry** in the [register below](#register): the id, what is deprecated, the

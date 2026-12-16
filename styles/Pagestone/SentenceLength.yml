@@ -1,0 +1,7 @@
+# One statement per sentence: a sentence over 35 words usually holds two.
+extends: occurrence
+message: "Split this sentence: it has more than 35 words."
+level: warning
+scope: sentence
+max: 35
+token: '\b\w+\b'

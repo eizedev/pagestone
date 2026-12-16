@@ -21,8 +21,8 @@ Every feature is checked against these three roles.
 ## What it is
 
 - **The engine** reads the data (JSON or CSV), the text (Markdown or HTML fragments) and the report
-  schema, lays out the blocks with a template and the design tokens, draws charts and diagrams
-  (ECharts and Mermaid) and prints the result in a sandboxed headless Chromium.
+  schema. It lays out the blocks with a template and the design tokens, and draws charts and
+  diagrams with ECharts and Mermaid. A sandboxed headless Chromium prints the result.
 - **Templates and design.** Design tokens follow the DTCG format and become the look of every
   template. The server brings default templates (report, SLA report, invoice, documentation), and a
   caller picks one per call.
@@ -43,15 +43,17 @@ Every decision is measured against these.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
    libraries come with it, the container image also brings the browser, and there is no telemetry
-   and no update check. It connects only to targets the operator configures. An operator can replace the name Pagestone
-   everywhere people see it, as if they had built it themselves. The decision record from
-   [#2](https://github.com/eizedev/pagestone/issues/2) lists what is configurable, what stays
-   fixed, and every connection.
+   and no update check. It connects only to targets the operator configures. An operator can
+   replace the name Pagestone everywhere people see it, as if they had built it themselves. The
+   decision record of [#2](https://github.com/eizedev/pagestone/issues/2) will list what is
+   configurable, what stays fixed, and every connection.
 4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,
    REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
 5. **Prepared data in, presentation out.** The caller sends data that is ready to show. Pagestone
-   selects, sorts, limits, formats and totals a table; it does not compute a data model.
+   selects, sorts, limits and formats rows, and adds a total row to a table, as a pivot view
+   defines its own totals. It does not group, compute shares or build a data model: those steps
+   come later as transforms.
 6. **Running in one step.** Starting the container is enough. Detailed setups stay possible but are
    not the default.
 7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
@@ -78,11 +80,13 @@ Every decision is measured against these.
 
 The plan lives in the [milestones](https://github.com/eizedev/pagestone/milestones). In short:
 
-- **First version (0.1.0):** JSON and CSV data, a [pivotkit](https://github.com/eizedev/pivotkit)
-  view (a pivot table definition) as a block, Markdown and sanitised HTML fragments, ECharts and Mermaid, the default templates and the choice of template per call,
-  locale per aspect (language, numbers, dates and time zone separately), the security baseline,
-  REST, command line and MCP, static tokens and OpenID Connect with several issuers, jobs for large
-  reports, and a limit on parallel jobs with a bounded wait list.
+- **First version (0.1.0):**
+  - input: JSON and CSV data, a [pivotkit](https://github.com/eizedev/pivotkit) view (a pivot table
+    definition) as a block, Markdown and sanitised HTML fragments
+  - output: ECharts and Mermaid, the default templates and the choice of template per call, locale
+    per aspect (language, numbers, dates and time zone separately)
+  - service: REST, command line and MCP, static tokens and OpenID Connect with several issuers,
+    jobs for large reports, a limit on parallel jobs with a bounded wait list, the security baseline
 - **Own templates (0.2.0):** a caller sends their own template, sandboxed, and the operator decides
   per token who may.
 - **Second step:** XLSX data, transforms (group, sum, percent), a table of contents with page numbers.

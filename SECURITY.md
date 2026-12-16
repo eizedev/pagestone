@@ -22,7 +22,7 @@ Report a way to:
 - exhaust memory or CPU past the configured limits on parallel jobs, input size or render time
 
 A vulnerability in a dependency, such as Chromium, LiquidJS, ECharts or Mermaid, belongs to that
-project. Tell us too if Pagestone ships an affected version.
+project. Tell me too if Pagestone ships an affected version.
 
 ## Reporting a vulnerability
 

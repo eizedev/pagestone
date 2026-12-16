@@ -54,13 +54,15 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
 
-These join the table with the pull requests that bring them: the toolchain and its commands
-([#3](https://github.com/eizedev/pagestone/issues/3)), the design tokens
-([#4](https://github.com/eizedev/pagestone/issues/4)), the growth guards and their limits
-([#5](https://github.com/eizedev/pagestone/issues/5)), CI ([#6](https://github.com/eizedev/pagestone/issues/6)),
-the docs site with the "Network requests" page ([#7](https://github.com/eizedev/pagestone/issues/7),
-[#2](https://github.com/eizedev/pagestone/issues/2)) and the release process
-([#9](https://github.com/eizedev/pagestone/issues/9)).
+These join the table with the pull requests that bring them:
+
+- the toolchain and its commands ([#3](https://github.com/eizedev/pagestone/issues/3))
+- the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
+- the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
+- CI ([#6](https://github.com/eizedev/pagestone/issues/6))
+- the docs site ([#7](https://github.com/eizedev/pagestone/issues/7)) with the "Network requests"
+  page ([#2](https://github.com/eizedev/pagestone/issues/2))
+- the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
 
 ## Layout
 
@@ -93,16 +95,18 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
   Nothing in them runs code, reads a file, reaches the network, or reaches another caller's job.
 - **Offline.** Nothing fetches from the internet at run time: fonts and chart libraries are
   bundled, and the container image brings Chromium. An npm install downloads Chromium once. No
-  telemetry, no update check, no error reporting. Pagestone connects only to targets the operator configures, and a pull request that adds a connection says so on the
-  "Network requests" page (#2).
-- **Neutral.** Every place people see the name Pagestone can be renamed by the operator. Fixed are
-  the npm name, the `PAGESTONE_` environment prefix, the MCP tool names and the schema field names.
-  The record from #2 has the full list.
+  telemetry, no update check, no error reporting. Pagestone connects only to targets the operator
+  configures.
+- **Every connection is listed.** A pull request that adds a connection lists it on the "Network
+  requests" page that #2 creates.
+- **Neutral.** The operator must be able to rename every place people see the name Pagestone. Fixed
+  are the npm name, the `PAGESTONE_` environment prefix, the MCP tool names and the schema field
+  names. The decision record of #2 will hold the full list.
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.
 - **A fix comes with a test that fails without it.**
 - **CI is green on the exact head** before anything is merged, dependency updates included.
-- **A vulnerability is fixed before it is named in public.** No issue, commit or pull request text
-  describes it until the fixed release is out; then the changelog does ([SECURITY.md](SECURITY.md)).
+- **A vulnerability is fixed before it is named in public**, as [SECURITY.md](SECURITY.md#what-happens-next)
+  says.
 - **Pin every third-party package exactly**, with a committed lock file. Prefer a small wrapper of
   our own over a chart wrapper package: those have been hijacked on npm.
 - **No secrets, host names, internal addresses or real data** in code, examples, tests or docs.
@@ -115,14 +119,15 @@ Every path from a request to a PDF must keep these. They are design rules for th
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
   frame aborts the job.
-- Mermaid renders in a separate page the engine controls. Caller text reaches it only as diagram
-  source, never as script.
+- Charts and diagrams reach the print page as finished SVG. ECharts renders on the server without a
+  browser. Mermaid renders in a separate page the engine controls, behind its own content security
+  policy; caller text reaches it only as diagram source, never as script.
 - Templates run in a worker with limits on time, memory and output size, and the worker is ended
   when a limit is hit.
 - Markdown and HTML fragments pass one sanitising path: no scripts, forms, frames or external
   images.
-- Links in a finished PDF use `https`, `mailto` or a fragment (`#`). Pagestone checks every PDF
-  before it returns it.
+- Links in a finished PDF use `https`, `mailto` or a fragment (`#`). Every PDF is checked before it
+  is returned.
 - REST and MCP take no file paths. Only the command line reads files, and only those it is given.
 - One timeout covers the whole render.
 - Locale is resolved per aspect (language, numbers, dates, time zone): the request's aspect, the
@@ -131,8 +136,8 @@ Every path from a request to a PDF must keep these. They are design rules for th
 ## Docs and changelogs
 
 - Docs describe the current state. History goes into the changelog, commits and pull requests.
-- Docs are British English. Vale checks the spelling (`styles/Pagestone/British.yml`); accept a
-  real project term in `styles/config/vocabularies/Pagestone/accept.txt`, never a typo.
+- Docs are British English, in short sentences. Vale checks both
+  ([CONTRIBUTING.md](CONTRIBUTING.md#check-your-change)).
 - A maintainer's change people notice adds a changelog entry. Format, commits and what outside
   contributors do: [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
 - Describe a change people see on the one page that owns its topic. Rewrite that page's section
@@ -158,13 +163,13 @@ Every path from a request to a PDF must keep these. They are design rules for th
 
 ### Merging
 
-Maintainers are listed in [.github/CODEOWNERS](.github/CODEOWNERS). Every pull request needs green
-CI on its exact head and an independent review before the merge.
+Maintainers are listed in [.github/CODEOWNERS](.github/CODEOWNERS). A merge needs green CI on the
+exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#reviews)).
 
 - A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
 - Releases and changes to rule files wait for a maintainer's own merge. Rule files are this file,
-  `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template
-  and the decision records.
+  `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template,
+  `.github/CODEOWNERS`, `.vale.ini` with `styles/`, and the decision records.
 
 ### Issues and pull requests
 

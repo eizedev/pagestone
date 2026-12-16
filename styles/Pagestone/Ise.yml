@@ -1,0 +1,21 @@
+# British spelling of -ise and -yse words (organise, analyse), caught by pattern so every form counts.
+extends: existence
+message: "Use British spelling: '%s' is the American form (-ize, -yze)."
+level: error
+ignorecase: true
+tokens:
+  - '[a-z]+(?:iz|yz)(?:e|es|ed|ing|ation|ations|er|ers)'
+exceptions:
+  - size
+  - sizes
+  - sized
+  - sizing
+  - resize
+  - resized
+  - resizing
+  - prize
+  - prizes
+  - seize
+  - seized
+  - capsize
+  - Authorization

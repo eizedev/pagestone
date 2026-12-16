@@ -39,8 +39,9 @@ Every change to Markdown:
 vale $(git ls-files '*.md')
 ```
 
-[`.vale.ini`](.vale.ini) sets the rules: Vale's spelling check, the project's vocabulary in
-`styles/config/vocabularies/Pagestone/` and British spelling (`styles/Pagestone/British.yml`).
+[`.vale.ini`](.vale.ini) sets the rules: Vale's spelling check with the project's vocabulary in
+`styles/config/vocabularies/Pagestone/`, and the project's own style in `styles/Pagestone/`:
+British spelling, sentences of at most 35 words, no emojis.
 Accept a correctly spelt project term in the vocabulary; never add a typo to it to clear an alert.
 
 The checks for code (lint, types, tests, growth guards) join this section with the pull requests

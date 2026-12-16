@@ -1,0 +1,7 @@
+# Public text uses no emojis.
+extends: existence
+message: "Remove the emoji '%s'."
+level: error
+nonword: true
+tokens:
+  - '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]'

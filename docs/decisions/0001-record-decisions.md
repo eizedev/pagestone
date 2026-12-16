@@ -32,8 +32,9 @@ Chosen option: decision records in `docs/decisions/`, in the minimal template of
   `superseded_by` once another record replaces it. Then the sections "Context and Problem
   Statement", "Considered Options" and "Decision Outcome" with its "Consequences".
 - Each record links its issue or pull request. Work and task state stay in issues.
-- An accepted record is not edited. A change is a new record that supersedes or amends the old one.
-  Both link each other.
+- An accepted record is not edited, except to set `status: superseded` with `superseded_by`, and to
+  add links to the issues that build it. A change is a new record that supersedes or amends the old
+  one. Both link each other.
 - Reversible choices with little impact get no record.
 - Where no source gives the reason, a record says "reason not recorded". Nobody guesses one.
 - The [index](index.md) lists every record with its status and date.
