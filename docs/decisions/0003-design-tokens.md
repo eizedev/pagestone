@@ -46,8 +46,8 @@ Chosen options: DTCG with `pt` and `mm` added, from one TypeScript source.
   [public interface](../versioning.md#what-is-public-interface).
 - Token and group names use letters, digits, `_` and `-`, so each is a valid part of a CSS name.
   DTCG allows more.
-- Colour and absolute length literals appear only in the token source and the generated files. A
-  test fails on any other, with a list of exceptions that only shrinks.
+- Colour and absolute length literals appear only in the token source and the generated files,
+  apart from a list of exceptions with their reasons that only shrinks. A test fails on any other.
 
 ### Consequences
 

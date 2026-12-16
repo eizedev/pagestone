@@ -75,6 +75,10 @@ suite("resolveTokens", () => {
       [/Name a\.b is not allowed/, { "a.b": { $type: "number", $value: 1 } }],
       [/Name a b is not allowed/, { "a b": { $type: "number", $value: 1 } }],
       [
+        /Name toString is not allowed/,
+        JSON.parse('{ "toString": { "$type": "number", "$value": 1 } }') as TokenGroup,
+      ],
+      [
         /Name __proto__ is not allowed/,
         JSON.parse('{ "__proto__": { "x": { "$type": "number", "$value": 1 } } }') as TokenGroup,
       ],

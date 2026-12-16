@@ -82,11 +82,12 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
     if (typeof value !== "object" || value === null || node === undefined) {
       throw new Error(`${[...path, name].join(".")} is neither a token nor a group`);
     }
-    // DTCG forbids { } and . in a name; Pagestone also keeps it a valid part of a CSS name
-    // a name such as __proto__ would reach Object.prototype where tokens become objects
-    if (!/^[\w-]+$/.test(name) || ["__proto__", "constructor", "prototype"].includes(name)) {
+    // DTCG forbids { } and . in a name; Pagestone also keeps it a valid part of a CSS name, and
+    // refuses a name an object inherits (__proto__, toString, ...), which would reach
+    // Object.prototype where tokens become nested objects
+    if (!/^[\w-]+$/.test(name) || name in Object.prototype) {
       throw new Error(
-        `Name ${[...path, name].join(".")} is not allowed: use a-z, 0-9, _ and -, and not __proto__, constructor or prototype`,
+        `Name ${[...path, name].join(".")} is not allowed: use a-z, 0-9, _ and -, and no name of Object.prototype`,
       );
     }
     if (isToken(node)) found.set([...path, name].join("."), { token: node, groupType });

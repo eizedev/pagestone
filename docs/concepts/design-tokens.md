@@ -41,7 +41,7 @@ Pagestone understands these types:
 Today the only design is Pagestone's own default, so these values are not checked yet. The token
 schema of [#11](https://github.com/eizedev/pagestone/issues/11) will check each value of a design
 from outside against its type. Token names use letters, digits, `_` and `-`, so each is a valid
-part of a CSS name.
+part of a CSS name, and no name a JavaScript object already has, such as `constructor`.
 
 DTCG allows only `px` and `rem` as units. Pagestone adds `pt` and `mm`, because a printed page is
 measured in them ([decision 0003](../decisions/0003-design-tokens.md)).

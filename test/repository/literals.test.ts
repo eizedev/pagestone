@@ -1,21 +1,24 @@
 // No colour or length literals outside the design tokens. Colours (hex, colour functions and, in
 // CSS, colour names) and absolute lengths (px, pt, pc, mm, cm, in) live only in the token source,
-// src/engine/tokens/default.ts, and in the files generated from it. Everywhere else, CSS reads a
-// custom property and TypeScript reads the generated constants. Relative units (em, rem, %) stay
-// allowed: they scale with the tokens.
+// src/engine/tokens/default.ts, in the files generated from it, and in the files EXCEPTIONS lists.
+// Everywhere else, CSS reads a custom property and TypeScript reads the generated constants.
+// Relative units (em, rem, %) stay allowed: they scale with the tokens.
 //
-// The check reads every TypeScript, JavaScript and CSS file git tracks or would track. In code it
-// reads string and template literals, and a number given to a style property such as
-// `fontSize: 12` or `"line-height": 1.5` (such a number is a length, a weight or a height that
-// belongs in a token); comments do not
-// count. The style properties are those of STYLE_PROPERTY below; others, such as `width` or `top`,
-// pass. In CSS it reads everything outside comments, and colour names in declaration values. The
-// template files of #19 join it with their file type.
+// The check reads every TypeScript, JavaScript and CSS file git tracks or would track, so it runs
+// in a git checkout. In code it reads string and template literals, and a number written straight
+// into a style property of an object literal, such as `fontSize: 12` or `"line-height": 1.5`: such
+// a number is a length, a weight or a height that belongs in a token. STYLE_PROPERTY below lists
+// those properties; others, such as `width` or `top`, pass. Comments do not count. In CSS it reads
+// everything outside comments and url(), and colour names in declaration values. Template files
+// join the check when the templates of #19 bring their own file type.
 //
-// Known limits: a colour name in a code string (`"red"`) passes, because such words are also
-// ordinary text; a literal built at run time (`"#" + hex`, `${size}px`) passes; a CSS value that is
-// a font or keyword named like a colour (`Gold`) fails, and so does an id selector that reads as
-// hex (`#bad`).
+// Known limits:
+// - a colour name in a code string (`"red"`) passes, because such words are also ordinary text
+// - a literal built at run time (`"#" + hex`, `${size}px`) passes
+// - a style number written another way passes: an assignment (`el.style.fontSize = 12`), a
+//   computed key, `12 as number`, `(12)`, `+12`, arithmetic, a JSX attribute (`fontSize={12}`)
+// - a CSS value that is a font or keyword named like a colour (`Gold`) fails, and so does an id
+//   selector that reads as hex (`#bad`)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -40,38 +43,34 @@ const STRUCTURAL = new Set([
 
 interface Exception {
   file: string;
-  /**
-   * The literals as the check reports them, or `*` for every literal of a file made of colours or
-   * lengths throughout. Name them one by one where you can: a new one then fails.
-   */
-  literals: readonly string[] | "*";
+  /** How many literals the file holds; one more or one fewer fails. */
+  count: number;
   reason: string;
 }
 
 /**
- * Literals the check lets through, with their reasons. The list only shrinks. MOST_EXCEPTIONS
- * counts each named literal and each `*` once: a new one fails the test below until a maintainer
- * raises the limit, and one that no longer matches fails until it is removed and the limit
- * lowered. Prefer a token.
+ * Files that may hold literals, with how many and why. The list only shrinks. MOST_EXCEPTIONS is
+ * the sum of the counts: a new literal fails the tests below until a maintainer raises the count
+ * and the limit, and a removed one fails until both are lowered. Prefer a token.
  */
 const EXCEPTIONS: readonly Exception[] = [
   {
     file: "test/engine/tokens.test.ts",
-    literals: "*",
+    count: 9,
     reason: "colours and lengths as input and expected output of the token walk and its CSS",
   },
   {
     file: "scripts/doc-images/palette.ts",
-    literals: "*",
+    count: 14,
     reason: "the doc images' light and dark brand palette; the default design has no dark variant",
   },
   {
     file: "scripts/doc-images/flow.ts",
-    literals: ["gap: 16", "radius: 2", "radius: 3", "radius: 8", "radius: 10", "radius: 12"],
+    count: 9,
     reason: "the flow diagram's geometry in SVG user units, not measures of a printed page",
   },
 ];
-const MOST_EXCEPTIONS = 8;
+const MOST_EXCEPTIONS = 32;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;
@@ -127,7 +126,8 @@ function namedColours(code: string): string[] {
 
 /** The colour and length literals in a stylesheet, outside its comments. */
 function cssLiterals(css: string): string[] {
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // comments, and url() addresses, which are names of files or fragments, not values
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/url\([^)]*\)/g, "url()");
   return [...inText(code), ...namedColours(code)];
 }
 
@@ -254,41 +254,27 @@ interface Finding {
   literal: string;
 }
 
-/** Whether an exception covers a finding: the same file, and one of its literals or `*`. */
-function covers(exception: Exception, finding: Finding): boolean {
-  return (
-    exception.file === finding.file &&
-    (exception.literals === "*" || exception.literals.includes(finding.literal))
-  );
-}
-
 suite("the repository", () => {
-  test("has no colour or length literal outside the design tokens", () => {
-    const found = findings().filter((finding) => !EXCEPTIONS.some((e) => covers(e, finding)));
+  test("has no colour or length literal outside the design tokens and the exceptions", () => {
+    const listed = new Set(EXCEPTIONS.map((e) => e.file));
+    const found = findings().filter((finding) => !listed.has(finding.file));
     assert.deepEqual(found, [], "use a design token, see docs/concepts/design-tokens.md");
   });
 
-  test("each exception has a reason, and each of its literals is still there", () => {
+  test("each exception has a reason and the number of literals its file holds", () => {
     const found = findings();
-    for (const { file, literals, reason } of EXCEPTIONS) {
+    for (const { file, count, reason } of EXCEPTIONS) {
       assert.ok(reason.trim() !== "", `${file}: give a reason`);
-      const inFile = found.filter((finding) => finding.file === file).map((f) => f.literal);
-      const stale =
-        literals === "*"
-          ? inFile.length > 0
-            ? []
-            : ["*"]
-          : literals.filter((l) => !inFile.includes(l));
-      assert.deepEqual(stale, [], `${file}: remove what is gone and lower MOST_EXCEPTIONS`);
+      const literals = found.filter((finding) => finding.file === file).map((f) => f.literal);
+      assert.equal(literals.length, count, `${file} holds ${literals.join(", ")}`);
     }
   });
 
-  test("the exception list does not grow, and the limit follows when it shrinks", () => {
-    const count = EXCEPTIONS.reduce(
-      (sum, e) => sum + (e.literals === "*" ? 1 : e.literals.length),
-      0,
+  test("the exceptions do not grow, and the limit follows when they shrink", () => {
+    assert.equal(
+      EXCEPTIONS.reduce((sum, e) => sum + e.count, 0),
+      MOST_EXCEPTIONS,
     );
-    assert.equal(count, MOST_EXCEPTIONS);
   });
 
   test("every structural exemption names a file that exists", () => {
