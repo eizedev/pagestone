@@ -4,26 +4,15 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
-import type { SchemaError } from "../../src/engine/schema/errors.ts";
 import {
   validateReport,
   validateRequest,
   validateTokens,
 } from "../../src/engine/schema/validate.ts";
+import { brief, errors, report, tokens } from "./documents.ts";
 import { cssValue, tokensToCss } from "../../src/engine/tokens/css.ts";
 import { defaultTokens } from "../../src/engine/tokens/default.ts";
 import { resolveTokens, type TokenGroup } from "../../src/engine/tokens/dtcg.ts";
-
-/** The errors of a document that must fail. */
-function errors(result: { valid: boolean; errors?: SchemaError[] }): SchemaError[] {
-  assert.equal(result.valid, false);
-  return result.errors ?? [];
-}
-
-const brief = (list: SchemaError[]) => list.map(({ path, code }) => `${path} ${code}`);
-
-const report = (...blocks: unknown[]) => ({ schemaVersion: 1, sections: [{ blocks }] });
-const tokens = (tree: unknown) => ({ schemaVersion: 1, tokens: tree });
 
 suite("errors", () => {
   test("come all at once: three mistakes in three places are three errors", () => {
@@ -97,79 +86,15 @@ suite("each error", () => {
   });
 });
 
-suite("errors past the limit", () => {
-  test("in a document as large as the limits allow come back as one error, quickly", () => {
-    const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
-    const sections = Array.from({ length: 100 }, () => ({ blocks }));
-    const started = performance.now();
-    const found = errors(validateReport({ schemaVersion: 1, sections }));
-    assert.ok(performance.now() - started < 5000);
-    assert.ok(["maxErrors", "moreErrors"].includes(found.at(-1)?.code ?? ""));
-    assert.ok(found.length <= LIMITS.errors + 1);
-  });
-
-  test("are counted, not listed", () => {
-    const blocks = Array.from({ length: LIMITS.errors + 50 }, () => ({ type: "heading" }));
-    const found = errors(validateReport(report(...blocks)));
-    assert.equal(found.length, LIMITS.errors + 1);
-    assert.equal(found.at(-1)?.code, "moreErrors");
-    assert.match(found.at(-1)?.message ?? "", /^50 more/);
-  });
-});
-
-suite("unreadable documents", () => {
-  test("a document nested deeper than the limit is refused before the schema, without recursion", () => {
-    let deep: unknown = "end";
-    for (let level = 0; level < 100_000; level++) deep = [deep];
-    const found = errors(validateReport({ ...report(), sections: deep }));
-    assert.deepEqual(
-      found.map(({ code }) => code),
-      ["maxDepth"],
-    );
-  });
-
-  test("a number JSON.parse reads as Infinity is refused before the schema", () => {
-    const tree = JSON.parse('{ "n": { "$type": "number", "$value": 1e999 } }') as unknown;
-    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), ["/tokens/n/$value number"]);
-  });
-
-  test("text that is not well-formed Unicode is refused before the schema", () => {
-    const found = errors(validateReport(report({ type: "heading", text: "a\ud800" })));
-    assert.deepEqual(brief(found), ["/sections/0/blocks/0/text unicode"]);
-    const key = JSON.parse('{ "schemaVersion": 1, "sections": [], "\\udc00": 1 }') as unknown;
-    assert.deepEqual(brief(errors(validateReport(key))), [" unicode"]);
-  });
-});
-
-suite("oversized documents", () => {
-  test("lists, texts and objects larger than any schema allows are refused unread", () => {
-    const sections = Array.from({ length: 100_000 }, () => 1);
-    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [
-      "/sections maxSize",
-    ]);
-    const title = "x".repeat(LIMITS.text + LIMITS.address);
-    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, title, sections: [] }))), [
-      "/title maxSize",
-    ]);
-  });
-
-  test("a field name no schema has is refused before it reaches a path", () => {
-    for (const name of ["x".repeat(LIMITS.name + 1), "a\nb", "\u001b[31m"]) {
-      const found = errors(validateReport({ schemaVersion: 1, sections: [{ [name]: 1 }] }));
-      assert.deepEqual(brief(found), ["/sections/0 fieldName"]);
-    }
+suite("the default design", () => {
+  test("passes the token schema and its checks", () => {
+    assert.equal(validateTokens(tokens(defaultTokens)).valid, true);
   });
 });
 
 /** Values that would end a style element, load a URL or close a CSS rule, in every place a design
  * can hold text. */
 const HOSTILE = ["</style>", "url(https://attacker.example/x)", ";}", 'x"; } body { color: red'];
-
-suite("the default design", () => {
-  test("passes the token schema and its checks", () => {
-    assert.equal(validateTokens(tokens(defaultTokens)).valid, true);
-  });
-});
 
 suite("hostile text in a design", () => {
   for (const text of HOSTILE) {

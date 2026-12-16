@@ -9,6 +9,12 @@
 export const LIMITS = Object.freeze({
   /** Nesting of any document, checked before the schema: the schemas need about 15 levels. */
   depth: 64,
+  /**
+   * Values in one document (objects, lists, texts, numbers), counted before the schema, so the
+   * cost of checking a document stays bounded. A report of a hundred pages holds a few thousand;
+   * tables come from data files (#12), not as values here.
+   */
+  values: 30_000,
   /** Errors reported for one document; the rest are counted, so a broken file stays readable. */
   errors: 200,
   /** Sections of a report. Each starts a new part of the PDF; a long report has a few dozen. */

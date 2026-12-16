@@ -50,9 +50,10 @@ function dimensionCss({ value, unit }: DimensionValue): string {
 
 const FONT_NAME = new RegExp(FONT_NAME_PATTERN, "u");
 
-function familyCss(name: string): string {
+function familyCss(name: unknown): string {
   // the token schema allows only such names; this keeps any other text out of the stylesheet
-  if (!FONT_NAME.test(name)) throw new Error("A font name holds a character CSS would read");
+  if (typeof name !== "string" || !FONT_NAME.test(name))
+    throw new Error("A font name holds a character CSS would read");
   return GENERIC_FAMILIES.has(name) ? name : JSON.stringify(name);
 }
 

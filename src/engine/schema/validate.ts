@@ -34,29 +34,36 @@ function validator(file: SchemaFile): Validator {
   return found;
 }
 
-/** The largest list, text and object any schema allows: anything larger is refused unread. */
-const LARGEST = {
+/**
+ * The largest list, text and object any schema allows: anything larger is refused unread. A test
+ * checks that no schema allows more. Texts are measured in UTF-16 units, the schemas in characters,
+ * so the text bound is twice the longest text.
+ */
+export const LARGEST = {
   list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames),
-  text: Math.max(LIMITS.text, LIMITS.address),
+  text: 2 * Math.max(LIMITS.text, LIMITS.address),
+  // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,
 };
 
-/** A field name no schema has: too long, or with a control character such as a line break. */
-const FOREIGN_NAME = /\p{Cc}/u;
+/** A field name no schema has: with a control or formatting character, such as a line break. */
+const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 /**
  * Why a document cannot be checked against its schema at all, before the validator spends memory
  * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
- * that is not finite (JSON.parse reads `1e999` as Infinity); or holds a list, a text or an object
- * larger than any schema allows, or a field name no schema has. Field names are checked before
+ * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
+ * or a list, a text or an object larger than any schema allows; or a field name no schema has. Field names are checked before
  * they become part of a path, so an error never echoes a long or control-laden name. Walked
  * without recursion, so no input overflows the stack.
  */
 function unreadable(document: unknown): SchemaError | undefined {
   const stack: [unknown, number, string][] = [[document, 0, ""]];
+  let count = 0;
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
     const [value, depth, path] = item;
+    if (++count > LIMITS.values) return UNREADABLE.size;
     const refused = unreadableValue(value, depth);
     if (refused !== undefined) return { ...refused, path };
     if (typeof value !== "object" || value === null) continue;
@@ -110,8 +117,8 @@ const UNREADABLE = {
     path: "",
     schemaPath: "",
     code: "maxSize",
-    message: "Is larger than any field of the schema allows.",
-    hint: "See the limits of the schema. Split long text or many blocks into sections.",
+    message: "Is larger than the schema allows.",
+    hint: "See the limits of the schema: one document holds at most a set number of values, lists and characters.",
   },
   name: {
     path: "",
