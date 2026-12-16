@@ -74,6 +74,9 @@ const PARSER_AND_SIZE: Record<string, string> = {
   ),
   "an area beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 20000 20000"'),
   CDATA: svg("<style><![CDATA[.x{}]]></style>"),
+  "more attributes in all than the bound": svg(
+    `<rect ${Array.from({ length: 50 }, (_, n) => `a${String(n)}="1"`).join(" ")}/>`.repeat(2001),
+  ),
   "a size beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 1e999 40"'),
 };
 
@@ -105,6 +108,11 @@ suite("what stays", () => {
   test("nesting and an element count within the bounds, also with > in quoted values", () => {
     const deep = "<g>".repeat(63) + '<rect data-x="a>b"/>' + "</g>".repeat(63);
     assert.match(checkSvg(svg(deep)).xml, /<rect/);
+  });
+
+  test("64 attributes on an element pass, and = in a quoted value is no attribute", () => {
+    const attributes = Array.from({ length: 63 }, (_, n) => `a${String(n)}="x=y=z"`).join(" ");
+    assert.match(checkSvg(svg(`<rect ${attributes}/>`)).xml, /a62="x=y=z"/);
   });
 
   test("the image takes its size from the viewBox, not from Mermaid's style", () => {

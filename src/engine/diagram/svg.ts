@@ -34,6 +34,8 @@ const LOADS = /url\(\s*(?!['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 const MOST_DEPTH = 64;
 const MOST_ELEMENTS = 50_000;
 const MOST_ATTRIBUTES = 64;
+/** All attributes together: the cost of each element's attributes adds up. */
+const MOST_ALL_ATTRIBUTES = 100_000;
 /**
  * The largest width or height an image may have, and the largest area, in CSS pixels: far beyond
  * any diagram that fits a page, which a template scales down to fit.
@@ -52,6 +54,7 @@ const refuse = (reason: string) =>
 function scan(xml: string): void {
   let depth = 0;
   let elements = 0;
+  let all = 0;
   for (let at = xml.indexOf("<"); at !== -1; at = xml.indexOf("<", at + 1)) {
     const next = xml[at + 1];
     if (next === "!" || next === "?") throw refuse("a declaration or comment");
@@ -62,9 +65,14 @@ function scan(xml: string): void {
     elements += 1;
     const { end, attributes } = tagEnd(xml, at);
     if (xml[end - 1] !== "/") depth += 1;
-    if (depth > MOST_DEPTH || elements > MOST_ELEMENTS || attributes > MOST_ATTRIBUTES) {
-      throw refuse("too deep or too large");
-    }
+    all += attributes;
+    const over = [
+      depth > MOST_DEPTH,
+      elements > MOST_ELEMENTS,
+      attributes > MOST_ATTRIBUTES,
+      all > MOST_ALL_ATTRIBUTES,
+    ];
+    if (over.includes(true)) throw refuse("too deep or too large");
     at = end;
   }
 }
