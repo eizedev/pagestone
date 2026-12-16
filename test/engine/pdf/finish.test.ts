@@ -95,6 +95,9 @@ const HOSTILE: Record<string, string[]> = {
   "a link's action for its parent page": linkWith(
     "/Dest [3 0 R /Fit] /PA << /S /Launch /F (calc.exe) >>",
   ),
+  "an action behind a reference of a later generation": linkWith("/A 5 1 R").concat(
+    "<< /S /Launch /F (calc.exe) >>",
+  ),
   "an action dressed as the attributes of a structure element": linkWith(
     "/A << /O /Layout /URI (javascript:1) >>",
   ),

@@ -121,14 +121,19 @@ function isAttributes(context: PDFContext, value: PDFObject): boolean {
   });
 }
 
-/** The actions a dictionary starts: its action (/A) and a link's action for its parent (/PA). */
-function actionsOf(context: PDFContext, dict: PDFDict): PDFObject[] {
-  const actions: PDFObject[] = [];
-  const action = resolve(context, dict.get(PDFName.of("A")));
-  const attributes = action !== undefined && isStructureElement(context, dict);
-  if (action !== undefined && !(attributes && isAttributes(context, action))) actions.push(action);
-  const parent = resolve(context, dict.get(PDFName.of("PA")));
-  if (parent !== undefined) actions.push(parent);
+/**
+ * The actions a dictionary starts: its action (/A) and a link's action for its parent (/PA). An
+ * entry whose reference names no object is kept as undefined, and refused: a viewer that ignores
+ * generations could find an object the check did not read as an action.
+ */
+function actionsOf(context: PDFContext, dict: PDFDict): (PDFObject | undefined)[] {
+  const actions: (PDFObject | undefined)[] = [];
+  for (const key of ["A", "PA"]) {
+    if (!dict.has(PDFName.of(key))) continue;
+    const action = resolve(context, dict.get(PDFName.of(key)));
+    const attributes = key === "A" && action !== undefined && isStructureElement(context, dict);
+    if (!(attributes && isAttributes(context, action))) actions.push(action);
+  }
   return actions;
 }
 
