@@ -155,6 +155,11 @@ differs from the image's title. The script needs no network.
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
   page title repeats the site name.
+- `whole-change`: the description answers the template's whole-change check
+  ([pull request](#pull-request)), read by
+  [`scripts/whole-change.ts`](scripts/whole-change.ts). Its own workflow,
+  [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the description is
+  edited.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
@@ -184,7 +189,10 @@ was read.
 
 - Link the issue. Write `Fixes #n` in the description, not in commit messages.
 - A change to docs or code fills in the template's whole-change check: what you read whole, and how
-  you reshaped it instead of appending.
+  you reshaped it instead of appending. Write below the template's comment: CI fails while the
+  section is missing or holds only the template's text. Editing the description runs that check
+  again at once; the required `done` follows with your next push, or a maintainer re-runs it.
+  Dependabot's pull requests, and changes to `assets/` alone, skip the check.
 - Say what you tested.
 - [AGENTS.md](AGENTS.md#reviews-and-merging) says which reviews a change gets and who merges it.
 

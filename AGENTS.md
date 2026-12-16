@@ -88,6 +88,7 @@ These join the table with the pull requests that bring them:
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generator of
   the design tokens (`tokens.ts`), the drawing of the doc images and the copy step of the docs site.
+  `whole-change.ts` checks a pull request's whole-change section.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
   Dependabot.
