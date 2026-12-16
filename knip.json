@@ -3,6 +3,7 @@
   "include": ["files", "exports", "nsExports", "types", "nsTypes", "enumMembers", "duplicates"],
   "entry": [
     "src/*/index.ts",
+    "src/cli/bin.ts",
     "scripts/*.ts",
     "test/**/*.test.ts",
     "src/engine/templates/worker.ts"

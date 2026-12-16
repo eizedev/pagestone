@@ -10,11 +10,11 @@ This section holds the exact details of each interface:
 - the [schemas](schemas.md) of the report, the design tokens and the render request, with their
   limits and the errors validation returns
 - the [blocks](blocks.md) a report is built from, with an example of each
+- the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
 
 These come with the pull requests that build them:
 
 - the REST API under `/v1`, with its OpenAPI document
-- the command line `pagestone`
 - the MCP tools
 - the settings, including the `PAGESTONE_` environment variables
 

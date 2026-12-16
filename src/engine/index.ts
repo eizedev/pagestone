@@ -115,6 +115,9 @@ export {
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
+// a validated render request to a PDF, the path every interface takes, and what its errors tell
+export { renderPdf, type RenderOptions } from "./render.ts";
+export { describeError, type EngineProblem } from "./errors.ts";
 // templates: the report's HTML document from an operator's template, rendered in a worker
 export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
 export {

@@ -1,0 +1,67 @@
+// What a caller is told about an error the engine raised: its code, its message and, where known,
+// the place in the request. The command line prints it, and the REST API's Problem Details (#31)
+// will carry the same codes and paths. Only the engine's own error classes are described: their
+// messages hold no value from the data and no path of the machine. Any other error, such as a
+// file system error with its path, is no answer for a caller and stays undescribed.
+import { BlockError } from "./blocks/limits.ts";
+import { ChartError } from "./charts/limits.ts";
+import { DataError } from "./data/errors.ts";
+import { DiagramError } from "./diagram/errors.ts";
+import { LocaleError } from "./locale/errors.ts";
+import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
+import { TemplateError } from "./templates/limits.ts";
+import { TextLimitError } from "./text/limits.ts";
+
+/** An engine error as a caller sees it. */
+export interface EngineProblem {
+  /** The error's code, as the engine's error classes and the docs pages name it. */
+  readonly code: string;
+  readonly message: string;
+  /** Where in the request, as a JSON Pointer (RFC 6901), when the error knows it. */
+  readonly path?: string;
+  /**
+   * Whose problem it is: `input` when the request or its data cannot be rendered as sent, `engine`
+   * when the PDF engine failed on its own, such as a browser that did not start.
+   */
+  readonly cause: "input" | "engine";
+}
+
+/** The PDF engine's codes that are about the engine, not about the document it was given. */
+const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
+  "launch",
+  "unsafe",
+  "crash",
+  "closed",
+]);
+
+const CODED = [ChartError, LocaleError, TemplateError, TextLimitError] as const;
+
+/**
+ * The problem an engine error describes, with a path into the request where the error knows one:
+ * the data set, or the place of a block in the report, prefixed with `/report`. Undefined for any
+ * other error.
+ */
+export function describeError(error: unknown): EngineProblem | undefined {
+  if (error instanceof BlockError || error instanceof DiagramError) {
+    const { code, message, path } = error;
+    return path === ""
+      ? { code, message, cause: "input" }
+      : { code, message, path: `/report${path}`, cause: "input" };
+  }
+  if (error instanceof PdfEngineError) {
+    const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";
+    return { code: error.code, message: error.message, cause };
+  }
+  if (error instanceof DataError) {
+    // the data set in the request, or "" for data read without a request
+    const { code, message, path } = error;
+    return path === ""
+      ? { code, message, cause: "input" }
+      : { code, message, path, cause: "input" };
+  }
+  if (CODED.some((type) => error instanceof type)) {
+    const { code, message } = error as InstanceType<(typeof CODED)[number]>;
+    return { code, message, cause: "input" };
+  }
+  return undefined;
+}

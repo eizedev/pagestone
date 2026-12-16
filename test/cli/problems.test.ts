@@ -1,0 +1,59 @@
+// What the command line says when it fails, checked without a process: the exit code of each kind
+// of error, an unexpected error without its message or stack, the display name, and a PDF that
+// would go to a terminal.
+import assert from "node:assert/strict";
+import { Readable, Writable } from "node:stream";
+import { suite, test } from "node:test";
+import { runCli, type Io } from "../../src/cli/index.ts";
+import { displayName } from "../../src/cli/name.ts";
+import { EXIT_CODES, problemOf } from "../../src/cli/problems.ts";
+import { PdfEngineError, TemplateError } from "../../src/engine/index.ts";
+
+/** A stream that keeps what is written to it. */
+function sink(isTTY = false): Writable & { text: () => string; isTTY: boolean } {
+  const chunks: Buffer[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      chunks.push(chunk);
+      done();
+    },
+  });
+  return Object.assign(stream, { isTTY, text: () => Buffer.concat(chunks).toString() });
+}
+
+suite("problemOf", () => {
+  test("an engine error keeps its code; the engine's own failure has an exit code of its own", () => {
+    assert.deepEqual(problemOf(new TemplateError("template-unknown", "x")), {
+      exit: EXIT_CODES.input,
+      problem: { code: "template-unknown", message: "x" },
+    });
+    assert.equal(problemOf(new PdfEngineError("launch", "x")).exit, EXIT_CODES.engine);
+  });
+
+  test("an unexpected error is internal and shows neither its message nor its stack", () => {
+    const error = Object.assign(new Error("EACCES: open '/home/user/secret'"), { code: "EACCES" });
+    const { exit, problem } = problemOf(error);
+    assert.equal(exit, EXIT_CODES.internal);
+    assert.equal(problem.code, "internal");
+    assert.doesNotMatch(JSON.stringify(problem), /secret|EACCES|at /);
+  });
+});
+
+suite("displayName", () => {
+  test("is pagestone without a setting, and the setting cut to one short printable line", () => {
+    assert.equal(displayName({}), "pagestone");
+    assert.equal(displayName({ PAGESTONE_CLI_NAME: " \u0007 " }), "pagestone");
+    assert.equal(displayName({ PAGESTONE_CLI_NAME: " Acme\nReports " }), "AcmeReports");
+    assert.equal(displayName({ PAGESTONE_CLI_NAME: "x".repeat(100) }), "x".repeat(64));
+  });
+});
+
+test("render refuses to write a PDF to a terminal", async () => {
+  const stdout = sink(true);
+  const stderr = sink();
+  const io: Io = { stdin: Readable.from([]), stdout, stderr, env: {} };
+  const code = await runCli(["render", "--json"], io);
+  assert.equal(code, EXIT_CODES.usage);
+  assert.equal(stdout.text(), "");
+  assert.equal((JSON.parse(stderr.text()) as { code: string }).code, "usage");
+});
