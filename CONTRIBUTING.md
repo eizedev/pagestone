@@ -61,6 +61,11 @@ npm run growth   # the growth guards, below
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
+- The same file holds the locale rule in `src/`: every `Intl` call, `toLocale*` call and
+  `localeCompare` names its locale, and every `Intl.DateTimeFormat`, `toLocaleDateString` and
+  `toLocaleTimeString` writes `timeZone` in its options. Otherwise the machine's locale or time zone
+  decides, which [locale](https://pagestone.eize.dev/concepts/locale/) rules out. Use the formatters
+  in `src/engine/locale/`. The rule reads the call's text; its comment names what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
