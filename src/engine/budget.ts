@@ -129,5 +129,3 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     },
   };
 }
-
-// temporary: lets the mutation workflow run on this file in its pull request; reverted before the merge
