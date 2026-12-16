@@ -4,30 +4,37 @@
 // custom property and TypeScript reads the generated constants. Relative units (em, rem, %) and
 // unitless numbers stay allowed: they scale with the tokens.
 //
-// The check reads every .ts and .css file git tracks or would track. In TypeScript it reads string
-// and template literals, and numbers given to a style property such as `fontSize: 12`; comments
-// do not count. In CSS it reads everything outside comments. Templates join it when they come
-// (#19).
+// The check reads every TypeScript, JavaScript and CSS file git tracks or would track. In code it
+// reads string and template literals, and numbers given to a style property such as
+// `fontSize: 12`; comments do not count. In CSS it reads everything outside comments, colour names
+// included. The template files of #19 join it with their file type.
+//
+// Known limits: a colour name in a code string (`"red"`) passes, because words such as "red" are
+// also ordinary text; a CSS value that is a font or keyword named like a colour (`Gold`) fails, and
+// so does an id selector that reads as hex (`#bad`).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { suite, test } from "node:test";
 import ts from "typescript";
+import { GENERATED, SOURCE } from "../../scripts/tokens.ts";
 
 const root = new URL("../../", import.meta.url);
 
-/** Files that hold literals by design, each with its reason. */
-const STRUCTURAL: Record<string, string> = {
-  "src/engine/tokens/default.ts": "the one source of the design tokens",
-  "src/engine/tokens/generated/default.css": "generated from the token source",
-  "src/engine/tokens/generated/default.ts": "generated from the token source",
-  "test/repository/literals.test.ts": "this check's own examples",
-  "test/engine/tokens.test.ts": "values that test the token walk and the CSS it writes",
-};
+/**
+ * The files that hold literals by design: the token source, the files generated from it, and this
+ * check's own examples. They come from the generator and this file's own address, so no file can
+ * join them without changing what the generator writes.
+ */
+const STRUCTURAL = new Set([
+  SOURCE,
+  ...Object.values(GENERATED),
+  new URL(import.meta.url).pathname.slice(root.pathname.length),
+]);
 
 interface Exception {
   file: string;
-  /** The literal as the check reports it. */
+  /** The literal as the check reports it, or `*` for every literal of the file. */
   literal: string;
   reason: string;
 }
@@ -37,8 +44,14 @@ interface Exception {
  * the test below until a maintainer raises MOST_EXCEPTIONS, and an entry that no longer matches
  * fails until it is removed and the limit lowered. Prefer a token.
  */
-const EXCEPTIONS: readonly Exception[] = [];
-const MOST_EXCEPTIONS = 0;
+const EXCEPTIONS: readonly Exception[] = [
+  {
+    file: "test/engine/tokens.test.ts",
+    literal: "*",
+    reason: "colours and lengths as input and expected output of the token walk and its CSS",
+  },
+];
+const MOST_EXCEPTIONS = 1;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;
@@ -79,7 +92,7 @@ function cssLiterals(css: string): string[] {
   return [...inText(code), ...named];
 }
 
-/** The colour and length literals in TypeScript: in strings, and as numbers of style properties. */
+/** The colour and length literals in code: in strings, and as numbers of style properties. */
 function tsLiterals(source: string): string[] {
   const found: string[] = [];
   const file = ts.createSourceFile("file.ts", source, ts.ScriptTarget.Latest, false);
@@ -105,10 +118,17 @@ function tsLiterals(source: string): string[] {
 function checkedFiles(): string[] {
   const out = execFileSync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "--", "*.ts", "*.css"],
+    [
+      "ls-files",
+      "--cached",
+      "--others",
+      "--exclude-standard",
+      "--",
+      ...["*.ts", "*.mts", "*.cts", "*.js", "*.mjs", "*.cjs", "*.css"],
+    ],
     { cwd: root, encoding: "utf8" },
   );
-  return out.split("\n").filter((file) => file !== "" && !(file in STRUCTURAL));
+  return out.split("\n").filter((file) => file !== "" && !STRUCTURAL.has(file));
 }
 
 function findings(): { file: string; literal: string }[] {
@@ -167,18 +187,28 @@ suite("the check itself", () => {
   });
 });
 
+/** Whether an exception covers a finding: the same file, and the same literal or `*`. */
+function covers(exception: Exception, finding: { file: string; literal: string }): boolean {
+  return (
+    exception.file === finding.file &&
+    (exception.literal === "*" || exception.literal === finding.literal)
+  );
+}
+
 suite("the repository", () => {
   test("has no colour or length literal outside the design tokens", () => {
-    const allowed = new Set(EXCEPTIONS.map((e) => `${e.file}\n${e.literal}`));
-    const found = findings().filter(({ file, literal }) => !allowed.has(`${file}\n${literal}`));
+    const found = findings().filter((finding) => !EXCEPTIONS.some((e) => covers(e, finding)));
     assert.deepEqual(found, [], "use a design token, see docs/concepts/design-tokens.md");
   });
 
   test("each exception has a reason and still matches a literal", () => {
-    const found = new Set(findings().map(({ file, literal }) => `${file}\n${literal}`));
+    const found = findings();
     for (const exception of EXCEPTIONS) {
       assert.ok(exception.reason.trim() !== "", `${exception.file}: give a reason`);
-      assert.ok(found.has(`${exception.file}\n${exception.literal}`), `${exception.file}: stale`);
+      assert.ok(
+        found.some((finding) => covers(exception, finding)),
+        `${exception.file}: stale`,
+      );
     }
   });
 
@@ -187,7 +217,7 @@ suite("the repository", () => {
   });
 
   test("every structural exemption names a file that exists", () => {
-    for (const file of Object.keys(STRUCTURAL)) {
+    for (const file of STRUCTURAL) {
       assert.ok(readFileSync(new URL(file, root), "utf8").length > 0, file);
     }
   });

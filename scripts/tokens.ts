@@ -2,13 +2,15 @@
 // the CSS custom properties and the TypeScript constants. Run it with `npm run tokens` after a
 // change to the tokens. test/engine/tokens.test.ts fails while the files are stale.
 import { writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import { cssValue, tokensToCss } from "../src/engine/tokens/css.ts";
 import { defaultTokens } from "../src/engine/tokens/default.ts";
 import { resolveTokens, type TokenGroup } from "../src/engine/tokens/dtcg.ts";
 
 const root = new URL("../", import.meta.url);
-const SOURCE = "src/engine/tokens/default.ts";
+/** The one source of the design tokens, from the repository root. */
+export const SOURCE = "src/engine/tokens/default.ts";
 
 /** The generated files, by their path from the repository root. */
 export const GENERATED = {
@@ -53,7 +55,8 @@ export async function generate(): Promise<Record<keyof typeof GENERATED, string>
   };
 }
 
-if (import.meta.main) {
+// run as a script, not imported by the test
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = await generate();
   for (const [kind, path] of Object.entries(GENERATED)) {
     await writeFile(new URL(path, root), files[kind as keyof typeof GENERATED]);

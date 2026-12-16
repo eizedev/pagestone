@@ -6,7 +6,11 @@ import { suite, test } from "node:test";
 import { generate, GENERATED } from "../../scripts/tokens.ts";
 import { contrastRatio, MIN_CONTRAST } from "../../src/engine/tokens/contrast.ts";
 import { cssValue, tokensToCss } from "../../src/engine/tokens/css.ts";
-import { contrastPairs, defaultTokens } from "../../src/engine/tokens/default.ts";
+import {
+  contrastPairs,
+  defaultTokens,
+  withoutContrastPair,
+} from "../../src/engine/tokens/default.ts";
 import type { ColorValue, TokenGroup } from "../../src/engine/tokens/dtcg.ts";
 import { dimension, resolveTokens, srgb } from "../../src/engine/tokens/dtcg.ts";
 
@@ -63,6 +67,7 @@ suite("resolveTokens", () => {
       ["no type", { a: { $value: 1 } }],
       ["clash", { a: { $type: "number", $value: 1 }, b: { $type: "color", $value: "{a}" } }],
       ["name", { "a.b": { $type: "number", $value: 1 } }],
+      ["null", JSON.parse('{ "a": null }') as TokenGroup],
     ];
     for (const [name, tree] of cases) assert.throws(() => resolveTokens(tree), Error, name);
   });
@@ -110,6 +115,12 @@ suite("contrast", () => {
       .filter((token) => token.type === "color")
       .map((token) => [token.path.join("."), token.value as ColorValue]),
   );
+
+  test("every colour token is in a pair, or has a reason why not", () => {
+    const paired = new Set(contrastPairs.flatMap(({ fore, back }) => [fore, back]));
+    const unpaired = [...colors.keys()].filter((name) => !paired.has(name));
+    assert.deepEqual(unpaired.sort(), Object.keys(withoutContrastPair).sort());
+  });
 
   for (const { fore, back, use } of contrastPairs) {
     test(`${fore} on ${back} is readable as ${use}`, () => {

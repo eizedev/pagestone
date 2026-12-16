@@ -53,7 +53,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
-| Design tokens: the default design's values and names; their format and CSS names | [src/engine/tokens/default.ts](src/engine/tokens/default.ts); [design tokens](docs/concepts/design-tokens.md) and [decision 0003](docs/decisions/0003-design-tokens.md) |
+| The design tokens: names and values of the default design | [src/engine/tokens/default.ts](src/engine/tokens/default.ts) |
+| The token format and the CSS names of tokens | [design tokens](docs/concepts/design-tokens.md), [decision 0003](docs/decisions/0003-design-tokens.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |

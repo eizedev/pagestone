@@ -119,3 +119,17 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.status.bad", back: "color.surface.page", use: "graphic" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
 ];
+
+/**
+ * The colour tokens without a contrast pair, each with its reason. The contrast test fails on a
+ * colour token that is in neither list.
+ */
+export const withoutContrastPair: Readonly<Record<string, string>> = {
+  "color.line.default": "a hairline between rows; it carries no meaning of its own",
+  ...Object.fromEntries(
+    ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [
+      `color.chart.${n}`,
+      "a chart series, named by its legend or label; its contrast comes with the charts (#16)",
+    ]),
+  ),
+};

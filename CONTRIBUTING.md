@@ -59,9 +59,9 @@ npm test         # node --test on test/**/*.test.ts
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
 - `test/repository/literals.test.ts` fails on a colour (hex, a colour function, a CSS colour name)
   or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. Use a token: a
-  CSS custom property in CSS, the generated constants in code. An exception names its reason in
-  that file's list, which may only shrink: a new entry waits for a maintainer, and a test fails
-  until the limit beside the list is raised.
+  CSS custom property in CSS, the generated constants in code.
+- An exception to that check names its reason in the file's list. The list may only shrink: a new
+  entry waits for a maintainer, and a test fails until the limit beside the list is raised.
 
 Every change to Markdown:
 

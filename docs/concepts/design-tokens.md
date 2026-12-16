@@ -6,8 +6,9 @@ description: How Pagestone describes the look of a PDF with design tokens in the
 # Design tokens
 
 Design tokens hold every colour, font, size and distance of a PDF. Templates refer to them by name
-and never write a value of their own. Change a token, and every template that uses it changes with
-it.
+and never write a value of their own, so a change to a token reaches every template that uses it.
+The templates come with [#19](https://github.com/eizedev/pagestone/issues/19); this page describes
+the tokens they read.
 
 ## The format
 
@@ -28,7 +29,7 @@ Format Module 2025.10). A token has a `$type` and a `$value`; groups nest tokens
 }
 ```
 
-Pagestone reads these types:
+Pagestone understands these types:
 
 | `$type` | `$value` |
 | --- | --- |
@@ -47,7 +48,7 @@ A token can refer to another one: `{ "$value": "{color.accent}" }` takes the val
 ## The default design
 
 The default design is neutral: a white page, one blue accent, Inter for text, JetBrains Mono for
-code, and quiet grey lines on A4. Every template falls back to it. A design of your own, checked
+code, and quiet grey lines on A4. Templates fall back to it. A design of your own, checked
 by the token schema, comes with [#11](https://github.com/eizedev/pagestone/issues/11). The groups:
 
 | Group | Holds |
@@ -63,14 +64,18 @@ lists every token with its value. Token names are public interface: a release ma
 renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
-colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair.
+colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. The chart
+colours are not checked against the page yet; that comes with the charts
+([#16](https://github.com/eizedev/pagestone/issues/16)).
 
 ## In a template
 
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
 `color: var(--ps-color-text-muted)` and `margin-block: var(--ps-space-4)`.
 
-Templates and Pagestone's own code use no colour or absolute length of their own: a check fails on
-a hex colour, a colour function, a colour name or a `px`, `pt` or `mm` value outside the tokens.
+Pagestone's own code and stylesheets use no colour or absolute length of their own. A check fails
+on a hex colour, a colour function or a `px`, `pt` or `mm` value outside the tokens, and in CSS
+also on a colour name. It reads TypeScript, JavaScript and CSS files; template files join it with
+the templates.
 [Contributing](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change)
 says how it works.

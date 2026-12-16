@@ -76,7 +76,12 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
   const own: unknown = (group as { $type?: unknown }).$type;
   const groupType = typeof own === "string" ? (own as TokenType) : inherited;
   for (const [name, node] of Object.entries(group)) {
-    if (name.startsWith("$") || typeof node !== "object") continue;
+    if (name.startsWith("$")) continue;
+    // a tree read from a file can hold anything the type does not allow
+    const value: unknown = node;
+    if (typeof value !== "object" || value === null || node === undefined) {
+      throw new Error(`${[...path, name].join(".")} is neither a token nor a group`);
+    }
     if (/[{}.]/.test(name)) throw new Error(`Token name ${[...path, name].join(".")} has { } or .`);
     if (isToken(node)) found.set([...path, name].join("."), { token: node, groupType });
     else for (const entry of collect(node, [...path, name], groupType)) found.set(...entry);

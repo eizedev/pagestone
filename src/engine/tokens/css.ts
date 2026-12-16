@@ -26,8 +26,13 @@ const GENERIC_FAMILIES = new Set([
   "math",
 ]);
 
+function finite(value: number): number {
+  if (!Number.isFinite(value)) throw new Error(`${String(value)} is not a finite number`);
+  return value;
+}
+
 function hexByte(unit: number): string {
-  return Math.round(Math.min(1, Math.max(0, unit)) * 255)
+  return Math.round(Math.min(1, Math.max(0, finite(unit))) * 255)
     .toString(16)
     .padStart(2, "0");
 }
@@ -38,7 +43,7 @@ function colorCss({ components, alpha }: ColorValue): string {
 }
 
 function dimensionCss({ value, unit }: DimensionValue): string {
-  return `${String(value)}${unit}`;
+  return `${String(finite(value))}${unit}`;
 }
 
 function familyCss(name: string): string {
