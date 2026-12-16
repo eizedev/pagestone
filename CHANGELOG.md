@@ -26,6 +26,10 @@ All notable changes to Pagestone are listed here. The format follows
   its path, the schema keyword and a hint, and never fetches a schema. Design token values are
   typed, so only typed values and checked font names reach CSS. `$extensions` and `$deprecated`
   from design tools are accepted and ignored ([#11](https://github.com/eizedev/pagestone/issues/11)).
+- [Printing](https://pagestone.eize.dev/concepts/printing/) in Chromium with its sandbox on, on a
+  page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
+  a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own
+  background services are switched off ([#21](https://github.com/eizedev/pagestone/issues/21)).
 - [Data readers](https://pagestone.eize.dev/concepts/data/) for JSON and CSV. They check the size,
   row, column and cell limits before parsing, and convert numbers and dates only where a column's
   type is declared. Their errors have a code and hold no value from the data

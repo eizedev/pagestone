@@ -1,0 +1,151 @@
+// The Chromium engine's life: one shared browser, a fresh one after a number of jobs, the check
+// that refuses a browser without its sandbox or with a background service on, and close.
+import assert from "node:assert/strict";
+import { after, before, suite, test } from "node:test";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import { createChromiumEngine, PdfEngineError } from "../../../src/engine/index.ts";
+import { BACKGROUND_SERVICES_OFF, commandLine } from "../../../src/engine/pdf/chromium/launch.ts";
+import { launchInto, startTrap, type Trap } from "./trap.ts";
+
+const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
+
+const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
+
+/** Whether `promise` rejects with a PdfEngineError of `code`. */
+async function rejectsWith(promise: Promise<unknown>, code: string): Promise<void> {
+  await assert.rejects(promise, (error) => error instanceof PdfEngineError && error.code === code);
+}
+
+let trap: Trap;
+before(async () => {
+  trap = await startTrap();
+});
+after(async () => {
+  await trap.close();
+});
+
+suite("one shared browser", () => {
+  test("prints a PDF, and parallel jobs share one browser", async () => {
+    const launched: Browser[] = [];
+    const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+    try {
+      const pdfs = await Promise.all([1, 2, 3, 4].map(() => engine.print(DOCUMENT)));
+      assert.ok(pdfs.every(isPdf));
+      assert.equal(launched.length, 1);
+      // every job closed its context
+      assert.deepEqual(
+        launched.map((browser) => browser.contexts().length),
+        [0],
+      );
+    } finally {
+      await engine.close();
+    }
+    assert.equal(launched[0]?.isConnected(), false);
+  });
+
+  test("a fresh browser takes over after jobsPerBrowser jobs, and the old one closes", async () => {
+    const launched: Browser[] = [];
+    const engine = createChromiumEngine({ jobsPerBrowser: 2, launch: launchInto(trap, launched) });
+    try {
+      for (let job = 0; job < 5; job += 1) await engine.print(DOCUMENT);
+      assert.equal(launched.length, 3);
+      // the old browsers close when their last job has ended, without the engine waiting
+      for (
+        let tries = 0;
+        tries < 100 && launched.filter((b) => b.isConnected()).length > 1;
+        tries += 1
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.deepEqual(
+        launched.map((browser) => browser.isConnected()),
+        [false, false, true],
+      );
+    } finally {
+      await engine.close();
+    }
+  });
+
+  test("jobsPerBrowser must be a whole number of at least 1", () => {
+    for (const jobsPerBrowser of [0, -1, 1.5, Number.NaN]) {
+      assert.throws(() => createChromiumEngine({ jobsPerBrowser }), RangeError);
+    }
+  });
+});
+
+suite("close", () => {
+  test("close fails a running job with closed", async () => {
+    const launched: Browser[] = [];
+    const watched = createChromiumEngine({ launch: launchInto(trap, launched) });
+    await watched.start();
+    const job = rejectsWith(watched.print(DOCUMENT.repeat(20_000)), "closed");
+    // close while the job's page exists
+    while (launched[0]?.contexts().every((context) => context.pages().length === 0) ?? true) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    await watched.close();
+    await job;
+  });
+
+  test("a closed engine prints nothing", async () => {
+    const engine = createChromiumEngine({ launch: launchInto(trap) });
+    await engine.start();
+    await engine.close();
+    await rejectsWith(engine.print(DOCUMENT), "closed");
+  });
+});
+
+suite("the check at start", () => {
+  test("the running browser has its sandbox on and every background service off", async () => {
+    const launched: Browser[] = [];
+    const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+    try {
+      await engine.start();
+      const [browser] = launched;
+      assert.ok(browser);
+      const args = await commandLine(browser);
+      assert.ok(!args.includes("--no-sandbox"));
+      for (const arg of BACKGROUND_SERVICES_OFF) assert.ok(args.includes(arg), arg);
+    } finally {
+      await engine.close();
+    }
+  });
+
+  test("refuses to start a browser without its sandbox, and closes it", async () => {
+    const launched: Browser[] = [];
+    const withoutSandbox = (options: LaunchOptions) =>
+      launchInto(trap, launched)({ ...options, chromiumSandbox: false });
+    const engine = createChromiumEngine({ launch: withoutSandbox });
+    await rejectsWith(engine.start(), "unsafe");
+    await rejectsWith(engine.print(DOCUMENT), "unsafe");
+    assert.ok(launched.length > 0 && launched.every((browser) => !browser.isConnected()));
+    await engine.close();
+  });
+
+  test("refuses a browser that lacks a switch for a background service", async () => {
+    const launched: Browser[] = [];
+    const withUpdates = (options: LaunchOptions) =>
+      launchInto(
+        trap,
+        launched,
+      )({
+        ...options,
+        args: options.args?.filter((arg) => arg !== "--disable-component-update") ?? [],
+        ignoreDefaultArgs: ["--disable-component-update"],
+      });
+    const engine = createChromiumEngine({ launch: withUpdates });
+    await rejectsWith(engine.start(), "unsafe");
+    assert.ok(launched.every((browser) => !browser.isConnected()));
+    await engine.close();
+  });
+
+  test("a browser that does not start is an error, never a download", async () => {
+    const missing = (options: LaunchOptions) =>
+      chromium.launch({ ...options, executablePath: join(tmpdir(), "no-chromium-here") });
+    const engine = createChromiumEngine({ launch: missing });
+    await rejectsWith(engine.start(), "launch");
+    await engine.close();
+  });
+});

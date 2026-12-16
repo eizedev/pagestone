@@ -1,0 +1,135 @@
+// The Chromium PDF engine: one shared browser, a fresh context for each job, and a fresh browser
+// after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
+// a few; a browser that lives for ever collects whatever its jobs left behind.
+import type { Browser, LaunchOptions } from "playwright-core";
+import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
+import { startChromium } from "./launch.ts";
+import { printPage } from "./print-page.ts";
+
+export interface ChromiumEngineOptions {
+  /**
+   * How many jobs one browser prints before a fresh one takes over; the old one closes when its
+   * last job ends. Default 100.
+   */
+  jobsPerBrowser?: number;
+  /**
+   * Starts Chromium with the engine's options. Tests use it to watch the browser; the engine checks
+   * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
+   * @internal
+   */
+  launch?: (options: LaunchOptions) => Promise<Browser>;
+}
+
+const DEFAULT_JOBS_PER_BROWSER = 100;
+
+/** One browser and the jobs it took. */
+interface Generation {
+  browser: Promise<Browser>;
+  jobs: number;
+  running: number;
+  retired: boolean;
+}
+
+class ChromiumEngine implements PdfEngine {
+  readonly #jobsPerBrowser: number;
+  readonly #launch: ChromiumEngineOptions["launch"];
+  #current: Generation | undefined;
+  readonly #all = new Set<Generation>();
+  readonly #closing = new Set<Promise<void>>();
+  #closed = false;
+
+  constructor(options: ChromiumEngineOptions) {
+    const jobs = options.jobsPerBrowser ?? DEFAULT_JOBS_PER_BROWSER;
+    if (!Number.isInteger(jobs) || jobs < 1) {
+      throw new RangeError(
+        `jobsPerBrowser must be a whole number of at least 1, not ${String(jobs)}`,
+      );
+    }
+    this.#jobsPerBrowser = jobs;
+    this.#launch = options.launch;
+  }
+
+  async start(): Promise<void> {
+    await this.#generation().browser;
+  }
+
+  async print(html: string): Promise<Uint8Array> {
+    const generation = this.#generation();
+    generation.jobs += 1;
+    generation.running += 1;
+    if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
+    try {
+      return await printPage(await generation.browser, html);
+    } catch (error) {
+      // a job the engine's close cut off
+      if (this.#closed)
+        throw new PdfEngineError("closed", "The PDF engine closed.", { cause: error });
+      throw error;
+    } finally {
+      generation.running -= 1;
+      if (generation.retired && generation.running === 0) void this.#end(generation);
+    }
+  }
+
+  async close(): Promise<void> {
+    this.#closed = true;
+    this.#current = undefined;
+    await Promise.all([...this.#all].map((generation) => this.#end(generation)));
+    // browsers that were closing already, such as a retired one whose last job just ended
+    await Promise.all(this.#closing);
+  }
+
+  /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
+  #generation(): Generation {
+    if (this.#closed) throw new PdfEngineError("closed", "The PDF engine is closed.");
+    if (this.#current !== undefined) return this.#current;
+    const generation: Generation = {
+      browser: startChromium(this.#launch),
+      jobs: 0,
+      running: 0,
+      retired: false,
+    };
+    this.#current = generation;
+    this.#all.add(generation);
+    generation.browser.then(
+      // a crashed browser takes no new jobs; the next job starts a fresh one
+      (browser) => {
+        browser.on("disconnected", () => {
+          this.#forget(generation);
+        });
+      },
+      // a browser that did not start is tried again by the next job
+      () => {
+        this.#forget(generation);
+      },
+    );
+    return generation;
+  }
+
+  /** New jobs go to a fresh browser; this one closes when its last job ends. */
+  #retire(generation: Generation): void {
+    generation.retired = true;
+    if (this.#current === generation) this.#current = undefined;
+  }
+
+  #forget(generation: Generation): void {
+    this.#retire(generation);
+    this.#all.delete(generation);
+  }
+
+  async #end(generation: Generation): Promise<void> {
+    this.#forget(generation);
+    const closing = generation.browser
+      .then((browser) => browser.close())
+      // a browser that did not start or is gone already needs no closing
+      .catch(() => undefined);
+    this.#closing.add(closing);
+    await closing;
+    this.#closing.delete(closing);
+  }
+}
+
+/** A PDF engine that prints in Chromium. */
+export function createChromiumEngine(options: ChromiumEngineOptions = {}): PdfEngine {
+  return new ChromiumEngine(options);
+}
