@@ -16,6 +16,15 @@ const refused = (xml: string) => {
 };
 
 /** Markup an image of a report does not take. */
+/** Six levels, each drawing the one below ten times: a million elements from a few kilobytes. */
+function nested(target: (id: string, inner: string) => string, reference: (id: string) => string) {
+  let defs = target("k0", "<rect/>");
+  for (let level = 1; level <= 6; level += 1) {
+    defs += target(`k${String(level)}`, reference(`k${String(level - 1)}`).repeat(10));
+  }
+  return svg(`<defs>${defs}</defs>${reference("k6")}`);
+}
+
 const MARKUP: Record<string, string> = {
   "a script": svg("<script>alert(1)</script>"),
   "a script in another namespace prefix": svg(
@@ -89,23 +98,47 @@ const PARSER_AND_SIZE: Record<string, string> = {
       '</defs><use href="#l9"/>',
   ),
   // a mask, clip path, marker, pattern or filter image that references another multiplies the same way
-  "a mask inside a referenced mask": svg(
-    '<defs><mask id="a"><rect width="1" height="1"/></mask><mask id="b"><rect width="1" height="1" mask="url(#a)"/></mask></defs><rect width="1" height="1" mask="url(#b)"/>',
+  "nested masks": nested(
+    (id, inner) => `<mask id="${id}">${inner}</mask>`,
+    (id) => `<rect mask="url(#${id})"/>`,
   ),
-  "a clip path inside a referenced clip path": svg(
-    '<defs><clipPath id="a"><rect width="1" height="1"/></clipPath><clipPath id="b"><rect width="1" height="1" clip-path="url(#a)"/></clipPath></defs><rect width="1" height="1" clip-path="url(#b)"/>',
+  "nested masks, the reference in capitals": nested(
+    (id, inner) => `<mask id="${id}">${inner}</mask>`,
+    (id) => `<rect mask="URL(#${id})"/>`,
   ),
-  "a marker inside a referenced marker": svg(
-    '<defs><marker id="a"><rect width="1" height="1"/></marker><marker id="b"><path d="M0 0L1 1" marker-mid="url(#a)"/></marker></defs><path d="M0 0L1 1L2 2" marker-mid="url(#b)"/>',
+  "nested clip paths": nested(
+    (id, inner) => `<clipPath id="${id}">${inner}</clipPath>`,
+    (id) => `<rect clip-path="url(#${id})"/>`,
   ),
-  "a pattern inside a referenced pattern": svg(
-    '<defs><pattern id="a" width="1" height="1"><rect width="1" height="1"/></pattern><pattern id="b" width="2" height="2"><rect width="2" height="2" fill="url(#a)"/></pattern></defs><rect width="9" height="9" fill="url(#b)"/>',
+  "nested markers": nested(
+    (id, inner) => `<marker id="${id}">${inner}</marker>`,
+    (id) => `<path d="M0 0L1 1" marker-end="url(#${id})"/>`,
   ),
-  "a filter image of an element that references": svg(
-    '<defs><filter id="f"><feImage href="#g"/></filter><g id="g"><rect width="1" height="1" filter="url(#f)"/></g></defs><rect width="1" height="1" filter="url(#f)"/>',
+  "nested patterns": nested(
+    (id, inner) => `<pattern id="${id}" width="1" height="1">${inner}</pattern>`,
+    (id) => `<rect fill="url(#${id})"/>`,
   ),
-  "a reference in a stylesheet to an element that references": svg(
-    '<style>rect{mask:url(#b)}</style><defs><mask id="a"><circle r="1"/></mask><mask id="b"><circle r="1" mask="url(#a)"/></mask></defs><rect width="1" height="1"/>',
+  "nested filter images": nested(
+    (id, inner) =>
+      `<g id="${id}">${inner}</g><filter id="f${id}"><feImage href="#${id}"/></filter>`,
+    (id) => `<rect filter="url(#f${id})"/>`,
+  ),
+  "a style rule that applies a large mask to many elements": svg(
+    `<style>rect.a { mask: url(#m) }</style><mask id="m">${"<circle r='1'/>".repeat(1000)}</mask>` +
+      '<rect class="a"/>'.repeat(100),
+  ),
+  "a reference to nothing": svg('<rect fill="url(#nothing)"/>'),
+  "a reference the check cannot resolve for sure": svg(
+    '<linearGradient id="a;b"/><rect style="fill: url(#a;b)"/>',
+  ),
+  "a reference loop": svg('<g id="g"><use href="#g"/></g>'),
+  "references nested deeper than drawings need": svg(
+    '<defs><rect id="l0"/>' +
+      Array.from(
+        { length: 9 },
+        (_, level) => `<g id="l${String(level + 1)}"><use href="#l${String(level)}"/></g>`,
+      ).join("") +
+      '</defs><use href="#l9"/>',
   ),
   "uses that together draw more elements than a drawing may hold": svg(
     `<defs><g id="g">${"<rect/>".repeat(1000)}</g></defs>${'<use xlink:href="#g"/>'.repeat(60)}`,
@@ -113,9 +146,51 @@ const PARSER_AND_SIZE: Record<string, string> = {
   ),
 };
 
+// what costs Chromium time by area, layer by layer
+const LAYERS = {
+  "many filtered elements": svg(
+    '<filter id="f"><feGaussianBlur stdDeviation="20"/></filter>' +
+      '<rect width="9" height="9" filter="url(#f)"/>'.repeat(101),
+  ),
+  "many masked elements": svg(
+    '<mask id="m"><circle r="9"/></mask>' +
+      '<rect width="9" height="9" mask="url(#m)"/>'.repeat(201),
+  ),
+  "shadows from a style rule on many elements": svg(
+    "<style>rect { filter: drop-shadow(0 0 0 gray) }</style>" + "<rect/>".repeat(201),
+  ),
+  "blurs in style attributes": svg('<rect style="filter: blur(0)"/>'.repeat(101)),
+  "a convolution with a large kernel": svg(
+    '<filter id="f"><feConvolveMatrix order="64" kernelMatrix="1"/></filter><rect filter="url(#f)"/>',
+  ),
+  "turbulence on a few dozen elements": svg(
+    '<filter id="f"><feTurbulence numOctaves="8"/></filter>' +
+      '<rect filter="url(#f)"/>'.repeat(13),
+  ),
+  "filtered elements drawn again by uses": svg(
+    '<defs><rect id="r" style="filter: blur(0)"/></defs>' + '<use href="#r"/>'.repeat(100),
+  ),
+  "a stylesheet with a block left open": svg("<style>rect { mask: url(#m)</style><mask id='m'/>"),
+  "a nested style rule": svg("<style>rect { &amp; .a { filter: blur(0) } }</style><rect/>"),
+  "keyframes that animate a filter in": svg(
+    "<style>@keyframes k { from { filter: blur(0) } }</style><rect/>",
+  ),
+  "a selector the check cannot match": svg("<style>rect ! g { filter: none }</style><rect/>"),
+  "a pseudo-class in a costly rule, which can take the matcher long": svg(
+    "<style>g:has(rect) rect { filter: none }</style><g><rect/></g>",
+  ),
+  "a filter from a variable, which could be any": svg(
+    '<rect style="--f: blur(0) blur(0); filter: var(--f)"/>',
+  ),
+  "a filter taken from the parent": svg(
+    '<g filter="url(#f)"><rect filter="inherit"/></g><filter id="f"/>',
+  ),
+};
+
 for (const [title, cases] of Object.entries({
   "what a diagram's SVG may not hold": MARKUP,
   "what the parser and the page are kept from": PARSER_AND_SIZE,
+  "what would keep Chromium drawing for long": LAYERS,
 })) {
   suite(title, () => {
     for (const [name, xml] of Object.entries(cases)) {
@@ -137,18 +212,6 @@ suite("what stays", () => {
     assert.match(xml, /marker-end="url\(#m\)"/);
     assert.match(xml, /A &amp; B/);
   });
-
-  test("gradients that take their stops from another, and a filter with a gradient inside", () => {
-    const { xml } = checkSvg(
-      svg(
-        '<defs><linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" href="#a"/>' +
-          '<filter id="f"><feFlood flood-color="url(#b)"/></filter></defs>' +
-          '<rect width="9" height="9" fill="url(#b)" filter="url(#f)"/>',
-      ),
-    );
-    assert.match(xml, /href="#a"/);
-  });
-
   test("nesting and an element count within the bounds, also with > in quoted values", () => {
     const deep = "<g>".repeat(63) + '<rect data-x="a>b"/>' + "</g>".repeat(63);
     assert.match(checkSvg(svg(deep)).xml, /<rect/);
@@ -170,5 +233,33 @@ suite("what stays", () => {
     const html = svgImage(checkSvg(svg('<title>Flow "A" &lt;b&gt;</title>')));
     assert.match(html, /^<img src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+" alt="[^"<>]*">$/);
     assert.match(html, /alt="Flow &quot;A&quot; &lt;b&gt;"/);
+  });
+});
+
+suite("what stays of references, filters and masks", () => {
+  test("what drawing programs nest once: a use in a clip path or pattern, a marker in a symbol", () => {
+    const XLINK = 'xmlns:xlink="http://www.w3.org/1999/xlink"';
+    for (const drawing of [
+      '<defs><path id="a" d="M0 0h9v9z"/></defs><clipPath id="b"><use xlink:href="#a"/></clipPath><g clip-path="url(#b)"><rect width="9" height="9"/></g>',
+      '<clipPath id="c1"><rect width="5" height="5"/></clipPath><clipPath id="c2"><rect width="9" height="9" clip-path="url(#c1)"/></clipPath><rect width="9" height="9" clip-path="url(#c2)"/>',
+      '<defs><marker id="m"><path d="M0 0L1 1"/></marker><symbol id="s"><path d="M0 0L5 5" marker-end="url(#m)"/></symbol></defs><use href="#s"/>',
+      '<defs><rect id="r" width="1" height="1"/><pattern id="p" width="2" height="2"><use href="#r"/></pattern></defs><rect fill="url(#p)" width="9" height="9"/>',
+      // a shadow rule that matches a few elements, as Mermaid writes them
+      "<style>#d .node rect { filter: drop-shadow(0 0 0 gray) } /* } */</style>" +
+        '<g class="node"><rect width="9" height="9"/></g>'.repeat(20),
+    ]) {
+      assert.doesNotThrow(() => checkSvg(svg(drawing, XLINK)));
+    }
+  });
+
+  test("gradients that take their stops from another, and a filter with a gradient inside", () => {
+    const { xml } = checkSvg(
+      svg(
+        '<defs><linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" href="#a"/>' +
+          '<filter id="f"><feFlood flood-color="url(#b)"/></filter></defs>' +
+          '<rect width="9" height="9" fill="url(#b)" filter="url(#f)"/>',
+      ),
+    );
+    assert.match(xml, /href="#a"/);
   });
 });

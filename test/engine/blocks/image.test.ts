@@ -181,8 +181,14 @@ suite("svg block, refused", () => {
       '<set attributeName="fill" to="red"/>',
       // a picture inside the drawing would pass by the image block's checks and pixel limit
       '<image href="data:image/png;base64,iVBORw0KGgo=" width="4" height="4"/>',
-      // a use of a use multiplies what Chromium draws
-      '<defs><rect id="r" width="1" height="1"/><g id="g"><use href="#r"/><use href="#r"/></g></defs><use href="#g"/>',
+      // masks drawn through masks multiply what Chromium draws
+      '<mask id="a"><rect/></mask><mask id="b">' +
+        '<rect mask="url(#a)"/>'.repeat(9) +
+        "</mask>" +
+        '<mask id="c">' +
+        '<rect mask="URL(#b)"/>'.repeat(9) +
+        "</mask>" +
+        '<rect mask="url(#c)"/>'.repeat(999),
     ];
     for (const inner of hostile) fails(() => svg(drawing(inner)), "block-image", "/content");
   });

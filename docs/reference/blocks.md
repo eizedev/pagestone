@@ -245,24 +245,30 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   embedded in it; send a picture as an [image block](#image) instead
 - a style that loads something, such as `@import` or `url()` to an address
 - animation, which could change the drawing after the check
-- a DOCTYPE that defines anything, such as entities, or more than 64 levels of nesting
-- a reference to an element that itself references another, other than a gradient, or references
-  that together draw more than 50,000 elements. A `use`, a mask, a clip path, a marker, a pattern
-  or a filter draws its target again wherever it is referenced, so a few nested ones can keep
-  Chromium busy for minutes. Filters also cost time by the area they cover; a drawing that takes
-  longer than the print's time limit fails the job
+- a DOCTYPE that defines anything, such as entities
+- more than 64 levels of nesting
+- references that draw more than 50,000 elements in all, lead more than 8 referenced elements
+  deep, form a loop, or point to no element. A `use`, a mask, a clip path, a marker, a pattern or
+  a filter image draws its target again wherever it is referenced, so a few kilobytes of nested
+  references could keep Chromium busy for minutes. One level, such as a `use` in a clip path, is
+  fine
+- more filters and masks than about 50 drop shadows: each draws its element apart, at a cost by
+  area. A blur counts as 2, turbulence as 9 or more, a convolution by its kernel size. At the bound,
+  a drawing over a whole page printed in about 5 s on a laptop
+- a filter from a CSS variable or `inherit`, a style rule with a pseudo-class that applies a filter,
+  a mask or a reference, or a stylesheet the check cannot split. A drawing from a program has none
+  of these
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA
-section becomes the text it holds. The
-drawing may be at most 2 MiB, and its `viewBox` at most 50,000 CSS pixels wide or high.
+section becomes the text it holds. The drawing may be at most 2 MiB, and its `viewBox` at most
+50,000 CSS pixels wide or high.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
 no script and loads nothing. An image sees none of the report's fonts, so Pagestone embeds its
 bundled body font, Inter, in the drawing: text that names `font-family: Inter` prints in it. Text
 in another font prints in whatever font the server has; convert it to paths where the font
-matters. Diagrams from
-[Mermaid](../concepts/diagrams.md) pass the same check.
+matters. Diagrams from [Mermaid](../concepts/diagrams.md) pass the same check.
 
 ## Formats
 
