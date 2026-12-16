@@ -33,6 +33,16 @@ export const BACKGROUND_SERVICES_OFF = [
 ] as const;
 
 /**
+ * Switches that close a way out the page itself could take. A page that runs script, as the page
+ * that draws diagrams does, could otherwise send UDP with WebRTC: neither the content security
+ * policy nor the request block sees it. Measured: without this switch, a STUN server given to
+ * RTCPeerConnection receives packets. Checked with its value, since another value opens it again.
+ */
+export const WAYS_OUT_CLOSED = [
+  "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+] as const;
+
+/**
  * Switches that switch off the sandbox, in part or whole. The engine refuses a browser with one.
  * Without any of them, Chromium on Linux refuses to start when it cannot sandbox itself.
  */
@@ -57,7 +67,7 @@ function launchOptions(): LaunchOptions {
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
     // --enable-automation lets the check below read the browser's command line over CDP
-    args: [...BACKGROUND_SERVICES_OFF, "--enable-automation"],
+    args: [...BACKGROUND_SERVICES_OFF, ...WAYS_OUT_CLOSED, "--enable-automation"],
   };
 }
 
@@ -104,8 +114,9 @@ export async function commandLine(browser: Browser): Promise<string[]> {
  * the running browser got, not what was asked for, so a launcher that drops a switch fails here.
  */
 async function checkBrowser(browser: Browser): Promise<void> {
+  const given = await commandLine(browser);
   // a switch counts by its name, also when it carries a value (`--no-sandbox=1`)
-  const args = new Set((await commandLine(browser)).map((arg) => arg.split("=", 1)[0]));
+  const args = new Set(given.map((arg) => arg.split("=", 1)[0]));
   const unsafe = SANDBOX_OFF.filter((arg) => args.has(arg));
   if (unsafe.length > 0) {
     throw new PdfEngineError("unsafe", `Chromium runs without its sandbox (${unsafe.join(", ")}).`);
@@ -115,6 +126,17 @@ async function checkBrowser(browser: Browser): Promise<void> {
     throw new PdfEngineError(
       "unsafe",
       `Chromium runs with background services on: ${missing.join(", ")} is missing.`,
+    );
+  }
+  // the last value of a switch is the one Chromium uses
+  const open = WAYS_OUT_CLOSED.filter((arg) => {
+    const name = arg.slice(0, arg.indexOf("=") + 1);
+    return given.findLast((g) => g.startsWith(name)) !== arg;
+  });
+  if (open.length > 0) {
+    throw new PdfEngineError(
+      "unsafe",
+      `Chromium runs with a way out open: ${open.join(", ")} is missing.`,
     );
   }
 }

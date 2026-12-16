@@ -1,0 +1,76 @@
+// The check of a diagram's SVG, which runs in Node.js on whatever the drawing page returned. These
+// are SVGs a taken-over drawing page could return; Mermaid itself draws none of them.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { DiagramError } from "../../../src/engine/index.ts";
+import { checkSvg, svgImage } from "../../../src/engine/diagram/svg.ts";
+
+const svg = (inner: string, attributes = "") =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120.5 40" style="max-width: 50%" ${attributes}>${inner}</svg>`;
+
+const refused = (xml: string) => {
+  assert.throws(
+    () => checkSvg(xml),
+    (error) => error instanceof DiagramError && error.code === "diagram-content",
+  );
+};
+
+suite("what a diagram's SVG may not hold", () => {
+  const cases: Record<string, string> = {
+    "a script": svg("<script>alert(1)</script>"),
+    "a script in another namespace prefix": svg(
+      '<s:script xmlns:s="http://www.w3.org/2000/svg">alert(1)</s:script>',
+    ),
+    "HTML in a foreignObject": svg(
+      '<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject>',
+    ),
+    "HTML without a foreignObject": svg('<div xmlns="http://www.w3.org/1999/xhtml">x</div>'),
+    "a link": svg('<a href="#x"><text>x</text></a>'),
+    "an event handler": svg('<rect width="1" height="1" onclick="alert(1)"/>'),
+    "an event handler on the root": svg("", 'onload="alert(1)"'),
+    "an image from an address": svg('<image href="https://example.com/x.png"/>'),
+    "an xlink to javascript:": svg(
+      '<use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="javascript:alert(1)"/>',
+    ),
+    "an image from data:": svg('<image href="data:image/png;base64,AAAA"/>'),
+    "a style that imports": svg('<style>@import "https://example.com/x.css";</style>'),
+    "a style with an outside url()": svg(
+      "<style>.x { background: url(https://example.com/x.png) }</style>",
+    ),
+    "an attribute with an outside url()": svg('<rect fill="url(https://example.com/#p)"/>'),
+    animation: svg('<rect width="1" height="1"><set attributeName="fill" to="red"/></rect>'),
+    "XML that is not well-formed": "<svg xmlns='http://www.w3.org/2000/svg'><g></svg>",
+    "a root that is not SVG": '<html xmlns="http://www.w3.org/1999/xhtml"></html>',
+  };
+  for (const [name, xml] of Object.entries(cases)) {
+    test(name, () => {
+      refused(xml);
+    });
+  }
+});
+
+suite("what stays", () => {
+  test("references inside the SVG, styles and text", () => {
+    const { xml } = checkSvg(
+      svg(
+        '<style>#d .node rect { fill: none; stroke-width: 1 }</style><defs><marker id="m"/></defs>' +
+          '<path d="M0 0L9 9" marker-end="url(#m)"/><use href="#m"/><text>A &amp; B</text>',
+      ),
+    );
+    assert.match(xml, /marker-end="url\(#m\)"/);
+    assert.match(xml, /A &amp; B/);
+  });
+
+  test("the image takes its size from the viewBox, not from Mermaid's style", () => {
+    const { xml } = checkSvg(svg(""));
+    assert.match(xml, /width="121"/);
+    assert.match(xml, /height="40"/);
+    assert.doesNotMatch(xml, /max-width/);
+  });
+
+  test("the title is the alternative text, escaped, and the SVG goes in as data:", () => {
+    const html = svgImage(checkSvg(svg('<title>Flow "A" &lt;b&gt;</title>')));
+    assert.match(html, /^<img src="data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+" alt="[^"<>]*">$/);
+    assert.match(html, /alt="Flow &quot;A&quot; &lt;b&gt;"/);
+  });
+});
