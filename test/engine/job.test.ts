@@ -279,7 +279,7 @@ suite("a print checked after the abort", () => {
 });
 
 suite("an engine and a job that ended", () => {
-  test("Chromium gets a launch limit, so a hung start holds the engine's close only that long", async () => {
+  test("Chromium starts with the engine's launch limit, not Playwright's 180 s", async () => {
     const asked: LaunchOptions[] = [];
     const starting = createChromiumEngine({
       launch: (options) => {
