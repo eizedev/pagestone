@@ -9,6 +9,7 @@ Release summary for the maintainer: every change people notice, with a picture w
 
 Before the merge:
 
+- [ ] For 0.1.0: the [one-time setup](https://github.com/eizedev/pagestone/blob/main/RELEASING.md#one-time-setup) is done, `NPM_RELEASE_ENABLED` included
 - [ ] 1. Docs walked through with the packed package; what did not run is fixed
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 2. `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; every **Breaking** entry links its section on the upgrading page

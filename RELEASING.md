@@ -34,15 +34,15 @@ gh pr create --draft --template release.md
 - Move the `[Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under `## [<version>] - <date>`.
 - On the [upgrading page](docs/upgrading.md), rename "In the next release" to
   "From 0.x to 0.y", with the anchor of the version it starts from: "From 0.1 to 0.2" is
-  `{ #from-0-1 }`. Point the links to `upgrading.md#next` in the changelog at that anchor. A release
-  without a break has no section there. The first section replaces the sentence that no release
-  has a breaking change yet.
+  `{ #from-0-1 }`. In the changelog, point the links to
+  `https://pagestone.eize.dev/upgrading/#next` at that anchor. A release without a break has no
+  section there. The first section replaces the sentence that no release has a breaking change yet.
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
   remove `"private": true`: it guards against publishing before the first release.
 - For 0.1.0, check that `package.json` names the command `pagestone` in `bin`, and decide whether
   the package has `exports`. Without `exports`, every file in `dist/` can be imported. A test fails
-  for a released version without `bin`. `scripts/stage-package.ts` must run the command from the
+  for a released version without `bin`, so 0.1.0 waits for the command line. `scripts/stage-package.ts` must run the command from the
   clean folder as people run it.
 - Check that every dependency is still maintained, as [CONTRIBUTING.md](CONTRIBUTING.md#dependencies)
   says for a new one. Name what you find in the pull request.
@@ -67,7 +67,8 @@ git push origin v<version>
 ```
 
 Only maintainers can create, move or delete a `v*` tag (the tag ruleset "Release tags"). Check in
-Actions that the tag has its run of "Release".
+Actions that the tag has its run of "Release" and that its jobs run: skipped jobs mean the variable
+`NPM_RELEASE_ENABLED` of the [one-time setup](#one-time-setup) is missing.
 
 ### 4. Approve on npm
 
