@@ -74,9 +74,9 @@ lists every token with its value. Token names are public interface: a release ma
 renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
-colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. The chart
-colours are not checked against the page yet; that comes with the charts
-([#16](https://github.com/eizedev/pagestone/issues/16)).
+colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart
+colours are lighter, so that neighbouring series stand apart: a chart outlines them in
+`color.line.strong` ([charts](charts.md#design)).
 
 ## In a template
 
