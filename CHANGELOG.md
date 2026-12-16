@@ -12,6 +12,12 @@ All notable changes to Pagestone are listed here. The format follows
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
   docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
+- [Text blocks](https://pagestone.eize.dev/concepts/text/) from Markdown or HTML fragments, both
+  sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
+  `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
+  nesting ([#13](https://github.com/eizedev/pagestone/issues/13)).
+- Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
+  install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
 - [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).

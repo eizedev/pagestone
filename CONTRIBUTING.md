@@ -17,9 +17,9 @@ Thanks for helping.
 
 ## Set up
 
-You need Node.js in the major version that [`.node-version`](.node-version) names, or later. CI
-takes the newest release of that major version, so a Node.js patch reaches CI without a commit. Then,
-in the repository:
+You need Node.js in the major version that [`.node-version`](.node-version) names, or later, and at
+least the release that `engines` in [`package.json`](package.json) names. CI takes the newest release
+of that major version, so a Node.js patch reaches CI without a commit. Then, in the repository:
 
 ```bash
 npm ci

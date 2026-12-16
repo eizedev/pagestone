@@ -21,18 +21,18 @@ const heading = object(
   ["type", "text"],
 );
 
-const textBlock = {
-  ...object(
-    "Text in Markdown or as an HTML fragment, with either `markdown` or `html`.",
-    {
-      type: blockType("text"),
-      markdown: text("The text in Markdown.", LIMITS.text),
-      html: text("The text as an HTML fragment.", LIMITS.text),
+const textBlock = object(
+  "Text in Markdown or as an HTML fragment, sanitised before it is printed.",
+  {
+    type: blockType("text"),
+    format: {
+      description: "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+      enum: ["markdown", "html"],
     },
-    ["type"],
-  ),
-  oneOf: [{ required: ["markdown"] }, { required: ["html"] }],
-} as const;
+    content: text("The text, in the format `format` names.", LIMITS.text),
+  },
+  ["type", "format", "content"],
+);
 
 /** Every block type, by its `type`. */
 const BLOCKS = { heading, text: textBlock } as const;

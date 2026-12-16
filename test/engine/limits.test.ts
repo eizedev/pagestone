@@ -72,7 +72,10 @@ suite("oversized documents", () => {
 
   test("a text of the longest length in characters is not refused for its UTF-16 length", () => {
     const text = "\u{1F600}".repeat(LIMITS.text);
-    assert.equal(validateReport(report({ type: "text", markdown: text })).valid, true);
+    assert.equal(
+      validateReport(report({ type: "text", format: "markdown", content: text })).valid,
+      true,
+    );
   });
 
   test("lists, texts and objects larger than any schema allows are refused unread", () => {

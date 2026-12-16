@@ -57,23 +57,21 @@
                 },
                 {
                   "type": "object",
-                  "description": "Text in Markdown or as an HTML fragment, with either `markdown` or `html`.",
+                  "description": "Text in Markdown or as an HTML fragment, sanitised before it is printed.",
                   "additionalProperties": false,
                   "properties": {
                     "type": { "description": "The kind of block.", "const": "text" },
-                    "markdown": {
-                      "type": "string",
-                      "description": "The text in Markdown.",
-                      "maxLength": 200000
+                    "format": {
+                      "description": "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+                      "enum": ["markdown", "html"]
                     },
-                    "html": {
+                    "content": {
                       "type": "string",
-                      "description": "The text as an HTML fragment.",
-                      "maxLength": 200000
+                      "description": "The text, in the format `format` names.",
+                      "maxLength": 262144
                     }
                   },
-                  "required": ["type"],
-                  "oneOf": [{ "required": ["markdown"] }, { "required": ["html"] }]
+                  "required": ["type", "format", "content"]
                 }
               ]
             }

@@ -36,6 +36,9 @@ A render with the default settings makes no connection, whatever the template, c
 - The print page blocks every request except `data:` URLs. The page that draws Mermaid diagrams
   does the same ([#21](https://github.com/eizedev/pagestone/issues/21),
   [#17](https://github.com/eizedev/pagestone/issues/17)).
+- Markdown and HTML text loads nothing. Sanitising drops images, styles, frames and every other
+  element that could fetch, before the print page sees the text
+  ([text](concepts/text.md)).
 - Fonts, ECharts and Mermaid come with Pagestone.
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
   off ([#21](https://github.com/eizedev/pagestone/issues/21)). They would be connections too.

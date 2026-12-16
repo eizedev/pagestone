@@ -6,6 +6,8 @@
 // a request, the rows of a table and the pages of a report, come with the server configuration
 // (#30) and the data readers (#12).
 
+import { TEXT_LIMITS } from "../text/limits.ts";
+
 export const LIMITS = Object.freeze({
   /** Nesting of any document, checked before the schema: the schemas need about 15 levels. */
   depth: 64,
@@ -24,8 +26,11 @@ export const LIMITS = Object.freeze({
   blocks: 1000,
   /** A title or a heading, in characters: a line, not a paragraph. */
   title: 500,
-  /** One text block, in characters: about 60 pages of prose. Longer text is several blocks. */
-  text: 200_000,
+  /**
+   * One text block, in characters: the byte limit of a text block's source (TEXT_LIMITS), so the
+   * schema refuses no text the renderer reads. The renderer checks the bytes.
+   */
+  text: TEXT_LIMITS.sourceBytes,
   /** The `$schema` address of a document, in characters. */
   address: 2000,
   /** Group levels of a design token tree. The default design uses three. */

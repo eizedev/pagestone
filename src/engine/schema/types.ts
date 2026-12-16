@@ -1,6 +1,7 @@
 // The TypeScript types of the documents the schemas describe, for the code that reads them after
 // validation. The schemas are the one source: test/engine/schema-types.test.ts derives a type from
 // each schema (json-schema-to-ts, which the package does not ship) and fails while these differ.
+import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 
 /** A heading block. */
@@ -9,11 +10,6 @@ interface HeadingBlock {
   text: string;
   level?: number;
 }
-
-/** A text block: Markdown or an HTML fragment. The schema refuses a block with both. */
-type TextBlock =
-  | { type: "text"; markdown: string; html?: string }
-  | { type: "text"; html: string; markdown?: string };
 
 export type Block = HeadingBlock | TextBlock;
 

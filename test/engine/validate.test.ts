@@ -20,13 +20,20 @@ suite("errors", () => {
       validateReport({
         schemaVersion: 1,
         title: "x".repeat(LIMITS.title + 1),
-        sections: [{ blocks: [{ type: "heading", text: "A", level: 9 }, { type: "text" }] }],
+        sections: [
+          {
+            blocks: [
+              { type: "heading", text: "A", level: 9 },
+              { type: "text", format: "markdown" },
+            ],
+          },
+        ],
       }),
     );
     assert.deepEqual(brief(found), [
       "/title maxLength",
       "/sections/0/blocks/0/level maximum",
-      "/sections/0/blocks/1 oneOf",
+      "/sections/0/blocks/1/content required",
     ]);
   });
 
@@ -38,7 +45,10 @@ suite("errors", () => {
 
   test("give one error for an unknown schemaVersion", () => {
     const found = errors(
-      validateReport({ ...report({ type: "text", markdown: "a" }), schemaVersion: 2 }),
+      validateReport({
+        ...report({ type: "text", format: "markdown", content: "a" }),
+        schemaVersion: 2,
+      }),
     );
     assert.deepEqual(brief(found), ["/schemaVersion const"]);
   });
@@ -58,7 +68,7 @@ suite("each error", () => {
     const found = errors(
       validateRequest({
         schemaVersion: 1,
-        report: report({ type: "heading" }, { type: "text", markdown: 1 }),
+        report: report({ type: "heading" }, { type: "text", format: "markdown", content: 1 }),
         tokens: tokens({ a: { $type: "dimension", $value: { value: 1, unit: "em" } } }),
       }),
     );

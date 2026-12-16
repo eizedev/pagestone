@@ -42,7 +42,7 @@ A report is a list of sections, each with a list of blocks.
       "title": "Overview",
       "blocks": [
         { "type": "heading", "text": "All services within target" },
-        { "type": "text", "markdown": "Maintenance on the 12th is **not** counted." }
+        { "type": "text", "format": "markdown", "content": "Maintenance on the 12th is **not** counted." }
       ]
     }
   ]
@@ -64,11 +64,10 @@ Each block has a `type` that says what it is.
 | `type` | Fields | What it shows |
 | --- | --- | --- |
 | `heading` | `text`, `level` (1 to 3, default 1) | a heading; level 1 is the largest |
-| `text` | `markdown` or `html`, exactly one | text in Markdown or as an HTML fragment |
+| `text` | `format` (`markdown` or `html`), `content` | text in Markdown or as an HTML fragment |
 
-The schema checks the shape of the text, not its content. Which HTML reaches the PDF is the job of
-the renderer: [#13](https://github.com/eizedev/pagestone/issues/13) builds text blocks and the
-sanitiser.
+The schema checks the shape of the text, not its content. How Pagestone sanitises and prints it is on
+the [text page](../concepts/text.md).
 
 ## Design tokens
 
@@ -131,7 +130,7 @@ own `schemaVersion`, so a report or a design kept in a file goes into a request 
   "schemaVersion": 1,
   "report": {
     "schemaVersion": 1,
-    "sections": [{ "blocks": [{ "type": "text", "markdown": "Hello." }] }]
+    "sections": [{ "blocks": [{ "type": "text", "format": "markdown", "content": "Hello." }] }]
   },
   "tokens": {
     "schemaVersion": 1,
@@ -225,7 +224,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `sections` | 500 | sections of a report |
 | `blocks` | 1000 | blocks in one section |
 | `title` | 500 | characters of a title or a heading |
-| `text` | 200000 | characters of one text block |
+| `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |
 | `tokensPerGroup` | 200 | fields of one group: its tokens and groups and its `$` fields; also fields of `$extensions` |
