@@ -57,8 +57,9 @@ an optional field, a route or a flag, is not breaking.
   design tokens and the data formats Pagestone reads. A field is added without a new
   `schemaVersion`; renaming or removing one, or changing what it means, is a break.
 - **Design token names.** Templates and design files refer to them by name.
-- **The command line**: the binary name `pagestone`, its commands, flags, exit codes, and what it
-  writes to standard output.
+- **The command line**: the command name `pagestone`, its commands, flags, exit codes, and what it
+  writes to standard output. The display name an operator sets for help and messages
+  (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
 - **Environment variables** with the prefix `PAGESTONE_` and the keys of the server configuration.

@@ -21,7 +21,7 @@ body:
     id: promise
     attributes:
       label: Does it keep the promise?
-      description: Input stays untrusted and contained, it works offline, and an operator can still rename what the service, its answers and its PDFs show.
+      description: Input stays untrusted and contained, it works offline, and an operator can still rename what people see.
   - type: textarea
     id: start
     attributes:

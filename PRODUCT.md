@@ -44,8 +44,9 @@ Every decision is measured against these.
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
    libraries come with it, the container image also brings the browser, and there is no telemetry
    and no update check. It connects only to targets the operator configures. An operator can
-   replace the name Pagestone in the service, its answers and its PDFs, as if they had built it
-   themselves; the command line stays `pagestone`. The decision record of
+   replace the name Pagestone in the service, its answers, its PDFs and the command line's help and
+   messages, as if they had built it themselves. The command itself stays `pagestone`. The decision
+   record of
    [#2](https://github.com/eizedev/pagestone/issues/2) will list what is configurable, what stays
    fixed, and every connection.
 4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,
@@ -112,7 +113,7 @@ small polish do not. A "no" to the first or second means: do not build it, or ch
 1. **Does it fit?** It helps a user, operator or developer turn prepared data into a finished PDF,
    and it is not on the "not" list.
 2. **Does it keep the promise?** Input stays contained, it works offline, and an operator can still
-   rename what the service, its answers and its PDFs show.
+   rename what people see.
 3. **What does getting started look like?** Does it work with the defaults and without other tools?
    What does a user or operator have to do?
 4. **What does it cost for good?** A new setting, dependency, docs page or test path: is it worth it,

@@ -12,10 +12,10 @@ Source: [#1](https://github.com/eizedev/pagestone/issues/1)
 ## Context and Problem Statement
 
 Pagestone starts with many decisions already made: the language, the PDF engine, what the first
-version covers, that it works offline, and that an operator can rename the service, its answers and
-its PDFs. When decisions live only in issues and conversations, people and AI agents cannot see the
-reasons, and they can undo a decision by accident. A record written weeks after a decision often
-has to say "reason not recorded".
+version covers, that it works offline, and that an operator can rename what people see. When
+decisions live only in issues and conversations, people and AI agents cannot see the reasons, and
+they can undo a decision by accident. A record written weeks after a decision often has to say
+"reason not recorded".
 
 ## Considered Options
 
