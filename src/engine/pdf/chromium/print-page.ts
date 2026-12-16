@@ -3,6 +3,7 @@
 // docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
 // holds the rule. Each function below names the layer it builds.
 import type { Browser, BrowserContextOptions, Page, Route } from "playwright-core";
+import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
 
 /** The content security policy of the print page: data: for images and fonts, nothing else. */
@@ -105,13 +106,14 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
 }
 
 /**
- * Removes every link target but https, mailto and a fragment (`#...`) from links and from every
+ * Removes every link target but https, mailto (with only the fields of ../mailto.ts) and a
+ * fragment (`#...`) from links and from every
  * element inside SVG or MathML, where newer browsers may link more elements: Chromium writes `href` into
  * the PDF as it stands, `javascript:` and `file:` included. The text of the link stays. It runs in
  * the page, which works with JavaScript off: Playwright evaluates over CDP.
  */
 export async function limitLinks(page: Page): Promise<void> {
-  await page.evaluate(() => {
+  await page.evaluate((mailtoFields) => {
     // Element and document methods come from their prototypes: a form's named controls, such as
     // <input name="attributes">, and named elements, such as <img name="querySelectorAll">, would
     // hide the object's own.
@@ -130,13 +132,37 @@ export async function limitLinks(page: Page): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
     const queryAll = Document.prototype.querySelectorAll;
 
+    // the copy of onlyMailtoFields in ../mailto.ts, which the page cannot import
+    const onlyMailtoFields = (address: string) => {
+      const query = address.indexOf("?");
+      const head = query < 0 ? address : address.slice(0, query);
+      const fields = query < 0 ? [] : address.slice(query + 1).split("&");
+      if (/%3f/i.test(head) || (query >= 0 && address.includes(";", query))) return false;
+      return fields.every((field) => {
+        try {
+          const name = decodeURIComponent(field.split("=", 1)[0] ?? "").toLowerCase();
+          return field === "" || mailtoFields.includes(name);
+        } catch {
+          return false;
+        }
+      });
+    };
     // the URL parser drops tabs and line breaks anywhere and controls and spaces at the start;
     // an element that is not a link may also keep a data: target: an SVG image or pattern loads it
     const allowed = (element: Element, value: string) => {
       // eslint-disable-next-line no-control-regex -- the URL parser's leading characters
       const target = value.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, "");
-      const link = ["a", "area"].includes(nameOf(element));
-      return (link ? /^(?:https:|mailto:|#)/i : /^(?:https:|mailto:|#|data:)/i).test(target);
+      if (target.startsWith("#")) return true;
+      if (/^data:/i.test(target)) return !["a", "area"].includes(nameOf(element));
+      // the address as the URL parser writes it into the PDF, where the check takes printable ASCII
+      let written: string;
+      try {
+        written = new URL(target).href;
+      } catch {
+        return false;
+      }
+      if (!/^(?:https:|mailto:)[\x21-\x7e]*$/.test(written)) return false;
+      return !written.startsWith("mailto:") || onlyMailtoFields(written);
     };
     // HTML links, and SVG and MathML with every element in them: both may turn an href into a link
     for (const element of queryAll.call(document, "a, area, svg, svg *, math, math *")) {
@@ -147,7 +173,7 @@ export async function limitLinks(page: Page): Promise<void> {
         }
       }
     }
-  });
+  }, MAILTO_FIELDS);
 }
 
 const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
