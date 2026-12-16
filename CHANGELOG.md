@@ -19,3 +19,7 @@ All notable changes to Pagestone are listed here. The format follows
   row, column and cell limits before parsing, and convert numbers and dates only where a column's
   type is declared. Their errors have a code and hold no value from the data
   ([#12](https://github.com/eizedev/pagestone/issues/12)).
+- [Locale per aspect](https://pagestone.eize.dev/concepts/locale/): language, numbers, dates and
+  the time zone are resolved one by one from the request and the operator, never from the machine.
+  One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
+  ([#18](https://github.com/eizedev/pagestone/issues/18)).

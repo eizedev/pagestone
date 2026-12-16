@@ -76,7 +76,8 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
   machine's locale and time zone never change a value.
 - A `datetime` with an offset or `Z` names an instant. Pagestone turns it into the wall clock of the
-  request's time zone, which is `UTC` by default. A `datetime` without an offset is shown as written.
+  time zone the [locale](locale.md#resolution-order) resolves, `UTC` by default. A `datetime`
+  without an offset is shown as written.
 - A `datetime` column also takes a date alone, as midnight.
 
 ## Limits

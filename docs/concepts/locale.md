@@ -1,0 +1,110 @@
+---
+title: Locale
+description: How Pagestone resolves language, numbers, dates and the time zone one by one from the request and the operator, and how it shows numbers, percentages, amounts, dates and times.
+---
+
+# Locale
+
+A German customer may want English text with Swiss numbers, or the other way round. So Pagestone
+resolves the locale per aspect:
+
+| Aspect | What it decides |
+| --- | --- |
+| language | the text Pagestone writes itself, such as labels, and the document's language |
+| numbers | decimal mark, grouping, the percent sign and where the currency symbol goes |
+| dates | the order and separators of dates and times, month names, 12 or 24 hours |
+| time zone | the wall clock an instant is shown in |
+
+Pagestone formats with the locale data of Node.js (ICU). It never uses the locale or the time zone
+of the machine it runs on: the same request gives the same text on every server.
+
+## Resolution order
+
+Each of language, numbers and dates takes the first value set of:
+
+1. the request's aspect, such as `numbers`
+2. the request's tag, such as `de-CH`
+3. the operator's aspect
+4. the operator's tag
+5. the default, `en-US`
+
+A language tag names no time zone. So the time zone takes the request's, then the operator's, then
+`UTC`.
+
+| Request | Operator | language | numbers | dates | time zone |
+| --- | --- | --- | --- | --- | --- |
+| nothing | nothing | `en-US` | `en-US` | `en-US` | `UTC` |
+| nothing | tag `de-CH` | `de-CH` | `de-CH` | `de-CH` | `UTC` |
+| tag `fr-CH` | tag `de-CH`, time zone `Europe/Zurich` | `fr-CH` | `fr-CH` | `fr-CH` | `Europe/Zurich` |
+| nothing | tag `de-CH`, numbers `en-GB` | `de-CH` | `en-GB` | `de-CH` | `UTC` |
+| tag `en-GB` | tag `de-CH`, numbers `de-CH` | `en-GB` | `en-GB` | `en-GB` | `UTC` |
+| tag `de-DE`, numbers `en-US`, time zone `America/New_York` | tag `en-GB`, time zone `Europe/London` | `de-DE` | `en-US` | `de-DE` | `America/New_York` |
+| language `en-GB` | dates `de-CH` | `en-GB` | `en-US` | `de-CH` | `UTC` |
+
+The fifth row shows the order at work: the request's tag comes before the operator's aspect, so a
+request for `en-GB` gets British numbers although the operator set Swiss ones.
+
+The request and server schemas ([#11](https://github.com/eizedev/pagestone/issues/11)) will carry
+these settings: a tag, the three aspects and the time zone, for the request and for the operator.
+
+## Settings Pagestone refuses
+
+Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
+use is an error with a code, never skipped:
+
+| Code | Refused |
+| --- | --- |
+| `locale` | a tag that is not a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag, a tag with an extension (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), and a language without locale data, such as `xx` or `und` |
+| `time-zone` | a time zone that is not an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or `UTC` |
+
+- A tag Node.js has no data for would quietly format in the machine's locale. That is why
+  Pagestone refuses it.
+- A region or variant without data of its own falls back to its language, as BCP 47 lookup does:
+  `de-XX` formats as `de`.
+- Tags and time zones are taken in any case and stored in their canonical form: `EN-gb` is `en-GB`,
+  `utc` is `UTC`.
+- Official Node.js builds and the container image carry the full locale data of ICU. A Node.js
+  built with less data refuses the missing languages with the `locale` error.
+
+## Formats
+
+One set of formatters shows every value, so a table, a KPI and a chart show the same number the
+same way.
+
+| Format | Takes | `en-GB` | `de-DE` |
+| --- | --- | --- | --- |
+| number | a number | `-1,234,567.5` | `-1.234.567,5` |
+| number, 2 digits | a number | `1.00` | `1,00` |
+| compact number | a number | `1.2m` | `1,2 Mio.` |
+| percent | a value in percent: `99.95`, not `0.9995` | `99.95%` | `99,95 %` |
+| currency `CHF` | an amount | `CHF 1,234.50` | `1.234,50 CHF` |
+| date | a date | `31 Dec 2026` | `31.12.2026` |
+| date and time | a date with a time | `31 Dec 2026, 23:59` | `31.12.2026, 23:59` |
+
+- A number shows up to three fraction digits, or exactly the number of digits a format names, from
+  0 to 20. A value that rounds to zero shows as `0`, never as `-0`.
+- Percent takes the value as prepared data sends it, such as an uptime of `99.95`.
+- A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in
+  capitals, such as `EUR`. The locale never decides the currency: `de-CH` does not mean francs. A
+  currency format without a code, or with a code that is not known, is a `currency` error. An amount
+  without its own digits shows the currency's digits, such as two for `EUR` and none for `JPY`.
+- A date has a short, medium (the default) or long style. A time shows hours and minutes, and the
+  seconds when a format asks for them. Whether the clock has 12 or 24 hours comes from the dates
+  locale.
+- Month names follow the dates aspect, not the language: a report in English with `de-DE` dates
+  shows `1. März 2026`.
+
+The exact text comes from the locale data of the Node.js release and can change with it, such as
+the grouping mark of `de-CH`. The meaning of a value does not change
+([versioning](../versioning.md#what-is-public-interface)).
+
+## Dates and time zones
+
+Dates in the data are wall-clock values: a date and a time as a clock shows them
+([data](data.md#types)). A `datetime` with an offset names an instant. The data reader turns it into
+the wall clock of the resolved time zone once, as it reads it. The formatters then show that wall
+clock as it is, so the time zone never moves a value twice.
+
+An instant Pagestone knows itself, such as the time a report was made, is shown in the resolved
+time zone, with summer time where the zone has it. With the time zone `Europe/Zurich`, the instant
+`2026-07-01T22:30Z` shows as `02.07.2026, 00:30` in `de-CH`.
