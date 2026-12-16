@@ -5,6 +5,7 @@ import { LIMITS } from "../limits.ts";
 
 const MIB = 1024 * 1024;
 
+// alternative text is a sentence or two, as long as a title may be
 const alt = text(
   "What it shows, for readers who cannot see it, in the report's language. Empty for a picture that only decorates.",
   LIMITS.title,

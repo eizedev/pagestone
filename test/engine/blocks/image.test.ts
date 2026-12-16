@@ -110,7 +110,9 @@ suite("svg block", () => {
     assert.match(carried(html), /^<svg [^>]*width="40" height="20"/);
     assert.match(carried(html), /<rect width="40" height="20" rx="2"\/>/);
   });
+});
 
+suite("svg block, from drawing programs", () => {
   test("what drawing programs write beside the drawing is removed, the drawing kept", () => {
     // as Inkscape saves: a declaration, a comment, editor settings, metadata and its namespaces
     const inkscape = svg(`<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -129,13 +131,26 @@ suite("svg block", () => {
 <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" xml:space="preserve">
 <style type="text/css">.st0{opacity:0.5;}</style><rect class="st0" width="80" height="30"/></svg>`);
     assert.match(carried(illustrator), /<style type="text\/css">\.st0\{opacity:0\.5;\}<\/style>/);
+  });
+
+  test("CDATA becomes the text it holds, a bare DOCTYPE goes, a local reference stays", () => {
+    // a style in a CDATA section, and a DOCTYPE that names nothing, as some programs write them
+    const cdata = svg(
+      `<!DOCTYPE svg>${drawing("<style><![CDATA[rect{opacity:0.5}a<b]]></style>")}`,
+    );
+    assert.match(carried(cdata), /<style>rect\{opacity:0\.5\}a&lt;b<\/style>/);
+    // a CDATA section that hides markup gives the markup as text, never as elements
+    const hidden = svg(drawing("<text><![CDATA[<script>alert(1)</script>]]></text>"));
+    assert.match(carried(hidden), /<text>&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/text>/);
     // a reference inside the drawing stays
     assert.match(
       carried(svg(drawing('<defs><rect id="r" width="4" height="4"/></defs><use href="#r"/>'))),
       /<use href="#r"\/>/,
     );
   });
+});
 
+suite("svg block, refused", () => {
   test("scripts, HTML, links, event handlers and loaded styles are refused", () => {
     const hostile = [
       "<script>alert(1)</script>",
@@ -149,19 +164,18 @@ suite("svg block", () => {
       '<set attributeName="fill" to="red"/>',
       // a picture inside the drawing would pass by the image block's checks and pixel limit
       '<image href="data:image/png;base64,iVBORw0KGgo=" width="4" height="4"/>',
+      // a use of a use multiplies what Chromium draws
+      '<defs><rect id="r" width="1" height="1"/><g id="g"><use href="#r"/><use href="#r"/></g></defs><use href="#g"/>',
     ];
     for (const inner of hostile) fails(() => svg(drawing(inner)), "block-image", "/content");
   });
-});
 
-suite("svg block, refused", () => {
   test("what is not SVG, has no viewBox, or declares entities is refused", () => {
     const cases = [
       "<html><body>x</body></html>",
       '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
       '<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">&a;</svg>',
       "<svg",
-      drawing("<![CDATA[x]]>"),
       // a stylesheet instruction, and a DOCTYPE that defines anything, stay and are refused
       `<?xml-stylesheet href="x.css"?>${drawing("")}`,
       `<!DOCTYPE svg PUBLIC "a" "b" [<!ENTITY e "e">]>${drawing("")}`,

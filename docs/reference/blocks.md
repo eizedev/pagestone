@@ -206,14 +206,15 @@ A picture you send in the block, as base64: a logo, a photo or a chart you drew 
 Pagestone checks the file before it places it:
 
 - Its first bytes must be those of the type in `mediaType`. A file of another type is refused, so a
-  page cannot pass as a picture.
+  page cannot pass as a picture. Pagestone reads only the file's header: a file broken after it
+  prints as a broken picture, without an error.
 - It may be at most 10 MiB and 25 million pixels. Pagestone reads the size from the file's header,
   before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
 Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million pixels
-took Chromium to about 0.6 GB in a measurement, ten different ones to about 1 GB. The limits hold per
+took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about 1 GB. The limits hold per
 picture; a bound on the whole report comes with the server's configuration
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
 
@@ -243,15 +244,19 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   embedded in it; send a picture as an [image block](#image) instead
 - a style that loads something, such as `@import` or `url()` to an address
 - animation, which could change the drawing after the check
-- a DOCTYPE, which could define entities, or more than 64 levels of nesting
+- a DOCTYPE that defines anything, such as entities, or more than 64 levels of nesting
+- a `use` of an element that holds a `use`, or uses that together draw more than 50,000 elements:
+  each draws its target again, so a few of them can keep Chromium busy for minutes
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
-DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. The
-drawing may be at most 2 MiB, and its `viewBox` at most 50,000 CSS pixels wide or high. Text in a
-drawing uses the fonts of the server, not those of the report: convert text to paths where the font
-matters. What passes goes
-into the PDF as an image with a `data:` address, so even what the check missed runs no script and
-loads nothing. Diagrams from [Mermaid](../concepts/diagrams.md) pass the same check.
+DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA
+section becomes the text it holds. The
+drawing may be at most 2 MiB, and its `viewBox` at most 50,000 CSS pixels wide or high.
+
+What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
+no script and loads nothing. Text in a drawing uses the fonts of the server, not those of the
+report: convert text to paths where the font matters. Diagrams from
+[Mermaid](../concepts/diagrams.md) pass the same check.
 
 ## Formats
 

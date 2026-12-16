@@ -5,9 +5,8 @@
 // holds nothing but canonical base64. A drawing is parsed as XML and refused if it holds scripts,
 // HTML, links or styles that load something: the diagram block's check (diagram/svg.ts), the same
 // rules for every SVG a report places as an image (#95 joins the SVG checks of the engine).
-import { checkSvg } from "../../diagram/svg.ts";
-import { DiagramError } from "../../diagram/errors.ts";
-import { markup, type Html } from "../../html/html.ts";
+import { checkSvg, svgAddress, SvgRefusal } from "../../diagram/svg.ts";
+import { escapeHtml, markup, type Html } from "../../html/html.ts";
 import type { ImageBlock, SvgBlock } from "../../schema/types.ts";
 import { utf8Bytes } from "../../text/limits.ts";
 import type { BlockContext } from "../context.ts";
@@ -58,12 +57,13 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
 /**
  * What drawing programs write that is no drawing: the XML declaration, comments (in XML, also those
  * inside a <style>, as the parser would drop them), a DOCTYPE that only names the SVG DTD, Inkscape's
- * editor settings and the metadata block. The check refuses each of them, so they go first; it
+ * editor settings and the metadata block; a CDATA section becomes the escaped text it holds, which
+ * the parser reads as the same text. The check refuses each of them, so they go first; it
  * then checks whatever remains, so a cut that takes too little or too much lets nothing by. A
  * DOCTYPE with an internal subset, which could define entities, stays and is refused.
  */
 const HEAD =
-  /^\uFEFF?\s*(?:<\?xml\s[^>]*\?>)?\s*(?:<!DOCTYPE\s+svg\s+PUBLIC\s+"[^"[\]]*"\s+"[^"[\]]*"\s*>)?/;
+  /^\uFEFF?\s*(?:<\?xml\s[^>]*\?>)?\s*(?:<!DOCTYPE\s+svg(?:\s+PUBLIC\s+"[^"[\]]*"\s+"[^"[\]]*")?\s*>)?/;
 
 /** `svg` without each part from `open` to `close`; each search goes on from the last, so linear. */
 function cut(svg: string, open: string, close: (svg: string, from: number) => number): string {
@@ -86,8 +86,21 @@ const elementEnd = (name: string) => (svg: string, from: number) => {
   return closing === -1 ? -1 : closing + name.length + 3;
 };
 
+/** CDATA sections as the text they hold, escaped, which the parser reads as the same text. */
+function withoutCdata(svg: string): string {
+  let kept = "";
+  let from = 0;
+  for (let at = svg.indexOf("<![CDATA[", from); at !== -1; at = svg.indexOf("<![CDATA[", from)) {
+    const end = svg.indexOf("]]>", at + 9);
+    if (end === -1) break; // left in place, and refused
+    kept += svg.slice(from, at) + escapeHtml(svg.slice(at + 9, end));
+    from = end + 3;
+  }
+  return kept + svg.slice(from);
+}
+
 function withoutEditorParts(svg: string): string {
-  const comments = cut(svg, "<!--", (text, from) => {
+  const comments = cut(withoutCdata(svg), "<!--", (text, from) => {
     const end = text.indexOf("-->", from);
     return end === -1 ? -1 : end + 3;
   });
@@ -105,12 +118,10 @@ export function renderSvg(block: SvgBlock, context: BlockContext): Html {
   try {
     xml = checkSvg(withoutEditorParts(block.content)).xml;
   } catch (error) {
-    if (!(error instanceof DiagramError)) throw error;
+    if (!(error instanceof Error && error.cause instanceof SvgRefusal)) throw error;
     // the reason is one of the check's own words, never a part of the drawing
-    const reason =
-      error.cause instanceof Error ? error.cause.message.replace(/^refused: /, "") : "";
-    throw new BlockError("block-image", `The drawing is refused: ${reason}.`, "/content");
+    const message = `The drawing is refused: ${error.cause.reason}.`;
+    throw new BlockError("block-image", message, "/content");
   }
-  const source = `data:image/svg+xml;base64,${Buffer.from(xml, "utf8").toString("base64")}`;
-  return placed(source, block.alt, block.width);
+  return placed(svgAddress(xml), block.alt, block.width);
 }

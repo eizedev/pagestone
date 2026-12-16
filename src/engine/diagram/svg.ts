@@ -1,10 +1,12 @@
-// The check of a diagram's SVG before it reaches a report, and the image it becomes. It runs in
-// Node.js on what the drawing page returned, so it holds even if that page was taken over: the page
-// runs Mermaid with JavaScript on, and its answer is untrusted like the source it came from.
+// The check of an SVG before it reaches a report, and the image it becomes: a diagram's, on what the
+// drawing page returned, and a caller's SVG block (blocks/image/). It runs in Node.js, so for a
+// diagram it holds even if the page was taken over: the page runs Mermaid with JavaScript on, and
+// its answer is untrusted like the source it came from.
 //
 // The SVG goes into the report as an <img> with a data: address, never inline. An image runs no
 // script, loads nothing and keeps its styles to itself, whatever the check below misses. The
-// check is a second layer, not complete filtering: it refuses what Mermaid never draws.
+// check is a second layer, not complete filtering: it refuses what a drawing in a report never
+// needs, and drawings that would take Chromium long to draw.
 import { JSDOM } from "jsdom";
 import { DiagramError } from "./errors.ts";
 
@@ -43,8 +45,19 @@ const MOST_ALL_ATTRIBUTES = 100_000;
 const MOST_SIZE = 50_000;
 const MOST_AREA = 100_000_000;
 
+/** Why an SVG was refused, in the check's own words: never a part of the SVG. */
+export class SvgRefusal extends Error {
+  readonly reason: string;
+
+  constructor(reason: string) {
+    super(`refused: ${reason}`);
+    this.name = "SvgRefusal";
+    this.reason = reason;
+  }
+}
+
 const refuse = (reason: string) =>
-  new DiagramError("diagram-content", {}, { cause: new Error(`refused: ${reason}`) });
+  new DiagramError("diagram-content", {}, { cause: new SvgRefusal(reason) });
 
 /**
  * Counts elements and nesting in one pass over the text. In well-formed XML every `<` starts
@@ -135,12 +148,35 @@ export function checkSvg(xml: string): CheckedSvg {
     const refused = refusal(element);
     if (refused !== undefined) throw refuse(refused);
   }
+  checkUses(root);
   size(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";
   try {
     return { xml: new window.XMLSerializer().serializeToString(root), title };
   } catch {
     throw refuse("not serialisable as XML");
+  }
+}
+
+const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
+
+/**
+ * Bounds what `<use>` makes Chromium draw: each one draws its target again, so a few nested uses
+ * multiply into millions of elements, and a page of 1 KB kept Chromium busy for half a minute. A
+ * use of an element that is or holds a use is refused; the targets of all uses together may have
+ * no more elements than a drawing may hold.
+ */
+function checkUses(root: Element): void {
+  let drawn = 0;
+  for (const use of root.querySelectorAll("use")) {
+    const href = use.getAttribute("href") ?? use.getAttributeNS(XLINK_NAMESPACE, "href") ?? "";
+    const target = root.ownerDocument.getElementById(href.trim().slice(1));
+    if (target === null) continue;
+    if (target.localName === "use" || target.querySelector("use") !== null) {
+      throw refuse("a <use> of a <use>");
+    }
+    drawn += 1 + target.querySelectorAll("*").length;
+    if (drawn > MOST_ELEMENTS) throw refuse("too deep or too large");
   }
 }
 
@@ -169,8 +205,11 @@ const escapeAttribute = (text: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
+/** The `data:` address of a checked SVG's text. */
+export const svgAddress = (xml: string) =>
+  `data:image/svg+xml;base64,${Buffer.from(xml, "utf8").toString("base64")}`;
+
 /** The <img> of a checked SVG, with its title as the alternative text. */
 export function svgImage(svg: CheckedSvg): string {
-  const source = `data:image/svg+xml;base64,${Buffer.from(svg.xml, "utf8").toString("base64")}`;
-  return `<img src="${source}" alt="${escapeAttribute(svg.title)}">`;
+  return `<img src="${svgAddress(svg.xml)}" alt="${escapeAttribute(svg.title)}">`;
 }

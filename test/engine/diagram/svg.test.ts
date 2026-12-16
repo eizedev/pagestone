@@ -78,6 +78,20 @@ const PARSER_AND_SIZE: Record<string, string> = {
     `<rect ${Array.from({ length: 50 }, (_, n) => `a${String(n)}="1"`).join(" ")}/>`.repeat(2001),
   ),
   "a size beyond any page": svg("").replace('viewBox="0 0 120.5 40"', 'viewBox="0 0 1e999 40"'),
+  // each level of uses draws the one below ten times: 10 levels are ten billion elements
+  "a use of a use": svg(
+    '<defs><rect id="l0" width="1" height="1"/>' +
+      Array.from(
+        { length: 9 },
+        (_, level) =>
+          `<g id="l${String(level + 1)}">` + `<use href="#l${String(level)}"/>`.repeat(10) + "</g>",
+      ).join("") +
+      '</defs><use href="#l9"/>',
+  ),
+  "uses that together draw more elements than a drawing may hold": svg(
+    `<defs><g id="g">${"<rect/>".repeat(1000)}</g></defs>${'<use xlink:href="#g"/>'.repeat(60)}`,
+    'xmlns:xlink="http://www.w3.org/1999/xlink"',
+  ),
 };
 
 for (const [title, cases] of Object.entries({
