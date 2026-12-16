@@ -92,7 +92,8 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 ## Hard rules
 
 - **Input stays contained, and Pagestone stays offline and neutral**, as
-  [PRODUCT.md's principles](PRODUCT.md#principles) 1 and 3 say. The decision record of #2 will list what an operator can rename and every connection.
+  [PRODUCT.md's principles](PRODUCT.md#principles) 1 and 3 say. The decision record of #2 will list
+  what an operator can rename and every connection.
 - **Every connection is listed.** A pull request that adds a connection lists it on the "Network
   requests" page that #2 creates.
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.
@@ -159,9 +160,9 @@ Every path from a request to a PDF must keep these. They are design rules for th
 Maintainers are listed in [.github/CODEOWNERS](.github/CODEOWNERS). A merge needs green CI on the
 exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#reviews)).
 
-- A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work.
-- Releases and changes to rule files wait for a maintainer's own merge. Rule files are this file,
-  `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template,
+- A maintainer merges, or an AI agent a maintainer has explicitly allowed to merge for that work,
+  releases and rule files included. Rule files are this file, `PRODUCT.md`,
+  `CONTRIBUTING.md`, `SECURITY.md`, `docs/versioning.md`, the pull request template,
   `.github/CODEOWNERS`, `.vale.ini` with `styles/`, and the decision records.
 
 ## Issues and pull requests
