@@ -26,8 +26,9 @@ will hold the same settings ([#30](https://github.com/eizedev/pagestone/issues/3
 | `pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
 | `webhookUserAgent` | `PAGESTONE_BRANDING_WEBHOOK_USER_AGENT` | the name, in ASCII | the `User-Agent` header of webhook requests ([#36](https://github.com/eizedev/pagestone/issues/36)) |
 
-Setting the name alone renames the producer and the `User-Agent` too. Accents are dropped from the
-name for the `User-Agent`, and other characters outside ASCII are left out. A name with no ASCII
+Setting the name alone renames the producer and the `User-Agent` too. For the `User-Agent`, the name
+is decomposed to ASCII where Unicode defines it, so accents are dropped, and other characters
+outside ASCII are left out. A name with no ASCII
 character left gives the `User-Agent` `report-engine`.
 
 `icon`, `schemaBaseUrl` and `webhookUserAgent` are checked when the command line starts, but only

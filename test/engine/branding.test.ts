@@ -35,6 +35,8 @@ suite("resolveBranding", () => {
   test("the User-Agent of a name outside ASCII drops the accents, and is never Pagestone", () => {
     assert.equal(resolveBranding({ name: "Bérichte Zürich" }).webhookUserAgent, "Berichte Zurich");
     assert.equal(resolveBranding({ name: "報告" }).webhookUserAgent, "report-engine");
+    // a name that decomposes into more characters still gives a User-Agent within its limit
+    assert.equal(resolveBranding({ name: "\u2487".repeat(64) }).webhookUserAgent.length, 200);
   });
 
   test("null switches the docs links, the icon and the support line off", () => {

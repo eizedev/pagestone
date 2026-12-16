@@ -39,15 +39,18 @@ export type BrandingSetting = keyof Branding;
 /** The most characters of a setting: a name is one short line, a link or a file path longer. */
 export const BRANDING_LIMITS = Object.freeze({ name: 64, line: 200, address: 2000 });
 
+/** The name without a setting, which the producer and the User-Agent follow. */
+const DEFAULT_NAME = "Pagestone";
+
 /** The branding without any setting: Pagestone's name, docs and issue tracker. */
 export const DEFAULT_BRANDING: Branding = Object.freeze({
-  name: "Pagestone",
+  name: DEFAULT_NAME,
   docsUrl: DEFAULT_DOCS_URL,
   schemaBaseUrl: DEFAULT_SCHEMA_BASE,
   icon: null,
   support: "Questions and bugs: https://github.com/eizedev/pagestone/issues",
-  pdfProducer: "Pagestone",
-  webhookUserAgent: "Pagestone",
+  pdfProducer: DEFAULT_NAME,
+  webhookUserAgent: DEFAULT_NAME,
 });
 
 /** The environment variable of each setting. The value `none` switches a setting off where it can be. */
@@ -105,14 +108,19 @@ function base(setting: BrandingSetting, value: string): string {
   return url.href;
 }
 
-/** The name in visible ASCII, as a header value: accents dropped, other characters left out. */
+/**
+ * The name in visible ASCII, as a header value: decomposed to ASCII where Unicode defines it (accents
+ * dropped), other characters left out, and cut to the length of a support line.
+ */
 function asciiOf(name: string): string {
   const ascii = name
     .normalize("NFKD")
     .replace(/[^\x20-\x7e]/g, "")
     .replace(/ +/g, " ")
+    .trim()
+    .slice(0, BRANDING_LIMITS.line)
     .trim();
-  // a name without any ASCII letter still gets a neutral User-Agent, never Pagestone's
+  // a name without any ASCII character still gets a neutral User-Agent, never Pagestone's
   return ascii === "" ? "report-engine" : ascii;
 }
 
