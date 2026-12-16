@@ -1,6 +1,7 @@
 // The options of a read that come with the request: the declared column types, the decimal mark and
 // the time zone. They are caller input like the data, so they are checked once, before any row.
 // Limits are no option: the operator sets them (limits.ts).
+import { isPlainObject } from "../util/plain-object.ts";
 import { zoneClock, type ZoneClock } from "../locale/time-zone.ts";
 import { dataError } from "./errors.ts";
 import type { ColumnType } from "./table.ts";
@@ -36,13 +37,6 @@ const COLUMN_TYPES: readonly unknown[] = [
   "date",
   "datetime",
 ] satisfies ColumnType[];
-
-/** An object as JSON makes it: no array, no Date, Map or class instance. */
-export function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) return false;
-  const prototype: unknown = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
 
 function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
   if (types === undefined) return {};

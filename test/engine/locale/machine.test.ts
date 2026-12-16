@@ -1,6 +1,7 @@
 // The machine's locale and time zone never show: the same formats run in child processes with
 // other machine settings and must give the same text. ICU reads the default locale when Node.js
-// starts, so it cannot be changed inside this process.
+// starts, so it cannot be changed inside this process. LC_ALL and TZ set the machine's locale and
+// zone on Linux and macOS, where CI and maintainers run the tests.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";

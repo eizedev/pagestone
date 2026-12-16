@@ -3,7 +3,7 @@
 // aspect, the request's tag, the operator's aspect, the operator's tag, the default. A tag names no
 // time zone, so the time zone takes the request's, the operator's or UTC. The machine's locale and
 // time zone are never asked.
-import { isPlainObject } from "../data/options.ts";
+import { isPlainObject } from "../util/plain-object.ts";
 import { LocaleError } from "./errors.ts";
 import { zoneClock } from "./time-zone.ts";
 

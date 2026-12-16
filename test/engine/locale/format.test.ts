@@ -10,7 +10,7 @@ import {
   resolveLocale,
   wallTimeFormat,
   type LocaleErrorCode,
-  type NumberFormat,
+  type NumberFormatSpec,
   type WallTime,
 } from "../../../src/engine/index.ts";
 
@@ -70,7 +70,7 @@ suite("percent", () => {
 
 suite("currency", () => {
   test("the code the format names, in the numbers locale", () => {
-    const chf: NumberFormat = { style: "currency", currency: "CHF" };
+    const chf: NumberFormatSpec = { style: "currency", currency: "CHF" };
     assert.equal(numberFormat(british, chf)(1234.5), "CHF\u00a01,234.50");
     assert.equal(numberFormat(german, chf)(1234.5), "1.234,50\u00a0CHF");
     assert.equal(numberFormat(german, { style: "currency", currency: "EUR" })(-5), "-5,00\u00a0€");
@@ -81,7 +81,7 @@ suite("currency", () => {
     refuses(() => numberFormat(swiss, { style: "currency" }), "currency");
   });
 
-  test("only a known ISO 4217 code, in capitals", () => {
+  test("only an ISO 4217 code the locale data knows, in capitals", () => {
     refuses(() => numberFormat(swiss, { style: "currency", currency: "XYZ" }), "currency");
     refuses(() => numberFormat(swiss, { style: "currency", currency: "chf" }), "currency");
     refuses(() => numberFormat(swiss, { style: "currency", currency: "EURO" }), "currency");
@@ -104,7 +104,7 @@ suite("refused formats", () => {
   ];
   for (const text of formats) {
     test(text, () => {
-      refuses(() => numberFormat(british, JSON.parse(text) as NumberFormat), "format");
+      refuses(() => numberFormat(british, JSON.parse(text) as NumberFormatSpec), "format");
     });
   }
 
@@ -175,5 +175,11 @@ suite("instants", () => {
 
   test("only a valid date", () => {
     assert.throws(() => instantFormat(british)(new Date(Number.NaN)), RangeError);
+  });
+
+  test("a WallTime that is no date is a programmer error, not 00:00", () => {
+    assert.throws(() => wallTimeFormat(british)({ kind: "date", ms: Number.NaN }), RangeError);
+    const odd = JSON.parse('{ "kind": "week", "ms": 0 }') as WallTime;
+    assert.throws(() => wallTimeFormat(british)(odd), RangeError);
   });
 });

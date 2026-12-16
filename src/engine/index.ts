@@ -22,7 +22,7 @@ export {
   instantFormat,
   numberFormat,
   wallTimeFormat,
-  type DateFormat,
-  type NumberFormat,
+  type DateFormatSpec,
+  type NumberFormatSpec,
 } from "./locale/format.ts";
 export { LocaleError, type LocaleErrorCode } from "./locale/errors.ts";

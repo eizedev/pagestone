@@ -80,6 +80,7 @@ suite("resolution order", () => {
   test("a time zone in its canonical spelling", () => {
     assert.equal(resolveLocale({ timeZone: "utc" }).timeZone, "UTC");
     assert.equal(resolveLocale({ timeZone: "europe/zurich" }).timeZone, "Europe/Zurich");
+    assert.equal(resolveLocale({ timeZone: "+01:00" }).timeZone, "+01:00");
   });
 });
 
