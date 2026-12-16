@@ -155,8 +155,8 @@ Every path from a request to a PDF must keep these. They are design rules for th
   is returned.
 - REST and MCP take no file paths. Only the command line reads files, and only those it is given.
 - One timeout covers the whole render.
-- Locale is resolved per aspect (language, numbers, dates, time zone): the request's aspect, the
-  request's language tag (such as `de-CH`), the operator's aspect, the operator's tag. Never the machine's locale or time zone.
+- Locale is resolved per aspect, never from the machine's locale or time zone. The order and the
+  formats are on [locale](docs/concepts/locale.md).
 
 ## Docs and changelogs
 
