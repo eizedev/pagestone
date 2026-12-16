@@ -39,10 +39,10 @@ Pagestone understands these types:
 | `$type` | `$value` |
 | --- | --- |
 | `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha` |
-| `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, within the largest PDF page side either way ([limits](../reference/schemas.md#limits)) |
+| `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
 | `fontFamily` | a font name, or a list of names from first choice to fallback |
 | `fontWeight` | a number from 1 to 1000 |
-| `number` | a number, such as a line height, within a [limit](../reference/schemas.md#limits) either way |
+| `number` | a number from -1000 to 1000, such as a line height ([limits](../reference/schemas.md#limits)) |
 
 The token schema checks each value of a design against its type, so text such as `</style>` never
 reaches a stylesheet. Token names use letters, digits, `_` and `-`, so each is a valid part of a CSS

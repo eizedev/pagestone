@@ -49,8 +49,8 @@ export const LIMITS = Object.freeze({
   /** A `$description` of a token or group, in characters. */
   description: 1000,
   /**
-   * A length either way, in pt: 200 inches, the largest page side PDF readers must support
-   * (ISO 32000-1, annex C). No page, margin or type size is larger; values.ts converts it to the
+   * A length either way, in pt: 200 inches, the largest page side in the implementation limits
+   * of PDF (ISO 32000-1, annex C). No page, margin or type size is larger; values.ts converts it to the
    * other units. Negative, because a design tool exports a letter spacing so.
    */
   dimension: 14400,
