@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { checkDrawing } from "../../../src/engine/svg/check.ts";
+import { SVG_LIMITS } from "../../../src/engine/svg/limits.ts";
 
 /** As Inkscape saves a plain SVG: editor parts, a blurred object, a path effect, a clip path. */
 const INKSCAPE = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -92,5 +93,17 @@ suite("drawings from drawing programs", () => {
     assert.match(sized("10mm", "20pt"), /width="38" height="27"/);
     assert.match(sized("1in", "6pc"), /width="96" height="96"/);
     assert.match(sized("2.54cm", "48px"), /width="96" height="48"/);
+  });
+
+  test("a large export with a class per style and hundreds of styles passes", () => {
+    // as Illustrator exports with style elements: 300 classes, each filling with a gradient
+    const gradients = Array.from({ length: 300 }, (_, n) => `<linearGradient id="g${String(n)}"/>`);
+    const rules = gradients.map((_, n) => `.st${String(n)}{fill:url(#g${String(n)});}`);
+    const paths = Array.from(
+      { length: 20_000 },
+      (_, n) => `<path class="st${String(n % 300)}" d="M0 0h1"/>`,
+    );
+    const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><style>${rules.join("")}</style>${gradients.join("")}${paths.join("")}</svg>`;
+    assert.ok(checkDrawing(xml, "caller").cost < SVG_LIMITS.cost);
   });
 });

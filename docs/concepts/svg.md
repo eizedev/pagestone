@@ -97,7 +97,7 @@ computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulen
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
 `#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for
-every element: one with a comment or a selector the check cannot parse, a nested rule and a rule in `@keyframes`. Where
+every element: one with a comment or a selector the check cannot parse, a nested rule and a rule in `@keyframes`. So do the rules past a matching budget of 2 million element visits; a rule of classes only, such as `.st0`, takes only the elements it matches. Where
 an attribute and a style, or an `href` and an `xlink:href`, both name a reference, each counts. A
 fill or stroke counts for every element that could inherit it, and a `use` paints each element of
 its target with its own. A marker in `marker-mid`,

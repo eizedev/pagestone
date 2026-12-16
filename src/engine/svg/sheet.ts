@@ -127,6 +127,44 @@ function matching(document: Document, selector: string): NodeListOf<Element> | u
   }
 }
 
+/** A class selector, such as `.st0`, as drawing programs write one per style. */
+const CLASS_ONLY = /^\.(-?[_a-zA-Z][\w-]*)$/;
+
+/**
+ * The elements of `selector` when it is only classes, such as `.st0, .st1`, from `classes`, or
+ * undefined for any other selector. Such a rule costs as many visits as elements it matches, so
+ * an export with a class per style and hundreds of styles stays within the visits.
+ */
+function byClass(selector: string, classes: () => Map<string, Element[]>): Element[] | undefined {
+  const names = selector.split(",").map((part) => CLASS_ONLY.exec(part.trim())?.[1]);
+  if (names.some((name) => name === undefined)) return undefined;
+  const found = new Set<Element>();
+  for (const name of names)
+    for (const element of classes().get(name ?? "") ?? []) found.add(element);
+  return [...found];
+}
+
+/** The elements under `root` by each class they have. */
+function classIndex(root: Element): Map<string, Element[]> {
+  const index = new Map<string, Element[]>();
+  for (const element of [root, ...root.querySelectorAll("[class]")]) {
+    for (const name of (element.getAttribute("class") ?? "").split(/\s+/)) {
+      if (name === "") continue;
+      const list = index.get(name);
+      if (list === undefined) index.set(name, [element]);
+      else list.push(element);
+    }
+  }
+  return index;
+}
+
+/**
+ * The visits a selector takes from jsdom: each element, once more for each step to an ancestor,
+ * which a descendant combinator may try at every level.
+ */
+const visitsOf = (selector: string, elements: number) =>
+  elements * (1 + (selector.trim().match(/\s*>\s*|\s+/g)?.length ?? 0)) + VISITS_PER_RULE;
+
 /** What the stylesheets of the drawing under `root` add to its elements. */
 export function sheetCosts(root: Element): SheetCosts {
   const document = root.ownerDocument;
@@ -135,19 +173,22 @@ export function sheetCosts(root: Element): SheetCosts {
   const every = empty();
   const elements = root.querySelectorAll("*").length + 1;
   let visits = 0;
+  let index: Map<string, Element[]> | undefined;
+  const classes = () => (index ??= classIndex(root));
   for (const style of root.querySelectorAll("style")) {
     const sheet = readStylesheet(style.textContent);
     addText(every, sheet.loose, targetOf);
     for (const { selector, body } of sheet.rules) {
       // a rule that draws nothing more needs no match
       if (!/url\(|\(|inherit/i.test(body)) continue;
-      // each match also costs jsdom a fixed amount, however few elements there are
-      visits += elements + VISITS_PER_RULE;
+      const fromClasses = byClass(selector, classes);
+      // each match also costs a fixed amount, however few elements there are
+      visits += fromClasses ? fromClasses.length + VISITS_PER_RULE : visitsOf(selector, elements);
       if (!isPlain(selector) || visits > MOST_VISITS) {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
       }
-      const elementsOf = matching(document, selector);
+      const elementsOf = fromClasses ?? matching(document, selector);
       if (elementsOf === undefined) {
         addText(every, `${selector}{${body}}`, targetOf);
         continue;
