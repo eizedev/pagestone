@@ -15,7 +15,7 @@ function files(...names: string[]): Record<string, string> {
 const REPORT = (): Template => ({
   name: "report",
   version: "0.1.0",
-  fields: { title: "optional", sections: "required", stylesheet: "required" },
+  fields: { title: "optional", lang: "required", sections: "required", stylesheet: "required" },
   entry: "report.liquid",
   files: files("report.liquid", "report.css"),
 });

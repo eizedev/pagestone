@@ -10,11 +10,12 @@ CSV, prepared and ready to show ([principle 5](https://github.com/eizedev/pagest
 Pagestone reads it with a reader for each format. A reader checks the limits first, reads the
 values and refuses anything it cannot read with certainty. It never guesses.
 
-REST and MCP take data only inline or as an upload. Only the command line reads data from a file
-([#23](https://github.com/eizedev/pagestone/issues/23)). The [report schema](../reference/schemas.md#the-report)
-gains the data and the reading options this page names with the blocks that show data
-([#14](https://github.com/eizedev/pagestone/issues/14)): the CSV delimiter and header, the decimal
-mark, the time zone and the column types.
+A [table block](../reference/blocks.md#table) shows a data set by its name. REST and MCP will take
+data only inline or as an upload, and only the command line reads data from a file
+([#23](https://github.com/eizedev/pagestone/issues/23)). The request will carry each data set with
+the reading options this page names: the CSV delimiter and header, the decimal mark and the column
+types ([#91](https://github.com/eizedev/pagestone/issues/91)). The time zone comes from the
+[locale](locale.md).
 
 ## JSON
 

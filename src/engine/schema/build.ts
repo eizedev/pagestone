@@ -40,3 +40,8 @@ export function schemaAddress<const N extends number>(maxLength: N) {
     maxLength,
   } as const;
 }
+
+/** The `type` of a block, and its description. */
+export function blockType<const T extends string>(type: T) {
+  return { description: "The kind of block.", const: type } as const;
+}

@@ -8,8 +8,18 @@ import {
   renderDiagramBlock,
   type ChromiumEngine,
 } from "../../../src/engine/index.ts";
+import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
-import type { TokenDocument } from "../../../src/engine/schema/types.ts";
+import type { Report, TokenDocument } from "../../../src/engine/schema/types.ts";
+
+const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
+
+/** A report of one text block in Markdown. */
+const report = (content: string, title?: string): Report => ({
+  schemaVersion: 1,
+  ...(title === undefined ? {} : { title }),
+  sections: [{ blocks: [{ type: "text", format: "markdown", content }] }],
+});
 
 let engine: ChromiumEngine;
 before(() => {
@@ -36,8 +46,10 @@ const mm = (value: number) => Math.round((value / 25.4) * 72);
 
 suite("the built-in template in print", () => {
   test("A4 from the default design, body text in Inter and code in JetBrains Mono", async () => {
-    const blocks = ["<p>Text with <b>bold</b> and <code>code</code>.</p>"];
-    const html = await renderDocument({ title: "Report", sections: [{ blocks }] });
+    const html = await renderDocument(
+      { report: report("Text with **bold** and `code`.", "Report") },
+      CONTEXT,
+    );
     const { size, fonts } = await facts(await engine.print(html));
     assert.deepEqual(size, [mm(210), mm(297)]);
     for (const font of ["Inter-Regular", "Inter-Bold", "JetBrainsMono-Regular"]) {
@@ -55,7 +67,7 @@ suite("the built-in template in print", () => {
       schemaVersion: 1,
       tokens: { page: { width: length(100), height: length(150) } },
     };
-    const html = await renderDocument({ sections: [{ blocks: ["<p>x</p>"] }], tokens });
+    const html = await renderDocument({ report: report("x"), tokens }, CONTEXT);
     assert.deepEqual((await facts(await engine.print(html))).size, [mm(100), mm(150)]);
   });
 
@@ -65,8 +77,8 @@ suite("the built-in template in print", () => {
       format: "mermaid",
       content: "flowchart LR\n  A[Start] --> B[End]",
     });
-    // the diagram is the only text on the page
-    const html = await renderDocument({ sections: [{ blocks: [diagram] }] });
+    // the diagram is the only text on the page, which names no font of its own
+    const html = `<!doctype html><html lang="en"><body>${diagram}</body></html>`;
     const { fonts } = await facts(await engine.print(html));
     assert.ok(
       [...fonts].some((name) => name.startsWith("Inter")),

@@ -1,0 +1,80 @@
+/*
+ * The blocks' own classes, in the design tokens' CSS properties (tokens/generated/default.css). A
+ * template (#19) places this stylesheet after the tokens; its own rules may follow and refine it.
+ */
+.ps-heading {
+  font-weight: var(--ps-font-weight-bold);
+  line-height: var(--ps-font-line-height-heading);
+  break-after: avoid;
+}
+h1.ps-heading {
+  font-size: var(--ps-font-size-h1);
+}
+h2.ps-heading {
+  font-size: var(--ps-font-size-h2);
+}
+h3.ps-heading {
+  font-size: var(--ps-font-size-h3);
+}
+
+/* key figures sit side by side while there is room */
+.ps-kpi {
+  display: inline-block;
+  vertical-align: top;
+  min-width: 25%;
+  margin: 0 var(--ps-space-4) var(--ps-space-4) 0;
+  padding: var(--ps-space-3) var(--ps-space-4);
+  border-left: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
+  background: var(--ps-color-surface-subtle);
+  break-inside: avoid;
+}
+.ps-kpi-met {
+  border-left-color: var(--ps-color-status-ok);
+}
+.ps-kpi-missed {
+  border-left-color: var(--ps-color-status-bad);
+}
+.ps-kpi-label,
+.ps-kpi-target {
+  font-size: var(--ps-font-size-small);
+  color: var(--ps-color-text-muted);
+}
+.ps-kpi-value {
+  font-size: var(--ps-font-size-kpi);
+  font-weight: var(--ps-font-weight-bold);
+  line-height: var(--ps-font-line-height-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+/* a table prints in chunks of the same widths (table/table.ts); they read as one table */
+.ps-table {
+  margin-bottom: var(--ps-space-5);
+}
+.ps-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.ps-table th,
+.ps-table td {
+  padding: var(--ps-space-2) var(--ps-space-3);
+  border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.ps-table th {
+  font-weight: var(--ps-font-weight-bold);
+  border-bottom-color: var(--ps-color-line-strong);
+}
+.ps-table tr {
+  break-inside: avoid;
+}
+.ps-table .ps-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ps-table-total td {
+  font-weight: var(--ps-font-weight-bold);
+  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+}

@@ -1,17 +1,48 @@
 // The TypeScript types of the documents the schemas describe, for the code that reads them after
 // validation. The schemas are the one source: test/engine/schema-types.test.ts derives a type from
 // each schema (json-schema-to-ts, which the package does not ship) and fails while these differ.
+import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 
 /** A heading block. */
-interface HeadingBlock {
+export interface HeadingBlock {
   type: "heading";
   text: string;
   level?: number;
 }
 
-export type Block = HeadingBlock | TextBlock;
+/** A number, or an exact decimal as text such as "1234.50" (DECIMAL_PATTERN). */
+export type DecimalValue = number | string;
+
+/** A key figure block. */
+export interface KpiBlock {
+  type: "kpi";
+  label: string;
+  value: DecimalValue;
+  format?: NumberFormatSpec;
+  target?: { value: DecimalValue; label: string; better?: "higher" | "lower" };
+}
+
+/** A column of a table block. */
+export interface TableColumn {
+  column: string;
+  label?: string;
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+}
+
+/** A table block. */
+export interface TableBlock {
+  type: "table";
+  data: string;
+  columns?: TableColumn[];
+  sort?: { column: string; order?: "ascending" | "descending" }[];
+  limit?: number;
+  total?: { label: string; columns: string[] };
+}
+
+export type Block = HeadingBlock | TextBlock | KpiBlock | TableBlock;
 
 export interface Section {
   title?: string;

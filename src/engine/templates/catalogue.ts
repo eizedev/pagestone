@@ -15,7 +15,7 @@ const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
  * template's contract names the ones it uses, each required or optional; it gets only those. Once
  * callers send their own templates, these names are public interface (docs/versioning.md).
  */
-export const TEMPLATE_FIELDS = ["title", "sections", "stylesheet"] as const;
+export const TEMPLATE_FIELDS = ["title", "lang", "sections", "stylesheet"] as const;
 
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
 

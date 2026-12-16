@@ -8,12 +8,22 @@ import { brief, errors, report, tokens } from "./documents.ts";
 
 suite("errors past the limit", () => {
   test("too many to list, inside the value limit, come back as one error", () => {
-    // an empty block fails twice per branch of a block; past about 100,000 such failures the
-    // validator cannot gather them
+    // a token value of no type fails once per token type; past about 100,000 such failures the
+    // validator cannot gather them. A report picks one schema per block by its type, so its
+    // failures grow with the document, not with the number of block types.
+    const group = Object.fromEntries(
+      Array.from({ length: LIMITS.tokensPerGroup - 1 }, (_, i) => [
+        `t${String(i)}`,
+        { $value: {} },
+      ]),
+    );
+    const tree = Object.fromEntries(Array.from({ length: 48 }, (_, i) => [`g${String(i)}`, group]));
+    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), [" maxErrors"]);
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({}));
     const sections = Array.from({ length: 28 }, () => ({ blocks }));
     const found = errors(validateReport({ schemaVersion: 1, sections }));
-    assert.deepEqual(brief(found), [" maxErrors"]);
+    assert.equal(found.length, LIMITS.errors + 1);
+    assert.equal(found.at(-1)?.code, "moreErrors");
   });
 
   test("in a document of as many values as the limit allows are counted, quickly", () => {

@@ -9,12 +9,30 @@ import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
 import { FACES, faceFile, SUBSETS } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { createCatalogue, type Template } from "../../../src/engine/templates/catalogue.ts";
-import { renderDocument } from "../../../src/engine/templates/document.ts";
+import { renderDocument, type DocumentOptions } from "../../../src/engine/templates/document.ts";
+import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
+import type { Block, Report } from "../../../src/engine/schema/types.ts";
 import { TemplateError, type TemplateErrorCode } from "../../../src/engine/templates/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import type { TokenDocument } from "../../../src/engine/schema/types.ts";
 
-const SECTIONS = [{ title: "Overview", blocks: ["<p class=ps-text>Hello</p>"] }];
+const text = (content: string): Block => ({ type: "text", format: "markdown", content });
+const SECTIONS: Report["sections"] = [{ title: "Overview", blocks: [text("Hello")] }];
+const CONTEXT = { locale: resolveLocale({ tag: "de-CH" }), data: () => undefined };
+
+interface Input {
+  readonly title?: string;
+  readonly template?: string;
+  readonly tokens?: TokenDocument;
+  readonly sections: Report["sections"];
+}
+
+/** The document of a report with these sections, in Swiss German. */
+function render(input: Input, options?: DocumentOptions): Promise<string> {
+  const { title, template, tokens, sections } = input;
+  const report: Report = { schemaVersion: 1, sections, ...(title === undefined ? {} : { title }) };
+  return renderDocument({ report, template, tokens }, CONTEXT, options);
+}
 
 async function rejects(rendering: Promise<string>, code: TemplateErrorCode): Promise<void> {
   await assert.rejects(rendering, (error: unknown) => {
@@ -34,22 +52,24 @@ const template = (fields: Template["fields"], main = "{{ sections | size }}"): T
 
 suite("the template a request picks", () => {
   test("the built-in report places the title, the sections and their fragments", async () => {
-    const html = await renderDocument({ title: "Q3 <report>", sections: SECTIONS });
+    const html = await render({ title: "Q3 <report>", sections: SECTIONS });
     assert.match(html, /^<!doctype html>/);
     assert.match(html, /<title>Q3 &lt;report&gt;<\/title>/);
     assert.match(html, /<h2 class="ps-section-title">Overview<\/h2>/);
-    // a fragment is placed as it is, not escaped again
-    assert.match(html, /<p class=ps-text>Hello<\/p>/);
+    assert.match(html, /<html lang="de-CH">/);
+    // a block's fragment is placed as it is, not escaped again, with the blocks' stylesheet
+    assert.match(html, /<div class="ps-text"><p>Hello<\/p>\s*<\/div>/);
+    assert.match(html, /\.ps-kpi \{/);
   });
 
   test("without a title the report has none", async () => {
-    const html = await renderDocument({ sections: SECTIONS });
+    const html = await render({ sections: SECTIONS });
     assert.doesNotMatch(html, /<title>|ps-report-title"/);
   });
 
   for (const name of ["constructor", "toString", "__proto__", "hasOwnProperty", "missing"]) {
     test(`the name ${name} finds no template`, async () => {
-      await rejects(renderDocument({ template: name, sections: SECTIONS }), "template-unknown");
+      await rejects(render({ template: name, sections: SECTIONS }), "template-unknown");
     });
   }
 });
@@ -57,17 +77,14 @@ suite("the template a request picks", () => {
 suite("a template's contract", () => {
   test("an operator's catalogue replaces the built-in one", async () => {
     const catalogue = createCatalogue([template({ sections: "required" })]);
-    assert.equal(
-      await renderDocument({ template: "plain", sections: SECTIONS }, { catalogue }),
-      "1",
-    );
-    await rejects(renderDocument({ sections: SECTIONS }, { catalogue }), "template-unknown");
+    assert.equal(await render({ template: "plain", sections: SECTIONS }, { catalogue }), "1");
+    await rejects(render({ sections: SECTIONS }, { catalogue }), "template-unknown");
   });
 
   test("a template gets the fields of its contract and nothing else", async () => {
     const catalogue = createCatalogue([template({ sections: "required" }, "{{ stylesheet }}")]);
     await rejects(
-      renderDocument({ template: "plain", sections: SECTIONS }, { catalogue }),
+      render({ template: "plain", sections: SECTIONS }, { catalogue }),
       "template-render",
     );
   });
@@ -75,17 +92,14 @@ suite("a template's contract", () => {
   test("a required field the render lacks fails before the template runs", async () => {
     const catalogue = createCatalogue([template({ title: "required" })]);
     await rejects(
-      renderDocument({ template: "plain", sections: SECTIONS }, { catalogue }),
+      render({ template: "plain", sections: SECTIONS }, { catalogue }),
       "template-contract",
     );
   });
 
   test("fragments past the output cap are refused before a worker starts", async () => {
-    const sections = [{ blocks: ["x".repeat(2048)] }];
-    await rejects(
-      renderDocument({ sections }, { limits: { outputBytes: 1024 } }),
-      "template-output",
-    );
+    const sections = [{ blocks: [text("x".repeat(2048))] }];
+    await rejects(render({ sections }, { limits: { outputBytes: 1024 } }), "template-output");
   });
 
   test("the built-in templates each have a version and a contract", () => {
@@ -129,7 +143,7 @@ suite("a catalogue refuses templates that are not well-formed", () => {
 suite("fonts and design tokens as CSS", () => {
   test("the document embeds every bundled face, each file exactly as the package has it", async () => {
     const require = createRequire(import.meta.url);
-    const html = await renderDocument({ sections: SECTIONS });
+    const html = await render({ sections: SECTIONS });
     for (const face of Object.values(FACES)) {
       for (const subset of SUBSETS) {
         const data = readFileSync(require.resolve(faceFile(face, subset))).toString("base64");
@@ -151,7 +165,7 @@ suite("fonts and design tokens as CSS", () => {
         },
       },
     };
-    const html = await renderDocument({ sections: SECTIONS, tokens: design });
+    const html = await render({ sections: SECTIONS, tokens: design });
     const values = [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].map(([, value]) => value);
     assert.equal(values.length, 2);
     assert.equal(values[0], tokens.color.accent);

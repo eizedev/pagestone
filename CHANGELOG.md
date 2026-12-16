@@ -15,6 +15,14 @@ All notable changes to Pagestone are listed here. The format follows
   design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
   and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
   image ([#19](https://github.com/eizedev/pagestone/issues/19)).
+- [Blocks](https://pagestone.eize.dev/reference/blocks/) `kpi` and `table` beside `heading` and
+  `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
+  limits and formats the rows of a data set, ends with an optional exact total row, and prints in
+  chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
+  are never turned into floating point. Every block renders to escaped HTML for a template. For
+  now only code that uses the engine renders blocks: the request carries data sets with
+  [#91](https://github.com/eizedev/pagestone/issues/91)
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

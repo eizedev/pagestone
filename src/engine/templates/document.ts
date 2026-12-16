@@ -1,29 +1,24 @@
-// A report's HTML document: the blocks, already rendered to HTML fragments, placed by the template
-// the request picks, with the bundled fonts and the design tokens as CSS. The fragments are safe by
-// construction where they are made (the blocks of #14, the text blocks); a template places them
-// with `raw` and never as template source.
+// A report's HTML document: each block rendered to an HTML fragment (blocks/render.ts), then
+// placed by the template the request picks, with the bundled fonts, the design tokens and the
+// blocks' stylesheet as CSS. The fragments are safe by construction where they are made; a
+// template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
+import type { BlockContext } from "../blocks/context.ts";
+import { blockStylesheet, renderBlock } from "../blocks/render.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
-import type { TokenDocument } from "../schema/types.ts";
+import type { Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
 
-/** A section of a report, with its blocks as HTML fragments. */
-export interface RenderedSection {
-  readonly title?: string;
-  readonly blocks: readonly string[];
-}
-
-/** What a template places: the report's parts, rendered, and the design they print in. */
+/** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
+  readonly report: Report;
   /** The template's name. Default "report". */
   readonly template?: string | undefined;
-  readonly title?: string | undefined;
-  readonly sections: readonly RenderedSection[];
-  /** A design that passed validation; its tokens override the default design's. */
+  /** A design whose tokens take the place of the default design's. */
   readonly tokens?: TokenDocument | undefined;
 }
 
@@ -38,21 +33,23 @@ export interface DocumentOptions {
 
 let defaultCss: string | undefined;
 
-/** The CSS a template places first: the fonts, the default design and the request's design. */
+/** The CSS a template places first: the fonts, the default and the request's design, the blocks. */
 function stylesheet(tokens: TokenDocument | undefined): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
   const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
-  return [fontStylesheet(), defaultCss, design].join("\n");
+  return [fontStylesheet(), defaultCss, design, blockStylesheet()].join("\n");
 }
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
- * The HTML document of a report, from the template the input names. Throws a TemplateError when
- * the template is unknown, its contract is not met, or the render fails or meets a limit.
+ * The HTML document of a report, from the template the input names, with every block rendered in
+ * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
+ * render fails or meets a limit, and the error of a block that cannot be rendered.
  */
 export async function renderDocument(
   input: DocumentInput,
+  context: BlockContext,
   options: DocumentOptions = {},
 ): Promise<string> {
   const limits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
@@ -60,11 +57,14 @@ export async function renderDocument(
     options.catalogue ?? builtinTemplates(),
     input.template ?? DEFAULT_TEMPLATE,
   );
+  const sections = input.report.sections.map(({ title, blocks }) => {
+    const html = blocks.map((block) => renderBlock(block, context));
+    return title === undefined ? { blocks: html } : { title, blocks: html };
+  });
   const offered: Record<TemplateField, unknown> = {
-    title: input.title,
-    sections: input.sections.map(({ title, blocks }) =>
-      title === undefined ? { blocks: [...blocks] } : { title, blocks: [...blocks] },
-    ),
+    title: input.report.title,
+    lang: context.locale.language,
+    sections,
     stylesheet: stylesheet(input.tokens),
   };
   // the template gets the fields of its contract and nothing else
@@ -76,7 +76,7 @@ export async function renderDocument(
     if (value !== undefined) data[field] = value;
   }
   // a template places the fragments it gets: when they alone are past the cap, no worker starts
-  const given = input.sections.reduce(
+  const given = sections.reduce(
     (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),
     0,
   );

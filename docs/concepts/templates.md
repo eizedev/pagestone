@@ -38,10 +38,11 @@ the fields of its contract and nothing else. A render without a required field f
 | Field | What it holds |
 | --- | --- |
 | `title` | the report's title, when it has one |
+| `lang` | the language of the report's text, from its [locale](locale.md), for `<html lang>` |
 | `sections` | the sections in order, each with an optional `title` and its `blocks` |
-| `stylesheet` | the CSS of the bundled fonts, the default design and the request's design |
+| `stylesheet` | the CSS of the bundled fonts, the default design, the request's design and the blocks |
 
-Each block is a finished HTML fragment. It is safe where it is made: every value from the caller is
+Each [block](../reference/blocks.md) is a finished HTML fragment. It is safe where it is made: every value from the caller is
 escaped and text passes the [sanitiser](text.md). So a template places a block as it is, with
 `raw`, and never as template source:
 

@@ -7,6 +7,7 @@
 // reaches these functions.
 import { isPlainObject } from "../util/plain-object.ts";
 import type { WallTime } from "../data/table.ts";
+import { decimalText, type Decimal } from "../decimal/decimal.ts";
 import { LocaleError } from "./errors.ts";
 import type { ResolvedLocale } from "./resolve.ts";
 import { wallClockIn, zoneClock } from "./time-zone.ts";
@@ -111,17 +112,35 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
   };
 }
 
+/** How a number function writes its sign, beside the format. */
+export interface NumberFormatOptions {
+  /**
+   * Always write the sign, as a deviation shows it: a plus before a positive number, and a minus
+   * also before a negative one that rounds to zero, such as -0.004 with two digits.
+   */
+  readonly signed?: boolean;
+}
+
 /**
  * A function that shows numbers in the numbers locale; a LocaleError for a format it cannot use.
- * The function throws a RangeError for NaN or an infinite number, such as a ratio 0/0: the block
+ * It shows a number or an exact Decimal; a Decimal is never turned into a double on the way. The
+ * function throws a RangeError for NaN or an infinite number, such as a ratio 0/0: the block
  * that shows a computed value checks it with Number.isFinite first and decides what to show.
  */
 export function numberFormat(
   locale: ResolvedLocale,
   format?: NumberFormatSpec,
-): (value: number) => string {
-  const intl = new Intl.NumberFormat(locale.numbers, numberOptions(format));
-  return (value) => intl.format(finite(value));
+  options: NumberFormatOptions = {},
+): (value: number | Decimal) => string {
+  const intl = new Intl.NumberFormat(locale.numbers, {
+    ...numberOptions(format),
+    ...(options.signed === true ? { signDisplay: "always" } : {}),
+  });
+  // Intl reads a decimal's text exactly and rounds it half away from zero, as it does a number
+  return (value) =>
+    typeof value === "number"
+      ? intl.format(finite(value))
+      : intl.format(decimalText(value) as Intl.StringNumericLiteral);
 }
 
 type Show = "date" | "time" | "datetime";
