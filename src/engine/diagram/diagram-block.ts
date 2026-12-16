@@ -23,6 +23,8 @@ export interface DiagramBlockOptions {
   readonly path?: string;
   /** Limits to use instead of the defaults in DIAGRAM_LIMITS. */
   readonly limits?: Partial<DiagramLimits>;
+  /** Ends the drawing when it aborts, such as at the job's time limit (job.ts). */
+  readonly signal?: AbortSignal | undefined;
 }
 
 /**
@@ -40,12 +42,14 @@ export async function renderDiagramBlock(
     if (utf8Bytes(block.content) > limits.sourceBytes) {
       throw new DiagramError("diagram-source-too-large", { limit: limits.sourceBytes });
     }
-    const xml = await renderer.renderMermaid(block.content, limits);
+    const xml = await renderer.renderMermaid(block.content, limits, { signal: options.signal });
     if (utf8Bytes(xml) > limits.outputBytes) {
       throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
     }
     return svgImage(checkSvg(xml));
   } catch (error) {
+    // an abort is the job's, not the diagram's: it keeps its reason, whatever the page reported
+    if (options.signal?.aborted) throw options.signal.reason as Error;
     const path = options.path ?? "";
     if (error instanceof DiagramError) throw error.at(path);
     // a crash or a navigation while drawing is most likely the diagram's doing; a closed engine is not

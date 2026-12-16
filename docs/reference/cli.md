@@ -147,7 +147,10 @@ With `--json`, the same error is one JSON object on one line:
 
 The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the
 [data](../concepts/data.md#errors), the [blocks](blocks.md), the
-[templates](../concepts/templates.md) and the [print engine](../concepts/printing.md). The REST API
+[templates](../concepts/templates.md), the [print engine](../concepts/printing.md) and the
+[time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
+renders with the default limit of 60 seconds until the server's settings make it adjustable
+([#30](https://github.com/eizedev/pagestone/issues/30)). The REST API
 will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
 command line adds its own:
 

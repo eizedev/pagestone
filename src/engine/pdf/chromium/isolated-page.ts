@@ -51,26 +51,40 @@ function jobError(error: unknown, seen: Watch, browser: Browser, job: Job): unkn
 /**
  * Runs `work` on a fresh page in a context of its own, and closes the context in any case, also
  * one whose page still runs script. A navigation of the page fails the job, also one during the
- * last step: it replaced what the step worked on.
+ * last step: it replaced what the step worked on. When `signal` aborts, the context closes at once,
+ * and the job rejects with the signal's reason once it is closed.
  */
 export async function inIsolatedPage<T>(
   browser: Browser,
   options: BrowserContextOptions,
   job: Job,
   work: (page: Page) => Promise<T>,
+  signal?: AbortSignal,
 ): Promise<T> {
+  signal?.throwIfAborted();
   const context = await browser.newContext(options);
+  // one closing, awaited by both: a second close() of Playwright returns before the context is gone
+  let closing: Promise<void> | undefined;
+  const close = () => (closing ??= context.close().catch(() => undefined));
+  const onAbort = () => void close();
+  // a signal that aborted while the context was being made fires no listener: aborted is read below
+  signal?.addEventListener("abort", onAbort, { once: true });
   let seen: Watch = { crashed: false };
   try {
+    signal?.throwIfAborted();
     await context.route("**/*", blockRequest);
     const page = await context.newPage();
     seen = watch(page);
     const result = await work(page);
     if (seen.left !== undefined) throw new PdfEngineError("navigation", LEFT[job]);
+    signal?.throwIfAborted();
     return result;
   } catch (error) {
+    // the closed context failed the page's step: the abort is the reason, not what Playwright said
+    if (signal?.aborted) throw signal.reason as Error;
     throw jobError(error, seen, browser, job);
   } finally {
-    await context.close().catch(() => undefined);
+    signal?.removeEventListener("abort", onAbort);
+    await close();
   }
 }

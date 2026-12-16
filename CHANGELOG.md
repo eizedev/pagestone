@@ -22,6 +22,15 @@ All notable changes to Pagestone are listed here. The format follows
   Errors keep the engine's codes and paths, as text or as JSON with `--json`, and the exit codes
   tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use
   ([#23](https://github.com/eizedev/pagestone/issues/23)).
+- One [time limit](https://pagestone.eize.dev/concepts/#the-time-limit-of-a-render) around the
+  whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
+  one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step
+  that was running. The job's template worker ends and its browser context closes at once; the
+  shared browser stays ([#28](https://github.com/eizedev/pagestone/issues/28)).
+- The PDF engine takes a signal that ends a print or a drawing. Loading a document into the print
+  page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error.
+  Starting Chromium fails with `launch` after 30 seconds, not Playwright's 180
+  ([#28](https://github.com/eizedev/pagestone/issues/28)).
 - The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails

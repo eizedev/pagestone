@@ -7,6 +7,7 @@ import {
   createChromiumEngine,
   DataError,
   describeError,
+  JobTimeoutError,
   PdfEngineError,
   renderPdf,
   TemplateError,
@@ -108,6 +109,17 @@ suite("describeError", () => {
       cause: "input",
     });
     assert.equal(describeError(new DataError("syntax", "x"))?.path, undefined);
+  });
+
+  test("a render past its time limit is the request's problem, with the step in its message", () => {
+    const timeout = new JobTimeoutError("print", 60_000);
+    assert.deepEqual(describeError(timeout), {
+      code: "job-timeout",
+      message: timeout.message,
+      cause: "input",
+    });
+    assert.match(timeout.message, /printing/);
+    assert.equal(describeError(new PdfEngineError("timeout", "x"))?.cause, "input");
   });
 
   test("describes no other error, also one with a code such as a file system error", () => {

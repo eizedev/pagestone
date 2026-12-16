@@ -60,7 +60,7 @@ export {
   type DiagramBlockOptions,
   type DiagramFormat,
 } from "./diagram/diagram-block.ts";
-export type { MermaidRenderer } from "./diagram/renderer.ts";
+export type { MermaidRenderer, RenderMermaidOptions } from "./diagram/renderer.ts";
 export { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
 export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from "./diagram/errors.ts";
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
@@ -118,9 +118,18 @@ export {
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
-// a validated render request to a PDF, the path every interface takes, and what its errors tell
+// a validated render request to a PDF, the path every interface takes, as one job in one time
+// limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
 export { describeError, type EngineProblem } from "./errors.ts";
+export {
+  JOB_LIMITS,
+  JobTimeoutError,
+  runJob,
+  type Job,
+  type JobLimits,
+  type JobStep,
+} from "./job.ts";
 // templates: the report's HTML document from an operator's template, rendered in a worker
 export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
 export {

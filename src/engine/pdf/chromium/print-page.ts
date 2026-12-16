@@ -3,7 +3,7 @@
 // docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
 // holds the rule. Each function below names the layer it builds; the request block, the navigation
 // watch and the clean-up are in isolated-page.ts, shared with the page that draws diagrams.
-import type { Browser, BrowserContextOptions, Page } from "playwright-core";
+import { errors, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
@@ -174,12 +174,46 @@ export async function limitLinks(page: Page): Promise<void> {
 
 const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
 
-/** Prints one document in a fresh, isolated page of `browser`. */
-export async function printPage(browser: Browser, html: string): Promise<Uint8Array> {
-  return inIsolatedPage(browser, CONTEXT_OPTIONS, "printing", async (page) => {
-    await refuseMarkup(page, html);
-    await page.setContent(withPolicy(html), { waitUntil: "load" });
-    await limitLinks(page);
-    return page.pdf(PDF_OPTIONS);
-  });
+/**
+ * How long the print page may take to load a document, in milliseconds: Playwright's own default,
+ * made explicit, so its error becomes the engine's. The document brings everything as data:, so
+ * only a very large one comes near it. Printing itself has no limit of its own: the job's does.
+ */
+const LOAD_TIMEOUT_MS = 30_000;
+
+/**
+ * Loads the document into the page behind its policy, or fails with "timeout" when that takes
+ * longer than `ms`. Exported for the tests, which give a shorter limit.
+ */
+export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_MS): Promise<void> {
+  try {
+    await page.setContent(withPolicy(html), { waitUntil: "load", timeout: ms });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+    throw new PdfEngineError(
+      "timeout",
+      `The document took longer than its limit of ${String(ms)} ms to load in the print page.`,
+      { cause: error },
+    );
+  }
+}
+
+/** Prints one document in a fresh, isolated page of `browser`; `signal` ends the job. */
+export async function printPage(
+  browser: Browser,
+  html: string,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
+  return inIsolatedPage(
+    browser,
+    CONTEXT_OPTIONS,
+    "printing",
+    async (page) => {
+      await refuseMarkup(page, html);
+      await loadDocument(page, html);
+      await limitLinks(page);
+      return page.pdf(PDF_OPTIONS);
+    },
+    signal,
+  );
 }

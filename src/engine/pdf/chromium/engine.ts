@@ -4,9 +4,10 @@
 // document or draws a Mermaid diagram; both count the same.
 import type { Browser, LaunchOptions } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
-import type { MermaidRenderer } from "../../diagram/renderer.ts";
+import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/renderer.ts";
+import { untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
-import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
+import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
 import { startChromium } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
@@ -63,23 +64,34 @@ class Engine implements ChromiumEngine {
     await this.#generation().browser;
   }
 
-  async print(html: string): Promise<Uint8Array> {
-    return this.#job((browser) => printPage(browser, html));
+  async print(html: string, { signal }: PdfJob = {}): Promise<Uint8Array> {
+    return this.#job((browser) => printPage(browser, html, signal), signal);
   }
 
-  async renderMermaid(source: string, limits: DiagramLimits): Promise<string> {
-    return this.#job((browser) => drawMermaid(browser, source, limits));
+  async renderMermaid(
+    source: string,
+    limits: DiagramLimits,
+    { signal }: RenderMermaidOptions = {},
+  ): Promise<string> {
+    return this.#job((browser) => drawMermaid(browser, source, limits, signal), signal);
   }
 
-  /** Runs one job in the current browser, counted against it, so it is not closed under the job. */
-  async #job<T>(work: (browser: Browser) => Promise<T>): Promise<T> {
+  /**
+   * Runs one job in the current browser, counted against it, so it is not closed under the job.
+   * When `signal` aborts, the job stops waiting for the browser, and the browser stays.
+   */
+  async #job<T>(work: (browser: Browser) => Promise<T>, signal?: AbortSignal): Promise<T> {
+    // a job ended already starts no browser and counts against none
+    signal?.throwIfAborted();
     const generation = this.#generation();
     generation.jobs += 1;
     generation.running += 1;
     if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
     try {
-      return await work(await generation.browser);
+      return await work(await untilAborted(generation.browser, signal));
     } catch (error) {
+      // a job that was ended from outside fails with its signal's reason, whatever the page said
+      if (signal?.aborted) throw signal.reason as Error;
       // a job the engine's close cut off
       if (this.#closed)
         throw new PdfEngineError("closed", "The PDF engine closed.", { cause: error });
@@ -156,6 +168,7 @@ export function createChromiumEngine(options: ChromiumEngineOptions = {}): Chrom
   const engine = new Engine(options);
   return {
     ...finished(engine, { producer: options.producer }),
-    renderMermaid: (source, limits) => engine.renderMermaid(source, limits),
+    renderMermaid: (source, limits, mermaidOptions) =>
+      engine.renderMermaid(source, limits, mermaidOptions),
   };
 }

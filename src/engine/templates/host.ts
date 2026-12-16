@@ -2,6 +2,7 @@
 // timeout, the output cap and an abort from the caller. A fresh worker per render means no render
 // sees what an earlier one left behind. The data reaches the worker only by structured clone.
 import { Worker } from "node:worker_threads";
+import { checkTimeout } from "../job.ts";
 import { TemplateError, type TemplateErrorCode, type TemplatePosition } from "./limits.ts";
 import type { WorkerJob } from "./setup.ts";
 
@@ -55,7 +56,10 @@ function settle(answer: unknown): string | TemplateError {
 }
 
 export interface RunOptions {
-  /** Ends the render when it aborts; the promise rejects with the signal's reason. */
+  /**
+   * Ends the render when it aborts; the promise rejects with the signal's reason once the worker
+   * has ended.
+   */
   readonly signal?: AbortSignal | undefined;
   /** The worker's entry. Only the tests set it, to a worker with a filter of their own. */
   readonly worker?: URL;
@@ -70,23 +74,18 @@ export interface RunOptions {
  */
 const HEAP_PER_OUTPUT = 6;
 
-/** The longest timer Node.js keeps: 2^31 - 1 milliseconds. */
-const MAX_TIMEOUT_MS = 2 ** 31 - 1;
-
 /** Throws when a job's limits cannot hold or its entry is not one of its files. */
 function checkJob({ limits, files, entry }: WorkerJob): void {
   if (limits.heapMiB * 2 ** 20 < HEAP_PER_OUTPUT * limits.outputBytes) {
     throw new RangeError(`heapMiB must be at least ${String(HEAP_PER_OUTPUT)} times outputBytes`);
   }
-  // a timer longer than this fires at once in Node.js
-  if (!(limits.timeoutMs > 0 && limits.timeoutMs <= MAX_TIMEOUT_MS)) {
-    throw new RangeError(`timeoutMs must be from 1 to ${String(MAX_TIMEOUT_MS)}`);
-  }
+  checkTimeout("timeoutMs", limits.timeoutMs);
   if (!Object.hasOwn(files, entry)) throw new TypeError("The entry is not a file of the template.");
 }
 
 /**
- * The HTML of one render, or a TemplateError when it fails or meets a limit. Throws a RangeError
+ * The HTML of one render, or a TemplateError when it fails or meets a limit. The promise settles
+ * only once the worker has ended, so no worker of a render outlives it. Throws a RangeError
  * when the heap is too small for the output cap (HEAP_PER_OUTPUT) or the timeout is out of range,
  * and a TypeError when the entry is not a file of the job.
  */
@@ -107,9 +106,12 @@ export function runTemplate(job: WorkerJob, options: RunOptions = {}): Promise<s
       settled = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
-      void worker.terminate();
-      if (typeof result === "string") resolve(result);
-      else reject(result);
+      // terminate() stops the worker's script at once, also one in an endless loop
+      const done = () => {
+        if (typeof result === "string") resolve(result);
+        else reject(result);
+      };
+      worker.terminate().then(done, done);
     };
     const onAbort = () => {
       end(signal?.reason as Error);

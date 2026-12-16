@@ -7,6 +7,7 @@ import { BlockError } from "./blocks/limits.ts";
 import { ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
+import { JobTimeoutError } from "./job.ts";
 import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
@@ -34,7 +35,7 @@ const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
   "closed",
 ]);
 
-const CODED = [ChartError, LocaleError, TemplateError, TextLimitError] as const;
+const CODED = [ChartError, JobTimeoutError, LocaleError, TemplateError, TextLimitError] as const;
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
