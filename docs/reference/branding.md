@@ -74,9 +74,9 @@ what it allows and what it cannot see.
 
 What stays, as decisions 0002 and 0005 say:
 
-- the command `pagestone`, which a message also names where you type it, such as
-  `pagestone install-browser`. A symbolic link under another name is the operator's choice
-  ([display name](cli.md#the-display-name))
+- the command `pagestone`, which a hint names where it says what to type
+  ([display name](cli.md#the-display-name)). A symbolic link under another name is the operator's
+  choice
 - the npm package `pagestone` and the `PAGESTONE_` prefix of the environment variables
 - the field names of the schemas and the names of the MCP tools
 - the names of other projects Pagestone relies on: a message names Chromium, and the pivot block's

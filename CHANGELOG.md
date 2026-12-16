@@ -39,8 +39,9 @@ All notable changes to Pagestone are listed here. The format follows
   and a symbolic link that leads out are refused, and so are a device, a pipe and a file over its
   limit.
   Errors keep the engine's codes and paths, as text or as JSON with `--json`, and the exit codes
-  tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use
-  ([#23](https://github.com/eizedev/pagestone/issues/23)).
+  tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use; a hint
+  that says what to type names the command `pagestone`
+  ([#23](https://github.com/eizedev/pagestone/issues/23), [#134](https://github.com/eizedev/pagestone/issues/134)).
 - One [time limit](https://pagestone.dev/concepts/#the-time-limit-of-a-render) around the
   whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
   one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step
