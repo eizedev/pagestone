@@ -72,6 +72,20 @@ suite("renderPdf", () => {
     assert.match(printed, /<html lang="de-CH"/);
   });
 
+  test("a data set without content fails with the data set's path", async () => {
+    await assert.rejects(renderPdf(request(), { engine }), (error) => {
+      assert.deepEqual(describeError(error), {
+        code: "content",
+        message: (error as Error).message,
+        path: "/data/0",
+        cause: "input",
+      });
+      return true;
+    });
+  });
+});
+
+suite("a block's error in the request", () => {
   test("a block's error points into the request, from its place in the report", async () => {
     const sorted = request({ sort: [{ column: "missing" }] });
     await assert.rejects(
@@ -102,18 +116,6 @@ suite("renderPdf", () => {
         code: "text-nesting-too-deep",
         message: (error as Error).message,
         path: "/report/sections/0/blocks/1/content",
-        cause: "input",
-      });
-      return true;
-    });
-  });
-
-  test("a data set without content fails with the data set's path", async () => {
-    await assert.rejects(renderPdf(request(), { engine }), (error) => {
-      assert.deepEqual(describeError(error), {
-        code: "content",
-        message: (error as Error).message,
-        path: "/data/0",
         cause: "input",
       });
       return true;
