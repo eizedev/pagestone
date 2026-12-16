@@ -55,6 +55,13 @@ npm test         # node --test on test/**/*.test.ts
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
+- A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
+  it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
+- `test/repository/literals.test.ts` fails on a colour (hex, a colour function, a CSS colour name)
+  or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. Use a token: a
+  CSS custom property in CSS, the generated constants in code. An exception names its reason in
+  that file's list, which may only shrink: a new entry waits for a maintainer, and a test fails
+  until the limit beside the list is raised.
 
 Every change to Markdown:
 

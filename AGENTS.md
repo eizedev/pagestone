@@ -53,13 +53,13 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
+| Design tokens: the default design's values and names; their format and CSS names | [src/engine/tokens/default.ts](src/engine/tokens/default.ts); [design tokens](docs/concepts/design-tokens.md) and [decision 0003](docs/decisions/0003-design-tokens.md) |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
 | Who reviews and merges | [.github/CODEOWNERS](.github/CODEOWNERS) and [Reviews and merging](#reviews-and-merging) |
 
 These join the table with the pull requests that bring them:
 
-- the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
 - the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
 - the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
 
@@ -70,6 +70,10 @@ These join the table with the pull requests that bring them:
   and `mcp` do not import from each other: code two of them need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
+- `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the
+  stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
+  and absolute length literals live only there ([design tokens](docs/concepts/design-tokens.md)).
+- `scripts/` - generators and helper scripts. Each says in its header what it does.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
   `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
   boundaries.

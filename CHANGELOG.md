@@ -10,3 +10,6 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
+- [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
+  and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
+  constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
