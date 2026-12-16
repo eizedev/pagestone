@@ -1,0 +1,64 @@
+---
+title: Network requests
+description: Every network connection Pagestone makes, and the ones it never makes - for operators who run it without internet access or must answer for what it contacts.
+---
+
+# Network requests
+
+Pagestone sends nothing home. It connects only to targets the operator configures, and a default
+render makes no connection at all. This page lists every connection, so an operator can set up a
+firewall or answer for what Pagestone contacts.
+
+Pagestone is not released yet. Each entry names the issue that builds it.
+
+## Never
+
+Pagestone has none of these:
+
+- telemetry or usage statistics
+- update or version checks
+- error reporting
+- fonts, scripts or images from another host
+
+## Installing
+
+- **Container image**: needs no download at run time. It brings Chromium, the fonts, ECharts and
+  Mermaid ([#37](https://github.com/eizedev/pagestone/issues/37)).
+- **npm**: `npm install` downloads Chromium once. Sites without internet access use the image.
+
+## Rendering
+
+A render with the default settings makes no connection, whatever the template, chart or diagram.
+
+- The print page blocks every request except `data:` URLs. The page that draws Mermaid diagrams
+  does the same ([#21](https://github.com/eizedev/pagestone/issues/21),
+  [#17](https://github.com/eizedev/pagestone/issues/17)).
+- Fonts, ECharts and Mermaid come with Pagestone.
+- Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server serves
+  them under `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
+- The docs the image serves under `/docs` load nothing from another host
+  ([#38](https://github.com/eizedev/pagestone/issues/38)).
+
+An end-to-end test prints each default template in a container without network access
+([#39](https://github.com/eizedev/pagestone/issues/39)).
+
+## Targets the operator configures
+
+The server connects only to addresses the operator writes in its configuration:
+
+- each OpenID Connect issuer, for its metadata and key set
+  ([#35](https://github.com/eizedev/pagestone/issues/35))
+- the webhook a finished job calls ([#36](https://github.com/eizedev/pagestone/issues/36)). It
+  refuses private, loopback, link-local and cloud metadata addresses and follows no redirects.
+
+Later:
+
+- a Kroki server for PlantUML and Graphviz diagrams, off by default
+  ([#51](https://github.com/eizedev/pagestone/issues/51))
+- connectors for queue, storage and delivery, each one opt-in
+  ([#54](https://github.com/eizedev/pagestone/issues/54))
+
+## Why this page exists
+
+[Decision 0002](decisions/0002-neutral-and-offline.md) says Pagestone works offline. Every pull
+request that adds a connection lists it here.

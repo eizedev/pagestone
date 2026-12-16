@@ -45,9 +45,9 @@ Every decision is measured against these.
    libraries come with it, the container image also brings the browser, and there is no telemetry
    and no update check. It connects only to targets the operator configures. An operator can
    replace the name Pagestone in the service, its answers, its PDFs and the command line's help and
-   messages, as if they had built it themselves. The command itself stays `pagestone`. The decision
-   record of [#2](https://github.com/eizedev/pagestone/issues/2) will list what is configurable,
-   what stays fixed, and every connection.
+   messages, as if they had built it themselves. The command itself stays `pagestone`.
+   [Decision 0002](docs/decisions/0002-neutral-and-offline.md) lists what is configurable and what
+   stays fixed, and [network requests](docs/network-requests.md) every connection.
 4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,
    REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.

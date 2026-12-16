@@ -21,3 +21,4 @@ adds or supersedes a record updates this list.
 | Number | Decision | Status | Date |
 | --- | --- | --- | --- |
 | [0001](0001-record-decisions.md) | Record decisions as decision records | accepted | 2026-12-16 |
+| [0002](0002-neutral-and-offline.md) | Neutral and offline by design | accepted | 2026-12-16 |
