@@ -9,7 +9,9 @@ An operator can run Pagestone under their own name. The branding settings replac
 the links people see. Today that is the command line's help and messages and every PDF's metadata.
 The server, its answers and the MCP server follow once they exist. Each setting has a default that says
 Pagestone and links its docs. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what
-an operator can rename and what stays fixed.
+an operator can rename and what stays fixed, and
+[decision 0005](../decisions/0005-messages-without-pagestone.md) that messages and schemas never
+name Pagestone.
 
 ## The settings
 
@@ -62,19 +64,21 @@ export PAGESTONE_BRANDING_SCHEMA_BASE_URL=https://reports.example/schemas/
 export PAGESTONE_BRANDING_SUPPORT="Help: reports-team@example.com"
 ```
 
-Then no help text, message, error or PDF names Pagestone or links its site. A test checks this for
-the help of every command, usage and validation errors, a browser that does not start and the
-metadata of a printed PDF. Another test reads every text of the code and finds the name only in
-the branding defaults.
+Then no help text, message, error or PDF names Pagestone or links its site, apart from the command
+to type. The engine's messages and the titles and descriptions of the schemas never name Pagestone,
+whatever the settings say ([decision 0005](../decisions/0005-messages-without-pagestone.md)). A test
+checks this for the help of every command, usage and validation errors, a browser that does not
+start and the metadata of a printed PDF. Another test, `test/repository/branding.test.ts`, reads the
+texts of the code under `src/` and fails on the name outside the branding defaults; its header names
+what it allows and what it cannot see.
 
-What stays, as decision 0002 fixes it:
+What stays, as decisions 0002 and 0005 say:
 
 - the command `pagestone`, which a message also names where you type it, such as
   `pagestone install-browser`. A symbolic link under another name is the operator's choice
   ([display name](cli.md#the-display-name))
 - the npm package `pagestone` and the `PAGESTONE_` prefix of the environment variables
 - the field names of the schemas and the names of the MCP tools
-
-The descriptions of the schemas name no product. The pivot block's description links the view
-format of [pivotkit](https://pivotkit.eize.dev/concepts/views/), another project, whatever
-`docsUrl` says.
+- the names of other projects Pagestone relies on: a message names Chromium, and the pivot block's
+  description links the view format of [pivotkit](https://pivotkit.eize.dev/concepts/views/),
+  whatever `docsUrl` says
