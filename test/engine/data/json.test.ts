@@ -44,9 +44,22 @@ suite("shape", () => {
     refuses(() => jsonReader.read('[{"a":1},null]'), "shape", { row: 2 });
   });
 
-  test("a nested object or array is refused with its row and column", () => {
-    refuses(() => jsonReader.read('[{"a":1,"b":{"c":2}}]'), "shape", { row: 1, column: 2 });
-    refuses(() => jsonReader.read('[{"a":1},{"a":[1]}]'), "shape", { row: 2, column: 1 });
+  test("a nested object or array is refused with its row, before parsing", () => {
+    refuses(() => jsonReader.read('[{"a":1,"b":{"c":2}}]'), "shape", { row: 1 });
+    refuses(() => jsonReader.read('[{"a":1},{"a":[1]}'), "shape", { row: 2 });
+    // already parsed data is refused with its column too
+    refuses(() => jsonReader.readValue([{ a: 1, b: { c: 2 } }]), "shape", { row: 1, column: 2 });
+  });
+
+  test("brackets, colons and quotes inside strings do not count", () => {
+    // a key that ends in a backslash, and a value with escaped quotes and a bracket
+    const table = jsonReader.read(String.raw`[{"a":"[{,:}]","b\\":"say \"x\" {"}]`);
+    assert.deepEqual(table.columns, ["a", "b\\"]);
+    assert.deepEqual(table.rows, [["[{,:}]", 'say "x" {']]);
+  });
+
+  test("a JSON number too small for a double is 0, as JSON.parse reads it", () => {
+    assert.deepEqual(jsonReader.read('[{"a":1e-999}]').rows, [[0]]);
   });
 
   test("a number too large for a double is refused", () => {
@@ -91,6 +104,20 @@ suite("limits", () => {
     );
     refuses(() => createJsonReader({ cells: 3 }).read('[{"a":1,"b":2},{"a":3}]'), "too-many-cells");
   });
+
+  test("rows, keys and nesting are counted before JSON.parse builds anything", () => {
+    // the text is cut off: a limit error, not a syntax error, shows the parser never ran
+    refuses(() => createJsonReader({ rows: 2 }).read('[{"a":1},{"a":2},{"a":3},'), "too-many-rows");
+    refuses(
+      () => createJsonReader({ columns: 2 }).read('[{"a":1,"b":2,"c":3},'),
+      "too-many-columns",
+    );
+    refuses(
+      () => createJsonReader({ cells: 3 }).read('[{"a":1,"b":2},{"a":3,"b":4},'),
+      "too-many-cells",
+    );
+    refuses(() => jsonReader.read("[".repeat(1_000_000)), "shape");
+  });
 });
 
 suite("keys from the data", () => {
@@ -103,10 +130,9 @@ suite("keys from the data", () => {
   });
 
   test("a nested __proto__ object is refused like any nested value and pollutes nothing", () => {
-    refuses(() => jsonReader.read('[{"__proto__":{"polluted":1}}]'), "shape", {
-      row: 1,
-      column: 1,
-    });
+    const text = '[{"__proto__":{"polluted":1}}]';
+    refuses(() => jsonReader.read(text), "shape", { row: 1 });
+    refuses(() => jsonReader.readValue(JSON.parse(text)), "shape", { row: 1, column: 1 });
     assert.equal(({} as Record<string, unknown>).polluted, undefined);
   });
 

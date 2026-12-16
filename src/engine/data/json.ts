@@ -2,7 +2,9 @@
 // the keys first appear. A value is text, a number, true, false or null: a nested object or array is
 // refused, since the data comes prepared. JSON says what is a number; text becomes a number or a
 // date only where the schema declares the column.
-import { countLineBreaks, decode } from "./decode.ts";
+import { decode } from "./decode.ts";
+import { NESTED, precheckJson } from "./json-scan.ts";
+import { countLineBreaks } from "./lines.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import { checkColumns, checkRows, limitsOf, type DataLimits } from "./limits.ts";
 import { isPlainObject, readingOf, type ReadOptions, type Reading } from "./options.ts";
@@ -35,13 +37,10 @@ function cell(
 ): Cell {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
-    throw dataError(
-      "shape",
-      "A value is an object or an array; a value is text, a number, true, false or null.",
-      place,
-    );
+    throw dataError("shape", NESTED, place);
   }
-  // JSON.parse has rounded the number already; what it cannot keep exact is refused here
+  // JSON.parse has rounded the number already: a whole number it cannot keep exact is refused here,
+  // a literal too small for a double (1e-999) has become 0 and cannot be told apart
   if (typeof value === "number") exactNumber(value, false, place);
   if (type === undefined || (type === "number" && typeof value === "number")) {
     return value === 0 ? 0 : value;
@@ -51,8 +50,7 @@ function cell(
 }
 
 /** The table of data that is already parsed, with the same checks and rules as JSON text. */
-function fromValue(value: unknown, options: ReadOptions, limits: DataLimits): Table {
-  const reading = readingOf(options);
+function fromValue(value: unknown, reading: Reading, limits: DataLimits): Table {
   if (!Array.isArray(value)) throw dataError("shape", SHAPE);
   checkRows(value.length, 0, limits);
   // Array.from turns the holes of a sparse array into undefined, which is no row
@@ -75,9 +73,10 @@ function fromValue(value: unknown, options: ReadOptions, limits: DataLimits): Ta
  * one). Only that number is read: the parser's message quotes the text around the error.
  */
 function syntaxPlace(error: unknown, text: string): DataErrorPlace {
-  const match = error instanceof Error ? /\bposition (\d+)\b/.exec(error.message) : null;
+  // anchored to the parser's own wording, so a "position" inside the quoted data is never read
+  const match = error instanceof Error ? / in JSON at position (\d+)/.exec(error.message) : null;
   if (match === null) return {};
-  return { line: countLineBreaks(text.slice(0, Number(match[1]))) + 1 };
+  return { line: countLineBreaks(text, 0, Number(match[1])) + 1 };
 }
 
 function parse(text: string): unknown {
@@ -103,10 +102,12 @@ export const createJsonReader: ReaderFactory<JsonReader> = (given) => {
   return {
     format: "json",
     read: (input, options = {}) => {
-      readingOf(options);
-      return fromValue(parse(decode(input, limits)), options, limits);
+      const reading = readingOf(options);
+      const text = decode(input, limits);
+      precheckJson(text, limits);
+      return fromValue(parse(text), reading, limits);
     },
-    readValue: (value, options = {}) => fromValue(value, options, limits),
+    readValue: (value, options = {}) => fromValue(value, readingOf(options), limits),
   };
 };
 

@@ -30,6 +30,11 @@ const wall = (kind: "date" | "datetime", iso: string): Cell => ({
 const machineZone = process.env.TZ;
 before(() => {
   process.env.TZ = "Pacific/Kiritimati";
+  assert.equal(
+    new Date(Date.UTC(2026, 0, 1)).getTimezoneOffset(),
+    -840,
+    "the machine zone is UTC+14 for these tests",
+  );
 });
 after(() => {
   if (machineZone === undefined) delete process.env.TZ;

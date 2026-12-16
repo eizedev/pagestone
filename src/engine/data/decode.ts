@@ -5,16 +5,11 @@ import { checkBytes, type DataLimits } from "./limits.ts";
 
 // fatal: invalid UTF-8 throws instead of becoming U+FFFD; the BOM is removed by default
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
-const BOM = "﻿";
+const BOM = "\uFEFF";
 
 function startsWithUtf16Bom(bytes: Uint8Array): boolean {
   const [first, second] = bytes;
   return (first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff);
-}
-
-/** The number of line breaks in text: CRLF, LF and CR each count once. */
-export function countLineBreaks(text: string): number {
-  return (text.match(/\r\n|\r|\n/g) ?? []).length;
 }
 
 /** The text of the input, checked against the byte limit first. A string loses a leading BOM. */

@@ -3,7 +3,7 @@
 // Stricter than many readers, so a broken file fails with its line instead of shifting values into
 // the wrong columns: a quote inside a field without quotes, text after a closing quote and a quote
 // that is never closed are errors. Lines end in CRLF, LF or CR.
-import { countLineBreaks } from "./decode.ts";
+import { countLineBreaks } from "./lines.ts";
 import { dataError } from "./errors.ts";
 import { checkColumns, type DataLimits } from "./limits.ts";
 
@@ -41,9 +41,8 @@ function quotedField(text: string, cursor: Cursor, delimiter: string): string {
     if (close === -1) {
       throw dataError("syntax", "A quote that opens a value is never closed.", { line: openLine });
     }
-    const piece = text.slice(from, close);
-    cursor.line += countLineBreaks(piece);
-    value += piece;
+    cursor.line += countLineBreaks(text, from, close);
+    value += text.slice(from, close);
     if (text[close + 1] === QUOTE) {
       value += QUOTE;
       from = close + 2;

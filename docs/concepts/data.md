@@ -62,14 +62,15 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 
 | Type | Form | Examples |
 | --- | --- | --- |
-| `text` | any text; a JSON number or boolean becomes its JSON text | `Mail`, `12.5` |
+| `text` | any text; a JSON number or boolean becomes text as JavaScript writes it (`1.50` as `1.5`) | `Mail`, `12.5` |
 | `number` | an optional sign, digits, a decimal mark, an optional exponent. No thousands separators | `-1234.5`, `.5`, `1e3` |
-| `date` | an ISO 8601 calendar date that exists | `2026-12-31` |
-| `datetime` | an ISO 8601 date and time, with `T` or a space, seconds and fractions optional, an optional offset | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
+| `date` | a calendar date that exists, in the ISO 8601 extended form | `2026-12-31` |
+| `datetime` | a date and time as RFC 3339 writes it: `T` or a space between them, seconds and fractions optional, an optional offset with a colon or `Z` | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
 
 - A number must stay exact enough to print. Pagestone refuses a whole number beyond
-  9,007,199,254,740,991, such as an ID of 20 digits, and a number too small to tell from 0. Send
-  such values as text.
+  9,007,199,254,740,991, such as an ID of 20 digits. In text it also refuses a number too small to
+  tell from 0. A JSON number is read as JavaScript reads it, so `1e-999` there becomes 0. Send such
+  values as text.
 - The decimal mark is `.`; a request can name `,` instead. It applies to numbers in text, in CSV
   and in JSON alike.
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
@@ -80,23 +81,21 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 
 ## Limits
 
-Each limit is checked before the work it guards. The limits are
-the operator's: a request cannot change them. The settings to change them come with the server's
-configuration.
+Each limit is checked before the work it guards. The limits are the operator's: a request cannot
+change them. The settings to change them come with the server's configuration.
 
 | Limit | Default | Checked |
 | --- | --- | --- |
 | Size | 10 MiB | before the data is decoded or parsed |
-| Rows | 100,000 | CSV: as each row is read. JSON: after parsing, before the table is built |
+| Rows | 100,000 | as each row is read |
 | Columns | 200 | as each row is read |
-| Cells (rows times columns) | 1,000,000 | as each row is read, or before a JSON table is built |
+| Cells (rows times columns) | 1,000,000 | as each row is read |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.
 
-A JSON document is parsed whole before its rows are counted, so the size limit bounds its memory:
-10 MiB of tiny rows can take around a gigabyte while they are parsed. CSV stops at the first row
-over a limit.
+Before JSON is parsed, a first pass over the text counts its rows, the keys of each row and its
+nesting. So JSON over a limit, or with a nested value, is refused before it takes memory.
 
 ## Errors
 
