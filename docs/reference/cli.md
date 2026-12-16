@@ -26,8 +26,9 @@ pagestone render --help
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. It prints nothing and reads no data file. |
 
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
-with `-`, the command reads it from standard input. A request file is at most 64 MiB; a larger one
-is refused before it is read.
+with `-`, the command reads it from standard input. A request file must be a regular file, so a
+pipe such as `<(command)` is refused: give `-` and pipe it to standard input instead. A request is
+at most 64 MiB; a larger one is refused before it is read.
 
 ## Options
 
@@ -40,11 +41,11 @@ is refused before it is read.
 | `-h`, `--help` | both | Shows the help of the command. |
 | `--version` | none | Shows the version, given without a command. |
 
-`render` refuses to write a PDF to a terminal: give `--output`, or send standard output to a
-file. It writes the PDF only once it is printed and checked, so a failed render leaves no file
-behind. It writes the output file as a shell redirection would: an existing file is replaced, a
-link is followed, and a device such as `/dev/stdout` works. A write that fails part-way removes the
-file it left.
+Without `--output`, `render` refuses to write a PDF to standard output when that is a terminal:
+give `--output`, or send standard output to a file. It writes the PDF only once it is printed and
+checked, so a failed render leaves no file behind. It writes the output file as a shell
+redirection would: an existing file is replaced, a link is followed, and a device such as
+`/dev/stdout` works. A write that fails part-way, or is interrupted, can leave a partial file.
 
 ## Data files and the root folder
 
@@ -73,7 +74,7 @@ inline and from a file. The command line reads no other file, and it makes no ne
 ## Errors
 
 Errors go to standard error; standard output carries only the PDF. No error shows a stack trace.
-As text, an error names its code in brackets, the place in the request where it knows one, and a
+As text, an error names its code in parentheses, the place in the request where it knows one, and a
 hint:
 
 ```text

@@ -7,7 +7,7 @@
 // the open is not seen: Node.js has no openat(). Only someone who can write under the root at that
 // moment could do it, and the command runs with its user's rights.
 import { constants, type Stats } from "node:fs";
-import { open, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { open, realpath, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileError } from "./problems.ts";
 
@@ -165,16 +165,13 @@ export async function readUnderRoot(
 /**
  * Writes the PDF to the file the user named, as a shell redirection would: through a link, to a
  * device such as /dev/stdout, and keeping an existing file's owner and mode. A write that fails
- * part-way, such as on a full disk, removes the regular file it left, so no partial PDF stays.
+ * part-way can leave a partial file, as a redirection does; it removes nothing, since a file it
+ * could not open is not its own to remove.
  */
 export async function writeOutput(path: string, bytes: Uint8Array): Promise<void> {
-  try {
-    await writeFile(path, bytes);
-  } catch {
-    const left = await stat(path).catch(() => undefined);
-    if (left?.isFile() === true) await rm(path, { force: true }).catch(() => undefined);
+  await writeFile(path, bytes).catch(() => {
     throw fileError("file-unwritable", `${path} cannot be written.`);
-  }
+  });
 }
 
 /**

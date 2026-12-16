@@ -162,5 +162,10 @@ test("writes an output file, keeps an existing file's mode and says when it cann
     await writeOutput(output, Buffer.from("%PDF-2"));
     assert.equal(statSync(output).mode & 0o777, 0o600);
     await writeOutput("/dev/null", Buffer.from("x"));
+    // a file it cannot open stays as it is (root may open it anyway)
+    if (process.getuid?.() === 0) return;
+    chmodSync(output, 0o444);
+    await refused(writeOutput(output, Buffer.from("%PDF-3")), "file-unwritable");
+    assert.equal(readFileSync(output, "utf8"), "%PDF-2");
   }
 });
