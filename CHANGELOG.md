@@ -45,6 +45,9 @@ All notable changes to Pagestone are listed here. The format follows
   its path, the schema keyword and a hint, and never fetches a schema. Design token values are
   typed, so only typed values and checked font names reach CSS. `$extensions` and `$deprecated`
   from design tools are accepted and ignored ([#11](https://github.com/eizedev/pagestone/issues/11)).
+  A length is at most 14400 pt either way, the largest page side in the limits of PDF. A `number`
+  token is at most 1000 either way. So a page, a margin or a type size from a design stays
+  printable ([#80](https://github.com/eizedev/pagestone/issues/80)).
 - [Printing](https://pagestone.eize.dev/concepts/printing/) in Chromium with its sandbox on, on a
   page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
   a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own

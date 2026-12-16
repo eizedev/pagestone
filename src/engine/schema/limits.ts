@@ -1,6 +1,7 @@
 // The size limits of the documents a caller sends: every list, text and nesting that grows with the
-// input has one. The JSON Schemas are built from this table, so a published schema states the same
-// limits that validation checks. docs/reference/schemas.md lists them for callers.
+// input has one, and so has every length and number token. The JSON Schemas are built from this
+// table, so a published schema states the same limits that validation checks.
+// docs/reference/schemas.md lists them for callers.
 //
 // These limits bound what one document may hold. The limits an operator sets, such as the size of
 // a request and the pages of a report, come with the server configuration (#30); the size, rows
@@ -63,4 +64,15 @@ export const LIMITS = Object.freeze({
   fontName: 100,
   /** A `$description` of a token or group, in characters. */
   description: 1000,
+  /**
+   * A length either way, in pt: 200 inches, the largest page side in the implementation limits
+   * of PDF (ISO 32000-1, annex C). No page, margin or type size is larger; values.ts converts it to the
+   * other units. Negative, because a design tool exports a letter spacing so.
+   */
+  dimension: 14400,
+  /**
+   * A `number` token either way: a factor or a count on a page, such as a line height; 1000 times
+   * the smallest type is taller than A0. Never below the largest font weight (a test says why).
+   */
+  number: 1000,
 });

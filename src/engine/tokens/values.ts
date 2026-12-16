@@ -73,15 +73,37 @@ const colorValue = {
   },
 } as const;
 
+/** Units in a point, as a fraction, so each bound is a whole number. A rem counts as 16 px. */
+const UNITS_PER_POINT: Readonly<Record<DimensionUnit, readonly [number, number]>> = {
+  pt: [1, 1],
+  mm: [127, 360],
+  px: [4, 3],
+  rem: [1, 12],
+};
+
+/** LIMITS.dimension in one unit, rounded down, as the range of a length in that unit. */
+const lengthRange = (unit: DimensionUnit) => {
+  const [units, points] = UNITS_PER_POINT[unit];
+  const most = Math.floor((LIMITS.dimension * units) / points);
+  const value = {
+    description: `At most ${String(most)} either way.`,
+    minimum: -most,
+    maximum: most,
+  };
+  const known = { properties: { unit: { const: unit } }, required: ["unit"] };
+  return { if: known, then: { properties: { value } } };
+};
+
 const dimensionValue = {
   type: "object",
-  description: `A length: a \`value\` and a \`unit\`, one of ${DIMENSION_UNITS.join(", ")}.`,
+  description: `A length: a \`value\` and a \`unit\`, one of ${DIMENSION_UNITS.join(", ")}. Its magnitude is at most ${String(LIMITS.dimension)} pt, the largest PDF page side.`,
   additionalProperties: false,
   required: ["value", "unit"],
   properties: {
     value: { type: "number", description: "The number of units." },
     unit: { description: "The unit.", enum: DIMENSION_UNITS },
   },
+  allOf: DIMENSION_UNITS.map(lengthRange),
 } as const;
 
 const fontName = {
@@ -109,7 +131,9 @@ const fontWeightValue = {
 
 const numberValue = {
   type: "number",
-  description: "A number, such as a line height.",
+  description: `A number from ${String(-LIMITS.number)} to ${String(LIMITS.number)}, such as a line height.`,
+  minimum: -LIMITS.number,
+  maximum: LIMITS.number,
 } as const;
 
 export const aliasValue = {
