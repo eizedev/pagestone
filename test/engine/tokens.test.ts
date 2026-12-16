@@ -118,6 +118,11 @@ suite("CSS", () => {
     for (const tree of trees) assert.throws(() => tokensToCss(tree), /is not a finite number/);
   });
 
+  test("throws on a unit that is not a CSS length unit of the list, even without validation", () => {
+    const value = { value: 1, unit: "px;}</style>" } as unknown as ReturnType<typeof dimension>;
+    assert.throws(() => tokensToCss({ d: { $type: "dimension", $value: value } }), /is not a/);
+  });
+
   test("names every token by its path, and keeps an alias as var() of its target", () => {
     const tree: TokenGroup = {
       a: { b: { $type: "number", $value: 1 } },

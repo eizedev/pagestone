@@ -57,7 +57,7 @@
                 },
                 {
                   "type": "object",
-                  "description": "Text in Markdown or as an HTML fragment, with either `markdown` or `html`. Both are sanitised: no scripts, forms, frames or external images.",
+                  "description": "Text in Markdown or as an HTML fragment, with either `markdown` or `html`.",
                   "additionalProperties": false,
                   "properties": {
                     "type": { "description": "The kind of block.", "const": "text" },

@@ -66,8 +66,9 @@ Each block has a `type` that says what it is.
 | `heading` | `text`, `level` (1 to 3, default 1) | a heading; level 1 is the largest |
 | `text` | `markdown` or `html`, exactly one | text in Markdown or as an HTML fragment |
 
-Both kinds of text are sanitised: no scripts, forms, frames or external images reach the PDF.
-Markdown is rendered without the raw HTML in it.
+The schema checks the shape of the text, not its content. Which HTML reaches the PDF is the job of
+the renderer: [#13](https://github.com/eizedev/pagestone/issues/13) builds text blocks and the
+sanitiser.
 
 ## Design tokens
 
@@ -94,9 +95,18 @@ A design token document holds a token tree in the DTCG format.
 }
 ```
 
-The schema types each value: a colour is an object of numbers, a length a number with a unit from
-a fixed list, a font name letters, digits, spaces, `_`, `.` and `-`. Text such as `</style>`,
-`url(` or `;}` is no valid value, so nothing from a design reaches the stylesheet as it was written.
+The schema types each value:
+
+- a colour is an object of numbers
+- a length is a number with a unit from a fixed list
+- a font name holds letters, digits, spaces, `_`, `.` and `-`, and starts with a letter or a digit
+
+Text such as `</style>`, `url(` or `;}` is no valid value, so nothing from a design reaches the
+stylesheet as it was written.
+
+Pagestone reads a part of DTCG: the five types above and colours in sRGB. A design that uses
+another type, another colour space, `$extensions` or `$deprecated` is refused with an error at that
+place.
 
 Some checks need the whole tree, so they run after the schema passed:
 
@@ -157,7 +167,8 @@ do about it:
 | `hint` | what to do |
 
 Messages and hints come from the schema. They never repeat a value from the document, so an error
-can go into a log without the data it is about.
+can go into a log without the data it is about. A `path` holds the field names of the document;
+a name longer than the name limit or with a control character is refused before any path holds it.
 
 The codes are the JSON Schema keywords that can fail (`required`, `additionalProperties`, `type`,
 `const`, `enum`, `minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `minItems`, `maxItems`,
@@ -168,6 +179,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `maxDepth` | the document nests deeper than the limit below; it is not checked further |
 | `unicode` | the document holds text that is not well-formed Unicode; it is not checked further |
 | `number` | the document holds a number that is not finite, such as `1e999`; it is not checked further |
+| `maxSize` | a list, a text or an object is larger than any field of the schemas allows; it is not checked further |
+| `fieldName` | a field name is longer than the name limit or holds a control character; it is not checked further |
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
 | `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |

@@ -94,19 +94,19 @@
       "anyOf": [
         {
           "type": "string",
-          "description": "A font name: letters, digits, spaces, `_`, `.` and `-`.",
+          "description": "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[\\p{L}\\p{N} _.-]+$"
+          "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$"
         },
         {
           "type": "array",
           "items": {
             "type": "string",
-            "description": "A font name: letters, digits, spaces, `_`, `.` and `-`.",
+            "description": "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
             "minLength": 1,
             "maxLength": 100,
-            "pattern": "^[\\p{L}\\p{N} _.-]+$"
+            "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$"
           },
           "minItems": 1,
           "maxItems": 10

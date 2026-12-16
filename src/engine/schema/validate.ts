@@ -7,6 +7,7 @@ import { checkTokens } from "../tokens/check.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
 import { schemaErrors } from "./errors.ts";
+import { escape } from "./locate.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
 import { REQUEST_FILE } from "./request.ts";
@@ -33,25 +34,54 @@ function validator(file: SchemaFile): Validator {
   return found;
 }
 
+/** The largest list, text and object any schema allows: anything larger is refused unread. */
+const LARGEST = {
+  list: Math.max(LIMITS.sections, LIMITS.blocks, LIMITS.fontNames),
+  text: Math.max(LIMITS.text, LIMITS.address),
+  fields: LIMITS.tokensPerGroup + 2,
+  name: LIMITS.name,
+};
+
+/** A field name no schema has: too long, or with a control character such as a line break. */
+const FOREIGN_NAME = /\p{Cc}/u;
+
 /**
- * Why a document cannot be checked against its schema at all: it nests deeper than LIMITS.depth,
- * holds text that is not well-formed Unicode, or a number that is not finite (JSON.parse reads
- * `1e999` as Infinity). Walked without recursion, so no input overflows the stack.
+ * Why a document cannot be checked against its schema at all, before the validator spends memory
+ * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
+ * that is not finite (JSON.parse reads `1e999` as Infinity); or holds a list, a text or an object
+ * larger than any schema allows, or a field name no schema has. Field names are checked before
+ * they become part of a path, so an error never echoes a long or control-laden name. Walked
+ * without recursion, so no input overflows the stack.
  */
 function unreadable(document: unknown): SchemaError | undefined {
-  const stack: [unknown, number][] = [[document, 0]];
+  const stack: [unknown, number, string][] = [[document, 0, ""]];
   for (let item = stack.pop(); item !== undefined; item = stack.pop()) {
-    const [value, depth] = item;
-    if (typeof value === "string" && !value.isWellFormed()) return UNREADABLE.unicode;
-    if (typeof value === "number" && !Number.isFinite(value)) return UNREADABLE.number;
+    const [value, depth, path] = item;
+    const refused = unreadableValue(value, depth);
+    if (refused !== undefined) return { ...refused, path };
     if (typeof value !== "object" || value === null) continue;
-    if (depth >= LIMITS.depth) return UNREADABLE.depth;
     for (const [key, inner] of Object.entries(value)) {
-      if (!key.isWellFormed()) return UNREADABLE.unicode;
-      stack.push([inner, depth + 1]);
+      if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
+      if (key.length > LARGEST.name || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
+      stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
     }
   }
   return undefined;
+}
+
+/** Why one value cannot be checked, its contents aside. */
+function unreadableValue(value: unknown, depth: number): SchemaError | undefined {
+  if (typeof value === "string") {
+    if (!value.isWellFormed()) return UNREADABLE.unicode;
+    return value.length > LARGEST.text ? UNREADABLE.size : undefined;
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? undefined : UNREADABLE.number;
+  if (typeof value !== "object" || value === null) return undefined;
+  if (depth >= LIMITS.depth) return UNREADABLE.depth;
+  const size = Array.isArray(value) ? value.length : Object.keys(value).length;
+  return size > (Array.isArray(value) ? LARGEST.list : LARGEST.fields)
+    ? UNREADABLE.size
+    : undefined;
 }
 
 const UNREADABLE = {
@@ -75,6 +105,20 @@ const UNREADABLE = {
     code: "number",
     message: "The document holds a number too large for JSON to hold, such as 1e999.",
     hint: "Send each number as a finite value.",
+  },
+  size: {
+    path: "",
+    schemaPath: "",
+    code: "maxSize",
+    message: "Is larger than any field of the schema allows.",
+    hint: "See the limits of the schema. Split long text or many blocks into sections.",
+  },
+  name: {
+    path: "",
+    schemaPath: "",
+    code: "fieldName",
+    message: `Holds a field name no schema has: longer than ${String(LIMITS.name)} characters, or with a control character.`,
+    hint: "Check the field names against the schema.",
   },
   errors: {
     path: "",
@@ -126,7 +170,9 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
   } catch (error) {
     // the validator gathers the errors of a part by spreading them into an array, which overflows
     // the stack when a document holds more than about a hundred thousand of them
-    if (error instanceof RangeError) return { valid: false, errors: [UNREADABLE.errors] };
+    if (error instanceof RangeError && /call stack/i.test(error.message)) {
+      return { valid: false, errors: [UNREADABLE.errors] };
+    }
     throw error;
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });

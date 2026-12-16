@@ -122,19 +122,42 @@ suite("unreadable documents", () => {
     let deep: unknown = "end";
     for (let level = 0; level < 100_000; level++) deep = [deep];
     const found = errors(validateReport({ ...report(), sections: deep }));
-    assert.deepEqual(brief(found), [" maxDepth"]);
+    assert.deepEqual(
+      found.map(({ code }) => code),
+      ["maxDepth"],
+    );
   });
 
   test("a number JSON.parse reads as Infinity is refused before the schema", () => {
     const tree = JSON.parse('{ "n": { "$type": "number", "$value": 1e999 } }') as unknown;
-    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), [" number"]);
+    assert.deepEqual(brief(errors(validateTokens(tokens(tree)))), ["/tokens/n/$value number"]);
   });
 
   test("text that is not well-formed Unicode is refused before the schema", () => {
     const found = errors(validateReport(report({ type: "heading", text: "a\ud800" })));
-    assert.deepEqual(brief(found), [" unicode"]);
+    assert.deepEqual(brief(found), ["/sections/0/blocks/0/text unicode"]);
     const key = JSON.parse('{ "schemaVersion": 1, "sections": [], "\\udc00": 1 }') as unknown;
     assert.deepEqual(brief(errors(validateReport(key))), [" unicode"]);
+  });
+});
+
+suite("oversized documents", () => {
+  test("lists, texts and objects larger than any schema allows are refused unread", () => {
+    const sections = Array.from({ length: 100_000 }, () => 1);
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [
+      "/sections maxSize",
+    ]);
+    const title = "x".repeat(LIMITS.text + LIMITS.address);
+    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, title, sections: [] }))), [
+      "/title maxSize",
+    ]);
+  });
+
+  test("a field name no schema has is refused before it reaches a path", () => {
+    for (const name of ["x".repeat(LIMITS.name + 1), "a\nb", "\u001b[31m"]) {
+      const found = errors(validateReport({ schemaVersion: 1, sections: [{ [name]: 1 }] }));
+      assert.deepEqual(brief(found), ["/sections/0 fieldName"]);
+    }
   });
 });
 
@@ -177,6 +200,13 @@ suite("hostile text in a design", () => {
 });
 
 suite("design token values", () => {
+  test("a font name of spaces or dots alone is refused", () => {
+    for (const name of ["   ", "."]) {
+      const found = validateTokens(tokens({ f: { $type: "fontFamily", $value: name } }));
+      assert.equal(found.valid, false, JSON.stringify(name));
+    }
+  });
+
   test("become only typed CSS, for every value the schema allows", () => {
     const tree = {
       c: { $type: "color", $value: { colorSpace: "srgb", components: [1, 0.5, 0], alpha: 0.5 } },

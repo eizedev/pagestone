@@ -3,6 +3,9 @@
 // validator reports every failure and every summary above it; this keeps the failures, and for a
 // choice between forms (anyOf, oneOf) only the form the document meant. Messages and hints come
 // from the schema, never from the document, so an error shows no value a caller sent.
+//
+// It relies on the order of the validator's output: the units of a choice follow the choice. An
+// update of @cfworker/json-schema needs test/engine/validate.test.ts read again, not only run.
 import type { OutputUnit } from "@cfworker/json-schema";
 import type { Node, Place } from "./locate.ts";
 import { child, escape, instanceAt, locate, pointer } from "./locate.ts";

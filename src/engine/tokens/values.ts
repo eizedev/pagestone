@@ -37,10 +37,11 @@ export const INHERITED_NAMES: readonly string[] = [
 ];
 
 /**
- * A font name: letters of any script, digits, spaces, `_`, `.` and `-`. No quote, bracket, slash,
+ * A font name: letters of any script, digits, spaces, `_`, `.` and `-`, starting with a letter or a
+ * digit. No quote, bracket, slash,
  * semicolon or `<`, so a name stays a name inside a quoted CSS string and inside a `<style>`.
  */
-export const FONT_NAME_PATTERN = "^[\\p{L}\\p{N} _.-]+$";
+export const FONT_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$";
 
 /** An alias: the dotted path of another token in braces, such as `{color.accent}`. */
 const ALIAS_PATTERN = "^\\{[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\}$";
@@ -85,7 +86,8 @@ const dimensionValue = {
 
 const fontName = {
   type: "string",
-  description: "A font name: letters, digits, spaces, `_`, `.` and `-`.",
+  description:
+    "A font name: letters, digits, spaces, `_`, `.` and `-`, starting with a letter or a digit.",
   minLength: 1,
   maxLength: LIMITS.fontName,
   pattern: FONT_NAME_PATTERN,
@@ -146,7 +148,8 @@ export interface DimensionValue {
 export type FontFamilyValue = string | readonly string[];
 
 /**
- * Whether a value has the shape of its token type: an object, a string or a number. The schema
+ * Whether a value has the shape of its token type: an object, a string or a number, and a length
+ * one of the units. The schema
  * checks a value against the `$type` written beside it; this checks it against the type it has
  * after a group's `$type` and aliases, which a schema cannot see.
  */
@@ -155,7 +158,13 @@ export function valueFits(type: TokenType, value: unknown): boolean {
     case "color":
       return typeof value === "object" && value !== null && "colorSpace" in value;
     case "dimension":
-      return typeof value === "object" && value !== null && "unit" in value;
+      // the unit is written into CSS as it is, so it is checked here as well as in the schema
+      return (
+        typeof value === "object" &&
+        value !== null &&
+        "unit" in value &&
+        (DIMENSION_UNITS as readonly unknown[]).includes(value.unit)
+      );
     case "fontFamily":
       return typeof value === "string" || Array.isArray(value);
     case "fontWeight":
