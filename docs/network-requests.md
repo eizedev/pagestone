@@ -6,10 +6,13 @@ description: Every network connection Pagestone makes, and the ones it never mak
 # Network requests
 
 Pagestone sends nothing home. It connects only to targets the operator configures, and to a job's
-webhook when the operator has switched webhooks on. A default render makes no connection at all. This page lists every connection, so an operator can set up a
-firewall or answer for what Pagestone contacts.
+webhook when the operator has switched webhooks on. A default render makes no connection at all.
+This page lists every connection, so an operator can set up a firewall or answer for what
+Pagestone contacts.
 
-Pagestone is not released yet. Each entry names the issue that builds it.
+Pagestone is not released yet, so this page is the list it is built against. Each entry names the
+issue that builds it, and that pull request checks the entry against the code. Every pull request
+that adds a connection lists it here, as [decision 0002](decisions/0002-neutral-and-offline.md) says.
 
 ## Never
 
@@ -34,8 +37,11 @@ A render with the default settings makes no connection, whatever the template, c
   does the same ([#21](https://github.com/eizedev/pagestone/issues/21),
   [#17](https://github.com/eizedev/pagestone/issues/17)).
 - Fonts, ECharts and Mermaid come with Pagestone.
+- Chromium's own background services, such as its update and safe-browsing checks, are switched
+  off. They would be connections too.
 - Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server serves
   them under `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
+- The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
 - The docs the image serves under `/docs` load nothing from another host
   ([#38](https://github.com/eizedev/pagestone/issues/38)).
 
@@ -58,8 +64,3 @@ Later:
   ([#51](https://github.com/eizedev/pagestone/issues/51))
 - connectors for queue, storage and delivery, each one opt-in
   ([#54](https://github.com/eizedev/pagestone/issues/54))
-
-## Why this page exists
-
-[Decision 0002](decisions/0002-neutral-and-offline.md) says Pagestone works offline. Every pull
-request that adds a connection lists it here.

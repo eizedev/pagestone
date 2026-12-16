@@ -11,9 +11,9 @@ Source: [#2](https://github.com/eizedev/pagestone/issues/2)
 
 ## Context and Problem Statement
 
-Pagestone is free and earns its maintainer no money. Private users and companies should be able to
-run it as if they had built it themselves, without the name Pagestone in front of their readers. Many
-operators also run it without internet access ([PRODUCT.md](../../PRODUCT.md#who-it-is-for)). Both
+Private users and companies should be able to run Pagestone as if they had built it themselves,
+without the name Pagestone in front of their readers. Operators also want to run it without internet
+access ([PRODUCT.md](../../PRODUCT.md#who-it-is-for)). Both
 must hold before the code exists, so that every feature checks itself against them.
 
 ## Considered Options
@@ -52,13 +52,13 @@ allowed addresses: reason not recorded.
 - the `User-Agent` of webhook requests
 
 The display name of the command line does not come from `argv[1]`: aliases, wrappers and the npm
-shim on Windows give the wrong name there.
+shim on Windows give the wrong name there. The command itself stays `pagestone`; a symlink under
+another name is the operator's choice.
 
 **Fixed**, on every installation: the command `pagestone`, the npm package name, the `PAGESTONE_`
-prefix of environment variables, the MCP tool names and the field names of every schema. They are
-part of the [public interface](../versioning.md#what-is-public-interface).
-Why they cannot be renamed: reason not recorded. A symlink under another name is the
-operator's choice.
+prefix of environment variables, the MCP tool names and the field names of every schema. They stay
+fixed as in pivotkit; the reason is not recorded. All but the npm name are also
+[public interface](../versioning.md#what-is-public-interface).
 
 **Offline:**
 
@@ -70,7 +70,8 @@ operator's choice.
   Kroki and connectors. The one other target is a webhook: a caller gives its address per job, only
   when the operator has switched webhooks on. They are off by default, and a webhook never reaches
   a private address ([#36](https://github.com/eizedev/pagestone/issues/36)).
-- A default render makes no connection.
+- A default render makes no connection. The docs and schema base URLs are only written into links
+  and `$id` values; Pagestone never fetches them.
 - The server serves its own JSON Schemas under `/v1/schemas/`, with `$id` values from the
   configured base URL. Validation never fetches.
 - The image serves the docs under `/docs`, so operators have them without internet access. A

@@ -69,7 +69,8 @@ These join the table with the pull requests that bring them:
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the documentation: [versioning](docs/versioning.md),
-  [network requests](docs/network-requests.md) and the [decision records](docs/decisions/index.md). The site around it comes with #7.
+  [network requests](docs/network-requests.md) and the [decision records](docs/decisions/index.md).
+  The site around it comes with #7.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - issue forms, the pull request template, CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes` - settings for every contributor and tool.
@@ -92,9 +93,9 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 ## Hard rules
 
 - **Input stays contained, and Pagestone stays offline and neutral**, as
-  [PRODUCT.md's principles](PRODUCT.md#principles) 1 and 3 say. Fixed are the command `pagestone`,
-  the npm name, the `PAGESTONE_` environment prefix, the MCP tool names and the schema field names.
-  [Decision 0002](docs/decisions/0002-neutral-and-offline.md) lists what an operator can rename.
+  [PRODUCT.md's principles](PRODUCT.md#principles) 1 and 3 say.
+  [Decision 0002](docs/decisions/0002-neutral-and-offline.md) lists what an operator can rename and
+  what stays fixed.
 - **Every connection is listed.** A pull request that adds a connection lists it on
   [network requests](docs/network-requests.md).
 - **Never weaken or delete a test to get green.** Say in the pull request whether the code or the test is wrong.
