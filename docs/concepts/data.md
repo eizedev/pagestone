@@ -143,7 +143,9 @@ All data sets of one request together, inline and uploaded, have limits of their
 | Cells of all data sets | 2,000,000 | after each data set is read, which its own limits bound |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
-Pagestone never prints part of the data as if it were all of it.
+Pagestone never prints part of the data as if it were all of it. These limits bound what is read.
+What a report prints is bounded by its [print budget](limits.md), which is smaller: a pivot can
+read every row and print a short summary of them.
 
 Before JSON is parsed, a first pass over the text counts its rows, the keys of each row and its
 nesting. So JSON over a limit, or with a nested value, is refused before it takes memory.

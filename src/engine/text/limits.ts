@@ -16,8 +16,9 @@ export interface TextLimits {
    */
   readonly outputBytes: number;
   /**
-   * The most cells the Markdown tables of one block may have. A table row with fewer cells than
-   * its header is filled up to the header's width, so a short source can describe a huge table.
+   * The most cells the tables of one block may have, in Markdown or HTML: as many as the report's
+   * print budget allows (../budget.ts). A Markdown table row with fewer cells than its header is
+   * filled up to the header's width, so a short source can describe a huge table.
    */
   readonly tableCells: number;
   /**
@@ -30,7 +31,7 @@ export interface TextLimits {
 export const TEXT_LIMITS: TextLimits = Object.freeze({
   sourceBytes: 256 * 1024,
   outputBytes: 1024 * 1024,
-  tableCells: 100_000,
+  tableCells: 25_000,
   nestingDepth: 100,
 });
 

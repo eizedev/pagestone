@@ -6,6 +6,7 @@
 // (LiquidJS's outputEscape would write the markup as text). The strings are plain data, so they
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
+import type { BudgetCounter, CountedSetting } from "../budget.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block } from "../schema/types.ts";
@@ -23,17 +24,41 @@ type Renderers = {
 
 const RENDERERS: Renderers = {
   heading: renderHeading,
-  text: (block) => markup`<div class="ps-text">${trustedHtml(renderTextBlock(block))}</div>`,
+  text: (block, { budget }) =>
+    markup`<div class="ps-text">${trustedHtml(renderTextBlock(block, { budget }))}</div>`,
   kpi: renderKpi,
   table: renderTable,
   pivot: renderPivot,
 };
 
 /**
+ * What one block of each type counts against the report's print budget as a whole: an image or a
+ * diagram. Cells are counted where they are known, in printTable and in the text block. Every type
+ * is named, so a new block type cannot leave the budget out unseen.
+ */
+const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
+  heading: undefined,
+  text: undefined,
+  kpi: undefined,
+  table: undefined,
+  pivot: undefined,
+};
+
+/**
+ * Counts what `block` places as a whole against the report's print budget. renderDocument counts
+ * every block of a report this way before any block renders, so a report with too many diagrams
+ * fails before the first is drawn.
+ */
+export function countBlock(block: Block, budget: BudgetCounter): void {
+  // an own property only, as for the renderers
+  const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
+  if (counts !== undefined) budget.count(counts, 1);
+}
+
+/**
  * The HTML of one block of a report that passed validation. Throws a BlockError, or a
- * TextLimitError for a text block, when the block cannot be rendered within its limits. Each
- * block has its own limits; a bound on the whole report, such as its rows and its HTML across
- * blocks, belongs to the caller that renders the report (#30).
+ * TextLimitError for a text block, when the block cannot be rendered within its limits, and a
+ * ReportTooLargeError when it takes the report over the print budget in `context.budget`.
  */
 export function renderBlock(block: Block, context: BlockContext): string {
   // an own property only: a type such as `constructor` is no renderer

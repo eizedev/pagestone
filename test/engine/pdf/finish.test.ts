@@ -127,8 +127,11 @@ suite("a PDF the check cannot read", () => {
   }
 
   test("over the size limit", async () => {
-    await assert.rejects(finishPdf(pdf, METADATA, pdf.length - 1), failsWith("unreadable"));
-    await finishPdf(pdf, METADATA, pdf.length);
+    await assert.rejects(
+      finishPdf(pdf, METADATA, { sizeLimit: pdf.length - 1 }),
+      failsWith("unreadable"),
+    );
+    await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
   });
 });
 

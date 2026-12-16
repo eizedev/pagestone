@@ -7,7 +7,7 @@ import { suite, test } from "node:test";
 import { runCli, type Io } from "../../src/cli/index.ts";
 import { displayName } from "../../src/cli/name.ts";
 import { EXIT_CODES, problemOf } from "../../src/cli/problems.ts";
-import { PdfEngineError, TemplateError } from "../../src/engine/index.ts";
+import { PdfEngineError, ReportTooLargeError, TemplateError } from "../../src/engine/index.ts";
 
 /** A stream that keeps what is written to it. */
 function sink(isTTY = false): Writable & { text: () => string; isTTY: boolean } {
@@ -28,6 +28,13 @@ suite("problemOf", () => {
       problem: { code: "template-unknown", message: "x" },
     });
     assert.equal(problemOf(new PdfEngineError("launch", "x")).exit, EXIT_CODES.engine);
+  });
+
+  test("a report over its print budget is the input's problem, with the setting, limit and count", () => {
+    const { exit, problem } = problemOf(new ReportTooLargeError("pages", 120, 121));
+    assert.equal(exit, EXIT_CODES.input);
+    assert.equal(problem.code, "report-too-large");
+    assert.deepEqual(problem.budget, { setting: "pages", limit: 120, counted: 121 });
   });
 
   test("an unexpected error is internal and shows neither its message nor its stack", () => {

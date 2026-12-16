@@ -1,7 +1,11 @@
 // A render request to a PDF: the one path every interface takes, so the same request gives the
 // same PDF from the command line, REST and MCP (PRODUCT.md). The request must have passed
 // validateRequest; this resolves the locale, reads the data sets, renders the document from its
-// template and prints it in the engine it is given, which checks the finished PDF.
+// template and prints it in the engine it is given, which checks the finished PDF. The report's
+// print budget (budget.ts) holds over all of it: the blocks count against it before the engine is
+// touched, and the engine prints no more than its pages.
+import type { BlockLimits } from "./blocks/limits.ts";
+import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import { resolveLocale } from "./locale/resolve.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
@@ -16,25 +20,40 @@ export interface RenderOptions {
    * file the command line was given.
    */
   readonly contents?: ReadonlyMap<string, Uint8Array>;
+  /**
+   * Limits of the print budget in place of PRINT_BUDGET. The operator sets them, never a caller:
+   * settings of the server's configuration with #30.
+   */
+  readonly budget?: Partial<PrintBudget>;
+  /** Limits of each block in place of BLOCK_LIMITS, set by the operator as the budget is. */
+  readonly blockLimits?: Partial<BlockLimits>;
 }
 
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
- * DataError, a TemplateError, a BlockError with a path into the report or a PdfEngineError; describeError
- * (errors.ts) turns each into what a caller is told.
+ * DataError, a TemplateError, a BlockError with a path into the report, a ReportTooLargeError or a
+ * PdfEngineError; describeError (errors.ts) turns each into what a caller is told. Throws a
+ * RangeError for a budget limit that is no whole number of at least 0.
  */
 export async function renderPdf(
   request: RenderRequest,
   options: RenderOptions,
 ): Promise<Uint8Array> {
   const date = new Date();
+  const budget = printBudget(options.budget);
   // the operator's locale settings come with the settings of #30
   const locale = resolveLocale(request.locale);
   const data = readDataSets(request.data, {
     timeZone: locale.timeZone,
     ...(options.contents === undefined ? {} : { contents: options.contents }),
   });
-  const html = await renderDocument(request, { locale, data: (name) => data.get(name) });
+  const context = {
+    locale,
+    data: (name: string) => data.get(name),
+    ...(options.blockLimits === undefined ? {} : { limits: options.blockLimits }),
+  };
+  const html = await renderDocument(request, context, { budget });
   const title = request.report.title;
-  return options.engine.print(html, title === undefined ? { date } : { title, date });
+  const job = { date, maxPages: budget.pages };
+  return options.engine.print(html, title === undefined ? job : { ...job, title });
 }

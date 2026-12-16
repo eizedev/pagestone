@@ -27,7 +27,7 @@ const ATTRIBUTES = new Set(
 );
 const LINK = /^(?:https:|mailto:|#)/i;
 
-const sanitise = (html: string) => sanitiseHtml(html, TEXT_LIMITS);
+const sanitise = (html: string) => sanitiseHtml(html, TEXT_LIMITS).html;
 const depth = (nestingDepth: number) => ({ ...TEXT_LIMITS, nestingDepth });
 
 /** What breaks the allowlist in sanitised HTML, parsed again; `template` content included. */
@@ -187,7 +187,10 @@ suite("the tree before jsdom builds it", () => {
         code: "text-nesting-too-deep",
       },
     );
-    assert.equal(sanitiseHtml(deep("<div>", "</div>", 10), depth(10)), deep("<div>", "</div>", 10));
+    assert.equal(
+      sanitiseHtml(deep("<div>", "</div>", 10), depth(10)).html,
+      deep("<div>", "</div>", 10),
+    );
   });
 
   test("unclosed elements count as nested, also inside noscript, and the check ends quickly", () => {

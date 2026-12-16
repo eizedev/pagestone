@@ -6,7 +6,7 @@ import type { Browser, LaunchOptions } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { MermaidRenderer } from "../../diagram/renderer.ts";
 import { finished } from "../finished-engine.ts";
-import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
+import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
 import { startChromium } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
@@ -63,8 +63,8 @@ class Engine implements ChromiumEngine {
     await this.#generation().browser;
   }
 
-  async print(html: string): Promise<Uint8Array> {
-    return this.#job((browser) => printPage(browser, html));
+  async print(html: string, job: PdfJob = {}): Promise<Uint8Array> {
+    return this.#job((browser) => printPage(browser, html, job.maxPages));
   }
 
   async renderMermaid(source: string, limits: DiagramLimits): Promise<string> {

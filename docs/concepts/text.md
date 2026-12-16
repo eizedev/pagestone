@@ -76,8 +76,9 @@ A block over a limit fails the render with a clear error, and nothing of the blo
 | --- | --- | --- |
 | Source | 256 KiB | a long chapter is well under it, and every step takes time in proportion to it |
 | HTML | 1 MiB | HTML can grow far beyond its source: a Markdown link reference is written once and used many times, and the HTML parser repeats formatting left open. The limit is checked before sanitising |
-| Table cells | 100,000 per block | a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
+| Table cells | 25,000 per block | as many as the report's [print budget](limits.md) prints. In Markdown, a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
 | Nesting | 100 elements deep | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
 
-The server's settings will make these adjustable
+The table cells of every text block also count towards the report's print budget, with those of
+its tables and pivots. The server's settings will make these limits adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)).

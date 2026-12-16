@@ -4,7 +4,9 @@
 // 50,000 rows failed to print at all, as did one table with a tbody per 500 rows. In chunks, 50,000
 // rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
 // that starts in the middle of a page shows the header there once more. A cell never spans rows,
-// so no cell crosses from one chunk into the next.
+// so no cell crosses from one chunk into the next. Before the first chunk is made, the table's
+// cells count against the report's print budget (budget.ts).
+import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
 
@@ -51,8 +53,25 @@ function head(widths: readonly number[], header: readonly Html[]): Html {
   return markup`<colgroup>${cols}</colgroup><thead>${header}</thead>`;
 }
 
-/** The table in chunks, its HTML checked against the byte limit as the chunks are made. */
-export function printTable(table: PrintedTable, limits: BlockLimits): Html {
+/**
+ * The cells a table prints, for the print budget: its rows, the header and the end row included,
+ * times its columns. A header repeated at the top of a chunk is not counted: one in 1,000 rows.
+ */
+function printedCells(table: PrintedTable): number {
+  const rows = table.header.length + table.rowCount + (table.end === undefined ? 0 : 1);
+  return rows * table.widths.length;
+}
+
+/**
+ * The table in chunks, its cells counted against the report's budget first, and its HTML checked
+ * against the byte limit as the chunks are made.
+ */
+export function printTable(
+  table: PrintedTable,
+  limits: BlockLimits,
+  budget: BudgetCounter | undefined,
+): Html {
+  budget?.count("printedCells", printedCells(table));
   const top = head(table.widths, table.header);
   const chunks: Html[] = [];
   let bytes = 0;

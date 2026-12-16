@@ -82,3 +82,18 @@ suite("limits", () => {
     );
   });
 });
+
+suite("tables", () => {
+  test("the table cells of an HTML fragment count against the limit, as those of Markdown do", () => {
+    const limits = { tableCells: 4 };
+    const cells = (count: number) => `<table><tr>${"<td>x</td>".repeat(count)}</tr></table>`;
+    const html = (content: string) =>
+      renderTextBlock({ type: "text", format: "html", content }, { limits });
+    assert.match(html(cells(4)), /<td>x<\/td>/);
+    assert.throws(() => html(cells(5)), { code: "text-table-too-large" });
+    // header cells count too
+    assert.throws(() => html(`<table><tr><th>a</th>${"<td>x</td>".repeat(4)}</tr></table>`), {
+      code: "text-table-too-large",
+    });
+  });
+});

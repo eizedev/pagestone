@@ -22,8 +22,9 @@ export function finished(engine: PdfEngine, options: FinishOptions = {}): PdfEng
       // the job starts now, before printing
       const date = job.date ?? new Date();
       if (Number.isNaN(date.getTime())) throw new RangeError("date must be a valid date");
-      const pdf = await engine.print(html);
-      return finishPdf(pdf, { title: job.title, producer, date });
+      const { maxPages } = job;
+      const pdf = await engine.print(html, { maxPages });
+      return finishPdf(pdf, { title: job.title, producer, date }, { maxPages });
     },
     close: () => engine.close(),
   };

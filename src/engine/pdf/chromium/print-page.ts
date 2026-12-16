@@ -174,12 +174,28 @@ export async function limitLinks(page: Page): Promise<void> {
 
 const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: true });
 
-/** Prints one document in a fresh, isolated page of `browser`. */
-export async function printPage(browser: Browser, html: string): Promise<Uint8Array> {
+/**
+ * The pages Chromium prints of a document that may have at most `maxPages`: the first ones, up to
+ * one past the limit. Chromium lays out the whole document but prints only these, so a document
+ * far past the limit costs no memory for its pages, and the check of the finished PDF still sees
+ * that it is over. Chromium caps a range at the document's last page.
+ */
+const pageRanges = (maxPages: number | undefined) =>
+  maxPages === undefined ? {} : { pageRanges: `1-${String(maxPages + 1)}` };
+
+/**
+ * Prints one document in a fresh, isolated page of `browser`, at most one page past `maxPages`
+ * (pageRanges above).
+ */
+export async function printPage(
+  browser: Browser,
+  html: string,
+  maxPages?: number,
+): Promise<Uint8Array> {
   return inIsolatedPage(browser, CONTEXT_OPTIONS, "printing", async (page) => {
     await refuseMarkup(page, html);
     await page.setContent(withPolicy(html), { waitUntil: "load" });
     await limitLinks(page);
-    return page.pdf(PDF_OPTIONS);
+    return page.pdf({ ...PDF_OPTIONS, ...pageRanges(maxPages) });
   });
 }

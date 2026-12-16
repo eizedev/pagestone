@@ -114,15 +114,28 @@ suite("data", () => {
 });
 
 suite("limits", () => {
-  test("more columns than a pivot prints fail as a whole", () => {
+  test("more columns of values than a pivot prints fail as a whole; row labels do not count", () => {
     const view = { rows: ["product"], cols: ["sold"], values: [{ field: "units", agg: "sum" }] };
-    // the row labels, four dates and the grand total
+    // the row labels, then five columns of values: four dates and the grand total
     assert.equal(render({ view }).match(/<col /g)?.length, 1 + 4 + 1);
+    const at = render({ view }, undefined, sales, { limits: { pivotValueColumns: 5 } });
+    assert.equal(at.match(/<col /g)?.length, 6);
     fails(
-      () => render({ view }, undefined, sales, { limits: { pivotColumns: 5 } }),
+      () => render({ view }, undefined, sales, { limits: { pivotValueColumns: 4 } }),
       "block-too-large",
       "/view",
     );
+  });
+
+  test("a pivot prints at most 12 columns of values by default", () => {
+    // one column per month on the columns, and the grand total
+    const months = (count: number): Table => ({
+      columns: ["region", "month", "units"],
+      rows: Array.from({ length: count }, (_, i) => ["North", `M${String(i + 10)}`, i]),
+    });
+    const view = { rows: ["region"], cols: ["month"], values: [{ field: "units", agg: "sum" }] };
+    assert.equal(render({ view }, undefined, months(11)).match(/<col /g)?.length, 1 + 12);
+    fails(() => render({ view }, undefined, months(12)), "block-too-large", "/view");
   });
 
   test("more rows than a pivot prints fail as a whole, subtotals counted", () => {
