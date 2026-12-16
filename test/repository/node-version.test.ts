@@ -1,6 +1,8 @@
 // One Node.js major version for every place that runs Pagestone's code: .node-version holds it, CI
 // installs it from there (actions/setup-node's node-version-file), and the container image (#37) is
-// to take it from there too. package.json's engines and the Node.js types follow it.
+// to take it from there too. package.json's engines name the lowest release of that major version
+// Pagestone runs on (jsdom needs 24.15.0), the Node.js types follow the major version, and the
+// pages that name the minimum say the same as engines.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -18,8 +20,21 @@ test(".node-version holds a major version only", () => {
   assert.match(major, /^\d+$/);
 });
 
-test("package.json's engines require that version or later", () => {
-  assert.equal(manifest.engines?.node, `>=${major}`);
+// engines as `>=major` or `>=major.minor.patch`
+const minimum = /^>=(\d+)(?:\.(\d+)\.(\d+))?$/.exec(manifest.engines?.node ?? "");
+
+test("package.json's engines require a release of that major version, not a later major", () => {
+  assert.ok(minimum, `engines.node is ${String(manifest.engines?.node)}`);
+  assert.equal(minimum[1], major);
+});
+
+test("the pages that name the minimum Node.js version say what engines says", () => {
+  const [, minMajor = "", minor = "0"] = minimum ?? [];
+  const named = minor === "0" ? minMajor : `${minMajor}.${minor}`;
+  for (const page of ["PRODUCT.md", "docs/getting-started/index.md"]) {
+    const text = readFileSync(new URL(page, root), "utf8");
+    assert.match(text, new RegExp(`Node\\.js ${named.replace(".", "\\.")} or later`), page);
+  }
 });
 
 test("the Node.js types are of that version, so the code uses no newer API", () => {

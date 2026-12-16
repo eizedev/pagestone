@@ -6,7 +6,7 @@ description: How to install Pagestone and print a first PDF. Pagestone has no re
 # Getting started
 
 Pagestone has no release yet, so there is nothing to install. The first release, 0.1.0, comes as
-the npm package `pagestone` and a container image, on Node.js 24 or later.
+the npm package `pagestone` and a container image, on Node.js 24.15 or later.
 
 This section will hold one path per way in, each ending with a first PDF:
 
