@@ -1,0 +1,87 @@
+// checkChart: a chart from JSON is checked field by field and copied, before anything is laid out.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { checkChart } from "../../../src/engine/charts/check.ts";
+import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
+
+const check = (chart: unknown) => checkChart(chart, CHART_LIMITS);
+const refused = (chart: unknown, code: string) => {
+  assert.throws(
+    () => check(chart),
+    (error: unknown) => error instanceof ChartError && error.code === code,
+  );
+};
+const bar = { type: "bar", categories: ["a", "b"], series: [{ name: "s", values: [1, null] }] };
+
+suite("checkChart", () => {
+  test("copies a valid chart, leaving out options that are not set", () => {
+    const checked = check(JSON.parse(JSON.stringify(bar)));
+    assert.deepEqual(checked, bar);
+    assert.notEqual(checked, bar);
+    assert.deepEqual(check({ type: "gauge", value: 5 }), {
+      type: "gauge",
+      value: 5,
+      min: 0,
+      max: 100,
+    });
+  });
+
+  test("refuses what is no chart", () => {
+    for (const chart of [null, [], "bar", 1, { type: "radar" }, { type: "toString" }, {}]) {
+      refused(chart, "chart-shape");
+    }
+    refused(
+      Object.assign(Object.create({ type: "bar" }), { categories: [], series: [] }),
+      "chart-shape",
+    );
+  });
+
+  test("refuses unknown fields, also those only ECharts would read", () => {
+    refused({ ...bar, itemStyle: { color: "red" } }, "chart-shape");
+    refused(
+      { ...bar, series: [{ name: "s", values: [1, 2], label: { formatter: "{b}" } }] },
+      "chart-shape",
+    );
+    refused(
+      JSON.parse('{"type":"pie","slices":[{"label":"a","value":1}],"__proto__":{"x":1}}'),
+      "chart-shape",
+    );
+    refused({ type: "gauge", value: 1, formatter: () => "x" }, "chart-shape");
+  });
+});
+
+suite("checkChart: types and values", () => {
+  test("refuses fields of the wrong type", () => {
+    refused({ ...bar, categories: "ab" }, "chart-shape");
+    refused({ ...bar, categories: [{ kind: "date", ms: 0, extra: 1 }, "b"] }, "chart-shape");
+    refused({ ...bar, categories: [{ toString: "a" }, "b"] }, "chart-shape");
+    refused({ ...bar, series: [{ name: 1, values: [1, 2] }] }, "chart-shape");
+    refused({ ...bar, series: [{ name: "s", values: [1] }] }, "chart-shape");
+    refused({ ...bar, series: [] }, "chart-shape");
+    refused({ ...bar, stacked: "yes" }, "chart-shape");
+    refused({ type: "heatmap", x: ["a"], y: ["b"], values: [] }, "chart-shape");
+    refused({ type: "pie", slices: [] }, "chart-shape");
+  });
+
+  test("refuses numbers that cannot be drawn", () => {
+    refused({ ...bar, series: [{ name: "s", values: [1, "2"] }] }, "chart-value");
+    refused({ ...bar, series: [{ name: "s", values: [1, Number.NaN] }] }, "chart-value");
+    refused({ type: "pie", slices: [{ label: "a", value: -1 }] }, "chart-value");
+    refused({ type: "gauge", value: 1, min: 5, max: 5 }, "chart-value");
+    refused({ type: "gauge", value: Infinity }, "chart-value");
+    refused({ ...bar, categories: [{ kind: "date", ms: Number.NaN }, "b"] }, "chart-value");
+  });
+
+  test("messages name the field, never the label or the value", () => {
+    const secret = "customer 4711";
+    for (const chart of [
+      { ...bar, title: `${secret}${"x".repeat(CHART_LIMITS.labelLength)}` },
+      { ...bar, series: [{ name: secret, values: [1, secret] }] },
+    ]) {
+      assert.throws(
+        () => check(chart),
+        (error: unknown) => error instanceof Error && !error.message.includes(secret),
+      );
+    }
+  });
+});

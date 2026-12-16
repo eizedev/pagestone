@@ -44,3 +44,26 @@ export {
   type NumberFormatSpec,
 } from "./locale/format.ts";
 export { LocaleError, type LocaleErrorCode } from "./locale/errors.ts";
+// charts: line, bar, pie, gauge and heatmap as SVG, drawn by ECharts on the server
+export type { Renderer } from "./charts/renderer.ts";
+export { echartsRenderer, type ChartRenderOptions } from "./charts/echarts/renderer.ts";
+export type {
+  BarChart,
+  Category,
+  ChartSpec,
+  ChartType,
+  GaugeChart,
+  HeatmapChart,
+  LineChart,
+  PieChart,
+  Series,
+  Slice,
+} from "./charts/spec.ts";
+export type { ChartDesign } from "./charts/theme.ts";
+export {
+  CHART_LIMITS,
+  CHART_SIZE_PT,
+  ChartError,
+  type ChartErrorCode,
+  type ChartLimits,
+} from "./charts/limits.ts";

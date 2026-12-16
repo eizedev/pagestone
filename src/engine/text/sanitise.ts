@@ -3,11 +3,11 @@
 // print page's sandbox (AGENTS.md, rendering rules): the print page runs without JavaScript and
 // loads nothing but `data:` URLs, whatever this lets through.
 //
-// DOMPurify runs on a jsdom window, as DOMPurify recommends for Node.js. It is used string in,
+// DOMPurify runs on a jsdom window (../purifier.ts). It is used string in,
 // string out, with one frozen configuration and no hooks, IN_PLACE, RETURN_DOM or custom elements.
-import createDOMPurify, { type Config } from "dompurify";
-import { JSDOM } from "jsdom";
+import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { createPurifier } from "../purifier.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 
 /**
@@ -53,10 +53,8 @@ const CONFIG: Readonly<Config> = Object.freeze({
   ALLOW_ARIA_ATTR: false,
 });
 
-// one window for every call: jsdom runs no scripts and loads no resources unless told to
-const purifier = createDOMPurify(new JSDOM("").window);
-// without the DOM features it needs, DOMPurify returns its input unchanged: refuse to start instead
-if (!purifier.isSupported) throw new Error("DOMPurify does not support this jsdom window");
+// one instance for every call, with no hooks
+const purifier = createPurifier();
 
 /**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
