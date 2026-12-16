@@ -84,7 +84,7 @@ export async function renderDocument(
   context: BlockContext,
   options: DocumentOptions = {},
 ): Promise<string> {
-  const limits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
+  const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
   const template = findTemplate(
     options.catalogue ?? builtinTemplates(),
     input.template ?? DEFAULT_TEMPLATE,
@@ -93,8 +93,10 @@ export async function renderDocument(
   const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
+  // the template's page may hold more than the defaults; a limit the operator set wins
+  const limits = { ...template.blockLimits, ...context.limits };
   const sections = await job.step("blocks", () =>
-    placesBlocks ? renderSections(input.report, context, budget) : [],
+    placesBlocks ? renderSections(input.report, { ...context, limits }, budget) : [],
   );
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
@@ -115,8 +117,12 @@ export async function renderDocument(
     (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),
     0,
   );
-  if ("sections" in data && given > limits.outputBytes) throw templateError("template-output");
+  if ("sections" in data && given > templateLimits.outputBytes)
+    throw templateError("template-output");
   return job.step("template", (signal) =>
-    runTemplate({ files: template.files, entry: template.entry, data, limits }, { signal }),
+    runTemplate(
+      { files: template.files, entry: template.entry, data, limits: templateLimits },
+      { signal },
+    ),
   );
 }

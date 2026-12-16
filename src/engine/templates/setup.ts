@@ -4,6 +4,7 @@
 // source and a path. worker.ts starts it; host.ts runs the worker and ends it at the limits.
 import { parentPort, workerData } from "node:worker_threads";
 import { Liquid } from "liquidjs";
+import { TEMPLATE_FILTERS } from "./filters.ts";
 import type { TemplateErrorCode, TemplateLimits, TemplatePosition } from "./limits.ts";
 
 /** What the host gives the worker, by structured clone. */
@@ -22,12 +23,13 @@ type WorkerAnswer =
 /**
  * The engine for one render. `templates` is the only source of templates: LiquidJS then reads no
  * file, and include, render and layout find only these names. Partial names are literal text
- * (`dynamicPartials: false`), so no name comes from data.
+ * (`dynamicPartials: false`), so no name comes from data. Pagestone's own filters (filters.ts)
+ * join LiquidJS's.
  */
 function createLiquid(job: WorkerJob): Liquid {
   const templates = Object.create(null) as Record<string, string>;
   for (const [name, source] of Object.entries(job.files)) templates[name] = source;
-  return new Liquid({
+  const liquid = new Liquid({
     templates,
     relativeReference: false,
     dynamicPartials: false,
@@ -40,6 +42,9 @@ function createLiquid(job: WorkerJob): Liquid {
     renderLimit: job.limits.renderMs,
     memoryLimit: job.limits.memory,
   });
+  for (const [name, filter] of Object.entries(TEMPLATE_FILTERS))
+    liquid.registerFilter(name, filter);
+  return liquid;
 }
 
 interface LiquidLike {
@@ -137,7 +142,8 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
 
 /**
  * Runs the job of this worker and posts the answer. `extend` registers more on the engine before
- * the prototypes are frozen; the tests use it for a slow filter, Pagestone itself registers nothing.
+ * the prototypes are frozen; the tests use it for a slow filter. Pagestone's own filters are
+ * registered in createLiquid.
  */
 export function runWorker(extend?: (liquid: Liquid) => void): void {
   const port = parentPort;

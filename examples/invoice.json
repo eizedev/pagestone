@@ -1,0 +1,146 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "template": "invoice",
+  "locale": {
+    "tag": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "report": {
+    "schemaVersion": 1,
+    "title": "Invoice INV-2026-0417",
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "columns",
+            "columns": [
+              {
+                "width": 7,
+                "blocks": [
+                  {
+                    "type": "address",
+                    "label": "Example Monitoring Ltd, 1 Example Street, London EC1A 1AA",
+                    "lines": [
+                      "Globex Logistics plc",
+                      "Accounts Payable",
+                      "42 Harbour Road",
+                      "Bristol BS1 0ZZ"
+                    ]
+                  }
+                ]
+              },
+              {
+                "width": 5,
+                "blocks": [
+                  {
+                    "type": "keyvalue",
+                    "items": [
+                      {
+                        "label": "Invoice no.",
+                        "value": "INV-2026-0417"
+                      },
+                      {
+                        "label": "Date",
+                        "value": "2026-12-16",
+                        "date": {
+                          "style": "long"
+                        }
+                      },
+                      {
+                        "label": "Due date",
+                        "value": "2027-01-15",
+                        "date": {
+                          "style": "long"
+                        }
+                      },
+                      {
+                        "label": "Customer no.",
+                        "value": "C-10482"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Thank you for your business. This invoice covers the managed monitoring services delivered in October 2026."
+          },
+          {
+            "type": "lineitems",
+            "currency": "GBP",
+            "labels": {
+              "description": "Description",
+              "quantity": "Qty",
+              "unitPrice": "Unit price",
+              "taxRate": "VAT",
+              "amount": "Amount",
+              "net": "Net",
+              "tax": "VAT {rate}",
+              "total": "Total due"
+            },
+            "items": [
+              {
+                "description": "Managed monitoring, base platform (October)",
+                "quantity": "1",
+                "unit": "month",
+                "unitPrice": "1450.00",
+                "taxRate": "20"
+              },
+              {
+                "description": "Additional hosts above 50",
+                "quantity": "18",
+                "unit": "hosts",
+                "unitPrice": "12.50",
+                "taxRate": "20"
+              },
+              {
+                "description": "Synthetic transaction checks",
+                "quantity": "6",
+                "unit": "checks",
+                "unitPrice": "39.00",
+                "taxRate": "20"
+              },
+              {
+                "description": "SMS notifications",
+                "quantity": "412",
+                "unit": "SMS",
+                "unitPrice": "0.08",
+                "taxRate": "20"
+              },
+              {
+                "description": "Log retention extension",
+                "quantity": "1.2",
+                "unit": "TB",
+                "unitPrice": "160.00",
+                "taxRate": "20"
+              },
+              {
+                "description": "Quarterly SLA review workshop",
+                "quantity": "2",
+                "unit": "h",
+                "unitPrice": "145.00",
+                "taxRate": "0"
+              },
+              {
+                "description": "Custom dashboard build",
+                "quantity": "6.5",
+                "unit": "h",
+                "unitPrice": "120.00",
+                "taxRate": "20"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Please pay within 30 days to the account named on our website. Sample document with fictitious data."
+          }
+        ]
+      }
+    ]
+  }
+}

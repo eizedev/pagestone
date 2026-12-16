@@ -11,6 +11,7 @@ This section holds the exact details of each interface:
   limits and the errors validation returns
 - the [blocks](blocks.md) a report is built from, and the [layout blocks](layout-blocks.md) that
   place them on the page, with an example of each
+- the [templates](templates.md) Pagestone brings, with an example request for each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
   `PAGESTONE_BRANDING_` environment variables

@@ -1,6 +1,6 @@
 ---
 title: Templates
-description: How a Pagestone template places a report's blocks on the page with the design tokens and the bundled fonts, which fields it gets, and the limits a template renders within.
+description: Which templates Pagestone brings, how a template places a report's blocks on the page with the design tokens and the bundled fonts, which fields it gets, and the limits it renders within.
 ---
 
 # Templates
@@ -17,16 +17,38 @@ A name the operator does not offer fails the render with `template-unknown`. Cal
 operator's templates only; sending a template of their own comes later
 ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
-Pagestone brings one template today. An operator's own templates come with the server's
-configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then only code that
-uses the engine can offer its own.
+An operator's own templates come with the server's configuration
+([#30](https://github.com/eizedev/pagestone/issues/30)); until then only code that uses the engine
+can offer its own. Pagestone brings five, each with an example request on the
+[templates page](../reference/templates.md):
 
 | Name | What it prints |
 | --- | --- |
 | `report` | the report's title, then each section with its title and its blocks |
+| `report-landscape` | the same on landscape pages, for wide tables and pivots |
+| `sla` | a service level report: key figures as cards, each section title over a line |
+| `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
+| `documentation` | each section numbered and on a new page |
 
-The default templates for an SLA report, an invoice and documentation come with
-[#20](https://github.com/eizedev/pagestone/issues/20).
+## The page
+
+The built-in templates print each page alike:
+
+- The report's title stands at the top of each page, and the page number of all pages at the foot,
+  as `3 / 12`: a number without words reads the same in every language. The first page shows the
+  title as its headline, so its header stays empty. A title longer than 80 characters is cut
+  short there and ends in an ellipsis.
+- A [cover](../reference/layout-blocks.md#cover) has a page of its own, without header and page
+  number. It still counts as a page.
+- A table repeats its headings at the top of each page it goes on to.
+- `report-landscape` turns the design's page, so its width is the height. There a pivot prints up
+  to 18 columns of values instead of 12: the same measurement as on a portrait page, on a page
+  1.5 times as wide. A limit the operator sets for the renders wins over the template's.
+
+A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
+page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no
+room. `report-landscape` turns whatever page the design gives, so a page that is already wide
+turns tall. The limit of a pivot's columns follows the template, not the page's size.
 
 ## What a template gets
 
@@ -57,6 +79,15 @@ escaped and text passes the [sanitiser](text.md). So a template places a block a
 Every other value a template writes with `{{ }}`, `echo` or `cycle` is escaped. A field that is missing is an error, not empty text,
 except in an `if`, which can test an optional field.
 
+Escaping for HTML is wrong inside a `<style>` element, where the browser reads CSS. Text from the
+report goes into the stylesheet only through the filter `css_escape`, inside quotes: it turns every
+character but a letter, a digit and a space into a CSS escape. The built-in templates write the
+report's title into the page header this way:
+
+```liquid
+@page { @top-left { content: "{{ title | css_escape }}"; } }
+```
+
 ## Writing a template
 
 A template is a set of Liquid files: one it starts with and its partials. `include`, `render` and
@@ -78,6 +109,11 @@ A template takes every colour, font, size and distance from the
 
 The request's design follows the default design in the stylesheet, so each of its tokens takes the
 place of the default one.
+
+A template whose page holds more than a portrait page can raise the block limits that depend on
+the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the columns of values of a
+pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
+for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
 
 ## Fonts
 

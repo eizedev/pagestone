@@ -77,8 +77,9 @@ A cover page: a title, a subtitle and details such as the date and who the repor
 - The cover stands on a page of its own: the title at the top, the details at the foot. The next
   block starts on a new page. Details that do not fit go on over the next page.
 - The cover's page is the CSS page `ps-cover`. A template can give it margins, a header and a
-  footer of its own with `@page ps-cover`.
-- In the built-in template, a cover at the start of a section takes the place of the report's
+  footer of its own with `@page ps-cover`. The built-in templates print neither header nor page
+  number on it.
+- In the built-in templates, a cover at the start of a section takes the place of the report's
   title and the section's title. They do not print before it, so the cover is the first page.
   The report's title stays the title of the PDF.
 - Each detail counts two cells of the [print budget](../concepts/limits.md), as a pair does.

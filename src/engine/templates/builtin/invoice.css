@@ -1,0 +1,16 @@
+/*
+ * An invoice. The title is a heading, not a headline, and the total of the lines stands out; the
+ * headings over the lines are small (ps-quiet-headings, page.css). A designed PDF, not an
+ * e-invoice: the docs of the template say so.
+ */
+.ps-invoice .ps-report-title {
+  font-size: var(--ps-font-size-h2);
+}
+
+.ps-invoice .ps-section + .ps-section {
+  margin-top: var(--ps-space-5);
+}
+
+.ps-invoice .ps-lineitems-total td {
+  font-size: var(--ps-font-size-h3);
+}

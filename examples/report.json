@@ -1,0 +1,99 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "locale": {
+    "tag": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "data": [
+    {
+      "name": "tickets",
+      "format": "csv",
+      "content": "team,opened,closed,median_hours\nPlatform,128,131,5.5\nData,74,69,9.25\nWeb,203,210,3.75\nMobile,96,90,7\n",
+      "types": [
+        {
+          "column": "opened",
+          "type": "number"
+        },
+        {
+          "column": "closed",
+          "type": "number"
+        },
+        {
+          "column": "median_hours",
+          "type": "number"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Support report, November 2026",
+    "sections": [
+      {
+        "title": "Overview",
+        "blocks": [
+          {
+            "type": "kpi",
+            "label": "Tickets closed",
+            "value": 500,
+            "target": {
+              "value": 480,
+              "label": "Target",
+              "better": "higher"
+            }
+          },
+          {
+            "type": "kpi",
+            "label": "Median time to close (h)",
+            "value": 5.5,
+            "target": {
+              "value": 8,
+              "label": "Target",
+              "better": "lower"
+            }
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "All teams closed more tickets than they opened, apart from **Data** and **Mobile**, which carry a small backlog into December."
+          }
+        ]
+      },
+      {
+        "title": "By team",
+        "blocks": [
+          {
+            "type": "table",
+            "data": "tickets",
+            "columns": [
+              {
+                "column": "team",
+                "label": "Team"
+              },
+              {
+                "column": "opened",
+                "label": "Opened"
+              },
+              {
+                "column": "closed",
+                "label": "Closed"
+              },
+              {
+                "column": "median_hours",
+                "label": "Median hours",
+                "number": {
+                  "digits": 2
+                }
+              }
+            ],
+            "total": {
+              "label": "Total",
+              "columns": ["opened", "closed"]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
