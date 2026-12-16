@@ -5,7 +5,7 @@
 //   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
 //   route              every request except data: is aborted; it alone stops a meta refresh's request
 //   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   markup             a meta refresh, a shadow root, a frame or SVG animation fails the job early
+//   markup             what the later layers cannot handle fails the job early (REFUSED below)
 //   main frame         any navigation of the page fails the job
 //   links              only https, mailto and #fragment links reach the PDF
 //

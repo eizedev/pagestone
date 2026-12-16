@@ -185,6 +185,8 @@ suite("markup the print page refuses", () => {
     "an object": `<object data="data:text/html,x"></object>`,
     "an embed": `<embed src="data:text/html,x">`,
     "an SVG animation that sets a link target": `<svg><a href="https://example.invalid/"><set attributeName="href" to="javascript:alert(1)" begin="0s"/><rect width="9" height="9"/></a></svg>`,
+    "a shadow root in noscript": `<noscript><div><template shadowrootmode="open"><a href="javascript:alert(1)">x</a></template></div></noscript>`,
+    "other SVG animation": `<svg><rect width="9" height="9"><animateTransform attributeName="transform" type="scale" to="2" dur="1s"/></rect></svg>`,
     "an SVG animation of a link without a target": `<svg><a><animate attributeName="href" values="file:///etc/passwd" dur="1s" fill="freeze"/><rect width="9" height="9"/></a></svg>`,
   };
   for (const [name, body] of Object.entries(cases)) {
@@ -196,6 +198,11 @@ suite("markup the print page refuses", () => {
   test("a named element that hides the document's methods prints, without its bad link", async () => {
     const body = `<img alt="" name="querySelector"><form name="querySelectorAll"></form><a href="javascript:alert(1)">x</a>`;
     assert.deepEqual((await printsAlone(body)).links, []);
+  });
+
+  test("a meta refresh in noscript, which runs with JavaScript off", async () => {
+    const body = `<noscript><meta http-equiv="refresh" content="0; url=https://example.invalid/"></noscript>`;
+    await assert.rejects(engine.print(page(body)), refused("navigation"));
   });
 
   test("a template without a shadow root prints", async () => {

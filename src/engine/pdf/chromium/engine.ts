@@ -14,7 +14,8 @@ export interface ChromiumEngineOptions {
   jobsPerBrowser?: number;
   /**
    * Starts Chromium with the engine's options. Tests use it to watch the browser; the engine checks
-   * whatever it returns, so it cannot switch the sandbox off.
+   * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
+   * @internal
    */
   launch?: (options: LaunchOptions) => Promise<Browser>;
 }
@@ -34,6 +35,7 @@ class ChromiumEngine implements PdfEngine {
   readonly #launch: ChromiumEngineOptions["launch"];
   #current: Generation | undefined;
   readonly #all = new Set<Generation>();
+  readonly #closing = new Set<Promise<void>>();
   #closed = false;
 
   constructor(options: ChromiumEngineOptions) {
@@ -73,6 +75,8 @@ class ChromiumEngine implements PdfEngine {
     this.#closed = true;
     this.#current = undefined;
     await Promise.all([...this.#all].map((generation) => this.#end(generation)));
+    // browsers that were closing already, such as a retired one whose last job just ended
+    await Promise.all(this.#closing);
   }
 
   /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
@@ -115,9 +119,13 @@ class ChromiumEngine implements PdfEngine {
 
   async #end(generation: Generation): Promise<void> {
     this.#forget(generation);
-    const browser = await generation.browser.catch(() => undefined);
-    // a browser that is gone already needs no closing
-    await browser?.close().catch(() => undefined);
+    const closing = generation.browser
+      .then((browser) => browser.close())
+      // a browser that did not start or is gone already needs no closing
+      .catch(() => undefined);
+    this.#closing.add(closing);
+    await closing;
+    this.#closing.delete(closing);
   }
 }
 

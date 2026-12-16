@@ -46,7 +46,12 @@ const SANDBOX_OFF = [
   "--disable-gpu-sandbox",
 ] as const;
 
-/** How the engine starts Chromium: Playwright's headless shell, with its sandbox on. */
+/**
+ * How the engine starts Chromium: Playwright's headless shell, with its sandbox on. Playwright's
+ * signal handlers stay on: without them, a SIGTERM would end Node.js without closing Chromium, and
+ * its process and profile would stay behind. A service that drains jobs on shutdown (#33) decides
+ * this again.
+ */
 const LAUNCH_OPTIONS: LaunchOptions = Object.freeze({
   // Playwright turns the sandbox off unless this is true
   chromiumSandbox: true,
@@ -67,7 +72,7 @@ export async function startChromium(
   } catch (error) {
     throw new PdfEngineError(
       "launch",
-      "Chromium did not start. If it is missing, install it with `npx playwright-core install chromium-headless-shell`; if its sandbox failed, the host must allow it (https://pagestone.eize.dev/concepts/printing/).",
+      "Chromium did not start. If it is missing, install it with `npx playwright-core install chromium-headless-shell`; if its sandbox failed, the host must allow it, as the docs page Printing describes.",
       { cause: error },
     );
   }

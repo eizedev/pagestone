@@ -143,7 +143,8 @@ baseline, a changed limit or a larger raise waits for a maintainer's decision.
 
 ## Rendering rules
 
-Every path from a request to a PDF must keep these. They are design rules for the code to come.
+Every path from a request to a PDF must keep these. The print page keeps the first one today
+([printing](docs/concepts/printing.md)); the others are design rules for the code to come.
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
