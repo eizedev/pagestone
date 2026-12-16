@@ -77,7 +77,7 @@ function isPlain(selector: string): boolean {
  * drawings at the element bound with thousands of rules would hold Node.js for long. Rules past
  * it count for every element.
  */
-const MOST_VISITS = 2_000_000;
+const MOST_VISITS = 1_000_000;
 const VISITS_PER_RULE = 50;
 
 /** Adds what `value` of `property` references and draws to `styled`, `every` for what it cannot place. */
@@ -158,10 +158,10 @@ function classIndex(root: Element): Map<string, Element[]> {
 
 /**
  * The visits a selector takes from jsdom: each element, once more for each step to an ancestor,
- * which a descendant combinator may try at every level.
+ * which a descendant combinator may try at every level, and once more for each selector of a list.
  */
 const visitsOf = (selector: string, elements: number) =>
-  elements * (1 + (selector.trim().match(/\s*>\s*|\s+/g)?.length ?? 0)) + VISITS_PER_RULE;
+  elements * (1 + (selector.trim().match(/\s*[>,]\s*|\s+/g)?.length ?? 0)) + VISITS_PER_RULE;
 
 /** What the stylesheets of the drawing under `root` add to its elements. */
 export function sheetCosts(root: Element): SheetCosts {

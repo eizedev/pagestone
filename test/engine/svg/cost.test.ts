@@ -191,7 +191,7 @@ suite("what keeps the check itself quick", () => {
   });
 });
 
-suite("what the second review found", () => {
+suite("what else is weighed", () => {
   test("a rule of many references on many elements is refused without copying it each time", () => {
     const filters = Array.from({ length: 2000 }, (_, n) => `<filter id="a${String(n)}"/>`);
     const list = filters.map((_, n) => `url(#a${String(n)})`).join(" ");
@@ -231,7 +231,9 @@ suite("what the second review found", () => {
       "mask-image: -webkit-gradient(linear, left top, right top, from(black), to(white))";
     assert.equal(extra(`<rect style="${style}"/>`), 1 + MASK);
   });
+});
 
+suite("what keeps the matching of many rules quick", () => {
   test("many rules that match nothing much still end quickly", () => {
     const start = performance.now();
     reason(svg(`<style>${"rect{x:(1)}".repeat(150_000)}</style><rect/>`));
@@ -245,6 +247,9 @@ suite("what the second review found", () => {
     const repeated = `<g class="${"a ".repeat(100_000)}"/>`;
     reason(svg(`<style>${".a{filter:url(#f)}".repeat(1000)}</style>${BLUR}${repeated}`));
     reason(svg(`<style>${".a,".repeat(30_000)}.a{filter:url(#f)}</style>${BLUR}${groups}`));
+    // a list of selectors is matched once for each
+    const list = Array.from({ length: 20_000 }, (_, n) => `g.c${String(n)}`).join(",");
+    reason(svg(`<style>${list}{filter:url(#f)}</style>${BLUR}${groups}`));
     // each took seconds to minutes when every rule was matched before its budget was charged
     assert.ok(performance.now() - start < 5000);
   });
