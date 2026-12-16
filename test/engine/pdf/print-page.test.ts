@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
+import { watch, withPolicy } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { launchInto, PNG, pdfFacts, startTrap, tempFiles, type Trap } from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
@@ -159,7 +159,7 @@ test("only https, mailto and fragment links reach the PDF", async () => {
   ]);
 });
 
-suite("the content security policy alone", () => {
+suite("single layers, with JavaScript on and no route", () => {
   let browser: Browser;
   before(async () => {
     browser = await launchInto(trap)({});
@@ -168,7 +168,7 @@ suite("the content security policy alone", () => {
     await browser.close();
   });
 
-  test("stops scripts and requests with JavaScript on and no route, and keeps standards mode", async () => {
+  test("the content security policy stops scripts and requests, and keeps standards mode", async () => {
     const plain = await browser.newPage();
     const seen = trap.requests.length;
     const html =
@@ -178,6 +178,19 @@ suite("the content security policy alone", () => {
     assert.deepEqual(trap.requests.slice(seen), []);
     assert.equal(await plain.title(), "T");
     assert.equal(await plain.evaluate(() => document.compatMode), "CSS1Compat");
+    await plain.close();
+  });
+
+  test("the watch sees a navigation of the main frame, not of a frame inside it", async () => {
+    const plain = await browser.newPage();
+    const seen = watch(plain);
+    await plain.setContent(`<iframe srcdoc="x"></iframe>`);
+    const inner = plain.frames()[1];
+    assert.ok(inner);
+    await inner.goto(`${trap.origin}/inner`);
+    assert.equal(seen.left, undefined);
+    await plain.goto(`${trap.origin}/away`);
+    assert.notEqual(seen.left, undefined);
     await plain.close();
   });
 });
