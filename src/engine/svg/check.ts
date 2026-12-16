@@ -31,10 +31,10 @@ const PROFILES = Object.freeze({
 export type Profile = keyof typeof PROFILES;
 
 /**
- * A path in CSS, such as the `d` property: its vertices would escape what the cost counts for
- * markers, and a drawing writes its paths as attributes.
+ * A path or shape in CSS, such as the `d` property or `clip-path: polygon()`: its vertices would
+ * escape what the cost counts, and a drawing writes its paths as attributes.
  */
-const CSS_PATH = /\bpath\(/i;
+const CSS_PATH = /\b(?:path|polygon|shape)\(/i;
 
 /**
  * CSS that could load something: a `url()` to anything but a fragment of the SVG itself, the other
@@ -51,15 +51,15 @@ function refusal(element: Element): string | undefined {
     return /^[a-zA-Z][\w-]{0,39}$/.test(name) ? `<${name}>` : "an element a drawing does not take";
   }
   const style = element.localName === "style" ? element.textContent : "";
-  if (CSS_PATH.test(style) || CSS_PATH.test(element.getAttribute("style") ?? "")) {
-    return "a path in CSS";
-  }
+  if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
   for (const attribute of element.attributes) {
     const name = attribute.localName.toLowerCase();
     if (name.startsWith("on")) return "an event handler";
     if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
     if (LOADS.test(attribute.value)) return "an attribute that loads something";
+    // as a style or a presentation attribute, such as clip-path
+    if (CSS_PATH.test(attribute.value)) return "a path in CSS";
   }
   return undefined;
 }

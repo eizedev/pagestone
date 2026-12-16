@@ -276,4 +276,15 @@ suite("what keeps nested targets quick", () => {
     const nodes = '<g class="node"><rect/></g>'.repeat(10) + "<path/>".repeat(7000);
     assert.equal(reason(svg(`<style>${colours}${shadow}</style>${nodes}`, 'id="d"')), "accepted");
   });
+
+  test("a shape in CSS, and very many targets of a use, are refused rather than missed", () => {
+    const points = Array.from({ length: 1000 }, (_, n) => `${String(n)} ${String(n)}`).join(",");
+    assert.equal(
+      reason(svg(`<style>.a{clip-path:polygon(${points})}</style><rect class="a"/>`)),
+      "a path in CSS",
+    );
+    assert.equal(reason(svg(`<rect clip-path="polygon(${points})"/>`)), "a path in CSS");
+    const hrefs = Array.from({ length: 150_000 }, (_, n) => `url(#a${String(n)})`).join(" ");
+    assert.equal(reason(svg(`<use style="href: ${hrefs}"/>`)), "accepted");
+  });
 });

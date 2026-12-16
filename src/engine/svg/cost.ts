@@ -26,8 +26,11 @@ interface Cost {
 }
 
 const nothing = (): Cost => ({ drawn: 0, elements: 0, depth: 0, skipped: new Set() });
-/** The most steps of one count: a drawing at the element bound takes about one per element. */
-const MOST_STEPS = 1_000_000;
+/**
+ * The most steps of one count: a drawing at the element bound takes a few per element, one more
+ * for each reference and matched rule, and the matching budget allows a million of those.
+ */
+const MOST_STEPS = 3_000_000;
 
 const GRADIENTS = new Set(["linearGradient", "radialGradient"]);
 
@@ -147,7 +150,9 @@ class Drawing {
     }
     // a use's content inherits its paints, element by element
     const hrefs = element.localName === "use" ? own.hrefs : [];
-    const times = 1 + Math.max(0, ...hrefs.map((id) => this.drawnBy(id, false).elements));
+    let times = 1;
+    // a loop, not a spread: a style may name more targets than a call takes
+    for (const id of hrefs) times = Math.max(times, 1 + this.drawnBy(id, false).elements);
     const none = { own: [], given: [] };
     this.add(total, this.paint(this.#fill.get(element) ?? none), times);
     this.add(total, this.paint(this.#stroke.get(element) ?? none), times);
