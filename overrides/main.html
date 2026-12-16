@@ -1,21 +1,28 @@
 {#-
-  Open Graph and Twitter card tags for every page, so a link to the site shows its title, its
-  description and the social preview (assets/social-preview.png, copied into docs/assets/ by
-  scripts/docs-assets.sh). Title and description follow the theme's own <title> and description
-  meta tag; the address is the page's canonical URL.
+  The page title and the Open Graph and Twitter card tags of every page, so a browser tab and a
+  link to the site show the title, the description and the social preview
+  (assets/social-preview.png, copied into docs/assets/ by scripts/docs-assets.sh). The title is
+  "<page> - <site name>", and only the site name on the start page, whose heading is the site name
+  itself; the theme would show it twice. The tags take the same title, the description meta tag's
+  text and the page's canonical URL.
 -#}
 {% extends "base.html" %}
+{% macro page_title() -%}
+  {%- if page.is_homepage or page.canonical_url == config.site_url -%}
+    {{ config.site_name }}
+  {%- elif page.meta and page.meta.title -%}
+    {{ page.meta.title }} - {{ config.site_name }}
+  {%- elif page.title -%}
+    {{ page.title | striptags }} - {{ config.site_name }}
+  {%- else -%}
+    {{ config.site_name }}
+  {%- endif -%}
+{%- endmacro %}
+{% block htmltitle %}
+  <title>{{ page_title() }}</title>
+{% endblock %}
 {% block extrahead %}
-  {% set is_home = page.is_homepage or page.canonical_url == config.site_url %}
-  {% if is_home %}
-    {% set og_title = config.site_name %}
-  {% elif page.meta and page.meta.title %}
-    {% set og_title = page.meta.title ~ " - " ~ config.site_name %}
-  {% elif page.title %}
-    {% set og_title = (page.title | striptags) ~ " - " ~ config.site_name %}
-  {% else %}
-    {% set og_title = config.site_name %}
-  {% endif %}
+  {% set og_title = page_title() %}
   {% if page.meta and page.meta.description %}
     {% set og_description = page.meta.description %}
   {% else %}

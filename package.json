@@ -19,7 +19,8 @@
     "format": "prettier --write .",
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
-    "growth": "node scripts/growth.ts"
+    "growth": "node scripts/growth.ts",
+    "images": "node scripts/doc-images.ts"
   },
   "prettier": {
     "printWidth": 100
