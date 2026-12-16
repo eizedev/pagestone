@@ -1,6 +1,7 @@
 // The table block: rows of a data set, with the columns, order and formats the block picks.
 import { blockType, object, text } from "../build.ts";
 import { LIMITS } from "../limits.ts";
+import { dataSetName } from "../data.ts";
 import { columnName, dateFormat, label, numberFormat } from "./values.ts";
 
 const column = object(
@@ -30,7 +31,7 @@ export const table = object(
   "Rows of a data set as a table. Pagestone selects, sorts, limits and formats them; it does not calculate.",
   {
     type: blockType("table"),
-    data: { ...text("The name of the data set.", LIMITS.name), minLength: 1 },
+    data: dataSetName("The name of a data set of the request."),
     columns: {
       type: "array",
       description: `The columns, in order, at most ${String(LIMITS.columns)}. Default: every column of the data set.`,

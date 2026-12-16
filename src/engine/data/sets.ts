@@ -1,0 +1,192 @@
+// The data sets of a render request, read into tables for the blocks. Each data set's content is
+// inline in the request or comes from its interface under the data set's name: an upload for REST
+// and MCP, a file for the command line. Either way it is read by the reader of its format, with the
+// operator's limits, so inline content counts against the same limits as an upload, and all of
+// them together against the request's (REQUEST_DATA_LIMITS). A data set never has its content
+// twice, and no content is left over without a data set: Pagestone never picks one silently.
+import type { DataSet } from "../schema/types.ts";
+import { createCsvReader, type CsvOptions } from "./csv.ts";
+import { DataError } from "./errors.ts";
+import { createJsonReader } from "./json.ts";
+import { limitsOf, type DataLimits } from "./limits.ts";
+import { readingOf } from "./options.ts";
+import type { ColumnType, Table } from "./table.ts";
+
+/**
+ * The limits of all data sets of one request together; DATA_LIMITS hold for each on its own. The
+ * operator sets them, never a caller. Uploads and files are not part of the request document, so
+ * the size of a request does not bound them: these do.
+ */
+export interface RequestDataLimits {
+  /** Bytes of all contents together, inline and supplied, checked before any is read. */
+  readonly bytes: number;
+  /** Cells of all tables together, checked as each data set is read. */
+  readonly cells: number;
+}
+
+/** Room for a few data sets of the largest size, or one and a dozen small ones. */
+export const REQUEST_DATA_LIMITS: RequestDataLimits = Object.freeze({
+  bytes: 32 * 1024 * 1024,
+  cells: 2_000_000,
+});
+
+type Readers = Record<DataSet["format"], ReturnType<typeof createCsvReader>>;
+
+/** The default totals with the given ones in their place; each must be a positive whole number. */
+function totalOf(given: Partial<RequestDataLimits> = {}): RequestDataLimits {
+  const total = { ...REQUEST_DATA_LIMITS, ...given };
+  for (const [key, value] of Object.entries(total)) {
+    if (!Number.isSafeInteger(value) || value < 1) {
+      throw new DataError("option", `The limit "${key}" must be a positive whole number.`);
+    }
+  }
+  return total;
+}
+
+export interface DataSetOptions {
+  /**
+   * The IANA time zone a datetime with an offset is shown in: the one resolveLocale gives for the
+   * request (locale/resolve.ts).
+   */
+  readonly timeZone: string;
+  /**
+   * The content of the data sets without inline content, by name, as the interface received it:
+   * an upload, or a file the command line was given. The bytes are read as UTF-8.
+   */
+  readonly contents?: ReadonlyMap<string, Uint8Array | string>;
+  /**
+   * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own.
+   * They become a server setting with #30; until then the code that renders passes them.
+   */
+  readonly limits?: Partial<DataLimits>;
+  /** The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS (#30). */
+  readonly total?: Partial<RequestDataLimits>;
+}
+
+/** The reading options of a data set: what the request declares, and the resolved time zone. */
+function optionsOf(set: DataSet, timeZone: string): CsvOptions {
+  const types: Record<string, ColumnType> = Object.fromEntries(
+    (set.types ?? []).map(({ column, type }) => [column, type]),
+  );
+  return {
+    types,
+    timeZone,
+    ...(set.decimal === undefined ? {} : { decimal: set.decimal }),
+    ...(set.delimiter === undefined ? {} : { delimiter: set.delimiter }),
+    ...(set.header === undefined ? {} : { header: set.header }),
+  };
+}
+
+/** The content of one data set: inline or supplied, exactly one of them. */
+function contentOf(set: DataSet, supplied: Uint8Array | string | undefined, path: string) {
+  const content = set.content ?? supplied;
+  if (content === undefined) {
+    throw new DataError(
+      "content",
+      "The data set has no content: neither inline nor as an upload or a file.",
+      {},
+      path,
+    );
+  }
+  if (set.content !== undefined && supplied !== undefined) {
+    throw new DataError(
+      "content",
+      "The data set has content inline and as an upload or a file; send it once.",
+      {},
+      path,
+    );
+  }
+  return content;
+}
+
+/**
+ * Fails when a column the data set declares a type for is not in its table. Data without columns,
+ * such as an empty JSON array from an empty query, has nothing to check.
+ */
+function checkDeclared(set: DataSet, table: Table, path: string): void {
+  if (table.columns.length === 0) return;
+  const columns = new Set(table.columns);
+  set.types?.forEach(({ column }, index) => {
+    if (columns.has(column)) return;
+    throw new DataError(
+      "option",
+      "The data has no column of the name this entry declares a type for.",
+      {},
+      `${path}/types/${String(index)}`,
+    );
+  });
+}
+
+/** Fails on an upload or a file for a name no data set of the request has. */
+function checkUploads(sets: readonly DataSet[], contents: ReadonlyMap<string, unknown>): void {
+  const declared = new Set(sets.map(({ name }) => name));
+  if ([...contents.keys()].some((name) => !declared.has(name))) {
+    throw new DataError(
+      "content",
+      "An upload or a file came for a data set the request does not name.",
+      {},
+      "/data",
+    );
+  }
+}
+
+/** Fails when the data sets together are over the request's byte limit, before any is read. */
+function checkTotalBytes(contents: readonly (Uint8Array | string)[], total: RequestDataLimits) {
+  const bytes = contents.reduce(
+    (sum, content) =>
+      sum + (typeof content === "string" ? Buffer.byteLength(content, "utf8") : content.byteLength),
+    0,
+  );
+  if (bytes > total.bytes) {
+    const message = `The data sets have ${String(bytes)} bytes together; the limit is ${String(total.bytes)}. Nothing was read.`;
+    throw new DataError("too-large", message, {}, "/data");
+  }
+}
+
+/**
+ * Reads the data sets of a request that passed validation into a table per name. A block finds
+ * its data set with the map's `get` (BlockContext.data). Throws a DataError whose `path` names the
+ * data set in the request, or "/data" for all of them; its message holds no value and no column
+ * name from the data.
+ */
+export function readDataSets(
+  sets: readonly DataSet[] = [],
+  options: DataSetOptions,
+): ReadonlyMap<string, Table> {
+  const limits = limitsOf(options.limits);
+  const total = totalOf(options.total);
+  // the time zone is the request's, not a data set's: an error here has no data set path
+  readingOf({ timeZone: options.timeZone });
+  const readers: Readers = { json: createJsonReader(limits), csv: createCsvReader(limits) };
+  const contents = options.contents ?? new Map<string, never>();
+  checkUploads(sets, contents);
+  const found = sets.map((set, index) => {
+    // an own property only, for code that passes a request no validation saw
+    if (!Object.hasOwn(readers, set.format)) throw new TypeError("Not a known data format.");
+    return { set, content: contentOf(set, contents.get(set.name), `/data/${String(index)}`) };
+  });
+  checkTotalBytes(
+    found.map(({ content }) => content),
+    total,
+  );
+  const tables = new Map<string, Table>();
+  let cells = 0;
+  found.forEach(({ set, content }, index) => {
+    const path = `/data/${String(index)}`;
+    let table: Table;
+    try {
+      table = readers[set.format].read(content, optionsOf(set, options.timeZone));
+    } catch (error) {
+      if (!(error instanceof DataError)) throw error;
+      throw new DataError(error.code, error.message, error.place, path);
+    }
+    checkDeclared(set, table, path);
+    cells += table.rows.length * table.columns.length;
+    if (cells > total.cells) {
+      const message = `The data sets hold more than ${String(total.cells)} cells together, the limit.`;
+      throw new DataError("too-many-cells", message, {}, "/data");
+    }
+    tables.set(set.name, table);
+  });
+  return tables;
+}

@@ -10,6 +10,7 @@ export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
   Block,
+  DataSet,
   HeadingBlock,
   KpiBlock,
   PivotBlock,
@@ -66,6 +67,13 @@ export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from ".
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
 export type { Reader, ReaderFactory } from "./data/reader.ts";
+// the data sets of a request, inline or as uploads and files, read into a table per name
+export {
+  readDataSets,
+  REQUEST_DATA_LIMITS,
+  type DataSetOptions,
+  type RequestDataLimits,
+} from "./data/sets.ts";
 export type { ReadOptions } from "./data/options.ts";
 export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
 export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";

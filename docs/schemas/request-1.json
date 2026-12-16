@@ -3,7 +3,7 @@
   "$id": "https://pagestone.eize.dev/schemas/request-1.json",
   "title": "Pagestone render request, schema version 1",
   "type": "object",
-  "description": "What a caller sends to get a PDF: the report and, optionally, the template and design tokens. The field names are public interface.",
+  "description": "What a caller sends to get a PDF: the report and, optionally, the template, design tokens and the data sets its blocks show. The field names are public interface.",
   "additionalProperties": false,
   "properties": {
     "$schema": {
@@ -28,6 +28,73 @@
     "tokens": {
       "description": "Design tokens for this report, as the design token schema describes them.",
       "$ref": "tokens-1.json"
+    },
+    "data": {
+      "type": "array",
+      "description": "The data sets the report's blocks show, each under its own name, at most 50.",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "description": "A data set: its name, its format, how to read it and, optionally, its content.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name blocks use for the data set: letters, digits, _ and -, starting with a letter or a digit, at most 64 characters.",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+          },
+          "format": { "description": "`json` or `csv`.", "enum": ["json", "csv"] },
+          "content": {
+            "type": "string",
+            "description": "The data as text: JSON text or CSV text. Without it, the data comes as an upload or a file under the data set's name. Its size counts against the data limits of the server, not of this schema."
+          },
+          "decimal": {
+            "description": "The decimal mark of numbers in text: \".\" (the default) or \",\".",
+            "enum": [".", ","]
+          },
+          "types": {
+            "type": "array",
+            "description": "The type of each column that is not to stay as the format gives it, at most 200. A column named here must be in the data.",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "description": "A column and the type its values are read as.",
+              "additionalProperties": false,
+              "properties": {
+                "column": {
+                  "type": "string",
+                  "description": "The column's name in the data.",
+                  "maxLength": 500,
+                  "minLength": 1
+                },
+                "type": {
+                  "description": "`text`, `number`, `date` or `datetime`.",
+                  "enum": ["text", "number", "date", "datetime"]
+                }
+              },
+              "required": ["column", "type"]
+            }
+          },
+          "delimiter": {
+            "description": "The character between values: \",\", \";\", a tab or \"|\". Default \",\". CSV only.",
+            "enum": [",", ";", "\t", "|"]
+          },
+          "header": {
+            "type": "boolean",
+            "description": "Whether the first row names the columns. Default true; without one they are column1, column2 and so on. CSV only."
+          }
+        },
+        "required": ["name", "format"],
+        "if": { "required": ["format"], "properties": { "format": { "const": "json" } } },
+        "then": {
+          "properties": {
+            "delimiter": { "not": {}, "description": "Only for CSV data." },
+            "header": { "not": {}, "description": "Only for CSV data." }
+          }
+        }
+      }
     }
   },
   "required": ["schemaVersion", "report"]

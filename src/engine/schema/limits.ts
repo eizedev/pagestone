@@ -4,8 +4,8 @@
 // docs/reference/schemas.md lists them for callers.
 //
 // These limits bound what one document may hold. The limits an operator sets, such as the size of
-// a request, the rows of a table and the pages of a report, come with the server configuration
-// (#30) and the data readers (#12).
+// a request and the pages of a report, come with the server configuration (#30); the size, rows
+// and columns of a data set are the data readers' (data/limits.ts), also for content inline.
 
 import { DATA_LIMITS } from "../data/limits.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
@@ -16,8 +16,8 @@ export const LIMITS = Object.freeze({
   /**
    * Values in one document (objects, lists, texts, numbers), counted before the schema, so the
    * cost of checking a document stays bounded; the length of its texts is bounded by the size of
-   * a request (#30). A report of a hundred pages holds a few thousand values; tables come from
-   * data files (#12), not as values here.
+   * a request (#30). A report of a hundred pages holds a few thousand values; a data set's content
+   * is one text here, read and limited by the data readers.
    */
   values: 30_000,
   /** Errors reported for one document; the rest are counted, so a broken file stays readable. */
@@ -26,8 +26,16 @@ export const LIMITS = Object.freeze({
   sections: 500,
   /** Blocks in one section. A large table is one block, so this is room, not a page count. */
   blocks: 1000,
-  /** Columns a table shows or adds up: as many as a data set may have by default. */
+  /**
+   * Columns a table shows or adds up, or a data set declares types for: as many as a data set may
+   * have by default.
+   */
   columns: DATA_LIMITS.columns,
+  /**
+   * Data sets in one request. A report shows a few; each is held to the data limits on its own,
+   * and the size of a request bounds them together (#30).
+   */
+  dataSets: 50,
   /** Columns a table sorts by. A reader follows two or three; more is room. */
   sortKeys: 10,
   /** A title, a heading, a label or a column name, in characters: a line, not a paragraph. */
@@ -49,7 +57,7 @@ export const LIMITS = Object.freeze({
   tokens: 2000,
   /**
    * A token or group name, in characters: it becomes part of a CSS custom property name. Also the
-   * name of the data set a table shows.
+   * name of a data set.
    */
   name: 64,
   /** Font names in one fontFamily token: the first choice and its fallbacks. */

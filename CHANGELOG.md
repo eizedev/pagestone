@@ -25,10 +25,14 @@ All notable changes to Pagestone are listed here. The format follows
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
   chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
-  are never turned into floating point. Every block renders to escaped HTML for a template. For
-  now only code that uses the engine renders blocks: the request carries data sets with
-  [#91](https://github.com/eizedev/pagestone/issues/91)
+  are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
+  each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
+  upload or a file under its name. Inline content counts against the data limits, not the
+  request schema's text limit. Validation refuses a block that names a data set the request does
+  not have, with `block-data-missing` at the block's path. A table block's `data` now follows the
+  data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

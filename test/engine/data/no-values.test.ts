@@ -9,6 +9,7 @@ import {
   csvReader,
   DataError,
   jsonReader,
+  readDataSets,
   type DataErrorCode,
 } from "../../../src/engine/index.ts";
 
@@ -61,6 +62,20 @@ const CASES: Record<DataErrorCode, (() => unknown)[]> = {
         asOptions(`{"types":{"${SECRET}":"${SECRET}"}}`),
       ),
     () => jsonReader.read("[]", asOptions(`"${SECRET}"`)),
+    () =>
+      readDataSets(
+        [{ name: "a", format: "csv", content: "x\n", types: [{ column: SECRET, type: "date" }] }],
+        { timeZone: "UTC" },
+      ),
+  ],
+  content: [
+    () => readDataSets([{ name: "a", format: "csv" }], { timeZone: "UTC" }),
+    () =>
+      readDataSets([{ name: "a", format: "csv", content: SECRET }], {
+        timeZone: "UTC",
+        contents: new Map([["a", SECRET]]),
+      }),
+    () => readDataSets([], { timeZone: "UTC", contents: new Map([["a", SECRET]]) }),
   ],
 };
 
