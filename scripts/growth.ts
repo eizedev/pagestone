@@ -17,16 +17,21 @@
 // when one shrank or went, until --update lowers the baseline in the same pull request: otherwise
 // the room it left could be filled again unseen. --update never raises an entry by itself; raising
 // one is --accept-growth, and the pull request says why. A function is known by its file and name,
-// so a renamed or moved offender counts as new. duplication and package have no baseline: any copy
-// of at least jscpd's default size (5 lines, 50 tokens) in src/ and scripts/ fails, and the package
-// has a budget here. unused does not report the exports of an entry file: the entries of src/ are
-// the package's interface, and a script's exports are what its test imports. Its production run
-// counts exports and types, not files: a file of src/ that only a script reads, such as the token
-// source the generator turns into CSS, is not reported, and neither are its exports. An export
-// that a test or a script needs on purpose says so with `@internal` in its JSDoc (CONTRIBUTING.md).
-// A baseline that lacks a key or holds a wrong type fails with the file and the key's path. Tests
-// are left out of duplication: they repeat their setup on purpose, so each case reads alone. jscpd 5 is a native program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a guard fails, and
-// AGENTS.md how far a pull request may raise a limit on its own.
+// so a renamed or moved offender counts as new. A baseline that lacks a key or holds a wrong type
+// fails with the file and the key's path.
+//
+// unused does not report the exports of an entry file: the entries of src/ are the package's
+// interface, and a script's exports are what its test imports. Its production run counts every
+// kind of finding knip.json includes except files: a file of src/ that only a script reads, such
+// as the token source the generator turns into CSS, is not reported, and the exports of such a
+// file are not reported either. An export that a test or a script needs on purpose says so with
+// `@internal` in its JSDoc (CONTRIBUTING.md).
+//
+// duplication and package have no baseline: any copy of at least jscpd's default size (5 lines,
+// 50 tokens) in src/ and scripts/ fails, and the package has a budget here. Tests are left out of
+// duplication: they repeat their setup on purpose, so each case reads alone. jscpd 5 is a native
+// program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a
+// guard fails, and AGENTS.md how far a pull request may raise a limit on its own.
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {

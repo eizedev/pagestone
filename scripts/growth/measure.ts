@@ -142,8 +142,9 @@ function knip(cwd: string, extra: readonly string[]): string[] {
  * The unused files and exports knip finds with knip.json, in two runs. The first reads every entry,
  * the tests and the scripts included. The second, knip's production mode, reads only the entries
  * and files marked `!`, so an export of the source that only a test or a script uses counts as
- * unused there, unless its JSDoc marks it `@internal`. It reports exports and types alone: a file
- * that only a script reads, such as the token source the generator turns into CSS, is no finding.
+ * unused there, unless its JSDoc marks it `@internal`. It reports every kind of finding but files:
+ * a file that only a script reads, such as the token source the generator turns into CSS, is no
+ * finding.
  */
 export function measureUnused(cwd: string): string[] {
   const production = knip(cwd, ["--production", "--exclude", "files"]);
