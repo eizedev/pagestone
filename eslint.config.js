@@ -10,6 +10,47 @@ import tseslint from "typescript-eslint";
 // keeps `pagestone` as the package people install. Code that two of them need goes into the engine.
 const AREAS = ["engine", "cli", "server", "mcp"];
 
+// The locale rule (docs/concepts/locale.md): no output may depend on the machine's locale or time
+// zone, so every call that would fall back to them names its locale, and every date formatter its
+// time zone. The formatters in src/engine/locale/ do; other code uses them. The selectors read the
+// call's text, so they guard against mistakes, not against intent: they do not see a formatter
+// taken out of Intl (`const { DateTimeFormat } = Intl`), Intl reached through another object or
+// name (`globalThis.Intl`), a computed name (`d["toLocaleString"]()`), spread arguments, or
+// `timeZone: undefined`; any `timeZone` key anywhere inside the call counts.
+// They cannot tell a Date from a number, so `Date.prototype.toLocaleString` needs a locale but no
+// time zone. Options in a variable are refused: write `timeZone` in the call.
+const CALL = ":matches(NewExpression, CallExpression)";
+/** @param {number} index the place of the locale argument */
+const NO_LOCALE = (index) => {
+  const locale = `arguments.${String(index)}`;
+  // esquery reads a missing name as the text "undefined", so the type is checked as well
+  return `:matches(:not([${locale}]), [${locale}.type='Identifier'][${locale}.name='undefined'])`;
+};
+const NO_TIME_ZONE = ":not(:has(Property[key.name='timeZone']))";
+const LOCALE_HINT = "otherwise the machine's decides (docs/concepts/locale.md)";
+const LOCALE_SELECTORS = [
+  {
+    selector: `${CALL}[callee.object.name='Intl']${NO_LOCALE(0)}`,
+    message: `Name the locale of an Intl call: ${LOCALE_HINT}.`,
+  },
+  {
+    selector: `${CALL}[callee.object.name='Intl'][callee.property.name='DateTimeFormat']${NO_TIME_ZONE}`,
+    message: `Write \`timeZone\` in the options of Intl.DateTimeFormat: ${LOCALE_HINT}.`,
+  },
+  {
+    selector: `CallExpression[callee.property.name=/^toLocale/]${NO_LOCALE(0)}`,
+    message: `Name the locale of a toLocale* call: ${LOCALE_HINT}.`,
+  },
+  {
+    selector: `CallExpression[callee.property.name=/^toLocale(Date|Time)String$/]${NO_TIME_ZONE}`,
+    message: `Write \`timeZone\` in the options of a date's toLocale* call: ${LOCALE_HINT}.`,
+  },
+  {
+    selector: `CallExpression[callee.property.name='localeCompare']${NO_LOCALE(1)}`,
+    message: `Name the locale of localeCompare: ${LOCALE_HINT}.`,
+  },
+];
+
 /**
  * The rules that keep one area's files (in src/ and test/) from importing the areas it must not
  * reach. The pattern matches the text of the import, not the file it resolves to: a relative path
@@ -19,6 +60,7 @@ const AREAS = ["engine", "cli", "server", "mcp"];
  * rules guard against mistakes, not against intent: they do not see a computed import(),
  * `import.meta.resolve()`, a detour such as `../engine/../cli/`, or a file beside the area folders.
  * @param {string} area
+ * @returns {import("eslint").Linter.Config[]}
  */
 function boundary(area) {
   const forbidden = area === "engine" ? AREAS.slice(1) : AREAS.slice(1).filter((a) => a !== area);
@@ -29,18 +71,25 @@ function boundary(area) {
     area === "engine"
       ? "engine imports nothing from cli, server or mcp"
       : `${area} does not import from ${forbidden.join(" or ")}: shared code goes into engine`;
-  return {
-    files: [`src/${area}/**`, `test/${area}/**`],
-    rules: {
-      // static imports, `import type` and `export ... from`
-      "no-restricted-imports": ["error", { patterns: [{ regex, message }] }],
-      // import(), which no-restricted-imports does not see
-      "no-restricted-syntax": [
-        "error",
-        { selector: `ImportExpression[source.value=/${regex}/]`, message },
-      ],
+  // static imports, `import type` and `export ... from`
+  const imports = ["error", { patterns: [{ regex, message }] }];
+  // import(), which no-restricted-imports does not see
+  const dynamic = { selector: `ImportExpression[source.value=/${regex}/]`, message };
+  // one config object per folder: a later object replaces a rule's options instead of adding to
+  // them, so the source's object holds the locale rule beside the boundary
+  return [
+    {
+      files: [`test/${area}/**`],
+      rules: { "no-restricted-imports": imports, "no-restricted-syntax": ["error", dynamic] },
     },
-  };
+    {
+      files: [`src/${area}/**`],
+      rules: {
+        "no-restricted-imports": imports,
+        "no-restricted-syntax": ["error", dynamic, ...LOCALE_SELECTORS],
+      },
+    },
+  ];
 }
 
 export default defineConfig(
@@ -68,5 +117,7 @@ export default defineConfig(
     files: ["**/*.js"],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  ...AREAS.map(boundary),
+  // the locale rule for a file of src/ outside the areas; the areas' objects repeat it
+  { files: ["src/**"], rules: { "no-restricted-syntax": ["error", ...LOCALE_SELECTORS] } },
+  ...AREAS.flatMap(boundary),
 );
