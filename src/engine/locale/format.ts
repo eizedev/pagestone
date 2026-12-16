@@ -114,7 +114,10 @@ function numberOptions(format: unknown): Intl.NumberFormatOptions {
 
 /** How a number function writes its sign, beside the format. */
 export interface NumberFormatOptions {
-  /** Write a plus before a positive number, as a deviation shows it. Zero has no sign. */
+  /**
+   * Always write the sign, as a deviation shows it: a plus before a positive number, and a minus
+   * also before a negative one that rounds to zero, such as -0.004 with two digits.
+   */
   readonly signed?: boolean;
 }
 
@@ -131,7 +134,7 @@ export function numberFormat(
 ): (value: number | Decimal) => string {
   const intl = new Intl.NumberFormat(locale.numbers, {
     ...numberOptions(format),
-    ...(options.signed === true ? { signDisplay: "exceptZero" } : {}),
+    ...(options.signed === true ? { signDisplay: "always" } : {}),
   });
   // Intl reads a decimal's text exactly and rounds it half away from zero, as it does a number
   return (value) =>

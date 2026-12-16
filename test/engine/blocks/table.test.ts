@@ -156,8 +156,10 @@ suite("errors", () => {
   });
 
   test("a value no format can show, from code that built the table, names its column", () => {
-    const table: Table = { columns: ["n"], rows: [[NaN]] };
+    const table: Table = { columns: ["n", "d"], rows: [[NaN, { kind: "date", ms: 0 }]] };
     fails(() => render({ columns: [{ column: "n" }] }, table), "block-value", "/columns/0/number");
+    const dates: Table = { columns: ["d"], rows: [[{ kind: "date", ms: NaN }]] };
+    fails(() => render({}, dates), "block-value", "/columns/0/date");
   });
 
   test("a format the renderer cannot use names its column", () => {

@@ -22,7 +22,11 @@ export function renderKpi(block: KpiBlock, context: BlockContext): Html {
   const target = decimalValue(block.target.value, "/target/value");
   const signed = formatOf(context.locale, block.format, "/format", { signed: true });
   const state = meets(value, target, block.target.better ?? "higher") ? "met" : "missed";
-  const deviation = signed(subtractDecimal(value, target));
+  const difference = subtractDecimal(value, target);
+  // a deviation that rounds to zero keeps its sign, so it says what the mark says; only an exact
+  // zero has none
+  const exact = difference.units === 0n;
+  const deviation = exact ? show(difference) : signed(difference);
   const line = markup`<div class="ps-kpi-target">${block.target.label} ${show(target)} <span class="ps-kpi-deviation">${deviation}</span></div>`;
   return markup`<div class="ps-kpi ps-kpi-${state}">${head}${line}</div>`;
 }

@@ -51,7 +51,7 @@ test("a table of 50,000 rows prints in chunks, on as many pages as its rows need
   const started = performance.now();
   const pdf = await engine.print(document(blocks, data));
   const seconds = (performance.now() - started) / 1000;
-  // about 42 rows fit on a page with the system's sans-serif font (1,192 pages on a laptop); the
+  // about 42 rows fit on a page with the system's sans-serif font (1,192 pages of this data on a laptop); the
   // bounds leave room for another font, not for a missing chunk of 1,000 rows on top of that
   assert.ok(pages(pdf) > rows / 50 && pages(pdf) < rows / 35, String(pages(pdf)));
   // measured at about 4 seconds on a laptop; a CI runner is slower

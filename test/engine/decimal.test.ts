@@ -71,10 +71,11 @@ suite("formatting", () => {
     assert.equal(numberFormat(swiss, { digits: 2 })(of("1.005")), "1.01");
   });
 
-  test("a signed format writes a plus before a positive value, and no sign for zero", () => {
+  test("a signed format writes the sign also of a value that rounds to zero", () => {
     const signed = numberFormat(swiss, { style: "percent", digits: 2 }, { signed: true });
     assert.equal(signed(of("0.05")), "+0.05%");
     assert.equal(signed(of("-0.05")), "-0.05%");
-    assert.equal(signed(of("0.001")), "0.00%");
+    assert.equal(signed(of("0.001")), "+0.00%");
+    assert.equal(signed(of("-0.004")), "-0.00%");
   });
 });

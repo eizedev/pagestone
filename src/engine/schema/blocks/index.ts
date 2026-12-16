@@ -29,7 +29,8 @@ function rule<const S extends Typed>(schema: S): Rule<S> {
 }
 
 /**
- * The rules, in the order the docs list the blocks. The type names each schema instead of spelling
+ * The rules, in the order the docs list the blocks. A new block type goes at the end: an error's
+ * `schemaPath` names a rule by its place, so reordering them changes the paths callers see. The type names each schema instead of spelling
  * it out, so the package's type declarations hold each block's schema once.
  */
 export const BLOCK_RULES: BlockRules = [rule(heading), rule(textBlock), rule(kpi), rule(table)];

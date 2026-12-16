@@ -71,7 +71,8 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
 
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
-  its sign: `+0.05%`, never `+0.04999999%`. A deviation of zero has no sign.
+  its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
+  one keeps its sign even where it rounds to zero, such as `-0.00%`.
 - A met target is marked in the colour `status.ok` of the design, a missed one in `status.bad`. The
   sign of the deviation says the same in black and white.
 - Key figures next to each other in a section stand side by side while the page has room.
@@ -174,8 +175,7 @@ largest tables your callers send, times the reports that print at the same time.
 Pagestone never prints part of the rows as if they were all. Set `limit` to show the first rows
 only. These limits hold per block: a bound on the whole report, across its blocks, and the
 operator's settings for all of them come with the server's configuration
-([#30](https://github.com/eizedev/pagestone/issues/30)). Until then, an operator with little memory
-keeps tables small.
+([#30](https://github.com/eizedev/pagestone/issues/30)). Until then, the limits above are fixed.
 
 ## Formats
 

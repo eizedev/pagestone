@@ -62,6 +62,9 @@ suite("key figures", () => {
     assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
     const equal = render({ ...uptime, value: "99.90" });
     assert.match(equal, /ps-kpi-met.*>0\.00%</);
+    // a miss that rounds to zero keeps its minus, so the figure says what the mark says
+    const close = render({ ...uptime, value: "99.8996" });
+    assert.match(close, /ps-kpi-missed.*>-0\.00%</);
   });
 
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
