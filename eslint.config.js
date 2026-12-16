@@ -16,9 +16,9 @@ const AREAS = ["engine", "cli", "server", "mcp"];
 // call's text, so they guard against mistakes, not against intent: they do not see a formatter
 // taken out of Intl (`const { DateTimeFormat } = Intl`), Intl reached through another object or
 // name (`globalThis.Intl`), a computed name (`d["toLocaleString"]()`), spread arguments, or
-// `timeZone: undefined`; any `timeZone` key anywhere inside the call counts.
-// They cannot tell a Date from a number, so `Date.prototype.toLocaleString` needs a locale but no
-// time zone. Options in a variable are refused: write `timeZone` in the call.
+// `timeZone: undefined`; any `timeZone` key anywhere inside the call counts. Options in a variable
+// are refused: write `timeZone` in the call. The names toLocaleDateString and toLocaleTimeString
+// belong to a date alone; toLocaleString does not, so DATE_TIME_ZONE below reads its receiver's type.
 const CALL = ":matches(NewExpression, CallExpression)";
 /** @param {number} index the place of the locale argument */
 const NO_LOCALE = (index) => {
@@ -50,6 +50,47 @@ const LOCALE_SELECTORS = [
     message: `Name the locale of localeCompare: ${LOCALE_HINT}.`,
   },
 ];
+
+/**
+ * The locale rule's check that needs types: a Date's toLocaleString writes `timeZone`, as the
+ * selectors ask of the other date formatters, while a number's needs none. It reads the type of
+ * the receiver from TypeScript: a Date, a union that holds one, a type parameter bound to one and
+ * a class that extends Date count. A value typed `any` is not seen; the type-checked rules refuse
+ * calls on it.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const DATE_TIME_ZONE = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      timeZone: `Write \`timeZone\` in the options of a Date's toLocaleString: ${LOCALE_HINT}.`,
+    },
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices;
+    if (!services?.program || !services.getTypeAtLocation) {
+      throw new Error(
+        "pagestone/date-time-zone needs type information (parserOptions.projectService)",
+      );
+    }
+    const checker = services.program.getTypeChecker();
+    /** @param {import("typescript").Type} type */
+    const isDate = (type) =>
+      type.getSymbol()?.getName() === "Date" ||
+      (type.isClassOrInterface() && checker.getBaseTypes(type).some(isDate));
+    return {
+      /** @param {import("estree").CallExpression & { callee: import("estree").MemberExpression }} node */
+      [`CallExpression[callee.property.name='toLocaleString']${NO_TIME_ZONE}`](node) {
+        const type = services.getTypeAtLocation(node.callee.object);
+        const parts = type.isUnion() ? type.types : [type];
+        if (parts.some((part) => isDate(checker.getApparentType(part)))) {
+          context.report({ node, messageId: "timeZone" });
+        }
+      },
+    };
+  },
+};
 
 /**
  * The rules that keep one area's files (in src/ and test/) from importing the areas it must not
@@ -100,6 +141,8 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
+    // the project's own rules; each is switched on for the files it holds for
+    plugins: { pagestone: { rules: { "date-time-zone": DATE_TIME_ZONE } } },
     rules: {
       // node:test's test() and suite() return promises that the test runner handles
       "@typescript-eslint/no-floating-promises": [
@@ -117,7 +160,14 @@ export default defineConfig(
     files: ["**/*.js"],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  // the locale rule for a file of src/ outside the areas; the areas' objects repeat it
-  { files: ["src/**"], rules: { "no-restricted-syntax": ["error", ...LOCALE_SELECTORS] } },
+  // the locale rule for a file of src/ outside the areas; the areas' objects repeat its selectors,
+  // and its typed check has a name of its own, so this object holds it for all of src/
+  {
+    files: ["src/**"],
+    rules: {
+      "no-restricted-syntax": ["error", ...LOCALE_SELECTORS],
+      "pagestone/date-time-zone": "error",
+    },
+  },
   ...AREAS.flatMap(boundary),
 );
