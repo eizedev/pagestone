@@ -1,0 +1,81 @@
+---
+title: Printing
+description: How Pagestone prints a document to PDF in Chromium, and why nothing in the document can run code, read a file or reach the network.
+---
+
+# Printing
+
+Pagestone prints the finished HTML of a report to PDF in Chromium. Chromium runs headless, as
+Playwright's headless shell, behind an engine interface; another engine can take its place later
+([#55](https://github.com/eizedev/pagestone/issues/55)). This page is for operators who run
+Pagestone and for anyone who checks what it can reach.
+
+## Installing Chromium
+
+Pagestone never downloads Chromium while it runs. If Chromium is missing, it does not start and says
+how to install it:
+
+```bash
+npx playwright-core install chromium-headless-shell
+```
+
+The command downloads the Chromium build that Pagestone's Playwright version names, once. The
+container image will bring Chromium itself ([#37](https://github.com/eizedev/pagestone/issues/37)).
+
+## The sandbox
+
+Chromium always runs with its sandbox on. Pagestone reads the command line of the running browser
+and refuses to work if it finds a switch that turns the sandbox off, in whole or in part. On Linux,
+Chromium itself refuses to start when it cannot set up its sandbox.
+
+On Linux, the sandbox needs user namespaces. Ubuntu 23.10 and later keep programs out of them unless
+an AppArmor profile lets them in, so Chromium does not start there. Give the headless shell such a
+profile, as
+[Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
+describe. Running Chromium without its sandbox is not an option.
+
+## The print page
+
+Each document is printed on a page that has no way out. Every layer catches something the others
+miss:
+
+| Layer | What it stops |
+| --- | --- |
+| The content is set directly, not loaded from a file | the page has no file address, so Chromium refuses every `file:` resource |
+| JavaScript is off | scripts, inline or in SVG, also when the document brings a looser policy of its own |
+| Every request but `data:` is aborted | images, fonts, style sheets and frames from any address, and the request of a meta refresh |
+| A content security policy | everything from anywhere but `data:`, before a request starts; a second policy in the document loosens nothing |
+| A meta refresh fails the job | a document that would replace itself with another page, or with a blank one |
+| A declarative shadow root, a frame, an object or an embed fails the job | a document inside the document, whose links the link check below would not see |
+| SVG animation fails the job | an animation that sets a link's target after the link check |
+| A navigation of the page fails the job | anything else that leaves the page while it prints |
+| Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images | links to `javascript:`, `file:` and other targets; the link text stays |
+
+So a document brings everything it shows: images and fonts as `data:` addresses, charts and diagrams
+as SVG. A document starts with `<!doctype html>`; anything but white space before it, a comment
+too, makes the page print in quirks mode.
+
+A meta refresh never gets as far as the request block or the navigation check: the markup check
+refuses it first. Those two layers stay as the defence behind it.
+
+The tests in `test/engine/pdf/` attack each layer: file reads, internal addresses, cloud metadata,
+external fonts, scripts and a meta refresh. None of them reaches the network or the file system.
+
+## Background services
+
+Chromium has services that contact Google by themselves: update checks, safe browsing lists,
+reports and statistics. Pagestone starts Chromium with each of them switched off, and refuses a
+browser that runs without one of these switches. A test watches Chromium start, print and idle, and
+sees no request. The headless shell has fewer such services than full Chromium, so the test guards
+against a later change rather than proving each switch.
+[Network requests](../network-requests.md) lists every connection Pagestone makes.
+
+## Jobs and clean-up
+
+- One browser serves every job. Each job gets a fresh browser context, which is closed when the job
+  ends, also when it fails.
+- After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
+- When the page or the browser crashes, the job fails and the next job gets a working browser.
+- Chromium keeps its profile in the system's temporary folder. It is removed when the browser
+  closes or crashes. Only if the whole process is killed does it stay, until the system clears the
+  folder.

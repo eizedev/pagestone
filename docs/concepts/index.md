@@ -18,6 +18,9 @@ A template lays out the blocks with the design tokens. The server brings templat
 SLA report, an invoice and documentation, and a caller picks one per call. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
+Chromium prints the result to PDF, on a page that loads nothing and runs no script:
+[printing](printing.md) explains it.
+
 The same request gives the same PDF on every interface: REST, the command line and MCP.
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
 whole picture.

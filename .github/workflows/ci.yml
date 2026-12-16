@@ -125,6 +125,35 @@ jobs:
       - name: Install
         # no install scripts, as .npmrc says, also if a change drops that line
         run: npm ci --ignore-scripts --no-audit --no-fund
+      # The tests print in Chromium: Playwright's headless shell in the build playwright-core
+      # names, cached per build. Installed on the runner rather than taken from Playwright's
+      # container image: the image runs as root, where Chromium refuses its sandbox, and it brings
+      # a Node.js of its own instead of the one .node-version names.
+      - name: Chromium cache
+        if: matrix.check == 'test'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+      - name: Chromium
+        if: matrix.check == 'test'
+        run: npx playwright-core install chromium-headless-shell
+      # Ubuntu's AppArmor keeps programs out of user namespaces, which Chromium's sandbox needs, so
+      # Chromium refuses to start. This profile lets the headless shell alone use them, as
+      # Chromium's docs/security/apparmor-userns-restrictions.md advises; the sandbox stays on.
+      - name: Chromium sandbox
+        if: matrix.check == 'test'
+        run: |
+          shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
+          sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile chrome-headless-shell $shell flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
       - name: ${{ matrix.check }}
         run: ${{ matrix.run }}
 

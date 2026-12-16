@@ -23,7 +23,12 @@ of that major version, so a Node.js patch reaches CI without a commit. Then, in 
 
 ```bash
 npm ci
+npx playwright-core install chromium-headless-shell
 ```
+
+The second line downloads Chromium once: the tests print PDFs in it
+([printing](https://pagestone.eize.dev/concepts/printing/)). On Ubuntu 23.10 or later, Chromium's
+sandbox may need an AppArmor profile; that page says which.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
 npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
@@ -84,7 +89,7 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-Heavy checks (browser, container image) will run in CI only.
+Heavy checks, such as the container image, will run in CI only.
 
 ### When a growth guard fails
 
@@ -147,7 +152,8 @@ differs from the image's title. The script needs no network.
 
 - `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
   on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
-  and the [decision records](#record-a-decision).
+  and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
+  build, with the AppArmor profile its sandbox needs on the runner.
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold.

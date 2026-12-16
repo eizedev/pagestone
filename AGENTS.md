@@ -43,6 +43,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | What Pagestone is, for whom, what it is not, what comes when | [PRODUCT.md](PRODUCT.md) |
 | The five questions a feature answers, what a pull request delivers | [PRODUCT.md](PRODUCT.md#before-building-a-feature), [PRODUCT.md](PRODUCT.md#what-a-contribution-delivers) |
 | Every network connection Pagestone makes | [docs/network-requests.md](docs/network-requests.md) |
+| How Chromium prints, its sandbox and the layers of the print page | [docs/concepts/printing.md](docs/concepts/printing.md) |
 | Lasting decisions and their reasons | [docs/decisions/](docs/decisions/index.md), format in [0001](docs/decisions/0001-record-decisions.md) |
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
@@ -74,6 +75,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   stylesheet and constants `npm run tokens` writes from it. Never edit `generated/` by hand. Colour
   and absolute length literals live only there, apart from the exceptions the literal check lists
   ([design tokens](docs/concepts/design-tokens.md)).
+- `src/engine/pdf/` - the `PdfEngine` interface and its Chromium implementation in `chromium/`: the
+  launch with its sandbox and background-service check, the print page and the shared browser
+  ([printing](docs/concepts/printing.md)). Its tests in `test/engine/pdf/` print in Chromium.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...).
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries and the design tokens' literals. It also checks the doc images, the decision records,
@@ -139,7 +143,8 @@ baseline, a changed limit or a larger raise waits for a maintainer's decision.
 
 ## Rendering rules
 
-Every path from a request to a PDF must keep these. They are design rules for the code to come.
+Every path from a request to a PDF must keep these. The print page keeps the first one today
+([printing](docs/concepts/printing.md)); the others are design rules for the code to come.
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
