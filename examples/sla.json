@@ -1,0 +1,169 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "template": "sla",
+  "locale": {
+    "tag": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "data": [
+    {
+      "name": "services",
+      "format": "json",
+      "content": "[{\"service\": \"api-gateway\", \"uptime\": 99.98, \"target\": 99.9, \"incidents\": 1, \"downtime\": 26}, {\"service\": \"auth-service\", \"uptime\": 99.95, \"target\": 99.9, \"incidents\": 2, \"downtime\": 66}, {\"service\": \"orders-db\", \"uptime\": 99.99, \"target\": 99.9, \"incidents\": 0, \"downtime\": 13}, {\"service\": \"search\", \"uptime\": 99.71, \"target\": 99.9, \"incidents\": 4, \"downtime\": 384}, {\"service\": \"payments\", \"uptime\": 99.93, \"target\": 99.9, \"incidents\": 1, \"downtime\": 93}, {\"service\": \"notifications\", \"uptime\": 99.97, \"target\": 99.9, \"incidents\": 1, \"downtime\": 40}]"
+    },
+    {
+      "name": "latency",
+      "format": "json",
+      "content": "[{\"week\": \"2026-W40\", \"service\": \"api-gateway\", \"p95\": 190}, {\"week\": \"2026-W40\", \"service\": \"auth-service\", \"p95\": 203}, {\"week\": \"2026-W40\", \"service\": \"orders-db\", \"p95\": 216}, {\"week\": \"2026-W41\", \"service\": \"api-gateway\", \"p95\": 197}, {\"week\": \"2026-W41\", \"service\": \"auth-service\", \"p95\": 210}, {\"week\": \"2026-W41\", \"service\": \"orders-db\", \"p95\": 223}, {\"week\": \"2026-W42\", \"service\": \"api-gateway\", \"p95\": 204}, {\"week\": \"2026-W42\", \"service\": \"auth-service\", \"p95\": 217}, {\"week\": \"2026-W42\", \"service\": \"orders-db\", \"p95\": 230}, {\"week\": \"2026-W43\", \"service\": \"api-gateway\", \"p95\": 211}, {\"week\": \"2026-W43\", \"service\": \"auth-service\", \"p95\": 224}, {\"week\": \"2026-W43\", \"service\": \"orders-db\", \"p95\": 237}, {\"week\": \"2026-W44\", \"service\": \"api-gateway\", \"p95\": 218}, {\"week\": \"2026-W44\", \"service\": \"auth-service\", \"p95\": 231}, {\"week\": \"2026-W44\", \"service\": \"orders-db\", \"p95\": 244}, {\"week\": \"2026-W45\", \"service\": \"api-gateway\", \"p95\": 225}, {\"week\": \"2026-W45\", \"service\": \"auth-service\", \"p95\": 238}, {\"week\": \"2026-W45\", \"service\": \"orders-db\", \"p95\": 251}, {\"week\": \"2026-W46\", \"service\": \"api-gateway\", \"p95\": 232}, {\"week\": \"2026-W46\", \"service\": \"auth-service\", \"p95\": 245}, {\"week\": \"2026-W46\", \"service\": \"orders-db\", \"p95\": 258}, {\"week\": \"2026-W47\", \"service\": \"api-gateway\", \"p95\": 239}, {\"week\": \"2026-W47\", \"service\": \"auth-service\", \"p95\": 252}, {\"week\": \"2026-W47\", \"service\": \"orders-db\", \"p95\": 265}, {\"week\": \"2026-W48\", \"service\": \"api-gateway\", \"p95\": 246}, {\"week\": \"2026-W48\", \"service\": \"auth-service\", \"p95\": 259}, {\"week\": \"2026-W48\", \"service\": \"orders-db\", \"p95\": 182}, {\"week\": \"2026-W49\", \"service\": \"api-gateway\", \"p95\": 253}, {\"week\": \"2026-W49\", \"service\": \"auth-service\", \"p95\": 266}, {\"week\": \"2026-W49\", \"service\": \"orders-db\", \"p95\": 189}, {\"week\": \"2026-W50\", \"service\": \"api-gateway\", \"p95\": 260}, {\"week\": \"2026-W50\", \"service\": \"auth-service\", \"p95\": 183}, {\"week\": \"2026-W50\", \"service\": \"orders-db\", \"p95\": 196}, {\"week\": \"2026-W51\", \"service\": \"api-gateway\", \"p95\": 267}, {\"week\": \"2026-W51\", \"service\": \"auth-service\", \"p95\": 190}, {\"week\": \"2026-W51\", \"service\": \"orders-db\", \"p95\": 203}, {\"week\": \"2026-W52\", \"service\": \"api-gateway\", \"p95\": 184}, {\"week\": \"2026-W52\", \"service\": \"auth-service\", \"p95\": 197}, {\"week\": \"2026-W52\", \"service\": \"orders-db\", \"p95\": 210}]"
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "title": "Service availability report, Q4 2026",
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "cover",
+            "title": "Service availability report",
+            "subtitle": "Q4 2026, all customer-facing services",
+            "details": [
+              {
+                "label": "Period",
+                "value": "1 October to 31 December 2026"
+              },
+              {
+                "label": "Prepared by",
+                "value": "Operations team"
+              },
+              {
+                "label": "Data as of",
+                "value": "2027-01-02",
+                "date": {
+                  "style": "long"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Summary",
+        "blocks": [
+          {
+            "type": "kpi",
+            "label": "Availability",
+            "value": 99.87,
+            "format": {
+              "style": "percent",
+              "digits": 2
+            },
+            "target": {
+              "value": 99.9,
+              "label": "Target",
+              "better": "higher"
+            }
+          },
+          {
+            "type": "kpi",
+            "label": "Incidents",
+            "value": 9,
+            "target": {
+              "value": 12,
+              "label": "Budget",
+              "better": "lower"
+            }
+          },
+          {
+            "type": "kpi",
+            "label": "p95 latency (ms)",
+            "value": 214,
+            "target": {
+              "value": 300,
+              "label": "Target",
+              "better": "lower"
+            }
+          },
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Availability ended the quarter slightly below the 99.90 % target, mainly because of the search index incident in November. Latency stayed within target apart from week 49."
+          }
+        ]
+      },
+      {
+        "title": "Services",
+        "blocks": [
+          {
+            "type": "table",
+            "data": "services",
+            "columns": [
+              {
+                "column": "service",
+                "label": "Service"
+              },
+              {
+                "column": "uptime",
+                "label": "Availability",
+                "number": {
+                  "style": "percent",
+                  "digits": 2
+                }
+              },
+              {
+                "column": "target",
+                "label": "Target",
+                "number": {
+                  "style": "percent",
+                  "digits": 2
+                }
+              },
+              {
+                "column": "incidents",
+                "label": "Incidents"
+              },
+              {
+                "column": "downtime",
+                "label": "Downtime (min)"
+              }
+            ],
+            "sort": [
+              {
+                "column": "uptime",
+                "order": "ascending"
+              }
+            ],
+            "total": {
+              "label": "Total",
+              "columns": ["incidents", "downtime"]
+            }
+          },
+          {
+            "type": "heading",
+            "text": "p95 latency per week",
+            "level": 3
+          },
+          {
+            "type": "pivot",
+            "data": "latency",
+            "view": {
+              "rows": ["week"],
+              "cols": ["service"],
+              "values": [
+                {
+                  "field": "p95",
+                  "agg": "max",
+                  "label": "p95 ms"
+                }
+              ]
+            },
+            "labels": {
+              "grandTotal": "Highest"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

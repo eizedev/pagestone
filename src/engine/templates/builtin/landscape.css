@@ -1,0 +1,4 @@
+/* Landscape: the page of the design turned, its width as the height. */
+@page {
+  size: var(--ps-page-height) var(--ps-page-width);
+}

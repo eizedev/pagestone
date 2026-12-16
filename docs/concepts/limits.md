@@ -118,7 +118,7 @@ these too.
 | Rows of a table | 20,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
 | Rows of a pivot | 20,000 | as for a table, subtotals and totals included |
 | Cells of a pivot | 20,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
-| Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page; total columns do not count |
+| Columns of values of a pivot | 12 | from about 12 columns, five-digit numbers break over two lines on an A4 page; total columns do not count. The template [`report-landscape`](../reference/templates.md#report-landscape) raises it to 18, unless the operator set it |
 | Table cells of a text block | 20,000 | as many as `printedCells`, in Markdown and in HTML |
 | HTML of a block | 32 MiB | the page carries every block |
 
@@ -130,7 +130,8 @@ The limits are the operator's. A request cannot change them. The settings of the
 configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
 command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
 `blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts.
+forbids what it counts. A template can raise the columns of a pivot for its page
+([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
 ## Other limits
 

@@ -22,7 +22,8 @@ export interface BlockLimits {
    * labels and its subtotal and grand total columns, which do not count. A field on the columns can
    * add a column for each of its values, hundreds of them. Measured with the default template on
    * A4 portrait: from about 12 columns, five-digit numbers break over two lines, and 28 columns
-   * break them digit by digit. A landscape template (#20) can raise it.
+   * break them digit by digit. A template's page can raise it: report-landscape to 18. Its measurement
+   * (builtin.ts) counted a row label and a total column beside the values, so they broke earlier.
    */
   readonly pivotValueColumns: number;
   /**

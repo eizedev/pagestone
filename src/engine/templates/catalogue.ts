@@ -1,6 +1,7 @@
 // The templates an operator offers, by name. A request picks one by its name; the name is looked up
 // as an own property of a map without a prototype, so a name such as `constructor` finds nothing.
 // Each template has a version and a contract: the fields of the render it expects.
+import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
 import { TemplateError } from "./limits.ts";
 
@@ -37,10 +38,27 @@ export interface Template {
   readonly entry: string;
   /** Its Liquid files by name. A partial is included by its name, written without quotes. */
   readonly files: Readonly<Record<string, string>>;
+  /**
+   * Block limits its page holds, in place of the defaults (TEMPLATE_BLOCK_LIMITS names which): a
+   * landscape page prints more columns of a pivot. A limit the operator sets for the render wins.
+   */
+  readonly blockLimits?: Readonly<Partial<Record<TemplateBlockLimit, number>>>;
 }
+
+/** The block limits a template may set: those its page decides. */
+const TEMPLATE_BLOCK_LIMITS = [
+  "pivotValueColumns",
+] as const satisfies readonly (keyof BlockLimits)[];
+
+type TemplateBlockLimit = (typeof TEMPLATE_BLOCK_LIMITS)[number];
 
 /** The templates by name, in a map without a prototype. */
 export type Catalogue = Readonly<Record<string, Template>>;
+
+/** Whether a value from the operator is a map of names: an object, not null and not an array. */
+function isMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 function invalid(name: string, why: string): never {
   throw new TypeError(`Template ${name}: ${why}`);
@@ -58,6 +76,23 @@ function fileMap(template: Template): Readonly<Record<string, string>> {
   return Object.freeze(files);
 }
 
+/** A copy of a template's block limits, each a limit a template may set, as a whole number over 0. */
+function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
+  // block limits come from the operator: checked as unknown, first as a map of names
+  const limits: unknown = template.blockLimits;
+  if (!isMap(limits)) invalid(template.name, "its block limits are a map of names to numbers");
+  for (const [limit, value] of Object.entries(limits)) {
+    const known = (TEMPLATE_BLOCK_LIMITS as readonly string[]).includes(limit);
+    if (!known || !Number.isSafeInteger(value) || (value as number) < 1) {
+      invalid(
+        template.name,
+        `its block limits are whole numbers over 0 of ${TEMPLATE_BLOCK_LIMITS.join(", ")}`,
+      );
+    }
+  }
+  return Object.freeze({ ...template.blockLimits });
+}
+
 /** The catalogue of the templates; throws a TypeError on a template that is not well-formed. */
 export function createCatalogue(templates: readonly Template[]): Catalogue {
   const catalogue = Object.create(null) as Record<string, Template>;
@@ -66,8 +101,10 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     if (!NAME.test(name) || name.length > LIMITS.template) invalid(name, "not a template name");
     if (Object.hasOwn(catalogue, name)) invalid(name, "offered twice");
     if (!VERSION.test(version)) invalid(name, "a version is major.minor.patch");
-    // fields come from the operator: checked as unknown
-    for (const [field, need] of Object.entries(fields as Record<string, unknown>)) {
+    // fields come from the operator: checked as unknown, first as a map of names
+    const offered: unknown = fields;
+    if (!isMap(offered)) invalid(name, "its fields are a map of names to required or optional");
+    for (const [field, need] of Object.entries(offered)) {
       const known = (TEMPLATE_FIELDS as readonly string[]).includes(field);
       if (!known || (need !== "required" && need !== "optional")) {
         invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
@@ -77,6 +114,7 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
       ...template,
       fields: Object.freeze({ ...fields }),
       files: fileMap(template),
+      ...(template.blockLimits === undefined ? {} : { blockLimits: limitMap(template) }),
     });
   }
   return Object.freeze(catalogue);

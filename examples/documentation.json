@@ -1,0 +1,67 @@
+{
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
+  "schemaVersion": 1,
+  "template": "documentation",
+  "locale": {
+    "tag": "en-GB",
+    "timeZone": "Europe/London"
+  },
+  "report": {
+    "schemaVersion": 1,
+    "title": "Example service: operator guide",
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "cover",
+            "title": "Example service",
+            "subtitle": "Operator guide",
+            "details": [
+              {
+                "label": "Version",
+                "value": "2.4"
+              },
+              {
+                "label": "Updated",
+                "value": "2026-12-16",
+                "date": {
+                  "style": "long"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Introduction",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "This guide describes how to run the example service: what it needs, how to start it, and how to check that it works.\n\n## Who this is for\n\nOperators who install the service on their own machines. You need a shell and permission to install packages."
+          }
+        ]
+      },
+      {
+        "title": "Installation",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Install the package and its one dependency:\n\n```\nnpm install example-service\n```\n\n## Configuration\n\nThe service reads its settings from `config.json` next to it:\n\n| Setting | Default | What it does |\n| --- | --- | --- |\n| `port` | `8080` | the port the service listens on |\n| `logLevel` | `info` | how much it writes to the log |"
+          }
+        ]
+      },
+      {
+        "title": "Checking it works",
+        "blocks": [
+          {
+            "type": "text",
+            "format": "markdown",
+            "content": "Ask the service for its health:\n\n```\ncurl http://localhost:8080/health\n```\n\nIt answers `ok` when it is ready. Anything else names what is missing."
+          }
+        ]
+      }
+    ]
+  }
+}
