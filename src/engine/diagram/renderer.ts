@@ -2,6 +2,14 @@
 // browser, and the engine's shared browser is already there (pdf/chromium/mermaid-page.ts).
 import type { DiagramLimits } from "./limits.ts";
 
+export interface RenderMermaidOptions {
+  /**
+   * Ends the drawing when it aborts, such as at the job's time limit (job.ts): the renderer stops
+   * the page that draws, and rejects with the signal's reason.
+   */
+  readonly signal?: AbortSignal | undefined;
+}
+
 /** Draws Mermaid diagrams to SVG. */
 export interface MermaidRenderer {
   /**
@@ -10,5 +18,9 @@ export interface MermaidRenderer {
    * over the edge or output limit, or one that took longer than `timeMs`. It does not check
    * `sourceBytes`: renderDiagramBlock does, before it calls this.
    */
-  renderMermaid(source: string, limits: DiagramLimits): Promise<string>;
+  renderMermaid(
+    source: string,
+    limits: DiagramLimits,
+    options?: RenderMermaidOptions,
+  ): Promise<string>;
 }

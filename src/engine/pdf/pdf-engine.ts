@@ -11,6 +11,8 @@ export type PdfEngineErrorCode =
   | "navigation"
   /** The document holds markup the print page refuses, such as a declarative shadow root. */
   | "content"
+  /** The document took longer than its limit to load in the print page. */
+  | "timeout"
   /** The page or the browser crashed during the job. */
   | "crash"
   /** The finished PDF holds something the check refuses, such as JavaScript or an attachment. */
@@ -31,18 +33,25 @@ export class PdfEngineError extends Error {
   }
 }
 
-/** What a job says about its PDF, written into the finished PDF's metadata. */
+/** What a job says about its PDF, written into the finished PDF's metadata, and when it ends. */
 export interface PdfJob {
   /** The report's title. Without one, the PDF takes the title of the document's `<title>`. */
   title?: string;
   /** When the job started: the PDF's creation and modification date, in UTC. Default: now. */
   date?: Date;
+  /**
+   * Ends the job when it aborts, such as at the job's time limit (job.ts): the engine stops what
+   * the job started, such as its browser context, and then rejects with the signal's reason. Every
+   * engine must keep this: the job waits for the engine, so one that ignores the signal holds the
+   * job past its time limit.
+   */
+  signal?: AbortSignal | undefined;
 }
 
 /**
  * Prints HTML documents to PDF. One engine serves many jobs, also at the same time. It sets no
- * time limit and no limit on parallel jobs: the caller does, with one timeout around the whole
- * render (#28) and a limit on parallel jobs (#33).
+ * time limit on a job and no limit on parallel jobs: the caller does, with the job's signal from
+ * the time limit around the whole render (job.ts) and a limit on parallel jobs (#33).
  */
 export interface PdfEngine {
   /**

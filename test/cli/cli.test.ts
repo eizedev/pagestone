@@ -1,0 +1,128 @@
+// The command line as people run it: help and usage, the display name in help and messages, and
+// validate with its exit codes and errors as text or JSON on standard error. render.test.ts has
+// the rest.
+import assert from "node:assert/strict";
+import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, suite, test } from "node:test";
+import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { BIN, pagestone, problem, REQUEST, scratch } from "./run.ts";
+
+const posix = process.platform !== "win32";
+
+let work: ReturnType<typeof scratch>;
+before(() => {
+  work = scratch();
+  writeFileSync(join(work.dir, "request.json"), JSON.stringify(REQUEST));
+});
+after(() => {
+  work.remove();
+});
+
+suite("help and usage", () => {
+  test("--help shows the commands; each command has its own help", async () => {
+    const overview = await pagestone(["--help"]);
+    assert.equal(overview.code, EXIT_CODES.ok);
+    assert.match(overview.stdout.toString(), /render[\s\S]*validate/);
+    for (const command of ["render", "validate"]) {
+      const help = await pagestone([command, "--help"]);
+      assert.equal(help.code, EXIT_CODES.ok);
+      assert.match(help.stdout.toString(), new RegExp(`Usage: pagestone ${command}`));
+    }
+  });
+
+  test("no command, an unknown command, an unknown option and two requests are wrong usage", async () => {
+    const none = await pagestone([]);
+    assert.equal(none.code, EXIT_CODES.usage);
+    assert.equal(none.stdout.length, 0);
+    for (const args of [["print"], ["render", "--bogus"], ["validate", "a.json", "b.json"]]) {
+      const result = await pagestone([...args, "--json"]);
+      assert.equal(result.code, EXIT_CODES.usage, args.join(" "));
+      assert.equal(problem(result.stderr).code, "usage");
+    }
+  });
+
+  test('a request file named "--json" after "--" does not switch errors to JSON', async () => {
+    const result = await pagestone(["validate", "--", "--json"]);
+    assert.equal(result.code, EXIT_CODES.file);
+    assert.match(result.stderr, /^pagestone: /);
+  });
+
+  test("--version prints the package's version", async () => {
+    const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+    const result = await pagestone(["--version"]);
+    assert.equal(result.stdout.toString(), `${manifest.version}\n`);
+  });
+});
+
+suite("the display name", () => {
+  test("PAGESTONE_CLI_NAME replaces the name in help and messages, without control characters", async () => {
+    const env = { PAGESTONE_CLI_NAME: "Acme\u001b[31m Reports" };
+    for (const args of [["--help"], ["render", "--help"], ["validate", "--help"]]) {
+      const help = (await pagestone(args, { env })).stdout.toString();
+      assert.match(help, /Usage: Acme\[31m Reports/);
+      assert.doesNotMatch(help, /pagestone/i);
+      assert.ok(!help.includes("\u001b"), "no escape character");
+    }
+    const dollars = await pagestone(["--help"], { env: { PAGESTONE_CLI_NAME: "a$&b" } });
+    assert.match(dollars.stdout.toString(), /Usage: a\$&b /);
+    const path = "\u009b2J\u202e\u{e0041}.json";
+    const json = await pagestone(["validate", path, "--json"]);
+    assert.ok(!/[\u009b\u202e]|\u{e0041}/u.test(json.stderr), "no C1 or formatting character");
+    assert.match((JSON.parse(json.stderr) as { message: string }).message, /\u{e0041}\.json/u);
+    const error = await pagestone(["print"], { env });
+    assert.match(error.stderr, /^Acme\[31m Reports: /);
+    assert.doesNotMatch(error.stderr, /pagestone/i);
+  });
+
+  test(
+    "the name never comes from the program's path: a symlink under another name changes nothing",
+    { skip: !posix },
+    async () => {
+      const link = join(work.dir, "acme-reports");
+      symlinkSync(BIN, link);
+      const help = (await pagestone(["--help"], { program: link })).stdout.toString();
+      assert.match(help, /Usage: pagestone /);
+      assert.doesNotMatch(help, /acme/);
+    },
+  );
+});
+
+suite("validate", () => {
+  test("a valid request exits with 0, from a file or from standard input", async () => {
+    const fromFile = await pagestone(["validate", "request.json"], { cwd: work.dir });
+    assert.equal(fromFile.code, EXIT_CODES.ok, fromFile.stderr);
+    const fromStdin = await pagestone(["validate", "-"], { stdin: JSON.stringify(REQUEST) });
+    assert.equal(fromStdin.code, EXIT_CODES.ok, fromStdin.stderr);
+  });
+
+  test("an invalid request exits with 1 and lists every error with its path", async () => {
+    const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{}] }, extra: 1 };
+    const result = await pagestone(["validate", "--json"], { stdin: JSON.stringify(request) });
+    assert.equal(result.code, EXIT_CODES.input);
+    const found = problem(result.stderr);
+    assert.equal(found.code, "request-invalid");
+    assert.deepEqual(found.errors?.map((e) => e.path).sort(), [
+      "/extra",
+      "/report/sections/0/blocks",
+    ]);
+  });
+
+  test("text that is no JSON or no UTF-8 exits with 1, without quoting it", async () => {
+    for (const stdin of [Buffer.from('{"secret": tru'), Buffer.from([0x7b, 0xff, 0x7d])]) {
+      const result = await pagestone(["validate", "--json"], { stdin });
+      assert.equal(result.code, EXIT_CODES.input);
+      assert.equal(problem(result.stderr).code, "request-syntax");
+      assert.doesNotMatch(result.stderr, /secret/);
+    }
+  });
+
+  test("a request that is a folder, a device or missing exits with 3", async () => {
+    const paths = [work.dir, join(work.dir, "missing.json"), ...(posix ? ["/dev/zero"] : [])];
+    for (const path of paths) {
+      const result = await pagestone(["validate", path, "--json"]);
+      assert.equal(result.code, EXIT_CODES.file, path);
+      assert.match(problem(result.stderr).code, /^file-/);
+    }
+  });
+});

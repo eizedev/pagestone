@@ -7,8 +7,8 @@
 //
 // This bounds what grows faster than the drawing. It does not bound what costs time in proportion
 // to it, such as many filters, masks, patterns or dashes over a large area: a drawing within the
-// bounds can still take Chromium tens of seconds. A time limit on the whole render bounds that
-// (#28), as it does for a long table.
+// bounds can still take Chromium tens of seconds. The time limit of the whole render bounds that,
+// as it does for a long table.
 
 /** References: `url(#id)` in any case, quoted or not; `#id` in an `href` is read separately. */
 const URL_REFERENCE = /url\(\s*['"]?#([^'")\s]*)/gi;

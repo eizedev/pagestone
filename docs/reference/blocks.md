@@ -347,8 +347,9 @@ Pagestone never places your SVG in the page itself. It parses it as XML and refu
   point of its path
 
 The check does not bound what costs time in proportion to the drawing, such as many filters or
-masks over a large area: such a drawing can take Chromium tens of seconds to print. Pagestone does
-not yet bound the time of a whole render ([#28](https://github.com/eizedev/pagestone/issues/28)).
+masks over a large area: such a drawing can take Chromium tens of seconds to print. The
+[time limit of the render](../concepts/index.md#the-time-limit-of-a-render) bounds it, and the
+render fails with `job-timeout`.
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD, Inkscape's editor settings and the `metadata` block. A CDATA

@@ -1,0 +1,93 @@
+// Runs the command line as people run it: its program in a fresh Node.js process, with arguments,
+// standard input, the environment and a working folder. The tests check exit codes and streams.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const BIN = fileURLToPath(new URL("../../src/cli/bin.ts", import.meta.url));
+
+export interface Result {
+  code: number | null;
+  stdout: Buffer;
+  stderr: string;
+}
+
+export interface RunOptions {
+  cwd?: string;
+  stdin?: string | Buffer;
+  env?: Record<string, string>;
+  /** The program to run, such as a symlink to the program. Default: the program itself. */
+  program?: string;
+}
+
+/** Runs `pagestone <args>` and collects what it writes. */
+export function pagestone(args: string[], options: RunOptions = {}): Promise<Result> {
+  // the environment of the test without a display name, so a developer's setting changes nothing
+  const env: NodeJS.ProcessEnv = { ...process.env, ...options.env };
+  if (options.env?.PAGESTONE_CLI_NAME === undefined) delete env.PAGESTONE_CLI_NAME;
+  const child = spawn(process.execPath, [options.program ?? BIN, ...args], {
+    cwd: options.cwd ?? process.cwd(),
+    env,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const stdout: Buffer[] = [];
+  const stderr: Buffer[] = [];
+  child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
+  child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+  child.stdin.end(options.stdin ?? "");
+  return new Promise((resolve, reject) => {
+    child.on("error", reject);
+    child.on("close", (code) => {
+      resolve({
+        code,
+        stdout: Buffer.concat(stdout),
+        stderr: Buffer.concat(stderr).toString("utf8"),
+      });
+    });
+  });
+}
+
+/** A fresh folder for one test, removed by the returned function. */
+export function scratch(): { dir: string; remove: () => void } {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-cli-"));
+  return {
+    dir,
+    remove: () => {
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}
+
+/** A valid request with one table that shows the data set `services`, given without content. */
+export const REQUEST = {
+  schemaVersion: 1,
+  report: {
+    schemaVersion: 1,
+    title: "Services",
+    sections: [
+      {
+        blocks: [
+          { type: "heading", text: "Uptime" },
+          { type: "table", data: "services" },
+        ],
+      },
+    ],
+  },
+  data: [{ name: "services", format: "csv" }],
+};
+
+export const SERVICES_CSV = "service,uptime\nMail,99.95\nWeb,99.99\n";
+
+/** The one JSON object an error with --json writes to standard error. */
+export function problem(stderr: string): {
+  code: string;
+  path?: string;
+  errors?: { path: string }[];
+} {
+  const lines = stderr.trim().split("\n");
+  assert.equal(lines.length, 1, stderr);
+  return JSON.parse(lines[0] ?? "") as { code: string };
+}

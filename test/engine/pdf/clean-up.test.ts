@@ -8,15 +8,13 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { launchInto, startTrap, type Trap } from "./trap.ts";
+import { LARGE, launchInto, startTrap, until, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-clean-up-"));
 process.env.TMPDIR = temp;
 
 const SMALL = "<!doctype html><html lang=en><title>T</title><p>Report";
-// long enough that the test can crash it while it prints
-const LARGE = `<!doctype html><html lang=en><title>T</title><table>${"<tr><td>row</td><td>value</td></tr>".repeat(40_000)}</table>`;
 
 let trap: Trap;
 let engine: PdfEngine;
@@ -31,15 +29,6 @@ after(async () => {
   await trap.close();
   rmSync(temp, { recursive: true, force: true });
 });
-
-async function until<T>(find: () => T | undefined, what: string): Promise<T> {
-  for (let tries = 0; tries < 400; tries += 1) {
-    const found = find();
-    if (found !== undefined) return found;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`waited in vain for ${what}`);
-}
 
 /** The page of the job that runs in `browser` now. */
 const runningPage = (browser: Browser) => () =>

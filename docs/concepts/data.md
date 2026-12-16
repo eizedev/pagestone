@@ -47,9 +47,9 @@ The content comes in one of two ways, never both:
   text limit of the request schema. So the server must bound the size of a whole request before
   it checks it ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - **Under the data set's name**, without `content`: as an upload for REST and MCP
-  ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the command line is given
-  ([#23](https://github.com/eizedev/pagestone/issues/23)). REST and MCP take no file paths: only
-  the command line reads files, and only those it is given.
+  ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the
+  [command line](../reference/cli.md#data-files-and-the-root-folder) is given with `--data`. REST
+  and MCP take no file paths: only the command line reads files, and only those it is given.
 
 A data set without content is an error, and so is an upload or a file for a name the request does
 not have. A block that names a data set the request does not have fails validation with
