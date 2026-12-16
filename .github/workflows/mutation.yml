@@ -1,7 +1,8 @@
-# Mutation testing, on trial and report-only (stryker.config.js, CONTRIBUTING.md). On a pull request
-# it mutates the files of src/ the pull request changes and shows the score and the mutants the tests
-# missed in the job summary, with the HTML report as an artifact. It is no part of CI's required
-# check "done" and never fails a pull request: a failed run blocks nothing.
+# Mutation testing, report-only and on trial until a decision in #167 (stryker.config.js,
+# CONTRIBUTING.md). On a pull request it mutates the files of src/ the pull request changes, and
+# shows the score and the mutants the tests missed in the job summary, with the HTML report as an
+# artifact. It is no part of CI's required check "done" and never fails a pull request: a failed
+# run blocks nothing.
 name: Mutation testing
 
 on:
@@ -12,20 +13,22 @@ permissions:
   contents: read
 
 concurrency:
-  # a newer push replaces the run of the one before
-  group: mutation-${{ github.event.pull_request.number }}
+  # A newer push replaces the run of the one before. A label other than "run-ci" starts no job
+  # (below), so its run gets a group of its own and cancels nothing.
+  group: >-
+    mutation-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' &&
+    github.event.label.name != 'run-ci' && format('-label-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   mutation:
     # ci.yml's "gate": a Dependabot pull request runs only in the run started by the label "run-ci",
-    # after a maintainer read the update
+    # after a maintainer read the update. Unlike ci.yml, no other label starts a run: a run takes up
+    # to an hour, and starting one cancels the one in progress.
     if: >-
-      github.event.pull_request.user.login != 'dependabot[bot]' ||
+      (github.event.action != 'labeled' && github.event.pull_request.user.login != 'dependabot[bot]') ||
       (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
     runs-on: ubuntu-latest
-    # measured on this runner: about 5 minutes for the first test run, then about 10 per engine file
-    # of some 100 mutants, so a pull request that changes more than five such files runs out of time
     timeout-minutes: 60
     continue-on-error: true
     steps:
@@ -77,13 +80,22 @@ jobs:
           EOF
           sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
       - name: Mutation testing
+        id: mutation
         if: steps.changed.outputs.any == 'true'
+        # Measured on this runner: about 5 minutes for the first test run, then about 10 per engine
+        # file of some 100 mutants, so more than four such files run out of time. The step's own
+        # limit leaves time for the next step to say so.
+        timeout-minutes: 50
         run: |
           mapfile -t files < "$RUNNER_TEMP/files.txt"
-          npm run mutation -- "${files[@]}" || {
-            echo "StrykerJS stopped before a result; the log of this step says why." >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          }
+          npm run mutation -- "${files[@]}"
+      - name: No result
+        if: always() && steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'
+        run: |
+          {
+            echo "StrykerJS gave no result: it failed or ran out of time; the log of the step before says which."
+            echo "Run it locally on fewer files: \`npm run mutation -- <files>\` (CONTRIBUTING.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
         if: always() && steps.changed.outputs.any == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

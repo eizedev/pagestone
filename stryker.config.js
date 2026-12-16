@@ -20,8 +20,10 @@ const config = {
     testFiles: ["test/!(repository)/**/*.test.ts"],
   },
   coverageAnalysis: "perTest",
-  // Node.js strips the types without checking them, so no file needs `// @ts-nocheck`; that line
-  // would also change the generated files the tests compare with their source
+  // StrykerJS adds no `// @ts-nocheck` line: Node.js strips the types without checking them, and
+  // the line would change the generated files the tests compare with their source. So no checker
+  // removes a mutant that tsc would refuse, such as a string where a number is typed: it runs, and
+  // can survive although no caller could write it.
   disableTypeChecks: false,
   mutate: [
     "src/**/*.ts",

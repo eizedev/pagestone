@@ -124,7 +124,9 @@ export function summary(report: Report): string {
         `No test reached \`${file}\` in its own thread. Code that runs only in a worker or a ` +
         "child process, such as the template worker, looks like this: its mutants were not tested.\n",
     ),
-    missed.length === 0 ? "No other mutant survived." : "Mutants the tests missed:",
+    missed.length > 0
+      ? "Mutants the tests missed:"
+      : `No ${notReached.length > 0 ? "other " : ""}mutant survived.`,
     "",
     ...missed.slice(0, LISTED),
     ...(rest > 0 ? [`- and ${String(rest)} more in the HTML report`] : []),

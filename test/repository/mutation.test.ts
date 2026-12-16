@@ -59,7 +59,7 @@ test("the summary caps the list and says how many more the HTML report holds", (
 
 test("a report without missed mutants says so", () => {
   const text = summary({ files: { "src/a.ts": { mutants: [mutant("Killed", 1)] } } });
-  assert.match(text, /No other mutant survived\./);
+  assert.match(text, /^No mutant survived\.$/m);
 });
 
 test("a file no test reached is named once, not listed mutant by mutant", () => {
@@ -67,5 +67,6 @@ test("a file no test reached is named once, not listed mutant by mutant", () => 
   const text = summary({ files: { "src/worker.ts": { mutants: worker } } });
   assert.match(text, /^No test reached `src\/worker\.ts` in its own thread\./m);
   assert.doesNotMatch(text, /^- `src\/worker\.ts:/m);
+  assert.match(text, /^No other mutant survived\.$/m);
   assert.match(text, /^\| `src\/worker\.ts` \| 0\.0 % \| 0 \| 0 \| 0 \| 2 \|$/m);
 });
