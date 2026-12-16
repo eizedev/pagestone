@@ -158,6 +158,18 @@ function styleCosts(
   return costs;
 }
 
+/** Refuses markers on elements that draw no line, and markers that draw more than shapes. */
+function checkMarkers(
+  elements: Element[],
+  ids: Map<Element, string[]>,
+  refuse: (reason: string) => Error,
+): void {
+  for (const element of elements) checkMarked(element, refuse);
+  for (const marker of elements.filter((element) => element.localName === "marker")) {
+    checkMarker(marker, ids, refuse);
+  }
+}
+
 /**
  * Throws `refuse(reason)` when the references of the SVG under `root` draw more than `mostDrawn`
  * elements together, lead deeper than MOST_NESTING, loop or point to nothing.
@@ -170,8 +182,7 @@ export function checkReferences(
   const document = root.ownerDocument;
   const elements = [root, ...root.querySelectorAll("*")];
   const ids = new Map(elements.map((element) => [element, referencesOf(element, refuse)]));
-  for (const element of elements) checkMarked(element, refuse);
-  for (const marker of root.querySelectorAll("marker")) checkMarker(marker, ids, refuse);
+  checkMarkers(elements, ids, refuse);
   const costs = new Map<Element, Cost>();
   const open = new Set<Element>();
   const add = (total: Cost, more: Cost, times = 1) => {
