@@ -16,7 +16,6 @@ Pagestone is 0.x and under active development.
 
 - A minor release, from 0.y to 0.(y+1), can break things. A patch release does not, except under
   [the security exception](#the-security-exception).
-- Pagestone breaks as little as possible.
 - Each break is marked **Breaking** in the [changelog](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md),
   with who is affected and what to do.
 
@@ -46,8 +45,8 @@ A security fix may close an unsafe default in a minor or patch release. Such a c
 
 These are the parts a break can hit. A change to them follows [the promise](#the-promise).
 
-- **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. A
-  break that cannot wait for 1.0.0 is still marked in the changelog; after 1.0.0 it needs `/v2`.
+- **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
+  1.0.0 on, a break of the API needs a new path, `/v2`.
 - **Error types**: the `type` and `status` of each RFC 9457 Problem Details answer. Match on the type,
   not on the text.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
@@ -62,6 +61,8 @@ These are the parts a break can hit. A change to them follows [the promise](#the
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
 - **The lowest supported Node.js version.**
+- **The container image**: its tags, port, mount paths and entrypoint, once the image exists
+  ([#37](https://github.com/eizedev/pagestone/issues/37)).
 
 These are not public interface. They can change in any release, and the changelog names a change
 people will notice:
@@ -90,7 +91,7 @@ From 1.0.0, nothing public goes away without a deprecation first.
 
 Removal comes no earlier than the next major release.
 
-## Register { #register }
+## Register
 
 A withdrawn deprecation stays listed with its id.
 

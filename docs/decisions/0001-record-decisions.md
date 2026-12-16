@@ -14,8 +14,7 @@ Source: [#1](https://github.com/eizedev/pagestone/issues/1)
 Pagestone starts with many decisions already made: the language, the PDF engine, what the first
 version covers, and that it works offline under any name. When decisions live only in issues and
 conversations, people and AI agents cannot see the reasons, and they can undo a decision by
-accident. In earlier projects of the maintainer, records written weeks after a decision often had
-to say "reason not recorded".
+accident. A record written weeks after a decision often has to say "reason not recorded".
 
 ## Considered Options
 
@@ -43,12 +42,13 @@ Status means:
 
 | Status | Meaning |
 | --- | --- |
-| accepted | binding. A task that conflicts with it stops and proposes a new record |
+| accepted | binding, also before the code that follows it exists. A task that conflicts with it stops and proposes a new record |
 | proposed | context. Not binding yet |
 | superseded | history. It links the record that replaced it |
 
-A record's `date` is the day it was accepted. A proposed record carries the day it was proposed. The
-pull request that brings its behaviour to main sets it to `accepted` and updates the date.
+A record is accepted when a maintainer decides it, which is usually the merge of the pull request
+that adds it. Its behaviour may come later: the record then links the issues that build it. A
+record's `date` is the day it was accepted; a proposed record carries the day it was proposed.
 
 ### Consequences
 

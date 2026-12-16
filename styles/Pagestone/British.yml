@@ -1,5 +1,6 @@
-# The docs use British spelling, as most of the maintainer's projects do. Vale's built-in dictionary
-# accepts both spellings, so this rule names the American forms that come up most.
+# The docs use British spelling. Vale's built-in dictionary accepts both spellings, so this rule
+# names the American forms that come up most. The list is partial: extend it when a review finds
+# another one.
 extends: substitution
 message: "Use British spelling: '%s' instead of '%s'."
 level: error
@@ -28,3 +29,24 @@ swap:
   normalized: normalised
   serialize: serialise
   serialized: serialised
+  optimize: optimise
+  optimized: optimised
+  customize: customise
+  customized: customised
+  recognize: recognise
+  summarize: summarise
+  initialize: initialise
+  initialized: initialised
+  prioritize: prioritise
+  authorize: authorise
+  authorized: authorised
+  minimize: minimise
+  maximize: maximise
+  standardize: standardise
+  localize: localise
+  localized: localised
+  gray: grey
+  modeling: modelling
+  traveled: travelled
+  defense: defence
+  offense: offence

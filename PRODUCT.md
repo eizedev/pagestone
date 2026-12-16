@@ -1,8 +1,6 @@
 # What Pagestone is (and is not)
 
-Description (from the [README](README.md)): "Self-hosted report engine: send JSON or CSV data,
-Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF.
-REST, CLI and MCP, ECharts and Mermaid charts, sandboxed headless Chromium. MIT."
+The one-sentence description is at the top of the [README](README.md).
 
 Pagestone turns prepared data into a finished document. A script, an application or an AI client
 sends the data, some text, a report schema that says which blocks go where, and design tokens that
@@ -37,15 +35,15 @@ caller sends can run code, read files or reach the network.
 
 ## Principles
 
-Every decision is measured against these. When two conflict, the earlier one wins.
+Every decision is measured against these.
 
 1. **Input stays contained.** Data, text, report schemas, design tokens and templates are untrusted.
    Nothing in them runs code, reads a file, reaches the network or leaves the job it came with.
 2. **Secure without effort.** The default is the secure one. Loosening it is a deliberate setting.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
-3. **Neutral and offline by design.** Pagestone works without internet access: fonts, chart
-   libraries and the browser come with it, and there is no telemetry and no update check. It
-   connects only to targets the operator configures. An operator can replace the name Pagestone
+3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
+   libraries come with it, the container image also brings the browser, and there is no telemetry
+   and no update check. It connects only to targets the operator configures. An operator can replace the name Pagestone
    everywhere people see it, as if they had built it themselves. The decision record from
    [#2](https://github.com/eizedev/pagestone/issues/2) lists what is configurable, what stays
    fixed, and every connection.
@@ -80,8 +78,8 @@ Every decision is measured against these. When two conflict, the earlier one win
 
 The plan lives in the [milestones](https://github.com/eizedev/pagestone/milestones). In short:
 
-- **First version (0.1.0):** JSON and CSV data, the pivotkit view as a block, Markdown and sanitised
-  HTML fragments, ECharts and Mermaid, the default templates and the choice of template per call,
+- **First version (0.1.0):** JSON and CSV data, a [pivotkit](https://github.com/eizedev/pivotkit)
+  view (a pivot table definition) as a block, Markdown and sanitised HTML fragments, ECharts and Mermaid, the default templates and the choice of template per call,
   locale per aspect (language, numbers, dates and time zone separately), the security baseline,
   REST, command line and MCP, static tokens and OpenID Connect with several issuers, jobs for large
   reports, and a limit on parallel jobs with a bounded wait list.
@@ -96,7 +94,8 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Versions.** Pagestone follows [Semantic Versioning](https://semver.org/) from its first
   release, 0.1.0. Before 1.0.0 a minor release can break things, and every break is marked
   **Breaking** in the changelog. [Versioning](docs/versioning.md) says what the public interface is.
-- It runs on Node.js 24 or later, and as a container image that brings everything it needs.
+- It runs on Node.js 24 or later, and as a container image that brings everything it needs. An npm
+  install downloads Chromium once; sites without internet access use the image.
 - This page changes through an issue first. The maintainer decides.
 - Lasting decisions and their reasons are [decision records](docs/decisions/index.md).
 
@@ -127,8 +126,7 @@ same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
   [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says what happens without one.
 - For a change to docs or code, a whole-change check in the description: each touched page or
   function read whole, and how the change reshaped it instead of appending.
-- Strongly recommended: an independent review before you open the pull request. Have code an AI
-  assistant wrote reviewed by a reviewer that did not write it (a person or a separate AI session),
-  and read, run and understand it yourself. Every pull request gets an independent review before
-  the merge anyway ([AGENTS.md](AGENTS.md#reviews-and-merging)).
+- Strongly recommended: an independent review before you open the pull request, and code you read,
+  ran and understand yourself. Every pull request gets an independent review before the merge anyway
+  ([AGENTS.md](AGENTS.md#reviews-and-merging)).
 - Green CI on the commit that gets merged.

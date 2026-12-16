@@ -87,15 +87,8 @@ in CI only.
 
 ## Deprecate something
 
-[Versioning](docs/versioning.md) has the policy. Before 1.0.0, every break is marked **Breaking** in
-the changelog. From 1.0.0, nothing public goes away without a deprecation first. A pull request that
-deprecates something delivers:
-
-- the next free id `PGS-DEP-NNNN` from the register on the versioning page
-- a warning at run time when a caller uses the old form, naming the id and the replacement
-- where possible, the old form keeps working
-- a test that uses the old form and checks the warning and the result
-- the register entry and a changelog entry with the id
+[Versioning](docs/versioning.md#how-a-deprecation-works) says what a deprecation delivers. Add a
+test that uses the old form and checks the warning and the result.
 
 ## Record a decision
 
@@ -107,6 +100,5 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
 3. Add the record to the [index](docs/decisions/index.md).
 
-A record stays `proposed` while its behaviour is not on main. The pull request that merges the
-behaviour sets it to `accepted` and sets the date. To change an accepted decision, write a new
-record, set the old one to `status: superseded` with `superseded_by: <new file>`, and link both ways.
+When and how a record becomes `accepted` or `superseded` is in
+[0001](docs/decisions/0001-record-decisions.md).

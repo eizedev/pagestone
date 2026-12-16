@@ -27,7 +27,6 @@ body:
     attributes:
       label: The request, report schema or design tokens that show the problem
       description: Made-up data, no real data and no tokens or secrets. Leave it empty for the docs.
-      render: json
     validations:
       required: false
   - type: textarea

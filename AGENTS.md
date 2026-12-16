@@ -44,7 +44,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The five questions a feature answers, what a pull request delivers | [PRODUCT.md](PRODUCT.md#before-building-a-feature) |
 | Lasting decisions and their reasons | [docs/decisions/](docs/decisions/index.md), format in [0001](docs/decisions/0001-record-decisions.md) |
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
-| Rules for agents and maintainers, the layout | this file |
+| Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
+| Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
 | Local checks, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
@@ -69,9 +70,10 @@ the docs site with the "Network requests" page ([#7](https://github.com/eizedev/
   [decision records](docs/decisions/index.md). The site around it comes with #7.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - issue forms, the pull request template, CODEOWNERS, Dependabot.
+- `.claude/settings.json`, `.editorconfig`, `.gitattributes` - settings for every contributor and tool.
 
-The source is split into `engine`, `cli`, `server` and `mcp`. `engine` imports from none of the
-others, and `cli`, `server` and `mcp` do not import from each other; a lint rule checks it (#3). A
+The source will be split into `engine`, `cli`, `server` and `mcp`. `engine` imports from none of the
+others, and `cli`, `server` and `mcp` do not import from each other; a lint rule will check it (#3). A
 later split into packages keeps `pagestone` as the package people install.
 
 ## Commands
@@ -89,9 +91,9 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 
 - **Input stays contained.** Data, text, report schemas, design tokens and templates are untrusted.
   Nothing in them runs code, reads a file, reaches the network, or reaches another caller's job.
-- **Offline.** Nothing fetches from the internet at run time: fonts, chart libraries and Chromium
-  are bundled. No telemetry, no update check, no error reporting. Pagestone connects only to
-  targets the operator configures, and a pull request that adds a connection says so on the
+- **Offline.** Nothing fetches from the internet at run time: fonts and chart libraries are
+  bundled, and the container image brings Chromium. An npm install downloads Chromium once. No
+  telemetry, no update check, no error reporting. Pagestone connects only to targets the operator configures, and a pull request that adds a connection says so on the
   "Network requests" page (#2).
 - **Neutral.** Every place people see the name Pagestone can be renamed by the operator. Fixed are
   the npm name, the `PAGESTONE_` environment prefix, the MCP tool names and the schema field names.
@@ -108,11 +110,13 @@ The commands for code arrive with #3 and #5, and CI with #6; each pull request a
 
 ## Rendering rules
 
-These hold for every path from a request to a PDF.
+Every path from a request to a PDF must keep these. They are design rules for the code to come.
 
-- Chromium prints with JavaScript off, from content set by Pagestone, behind a content security
-  policy. Every request from the page is blocked except `data:`, and a navigation of the main frame
-  aborts the job.
+- The print page runs with JavaScript off, from content set by Pagestone, behind a content security
+  policy. Every request from the page is blocked except `data:`, and a navigation of the main
+  frame aborts the job.
+- Mermaid renders in a separate page the engine controls. Caller text reaches it only as diagram
+  source, never as script.
 - Templates run in a worker with limits on time, memory and output size, and the worker is ended
   when a limit is hit.
 - Markdown and HTML fragments pass one sanitising path: no scripts, forms, frames or external
@@ -129,10 +133,8 @@ These hold for every path from a request to a PDF.
 - Docs describe the current state. History goes into the changelog, commits and pull requests.
 - Docs are British English. Vale checks the spelling (`styles/Pagestone/British.yml`); accept a
   real project term in `styles/config/vocabularies/Pagestone/accept.txt`, never a typo.
-- A maintainer's change people notice adds an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
-  From outside contributors an entry is welcome, not required
-  ([CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits)).
-- Use Conventional Commits, with the area as scope where one fits: `feat(engine): ...`.
+- A maintainer's change people notice adds a changelog entry. Format, commits and what outside
+  contributors do: [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits).
 - Describe a change people see on the one page that owns its topic. Rewrite that page's section
   instead of adding a paragraph beside the old one.
 - Check the overview pages (README, PRODUCT.md, the docs start page once it exists). Correct what
@@ -169,8 +171,8 @@ CI on its exact head and an independent review before the merge.
 - An issue is a defect, a risk or a feature request. Maintainers put each one on a milestone.
 - A design decision on an issue is written as a comment there. A lasting one becomes a
   [decision record](CONTRIBUTING.md#record-a-decision).
-- Write `Fixes #n` only in the pull request description, never in commit messages.
-- One change per pull request. A change to the public interface follows [versioning](docs/versioning.md).
+- One change per pull request; how to open one is in [CONTRIBUTING.md](CONTRIBUTING.md#pull-request).
+  A change to the public interface follows [versioning](docs/versioning.md).
 - A changed MCP tool description or schema: the changelog says that clients must reconnect.
 
 ## Exceptions to the repository standards

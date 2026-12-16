@@ -33,6 +33,15 @@ Please report privately through GitHub's
 Include the version, how you run it (npm or the container image), steps to reproduce and what you
 expected.
 
+## What happens next
+
+- I confirm that I received the report and say whether I can reproduce it.
+- I fix it in private and release the fix.
+- After the fixed release, a GitHub security advisory and the changelog name the vulnerability,
+  with credit to you unless you prefer not.
+
+Until the fix is released, no issue, commit or pull request describes the vulnerability.
+
 ## Supported versions
 
 The latest release. Nothing is released yet; the first release is 0.1.0.
