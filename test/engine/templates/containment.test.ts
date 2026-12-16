@@ -166,9 +166,19 @@ suite("the timeout, the output cap and an abort end a render", () => {
   });
 
   test("output captured into a variable cannot grow past the limits", async () => {
-    const main =
-      "{% capture c %}{% for i in (1..1000) %}{{ big | raw }}{% endfor %}{% endcapture %}{{ c | raw }}";
-    await rejects(render({ main }, { big: "x".repeat(4 * 2 ** 20) }), "template-limit");
+    const big = "x".repeat(4 * 2 ** 20);
+    const capture = (times: number, tail: string) =>
+      `{% capture c %}{% for i in (1..${String(times)}) %}{{ big | raw }}{% endfor %}{% endcapture %}${tail}`;
+    // past the longest string JavaScript holds
+    await rejects(render({ main: capture(1000, "{{ c | raw }}") }, { big }), "template-limit");
+    // 440 MiB, below that: the cap ends it as it streams, a filter's copy at the memory limit
+    await rejects(render({ main: capture(110, "{{ c | raw }}") }, { big }), "template-output");
+    await rejects(render({ main: capture(110, "{{ c | upcase }}") }, { big }), "template-limit");
+  });
+
+  test("a loop that runs long ends at the render limit, before the hard timeout", async () => {
+    const main = "{% for i in (1..5000) %}{% for j in (1..5000) %}{% endfor %}{% endfor %}";
+    await rejects(render({ main }, {}, { renderMs: 200, timeoutMs: 5000 }), "template-limit");
   });
 
   test("template source past the parse limit is refused", async () => {
