@@ -10,6 +10,7 @@ export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
   Block,
+  DataSet,
   HeadingBlock,
   ImageBlock,
   KpiBlock,
@@ -66,6 +67,13 @@ export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from ".
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
 export type { Reader, ReaderFactory } from "./data/reader.ts";
+// the data sets of a request, inline or as uploads and files, read into a table per name
+export {
+  readDataSets,
+  REQUEST_DATA_LIMITS,
+  type DataSetOptions,
+  type RequestDataLimits,
+} from "./data/sets.ts";
 export type { ReadOptions } from "./data/options.ts";
 export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
 export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
@@ -109,3 +117,20 @@ export {
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
+// templates: the report's HTML document from an operator's template, rendered in a worker
+export { renderDocument, type DocumentInput, type DocumentOptions } from "./templates/document.ts";
+export {
+  createCatalogue,
+  TEMPLATE_FIELDS,
+  type Catalogue,
+  type Template,
+  type TemplateField,
+} from "./templates/catalogue.ts";
+export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export {
+  TEMPLATE_LIMITS,
+  TemplateError,
+  type TemplateErrorCode,
+  type TemplateLimits,
+  type TemplatePosition,
+} from "./templates/limits.ts";

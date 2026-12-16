@@ -39,8 +39,9 @@ A diagram takes the operator's design and holds no way out. So:
 - The same source gives the same image: ids are counted, not random.
 
 The colours and the font come from the default
-[design tokens](design-tokens.md). The diagram is measured and drawn in the design's body font as
-Chromium finds it on the machine, so its text fits its boxes in the PDF too.
+[design tokens](design-tokens.md). The diagram is measured and drawn in the bundled body font,
+Inter, and the image carries the font with it, so its text fits its boxes in the PDF too
+([fonts](templates.md#fonts)).
 
 ## How it is drawn
 

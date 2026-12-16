@@ -23,7 +23,9 @@ export type DataErrorCode =
   /** A value that does not match the type its column is declared with. */
   | "value"
   /** An option the reader cannot use, such as an unknown delimiter or time zone. */
-  | "option";
+  | "option"
+  /** A data set without content, with content twice, or content for a data set no request names. */
+  | "content";
 
 /** Where in the data an error is: numbers only, counted from 1. */
 export interface DataErrorPlace {
@@ -35,16 +37,21 @@ export interface DataErrorPlace {
   readonly column?: number;
 }
 
-/** An error of a data reader, with a code callers can react to. */
+/**
+ * An error of a data reader, with a code callers can react to. `path` points to the data set in
+ * the request (JSON Pointer, such as "/data/1"), or is "" when no request is involved.
+ */
 export class DataError extends Error {
   readonly code: DataErrorCode;
   readonly place: DataErrorPlace;
+  readonly path: string;
 
-  constructor(code: DataErrorCode, message: string, place: DataErrorPlace = {}) {
+  constructor(code: DataErrorCode, message: string, place: DataErrorPlace = {}, path = "") {
     super(message);
     this.name = "DataError";
     this.code = code;
     this.place = place;
+    this.path = path;
   }
 }
 

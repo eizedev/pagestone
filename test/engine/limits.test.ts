@@ -114,18 +114,33 @@ suite("oversized documents", () => {
 });
 
 suite("the bounds of the pre-check", () => {
+  test("a block's content may be as long as an image's base64; any other text keeps its bound", () => {
+    const long = "!".repeat(LARGEST.text + 1);
+    const image = { type: "image", mediaType: "image/png", content: long, alt: "" };
+    const codes = (report: unknown) => errors(validateReport(report)).map((error) => error.code);
+    assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [image] }] }), ["pattern"]);
+    assert.deepEqual(codes({ schemaVersion: 1, title: long, sections: [] }), ["maxSize"]);
+    const larger = { ...image, content: "A".repeat(LARGEST.blockContent + 1) };
+    assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [larger] }] }), ["maxSize"]);
+  });
+
   test("no schema allows a list, a text or an object larger than the pre-check does", () => {
     const most = {
       maxItems: LARGEST.list,
       maxLength: LARGEST.text / 2,
       maxProperties: LARGEST.fields,
     };
+    // only a block's content, an image's base64 or a drawing, is longer, within its own bound
+    const blockContent = new Set([LIMITS.image, LIMITS.svg]);
     const stack: unknown[] = Object.values(SCHEMAS);
     for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
       if (typeof node !== "object" || node === null) continue;
       for (const [key, bound] of Object.entries(most)) {
         const value = (node as Record<string, unknown>)[key];
-        if (typeof value === "number") assert.ok(value <= bound, `${key} ${String(value)}`);
+        if (typeof value !== "number") continue;
+        const allowed =
+          key === "maxLength" && blockContent.has(value) ? LARGEST.blockContent / 2 : bound;
+        assert.ok(value <= allowed, `${key} ${String(value)}`);
       }
       stack.push(...(Object.values(node) as unknown[]));
     }

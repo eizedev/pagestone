@@ -10,12 +10,51 @@ CSV, prepared and ready to show ([principle 5](https://github.com/eizedev/pagest
 Pagestone reads it with a reader for each format. A reader checks the limits first, reads the
 values and refuses anything it cannot read with certainty. It never guesses.
 
-A [table block](../reference/blocks.md#table) shows a data set by its name. REST and MCP will take
-data only inline or as an upload, and only the command line reads data from a file
-([#23](https://github.com/eizedev/pagestone/issues/23)). The request will carry each data set with
-the reading options this page names: the CSV delimiter and header, the decimal mark and the column
-types ([#91](https://github.com/eizedev/pagestone/issues/91)). The time zone comes from the
-[locale](locale.md).
+A [table block](../reference/blocks.md#table) shows a data set by its name. The render request
+names each data set, says how to read it and carries its content or points to an upload.
+
+## Data sets in a request
+
+The request lists its data sets in `data`. Each has a name, a format and the reading options this
+page describes:
+
+```json
+{
+  "name": "services",
+  "format": "csv",
+  "delimiter": ";",
+  "decimal": ",",
+  "types": [{ "column": "checked", "type": "date" }],
+  "content": "service;uptime;checked\nWeb;99,95;2026-12-01\n"
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `name` | yes | the name blocks use: letters, digits, `_` and `-`, starting with a letter or a digit, at most 64 characters. Each data set has its own |
+| `format` | yes | `json` or `csv` |
+| `content` | no | the data as text: JSON text or CSV text |
+| `decimal` | no | the decimal mark of numbers in text, `.` (the default) or `,` |
+| `types` | no | the [type](#types) of each column that is to be read as one, as `column` and `type`. A column named here must be in the data, unless the data has no columns at all |
+| `delimiter` | no | [CSV](#csv) only: `,` (the default), `;`, a tab or `\|` |
+| `header` | no | [CSV](#csv) only: whether the first row names the columns, default `true` |
+
+The time zone of a `datetime` comes from the [locale](locale.md), not from the data set.
+
+The content comes in one of two ways, never both:
+
+- **Inline**, in `content`. Its size counts against the [data limits](#limits), not against the
+  text limit of the request schema. So the server must bound the size of a whole request before
+  it checks it ([#30](https://github.com/eizedev/pagestone/issues/30)).
+- **Under the data set's name**, without `content`: as an upload for REST and MCP
+  ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the command line is given
+  ([#23](https://github.com/eizedev/pagestone/issues/23)). REST and MCP take no file paths: only
+  the command line reads files, and only those it is given.
+
+A data set without content is an error, and so is an upload or a file for a name the request does
+not have. A block that names a data set the request does not have fails validation with
+`block-data-missing` at the block's path
+([schemas](../reference/schemas.md#errors)).
 
 ## JSON
 
@@ -31,7 +70,7 @@ appear. A row without a key has `null` in that column.
 
 - A value is text, a number, `true`, `false` or `null`. A nested object or array is refused: send
   the values you want to show, flat.
-- JSON says what is a number. Text stays text, unless the report schema declares its column (see
+- JSON says what is a number. Text stays text, unless the request declares its column (see
   [types](#types)).
 - A key such as `__proto__` or `constructor` is a column name like any other. If a row names a
   key twice, the last value counts, as in JavaScript; for the [limits](#limits) the key counts twice.
@@ -57,7 +96,7 @@ computer's own encoding: save as UTF-8 and name the delimiter.
 
 ## Types
 
-A column keeps the values as its format gives them, unless the report schema declares its type.
+A column keeps the values as its format gives them, unless the data set declares its type in `types`.
 Then each value must have the one form of its type. Anything else is an error that names the row
 and the column. A blank value is `null` in a `number`, `date` or `datetime` column. Without a
 declared type, a blank CSV value is empty text, and a JSON `null` or a missing key is `null`.
@@ -73,7 +112,7 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
   9,007,199,254,740,991, such as an ID of 20 digits. In text it also refuses a number too small to
   tell from 0. A JSON number is read as JavaScript reads it, so `1e-999` there becomes 0. Send such
   values as text.
-- The decimal mark is `.`; a request can name `,` instead. It applies to numbers in text, in CSV
+- The decimal mark is `.`; a data set can name `,` instead. It applies to numbers in text, in CSV
   and in JSON alike.
 - Dates are wall-clock values: a date and a time as a clock shows them, without a time zone. The
   machine's locale and time zone never change a value.
@@ -84,8 +123,10 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 
 ## Limits
 
-Each limit is checked before the work it guards. The limits are the operator's: a request cannot
-change them. The settings to change them come with the server's configuration.
+Each limit is checked before the work it guards, for each data set on its own, inline or uploaded.
+The limits are the operator's: a request cannot change them. The settings to change them come with
+the server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then,
+code that uses the engine passes them.
 
 | Limit | Default | Checked |
 | --- | --- | --- |
@@ -93,6 +134,13 @@ change them. The settings to change them come with the server's configuration.
 | Rows | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
 | Columns | 200 | the same |
 | Cells (rows times columns) | 1,000,000 | the same |
+
+All data sets of one request together, inline and uploaded, have limits of their own:
+
+| Limit | Default | Checked |
+| --- | --- | --- |
+| Size of all data sets | 32 MiB | before any data set is read |
+| Cells of all data sets | 2,000,000 | after each data set is read, which its own limits bound |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.
@@ -103,7 +151,8 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 ## Errors
 
 An error has a code and a message that says in plain words what was refused and where: the row,
-the CSV line and the column, by number. Neither the message nor the error holds a value or a column
+the CSV line and the column, by number. Its `path` names the data set in the request, such as
+`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the message nor the error holds a value or a column
 name from the data, since both can be customer data and messages reach logs.
 
 | Code | Meaning |
@@ -114,7 +163,8 @@ name from the data, since both can be customer data and messages reach logs.
 | `shape` | no table: JSON that is no array of objects, a nested value, a CSV row of another width |
 | `header` | a CSV column without a name, or a name twice |
 | `value` | a value that does not have the form of its column's type |
-| `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone |
+| `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have |
+| `content` | a data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have |
 
 The REST API will give each code as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem
 Details type.

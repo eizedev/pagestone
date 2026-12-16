@@ -10,6 +10,7 @@ ZUGFeRD
 XRechnung
 OpenAPI
 Liquid(JS)?
+Fontsource
 Dependabot
 Zensical
 (?i)(sanitis|rasteris|tokenis|anonymis|serialis)\w*

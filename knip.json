@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip/schema.json",
   "include": ["files", "exports", "nsExports", "types", "nsTypes", "enumMembers", "duplicates"],
-  "entry": ["src/*/index.ts", "scripts/*.ts", "test/**/*.test.ts"],
+  "entry": [
+    "src/*/index.ts",
+    "scripts/*.ts",
+    "test/**/*.test.ts",
+    "src/engine/templates/worker.ts"
+  ],
   "project": ["src/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
 }

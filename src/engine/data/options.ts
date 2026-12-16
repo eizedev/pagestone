@@ -4,9 +4,9 @@
 import { isPlainObject } from "../util/plain-object.ts";
 import { zoneClock, type ZoneClock } from "../locale/time-zone.ts";
 import { dataError } from "./errors.ts";
-import type { ColumnType } from "./table.ts";
+import { COLUMN_TYPES, type ColumnType } from "./table.ts";
 
-/** What every reader takes besides the input. The request and its report schema provide it. */
+/** What every reader takes besides the input. The request's data sets provide it (sets.ts). */
 export interface ReadOptions {
   /**
    * The declared type of each column, by name. Only declared columns are converted; a name the data
@@ -31,16 +31,11 @@ export interface Reading {
   typeOf(column: string): ColumnType | undefined;
 }
 
-const COLUMN_TYPES: readonly unknown[] = [
-  "text",
-  "number",
-  "date",
-  "datetime",
-] satisfies ColumnType[];
+const TYPES: readonly unknown[] = COLUMN_TYPES;
 
 function checkTypes(types: unknown): Readonly<Record<string, ColumnType>> {
   if (types === undefined) return {};
-  if (!isPlainObject(types) || !Object.values(types).every((type) => COLUMN_TYPES.includes(type))) {
+  if (!isPlainObject(types) || !Object.values(types).every((type) => TYPES.includes(type))) {
     throw dataError("option", "A declared column type is not text, number, date or datetime.");
   }
   return types as Readonly<Record<string, ColumnType>>;

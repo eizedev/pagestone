@@ -121,7 +121,7 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 
 | Field | Required | What it is |
 | --- | --- | --- |
-| `data` | yes | the name of the data set |
+| `data` | yes | the name of a data set of the request |
 | `columns` | no | the columns to show, in order. Default: every column of the data set, under its name |
 | `columns[].column` | yes | the column's name in the data set |
 | `columns[].label` | no | the column's heading. Default: its name |
@@ -133,10 +133,11 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 
 ### Where the data comes from
 
-The request will carry its data sets, each with a name, its format and how to read it
-([#91](https://github.com/eizedev/pagestone/issues/91)). Until then, code that uses the engine
-passes each data set as a table it read with the [data readers](../concepts/data.md). The readers
-also decide which columns hold numbers and dates.
+The request carries its data sets in `data`. Each has a name, its format, how to read it and its
+content, inline or as an upload or a file under its name
+([data sets in a request](../concepts/data.md#data-sets-in-a-request)). The data set declares
+which columns hold numbers and dates, so the block only names them. A block that names a data set
+the request does not have fails validation with `block-data-missing` at the block's path.
 
 ### Rows and columns
 
@@ -301,7 +302,7 @@ never repeats a value or a column name from the data, since both can be customer
 
 | Code | What it means |
 | --- | --- |
-| `block-data-missing` | the block names a data set the request does not have |
+| `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
 | `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up |
 | `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
@@ -312,9 +313,10 @@ A text block fails with the codes on the [text page](../concepts/text.md#limits)
 
 ## Blocks in a template
 
-The engine renders each block on its own into a fragment of HTML, and a template places the
-fragments on the page ([#19](https://github.com/eizedev/pagestone/issues/19)). The fragment is safe
+The engine renders each block on its own into a fragment of HTML, and a
+[template](../concepts/templates.md) places the fragments on the page. The fragment is safe
 by construction: every value from a request passes one escaping helper, and text passes the
 sanitiser. A template places it as a value, never as template source, and does not escape it again.
 The fragments use classes that start with `ps-`, and a stylesheet that comes with the engine styles
-them with the [design tokens](../concepts/design-tokens.md).
+them with the [design tokens](../concepts/design-tokens.md); a template places it with the rest of
+its `stylesheet`.

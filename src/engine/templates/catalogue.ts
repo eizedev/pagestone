@@ -1,0 +1,96 @@
+// The templates an operator offers, by name. A request picks one by its name; the name is looked up
+// as an own property of a map without a prototype, so a name such as `constructor` finds nothing.
+// Each template has a version and a contract: the fields of the render it expects.
+import { LIMITS } from "../schema/limits.ts";
+import { TemplateError } from "./limits.ts";
+
+/** A template's name and the names of its files: lower-case letters, digits, `-`, `_` and `.`. */
+export const TEMPLATE_NAME_PATTERN = "^[a-z0-9][a-z0-9._-]*$";
+const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
+
+/** The longest name of a template's file: a short word, as a partial is named in the template. */
+const FILE_NAME_LENGTH = 64;
+
+const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
+
+/**
+ * The fields a render gives a template; docs/concepts/templates.md says what each holds. A
+ * template's contract names the ones it uses, each required or optional; it gets only those. Once
+ * callers send their own templates, these names are public interface (docs/versioning.md).
+ */
+export const TEMPLATE_FIELDS = ["title", "lang", "sections", "stylesheet"] as const;
+
+export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
+
+/** A template an operator offers. */
+export interface Template {
+  /** The name a request picks it by. */
+  readonly name: string;
+  /** Its version, `major.minor.patch`. */
+  readonly version: string;
+  /**
+   * Its contract: the fields it expects (TEMPLATE_FIELDS). A render without a required one fails
+   * before the template runs; an optional one may be missing, and the template tests it with `if`.
+   */
+  readonly fields: Readonly<Partial<Record<TemplateField, "required" | "optional">>>;
+  /** The file the render starts with: one of `files`. */
+  readonly entry: string;
+  /** Its Liquid files by name. A partial is included by its name, written without quotes. */
+  readonly files: Readonly<Record<string, string>>;
+}
+
+/** The templates by name, in a map without a prototype. */
+export type Catalogue = Readonly<Record<string, Template>>;
+
+function invalid(name: string, why: string): never {
+  throw new TypeError(`Template ${name}: ${why}`);
+}
+
+/** A copy of a template's files in a map without a prototype, each name checked. */
+function fileMap(template: Template): Readonly<Record<string, string>> {
+  const files = Object.create(null) as Record<string, string>;
+  for (const [name, source] of Object.entries(template.files)) {
+    if (!NAME.test(name) || name.length > FILE_NAME_LENGTH) invalid(template.name, "a file name");
+    if (typeof source !== "string") invalid(template.name, `${name} is not text`);
+    files[name] = source;
+  }
+  if (!Object.hasOwn(files, template.entry)) invalid(template.name, "its entry is not a file");
+  return Object.freeze(files);
+}
+
+/** The catalogue of the templates; throws a TypeError on a template that is not well-formed. */
+export function createCatalogue(templates: readonly Template[]): Catalogue {
+  const catalogue = Object.create(null) as Record<string, Template>;
+  for (const template of templates) {
+    const { name, version, fields } = template;
+    if (!NAME.test(name) || name.length > LIMITS.template) invalid(name, "not a template name");
+    if (Object.hasOwn(catalogue, name)) invalid(name, "offered twice");
+    if (!VERSION.test(version)) invalid(name, "a version is major.minor.patch");
+    // fields come from the operator: checked as unknown
+    for (const [field, need] of Object.entries(fields as Record<string, unknown>)) {
+      const known = (TEMPLATE_FIELDS as readonly string[]).includes(field);
+      if (!known || (need !== "required" && need !== "optional")) {
+        invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
+      }
+    }
+    catalogue[name] = Object.freeze({
+      ...template,
+      fields: Object.freeze({ ...fields }),
+      files: fileMap(template),
+    });
+  }
+  return Object.freeze(catalogue);
+}
+
+/** The template of a name, or a TemplateError "template-unknown". */
+export function findTemplate(catalogue: Catalogue, name: string): Template {
+  // an own property only: Object.prototype's names are no templates
+  const template = Object.hasOwn(catalogue, name) ? catalogue[name] : undefined;
+  if (template === undefined) {
+    throw new TemplateError(
+      "template-unknown",
+      `No template of this name. Use one of: ${Object.keys(catalogue).join(", ")}.`,
+    );
+  }
+  return template;
+}

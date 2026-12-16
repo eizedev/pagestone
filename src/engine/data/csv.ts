@@ -1,5 +1,5 @@
 // The CSV reader. RFC 4180 fields (csv-scan.ts) with a delimiter the caller names, a header row by
-// default, and every row as wide as the first. Values stay text unless the schema declares their
+// default, and every row as wide as the first. Values stay text unless the request declares their
 // column's type.
 import { csvRows, type CsvRow } from "./csv-scan.ts";
 import { decode } from "./decode.ts";
@@ -11,8 +11,9 @@ import type { Cell, ColumnType, Table } from "./table.ts";
 import { typedText } from "./values.ts";
 
 /** The delimiters a caller can choose; a comma is the default, as in RFC 4180. */
-export type CsvDelimiter = "," | ";" | "\t" | "|";
-const DELIMITERS: readonly string[] = [",", ";", "\t", "|"];
+export const CSV_DELIMITERS = [",", ";", "\t", "|"] as const;
+export type CsvDelimiter = (typeof CSV_DELIMITERS)[number];
+const DELIMITERS: readonly string[] = CSV_DELIMITERS;
 
 export interface CsvOptions extends ReadOptions {
   /** The character between values; default ",". It is never guessed from the data. */

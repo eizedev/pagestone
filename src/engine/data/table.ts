@@ -1,8 +1,11 @@
-// The table a data reader returns, and the types a report schema can declare for its columns.
+// The table a data reader returns, and the types a request can declare for its columns.
 // Rows are arrays in the order of `columns`, so no name from the data ever becomes an object key.
 
+/** The types a column can be declared with, in the order the docs list them. */
+export const COLUMN_TYPES = ["text", "number", "date", "datetime"] as const;
+
 /** The type of a column. A column without a declared type keeps the values as the format gives them. */
-export type ColumnType = "text" | "number" | "date" | "datetime";
+export type ColumnType = (typeof COLUMN_TYPES)[number];
 
 /**
  * A date or a date with a time as a wall clock shows it, without a time zone: `ms` counts the

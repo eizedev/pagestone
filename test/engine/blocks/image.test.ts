@@ -72,7 +72,9 @@ suite("image block", () => {
     assert.match(image({ mediaType: "image/jpeg", content: jpeg(8, 8, 0xc2) }), /<img /);
     assert.match(image({ width: 50 }), /style="width: 50%"/);
   });
+});
 
+suite("image block, refused", () => {
   test("a file that is not the type it declares, or no image at all, is refused", () => {
     fails(() => image({ mediaType: "image/jpeg" }), "block-image", "/content");
     fails(() => image({ content: jpeg(8, 8) }), "block-image", "/content");
@@ -137,7 +139,7 @@ suite("svg block, from drawing programs", () => {
   <metadata><rdf:RDF><dc:format>image/svg+xml</dc:format></rdf:RDF></metadata>
   <g inkscape:label="Layer 1"><rect width="50" height="30"/></g>
 </svg>`);
-    assert.doesNotMatch(carried(inkscape), /Inkscape|namedview|metadata|RDF/);
+    assert.doesNotMatch(carried(inkscape), /Created with|<sodipodi:namedview|<metadata|<rdf:RDF/);
     assert.match(carried(inkscape), /<rect width="50" height="30"\/>/);
     // as Illustrator exports: a DOCTYPE that only names the DTD, and a stylesheet of classes
     const illustrator = svg(`<?xml version="1.0" encoding="utf-8"?>

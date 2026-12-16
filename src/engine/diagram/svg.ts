@@ -8,6 +8,7 @@
 // check is a second layer, not complete filtering: it refuses what a drawing in a report never
 // needs, and drawings that would take Chromium long to draw.
 import { JSDOM } from "jsdom";
+import { BODY_FACES, fontStylesheet } from "../fonts/embed.ts";
 import { DiagramError } from "./errors.ts";
 import { checkReferences } from "./svg-references.ts";
 
@@ -151,6 +152,7 @@ export function checkSvg(xml: string): CheckedSvg {
   }
   checkReferences(root, MOST_ELEMENTS, refuse);
   size(root);
+  embedFonts(root);
   const title = root.querySelector(":scope > title")?.textContent ?? "";
   try {
     return { xml: new window.XMLSerializer().serializeToString(root), title };
@@ -175,6 +177,17 @@ function size(root: Element): void {
   root.setAttribute("width", String(Math.ceil(width)));
   root.setAttribute("height", String(Math.ceil(height)));
   root.removeAttribute("style");
+}
+
+/**
+ * Gives the image the body font it was measured in, after the check: an image sees none of the
+ * report's fonts, so without its own it would print in whatever font the machine has.
+ */
+function embedFonts(root: Element): void {
+  const style = root.ownerDocument.createElementNS(SVG_NAMESPACE, "style");
+  // only the subsets the diagram's text uses: each image carries its own copy
+  style.textContent = fontStylesheet(BODY_FACES, root.textContent);
+  root.prepend(style);
 }
 
 const escapeAttribute = (text: string) =>

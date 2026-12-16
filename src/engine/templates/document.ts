@@ -1,0 +1,90 @@
+// A report's HTML document: each block rendered to an HTML fragment (blocks/render.ts), then
+// placed by the template the request picks, with the bundled fonts, the design tokens and the
+// blocks' stylesheet as CSS. The fragments are safe by construction where they are made; a
+// template places them with `raw` and never as template source.
+import { readFileSync } from "node:fs";
+import type { BlockContext } from "../blocks/context.ts";
+import { blockStylesheet, renderBlock } from "../blocks/render.ts";
+import { fontStylesheet } from "../fonts/embed.ts";
+import type { Report, TokenDocument } from "../schema/types.ts";
+import { tokensToCss } from "../tokens/css.ts";
+import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
+import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
+import { runTemplate, templateError } from "./host.ts";
+import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+
+/** What a document is made of: the parts of a render request that passed validation. */
+export interface DocumentInput {
+  readonly report: Report;
+  /** The template's name. Default "report". */
+  readonly template?: string | undefined;
+  /** A design whose tokens take the place of the default design's. */
+  readonly tokens?: TokenDocument | undefined;
+}
+
+export interface DocumentOptions {
+  /** The templates to pick from. Default: the built-in templates. */
+  readonly catalogue?: Catalogue;
+  /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
+  readonly limits?: Partial<TemplateLimits>;
+  /** Ends the render when it aborts (the whole-render timeout of #28). */
+  readonly signal?: AbortSignal;
+}
+
+let defaultCss: string | undefined;
+
+/** The CSS a template places first: the fonts, the default and the request's design, the blocks. */
+function stylesheet(tokens: TokenDocument | undefined): string {
+  defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
+  const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
+  return [fontStylesheet(), defaultCss, design, blockStylesheet()].join("\n");
+}
+
+const bytes = (text: string) => Buffer.byteLength(text, "utf8");
+
+/**
+ * The HTML document of a report, from the template the input names, with every block rendered in
+ * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
+ * render fails or meets a limit, and the error of a block that cannot be rendered.
+ */
+export async function renderDocument(
+  input: DocumentInput,
+  context: BlockContext,
+  options: DocumentOptions = {},
+): Promise<string> {
+  const limits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
+  const template = findTemplate(
+    options.catalogue ?? builtinTemplates(),
+    input.template ?? DEFAULT_TEMPLATE,
+  );
+  // the blocks render only for a template that places them
+  const placesBlocks = Object.hasOwn(template.fields, "sections");
+  const sections = (placesBlocks ? input.report.sections : []).map(({ title, blocks }) => {
+    const html = blocks.map((block) => renderBlock(block, context));
+    return title === undefined ? { blocks: html } : { title, blocks: html };
+  });
+  const offered: Record<TemplateField, unknown> = {
+    title: input.report.title,
+    lang: context.locale.language,
+    sections,
+    stylesheet: stylesheet(input.tokens),
+  };
+  // the template gets the fields of its contract and nothing else
+  const data: Record<string, unknown> = {};
+  for (const [field, need] of Object.entries(template.fields)) {
+    // a catalogue built by hand may name any field: only the offered ones count
+    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
+    if (value === undefined && need === "required") throw templateError("template-contract");
+    if (value !== undefined) data[field] = value;
+  }
+  // a template places the fragments it gets: when they alone are past the cap, no worker starts
+  const given = sections.reduce(
+    (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),
+    0,
+  );
+  if ("sections" in data && given > limits.outputBytes) throw templateError("template-output");
+  return runTemplate(
+    { files: template.files, entry: template.entry, data, limits },
+    { signal: options.signal },
+  );
+}

@@ -14,8 +14,8 @@ A request to Pagestone has four parts. The pages of this section explain each on
 | [Report schema](../reference/schemas.md#the-report) | which blocks go where: headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
 | [Design tokens](design-tokens.md) | how it looks, in the DTCG format: colours, fonts, spacing, page measures |
 
-A template lays out the blocks with the design tokens. The server brings templates for a report, an
-SLA report, an invoice and documentation, and a caller picks one per call. The
+A [template](templates.md) lays out the blocks with the design tokens and the bundled fonts, and a
+caller picks one of the operator's templates per call. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF, on a page that loads nothing and runs no script:
