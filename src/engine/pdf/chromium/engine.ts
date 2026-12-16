@@ -5,6 +5,7 @@
 import type { Browser, LaunchOptions } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { MermaidRenderer } from "../../diagram/renderer.ts";
+import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine } from "../pdf-engine.ts";
 import { startChromium } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
@@ -16,6 +17,8 @@ export interface ChromiumEngineOptions {
    * last job ends. Default 100.
    */
   jobsPerBrowser?: number;
+  /** The producer written into every PDF's metadata. Default "Pagestone". */
+  producer?: string;
   /**
    * Starts Chromium with the engine's options. Tests use it to watch the browser; the engine checks
    * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
@@ -145,7 +148,14 @@ class Engine implements ChromiumEngine {
   }
 }
 
-/** A PDF engine that prints in Chromium, and draws Mermaid diagrams in the same browser. */
+/**
+ * A PDF engine that prints in Chromium, and draws Mermaid diagrams in the same browser; every PDF
+ * passes the check before it is returned.
+ */
 export function createChromiumEngine(options: ChromiumEngineOptions = {}): ChromiumEngine {
-  return new Engine(options);
+  const engine = new Engine(options);
+  return {
+    ...finished(engine, { producer: options.producer }),
+    renderMermaid: (source, limits) => engine.renderMermaid(source, limits),
+  };
 }

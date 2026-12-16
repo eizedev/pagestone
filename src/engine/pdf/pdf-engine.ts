@@ -13,6 +13,10 @@ export type PdfEngineErrorCode =
   | "content"
   /** The page or the browser crashed during the job. */
   | "crash"
+  /** The finished PDF holds something the check refuses, such as JavaScript or an attachment. */
+  | "refused"
+  /** The finished PDF cannot be read: it is malformed, encrypted or over its size limit. */
+  | "unreadable"
   /** The engine was closed. */
   | "closed";
 
@@ -25,6 +29,14 @@ export class PdfEngineError extends Error {
     this.name = "PdfEngineError";
     this.code = code;
   }
+}
+
+/** What a job says about its PDF, written into the finished PDF's metadata. */
+export interface PdfJob {
+  /** The report's title. Without one, the PDF takes the title of the document's `<title>`. */
+  title?: string;
+  /** When the job started: the PDF's creation and modification date, in UTC. Default: now. */
+  date?: Date;
 }
 
 /**
@@ -40,9 +52,10 @@ export interface PdfEngine {
   start(): Promise<void>;
   /**
    * Prints one whole HTML document. The page size and margins come from the document's CSS
-   * (`@page`). The document must bring everything it shows: the engine loads nothing.
+   * (`@page`). The document must bring everything it shows: the engine loads nothing. Every PDF
+   * passes the check of finish/ before it is returned, with its metadata set from `job`.
    */
-  print(html: string): Promise<Uint8Array>;
+  print(html: string, job?: PdfJob): Promise<Uint8Array>;
   /** Closes the browser; jobs still running fail with "closed". The engine cannot start again. */
   close(): Promise<void>;
 }

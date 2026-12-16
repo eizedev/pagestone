@@ -1,6 +1,6 @@
 ---
 title: Printing
-description: How Pagestone prints a document to PDF in Chromium, and why nothing in the document can run code, read a file or reach the network.
+description: How Pagestone prints a document to PDF in Chromium, why nothing in the document can run code, read a file or reach the network, and how every finished PDF is checked.
 ---
 
 # Printing
@@ -49,7 +49,7 @@ miss:
 | A declarative shadow root, a frame, an object or an embed fails the job | a document inside the document, whose links the link check below would not see |
 | SVG animation fails the job | an animation that sets a link's target after the link check |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
-| Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images | links to `javascript:`, `file:` and other targets; the link text stays |
+| Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images. A `mailto` link may carry only the fields `subject`, `body`, `cc` and `bcc` | links to `javascript:`, `file:` and other targets, and mail links with other fields, such as an attachment; the link text stays |
 
 So a document brings everything it shows: images and fonts as `data:` addresses, charts and diagrams
 as SVG. A document starts with `<!doctype html>`; anything but white space before it, a comment
@@ -60,6 +60,44 @@ refuses it first. Those two layers stay as the defence behind it.
 
 The tests in `test/engine/pdf/` attack each layer: file reads, internal addresses, cloud metadata,
 external fonts, scripts and a meta refresh. None of them reaches the network or the file system.
+
+## The finished PDF
+
+Every PDF is checked before it leaves Pagestone, whichever interface asked for it. A future Chromium
+may write things into a PDF that the print page cannot see. The check reads every object of the
+PDF, also objects inside compressed object streams and objects nothing refers to. The job fails
+with the error `refused` when the PDF holds:
+
+- JavaScript, an open action or an automatic action, on the document, a page or a link
+- an attachment, a file specification or a portfolio
+- a form, XFA included
+- an annotation other than a link
+- an action other than a link to `https` or `mailto` and a jump to a place in the document, such as
+  launching a program, opening another file, or submitting or importing data
+- a `mailto` link with a field other than `subject`, `body`, `cc` and `bcc`, such as an attachment
+- a base address for links, or a name tree other than the named places of the document
+
+A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
+PDF, one with an object of a later generation, or one over 256 MiB.
+
+Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
+objects as they are written: one copy of each, with no older revision and no object stream. Links,
+places in the document, images and fonts stay as they were.
+
+### Metadata
+
+Pagestone sets the metadata of every PDF itself:
+
+| Field | Value |
+| --- | --- |
+| Title | the report's title; without one, the document's `<title>` |
+| Producer | `Pagestone`; the branding settings will let an operator name another ([#25](https://github.com/eizedev/pagestone/issues/25)) |
+| Creation and modification date | when the job started, in UTC |
+
+Everything else goes: the name and version of Chromium, the machine's time zone and any XMP
+metadata. So a PDF names no browser, path, user name or host name. A test prints in an environment
+whose home folder, temporary folder, user name and host name hold markers, and finds none of them in
+the PDF.
 
 ## Background services
 

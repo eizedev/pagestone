@@ -34,6 +34,7 @@
     "printWidth": 100
   },
   "dependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "@cfworker/json-schema": "4.1.8",
     "dompurify": "3.5.1",
     "echarts": "6.1.0",
