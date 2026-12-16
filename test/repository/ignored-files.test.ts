@@ -12,10 +12,11 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 test("no tracked file matches .gitignore", () => {
   const out = execFileSync(
     "git",
-    // -z: names as they are, without git's quoting of unusual characters
-    ["ls-files", "-z", "--cached", "--ignored", "--exclude-standard"],
+    // -z: names as they are, without git's quoting of unusual characters; only the committed
+    // .gitignore files count, not a contributor's global ignore file
+    ["ls-files", "-z", "--cached", "--ignored", "--exclude-per-directory=.gitignore"],
     { cwd: root, encoding: "utf8" },
   );
   const tracked = out.split("\0").filter((file) => file !== "");
-  assert.deepEqual(tracked, [], "remove these files from git, or change .gitignore");
+  assert.deepEqual(tracked, [], "remove them with git rm --cached, or change .gitignore");
 });
