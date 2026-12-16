@@ -31,7 +31,8 @@ const DECLARED = [
   "declare const d: Date, n: number, s: string, options: object;",
   "declare const maybe: Date | undefined, either: Date | number;",
   "class Day extends Date {}",
-  "declare const day: Day;",
+  "class Dated<T> extends Date { value?: T }",
+  'declare const day: Day, dated: Dated<string>, branded: Date & { brand: "due" };',
   "",
 ].join("\n");
 
@@ -43,7 +44,7 @@ async function refusals(
   expression: string,
   filePath = "src/engine/lint-case.ts",
 ): Promise<string[]> {
-  const code = `${DECLARED}export const value = [d, n, s, options, maybe, either, day, ${expression}];\n`;
+  const code = `${DECLARED}export const value = [d, n, s, options, maybe, either, day, dated, branded, ${expression}];\n`;
   const [result] = await eslint.lintText(code, { filePath });
   assert.ok(result);
   assert.deepEqual(
@@ -74,6 +75,8 @@ const REFUSED: [string, RegExp][] = [
   ['maybe?.toLocaleString("en", { hour: "2-digit" })', /timeZone.*Date's toLocaleString/],
   ['either.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
   ['day.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['dated.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
+  ['branded.toLocaleString("en")', /timeZone.*Date's toLocaleString/],
   ['new Date().toLocaleString("en")', /timeZone.*Date's toLocaleString/],
   ['(<T extends Date>(t: T) => t.toLocaleString("en"))', /timeZone.*Date's toLocaleString/],
   ["n.toLocaleString()", /locale of a toLocale\* call/],

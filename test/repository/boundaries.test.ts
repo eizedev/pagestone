@@ -9,7 +9,7 @@ import tseslint from "typescript-eslint";
 const eslint = new ESLint({
   cwd: new URL("../../", import.meta.url).pathname,
   // the boundary rules need no type information, and the files of these cases do not exist; the
-  // locale rule's typed check is off with the other typed rules (locale-lint.test.ts tests it)
+  // locale rule's typed check needs it, so it is switched off by name (locale-lint.test.ts tests it)
   overrideConfig: [
     tseslint.configs.disableTypeChecked,
     { rules: { "pagestone/date-time-zone": "off" } },

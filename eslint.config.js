@@ -54,8 +54,9 @@ const LOCALE_SELECTORS = [
 /**
  * The locale rule's check that needs types: a Date's toLocaleString writes `timeZone`, as the
  * selectors ask of the other date formatters, while a number's needs none. It reads the type of
- * the receiver from TypeScript: a Date, a union that holds one, a type parameter bound to one and
- * a class that extends Date count. A value typed `any` is not seen; the type-checked rules refuse
+ * the receiver from TypeScript: a Date, a union or intersection that holds one, a type parameter
+ * bound to one and a class that extends Date count. A union such as `Date | number` is refused as
+ * a whole: write `timeZone`, which a number ignores. A value typed `any` is not seen; the type-checked rules refuse
  * calls on it.
  * @type {import("eslint").Rule.RuleModule}
  */
@@ -76,14 +77,19 @@ const DATE_TIME_ZONE = {
     }
     const checker = services.program.getTypeChecker();
     /** @param {import("typescript").Type} type */
-    const isDate = (type) =>
-      type.getSymbol()?.getName() === "Date" ||
-      (type.isClassOrInterface() && checker.getBaseTypes(type).some(isDate));
+    const isDate = (type) => {
+      // a generic class such as `Day<T>` is reached through its type reference's target
+      const declared = /** @type {import("typescript").TypeReference} */ (type).target ?? type;
+      return (
+        declared.getSymbol()?.getName() === "Date" ||
+        (declared.isClassOrInterface() && checker.getBaseTypes(declared).some(isDate))
+      );
+    };
     return {
       /** @param {import("estree").CallExpression & { callee: import("estree").MemberExpression }} node */
       [`CallExpression[callee.property.name='toLocaleString']${NO_TIME_ZONE}`](node) {
         const type = services.getTypeAtLocation(node.callee.object);
-        const parts = type.isUnion() ? type.types : [type];
+        const parts = type.isUnionOrIntersection() ? type.types : [type];
         if (parts.some((part) => isDate(checker.getApparentType(part)))) {
           context.report({ node, messageId: "timeZone" });
         }
