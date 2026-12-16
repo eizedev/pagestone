@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pagestone.eize.dev/schemas/report-1.json",
+  "$id": "https://pagestone.dev/schemas/report-1.json",
   "title": "Report, schema version 1",
   "type": "object",
   "description": "What a PDF holds: its sections, each with its blocks. The field names are public interface.",

@@ -19,8 +19,8 @@ will hold the same settings ([#30](https://github.com/eizedev/pagestone/issues/3
 | Setting | Environment variable | Default | What it changes |
 | --- | --- | --- | --- |
 | `name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI and MCP titles once they exist |
-| `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.eize.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link |
-| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.eize.dev/schemas/` | the start of the `$id` of each JSON Schema the server serves ([#39](https://github.com/eizedev/pagestone/issues/39)) |
+| `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link |
+| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema the server serves ([#39](https://github.com/eizedev/pagestone/issues/39)) |
 | `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the server and the MCP server: the path of a PNG file, read by them ([#31](https://github.com/eizedev/pagestone/issues/31), [#40](https://github.com/eizedev/pagestone/issues/40)) |
 | `support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line that says where to get help: under the help of the command line and after an unexpected error. `none` removes it |
 | `pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |

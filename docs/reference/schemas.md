@@ -25,7 +25,7 @@ says: a new field can come in any release, but renaming or removing one, or chan
 is a break. Such a change comes with a new `schemaVersion` and a new schema file.
 
 The schemas name each other by file name. Pagestone validates against the copies it comes with and
-never fetches a schema. Their `$id` values start with `https://pagestone.eize.dev/schemas/`, where
+never fetches a schema. Their `$id` values start with `https://pagestone.dev/schemas/`, where
 the docs site publishes them.
 
 ## The report
@@ -34,7 +34,7 @@ A report is a list of sections, each with a list of blocks.
 
 ```json
 {
-  "$schema": "https://pagestone.eize.dev/schemas/report-1.json",
+  "$schema": "https://pagestone.dev/schemas/report-1.json",
   "schemaVersion": 1,
   "title": "Operations report, November",
   "sections": [
@@ -74,7 +74,7 @@ A design token document holds a token tree in the DTCG format.
 
 ```json
 {
-  "$schema": "https://pagestone.eize.dev/schemas/tokens-1.json",
+  "$schema": "https://pagestone.dev/schemas/tokens-1.json",
   "schemaVersion": 1,
   "tokens": {
     "color": {
@@ -129,7 +129,7 @@ letters, digits, `.`, `_` and `-`.
 
 ```json
 {
-  "$schema": "https://pagestone.eize.dev/schemas/request-1.json",
+  "$schema": "https://pagestone.dev/schemas/request-1.json",
   "schemaVersion": 1,
   "report": {
     "schemaVersion": 1,

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pagestone.eize.dev/schemas/tokens-1.json",
+  "$id": "https://pagestone.dev/schemas/tokens-1.json",
   "title": "Design tokens, schema version 1",
   "description": "Design tokens in the DTCG format, with pt and mm as units: the colours, fonts, sizes and distances of a PDF. The field names are public interface.",
   "type": "object",

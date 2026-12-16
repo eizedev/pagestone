@@ -6,7 +6,7 @@
 import { UNPRINTABLE } from "./util/printable.ts";
 
 /** The docs site, which also publishes the JSON Schemas under schemas/. */
-const DEFAULT_DOCS_URL = "https://pagestone.eize.dev/";
+const DEFAULT_DOCS_URL = "https://pagestone.dev/";
 
 /** Where the JSON Schemas are published by default: the docs site, which serves docs/schemas/. */
 export const DEFAULT_SCHEMA_BASE = `${DEFAULT_DOCS_URL}schemas/`;
