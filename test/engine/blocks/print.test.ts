@@ -54,6 +54,8 @@ test("a table of 50,000 rows prints in chunks, on as many pages as its rows need
   // about 42 rows fit on a page with the system's sans-serif font (1,192 pages of this data on a laptop); the
   // bounds leave room for another font, not for a missing chunk of 1,000 rows on top of that
   assert.ok(pages(pdf) > rows / 50 && pages(pdf) < rows / 35, String(pages(pdf)));
-  // measured at about 4 seconds on a laptop; a CI runner is slower
-  assert.ok(seconds < 20, `${seconds.toFixed(1)} s`);
+  // measured at about 4 seconds on a laptop and 13 to 20 on a CI runner. Without chunks the table
+  // does not print at all, which the page count catches; the time bound catches a table that prints
+  // many times slower
+  assert.ok(seconds < 60, `${seconds.toFixed(1)} s`);
 });
