@@ -96,7 +96,7 @@ const lengthRange = (unit: DimensionUnit) => {
 
 const dimensionValue = {
   type: "object",
-  description: `A length: a \`value\` and a \`unit\`, one of ${DIMENSION_UNITS.join(", ")}.`,
+  description: `A length: a \`value\` and a \`unit\`, one of ${DIMENSION_UNITS.join(", ")}. Its magnitude is at most ${String(LIMITS.dimension)} pt, the largest PDF page side.`,
   additionalProperties: false,
   required: ["value", "unit"],
   properties: {
@@ -131,7 +131,7 @@ const fontWeightValue = {
 
 const numberValue = {
   type: "number",
-  description: "A number, such as a line height.",
+  description: `A number from ${String(-LIMITS.number)} to ${String(LIMITS.number)}, such as a line height.`,
   minimum: -LIMITS.number,
   maximum: LIMITS.number,
 } as const;

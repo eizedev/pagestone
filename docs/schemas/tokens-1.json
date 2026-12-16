@@ -81,7 +81,7 @@
     },
     "dimension": {
       "type": "object",
-      "description": "A length: a `value` and a `unit`, one of px, rem, pt, mm.",
+      "description": "A length: a `value` and a `unit`, one of px, rem, pt, mm. Its magnitude is at most 14400 pt, the largest PDF page side.",
       "additionalProperties": false,
       "required": ["value", "unit"],
       "properties": {
@@ -171,7 +171,7 @@
     },
     "number": {
       "type": "number",
-      "description": "A number, such as a line height.",
+      "description": "A number from -1000 to 1000, such as a line height.",
       "minimum": -1000,
       "maximum": 1000
     },
