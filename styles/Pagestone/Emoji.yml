@@ -4,4 +4,4 @@ message: "Remove the emoji '%s'."
 level: error
 nonword: true
 tokens:
-  - '[\x{1F000}-\x{1FAFF}\x{2600}-\x{26FF}\x{2B00}-\x{2BFF}]'
+  - '[\x{1F000}-\x{1FAFF}\x{2600}-\x{26FF}\x{2700}-\x{27BF}\x{23E9}-\x{23FA}\x{2B00}-\x{2BFF}]'
