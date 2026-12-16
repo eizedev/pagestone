@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      # a just-published release has had no time for anyone to notice if it is malicious or broken
+      default-days: 7
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "ci(deps)"
+  # npm joins here with the first package.json (#3), with the same schedule, cooldown and label
+  # and the prefix "build(deps)"

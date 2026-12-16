@@ -1,0 +1,38 @@
+# Security policy
+
+## Scope
+
+These are in scope:
+
+- the npm package `pagestone`: its engine, command line, REST service and MCP server
+- the container image built from this repository
+
+Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
+design tokens and a caller's own template. For the REST service and the MCP server also the callers
+and an AI model.
+
+Report a way to:
+
+- run code, or script in the print page, from any of them
+- make Pagestone read a file, or send a request to an address the operator did not configure
+- escape the template sandbox or its limits
+- put something dangerous into a PDF, such as a link outside `https`, `mailto` and in-document links
+- get another caller's job, result or token, or a result after it expired
+- leak a token or a secret into a PDF, a log line or an error
+- exhaust memory or CPU past the configured limits on parallel jobs, input size or render time
+
+A vulnerability in a dependency, such as Chromium, LiquidJS, ECharts or Mermaid, belongs to that
+project. Tell us too if Pagestone ships an affected version.
+
+## Reporting a vulnerability
+
+Please report privately through GitHub's
+[Report a vulnerability](https://github.com/eizedev/pagestone/security/advisories/new)
+(Security tab, Advisories), not in a public issue. If you cannot use GitHub, email `oss@eize.dev`.
+
+Include the version, how you run it (npm or the container image), steps to reproduce and what you
+expected.
+
+## Supported versions
+
+The latest release. Nothing is released yet; the first release is 0.1.0.

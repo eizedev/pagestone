@@ -1,0 +1,34 @@
+name: Feature request
+description: A block, a template, an input format, an option or something Pagestone should let people do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please read [PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) first: what Pagestone is, for whom, and what it is not. Short answers are fine."
+  - type: textarea
+    id: need
+    attributes:
+      label: What should be possible, and for whom
+      description: The data and text you have, the PDF you want, and whether it is for users, operators or developers.
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: Does it fit?
+      description: How it helps a user, operator or developer turn prepared data into a finished PDF. Is it on PRODUCT.md's "not" list?
+  - type: textarea
+    id: promise
+    attributes:
+      label: Does it keep the promise?
+      description: Input stays untrusted and contained, it works offline, and an operator can still rename everything people see.
+  - type: textarea
+    id: start
+    attributes:
+      label: Getting started
+      description: Does it work with the defaults and without other tools? What would a user or operator have to do?
+  - type: textarea
+    id: cost
+    attributes:
+      label: Cost and who notices
+      description: New settings, dependencies, docs or tests it needs, and what existing installations would notice.

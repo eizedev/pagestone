@@ -1,2 +1,34 @@
-# pagestone
-Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts, sandboxed headless Chromium. MIT.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+    <img src="assets/header-light.svg" alt="Pagestone" height="90">
+  </picture>
+</p>
+
+<h3 align="center">Data in. Branded PDF out.</h3>
+
+Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design
+tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts,
+sandboxed headless Chromium. MIT.
+
+Pagestone works offline, phones home to nobody, and takes your name and design instead of its own.
+It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
+
+## Status
+
+Pagestone is in early development. Nothing is released yet; 0.1.0 is the first release. The
+[milestones](https://github.com/eizedev/pagestone/milestones) show the plan.
+
+## Learn more
+
+- [Documentation](https://pagestone.eize.dev): the site goes live with
+  [#7](https://github.com/eizedev/pagestone/issues/7).
+- [What Pagestone is and is not](PRODUCT.md)
+- [Versioning](docs/versioning.md) and [decision records](docs/decisions/index.md)
+- [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)
+
+## Licence
+
+The code is [MIT](LICENSE). The logo, icon and images in [`assets/`](assets/) are by eizedev under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), made in
+[eizedev/brand](https://github.com/eizedev/brand).

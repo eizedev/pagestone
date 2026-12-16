@@ -1,0 +1,134 @@
+# What Pagestone is (and is not)
+
+Description (from the [README](README.md)): "Self-hosted report engine: send JSON or CSV data,
+Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF.
+REST, CLI and MCP, ECharts and Mermaid charts, sandboxed headless Chromium. MIT."
+
+Pagestone turns prepared data into a finished document. A script, an application or an AI client
+sends the data, some text, a report schema that says which blocks go where, and design tokens that
+say how it looks. Pagestone sends back a branded PDF with several pages. It serves any domain:
+reports, SLA reports, invoices, documentation. This page says what Pagestone is for, what it is not,
+and what we expect of a change.
+
+## Who it is for
+
+Every feature is checked against these three roles.
+
+| Role | Wants | Success means |
+| --- | --- | --- |
+| User | a finished PDF from their data, from a script, an application, the command line or an AI client | one call with data and a schema gives a correct, good-looking PDF, without studying the docs first |
+| Operator | to run Pagestone in their environment, in their design and under their name, and answer for it | start the container and it runs with secure defaults, without internet access. Adjusting is possible, not required |
+| Developer | to build PDFs into their own application or pipeline, or to write templates and design tokens | a few lines, stable interfaces, schemas an editor or a model can follow, clear errors |
+
+## What it is
+
+- **The engine** reads the data (JSON or CSV), the text (Markdown or HTML fragments) and the report
+  schema, lays out the blocks with a template and the design tokens, draws charts and diagrams
+  (ECharts and Mermaid) and prints the result in a sandboxed headless Chromium.
+- **Templates and design.** Design tokens follow the DTCG format and become the look of every
+  template. The server brings default templates (report, SLA report, invoice, documentation), and a
+  caller picks one per call.
+- **Three interfaces** with the same result: a REST service under `/v1` with an OpenAPI document,
+  a command line, and an MCP server for AI clients. Small reports come back in the answer; large ones
+  run as a job and are fetched once they are done.
+
+What holds it together: the same request gives the same PDF on every interface, and nothing a
+caller sends can run code, read files or reach the network.
+
+## Principles
+
+Every decision is measured against these. When two conflict, the earlier one wins.
+
+1. **Input stays contained.** Data, text, report schemas, design tokens and templates are untrusted.
+   Nothing in them runs code, reads a file, reaches the network or leaves the job it came with.
+2. **Secure without effort.** The default is the secure one. Loosening it is a deliberate setting.
+   When a choice is unclear, it becomes a setting with a secure default rather than a guess.
+3. **Neutral and offline by design.** Pagestone works without internet access: fonts, chart
+   libraries and the browser come with it, and there is no telemetry and no update check. It
+   connects only to targets the operator configures. An operator can replace the name Pagestone
+   everywhere people see it, as if they had built it themselves. The decision record from
+   [#2](https://github.com/eizedev/pagestone/issues/2) lists what is configurable, what stays
+   fixed, and every connection.
+4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,
+   REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
+   Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
+5. **Prepared data in, presentation out.** The caller sends data that is ready to show. Pagestone
+   selects, sorts, limits, formats and totals a table; it does not compute a data model.
+6. **Running in one step.** Starting the container is enough. Detailed setups stay possible but are
+   not the default.
+7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
+   and invoices are templates. REST and MCP work the same for every AI client and model and for
+   plain programs. Every input has a schema a model can write against.
+8. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
+   it and docs that describe how it works now. Parts are swappable where Pagestone uses them (the
+   PDF engine, the data readers, the charts, sign-in), each with one built-in implementation.
+
+## What Pagestone is not
+
+| Not | Instead |
+| --- | --- |
+| A BI tool with dashboards, a data model or a query language | a BI tool or the sender's own code prepares the data. Pagestone makes the document |
+| A database or calculation engine | callers send prepared data. Simple steps (group, sum, percent) come later as transforms |
+| A scheduler or workflow tool | the sender decides when a report is made. Delivery comes later through connectors |
+| A document store or archive | Pagestone stores nothing. A job's result expires; lasting copies live in the operator's store |
+| A queue, mail or storage system of its own | Pagestone limits parallel jobs itself. Later connectors use systems the operator already runs |
+| An identity provider | an existing OpenID Connect provider, or tokens the operator issues |
+| A service that prints web pages from addresses | Pagestone fetches nothing. The caller sends the content |
+| A product that phones home | no telemetry, no update check, no error reporting |
+
+## What comes when
+
+The plan lives in the [milestones](https://github.com/eizedev/pagestone/milestones). In short:
+
+- **First version (0.1.0):** JSON and CSV data, the pivotkit view as a block, Markdown and sanitised
+  HTML fragments, ECharts and Mermaid, the default templates and the choice of template per call,
+  locale per aspect (language, numbers, dates and time zone separately), the security baseline,
+  REST, command line and MCP, static tokens and OpenID Connect with several issuers, jobs for large
+  reports, and a limit on parallel jobs with a bounded wait list.
+- **Own templates (0.2.0):** a caller sends their own template, sandboxed, and the operator decides
+  per token who may.
+- **Second step:** XLSX data, transforms (group, sum, percent), a table of contents with page numbers.
+- **Later:** Kroki diagrams, e-invoices (ZUGFeRD, XRechnung), Excel output, connectors for queue,
+  storage and delivery. An invoice before that is a designed PDF, not an e-invoice.
+
+## Promises and limits
+
+- **Versions.** Pagestone follows [Semantic Versioning](https://semver.org/) from its first
+  release, 0.1.0. Before 1.0.0 a minor release can break things, and every break is marked
+  **Breaking** in the changelog. [Versioning](docs/versioning.md) says what the public interface is.
+- It runs on Node.js 24 or later, and as a container image that brings everything it needs.
+- This page changes through an issue first. The maintainer decides.
+- Lasting decisions and their reasons are [decision records](docs/decisions/index.md).
+
+## Before building a feature
+
+A new capability, setting or dependency answers these five questions in its issue. Bug fixes and
+small polish do not. A "no" to the first or second means: do not build it, or change this page first.
+
+1. **Does it fit?** It helps a user, operator or developer turn prepared data into a finished PDF,
+   and it is not on the "not" list.
+2. **Does it keep the promise?** Input stays contained, it works offline, and an operator can still
+   rename everything people see.
+3. **What does getting started look like?** Does it work with the defaults and without other tools?
+   What does a user or operator have to do?
+4. **What does it cost for good?** A new setting, dependency, docs page or test path: is it worth it,
+   or can what exists solve it?
+5. **Who notices the change?** Existing installations and the public interface
+   ([versioning](docs/versioning.md)) are handled in the same pull request.
+
+## What a contribution delivers
+
+How you work is up to you, with or without an AI assistant. What a pull request delivers is the
+same for everyone. [CONTRIBUTING.md](CONTRIBUTING.md) has the commands.
+
+- A linked issue. For a new feature, also the answers to the five questions.
+- Tests that fail without the change and pass with it. No test weakened to pass.
+- Docs that describe the new state. A changelog entry is welcome;
+  [CONTRIBUTING.md](CONTRIBUTING.md#changelog-and-commits) says what happens without one.
+- For a change to docs or code, a whole-change check in the description: each touched page or
+  function read whole, and how the change reshaped it instead of appending.
+- Strongly recommended: an independent review before you open the pull request. Have code an AI
+  assistant wrote reviewed by a reviewer that did not write it (a person or a separate AI session),
+  and read, run and understand it yourself. Every pull request gets an independent review before
+  the merge anyway ([AGENTS.md](AGENTS.md#reviews-and-merging)).
+- Green CI on the commit that gets merged.

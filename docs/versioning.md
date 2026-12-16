@@ -1,0 +1,112 @@
+---
+title: Versioning
+description: How Pagestone numbers its releases, what counts as its public interface, and how a deprecation works before something goes away.
+---
+
+# Versioning
+
+This page says when a release of Pagestone may break your setup, and what counts as a break.
+Pagestone follows [Semantic Versioning](https://semver.org/) from its first release, 0.1.0.
+
+## The promise
+
+### Before 1.0.0
+
+Pagestone is 0.x and under active development.
+
+- A minor release, from 0.y to 0.(y+1), can break things. A patch release does not, except under
+  [the security exception](#the-security-exception).
+- Pagestone breaks as little as possible.
+- Each break is marked **Breaking** in the [changelog](https://github.com/eizedev/pagestone/blob/main/CHANGELOG.md),
+  with who is affected and what to do.
+
+In a project's `package.json`, a caret range on a 0.x release such as `^0.1.0` covers patch releases
+only, so `npm update` stays on the same minor release. A container image tag that names the minor
+release, such as `0.1`, does the same.
+
+### From 1.0.0
+
+| Release | May contain |
+| --- | --- |
+| Patch (1.2.3 to 1.2.4) | fixes only |
+| Minor (1.2 to 1.3) | additions. What is to go away is only deprecated |
+| Major (1 to 2) | removals of deprecated things. This is the only place for them |
+
+If you take minor and patch releases automatically, nothing breaks without a warning first.
+
+### The security exception
+
+A security fix may close an unsafe default in a minor or patch release. Such a change:
+
+- is marked **Security** in the changelog
+- comes with a way to detect it, for example a log line at start
+- comes with a way back to the old behaviour, unless the old behaviour cannot be made safe
+
+## What is public interface
+
+These are the parts a break can hit. A change to them follows [the promise](#the-promise).
+
+- **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. A
+  break that cannot wait for 1.0.0 is still marked in the changelog; after 1.0.0 it needs `/v2`.
+- **Error types**: the `type` and `status` of each RFC 9457 Problem Details answer. Match on the type,
+  not on the text.
+- **`schemaVersion` and the field names of every schema**: the request, the report schema, the
+  design tokens and the data formats Pagestone reads. A field is added without a new
+  `schemaVersion`; renaming or removing one, or changing what it means, is a break.
+- **Design token names.** Templates and design files refer to them by name.
+- **The command line**: the binary name `pagestone`, its commands, flags, exit codes, and what it
+  writes to standard output.
+- **The MCP tools**: their names and their input and output schemas. A changed tool description is
+  no break, but MCP clients must reconnect to see it, and the changelog says so.
+- **Environment variables** with the prefix `PAGESTONE_` and the keys of the server configuration.
+- **What a template can use**: the names of the values and filters a template receives, once
+  callers can send their own templates.
+- **The lowest supported Node.js version.**
+
+These are not public interface. They can change in any release, and the changelog names a change
+people will notice:
+
+- The look of the default templates, down to the pixel. A PDF is not compared byte by byte.
+- The wording of messages and of the command line's help.
+- The JavaScript modules inside the package. Use the command line, REST or MCP; a page that
+  documents a JavaScript export as public makes it public.
+- The bundled versions of Chromium, ECharts, Mermaid and the fonts, as long as the output keeps its
+  meaning.
+
+## How a deprecation works
+
+From 1.0.0, nothing public goes away without a deprecation first.
+
+1. **An id.** Each deprecation gets a number of its own, `PGS-DEP-NNNN`, counted up from
+   `PGS-DEP-0001`. An id never changes, even if the deprecation is withdrawn.
+2. **A warning.** Using the old form warns at run time, in the way that fits the interface: a
+   `Deprecation` header in a REST answer, a line on standard error from the command line, a log
+   line for a configuration key. Every warning names the id and the replacement.
+3. **Old input keeps working.** Where possible, Pagestone reads the old form and turns it into the
+   new one until the next major release.
+4. **A register entry** in the [register below](#register): the id, what is deprecated, the
+   replacement, the release that deprecated it and the earliest release that removes it.
+5. **A changelog entry** that names the id.
+
+Removal comes no earlier than the next major release.
+
+## Register { #register }
+
+A withdrawn deprecation stays listed with its id.
+
+<!-- An entry looks like this:
+| PGS-DEP-0001 | the request field `oldField` | `newField` | 1.2.0 | 2.0.0 |
+-->
+
+| Id | Deprecated | Replacement | Since | Earliest removal |
+| --- | --- | --- | --- | --- |
+
+## Where this comes from
+
+The rules follow what other projects do:
+
+- [Node.js](https://nodejs.org/api/deprecations.html) numbers each deprecation (`DEP0001`) and never
+  changes an id, even when it withdraws a deprecation.
+- [Kubernetes](https://kubernetes.io/docs/reference/using-api/deprecation-policy/) removes an API
+  element only by incrementing the version of its API group.
+- [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745) defines the `Deprecation` header for HTTP.

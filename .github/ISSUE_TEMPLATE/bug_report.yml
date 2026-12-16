@@ -1,0 +1,39 @@
+name: Bug report
+description: Something does not work as described.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - rendering (a PDF looks wrong or fails)
+        - command line
+        - REST service
+        - MCP server
+        - the container image
+        - the docs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and how you run it
+      placeholder: pagestone 0.1.0 from npm on Node 24, or the container image tag
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: The request, report schema or design tokens that show the problem
+      description: Made-up data, no real data and no tokens or secrets. Leave it empty for the docs.
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, what you expected
+      description: Include the error (the Problem Details answer or the command's output) and a screenshot of the PDF page if it is visual.
+    validations:
+      required: true
