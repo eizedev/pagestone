@@ -11,7 +11,7 @@ export interface JobLimits {
   /**
    * The most milliseconds a whole render may take, from reading the data to the checked PDF. Above
    * the limits of each step, so it ends what they leave: many steps that are each slow but within
-   * their limit. Measured on a laptop: a table of 100,000 rows of two columns, four times the rows a
+   * their limit. Measured on a laptop: a table of 100,000 rows of two columns, five times the rows a
    * table prints by default (blocks/limits.ts), renders and prints in about 6 s.
    */
   readonly timeoutMs: number;
