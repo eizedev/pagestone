@@ -66,6 +66,8 @@ Take `<commit>` from the `eizedev/brand/docs-site@` line in
 [`docs-build.yml`](.github/workflows/docs-build.yml), and `<version>` from
 `docs-site/requirements.txt` at that commit. A page that is not in the `nav` of
 [`zensical.toml`](zensical.toml) is not reachable from the menu: add each new page there.
+A link from a page to a file outside `docs/`, such as `PRODUCT.md`, is a full GitHub address: the
+site only has the pages in `docs/`, and the strict build fails on such a relative link.
 
 The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
 requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and

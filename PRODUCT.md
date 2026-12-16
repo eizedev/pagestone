@@ -31,7 +31,8 @@ Every feature is checked against these three roles.
   run as a job and are fetched once they are done.
 
 What holds it together: the same request gives the same PDF on every interface, and nothing a
-caller sends can run code, read files or reach the network.
+caller sends can run code, read files or reach the network. The one exception is a job's webhook
+address, once the operator switches webhooks on.
 
 ## Principles
 
@@ -43,11 +44,12 @@ Every decision is measured against these.
    When a choice is unclear, it becomes a setting with a secure default rather than a guess.
 3. **Neutral and offline by design.** Pagestone works without internet access: fonts and chart
    libraries come with it, the container image also brings the browser, and there is no telemetry
-   and no update check. It connects only to targets the operator configures. An operator can
-   replace the name Pagestone in the service, its answers, its PDFs and the command line's help and
-   messages, as if they had built it themselves. The command itself stays `pagestone`. The decision
-   record of [#2](https://github.com/eizedev/pagestone/issues/2) will list what is configurable,
-   what stays fixed, and every connection.
+   and no update check. It connects only to targets the operator configures, and to a job's webhook
+   once the operator switches webhooks on. An operator can replace the name Pagestone in the
+   service, its answers, its PDFs and the command line's help and messages, as if they had built it
+   themselves. The command itself stays `pagestone`.
+   [Decision 0002](docs/decisions/0002-neutral-and-offline.md) lists what is configurable and what
+   stays fixed, and [network requests](docs/network-requests.md) every connection.
 4. **Standards instead of our own.** PDF out, JSON Schema for every input, DTCG design tokens,
    REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
