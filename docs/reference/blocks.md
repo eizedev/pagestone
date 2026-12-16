@@ -230,7 +230,8 @@ Pagestone reads the view as pivotkit does, with these rules:
   case, and never runs anything a view holds.
 - The view passes pivotkit's own check, with pivotkit's tighter
   [limits](https://pivotkit.eize.dev/concepts/limits/) for a view from outside, such as at most 50
-  filters. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
+  filters. Before that, the report's own [limits](schemas.md#limits) hold inside the view too: a list
+  of at most 1000 items, such as the items of a filter, and field names of at most 64 characters. pivotkit leaves out a part it cannot use. Pagestone prints no pivot of what is left:
   every issue pivotkit counts as an error fails the block with `block-view`. A warning prints, as
   pivotkit shows it: a filter item that matches only by case selects nothing.
 - A column has the type its reader gave it. A text that looks like a date stays text, so a view
@@ -243,10 +244,12 @@ Pagestone reads the view as pivotkit does, with these rules:
 
 ### Words and locale
 
-- Numbers print in the locale of numbers and dates in the locale of dates, in pivotkit's
-  [formats](https://pivotkit.eize.dev/concepts/values/), so `percent100:2` shows 99.73 as `99.73%`.
-  The headings of columns and rows, such as month names, follow the locale of dates. The view's own
-  `formatting.locale` does not apply: the pivot reads like the rest of the report.
+- Values print in pivotkit's [formats](https://pivotkit.eize.dev/concepts/values/): numbers in the
+  locale of numbers, so `percent100:2` shows 99.73 as `99.73%`, and dates in the locale of dates.
+- pivotkit's own text follows the locale of dates: the headings of rows and columns, such as month
+  names, and the order of text items. A number in a heading shows as pivotkit writes it, such as
+  `1234.5`. The view's own `formatting.locale` does not apply: the pivot reads like the rest of the
+  report.
 - pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
   such as "Sum of incidents". It writes them in German for a report in German, in English for any
   other language. Give a value its name with `label` in the view, and the other words with
@@ -257,10 +260,12 @@ Pagestone reads the view as pivotkit does, with these rules:
 - A pivot prints through the table's chunks, so a long pivot prints like a [long table](#long-tables).
   A row label stands in the first row of its group, and again at the top of each chunk.
 - A field on the columns can add a column for each of its values. A pivot prints at most 20
-  columns, its row labels included: on an A4 page, 15 columns of five-digit numbers already break
-  numbers over lines. Put a field with many values on the rows.
-- A pivot prints at most 500,000 cells, headers included, as many as the longest table. pivotkit
-  counts them before it builds the table. pivotkit's own limits on groups and work apply too.
+  columns, its row labels included. On an A4 page in the default template, 12 columns of
+  five-digit numbers already break each number over two lines. Put a field with many values on the
+  rows.
+- A pivot prints at most 100,000 rows, its subtotals and totals included, as many as a table, and at
+  most 500,000 cells, headers included. pivotkit counts the cells before it builds the table.
+  pivotkit's own limits on groups and work apply too.
 - A pivot over a limit fails as a whole with `block-too-large`.
 
 ## Formats

@@ -15,12 +15,17 @@ export interface BlockLimits {
   /** The most UTF-8 bytes of HTML one block may make: 100,000 table rows make about 15 MiB. */
   readonly outputBytes: number;
   /**
-   * The most columns one pivot prints, its row labels included. Measured on the default A4 page at
-   * the body size: 15 columns of five-digit numbers already break each number over two lines, and
-   * 28 columns break them digit by digit. 20 leave room for short numbers and a landscape page
-   * (#19); a pivot with more fails, since a field on the columns can add hundreds of them.
+   * The most columns one pivot prints, its row labels included. A field on the columns can add a
+   * column for each of its values, hundreds of them. Measured with the default template on A4: 12
+   * columns of five-digit numbers already break each number over two lines, and 28 columns break
+   * them digit by digit. 20 leave room for short numbers and a wider page.
    */
   readonly pivotColumns: number;
+  /**
+   * The most body rows one pivot prints, its subtotal and total rows included: as many as a table
+   * prints (tableRows), measured the same way. A limit of its own, so an operator sets it apart.
+   */
+  readonly pivotRows: number;
   /**
    * The most cells (rows times columns, headers included) one pivot prints, counted by pivotkit
    * before it builds the grid: as many as the measured table of 100,000 rows of five columns.
@@ -32,6 +37,7 @@ export const BLOCK_LIMITS: BlockLimits = Object.freeze({
   tableRows: 100_000,
   outputBytes: 32 * 1024 * 1024,
   pivotColumns: 20,
+  pivotRows: 100_000,
   pivotCells: 500_000,
 });
 

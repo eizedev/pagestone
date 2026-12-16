@@ -82,6 +82,10 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
   } catch (error) {
     throw blockErrorOf(error, limits);
   }
+  if (grid.bodyRows.length > limits.pivotRows) {
+    const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;
+    throw new BlockError("block-too-large", message, "/view");
+  }
   if (grid.columnCount > limits.pivotColumns) {
     const message = `Has more than ${String(limits.pivotColumns)} columns, the most a pivot prints. Put a field on the rows instead of the columns, or show fewer values.`;
     throw new BlockError("block-too-large", message, "/view");

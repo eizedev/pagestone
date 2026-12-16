@@ -16,6 +16,7 @@ import {
   jsonReader,
   PivotViewError,
   renderBlock,
+  renderDocument,
   resolveLocale,
   type BlockContext,
   type LocaleSettings,
@@ -102,6 +103,30 @@ suite("numbers and locale", () => {
     const view = { ...BY_MONTH, formatting: { locale: "fr-FR" } };
     assert.equal(render({ view }), render({ view: BY_MONTH }));
   });
+
+  test("pivotkit's own text follows the locale of dates: headings as pivotkit shows them, text order", () => {
+    const table: Table = {
+      columns: ["n", "name", "v"],
+      rows: [
+        [1234.5, "Äpfel", 1000.5],
+        [2, "Zebra", 2],
+        [3, "Apfel", 3],
+      ],
+    };
+    const locale = { language: "de-DE", numbers: "de-CH", dates: "sv-SE" };
+    const view = (field: string) => ({ rows: [field], values: [{ field: "v", agg: "sum" }] });
+    // a number on the rows is a heading, as plain as pivotkit writes it; the values are numbers
+    assert.deepEqual(rows(render({ view: view("n") }, locale, table)).slice(0, 3), [
+      "2|2.0",
+      "3|3.0",
+      "1234.5|1&#39;000.5",
+    ]);
+    // Swedish sorts Ä after Z
+    assert.deepEqual(
+      rows(render({ view: view("name") }, locale, table)).map((row) => row.split("|")[0]),
+      ["Apfel", "Zebra", "Äpfel", "Gesamtergebnis"],
+    );
+  });
 });
 
 suite("formats and words", () => {
@@ -171,6 +196,11 @@ suite("the view", () => {
       { code: "unknownField", path: "/view/filters/0" },
     ]);
     assert.doesNotMatch(error.message, /Secret|evaluate|units/);
+  });
+
+  test("an unknown key at the top of a view is named as written", () => {
+    const error = viewError(() => render({ view: { "rows.0/x": ["region"] } }));
+    assert.deepEqual(error.issues, [{ code: "unknownKey", path: "/view/rows.0~1x" }]);
   });
 
   test("a view holds names only: anything else is an issue, never code", () => {
@@ -268,6 +298,17 @@ suite("limits", () => {
     );
   });
 
+  test("more rows than a pivot prints fail as a whole, subtotals counted", () => {
+    const view = { rows: ["region", "product"], values: [{ field: "units", agg: "sum" }] };
+    // four rows of data, two subtotals and the grand total
+    assert.equal(rows(render({ view })).length, 7);
+    fails(
+      () => render({ view }, undefined, sales, { limits: { pivotRows: 6 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
   test("more cells than a pivot prints fail before pivotkit builds the grid", () => {
     const view = { rows: ["region", "product"], values: [{ field: "units", agg: "sum" }] };
     fails(
@@ -301,5 +342,28 @@ suite("limits", () => {
       "|Item 00999|1",
       "A|Item 01000|1",
     ]);
+  });
+});
+
+suite("in a document", () => {
+  const document = (view: unknown) => {
+    const block = { type: "pivot", data: "sales", view } as PivotBlock;
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [block] }] };
+    const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => sales };
+    return renderDocument({ report }, context);
+  };
+
+  test("the default template places the pivot with the blocks' stylesheet", async () => {
+    const html = await document(BY_MONTH);
+    assert.match(html, /<tr class="ps-table-total"><td>Grand Total<\/td>/);
+    assert.match(html, /\.ps-pivot-subtotal td/);
+  });
+
+  test("a view that fails reaches the caller with its issues", async () => {
+    await assert.rejects(document({ rows: ["Secret"] }), (error: unknown) => {
+      assert.ok(error instanceof PivotViewError);
+      assert.deepEqual(error.issues, [{ code: "unknownField", path: "/view/rows/0" }]);
+      return true;
+    });
   });
 });

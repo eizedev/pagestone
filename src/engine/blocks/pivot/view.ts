@@ -34,22 +34,31 @@ export class PivotViewError extends BlockError {
   }
 }
 
+/** A step of a JSON Pointer, with `~` and `/` escaped (RFC 6901). */
+const escapeStep = (step: string): string => step.replaceAll("~", "~0").replaceAll("/", "~1");
+
 /** A path of pivotkit's, such as `filters[0].items`, as a JSON Pointer under /view. */
 function viewPointer(path: string): string {
   const steps = path
     .replace(/\[(\d+)\]/g, ".$1")
     .split(".")
     .filter((step) => step !== "");
-  return ["/view", ...steps.map((step) => step.replaceAll("~", "~0").replaceAll("/", "~1"))].join(
-    "/",
-  );
+  return ["/view", ...steps.map(escapeStep)].join("/");
 }
+
+/**
+ * The place of an error issue. An unknown key is an error only at the top of a view (inside a part
+ * it is a warning), and its path is the key as written, dots and brackets included, cut at 100
+ * characters by pivotkit.
+ */
+const placeOf = (issue: Issue): string =>
+  issue.code === "unknownKey" ? `/view/${escapeStep(issue.path)}` : viewPointer(issue.path);
 
 /** The issues of the severity "error", as ViewIssues; pivotkit gives every issue a code. */
 export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
   return issues
     .filter((issue) => issue.severity !== "warning")
-    .map((issue) => ({ code: issue.code ?? "unknown", path: viewPointer(issue.path) }));
+    .map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
 }
 
 /** The view normalised against the data, or a PivotViewError with its error issues. */
