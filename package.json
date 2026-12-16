@@ -19,6 +19,7 @@
     "format": "prettier --write .",
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
+    "tokens": "node scripts/tokens.ts",
     "growth": "node scripts/growth.ts",
     "images": "node scripts/doc-images.ts",
     "decisions": "node scripts/decisions.ts"

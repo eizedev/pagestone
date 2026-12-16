@@ -56,6 +56,16 @@ npm run growth   # the growth guards, below
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
+- A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
+  it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
+- `test/repository/literals.test.ts` fails on a colour (hex or a colour function, in CSS also a
+  colour name) or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. In
+  code it also fails on a number given to a style property, such as `fontSize: 12`. Use a token: a
+  CSS custom property in CSS, the generated constants in code. It reads the TypeScript, JavaScript
+  and CSS files of the git checkout; its header names the style properties and what it cannot see.
+- An exception to that check is an entry in `EXCEPTIONS` in the same file: a file, how many
+  literals it holds, and why. The list may only shrink: a new literal waits for a maintainer, and a
+  test fails until the count and the limit beside the list are raised.
 
 Every change to Markdown:
 
