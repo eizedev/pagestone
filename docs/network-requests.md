@@ -38,7 +38,7 @@ A render with the default settings makes no connection, whatever the template, c
   [#17](https://github.com/eizedev/pagestone/issues/17)).
 - Fonts, ECharts and Mermaid come with Pagestone.
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
-  off. They would be connections too.
+  off ([#21](https://github.com/eizedev/pagestone/issues/21)). They would be connections too.
 - Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server serves
   them under `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
 - The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
@@ -48,11 +48,12 @@ A render with the default settings makes no connection, whatever the template, c
 An end-to-end test prints each default template in a container without network access
 ([#39](https://github.com/eizedev/pagestone/issues/39)).
 
-## Targets the operator configures or allows
+## Targets the operator configures or switches on
 
-The server connects to:
+The server connects to these. Each connection to a host name starts with a lookup through the
+system's resolver.
 
-- each OpenID Connect issuer in its configuration, for its metadata and key set
+- each OpenID Connect issuer in its configuration, for its discovery document and signing keys
   ([#35](https://github.com/eizedev/pagestone/issues/35))
 - the webhook a caller gives a job, sent when the job finishes or fails. Webhooks are off by
   default; the operator switches them on. A webhook refuses private, loopback, link-local and cloud

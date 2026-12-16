@@ -1,6 +1,6 @@
 ---
 title: Neutral and offline by design
-description: An operator can replace the name Pagestone in everything people see, the interface names stay fixed, and Pagestone works without internet access and connects only to targets the operator configures or allows.
+description: An operator can replace the name Pagestone in everything people see, the interface names stay fixed, and Pagestone works without internet access and connects only to targets the operator configures, plus a job's webhook once the operator switches webhooks on.
 status: accepted
 date: 2026-12-16
 ---
