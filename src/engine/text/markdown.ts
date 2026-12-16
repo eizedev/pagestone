@@ -1,0 +1,97 @@
+// Markdown to HTML, without raw HTML: CommonMark with GitHub's tables and strikethrough. Raw HTML in
+// the source stays text, and an image becomes its alternative text. The HTML is not yet safe to
+// print: the sanitiser (sanitise.ts) checks it like any HTML fragment.
+import markdownit from "markdown-it";
+import type { Env, MarkdownIt, StateBlock, StateCore, Token } from "markdown-it";
+import { TextLimitError, type TextLimits } from "./limits.ts";
+
+/** What one parse carries through the rules: the limits and the table cells counted so far. */
+interface ParseEnv extends Env {
+  limits: TextLimits;
+  tableCells: number;
+}
+
+// a GitHub table's delimiter row, such as `| :-- | --: |`, with at least one pipe
+const DELIMITER_ROW = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/;
+
+function lineText(state: StateBlock, line: number): string {
+  const start = (state.bMarks[line] ?? 0) + (state.tShift[line] ?? 0);
+  return state.src.slice(start, state.eMarks[line]).trim();
+}
+
+/**
+ * Counts the cells of a table that starts at `startLine` against the limit, before the table rule
+ * builds it, and fails the parse when the block's tables together have too many. It reads the rows
+ * up to the next blank line, as the table rule does, so it counts at least the cells the table
+ * gets. It never takes the line itself: the table rule still decides whether a table starts here.
+ */
+function countTableCells(state: StateBlock, startLine: number, endLine: number, silent: boolean) {
+  const env = state.env as ParseEnv;
+  const delimiterLine = startLine + 1;
+  // a silent call only asks whether a table could end a paragraph; the real call follows
+  if (silent || delimiterLine >= endLine) return false;
+  const delimiter = lineText(state, delimiterLine);
+  if (!delimiter.includes("|") || !DELIMITER_ROW.test(delimiter)) return false;
+  const columns = delimiter.replace(/^\||\|$/g, "").split("|").length;
+  const limit = env.limits.tableCells;
+  let line = delimiterLine + 1;
+  while (line < endLine && !state.isEmpty(line) && env.tableCells <= limit) {
+    env.tableCells += columns;
+    line++;
+  }
+  env.tableCells += columns; // the header row
+  if (env.tableCells > limit) throw new TextLimitError("text-table-too-large", limit);
+  return false;
+}
+
+/** Moves a table cell's alignment from a `style` attribute, which the sanitiser drops, to `align`. */
+function alignCells(state: StateCore) {
+  for (const token of state.tokens) {
+    if (token.type !== "th_open" && token.type !== "td_open") continue;
+    const style = token.attrGet("style");
+    if (style === null) continue;
+    token.attrs = (token.attrs ?? []).filter(([name]) => name !== "style");
+    token.attrSet("align", String(style).replace("text-align:", ""));
+  }
+}
+
+function createParser(): MarkdownIt {
+  // the default preset is CommonMark with tables and strikethrough; linkify and typographer stay off
+  const md = markdownit("default", { html: false, linkify: false, typographer: false });
+  md.block.ruler.before("table", "table_cells", countTableCells, {
+    alt: ["paragraph", "reference"],
+  });
+  md.core.ruler.push("align_cells", alignCells);
+  // images come only as image blocks, with their own limits; in text an image is its alt text
+  md.renderer.rules.image = (tokens, index, options, env, renderer) =>
+    md.utils.escapeHtml(renderer.renderInlineAsText(tokens[index]?.children ?? [], options, env));
+  return md;
+}
+
+const parser = createParser();
+
+/**
+ * The least number of characters the tokens become as HTML: their text and attribute values. A
+ * link reference used many times repeats its address each time, so this finds an output over the
+ * limit before the renderer builds it.
+ */
+function textLength(tokens: readonly Token[]): number {
+  let length = 0;
+  for (const token of tokens) {
+    // an inline token's content is its source; its children hold what it becomes
+    length += token.children ? textLength(token.children) : token.content.length;
+    for (const [, value] of token.attrs ?? []) length += String(value).length;
+  }
+  return length;
+}
+
+/** The HTML of a Markdown text, raw HTML in it escaped. Throws a TextLimitError over a limit. */
+export function markdownToHtml(source: string, limits: TextLimits): string {
+  const env: ParseEnv = { limits, tableCells: 0 };
+  const tokens = parser.parse(source, env);
+  // characters are at most as many as UTF-8 bytes, so a text over the limit is surely over it
+  if (textLength(tokens) > limits.outputBytes) {
+    throw new TextLimitError("text-output-too-large", limits.outputBytes);
+  }
+  return parser.renderer.render(tokens, parser.options, env);
+}
