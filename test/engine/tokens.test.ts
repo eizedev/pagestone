@@ -72,8 +72,12 @@ suite("resolveTokens", () => {
           b: { $type: "color", $value: "{a}" },
         },
       ],
-      [/Name a\.b has a character/, { "a.b": { $type: "number", $value: 1 } }],
-      [/Name a b has a character/, { "a b": { $type: "number", $value: 1 } }],
+      [/Name a\.b is not allowed/, { "a.b": { $type: "number", $value: 1 } }],
+      [/Name a b is not allowed/, { "a b": { $type: "number", $value: 1 } }],
+      [
+        /Name __proto__ is not allowed/,
+        JSON.parse('{ "__proto__": { "x": { "$type": "number", "$value": 1 } } }') as TokenGroup,
+      ],
       [/a is neither a token nor a group/, JSON.parse('{ "a": null }') as TokenGroup],
     ];
     for (const [message, tree] of cases) assert.throws(() => resolveTokens(tree), message);

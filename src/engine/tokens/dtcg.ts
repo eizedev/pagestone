@@ -83,9 +83,10 @@ function collect(group: TokenGroup, path: string[], inherited: TokenType | undef
       throw new Error(`${[...path, name].join(".")} is neither a token nor a group`);
     }
     // DTCG forbids { } and . in a name; Pagestone also keeps it a valid part of a CSS name
-    if (!/^[\w-]+$/.test(name)) {
+    // a name such as __proto__ would reach Object.prototype where tokens become objects
+    if (!/^[\w-]+$/.test(name) || ["__proto__", "constructor", "prototype"].includes(name)) {
       throw new Error(
-        `Name ${[...path, name].join(".")} has a character other than a-z, 0-9, _ or -`,
+        `Name ${[...path, name].join(".")} is not allowed: use a-z, 0-9, _ and -, and not __proto__, constructor or prototype`,
       );
     }
     if (isToken(node)) found.set([...path, name].join("."), { token: node, groupType });

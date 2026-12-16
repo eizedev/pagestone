@@ -60,7 +60,8 @@ npm test         # node --test on test/**/*.test.ts
 - `test/repository/literals.test.ts` fails on a colour (hex or a colour function, in CSS also a
   colour name) or an absolute length (`px`, `pt`, `mm` and the like) outside the token source. In
   code it also fails on a number given to a style property, such as `fontSize: 12`. Use a token: a
-  CSS custom property in CSS, the generated constants in code. Its header names what it cannot see.
+  CSS custom property in CSS, the generated constants in code. It reads TypeScript, JavaScript and
+  CSS files; its header names what it cannot see.
 - An exception to that check names its reason in the file's list. The list may only shrink: a new
   entry waits for a maintainer, and a test fails until the limit beside the list is raised.
 

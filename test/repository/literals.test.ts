@@ -6,8 +6,10 @@
 //
 // The check reads every TypeScript, JavaScript and CSS file git tracks or would track. In code it
 // reads string and template literals, and a number given to a style property such as
-// `fontSize: 12` or `"line-height": 1.5` (style properties take numbers as pixels); comments do not
-// count. In CSS it reads everything outside comments, and colour names in declaration values. The
+// `fontSize: 12` or `"line-height": 1.5` (such a number is a length, a weight or a height that
+// belongs in a token); comments do not
+// count. The style properties are those of STYLE_PROPERTY below; others, such as `width` or `top`,
+// pass. In CSS it reads everything outside comments, and colour names in declaration values. The
 // template files of #19 join it with their file type.
 //
 // Known limits: a colour name in a code string (`"red"`) passes, because such words are also
@@ -38,34 +40,38 @@ const STRUCTURAL = new Set([
 
 interface Exception {
   file: string;
-  /** The literal as the check reports it, or `*` for every literal of the file. */
-  literal: string;
+  /**
+   * The literals as the check reports them, or `*` for every literal of a file made of colours or
+   * lengths throughout. Name them one by one where you can: a new one then fails.
+   */
+  literals: readonly string[] | "*";
   reason: string;
 }
 
 /**
- * Literals the check lets through, each with its reason. The list only shrinks: a new entry fails
- * the test below until a maintainer raises MOST_EXCEPTIONS, and an entry that no longer matches
- * fails until it is removed and the limit lowered. Prefer a token.
+ * Literals the check lets through, with their reasons. The list only shrinks. MOST_EXCEPTIONS
+ * counts each named literal and each `*` once: a new one fails the test below until a maintainer
+ * raises the limit, and one that no longer matches fails until it is removed and the limit
+ * lowered. Prefer a token.
  */
 const EXCEPTIONS: readonly Exception[] = [
   {
     file: "test/engine/tokens.test.ts",
-    literal: "*",
+    literals: "*",
     reason: "colours and lengths as input and expected output of the token walk and its CSS",
   },
   {
     file: "scripts/doc-images/palette.ts",
-    literal: "*",
+    literals: "*",
     reason: "the doc images' light and dark brand palette; the default design has no dark variant",
   },
   {
     file: "scripts/doc-images/flow.ts",
-    literal: "*",
+    literals: ["gap: 16", "radius: 2", "radius: 3", "radius: 8", "radius: 10", "radius: 12"],
     reason: "the flow diagram's geometry in SVG user units, not measures of a printed page",
   },
 ];
-const MOST_EXCEPTIONS = 3;
+const MOST_EXCEPTIONS = 8;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;
@@ -99,25 +105,24 @@ function inText(text: string): string[] {
   return [...text.matchAll(COLOUR), ...text.matchAll(LENGTH)].map((match) => match[0]);
 }
 
-/** The colour names in the declaration values of a stylesheet, outside strings and var(). */
+/**
+ * The colour names in the declaration values of a stylesheet, outside strings, var() and url().
+ * A piece of text that ends with `{` is a selector; one that ends with `;` or `}` is a
+ * declaration, at any depth of nesting.
+ */
 function namedColours(code: string): string[] {
-  const values = code
-    .replace(/"[^"]*"|'[^']*'/g, "")
-    .replace(/var\([^)]*\)/g, "")
-    .matchAll(/\{([^{}]*)\}/g); // the body of each innermost block: declarations, no selectors
-  return [...values].flatMap(([, body]) =>
-    (body ?? "")
-      .split(";")
-      .flatMap(
-        (declaration) =>
-          declaration
-            .split(":")
-            .slice(1)
-            .join(":")
-            .match(/[a-z]+/gi) ?? [],
-      )
-      .filter((word) => NAMED.has(word.toLowerCase())),
-  );
+  const plain = code.replace(/"[^"]*"|'[^']*'/g, "").replace(/(?:var|url)\([^)]*\)/g, "");
+  return [...plain.matchAll(/([^{};]*)([{};]|$)/g)]
+    .filter(([, , end]) => end !== "{")
+    .flatMap(
+      ([, declaration]) =>
+        (declaration ?? "")
+          .split(":")
+          .slice(1)
+          .join(":")
+          .match(/[a-z]+/gi) ?? [],
+    )
+    .filter((word) => NAMED.has(word.toLowerCase()));
 }
 
 /** The colour and length literals in a stylesheet, outside its comments. */
@@ -185,7 +190,7 @@ function read(file: string): string | undefined {
   }
 }
 
-function findings(): { file: string; literal: string }[] {
+function findings(): Finding[] {
   return checkedFiles().flatMap((file) => {
     const text = read(file);
     if (text === undefined) return [];
@@ -198,7 +203,8 @@ suite("the check itself", () => {
   test("finds colours and lengths in CSS, outside comments", () => {
     const css = `/* #fff 4px */
       .a { color: #1a2b3c; margin: 4px -0.5pt; width: 20mm; }
-      .b { background: rgb(0 0 0 / 50%); border-color: White; fill: oklch(0.5 0.1 200); }`;
+      .b { background: rgb(0 0 0 / 50%); border-color: White; fill: oklch(0.5 0.1 200); }
+      .n { color: red; .m { top: 1em; } }`;
     assert.deepEqual(cssLiterals(css), [
       "#1a2b3c",
       "rgb(",
@@ -207,6 +213,7 @@ suite("the check itself", () => {
       "-0.5pt",
       "20mm",
       "White",
+      "red",
     ]);
   });
 
@@ -214,7 +221,7 @@ suite("the check itself", () => {
     const css = `.red:hover, #main, li:not(.pink) a.tan { color: var(--ps-color-text-default);
       margin: 1.5em 2rem 0; width: 50%; background: transparent; border-color: currentColor;
       font-weight: 700; fill: var(--ps-color-chart-gold); }
-      .q::before { content: "red"; }`;
+      .q::before { content: "red"; } .u { background: url(img/red.png); }`;
     assert.deepEqual(cssLiterals(css), []);
   });
 
@@ -242,11 +249,16 @@ suite("the check itself", () => {
   });
 });
 
-/** Whether an exception covers a finding: the same file, and the same literal or `*`. */
-function covers(exception: Exception, finding: { file: string; literal: string }): boolean {
+interface Finding {
+  file: string;
+  literal: string;
+}
+
+/** Whether an exception covers a finding: the same file, and one of its literals or `*`. */
+function covers(exception: Exception, finding: Finding): boolean {
   return (
     exception.file === finding.file &&
-    (exception.literal === "*" || exception.literal === finding.literal)
+    (exception.literals === "*" || exception.literals.includes(finding.literal))
   );
 }
 
@@ -256,19 +268,27 @@ suite("the repository", () => {
     assert.deepEqual(found, [], "use a design token, see docs/concepts/design-tokens.md");
   });
 
-  test("each exception has a reason and still matches a literal", () => {
+  test("each exception has a reason, and each of its literals is still there", () => {
     const found = findings();
-    for (const exception of EXCEPTIONS) {
-      assert.ok(exception.reason.trim() !== "", `${exception.file}: give a reason`);
-      assert.ok(
-        found.some((finding) => covers(exception, finding)),
-        `${exception.file}: stale`,
-      );
+    for (const { file, literals, reason } of EXCEPTIONS) {
+      assert.ok(reason.trim() !== "", `${file}: give a reason`);
+      const inFile = found.filter((finding) => finding.file === file).map((f) => f.literal);
+      const stale =
+        literals === "*"
+          ? inFile.length > 0
+            ? []
+            : ["*"]
+          : literals.filter((l) => !inFile.includes(l));
+      assert.deepEqual(stale, [], `${file}: remove what is gone and lower MOST_EXCEPTIONS`);
     }
   });
 
   test("the exception list does not grow, and the limit follows when it shrinks", () => {
-    assert.equal(EXCEPTIONS.length, MOST_EXCEPTIONS);
+    const count = EXCEPTIONS.reduce(
+      (sum, e) => sum + (e.literals === "*" ? 1 : e.literals.length),
+      0,
+    );
+    assert.equal(count, MOST_EXCEPTIONS);
   });
 
   test("every structural exemption names a file that exists", () => {

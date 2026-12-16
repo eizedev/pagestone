@@ -40,7 +40,8 @@ Pagestone understands these types:
 
 Today the only design is Pagestone's own default, so these values are not checked yet. The token
 schema of [#11](https://github.com/eizedev/pagestone/issues/11) will check each value of a design
-from outside against its type. Token names use letters, digits, `_` and `-`.
+from outside against its type. Token names use letters, digits, `_` and `-`, so each is a valid
+part of a CSS name.
 
 DTCG allows only `px` and `rem` as units. Pagestone adds `pt` and `mm`, because a printed page is
 measured in them ([decision 0003](../decisions/0003-design-tokens.md)).
@@ -76,9 +77,7 @@ colours are not checked against the page yet; that comes with the charts
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
 `color: var(--ps-color-text-muted)` and `margin-block: var(--ps-space-4)`.
 
-Pagestone's own code and stylesheets use no colour or absolute length of their own. A check fails
-on a hex colour, a colour function or a `px`, `pt` or `mm` value outside the tokens. In CSS it
-also fails on a colour name, and in code on a number given to a style property such as `fontSize`.
-It reads TypeScript, JavaScript and CSS files; template files join it with the templates.
+Pagestone's own code and stylesheets take their colours and absolute lengths from the tokens. A
+check fails on any other, apart from a short list of exceptions with their reasons.
 [Contributing](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#check-your-change)
-says how it works.
+says what it reads and how the exceptions work.
