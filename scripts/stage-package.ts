@@ -34,7 +34,7 @@ const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
  * is not TypeScript, such as a stylesheet or a template, but is missing from dist/: tsc copies
  * none of them, the build copies them beside the modules, and the engine reads them at run time.
  */
-export function packProblems(paths: readonly string[], sources: readonly string[] = []): string[] {
+export function packProblems(paths: readonly string[], sources: readonly string[]): string[] {
   const problems = paths
     .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path))
     .map((path) => `${path} does not belong in the package`);
@@ -76,7 +76,8 @@ const ENTRY = /^dist\/[^/]+\/index\.js$/;
 /**
  * Renders a small report's HTML with the installed engine, as renderPdf does before it prints, so
  * no Chromium is needed: the template worker starts, the templates and stylesheets are read from
- * dist/, and the bundled fonts from the installed Fontsource packages.
+ * dist/, and the bundled fonts from the installed Fontsource packages. The print itself is not
+ * checked here; the tests print in Chromium.
  */
 async function renderInstalled(installed: string, request: object): Promise<void> {
   const engine = (await import(
