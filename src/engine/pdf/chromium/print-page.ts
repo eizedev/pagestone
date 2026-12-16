@@ -1,15 +1,7 @@
-// The print page: one job in a fresh browser context that has no way out. The layers come from the
-// concept spike, where 24 attacks ran against them; each catches something the others miss:
-//
-//   setContent         the page's origin is about:blank, so Chromium refuses file:// resources
-//   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
-//   route              every request except data: is aborted; it alone stops a meta refresh's request
-//   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   markup             what the later layers cannot handle fails the job early (REFUSED below)
-//   main frame         any navigation of the page fails the job
-//   links              only https, mailto and #fragment links reach the PDF
-//
-// AGENTS.md ("Rendering rules") holds the rules; docs/concepts/printing.md explains them.
+// The print page: one job in a fresh browser context that has no way out. Its layers came from the
+// concept spike, where 24 attacks ran against them; each catches something the others miss.
+// docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
+// holds the rule. Each function below names the layer it builds.
 import type { Browser, BrowserContextOptions, Page, Route } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
 

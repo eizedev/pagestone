@@ -77,11 +77,15 @@ suite("one shared browser", () => {
 
 suite("close", () => {
   test("close fails a running job with closed", async () => {
-    const engine = createChromiumEngine({ launch: launchInto(trap) });
-    await engine.start();
-    const job = rejectsWith(engine.print(DOCUMENT.repeat(20_000)), "closed");
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await engine.close();
+    const launched: Browser[] = [];
+    const watched = createChromiumEngine({ launch: launchInto(trap, launched) });
+    await watched.start();
+    const job = rejectsWith(watched.print(DOCUMENT.repeat(20_000)), "closed");
+    // close while the job's page exists
+    while (launched[0]?.contexts().every((context) => context.pages().length === 0) ?? true) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    await watched.close();
     await job;
   });
 

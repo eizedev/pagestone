@@ -52,12 +52,14 @@ const SANDBOX_OFF = [
  * its process and profile would stay behind. A service that drains jobs on shutdown (#33) decides
  * this again.
  */
-const LAUNCH_OPTIONS: LaunchOptions = Object.freeze({
-  // Playwright turns the sandbox off unless this is true
-  chromiumSandbox: true,
-  // --enable-automation lets the check below read the browser's command line over CDP
-  args: [...BACKGROUND_SERVICES_OFF, "--enable-automation"],
-});
+function launchOptions(): LaunchOptions {
+  return {
+    // Playwright turns the sandbox off unless this is true
+    chromiumSandbox: true,
+    // --enable-automation lets the check below read the browser's command line over CDP
+    args: [...BACKGROUND_SERVICES_OFF, "--enable-automation"],
+  };
+}
 
 /**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
@@ -68,7 +70,8 @@ export async function startChromium(
 ): Promise<Browser> {
   let browser: Browser;
   try {
-    browser = await launch(LAUNCH_OPTIONS);
+    // fresh options per launch, so that no launcher changes the next one
+    browser = await launch(launchOptions());
   } catch (error) {
     throw new PdfEngineError(
       "launch",
