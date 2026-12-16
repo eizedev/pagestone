@@ -95,9 +95,6 @@ const HOSTILE: Record<string, string[]> = {
   "a link's action for its parent page": linkWith(
     "/Dest [3 0 R /Fit] /PA << /S /Launch /F (calc.exe) >>",
   ),
-  "an action behind a reference of a later generation": linkWith("/A 5 1 R").concat(
-    "<< /S /Launch /F (calc.exe) >>",
-  ),
   "an action dressed as the attributes of a structure element": linkWith(
     "/A << /O /Layout /URI (javascript:1) >>",
   ),
@@ -125,6 +122,18 @@ suite("the check refuses", () => {
       Buffer.from("5 1 obj\n<< /S /Launch /F (calc.exe) >>\nendobj\n", "latin1"),
     ]);
     await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+  });
+
+  test("references that name no object, which a viewer might follow elsewhere", async () => {
+    const cases = [
+      linkWith("/A << /S /GoTo /D [3 0 R /Fit] /Next 5 1 R >>").concat("<< /S /Launch /F (x) >>"),
+      basics("", "/Annots 4 1 R").concat("[5 0 R]", "<< /Subtype /RichMedia /Rect [0 0 1 1] >>"),
+      basics("", "/Annots 9 0 R"),
+      linkWith("/A 5 1 R").concat("<< /S /Launch /F (x) >>"),
+    ];
+    for (const objects of cases) {
+      await assert.rejects(finishPdf(buildPdf(objects), METADATA), failsWith("unreadable"));
+    }
   });
 
   test("an older revision's object that a later one no longer uses", async () => {

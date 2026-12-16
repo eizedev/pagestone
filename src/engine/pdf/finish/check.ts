@@ -16,7 +16,7 @@ import {
 } from "@cantoo/pdf-lib";
 import type { PDFContext, PDFObject } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { dictionaries, nameOf, resolve, type Place } from "./objects.ts";
+import { dictionaries, nameOf, references, resolve, type Place } from "./objects.ts";
 
 /** Keys that never belong in a report, wherever they stand, with what they hold. */
 const FORBIDDEN_KEYS: ReadonlyMap<string, string> = new Map([
@@ -203,11 +203,27 @@ function checkReadable(context: PDFContext): void {
 }
 
 /**
+ * Refuses a reference that names no object, such as one of a later generation: the check could not
+ * follow it, and a viewer that ignores generations would.
+ */
+function checkReferences(context: PDFContext): void {
+  for (const reference of references(context)) {
+    if (reference.generationNumber !== 0 || context.lookup(reference) === undefined) {
+      throw new PdfEngineError(
+        "unreadable",
+        `The finished PDF holds a reference to no object (${reference.toString()}).`,
+      );
+    }
+  }
+}
+
+/**
  * Checks every object of a PDF and throws a PdfEngineError "refused" at the first thing it refuses,
  * or "unreadable" when the PDF has no catalogue.
  */
 export function checkPdf(context: PDFContext): void {
   checkReadable(context);
+  checkReferences(context);
   checkCatalog(context);
   for (const place of dictionaries(context)) checkDictionary(context, place);
 }
