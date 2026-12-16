@@ -73,7 +73,7 @@ These join the table with the pull requests that bring them:
   the package people install.
 - `test/` - tests for `node --test`, in the folder of the part they test (`test/engine/`, ...), and
   `test/repository/` for the rules of the repository: exact pins, the Node.js version, the import
-  boundaries, the doc images.
+  boundaries, the doc images, the decision records.
 - `assets/` - icon, README headers (light and dark) and social preview, generated in eizedev/brand.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
@@ -82,7 +82,7 @@ These join the table with the pull requests that bring them:
   are not committed. `docs/images/` holds the images of the README and the site, light and dark,
   drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the drawing of
-  the doc images and the copy step of the docs site.
+  the doc images, the decision index (`decisions.ts`) and the copy step of the docs site.
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
   Dependabot.

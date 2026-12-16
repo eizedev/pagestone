@@ -135,7 +135,8 @@ differs from the image's title. The script needs no network.
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
 - `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
-  on the Node.js version of `.node-version`. `test` includes the check of the [images](#images).
+  on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
+  and the [decision records](#record-a-decision).
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of
@@ -201,7 +202,9 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 1. Copy the layout of an existing record. Take the next free number and link the issue or pull
    request the decision comes from.
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
-3. Add the record to the [index](docs/decisions/index.md).
+3. Run `npm run decisions`. It checks the records against the rules of 0001 and writes the
+   [index](docs/decisions/index.md) from their front matter. Commit both; `npm test` fails while the
+   index is stale.
 
 When and how a record becomes `accepted` or `superseded` is in
 [0001](docs/decisions/0001-record-decisions.md).

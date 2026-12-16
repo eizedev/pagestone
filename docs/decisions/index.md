@@ -3,6 +3,8 @@ title: Decisions
 description: The decision records of Pagestone - each lasting decision with its reason, and what is binding.
 ---
 
+<!-- Written by scripts/decisions.ts from the records in this folder: run npm run decisions. -->
+
 # Decisions
 
 Each record states a decision and its reason, and links its issue or pull request. It follows the
@@ -15,8 +17,8 @@ A record's status says how far it binds:
 - **superseded**: history
 
 A change to an accepted decision is a new record that supersedes or amends the old one.
-[0001](0001-record-decisions.md) has the rules and the format. A pull request that
-adds or supersedes a record updates this list.
+[0001](0001-record-decisions.md) has the rules and the format. `npm run decisions` checks the
+records and writes this list from their front matter.
 
 | Number | Decision | Status | Date |
 | --- | --- | --- | --- |

@@ -20,7 +20,8 @@
     "types": "tsc",
     "test": "node --test \"test/**/*.test.ts\"",
     "growth": "node scripts/growth.ts",
-    "images": "node scripts/doc-images.ts"
+    "images": "node scripts/doc-images.ts",
+    "decisions": "node scripts/decisions.ts"
   },
   "prettier": {
     "printWidth": 100
