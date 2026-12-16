@@ -88,8 +88,9 @@ runs one guard. When one fails:
   the number.
 - **Reshaping makes it worse:** say why in the whole-change check, and accept the growth with
   `node scripts/growth.ts --update --accept-growth`; for the package, raise `PACKAGE_BUDGET_KIB`
-  instead. Copied code cannot be accepted. [AGENTS.md](AGENTS.md#commands) says what a pull
-  request may raise on its own; the rest waits for a maintainer's decision.
+  instead. Copied code cannot be accepted: if `jscpd` is wrong, a maintainer decides on an `ignore`
+  in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands) says what a pull request may
+  raise on its own; the rest waits for a maintainer's decision.
 - **Something shrank** (`smaller than the baseline`): run `node scripts/growth.ts --update` and
   commit `scripts/growth-baseline.json`, so the room cannot be filled again unseen.
 - **`knip` is wrong** about an unused export: say so in [`knip.json`](knip.json), with the reason.

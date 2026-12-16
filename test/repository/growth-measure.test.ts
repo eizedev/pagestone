@@ -14,6 +14,8 @@ import {
   measureCode,
   measureDocs,
   measureDuplication,
+  measurePackage,
+  measureUnused,
   parseCodeMessage,
   parseKnipReport,
   parsePackReport,
@@ -104,6 +106,29 @@ test("knip's report becomes one line per finding", () => {
     "src/old.ts files",
   ]);
   assert.throws(() => parseKnipReport("{}"), /no issues list/);
+});
+
+test("knip finds an unused export, and an entry that matches nothing fails", (t) => {
+  const files = {
+    "package.json": JSON.stringify({ name: "probe", version: "1.0.0", type: "module" }),
+    "knip.json": JSON.stringify({ entry: ["src/index.ts"], project: ["src/**/*.ts"] }),
+    "src/index.ts": 'import { a } from "./a.ts";\nconsole.log(a);\n',
+    "src/a.ts": "export const a = 1;\nexport const unused = 2;\n",
+  };
+  assert.deepEqual(measureUnused(folder(t, files)), ["src/a.ts exports unused"]);
+  const nothing = JSON.stringify({ entry: ["lib/*.ts"], project: ["lib/**/*.ts"] });
+  assert.throws(() => measureUnused(folder(t, { ...files, "knip.json": nothing })), /knip failed/);
+});
+
+test("npm pack reports the files of the package and their size", (t) => {
+  const dir = folder(t, {
+    "package.json": JSON.stringify({ name: "probe", version: "1.0.0", files: ["src/"] }),
+    "src/a.ts": "x".repeat(2000),
+    "test/a.test.ts": "left out",
+  });
+  const { unpackedSize, files } = measurePackage(dir);
+  assert.deepEqual(files.map((f) => f.path).sort(), ["package.json", "src/a.ts"]);
+  assert.ok(unpackedSize > 2000);
 });
 
 test("jscpd finds a copy and passes without one", (t) => {

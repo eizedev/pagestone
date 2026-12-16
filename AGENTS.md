@@ -94,9 +94,10 @@ a change to the docs. The `scripts` of [package.json](package.json) hold the npm
 `npm run format` lets Prettier fix the layout. CI runs the same checks and `npm audit`
 ([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
 
-`npm run growth` keeps code, docs and the package from growing by appending: lines per file and per
-function, complexity, unused exports, copied code, lines per docs page and the package's size. The
-baseline started empty, so every offender in it was accepted by a pull request that named it.
+`npm run growth` keeps code and docs from growing by appending: lines per file and per function,
+complexity, unused exports, copied code and lines per docs page. A size budget keeps files that do
+not belong out of the npm package. Every offender in the baseline was accepted by a pull request
+that named it.
 [CONTRIBUTING.md](CONTRIBUTING.md#when-a-growth-guard-fails) says what to do when a guard fails.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or

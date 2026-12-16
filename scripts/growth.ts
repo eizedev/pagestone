@@ -17,9 +17,11 @@
 // the room it left could be filled again unseen. --update never raises an entry by itself; raising
 // one is --accept-growth, and the pull request says why. A function is known by its file and name,
 // so a renamed or moved offender counts as new. duplication and package have no baseline: any copy
-// fails, and the package has a budget here. CONTRIBUTING.md says what to do when a guard fails, and
+// of at least jscpd's default size (5 lines, 50 tokens) in src/ and scripts/ fails, and the package
+// has a budget here. Tests are left out of duplication: they repeat their setup on purpose, so
+// each case reads alone. CONTRIBUTING.md says what to do when a guard fails, and
 // AGENTS.md how far a pull request may raise a limit on its own.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   docsPages,
@@ -82,18 +84,22 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  */
 export const PACKAGE_BUDGET_KIB = 64;
 
+const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
+  .map(([kind, lines]) => `${kind === "." ? "root" : kind}/ ${String(lines)}`)
+  .join(", ");
+
 /** What to do when a function, a file or a page grew. A number cannot judge sense. */
 const STOP =
   "Stop and read the whole of it; write what you found in the pull request's whole-change check.";
-const OR_RAISE = `Or raise the baseline with ${UPDATE} --accept-growth and give the reason there; beyond the growth tolerance in AGENTS.md, only with a maintainer's approval. Never merge lines or cut words only to pass the number.`;
+const OR_RAISE = `If reshaping would make it worse, accept the growth with ${UPDATE} --accept-growth and give the reason there; a maintainer decides on every new or raised entry. Never squeeze lines or cut words only to pass the number.`;
 
 const ADVICE: Record<string, string> = {
   code: `The code grew. ${STOP} Then reshape it: extract the jobs it does beside its own (AGENTS.md, "Small units"). ${OR_RAISE} Limits: ${String(CODE_LIMITS.fileLines)} lines per file, ${String(CODE_LIMITS.functionLines)} per function, without blank lines and comments, and complexity ${String(CODE_LIMITS.complexity)}.`,
   unused:
-    "Delete the export or the file nobody uses. If knip is wrong, say so in knip.json, with the reason.",
+    "Delete the export or the file nobody uses. If knip is wrong, say so in knip.json, with the reason; a maintainer decides.",
   duplication:
-    'Move the copied code into one function or module that both places import (AGENTS.md, "One place per fact").',
-  docs: `The page grew. ${STOP} Then reshape it: move detail to a page of its own and link it, write a list or a table instead of prose, or move a section to the page that owns its topic. ${OR_RAISE}`,
+    'Move the copied code into one function or module that both places import (AGENTS.md, "One place per fact"). If jscpd is wrong, a maintainer decides on an ignore in .jscpd.json.',
+  docs: `The page grew. ${STOP} Then reshape it: move detail to a page of its own and link it, write a list or a table instead of prose, or move a section to the page that owns its topic. ${OR_RAISE} Lines per page: ${DOCS_LIMIT_TEXT}.`,
   package: `The package is over its budget of ${String(PACKAGE_BUDGET_KIB)} KiB. Check the list above for files that should not ship, and the "files" list in package.json. If all of it belongs, raise PACKAGE_BUDGET_KIB in scripts/growth.ts within the growth tolerance in AGENTS.md, with the measurement in the pull request.`,
 };
 
@@ -233,10 +239,14 @@ async function main(argv: string[]): Promise<number> {
     console.log("wrote scripts/growth-baseline.json");
   } else if (update) {
     console.error(
-      `\nThe baseline was not written: something grew. Reshape it, or use ${UPDATE} --accept-growth and give the reason in the pull request.`,
+      "\nThe baseline was not written: a guard failed. Fix what it names above; --accept-growth only accepts code, unused exports and docs pages.",
     );
   }
   return failed ? 1 : 0;
 }
 
-if (import.meta.main) process.exitCode = await main(process.argv.slice(2));
+// whether Node was started with this file; import.meta.main needs Node 24.2, engines allows 24.0
+const started = process.argv[1];
+if (started && realpathSync(started) === realpathSync(fileURLToPath(import.meta.url))) {
+  process.exitCode = await main(process.argv.slice(2));
+}

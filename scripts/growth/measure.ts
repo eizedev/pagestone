@@ -124,17 +124,18 @@ export function parseKnipReport(json: string): string[] {
   return [...new Set(lines)].sort();
 }
 
-/** The unused files and exports knip finds with knip.json. */
+/**
+ * The unused files and exports knip finds with knip.json. knip exits 1 on a finding and, with this
+ * option, on a configuration hint, such as an entry that matches no file: a guard that reads
+ * nothing must not pass. The JSON report shows no hints, so exit 1 without a finding is one.
+ */
 export function measureUnused(cwd: string): string[] {
-  const result = runTool(cwd, "knip/bin/knip.js", [
-    "--reporter",
-    "json",
-    "--no-exit-code",
-    "--no-progress",
-  ]);
-  if (result.status !== 0)
-    throw new Error(`growth: knip failed (${String(result.status)}):\n${result.stderr}`);
-  return parseKnipReport(result.stdout);
+  const options = ["--reporter", "json", "--no-progress", "--treat-config-hints-as-errors"];
+  const result = runTool(cwd, "knip/bin/knip.js", options);
+  const findings = result.status === 0 || result.status === 1 ? parseKnipReport(result.stdout) : [];
+  if (result.status === 0 || findings.length > 0) return findings;
+  const hint = result.status === 1 ? ": a configuration hint, run npx knip to see it" : "";
+  throw new Error(`growth: knip failed (${String(result.status)})${hint}\n${result.stderr}`);
 }
 
 /** The clones jscpd finds with .jscpd.json, as its console report; empty when there are none. */
