@@ -114,6 +114,10 @@ that switch too.
 
 - One browser serves every job: printing a document or drawing a [diagram](diagrams.md). Each job
   gets a fresh browser context, which is closed when the job ends, also when it fails.
+- When a render runs out of [time](index.md#the-time-limit-of-a-render), its context closes at
+  once, also in the middle of printing. Loading a document into the print page has a limit of its
+  own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
+  with `launch` after that.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
 - When the page or the browser crashes, the job fails and the next job gets a working browser.
 - Chromium keeps its profile in the system's temporary folder. It is removed when the browser

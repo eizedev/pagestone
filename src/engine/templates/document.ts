@@ -14,6 +14,7 @@ import {
   type PrintBudget,
 } from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
+import { untimedJob, type Job } from "../job.ts";
 import type { Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
@@ -37,8 +38,11 @@ export interface DocumentOptions {
   readonly limits?: Partial<TemplateLimits>;
   /** Limits of the report's print budget to use instead of the defaults in PRINT_BUDGET. */
   readonly budget?: Partial<PrintBudget>;
-  /** Ends the render when it aborts (the whole-render timeout of #28). */
-  readonly signal?: AbortSignal;
+  /**
+   * The job the render is a step of (job.ts): the blocks and the template render as its steps,
+   * within its time limit, and the template's worker ends when the job's signal aborts.
+   */
+  readonly job?: Job;
 }
 
 let defaultCss: string | undefined;
@@ -109,10 +113,13 @@ export async function renderDocument(
     options.catalogue ?? builtinTemplates(),
     input.template ?? DEFAULT_TEMPLATE,
   );
+  const job = options.job ?? untimedJob();
   const budget = budgetCounter(printBudget(options.budget));
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
-  const sections = placesBlocks ? renderSections(input.report, context, budget) : [];
+  const sections = await job.step("blocks", () =>
+    placesBlocks ? renderSections(input.report, context, budget) : [],
+  );
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,
@@ -133,8 +140,7 @@ export async function renderDocument(
     0,
   );
   if ("sections" in data && given > limits.outputBytes) throw templateError("template-output");
-  return runTemplate(
-    { files: template.files, entry: template.entry, data, limits },
-    { signal: options.signal },
+  return job.step("template", (signal) =>
+    runTemplate({ files: template.files, entry: template.entry, data, limits }, { signal }),
   );
 }

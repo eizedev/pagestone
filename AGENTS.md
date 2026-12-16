@@ -165,8 +165,10 @@ baseline, a changed limit or a larger raise waits for a maintainer's decision.
 Every path from a request to a PDF must keep these. The print page and the check of every finished
 PDF ([printing](docs/concepts/printing.md)), the sanitising of text
 ([text](docs/concepts/text.md)) and the locale keep theirs today. So do the drawing page of
-Mermaid ([diagrams](docs/concepts/diagrams.md)) and the template worker
-([templates](docs/concepts/templates.md)); the others are design rules for the code to come.
+Mermaid ([diagrams](docs/concepts/diagrams.md)), the template worker
+([templates](docs/concepts/templates.md)) and the time limit of a render (`src/engine/job.ts`,
+[concepts](docs/concepts/index.md#the-time-limit-of-a-render)); the others are design rules for the
+code to come.
 
 - The print page runs with JavaScript off, from content set by Pagestone, behind a content security
   policy. Every request from the page is blocked except `data:`, and a navigation of the main
@@ -181,7 +183,10 @@ Mermaid ([diagrams](docs/concepts/diagrams.md)) and the template worker
 - Links in a finished PDF use `https`, `mailto` or a fragment (`#`). Every PDF is checked before it
   is returned.
 - REST and MCP take no file paths. Only the command line reads files, and only those it is given.
-- One timeout covers the whole render.
+- One timeout covers the whole render. A step that waits on a worker or a browser page gets the
+  job's signal. When it aborts, the step stops what it started and lets the job's timeout through
+  instead of an error of its own. A step that holds the thread is bounded by its own limits and checked
+  when it returns.
 - Locale is resolved per aspect, never from the machine's locale or time zone. The order and the
   formats are on [locale](docs/concepts/locale.md).
 

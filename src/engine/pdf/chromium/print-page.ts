@@ -3,7 +3,7 @@
 // docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
 // holds the rule. Each function below names the layer it builds; the request block, the navigation
 // watch and the clean-up are in isolated-page.ts, shared with the page that draws diagrams.
-import type { Browser, BrowserContextOptions, Page } from "playwright-core";
+import { errors, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
@@ -177,25 +177,61 @@ const PDF_OPTIONS = Object.freeze({ printBackground: true, preferCSSPageSize: tr
 /**
  * The pages Chromium prints of a document that may have at most `maxPages`: the first ones, up to
  * one past the limit. Chromium lays out the whole document but prints only these, so a document
- * far past the limit costs no memory for its pages, and the check of the finished PDF still sees
+ * far past the limit costs no memory for printing its pages, and the check of the finished PDF sees
  * that it is over. Chromium caps a range at the document's last page.
  */
 const pageRanges = (maxPages: number | undefined) =>
   maxPages === undefined ? {} : { pageRanges: `1-${String(maxPages + 1)}` };
 
 /**
+ * How long the print page may take to load a document, in milliseconds: Playwright's own default,
+ * made explicit, so its error becomes the engine's. The document brings everything as data:, so
+ * only a very large one comes near it. Printing itself has no limit of its own: the job's does.
+ */
+const LOAD_TIMEOUT_MS = 30_000;
+
+/**
+ * Loads the document into the page behind its policy, or fails with "timeout" when that takes
+ * longer than `ms`. Exported for the tests, which give a shorter limit.
+ */
+export async function loadDocument(page: Page, html: string, ms = LOAD_TIMEOUT_MS): Promise<void> {
+  try {
+    await page.setContent(withPolicy(html), { waitUntil: "load", timeout: ms });
+  } catch (error) {
+    if (!(error instanceof errors.TimeoutError)) throw error;
+    throw new PdfEngineError(
+      "timeout",
+      `The document took longer than its limit of ${String(ms)} ms to load in the print page.`,
+      { cause: error },
+    );
+  }
+}
+
+/** How a print job ends early: its signal, and the most pages it may have. */
+interface PrintOptions {
+  readonly signal?: AbortSignal | undefined;
+  readonly maxPages?: number | undefined;
+}
+
+/**
  * Prints one document in a fresh, isolated page of `browser`, at most one page past `maxPages`
- * (pageRanges above).
+ * (pageRanges above); `signal` ends the job.
  */
 export async function printPage(
   browser: Browser,
   html: string,
-  maxPages?: number,
+  { signal, maxPages }: PrintOptions = {},
 ): Promise<Uint8Array> {
-  return inIsolatedPage(browser, CONTEXT_OPTIONS, "printing", async (page) => {
-    await refuseMarkup(page, html);
-    await page.setContent(withPolicy(html), { waitUntil: "load" });
-    await limitLinks(page);
-    return page.pdf({ ...PDF_OPTIONS, ...pageRanges(maxPages) });
-  });
+  return inIsolatedPage(
+    browser,
+    CONTEXT_OPTIONS,
+    "printing",
+    async (page) => {
+      await refuseMarkup(page, html);
+      await loadDocument(page, html);
+      await limitLinks(page);
+      return page.pdf({ ...PDF_OPTIONS, ...pageRanges(maxPages) });
+    },
+    signal,
+  );
 }
