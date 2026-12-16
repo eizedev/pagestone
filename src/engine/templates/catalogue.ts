@@ -11,17 +11,13 @@ const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 /**
- * The fields a render gives a template. A template's contract names the ones it uses, each
- * required or optional; it gets only those. Once callers send their own templates, these names
- * are public interface (docs/versioning.md).
+ * The fields a render gives a template; docs/concepts/templates.md says what each holds. A
+ * template's contract names the ones it uses, each required or optional; it gets only those. Once
+ * callers send their own templates, these names are public interface (docs/versioning.md).
  */
-export const TEMPLATE_FIELDS = {
-  title: "The report's title, when it has one.",
-  sections: "The sections, each with its optional `title` and its `blocks` as HTML fragments.",
-  stylesheet: "The CSS of the bundled fonts and the design tokens, to place with `raw`.",
-} as const;
+export const TEMPLATE_FIELDS = ["title", "sections", "stylesheet"] as const;
 
-export type TemplateField = keyof typeof TEMPLATE_FIELDS;
+export type TemplateField = (typeof TEMPLATE_FIELDS)[number];
 
 /** A template an operator offers. */
 export interface Template {
@@ -69,8 +65,9 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     if (!VERSION.test(version)) invalid(name, "a version is major.minor.patch");
     // fields come from the operator: checked as unknown
     for (const [field, need] of Object.entries(fields as Record<string, unknown>)) {
-      if (!Object.hasOwn(TEMPLATE_FIELDS, field) || (need !== "required" && need !== "optional")) {
-        invalid(name, `its fields are some of ${Object.keys(TEMPLATE_FIELDS).join(", ")}`);
+      const known = (TEMPLATE_FIELDS as readonly string[]).includes(field);
+      if (!known || (need !== "required" && need !== "optional")) {
+        invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
       }
     }
     catalogue[name] = Object.freeze({

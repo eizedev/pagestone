@@ -170,7 +170,8 @@ function size(root: Element): void {
  */
 function embedFonts(root: Element): void {
   const style = root.ownerDocument.createElementNS(SVG_NAMESPACE, "style");
-  style.textContent = fontStylesheet(BODY_FACES);
+  // only the subsets the diagram's text uses: each image carries its own copy
+  style.textContent = fontStylesheet(BODY_FACES, root.textContent);
   root.prepend(style);
 }
 

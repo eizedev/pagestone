@@ -7,7 +7,7 @@ import { fontStylesheet } from "../fonts/embed.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
-import { findTemplate, TEMPLATE_FIELDS, type Catalogue, type TemplateField } from "./catalogue.ts";
+import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
 
@@ -70,9 +70,10 @@ export async function renderDocument(
   // the template gets the fields of its contract and nothing else
   const data: Record<string, unknown> = {};
   for (const [field, need] of Object.entries(template.fields)) {
-    const value = offered[field as TemplateField];
+    // a catalogue built by hand may name any field: only the offered ones count
+    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
     if (value === undefined && need === "required") throw templateError("template-contract");
-    if (value !== undefined && Object.hasOwn(TEMPLATE_FIELDS, field)) data[field] = value;
+    if (value !== undefined) data[field] = value;
   }
   // a template places the fragments it gets: when they alone are past the cap, no worker starts
   const given = input.sections.reduce(

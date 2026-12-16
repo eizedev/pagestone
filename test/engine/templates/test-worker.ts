@@ -1,4 +1,4 @@
-// A template worker for the tests: the production setup with four filters registered, each
+// A template worker for the tests: the production setup with five filters registered, each
 // reaching what a template must not. Pagestone's own worker registers no filter.
 import { getHeapStatistics } from "node:v8";
 import { runWorker } from "../../../src/engine/templates/setup.ts";
@@ -9,9 +9,13 @@ runWorker((liquid) => {
     for (;;) Math.random();
     return value;
   });
-  // writes to Object.prototype, which the worker froze before the render
+  // write to Object.prototype and Array.prototype, which the worker froze before the render
   liquid.registerFilter("pollute", (value: unknown) => {
     (Object.prototype as Record<string, unknown>).polluted = true;
+    return value;
+  });
+  liquid.registerFilter("pollute_array", (value: unknown) => {
+    (Array.prototype as unknown as Record<string, unknown>).polluted = true;
     return value;
   });
   // counts the environment variables the worker can see

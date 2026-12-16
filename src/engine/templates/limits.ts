@@ -6,8 +6,8 @@
 //
 // The values come from measuring the built-in template on a laptop: a report with 500 sections of
 // 1,000 text blocks (45 MB of HTML, past what a report's value limit allows) rendered in about
-// 1 s with a heap of 300 MB, and four tables of 32 MiB each, the most a table block makes, in
-// 0.1 s with 280 MB.
+// 1 s with a heap of 300 MB, and, with the output cap raised for the measurement, four tables of
+// 32 MiB each, the most a table block makes, in 0.1 s with 280 MB.
 
 /** The limits one template render is checked against. */
 export interface TemplateLimits {
@@ -83,18 +83,24 @@ export interface TemplatePosition {
 /**
  * A template render that failed. The message is Pagestone's own text with the code's meaning and,
  * where known, the template file and position. It holds no value from the data, no text of
- * LiquidJS and no path of the machine.
+ * LiquidJS and no path of the machine. A crash of the worker keeps the worker's error as `cause`,
+ * for the operator's log; it never goes into an answer.
  */
 export class TemplateError extends Error {
   readonly code: TemplateErrorCode;
   readonly position: TemplatePosition | undefined;
 
-  constructor(code: TemplateErrorCode, message: string, position?: TemplatePosition) {
+  constructor(
+    code: TemplateErrorCode,
+    message: string,
+    position?: TemplatePosition,
+    options?: ErrorOptions,
+  ) {
     const where =
       position === undefined
         ? ""
         : ` (${position.file}, line ${String(position.line)}, column ${String(position.column)})`;
-    super(message + where);
+    super(message + where, options);
     this.name = "TemplateError";
     this.code = code;
     this.position = position;

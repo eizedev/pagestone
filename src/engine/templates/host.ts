@@ -26,8 +26,9 @@ const MESSAGES: Record<Exclude<TemplateErrorCode, "template-unknown">, string> =
 export function templateError(
   code: Exclude<TemplateErrorCode, "template-unknown">,
   position?: TemplatePosition,
+  options?: ErrorOptions,
 ): TemplateError {
-  return new TemplateError(code, MESSAGES[code], position);
+  return new TemplateError(code, MESSAGES[code], position, options);
 }
 
 /** A position from the worker, kept only in its shape. */
@@ -62,9 +63,10 @@ export interface RunOptions {
 
 /**
  * How many times the output cap the heap must be. A render holds its data, the output's chunks,
- * the joined output and its copy for the host: about four times the output at most. The rest is
- * room, so a large page stays far below the heap limit, and the limit ends only what grows
- * without end, such as a template that includes itself.
+ * the joined output and its copy for the host: about four times the output at most, and twice
+ * that in memory when the text has a character beyond Latin-1. Measured: 62 MiB of such text
+ * rendered with a heap of 384 MiB. The rest is room, so a large page stays far below the heap
+ * limit, and the limit ends only what grows without end, such as a template that includes itself.
  */
 const HEAP_PER_OUTPUT = 6;
 
@@ -107,14 +109,17 @@ export function runTemplate(job: WorkerJob, options: RunOptions = {}): Promise<s
       end(settle(answer));
     });
     worker.on("error", (error: Error & { code?: unknown }) => {
+      const memory = error.code === "ERR_WORKER_OUT_OF_MEMORY";
       end(
-        templateError(
-          error.code === "ERR_WORKER_OUT_OF_MEMORY" ? "template-memory" : "template-crash",
-        ),
+        templateError(memory ? "template-memory" : "template-crash", undefined, { cause: error }),
       );
     });
-    worker.on("exit", () => {
-      end(templateError("template-crash"));
+    worker.on("exit", (exitCode: number) => {
+      end(
+        templateError("template-crash", undefined, {
+          cause: new Error(`exit code ${String(exitCode)}`),
+        }),
+      );
     });
   });
 }

@@ -4,8 +4,8 @@
 //
 // It reads the WOFF 1.0 files of Inter that src/engine/fonts/faces.ts lists: the same files the
 // templates embed (src/engine/fonts/embed.ts). A WOFF file is an OpenType font with each table
-// compressed by zlib, so node:zlib and the four tables below are enough: head (units per em), hhea (how many glyphs have their own width), hmtx
-// (the widths) and cmap (which glyph a character uses). Kerning is left out: it moves a label by
+// compressed by zlib, so node:zlib and the four tables below are enough: head (units per em),
+// hhea (how many glyphs have their own width), hmtx (the widths) and cmap (which glyph a character uses). Kerning is left out: it moves a label by
 // a fraction of a character, and the layout leaves more room than that.
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";

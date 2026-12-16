@@ -3,7 +3,10 @@
 // (scripts/font-metrics.ts). They come from Fontsource packages, which are dependencies of the
 // npm package, so the files are installed with Pagestone and never fetched.
 
-/** The subsets of each face: Latin and Latin Extended cover the languages of Western, Central and Northern Europe. */
+/**
+ * The subsets of each face: Latin and Latin Extended cover the languages of Western, Central and
+ * Northern Europe.
+ */
 export const SUBSETS = ["latin", "latin-ext"] as const;
 
 /** A face: one family in one weight, from one Fontsource package. */

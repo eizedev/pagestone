@@ -17,7 +17,9 @@ A name the operator does not offer fails the render with `template-unknown`. Cal
 operator's templates only; sending a template of their own comes later
 ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
-Pagestone brings one template today:
+Pagestone brings one template today. An operator's own templates come with the server's
+configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then a program that
+uses the engine passes its catalogue to `renderDocument`.
 
 | Name | What it prints |
 | --- | --- |
@@ -51,7 +53,7 @@ escaped and text passes the [sanitiser](text.md). So a template places a block a
 {% endfor %}
 ```
 
-Everything else a template writes is escaped. A field that is missing is an error, not empty text,
+Every other value a template writes with `{{ }}`, `echo` or `cycle` is escaped. A field that is missing is an error, not empty text,
 except in an `if`, which can test an optional field.
 
 ## Writing a template
@@ -82,8 +84,9 @@ Pagestone brings Inter for text, in its regular and bold faces, and JetBrains Mo
 regular face. Each comes in its Latin and Latin Extended subsets, which cover the languages of
 Western, Central and Northern Europe. They are installed with Pagestone from the
 [Fontsource](https://fontsource.org/) packages, under the SIL Open Font License, and the
-stylesheet embeds them as `data:` addresses: the print page loads nothing else. Diagrams carry the
-body font in their image, so their labels print as they were measured. A character outside the
+stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
+the subsets of the body font its text uses in its image, so its labels print as they were
+measured; that adds about 110 KB of HTML per diagram for Latin text. A character outside the
 subsets prints in a font of the machine.
 
 ## Limits
@@ -103,8 +106,14 @@ render fails with the limit's code:
 The largest report measured, 500 sections of 1,000 text blocks, rendered in about a second. The
 heap stays at least six times the output limit, so a large page never comes close to the heap
 limit. Each render gets a fresh worker, which sees no environment variable and none of an earlier
-render. The worker shares the Node.js process, so a template from a caller needs a boundary of its
-own; [#44](https://github.com/eizedev/pagestone/issues/44) decides it.
+render. Each running render can take up to its heap; the limit on parallel jobs
+([#33](https://github.com/eizedev/pagestone/issues/33)) bounds them together.
+
+A worker is a thread of the Node.js process, not a process of its own. The limits end a template
+that runs away, but an error that ends Node.js itself, rather than the worker, ends the whole
+service. So Pagestone renders only the operator's templates for now, with LiquidJS pinned to a
+checked release. A template from a caller needs a separate process;
+[#44](https://github.com/eizedev/pagestone/issues/44) decides how.
 
 ## Errors
 

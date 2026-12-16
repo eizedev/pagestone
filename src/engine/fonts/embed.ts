@@ -26,35 +26,66 @@ function unicodeRanges(face: FontFace): Record<(typeof SUBSETS)[number], string>
   ) as Record<(typeof SUBSETS)[number], string>;
 }
 
-function faceRules(face: FontFace): string[] {
-  const ranges = unicodeRanges(face);
-  return SUBSETS.map((subset) => {
-    const data = readFileSync(require.resolve(faceFile(face, subset))).toString("base64");
-    return [
+/** A subset's unicode range as intervals of code points. */
+function intervals(range: string): [number, number][] {
+  return range.split(",").map((part) => {
+    const [first = "", last = first] = part.slice(2).split("-");
+    return [parseInt(first, 16), parseInt(last, 16)];
+  });
+}
+
+interface Rule {
+  readonly css: string;
+  readonly covers: [number, number][];
+}
+
+const rules = new Map<string, Rule>();
+
+/** The @font-face rule of a face in one subset, read once. */
+function rule(face: FontFace, subset: (typeof SUBSETS)[number]): Rule {
+  const file = faceFile(face, subset);
+  let found = rules.get(file);
+  if (found === undefined) {
+    const range = unicodeRanges(face)[subset];
+    const data = readFileSync(require.resolve(file)).toString("base64");
+    const css = [
       "@font-face {",
       `  font-family: ${JSON.stringify(face.family)};`,
       "  font-style: normal;",
       `  font-weight: ${String(face.weight)};`,
       `  src: url(data:font/woff;base64,${data}) format("woff");`,
-      `  unicode-range: ${ranges[subset]};`,
+      `  unicode-range: ${range};`,
       "}",
     ].join("\n");
-  });
+    found = { css, covers: intervals(range) };
+    rules.set(file, found);
+  }
+  return found;
+}
+
+/** Whether the text has a character in one of the intervals. */
+function uses(text: string, covers: [number, number][]): boolean {
+  for (const character of text) {
+    const code = character.codePointAt(0) ?? 0;
+    if (covers.some(([first, last]) => code >= first && code <= last)) return true;
+  }
+  return false;
 }
 
 /** The faces of the body font: what a diagram's text is measured and printed in. */
 export const BODY_FACES: readonly FontFace[] = [FACES.regular, FACES.bold];
 
-const ALL_FACES: readonly FontFace[] = Object.values(FACES);
-
-const stylesheets = new Map<readonly FontFace[], string>();
-
-/** The @font-face rules of the faces, every bundled face by default; each list is read once. */
-export function fontStylesheet(faces: readonly FontFace[] = ALL_FACES): string {
-  let css = stylesheets.get(faces);
-  if (css === undefined) {
-    css = faces.flatMap(faceRules).join("\n");
-    stylesheets.set(faces, css);
-  }
-  return css;
+/**
+ * The @font-face rules of the faces, every bundled face by default. With a text, only the subsets
+ * it has a character of: an image carries its fonts itself, and most need Latin alone.
+ */
+export function fontStylesheet(
+  faces: readonly FontFace[] = Object.values(FACES),
+  text?: string,
+): string {
+  return faces
+    .flatMap((face) => SUBSETS.map((subset) => rule(face, subset)))
+    .filter(({ covers }) => text === undefined || uses(text, covers))
+    .map(({ css }) => css)
+    .join("\n");
 }
