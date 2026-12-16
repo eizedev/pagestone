@@ -12,7 +12,7 @@ Before the merge:
 - [ ] 1. Docs walked through with the packed package; what did not run is fixed
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 2. `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; every **Breaking** entry links its section on the upgrading page
-- [ ] 2. Upgrading page: "In the next release" renamed to "From <previous> to <version>"
+- [ ] 2. Upgrading page, if the release breaks something: "In the next release" renamed to "From <previous> to <version>"
 - [ ] 2. `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md); for 0.1.0, `"private": true` removed
 - [ ] 2. For 0.1.0: `bin` names the command `pagestone`, `exports` decided, and `scripts/stage-package.ts` runs the command
 - [ ] 2. Dependencies still maintained; `NPM_VERSION` in `release.yml` checked against npm's latest

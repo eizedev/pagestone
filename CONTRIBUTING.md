@@ -145,6 +145,9 @@ differs from the image's title. The script needs no network.
   every pull request, also one that touches no package: update the package in a pull request of
   its own first. If no fixed version exists, open an issue that links the advisory; a maintainer
   decides there how the check handles it.
+- `actionlint` on the workflows in `.github/workflows/`, with their shell scripts. The release
+  workflow runs only on a release tag, so this is its one check before a release. Run `actionlint`
+  locally after a change to a workflow.
 - Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
   its comment says: Dependabot does not see it.
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no

@@ -117,7 +117,9 @@ async function stage(out: string): Promise<void> {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const flag = process.argv.indexOf("--out");
   const keep = flag === -1 ? undefined : process.argv[flag + 1];
-  if (flag !== -1 && keep === undefined) throw new Error("--out needs a folder");
+  if (flag !== -1 && (keep === undefined || keep.startsWith("-"))) {
+    throw new Error("--out needs a folder");
+  }
   const out = keep === undefined ? mkdtempSync(join(tmpdir(), "pagestone-pack-")) : resolve(keep);
   try {
     await stage(out);

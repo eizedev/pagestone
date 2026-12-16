@@ -6,10 +6,11 @@ same steps as boxes to tick.
 A release is one npm package, `pagestone`, from one tag, `v<version>`. The release workflow
 ([`release.yml`](.github/workflows/release.yml)) stages the package on npm. A maintainer approves
 the staged version on npm with two-factor authentication. Then it goes live. The container image
-joins this flow with [#37](https://github.com/eizedev/pagestone/issues/37).
+joins this flow with [#37](https://github.com/eizedev/pagestone/issues/37). Staged publishing and
+trusted publishers are described by `npm help stage` and `npm help trust`.
 
-Before the first release, finish the [one-time setup](#one-time-setup) on npm; the part on GitHub
-is done.
+The first release needs the [one-time setup](#one-time-setup) first. Prerelease versions such as
+`0.2.0-rc.1` are not supported: npm needs a dist-tag for them, and the workflow sets none.
 
 ## Each release
 
@@ -34,7 +35,8 @@ gh pr create --draft --template release.md
 - On the [upgrading page](docs/upgrading.md), rename "In the next release" to
   "From 0.x to 0.y", with the anchor of the version it starts from: "From 0.1 to 0.2" is
   `{ #from-0-1 }`. Point the links to `upgrading.md#next` in the changelog at that anchor. A release
-  without a break has no section there.
+  without a break has no section there. The first section replaces the sentence that no release
+  has a breaking change yet.
 - Set `version` in `package.json` with `npm version <version> --no-git-tag-version`, which updates
   `package-lock.json` too. Pick the version by [versioning](docs/versioning.md). For 0.1.0, also
   remove `"private": true`: it guards against publishing before the first release.
@@ -126,6 +128,11 @@ and an unapproved version never goes live. After the approval,
   the next patch version. npm counts a staged version against its versions; whether a rejected one
   can be staged again is not checked, so do not plan on it.
 - **CI of the tagged commit failed.** Re-run that CI run, then the `build` job.
+- **`publish` fails before npm staged anything**, for example on a trusted publisher that does not
+  match. Fix the setting on npm, then re-run `publish`: it stages the same tarball. Check with
+  `npm stage list pagestone` first that nothing is staged, so nothing is staged twice.
+- **A wrong version is live.** A live version stays. Deprecate it with
+  `npm deprecate pagestone@<version> "<reason>"` and release the fix as the next patch version.
 
 ## The container image
 
@@ -153,17 +160,24 @@ On npm, with an account that has two-factor authentication:
 
    npm requires `--tag` for a prerelease version. After the first approved release, check with
    `npm view pagestone dist-tags` that `latest` names the release, not the placeholder.
-2. Add a trusted publisher to the package `pagestone`: GitHub Actions, owner `eizedev`, repository
-   `pagestone`, workflow `release.yml`, environment `npm`. Leave "Allow npm publish" unchecked and
-   set no dist-tag action: the workflow can then only stage. A new trusted publisher may expire if
-   it does not publish soon; npm's page says when. Create it when the first release is ready.
+2. Add a trusted publisher to the package `pagestone` that may stage, not publish. On the command
+   line:
+
+   ```bash
+   npm trust github pagestone --file release.yml --repo eizedev/pagestone --env npm --allow-stage-publish
+   ```
+
+   On npmjs.com it is the package's settings: GitHub Actions, owner `eizedev`, repository
+   `pagestone`, workflow `release.yml`, environment `npm`, "Allow npm publish" unchecked and no
+   dist-tag action. A new trusted publisher may expire if it does not publish soon; npm's page says
+   when. Create it when the first release is ready.
 3. Set the package's publishing access to "Require two-factor authentication and disallow tokens".
 
 On GitHub:
 
-1. The environment `npm`, without required reviewers, deploying from tags `v*` only (done).
+1. The environment `npm`, without required reviewers, deploying from tags `v*` only.
 2. The tag ruleset "Release tags" for `refs/tags/v*`: creating, moving and deleting a tag is
-   restricted, and only the admin role bypasses it (done).
+   restricted, and only the admin role bypasses it.
 3. The repository variable `NPM_RELEASE_ENABLED` set to `true`, after step 2 on npm:
    `gh variable set NPM_RELEASE_ENABLED --body true`. Until then a tag starts a run of "Release"
    whose jobs are all skipped: a skipped run releases nothing.
