@@ -63,10 +63,12 @@ export interface DecisionRecord {
 
 /**
  * One front matter line: a key, then a value on the same line, plain or in double quotes. A plain
- * value cannot start with a quote, `>` or `|`, and holds no ": " or " #", which YAML would read
- * differently; such a value goes into double quotes.
+ * value starts with a letter or a digit, holds no ": " or " #" and does not end with ":", and is
+ * none of YAML's words for true, false or null: YAML would read any of those differently, so such a
+ * value goes into double quotes. A quoted value holds no backslash or quote, which YAML escapes.
  */
-const LINE = /^([a-z_]+): (?:"([^"\\]*)"|([^\s'"|>#](?:(?!: | #).)*?))\s*$/;
+const LINE = /^([a-z_]+): (?:"([^"\\]*)"|([A-Za-z0-9](?:(?!: | #).)*))$/;
+const NOT_TEXT = /^(true|false|yes|no|on|off|null|~)$|:$/i;
 
 /** The front matter of a Markdown text as key/value strings, and the lines it cannot read. */
 function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"> {
@@ -74,10 +76,12 @@ function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"
   const unreadable: string[] = [];
   const block = FRONT_MATTER.exec(text)?.[1];
   for (const line of block?.split("\n") ?? []) {
-    const match = LINE.exec(line);
+    const match = LINE.exec(line.trimEnd());
     const key = match?.[1];
-    if (key === undefined) {
-      unreadable.push(`the front matter line "${line}" is not key: value on one line`);
+    if (key === undefined || NOT_TEXT.test(match?.[3] ?? "")) {
+      unreadable.push(
+        `the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`,
+      );
     } else if (Object.hasOwn(fields, key)) {
       unreadable.push(`the front matter sets ${key} twice`);
     } else {

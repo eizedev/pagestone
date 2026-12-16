@@ -160,19 +160,29 @@ test("a bad file name, date, heading or a missing source link is refused", () =>
 });
 
 test("front matter that YAML would read differently is refused", () => {
-  const cases: Record<string, string> = {
-    "title: 'A decision'": `the front matter line "title: 'A decision'" is not key: value on one line`,
-    "description: >": 'the front matter line "description: >" is not key: value on one line',
-    "status: accepted # ok":
-      'the front matter line "status: accepted # ok" is not key: value on one line',
-    "title: A: B": 'the front matter line "title: A: B" is not key: value on one line',
-    "date: 2026-12-16": "the front matter sets date twice",
-  };
-  for (const [line, message] of Object.entries(cases)) {
+  const unreadable = (line: string) =>
+    `0001-a.md: the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`;
+  const lines = [
+    "title: 'A decision'",
+    "description: >",
+    "status: accepted # ok",
+    "title: A: B",
+    "title: A:",
+    "title: [a, b]",
+    "title: `code`",
+    "title: &a x",
+    "status: true",
+    'title: "say \\"hi\\""',
+  ];
+  for (const line of lines) {
     const text = record("0001").replace("---\n\n", `${line}\n---\n\n`);
-    assert.ok(problems({ "0001-a.md": text }).includes(`0001-a.md: ${message}`), line);
+    assert.ok(problems({ "0001-a.md": text }).includes(unreadable(line)), line);
   }
-  const quoted = record("0001", { title: '"A: decision"', heading: "# 0001 A: decision" });
+  const twice = record("0001").replace("---\n\n", "date: 2026-12-16\n---\n\n");
+  assert.ok(
+    problems({ "0001-a.md": twice }).includes("0001-a.md: the front matter sets date twice"),
+  );
+  const quoted = record("0001", { title: '"`A`: decision"', heading: "# 0001 `A`: decision" });
   assert.deepEqual(problems({ "0001-a.md": quoted }), []);
 });
 
@@ -182,7 +192,9 @@ test("a record cannot supersede itself", () => {
     extra: "superseded_by: 0001-a.md\n",
     body: `${SOURCE} [0001](0001-a.md)`,
   });
-  assert.equal(problems({ "0001-a.md": self }).length, 1);
+  assert.deepEqual(problems({ "0001-a.md": self }), [
+    '0001-a.md: superseded, but superseded_by ("0001-a.md") is not the file name of another record here, such as 0003-a-new-decision.md',
+  ]);
 });
 
 test("a record with Windows line endings reads like one with LF", () => {
