@@ -19,6 +19,8 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "build(deps)"
+    # playwright-core stays outside every group: it brings Chromium, and the golden tests of its own
+    # pull request show what a new Chromium moves (CONTRIBUTING.md, "Golden tests")
     groups:
       # released together, and each requires the same version of the others
       typescript-eslint:

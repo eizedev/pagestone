@@ -6,6 +6,7 @@
     "src/cli/bin.ts!",
     "scripts/*.ts",
     "test/**/*.test.ts",
+    "test/**/*.golden.ts",
     "src/engine/templates/worker.ts!"
   ],
   "project": ["src/**/*.ts!", "scripts/**/*.ts", "test/**/*.ts"]
