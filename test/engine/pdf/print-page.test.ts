@@ -184,12 +184,19 @@ suite("markup the print page refuses", () => {
     "a frame from data:": `<iframe src="data:text/html,<a href='file:///etc/passwd'>x</a>"></iframe>`,
     "an object": `<object data="data:text/html,x"></object>`,
     "an embed": `<embed src="data:text/html,x">`,
+    "an SVG animation that sets a link target": `<svg><a href="https://example.invalid/"><set attributeName="href" to="javascript:alert(1)" begin="0s"/><rect width="9" height="9"/></a></svg>`,
+    "an SVG animation of a link without a target": `<svg><a><animate attributeName="href" values="file:///etc/passwd" dur="1s" fill="freeze"/><rect width="9" height="9"/></a></svg>`,
   };
   for (const [name, body] of Object.entries(cases)) {
     test(name, async () => {
       await assert.rejects(engine.print(page(body)), refused("content"));
     });
   }
+
+  test("a named element that hides the document's methods prints, without its bad link", async () => {
+    const body = `<img alt="" name="querySelector"><form name="querySelectorAll"></form><a href="javascript:alert(1)">x</a>`;
+    assert.deepEqual((await printsAlone(body)).links, []);
+  });
 
   test("a template without a shadow root prints", async () => {
     await printsAlone(`<template><a href="javascript:alert(1)">x</a></template><p>Report`);

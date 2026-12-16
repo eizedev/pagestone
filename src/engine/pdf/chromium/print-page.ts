@@ -5,7 +5,7 @@
 //   JavaScript off     no script runs, inline or in SVG, also with a looser policy in the document
 //   route              every request except data: is aborted; it alone stops a meta refresh's request
 //   CSP                no image, font, style sheet, frame or object from anywhere but data:
-//   markup             a meta refresh, a shadow root or a frame fails the job before the page loads
+//   markup             a meta refresh, a shadow root, a frame or SVG animation fails the job early
 //   main frame         any navigation of the page fails the job
 //   links              only https, mailto and #fragment links reach the PDF
 //
@@ -61,34 +61,55 @@ async function blockRequest(route: Route): Promise<void> {
   else await route.abort("blockedbyclient");
 }
 
+/** Markup the print page refuses, with the code and message of the job's error. */
+const REFUSED: readonly { selector: string; code: "navigation" | "content"; message: string }[] = [
+  // Chromium follows a meta refresh as soon as the page has loaded, maybe during printing, and the
+  // PDF would hold the blocked page or a blank one, without an error. Removing the tag does not
+  // cancel it.
+  {
+    selector: 'meta[http-equiv="refresh" i]',
+    code: "navigation",
+    message: "The document contains a meta refresh.",
+  },
+  // built also with JavaScript off; a closed one hides its links from limitLinks
+  {
+    selector: "template[shadowrootmode], template[shadowroot]",
+    code: "content",
+    message: "The document contains a declarative shadow root.",
+  },
+  // a document inside the document, whose links limitLinks does not see either
+  {
+    selector: "iframe, frame, frameset, object, embed",
+    code: "content",
+    message: "The document contains a frame, an object or an embed.",
+  },
+  // SVG animation runs with JavaScript off and can set a link's target after limitLinks ran
+  {
+    selector: "set, animate, animateMotion, animateTransform, discard",
+    code: "content",
+    message: "The document contains SVG animation.",
+  },
+];
+
 /**
  * Fails the job on markup the later layers cannot handle, read by the browser's own parser into an
- * inert document that loads, refreshes and attaches nothing:
- * - a meta refresh: Chromium follows it as soon as the page has loaded, maybe during printing, and
- *   the PDF would hold the blocked page or a blank one, without an error. Removing the tag does not
- *   cancel it.
- * - a declarative shadow root: it is built also with JavaScript off, and a closed one hides its
- *   links from `limitLinks`.
- * - a frame, an object or an embed: a document inside the document, whose links `limitLinks` does
- *   not see either. A report has no use for one.
+ * inert document that loads, refreshes, animates and attaches nothing. A report has no use for any
+ * of it.
  */
 async function refuseMarkup(page: Page, html: string): Promise<void> {
-  const found = await page.evaluate((source) => {
-    const inert = new DOMParser().parseFromString(source, "text/html");
-    if (inert.querySelector('meta[http-equiv="refresh" i]')) return "refresh";
-    if (inert.querySelector("template[shadowrootmode], template[shadowroot]")) return "shadow";
-    if (inert.querySelector("iframe, frame, frameset, object, embed")) return "frame";
-    return undefined;
-  }, html);
-  if (found === "refresh") {
-    throw new PdfEngineError("navigation", "The document contains a meta refresh.");
-  }
-  if (found === "shadow") {
-    throw new PdfEngineError("content", "The document contains a declarative shadow root.");
-  }
-  if (found === "frame") {
-    throw new PdfEngineError("content", "The document contains a frame, an object or an embed.");
-  }
+  const selectors = REFUSED.map((refused) => refused.selector);
+  const found = await page.evaluate(
+    ([source, all]) => {
+      const inert = new DOMParser().parseFromString(source, "text/html");
+      // from the prototype: a named element such as <img name="querySelector"> hides the document's own
+      // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
+      const query = Document.prototype.querySelector;
+      return all.findIndex((selector) => query.call(inert, selector) !== null);
+    },
+    [html, selectors] as const,
+  );
+  const refused = REFUSED[found];
+  if (refused) throw new PdfEngineError(refused.code, refused.message);
 }
 
 /**
@@ -104,7 +125,10 @@ async function limitLinks(page: Page): Promise<void> {
       const target = value.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, "");
       return /^(?:https:|mailto:|#)/i.test(target);
     };
-    for (const link of document.querySelectorAll("a, area")) {
+    // from the prototype: a named element such as <img name="querySelectorAll"> hides the document's own
+    // eslint-disable-next-line @typescript-eslint/no-deprecated, @typescript-eslint/unbound-method -- deprecated is only an overload for old tag names; .call binds it
+    const queryAll = Document.prototype.querySelectorAll;
+    for (const link of queryAll.call(document, "a, area")) {
       // `href` and SVG's `xlink:href`, by any prefix
       for (const attribute of [...link.attributes]) {
         if (attribute.localName === "href" && !allowed(attribute.value)) {
