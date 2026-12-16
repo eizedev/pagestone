@@ -10,8 +10,9 @@ export interface TextLimits {
    */
   readonly sourceBytes: number;
   /**
-   * The most UTF-8 bytes of HTML a block may become. Markdown can be much larger as HTML than as
-   * source: a link reference is written once and used many times.
+   * The most UTF-8 bytes of HTML a block may become. HTML can grow far beyond its source: a
+   * Markdown link reference is written once and used many times, and the HTML parser repeats
+   * formatting elements left open.
    */
   readonly outputBytes: number;
   /**

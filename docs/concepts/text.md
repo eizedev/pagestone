@@ -53,13 +53,15 @@ every other one:
 
 A link points to `https`, `mailto` or a place in the document (`#name`), as in every PDF Pagestone
 makes. A link to anything else keeps its text and loses its address: `http`, a relative path and
-`javascript:` among them.
+`javascript:` among them. In Markdown, a link to `javascript:`, `vbscript:`, `file:` or `data:` is
+no link at all: its source is printed as written.
 
 ## Safe by more than one layer
 
 Sanitising is one layer of its own. The print page is another: it runs without JavaScript and loads
 nothing but `data:` URLs ([network requests](../network-requests.md)). Neither relies on the other.
-Text that looks like a template expression, such as `{{ name }}`, is printed as it is.
+A template places the result as HTML, as a value and never as template source: text that looks like
+a template expression, such as `{{ name }}`, is printed as it is.
 
 ## Limits
 
@@ -68,7 +70,7 @@ A block over a limit fails the render with a clear error, and nothing of the blo
 | Limit | Default | Why |
 | --- | --- | --- |
 | Source | 256 KiB | a long chapter is well under it, and every step takes time in proportion to it |
-| HTML | 1 MiB | Markdown can be much larger as HTML than as source: a link reference is written once and used many times |
+| HTML | 1 MiB | HTML can grow far beyond its source: a Markdown link reference is written once and used many times, and the HTML parser repeats formatting left open. The limit is checked before sanitising |
 | Table cells | 100,000 per block | a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
 | Nesting | 100 elements deep | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
 

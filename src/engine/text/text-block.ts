@@ -20,10 +20,6 @@ export interface TextBlockOptions {
   readonly limits?: Partial<TextLimits>;
 }
 
-function checkOutput(html: string, limit: number): void {
-  if (utf8Bytes(html) > limit) throw new TextLimitError("text-output-too-large", limit);
-}
-
 /**
  * The sanitised HTML of a text block, ready for a template to place as a value. Throws a
  * TextLimitError when the block is over one of its limits.
@@ -34,10 +30,10 @@ export function renderTextBlock(block: TextBlock, options: TextBlockOptions = {}
     throw new TextLimitError("text-source-too-large", limits.sourceBytes);
   }
   const html = block.format === "markdown" ? markdownToHtml(block.content, limits) : block.content;
-  // Markdown's HTML is checked before sanitising too: jsdom's time and memory grow with the HTML
-  // it parses. An HTML fragment is already within the source limit, which is the smaller one.
-  checkOutput(html, limits.outputBytes);
-  const clean = sanitiseHtml(html, limits.nestingDepth);
-  checkOutput(clean, limits.outputBytes);
+  // the sanitiser checks the tree it will build against the limits before it builds it
+  const clean = sanitiseHtml(html, limits);
+  if (utf8Bytes(clean) > limits.outputBytes) {
+    throw new TextLimitError("text-output-too-large", limits.outputBytes);
+  }
   return clean;
 }

@@ -7,8 +7,8 @@
 // string out, with one frozen configuration and no hooks, IN_PLACE, RETURN_DOM or custom elements.
 import createDOMPurify, { type Config } from "dompurify";
 import { JSDOM } from "jsdom";
-import { parse, type DefaultTreeAdapterTypes } from "parse5";
-import { TextLimitError } from "./limits.ts";
+import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 
 /**
  * The elements text may use: structure, emphasis, lists, quotes, code and tables. Everything else
@@ -57,11 +57,13 @@ const CONFIG: Readonly<Config> = Object.freeze({
 const purifier = createDOMPurify(new JSDOM("").window);
 
 /**
- * Throws when the elements of an HTML fragment nest deeper than `limit`, `template` content
- * included. It parses the fragment as DOMPurify's parser does: as a whole document with scripting
- * off, so `noscript` content counts as elements, as it becomes elements there.
+ * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
+ * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), or a
+ * tree larger than `outputBytes` as HTML. A parser repeats formatting elements left open, so the
+ * tree can be much larger than the source. It parses as DOMPurify's parser does: a whole document
+ * with scripting off, so `noscript` content counts as elements.
  */
-function checkNesting(html: string, limit: number): void {
+function checkTree(html: string, limits: Pick<TextLimits, "nestingDepth" | "outputBytes">): void {
   type Node = DefaultTreeAdapterTypes.ChildNode;
   const document = parse(html, { scriptingEnabled: false });
   // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
@@ -71,20 +73,28 @@ function checkNesting(html: string, limit: number): void {
   for (let next = pending.pop(); next; next = pending.pop()) {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;
-    if (depth > limit) throw new TextLimitError("text-nesting-too-deep", limit);
+    if (depth > limits.nestingDepth) {
+      throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
+    }
     const children = [...node.childNodes, ...("content" in node ? node.content.childNodes : [])];
     for (const child of children) pending.push({ node: child, depth: depth + 1 });
+  }
+  if (utf8Bytes(serialize(document)) > limits.outputBytes) {
+    throw new TextLimitError("text-output-too-large", limits.outputBytes);
   }
 }
 
 /**
  * The sanitised form of an HTML fragment: only the allowed elements and attributes, links only
- * to `https`, `mailto` or a fragment. Throws a TextLimitError when it nests too deep.
+ * to `https`, `mailto` or a fragment. Throws a TextLimitError over the nesting or output limit.
  *
  * The result is a value for a template, never template source: a `{{ }}` in it is printed as it
  * is, so DOMPurify's SAFE_FOR_TEMPLATES is not needed here.
  */
-export function sanitiseHtml(html: string, nestingDepth: number): string {
-  checkNesting(html, nestingDepth);
+export function sanitiseHtml(
+  html: string,
+  limits: Pick<TextLimits, "nestingDepth" | "outputBytes">,
+): string {
+  checkTree(html, limits);
   return purifier.sanitize(html, CONFIG);
 }

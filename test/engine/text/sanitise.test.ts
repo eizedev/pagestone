@@ -1,7 +1,7 @@
 // The sanitiser alone, on HTML fragments: known ways past HTML sanitisers, adapted to text blocks.
 // Each result is parsed again with parse5, which follows the HTML standard's parser as jsdom does,
 // and checked against the allowlist: no element or attribute outside it, every link https, mailto
-// or a fragment, and the same result when sanitised a second time. A difference between parse5 and
+// or a fragment, and, for these cases, the same result when sanitised a second time. A difference between parse5 and
 // Chromium cannot show here; the print page's own sandbox (#21) is the layer for that.
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -27,7 +27,8 @@ const ATTRIBUTES = new Set(
 );
 const LINK = /^(?:https:|mailto:|#)/i;
 
-const sanitise = (html: string) => sanitiseHtml(html, TEXT_LIMITS.nestingDepth);
+const sanitise = (html: string) => sanitiseHtml(html, TEXT_LIMITS);
+const depth = (nestingDepth: number) => ({ ...TEXT_LIMITS, nestingDepth });
 
 /** What breaks the allowlist in sanitised HTML, parsed again; `template` content included. */
 function problems(html: string): string[] {
@@ -175,15 +176,18 @@ suite("known bypasses", () => {
   });
 });
 
-suite("nesting", () => {
+suite("the tree before jsdom builds it", () => {
   test("a fragment nested deeper than the limit is refused, template content included", () => {
     const deep = (open: string, close: string, levels: number) =>
       open.repeat(levels) + "x" + close.repeat(levels);
-    assert.throws(() => sanitiseHtml(deep("<div>", "</div>", 11), 10), TextLimitError);
-    assert.throws(() => sanitiseHtml("<template>" + deep("<b>", "</b>", 10) + "</template>", 10), {
-      code: "text-nesting-too-deep",
-    });
-    assert.equal(sanitiseHtml(deep("<div>", "</div>", 10), 10), deep("<div>", "</div>", 10));
+    assert.throws(() => sanitiseHtml(deep("<div>", "</div>", 11), depth(10)), TextLimitError);
+    assert.throws(
+      () => sanitiseHtml("<template>" + deep("<b>", "</b>", 10) + "</template>", depth(10)),
+      {
+        code: "text-nesting-too-deep",
+      },
+    );
+    assert.equal(sanitiseHtml(deep("<div>", "</div>", 10), depth(10)), deep("<div>", "</div>", 10));
   });
 
   test("unclosed elements count as nested, also inside noscript, and the check ends quickly", () => {
@@ -194,7 +198,16 @@ suite("nesting", () => {
       });
       assert.ok(performance.now() - started < 2000, prefix);
     }
-    assert.throws(() => sanitiseHtml("<noscript>" + "<b>".repeat(11), 10), TextLimitError);
+    assert.throws(() => sanitiseHtml("<noscript>" + "<b>".repeat(11), depth(10)), TextLimitError);
+  });
+
+  test("a tree larger than the output limit is refused before it is sanitised", () => {
+    // the parser repeats the formatting elements left open in every new paragraph
+    const unit = "<b><i><u><s><em><strong><small><code></p><p>";
+    const html = unit.repeat(Math.floor(TEXT_LIMITS.sourceBytes / unit.length));
+    const started = performance.now();
+    assert.throws(() => sanitise(html), { code: "text-output-too-large" });
+    assert.ok(performance.now() - started < 1000);
   });
 });
 
