@@ -33,7 +33,11 @@ function refuse(type: ColumnType, place: DataErrorPlace): never {
  * number that is not 0 must not read as 0.
  */
 export function exactNumber(value: number, notZero: boolean, place: DataErrorPlace): number {
-  if (Math.abs(value) > Number.MAX_SAFE_INTEGER || (value === 0 && notZero)) {
+  if (
+    !Number.isFinite(value) ||
+    Math.abs(value) > Number.MAX_SAFE_INTEGER ||
+    (value === 0 && notZero)
+  ) {
     throw dataError(
       "value",
       "A number is too large or too small to keep exact; send it as text.",

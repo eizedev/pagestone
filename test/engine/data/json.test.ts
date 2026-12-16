@@ -117,6 +117,8 @@ suite("limits", () => {
       "too-many-cells",
     );
     refuses(() => jsonReader.read("[".repeat(1_000_000)), "shape");
+    refuses(() => jsonReader.read("[{},[1,1,1"), "shape", { row: 2 });
+    refuses(() => jsonReader.readValue([{ a: Number.NaN }]), "value", { row: 1, column: 1 });
   });
 });
 

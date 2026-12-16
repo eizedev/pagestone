@@ -5,7 +5,8 @@
 import { dataError } from "./errors.ts";
 import { checkColumns, checkRows, type DataLimits } from "./limits.ts";
 
-/** The message for a value that is an object or an array, shared with the reader. */
+/** The messages for data that is no table, shared with the reader. */
+export const SHAPE = "The JSON data must be an array of objects, one per row.";
 export const NESTED =
   "A value is an object or an array; a value is text, a number, true, false or null.";
 
@@ -26,6 +27,8 @@ function stringEnd(text: string, at: number): number {
 
 /** What the pass has counted: the depth, the row it is in and the keys. */
 interface Count {
+  /** Whether the text starts with an array; otherwise the reader refuses it after parsing. */
+  array: boolean | undefined;
   depth: number;
   row: number;
   rowKeys: number;
@@ -35,8 +38,13 @@ interface Count {
 function step(char: string, count: Count, limits: DataLimits): void {
   if (char === "[" || char === "{") {
     count.depth += 1;
+    count.array ??= char === "[";
     if (count.depth === 2) count.rowKeys = 0;
     if (count.depth > 2) throw dataError("shape", NESTED, { row: count.row });
+    // a row is an object; an array as a row would be built whole before the reader refuses it
+    if (count.depth === 2 && char === "[" && count.array) {
+      throw dataError("shape", SHAPE, { row: count.row });
+    }
   } else if (char === "]" || char === "}") {
     count.depth -= 1;
   } else if (char === "," && count.depth === 1) {
@@ -56,7 +64,7 @@ function step(char: string, count: Count, limits: DataLimits): void {
  * parsed. A key a row names twice counts twice here; JSON.parse keeps one.
  */
 export function precheckJson(text: string, limits: DataLimits): void {
-  const count: Count = { depth: 0, row: 1, rowKeys: 0, keys: 0 };
+  const count: Count = { array: undefined, depth: 0, row: 1, rowKeys: 0, keys: 0 };
   for (let at = 0; at < text.length; at += 1) {
     if (text.charCodeAt(at) === QUOTE) {
       at = stringEnd(text, at);

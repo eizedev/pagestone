@@ -3,7 +3,7 @@
 // refused, since the data comes prepared. JSON says what is a number; text becomes a number or a
 // date only where the schema declares the column.
 import { decode } from "./decode.ts";
-import { NESTED, precheckJson } from "./json-scan.ts";
+import { NESTED, precheckJson, SHAPE } from "./json-scan.ts";
 import { countLineBreaks } from "./lines.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import { checkColumns, checkRows, limitsOf, type DataLimits } from "./limits.ts";
@@ -11,8 +11,6 @@ import { isPlainObject, readingOf, type ReadOptions, type Reading } from "./opti
 import type { Reader, ReaderFactory } from "./reader.ts";
 import type { Cell, ColumnType, Table } from "./table.ts";
 import { exactNumber, typedText } from "./values.ts";
-
-const SHAPE = "The JSON data must be an array of objects, one per row.";
 
 /** The column names in the order their keys first appear, checked against the column limit. */
 function columnNames(rows: readonly unknown[], limits: DataLimits): string[] {
@@ -76,7 +74,7 @@ function syntaxPlace(error: unknown, text: string): DataErrorPlace {
   // anchored to the parser's own wording, so a "position" inside the quoted data is never read
   const match = error instanceof Error ? / in JSON at position (\d+)/.exec(error.message) : null;
   if (match === null) return {};
-  return { line: countLineBreaks(text, 0, Number(match[1])) + 1 };
+  return { line: countLineBreaks(text, 0, Math.min(Number(match[1]), text.length)) + 1 };
 }
 
 function parse(text: string): unknown {

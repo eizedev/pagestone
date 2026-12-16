@@ -32,7 +32,7 @@ appear. A row without a key has `null` in that column.
 - JSON says what is a number. Text stays text, unless the report schema declares its column (see
   [types](#types)).
 - A key such as `__proto__` or `constructor` is a column name like any other. If a row names a
-  key twice, the last value counts, as in JavaScript.
+  key twice, the last value counts, as in JavaScript; for the [limits](#limits) the key counts twice.
 
 ## CSV
 
@@ -65,7 +65,7 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 | `text` | any text; a JSON number or boolean becomes text as JavaScript writes it (`1.50` as `1.5`) | `Mail`, `12.5` |
 | `number` | an optional sign, digits, a decimal mark, an optional exponent. No thousands separators | `-1234.5`, `.5`, `1e3` |
 | `date` | a calendar date that exists, in the ISO 8601 extended form | `2026-12-31` |
-| `datetime` | a date and time as RFC 3339 writes it: `T` or a space between them, seconds and fractions optional, an optional offset with a colon or `Z` | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
+| `datetime` | a date and time in the common form of RFC 3339: `T` or a space between them, seconds and fractions optional, an optional offset such as `+01:00` or `Z`, `T` and `Z` in capitals | `2026-12-31 23:59`, `2026-12-31T23:59:00+01:00` |
 
 - A number must stay exact enough to print. Pagestone refuses a whole number beyond
   9,007,199,254,740,991, such as an ID of 20 digits. In text it also refuses a number too small to
@@ -87,9 +87,9 @@ change them. The settings to change them come with the server's configuration.
 | Limit | Default | Checked |
 | --- | --- | --- |
 | Size | 10 MiB | before the data is decoded or parsed |
-| Rows | 100,000 | as each row is read |
-| Columns | 200 | as each row is read |
-| Cells (rows times columns) | 1,000,000 | as each row is read |
+| Rows | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
+| Columns | 200 | the same |
+| Cells (rows times columns) | 1,000,000 | the same |
 
 100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
 Pagestone never prints part of the data as if it were all of it.
