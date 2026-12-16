@@ -4,4 +4,8 @@ coverage/
 /site/
 .env
 .env.*
-docs/assets/
+# copied in by scripts/docs-assets.sh and the brand's docs-site action
+docs/assets/icon.svg
+docs/assets/icon-small.svg
+docs/assets/social-preview.png
+docs/assets/site.css

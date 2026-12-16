@@ -1,0 +1,26 @@
+# Builds the documentation site (pagestone.eize.dev) strictly and uploads it as the Pages artifact.
+# ci.yml runs it on every pull request, so a broken site fails the required check "done"; docs.yml
+# runs it before it publishes the site from main.
+name: Docs build
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Brand images
+        run: ./scripts/docs-assets.sh
+      # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in site/
+      - uses: eizedev/brand/docs-site@08912eac03783f1b328980f0f3e8bd6d526a48af # main
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site

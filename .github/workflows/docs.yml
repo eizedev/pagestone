@@ -1,13 +1,10 @@
+# Publishes the documentation site (pagestone.eize.dev) to GitHub Pages from every push to main.
+# Pagestone has no release yet, so the site follows main. ci.yml builds the site on every pull
+# request; both use docs-build.yml. The custom domain is a Pages setting of the repository
+# (Settings > Pages), not a file: GitHub ignores a CNAME file when Actions deploy the site.
 name: Docs
 
-# Checks the prose of every Markdown file with Vale and builds the documentation site
-# (pagestone.eize.dev) on every pull request and push to main, so neither breaks unnoticed. A push to
-# main publishes the site to GitHub Pages. Pagestone has no release yet, so the site follows main.
-# The custom domain is a Pages setting of the repository (Settings > Pages), not a file: GitHub
-# ignores a CNAME file when Actions deploy the site.
-
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -16,51 +13,16 @@ permissions:
   contents: read
 
 concurrency:
-  group: docs-${{ github.ref }}
-  # a pull request's newer push replaces its older run; a publication always finishes
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  # Vale as CONTRIBUTING.md runs it; the checksum is the one the Vale release publishes
-  VALE_VERSION: "3.27.0"
-  VALE_SHA256: c80d62f6bce87b81843ac5b512a26e63213927b957adba0a64fc594570da2000
+  # one publication at a time; a running one always finishes
+  group: docs-pages
+  cancel-in-progress: false
 
 jobs:
-  vale:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install Vale
-        run: |
-          archive="vale_${VALE_VERSION}_Linux_64-bit.tar.gz"
-          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/vale-cli/vale/releases/download/v${VALE_VERSION}/$archive"
-          echo "$VALE_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" vale
-      - name: Vale
-        run: |
-          git ls-files -z '*.md' | xargs -0 "$RUNNER_TEMP/vale"
-
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Brand images
-        run: ./scripts/docs-assets.sh
-      # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in site/
-      - uses: eizedev/brand/docs-site@08912eac03783f1b328980f0f3e8bd6d526a48af # main
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: site
+    uses: ./.github/workflows/docs-build.yml
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [vale, build]
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

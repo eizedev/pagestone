@@ -17,10 +17,8 @@ nav = [
   { "Concepts" = "concepts/index.md" },
   { "Reference" = "reference/index.md" },
   { "Versioning" = "versioning.md" },
-  { "Decisions" = [
-    { "All decisions" = "decisions/index.md" },
-    { "0001 Record decisions" = "decisions/0001-record-decisions.md" },
-  ] },
+  # the records themselves are reached from the index, so a new record needs no entry here
+  { "Decisions" = "decisions/index.md" },
 ]
 
 [project.theme]

@@ -51,11 +51,10 @@ CSS properties, token names and other code in backticks: Vale does not check cod
 
 ### Docs site
 
-The [documentation site](https://pagestone.eize.dev) is built with
-[Zensical](https://zensical.org/) and the shared design of
-[eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). The workflow
-[`docs.yml`](.github/workflows/docs.yml) builds it on every pull request and publishes it from main.
-For a change to the docs, build and look at it locally, from the repository root:
+The [documentation site](https://pagestone.eize.dev) is built with [Zensical](https://zensical.org/)
+and the shared design of [eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). CI builds
+it on every pull request, and [`docs.yml`](.github/workflows/docs.yml) publishes it from main. For a
+change to the docs, build and look at it locally, from the repository root:
 
 ```bash
 ./scripts/docs-assets.sh
@@ -63,14 +62,30 @@ curl -fsSo docs/assets/site.css https://raw.githubusercontent.com/eizedev/brand/
 uvx zensical@<version> serve
 ```
 
-Take `<commit>` from the `eizedev/brand/docs-site@` line in `docs.yml`, and `<version>` from
+Take `<commit>` from the `eizedev/brand/docs-site@` line in
+[`docs-build.yml`](.github/workflows/docs-build.yml), and `<version>` from
 `docs-site/requirements.txt` at that commit. A page that is not in the `nav` of
 [`zensical.toml`](zensical.toml) is not reachable from the menu: add each new page there.
 
-The checks for code (lint, types, tests, growth guards) join this section with the pull requests
-that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
+The checks for code (lint, types, tests, growth guards) join this section and CI with the pull
+requests that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
 [#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
 in CI only.
+
+### What CI runs
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+- Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
+  its comment says: Dependabot does not see it.
+- The docs site, built strictly as it is published ([docs site](#docs-site)).
+- `done`, the one check a merge requires. It passes only when every other job passed.
+
+A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
+the update. Check that the head commit is the one you read, and add `run-ci` after any other label:
+a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
+remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
+was read.
 
 ## Tests
 

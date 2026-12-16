@@ -46,10 +46,10 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
 | Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
-| Local checks, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Local checks, what CI runs, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
-| The docs site: navigation, theme, build | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
+| The docs site: pages, navigation, theme | [zensical.toml](zensical.toml), design from [eizedev/brand](https://github.com/eizedev/brand) `docs-site/` |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
 | Logo, icon, headers and social preview | [eizedev/brand](https://github.com/eizedev/brand), copied into `assets/` |
 | The plan, open work and its order | [milestones](https://github.com/eizedev/pagestone/milestones) and issues |
@@ -70,9 +70,10 @@ These join the table with the pull requests that bring them:
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.eize.dev`), built with Zensical from
   `zensical.toml`. `overrides/` adds the link preview tags, and `scripts/docs-assets.sh` copies the
-  brand images from `assets/` into `docs/assets/`, which is not committed.
+  brand images from `assets/` into `docs/assets/`, where they are not committed.
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - issue forms, the pull request template, CODEOWNERS, Dependabot, the docs workflow.
+- `.github/` - the CI and docs workflows, issue forms, the pull request template, CODEOWNERS,
+  Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes` - settings for every contributor and tool.
 
 The source will be split into `engine`, `cli`, `server` and `mcp`. `engine` imports from none of the
@@ -89,7 +90,8 @@ Today that is Vale on the Markdown files, and a site build for a change to the d
 vale $(git ls-files '*.md')
 ```
 
-The commands for code arrive with #3 and #5, and CI with #6; each pull request adds its commands here.
+The commands for code arrive with #3 and #5; each pull request adds its commands here. CI runs the
+same checks ([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
 
 ## Hard rules
 
@@ -179,5 +181,5 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 ## Exceptions to the repository standards
 
-None. Parts of the standard that are not built yet are open issues, not exceptions: CI (#6) and the
-release ruleset (#9).
+None. Parts of the standard that are not built yet are open issues, not exceptions: the rest of CI
+(#6) and the release ruleset (#9).
