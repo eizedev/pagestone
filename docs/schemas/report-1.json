@@ -67,7 +67,7 @@
                     },
                     "content": {
                       "type": "string",
-                      "description": "The text, in the format `format` names.",
+                      "description": "The text, in the format `format` names: at most 256 KiB as UTF-8, which the renderer checks.",
                       "maxLength": 262144
                     }
                   },

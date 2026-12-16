@@ -1,5 +1,6 @@
 // The JSON Schema of a report: its sections and the blocks in them. Each block type has an object
 // of its own in BLOCKS, picked by its `type`; the issues that build a block type add it here.
+import { TEXT_LIMITS } from "../text/limits.ts";
 import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { LIMITS } from "./limits.ts";
 
@@ -29,7 +30,10 @@ const textBlock = object(
       description: "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
       enum: ["markdown", "html"],
     },
-    content: text("The text, in the format `format` names.", LIMITS.text),
+    content: text(
+      `The text, in the format \`format\` names: at most ${String(TEXT_LIMITS.sourceBytes / 1024)} KiB as UTF-8, which the renderer checks.`,
+      LIMITS.text,
+    ),
   },
   ["type", "format", "content"],
 );

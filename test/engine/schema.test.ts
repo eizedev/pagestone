@@ -8,6 +8,7 @@ import { mock, suite, test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
 import { generate, SCHEMA_FOLDER } from "../../scripts/schemas.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
+import { LARGEST } from "../../src/engine/schema/validate.ts";
 import { buildSchemas, DEFAULT_SCHEMA_BASE, SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import {
   validateReport,
@@ -152,5 +153,11 @@ suite("docs", () => {
       Number(value),
     ]);
     assert.deepEqual(Object.fromEntries(rows), { ...LIMITS });
+  });
+
+  test("the bounds of the pre-check on the page are LARGEST", async () => {
+    const page = await read("docs/reference/schemas.md");
+    const bounds = [...page.matchAll(/^- at most (\d+) /gm)].map(([, value]) => Number(value));
+    assert.deepEqual(bounds, [LARGEST.fields, LARGEST.list, LARGEST.text, LARGEST.name]);
   });
 });

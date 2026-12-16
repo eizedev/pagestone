@@ -103,7 +103,7 @@ The schema types each value:
 Text such as `</style>`, `url(` or `;}` is no valid value. Only typed values, checked font names,
 and token names and alias paths of a fixed pattern reach the stylesheet.
 
-Pagestone reads a part of DTCG ([decision 0003](../decisions/0003-design-tokens.md#the-part-of-dtcg-pagestone-reads)):
+Pagestone reads a part of DTCG ([decision 0004](../decisions/0004-dtcg-subset.md)):
 
 - the types `color` (in sRGB), `dimension`, `fontFamily`, `fontWeight` (a number) and `number`
 - aliases in braces, and `$type` on groups
@@ -171,8 +171,8 @@ do about it:
 | `message` | what is wrong |
 | `hint` | what to do |
 
-Messages and hints come from the schema. They repeat no value from the document except the name of a
-token an alias points to, so an error can go into a log without the data it is about. A `path` holds the field names of the document;
+Messages and hints come from the schema. They repeat no value from the document, only names of
+fields and tokens, so an error can go into a log without the data it is about. A `path` holds the field names of the document;
 a name longer than the name limit or with a control or formatting character is refused before any
 path holds it.
 
@@ -201,7 +201,7 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 Every list and text that grows with a document has a limit. The schemas state each one except
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
-the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds about 10,000
+the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds about 7,000
 blocks. The size of a whole request, the rows of a table and the pages of a PDF are limits of the
 server, which its operator sets. The size of a request also bounds the cost of checking its text.
 
@@ -210,7 +210,7 @@ also applies inside `$extensions`, whose content the schemas leave open:
 
 - at most 202 fields in an object
 - at most 1000 items in a list
-- at most 400,000 UTF-16 units in a text
+- at most 524288 UTF-16 units in a text
 - at most 64 characters in a field name
 
 A larger part is refused with `maxSize` or `fieldName`. The `values` limit counts `$extensions` too, so a design of

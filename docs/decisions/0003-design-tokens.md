@@ -7,7 +7,8 @@ date: 2026-12-16
 
 # 0003 Design tokens in DTCG form from one source, with print units
 
-Source: [#4](https://github.com/eizedev/pagestone/issues/4)
+Source: [#4](https://github.com/eizedev/pagestone/issues/4). Amended by
+[0004](0004-dtcg-subset.md), which names the part of DTCG Pagestone reads.
 
 ## Context and Problem Statement
 
@@ -38,7 +39,7 @@ Chosen options: DTCG with `pt` and `mm` added, from one TypeScript source.
 
 - The units are `px`, `rem`, `pt` and `mm`. Page measures and type sizes keep the numbers a designer
   writes. Everything else follows DTCG 2025.10: `$type`, `$value`, groups, aliases, colours as
-  objects with a colour space and components. Pagestone reads a part of it, listed below.
+  objects with a colour space and components.
 - `src/engine/tokens/default.ts` holds the default design. `npm run tokens` writes the stylesheet
   and the constants from it, and a test fails while they are stale.
 - In CSS a token is `--ps-` and its path joined with hyphens, such as `--ps-color-text-muted`. The
@@ -48,18 +49,6 @@ Chosen options: DTCG with `pt` and `mm` added, from one TypeScript source.
   DTCG allows more.
 - Colour and absolute length literals appear only in the token source and the generated files,
   apart from a list of exceptions with their reasons that only shrinks. A test fails on any other.
-
-### The part of DTCG Pagestone reads
-
-Source: [#11](https://github.com/eizedev/pagestone/issues/11), which added the token schema.
-
-- Types: `color` in sRGB, `dimension`, `fontFamily`, `fontWeight` as a number, and `number`.
-- Aliases in braces, and `$type` on a group for the tokens inside it.
-- `$description`, `$extensions` and `$deprecated` on tokens and groups are accepted and ignored.
-  Both of the last two are part of DTCG, and design tools write them, so their exports pass.
-- Everything else is refused with an error, for example other types and colour spaces, `none` as a
-  colour component, `$root` and `$extends`. A refused field is visible; an ignored one would change
-  a design without a word.
 
 ### Consequences
 

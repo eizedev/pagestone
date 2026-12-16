@@ -69,7 +69,9 @@ function unreadable(document: unknown): SchemaError | undefined {
     if (typeof value !== "object" || value === null) continue;
     for (const [key, inner] of Object.entries(value)) {
       if (!key.isWellFormed()) return { ...UNREADABLE.unicode, path };
-      if (key.length > LARGEST.name || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
+      // in characters, as the schemas count; the first test spares the count for short names
+      const long = key.length > LARGEST.name && Array.from(key).length > LARGEST.name;
+      if (long || FOREIGN_NAME.test(key)) return { ...UNREADABLE.name, path };
       stack.push([inner, depth + 1, `${path}/${escape(key)}`]);
     }
   }

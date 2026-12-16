@@ -37,11 +37,11 @@ export const INHERITED_NAMES: readonly string[] = [
 ];
 
 /**
- * A font name: letters of any script, digits, spaces, `_`, `.` and `-`, starting with a letter or a
- * digit. No quote, bracket, slash,
+ * A font name: letters of any script with their combining marks, digits, spaces, `_`, `.` and `-`,
+ * starting with a letter or a digit. No quote, bracket, slash,
  * semicolon or `<`, so a name stays a name inside a quoted CSS string and inside a `<style>`.
  */
-export const FONT_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$";
+export const FONT_NAME_PATTERN = "^[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]*$";
 
 /** An alias: the dotted path of another token in braces, such as `{color.accent}`. */
 const ALIAS_PATTERN = "^\\{[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\}$";
