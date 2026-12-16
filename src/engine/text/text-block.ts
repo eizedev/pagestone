@@ -34,7 +34,8 @@ export function renderTextBlock(block: TextBlock, options: TextBlockOptions = {}
     throw new TextLimitError("text-source-too-large", limits.sourceBytes);
   }
   const html = block.format === "markdown" ? markdownToHtml(block.content, limits) : block.content;
-  // checked before sanitising too: jsdom's time and memory grow with the HTML it parses
+  // Markdown's HTML is checked before sanitising too: jsdom's time and memory grow with the HTML
+  // it parses. An HTML fragment is already within the source limit, which is the smaller one.
   checkOutput(html, limits.outputBytes);
   const clean = sanitiseHtml(html, limits.nestingDepth);
   checkOutput(clean, limits.outputBytes);

@@ -78,9 +78,9 @@ const parser = createParser();
 function textLength(tokens: readonly Token[]): number {
   let length = 0;
   for (const token of tokens) {
-    length += token.content.length;
+    // an inline token's content is its source; its children hold what it becomes
+    length += token.children ? textLength(token.children) : token.content.length;
     for (const [, value] of token.attrs ?? []) length += String(value).length;
-    if (token.children) length += textLength(token.children);
   }
   return length;
 }

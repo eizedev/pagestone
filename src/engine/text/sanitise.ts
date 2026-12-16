@@ -7,7 +7,7 @@
 // string out, with one frozen configuration and no hooks, IN_PLACE, RETURN_DOM or custom elements.
 import createDOMPurify, { type Config } from "dompurify";
 import { JSDOM } from "jsdom";
-import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { TextLimitError } from "./limits.ts";
 
 /**
@@ -56,13 +56,18 @@ const CONFIG: Readonly<Config> = Object.freeze({
 // one window for every call: jsdom runs no scripts and loads no resources unless told to
 const purifier = createDOMPurify(new JSDOM("").window);
 
-/** Throws when the elements of an HTML fragment nest deeper than `limit`, `template` content included. */
+/**
+ * Throws when the elements of an HTML fragment nest deeper than `limit`, `template` content
+ * included. It parses the fragment as DOMPurify's parser does: as a whole document with scripting
+ * off, so `noscript` content counts as elements, as it becomes elements there.
+ */
 function checkNesting(html: string, limit: number): void {
   type Node = DefaultTreeAdapterTypes.ChildNode;
-  const pending: { node: Node; depth: number }[] = parseFragment(html).childNodes.map((node) => ({
-    node,
-    depth: 1,
-  }));
+  const document = parse(html, { scriptingEnabled: false });
+  // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
+  const pending: { node: Node; depth: number }[] = document.childNodes
+    .flatMap((node) => ("childNodes" in node ? node.childNodes : []))
+    .map((node) => ({ node, depth: 0 }));
   for (let next = pending.pop(); next; next = pending.pop()) {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;

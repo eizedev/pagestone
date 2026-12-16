@@ -1,7 +1,8 @@
 // The sanitiser alone, on HTML fragments: known ways past HTML sanitisers, adapted to text blocks.
-// Each result is parsed again, as the print page will parse it, and checked against the allowlist:
-// no element or attribute outside it, every link https, mailto or a fragment, and the same result
-// when sanitised a second time.
+// Each result is parsed again with parse5, which follows the HTML standard's parser as jsdom does,
+// and checked against the allowlist: no element or attribute outside it, every link https, mailto
+// or a fragment, and the same result when sanitised a second time. A difference between parse5 and
+// Chromium cannot show here; the print page's own sandbox (#21) is the layer for that.
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
@@ -185,10 +186,15 @@ suite("nesting", () => {
     assert.equal(sanitiseHtml(deep("<div>", "</div>", 10), 10), deep("<div>", "</div>", 10));
   });
 
-  test("unclosed elements count as nested, and the check ends quickly", () => {
-    const started = performance.now();
-    assert.throws(() => sanitise("<i>".repeat(50_000)), { code: "text-nesting-too-deep" });
-    assert.ok(performance.now() - started < 2000);
+  test("unclosed elements count as nested, also inside noscript, and the check ends quickly", () => {
+    for (const prefix of ["", "<noscript>", "<table><tr><td><noscript>"]) {
+      const started = performance.now();
+      assert.throws(() => sanitise(prefix + "<i>".repeat(50_000)), {
+        code: "text-nesting-too-deep",
+      });
+      assert.ok(performance.now() - started < 2000, prefix);
+    }
+    assert.throws(() => sanitiseHtml("<noscript>" + "<b>".repeat(11), 10), TextLimitError);
   });
 });
 
