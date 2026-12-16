@@ -18,7 +18,7 @@ holds the tree under `tokens`, beside the `schemaVersion` of the
 
 ```json
 {
-  "$schema": "https://pagestone.eize.dev/schemas/tokens-1.json",
+  "$schema": "https://pagestone.dev/schemas/tokens-1.json",
   "schemaVersion": 1,
   "tokens": {
     "color": {

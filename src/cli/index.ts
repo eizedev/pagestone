@@ -1,5 +1,6 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// and `install-browser` installs the print browser once.
+// and `install-browser` installs the print browser once. The operator's branding comes from the
+// PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { readFileSync } from "node:fs";
@@ -9,7 +10,13 @@ import { displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
-import { UNPRINTABLE } from "./text.ts";
+import {
+  brandingFromEnvironment,
+  DEFAULT_BRANDING,
+  resolveBranding,
+  UNPRINTABLE,
+  type Branding,
+} from "../engine/index.ts";
 
 export type { Io } from "./commands.ts";
 
@@ -67,6 +74,7 @@ function report(problem: Problem, json: boolean, name: string): string {
     );
   }
   if (problem.hint !== undefined) lines.push(problem.hint);
+  if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
   return `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
 }
 
@@ -81,8 +89,19 @@ function parse(command: Command, args: string[], name: string) {
   }
 }
 
+/** The display name and the branding a command shows. */
+interface Shown {
+  readonly name: string;
+  readonly branding: Branding;
+}
+
 /** Runs one command with the request it names. */
-async function run(command: Command, args: string[], io: Io, name: string): Promise<ExitCode> {
+async function run(
+  command: Command,
+  args: string[],
+  io: Io,
+  { name, branding }: Shown,
+): Promise<ExitCode> {
   const { values, positionals } = parse(command, args, name);
   if (values.help === true) {
     io.stdout.write(helpText(command, name));
@@ -104,7 +123,7 @@ async function run(command: Command, args: string[], io: Io, name: string): Prom
       return validate(request, io);
     case "render": {
       const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-      return render(request, { output, root, data }, io, name);
+      return render(request, { output, root, data }, io, name, branding);
     }
   }
 }
@@ -115,28 +134,33 @@ async function run(command: Command, args: string[], io: Io, name: string): Prom
  * shows a stack trace.
  */
 export async function runCli(args: string[], io: Io): Promise<ExitCode> {
-  const name = displayName(io.env);
+  // until the branding is read, a problem with it is reported under these
+  let name = displayName(io.env);
+  let branding = DEFAULT_BRANDING;
   const [first, ...rest] = args;
   try {
+    const settings = brandingFromEnvironment(io.env);
+    branding = resolveBranding(settings);
+    name = displayName(io.env, settings.name === undefined ? undefined : branding.name);
     if (first === "--version") {
       io.stdout.write(`${version()}\n`);
       return EXIT_CODES.ok;
     }
     if (first === "-h" || first === "--help") {
-      io.stdout.write(helpText("overview", name));
+      io.stdout.write(helpText("overview", name, branding));
       return EXIT_CODES.ok;
     }
     // without a command, the help goes where errors go, and the exit code says it is wrong usage
     if (first === undefined) {
-      io.stderr.write(helpText("overview", name));
+      io.stderr.write(helpText("overview", name, branding));
       return EXIT_CODES.usage;
     }
     if (!isCommand(first)) {
       throw usageError(`"${first}" is not a command.`, `Run "${name} --help" for the commands.`);
     }
-    return await run(first, rest, io, name);
+    return await run(first, rest, io, { name, branding });
   } catch (error) {
-    const { exit, problem } = problemOf(error);
+    const { exit, problem } = problemOf(error, branding);
     // read from the arguments themselves, also when parsing them failed; "--" ends the options
     const options = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
     io.stderr.write(report(problem, options.includes("--json"), name));

@@ -11,32 +11,33 @@
 export interface PrintBudget {
   /**
    * The most cells the report prints in tables, pivots and text, headers and total rows included.
-   * Provisional: the print step took about 20 KB of Chromium's memory per printed cell in a laptop
-   * measurement, so 25,000 cells take about 0.5 GB.
+   * Measured in a container: the renderer grew by about 21 KB per printed cell, so 20,000 cells
+   * take about 0.4 GiB.
    */
   readonly printedCells: number;
   /**
-   * The most pages the report prints. Provisional: printing took about 4 MB per page in the same
-   * measurement, so 120 pages take about 0.5 GB. A table at the cell limit prints about 115 pages:
-   * the two limits measure much the same memory, and are not added up.
+   * The most pages the report prints. Measured in the same container: the renderer grew by about
+   * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
+   * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
+   * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
    */
   readonly pages: number;
-  /** The most images the report places. Provisional; each image has its size limits besides. */
+  /** The most images the report places. Not measured yet; each image has its size limits besides. */
   readonly images: number;
-  /** The most diagrams the report draws: 20 Mermaid diagrams took about 0.25 GB on a laptop. */
+  /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
   /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
-   * drawn once, more for a filter, a mask or a pattern. Provisional: one drawing at its own limit
-   * of 50,000 took Chromium about 0.2 GB or 10 seconds to print on a laptop, so two such fit the
-   * memory of a job and well within its time limit.
+   * drawn once, more for a filter, a mask or a pattern. Not measured in the container yet: one
+   * drawing at its own limit of 50,000 took Chromium about 0.2 GB to print on a laptop, so two
+   * such fit the slot of a job.
    */
   readonly drawingCost: number;
 }
 
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
-  printedCells: 25_000,
-  pages: 120,
+  printedCells: 20_000,
+  pages: 100,
   images: 20,
   diagrams: 20,
   drawingCost: 100_000,

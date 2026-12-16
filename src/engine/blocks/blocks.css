@@ -96,3 +96,91 @@ h3.ps-heading {
   height: auto;
   object-fit: contain;
 }
+
+/* an address, line by line, with a small label above it */
+.ps-address {
+  margin: 0 0 var(--ps-space-4);
+  break-inside: avoid;
+}
+.ps-address address {
+  font-style: normal;
+}
+.ps-address-label,
+.ps-keyvalue dt {
+  font-size: var(--ps-font-size-small);
+  color: var(--ps-color-text-muted);
+}
+
+/* labels and values: one pair to a line, the labels in a column of their own */
+.ps-keyvalue {
+  display: grid;
+  /* a long label wraps at 40% of the width, so it never crowds out its value */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  column-gap: var(--ps-space-4);
+  row-gap: var(--ps-space-1);
+  margin: 0 0 var(--ps-space-4);
+}
+.ps-keyvalue div {
+  display: contents;
+}
+.ps-keyvalue dt,
+.ps-keyvalue dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ps-keyvalue dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the lines of an invoice print as a table (lineitems/lineitems.ts), with their sums below */
+.ps-lineitems .ps-lineitems-net td,
+.ps-lineitems .ps-lineitems-tax td {
+  border-bottom: none;
+}
+.ps-lineitems .ps-lineitems-net td {
+  border-top: var(--ps-border-width) solid var(--ps-color-line-strong);
+}
+.ps-lineitems .ps-lineitems-total td {
+  font-weight: var(--ps-font-weight-bold);
+  border-top: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
+  border-bottom: none;
+}
+
+/* columns side by side; the widths come from the block (columns.ts) */
+.ps-columns {
+  display: grid;
+  column-gap: var(--ps-space-5);
+  margin: 0 0 var(--ps-space-4);
+}
+
+/* the next block starts on a new page */
+.ps-pagebreak {
+  break-after: page;
+}
+
+/*
+ * A cover on a page of its own: the CSS page ps-cover, which a template may style with
+ * `@page ps-cover`. The title stands at the top, the details at the foot of the page. At least a
+ * page high, not exactly: a cover with more details than fit goes on over the next page.
+ */
+.ps-cover {
+  page: ps-cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: var(--ps-space-6) 0;
+  break-after: page;
+}
+.ps-cover-title {
+  font-size: var(--ps-font-size-cover);
+  font-weight: var(--ps-font-weight-bold);
+  line-height: var(--ps-font-line-height-heading);
+  margin: 0;
+}
+.ps-cover-subtitle {
+  font-size: var(--ps-font-size-h2);
+  color: var(--ps-color-text-muted);
+  margin: var(--ps-space-4) 0 0;
+}

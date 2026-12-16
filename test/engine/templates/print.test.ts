@@ -1,12 +1,15 @@
 // The built-in template printed by the real engine: the page has the size of the design tokens,
-// the text prints in the bundled fonts, and a diagram's labels print in the body font too.
+// the text prints in the bundled fonts, and a diagram's labels print in the body font too. The
+// layout blocks break the pages where they say.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import {
   createChromiumEngine,
   renderDiagramBlock,
+  type Block,
   type ChromiumEngine,
+  type Table,
 } from "../../../src/engine/index.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
@@ -84,5 +87,62 @@ suite("the built-in template in print", () => {
       [...fonts].some((name) => name.startsWith("Inter")),
       [...fonts].join(", "),
     );
+  });
+});
+
+suite("the layout blocks in print", () => {
+  const services: Table = {
+    columns: ["service", "uptime"],
+    rows: Array.from({ length: 300 }, (_, i) => [`Service ${String(i)}`, 99 + i / 1000]),
+  };
+  const context = { ...CONTEXT, data: () => services };
+  const pages = async (blocks: Block[], title?: string) => {
+    const report: Report = {
+      schemaVersion: 1,
+      ...(title === undefined ? {} : { title }),
+      sections: [{ ...(title === undefined ? {} : { title: "Section" }), blocks }],
+    };
+    const pdf = await PDFDocument.load(
+      await engine.print(await renderDocument({ report }, context)),
+    );
+    return pdf.getPageCount();
+  };
+  const heading: Block = { type: "heading", text: "Next" };
+
+  test("a cover is the first page, in place of the titles before it, and the next block starts a page", async () => {
+    const cover: Block = {
+      type: "cover",
+      title: "Service report",
+      details: [{ label: "Date", value: "2026-12-31", date: {} }],
+    };
+    assert.equal(await pages([cover, heading], "Report"), 2);
+    assert.equal(await pages([cover, heading]), 2);
+    // a cover after other blocks starts a page of its own too
+    assert.equal(await pages([heading, cover, heading]), 3);
+    // a cover longer than a page goes on over the next one; no detail is cut off
+    const details = Array.from({ length: 60 }, (_, i) => ({
+      label: `Item ${String(i)}`,
+      value: "x",
+    }));
+    assert.equal(await pages([{ ...cover, details }, heading]), 3);
+  });
+
+  test("a page break ends the page", async () => {
+    assert.equal(
+      await pages([heading, { type: "pagebreak" }, heading, { type: "pagebreak" }, heading]),
+      3,
+    );
+  });
+
+  test("a column longer than a page goes on over the next pages", async () => {
+    const table: Block = { type: "table", data: "services" };
+    const alone = await pages([table]);
+    assert.ok(alone > 3, String(alone));
+    const side: Block = {
+      type: "columns",
+      columns: [{ blocks: [table] }, { blocks: [heading] }],
+    };
+    // a column cut off at the end of the first page would print one page
+    assert.equal(await pages([side]), alone);
   });
 });

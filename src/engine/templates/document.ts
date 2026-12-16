@@ -4,15 +4,8 @@
 // template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
-import { BlockError } from "../blocks/limits.ts";
-import { blockStylesheet, countBlock, renderBlock } from "../blocks/render.ts";
-import {
-  budgetCounter,
-  printBudget,
-  ReportTooLargeError,
-  type BudgetCounter,
-  type PrintBudget,
-} from "../budget.ts";
+import { blockStylesheet, countBlock, inBlock, renderBlock } from "../blocks/render.ts";
+import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { Report, TokenDocument } from "../schema/types.ts";
@@ -57,23 +50,6 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
 /**
- * Does the work of the block at `place` in the report. A BlockError's path points into its block,
- * a ReportTooLargeError's is the block's own; each leaves with the block's place in front,
- * pointing into the report as a DiagramError's does, so a caller can name the field. The same
- * error goes on, so a subclass such as PivotViewError keeps its issues.
- */
-function placed<T>(place: string, work: () => T): T {
-  try {
-    return work();
-  } catch (error) {
-    if (error instanceof BlockError || error instanceof ReportTooLargeError) {
-      error.path = place + error.path;
-    }
-    throw error;
-  }
-}
-
-/**
  * The blocks of the report as HTML, section by section, counted against one print budget: first
  * what each places as a whole, before any renders, then what each prints as it renders.
  */
@@ -81,7 +57,7 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
   const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
   report.sections.forEach(({ blocks }, index) => {
     blocks.forEach((block, at) => {
-      placed(place(index, at), () => {
+      inBlock(place(index, at), () => {
         countBlock(block, budget);
       });
     });
@@ -89,7 +65,7 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
   const counted = { ...context, budget };
   return report.sections.map(({ title, blocks }, index) => {
     const html = blocks.map((block, at) =>
-      placed(place(index, at), () => renderBlock(block, counted)),
+      inBlock(place(index, at), () => renderBlock(block, counted)),
     );
     return title === undefined ? { blocks: html } : { title, blocks: html };
   });

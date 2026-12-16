@@ -8,21 +8,31 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
-- A [print budget](https://pagestone.eize.dev/concepts/limits/) for each report, counted over all
-  its blocks together: at most 25,000 printed cells in tables, pivots and the tables of text
-  blocks, and 120 pages. Image and diagram blocks will count against 20 each once the report takes
+- [Branding](https://pagestone.dev/reference/branding/) settings, so an operator can run
+  Pagestone under their own name. They cover the name, the docs base URL or no docs links, the
+  schema base URL, the icon, the support line, the PDF producer and the webhook `User-Agent`. The command line
+  reads them from `PAGESTONE_BRANDING_` variables. The name becomes its display name, unless
+  `PAGESTONE_CLI_NAME` is set, and every PDF's producer. The help ends with a docs link and the
+  support line, and a browser that does not start links the printing page. Engine messages and
+  schema descriptions no longer name Pagestone, and the schema titles drop the name. A test finds
+  the name in no help, error or PDF under another name. A branding variable the rules refuse
+  stops the command line with the new code `branding-invalid`, and a JSON error may carry a `docs`
+  link ([#25](https://github.com/eizedev/pagestone/issues/25)).
+- A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
+  its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
+  blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
   them. A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults are provisional, from a laptop
-  measurement, and aim at one job in about 512 MiB. A table now prints at most 25,000 rows, and a
-  text block at most 25,000 table cells, in HTML as in Markdown
+  limit. The defaults come from a measurement in a container, so that one job fits in a slot of
+  512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
+  most 20,000 table cells, in HTML as in Markdown
   ([#100](https://github.com/eizedev/pagestone/issues/100)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
   installed browser without a download. A render without a browser names this command
   ([#85](https://github.com/eizedev/pagestone/issues/85)).
-- The [command line](https://pagestone.eize.dev/reference/cli/) `pagestone`: `render` prints a
+- The [command line](https://pagestone.dev/reference/cli/) `pagestone`: `render` prints a
   render request to a PDF, `validate` checks one against the schemas. The request comes from a
   file or standard input, the PDF goes to a file or standard output. A data set's content can be a
   file given with `--data`, read only from under one root folder. A path with `..`, a path outside
@@ -31,7 +41,7 @@ All notable changes to Pagestone are listed here. The format follows
   Errors keep the engine's codes and paths, as text or as JSON with `--json`, and the exit codes
   tell scripts what failed. `PAGESTONE_CLI_NAME` sets the name the help and messages use
   ([#23](https://github.com/eizedev/pagestone/issues/23)).
-- One [time limit](https://pagestone.eize.dev/concepts/#the-time-limit-of-a-render) around the
+- One [time limit](https://pagestone.dev/concepts/#the-time-limit-of-a-render) around the
   whole render, 60 seconds by default, above the limits of each step. `renderPdf` runs a request as
   one job; past its limit it fails with a `JobTimeoutError`, code `job-timeout`, that names the step
   that was running. The job's template worker ends and its browser context closes at once; the
@@ -40,26 +50,26 @@ All notable changes to Pagestone are listed here. The format follows
   page fails after 30 seconds with the engine's own code `timeout`, not Playwright's error.
   Starting Chromium fails with `launch` after 30 seconds, not Playwright's 180
   ([#28](https://github.com/eizedev/pagestone/issues/28)).
-- The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
+- The [pivot block](https://pagestone.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails
   the block with its place in the view. The pivot prints through the table's styling and chunks, in
-  the report's locale, with at most 12 columns of values, 25,000 rows and 25,000 cells
+  the report's locale, with at most 12 columns of values, 20,000 rows and 20,000 cells
   ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
-- [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
+- [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
   from memory only. It places the blocks with the bundled fonts, Inter and JetBrains Mono, and the
   design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
   and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
   image ([#19](https://github.com/eizedev/pagestone/issues/19)).
-- [Blocks](https://pagestone.eize.dev/reference/blocks/) `kpi` and `table` beside `heading` and
+- [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
   chunks of 1,000 rows, so long tables print in seconds. Amounts can be sent as decimal text and
   are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
-- The render request carries [locale settings](https://pagestone.eize.dev/concepts/locale/) in
+- The render request carries [locale settings](https://pagestone.dev/concepts/locale/) in
   `locale`: `tag`, `language`, `numbers`, `dates` and `timeZone`. They come before the operator's.
   Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
   A tag is at most 35 characters, a time zone at most 64
@@ -80,31 +90,42 @@ All notable changes to Pagestone are listed here. The format follows
   scripts, HTML, links, styles that load something, or references that multiply what Chromium
   draws. Diagrams pass the same check, so a diagram with such references fails too
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
-- The render request carries [data sets](https://pagestone.eize.dev/concepts/data/#data-sets-in-a-request):
+- Blocks `address`, `keyvalue` and `lineitems` for letters and invoices. A key-value pair shows
+  text, an exact number or a date in the report's locale. Line items compute each line's amount,
+  the net total, the tax of each rate and the total as exact decimals. Each line and each rate's
+  tax is rounded to the currency's digits, so the printed amounts add up digit for digit. Their
+  cells count against the print budget like a table's
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- [Layout blocks](https://pagestone.dev/reference/layout-blocks/) `columns`, `pagebreak` and
+  `cover`. Columns place blocks side by side and go on over the next pages. A cover stands on a
+  page of its own, the CSS page `ps-cover`. In the built-in template, a cover at the start of a
+  section takes the place of the report's and the section's title
+  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- The render request carries [data sets](https://pagestone.dev/concepts/data/#data-sets-in-a-request):
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
   upload or a file under its name. Inline content counts against the data limits, not the
   request schema's text limit. Validation refuses a block that names a data set the request does
   not have, with `block-data-missing` at the block's path. The `data` of a table or pivot block
   follows the data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
-- The [documentation site](https://pagestone.eize.dev), built on every pull
+- The [documentation site](https://pagestone.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
   docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
-- [Charts](https://pagestone.eize.dev/concepts/charts/): line, bar, pie, gauge and heatmap,
+- [Charts](https://pagestone.dev/concepts/charts/): line, bar, pie, gauge and heatmap,
   drawn by ECharts on the server as SVG in the colours and font of the design tokens. A caller
   sends labels and numbers, never ECharts options; labels stay text, numbers and dates take the
   request's formats, and the SVG passes an allowlist. Limits on labels, series, categories, values
   and SVG size ([#16](https://github.com/eizedev/pagestone/issues/16)).
-- [Text blocks](https://pagestone.eize.dev/concepts/text/) from Markdown or HTML fragments, both
+- [Text blocks](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, both
   sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
   nesting ([#13](https://github.com/eizedev/pagestone/issues/13)).
 - Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
   install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
-- [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
+- [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
-- [JSON Schemas](https://pagestone.eize.dev/reference/schemas/) for the report, the design tokens
+- [JSON Schemas](https://pagestone.dev/reference/schemas/) for the report, the design tokens
   and the render request, each with a `schemaVersion`. Validation returns every error at once, with
   its path, the schema keyword and a hint, and never fetches a schema. Design token values are
   typed, so only typed values and checked font names reach CSS. `$extensions` and `$deprecated`
@@ -112,28 +133,28 @@ All notable changes to Pagestone are listed here. The format follows
   A length is at most 14400 pt either way, the largest page side in the limits of PDF. A `number`
   token is at most 1000 either way. So a page, a margin or a type size from a design stays
   printable ([#80](https://github.com/eizedev/pagestone/issues/80)).
-- [Printing](https://pagestone.eize.dev/concepts/printing/) in Chromium with its sandbox on, on a
+- [Printing](https://pagestone.dev/concepts/printing/) in Chromium with its sandbox on, on a
   page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
   a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own
   background services are switched off ([#21](https://github.com/eizedev/pagestone/issues/21)).
-- Every finished PDF is [checked](https://pagestone.eize.dev/concepts/printing/#the-finished-pdf)
+- Every finished PDF is [checked](https://pagestone.dev/concepts/printing/#the-finished-pdf)
   before it is returned: JavaScript, open and automatic actions, attachments, forms, annotations
   other than links and link targets other than `https`, `mailto` or a place in the document fail
   the job. A `mailto` link may carry only a subject, a body and copies: the print page drops any
   other field, such as an attachment, and the check refuses it. Pagestone sets the title, the producer and the job's date itself, and removes what
   Chromium wrote, so a PDF names no browser, path, user or host
   ([#22](https://github.com/eizedev/pagestone/issues/22)).
-- [Data readers](https://pagestone.eize.dev/concepts/data/) for JSON and CSV. They check the size,
+- [Data readers](https://pagestone.dev/concepts/data/) for JSON and CSV. They check the size,
   row, column and cell limits before parsing, and convert numbers and dates only where a column's
   type is declared. Their errors have a code and hold no value from the data
   ([#12](https://github.com/eizedev/pagestone/issues/12)).
-- [Mermaid diagrams](https://pagestone.eize.dev/concepts/diagrams/) as images in the report, drawn
+- [Mermaid diagrams](https://pagestone.dev/concepts/diagrams/) as images in the report, drawn
   in a page of their own. JavaScript runs only there, behind a policy that runs only the bundled
   Mermaid script, with every request but `data:` blocked and a time limit. A diagram's directives
   cannot loosen Mermaid's strict settings, and the SVG is checked before it is placed as an
   `<img>`. Limits on source, edges, SVG size and time; errors name the block's path. Chromium now
   starts with WebRTC's UDP off ([#17](https://github.com/eizedev/pagestone/issues/17)).
-- [Locale per aspect](https://pagestone.eize.dev/concepts/locale/): language, numbers, dates and
+- [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and
   the time zone are resolved one by one from the request and the operator, never from the machine.
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).

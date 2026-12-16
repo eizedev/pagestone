@@ -1,0 +1,172 @@
+// The layout blocks: columns of content blocks, a page break and a cover. A block in a column
+// renders as it would in a section, counts against the same print budget, and an error in it names
+// its place through the column.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { countBlock } from "../../../src/engine/blocks/render.ts";
+import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
+import {
+  BlockError,
+  renderBlock,
+  renderDocument,
+  ReportTooLargeError,
+  resolveLocale,
+  type Block,
+  type BlockContext,
+  type ColumnsBlock,
+  type Table,
+  validateReport,
+  validateRequest,
+} from "../../../src/engine/index.ts";
+import { LIMITS } from "../../../src/engine/schema/limits.ts";
+import { fails } from "./helpers.ts";
+
+const services: Table = { columns: ["service"], rows: [["Web"], ["Mail"]] };
+const context: BlockContext = {
+  locale: resolveLocale({ tag: "en-GB" }),
+  data: (name) => new Map([["services", services]]).get(name),
+};
+const render = (block: Block, given: Partial<BlockContext> = {}) =>
+  renderBlock(block, { ...context, ...given });
+
+const PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC";
+
+const twoColumns = (left: ColumnsBlock["columns"][number]["blocks"]): ColumnsBlock => ({
+  type: "columns",
+  columns: [{ width: 2, blocks: left }, { blocks: [{ type: "heading", text: "<Side>" }] }],
+});
+
+suite("columns", () => {
+  test("columns side by side at their shares, each block rendered as in a section", () => {
+    const html = render(twoColumns([{ type: "address", lines: ["A"] }]));
+    assert.equal(
+      html,
+      '<div class="ps-columns" style="grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)">' +
+        '<div class="ps-column"><div class="ps-address"><address>A</address></div></div>' +
+        '<div class="ps-column"><h1 class="ps-heading">&lt;Side&gt;</h1></div></div>',
+    );
+  });
+
+  test("a width that is no whole number from 1 to 12 never reaches the style", () => {
+    for (const width of [0, 13, 1.5, Number.NaN]) {
+      const block = { type: "columns", columns: [{ width, blocks: [] }, { blocks: [] }] } as Block;
+      fails(() => render(block), "block-value", "/columns/0/width");
+    }
+  });
+
+  test("an error in a column's block names its place through the column", async () => {
+    const missing = twoColumns([
+      { type: "heading", text: "x" },
+      { type: "table", data: "none" },
+    ]);
+    fails(() => render(missing), "block-data-missing", "/columns/0/blocks/1/data");
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [missing] }] };
+    await assert.rejects(renderDocument({ report }, context), (error: unknown) => {
+      assert.ok(error instanceof BlockError);
+      assert.equal(error.path, "/sections/0/blocks/0/columns/0/blocks/1/data");
+      return true;
+    });
+  });
+});
+
+suite("columns and the print budget", () => {
+  test("a column's blocks count against the report's budget, images before any block renders", async () => {
+    const image: Block = { type: "image", mediaType: "image/png", content: PNG, alt: "" };
+    const budget = budgetCounter(printBudget({ images: 1 }));
+    countBlock(image, budget);
+    assert.throws(
+      () => {
+        countBlock(twoColumns([{ type: "heading", text: "x" }, image]), budget);
+      },
+      (error: unknown) =>
+        error instanceof ReportTooLargeError && error.path === "/columns/0/blocks/1",
+    );
+    // a table in a column prints cells: a header and two rows of one column
+    const table = twoColumns([{ type: "table", data: "services" }]);
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [table] }] };
+    await renderDocument({ report }, context, { budget: { printedCells: 3 } });
+    await assert.rejects(
+      renderDocument({ report }, context, { budget: { printedCells: 2 } }),
+      (error: unknown) =>
+        error instanceof ReportTooLargeError &&
+        error.path === "/sections/0/blocks/0/columns/0/blocks/0",
+    );
+  });
+});
+
+suite("page break and cover", () => {
+  test("a page break is an empty element that ends the page", () => {
+    assert.equal(render({ type: "pagebreak" }), '<div class="ps-pagebreak"></div>');
+  });
+
+  test("a cover: its title, subtitle and details, escaped, with the dates in the locale", () => {
+    const html = render({
+      type: "cover",
+      title: "Report <Q4>",
+      subtitle: "Services & more",
+      details: [{ label: "Date", value: "2026-12-31", date: { style: "long" } }],
+    });
+    assert.equal(
+      html,
+      '<div class="ps-cover"><div class="ps-cover-head"><h1 class="ps-cover-title">Report &lt;Q4&gt;</h1>' +
+        '<p class="ps-cover-subtitle">Services &amp; more</p></div>' +
+        '<dl class="ps-keyvalue"><div><dt>Date</dt><dd>31 December 2026</dd></div></dl></div>',
+    );
+    assert.equal(
+      render({ type: "cover", title: "Report" }),
+      '<div class="ps-cover"><div class="ps-cover-head"><h1 class="ps-cover-title">Report</h1></div></div>',
+    );
+  });
+
+  test("a cover's details count as cells and fail at their field", () => {
+    const budget = budgetCounter(printBudget({ printedCells: 2 }));
+    render({ type: "cover", title: "x", details: [{ label: "a", value: "1" }] }, { budget });
+    assert.equal(budget.room("printedCells"), 0);
+    const bad = { type: "cover", title: "x", details: [{ label: "a", value: "x", number: {} }] };
+    fails(() => render(bad as Block), "block-value", "/details/0/value");
+  });
+});
+
+suite("in the schema", () => {
+  const report = (...blocks: unknown[]) => ({ schemaVersion: 1, sections: [{ blocks }] });
+  const column = (...blocks: unknown[]) => ({
+    type: "columns",
+    columns: [{ blocks }, { blocks: [] }],
+  });
+
+  test("a column holds content blocks, checked by their own schemas", () => {
+    const valid = report(column({ type: "heading", text: "x" }, { type: "address", lines: ["y"] }));
+    assert.equal(validateReport(valid).valid, true);
+    const broken = validateReport(report(column({ type: "heading", text: "x", level: 4 })));
+    assert.deepEqual(broken.valid ? [] : broken.errors.map((error) => error.path), [
+      "/sections/0/blocks/0/columns/0/blocks/0/level",
+    ]);
+  });
+
+  test("no columns, page break or cover in a column", () => {
+    for (const inner of [column(), { type: "pagebreak" }, { type: "cover", title: "x" }]) {
+      const result = validateReport(report(column(inner)));
+      if (result.valid) assert.fail(JSON.stringify(inner));
+      const paths = result.errors.map((error) => error.path);
+      assert.ok(paths.includes("/sections/0/blocks/0/columns/0/blocks/0/type"), String(paths));
+    }
+  });
+
+  test("a request names the data set of a block in a column", () => {
+    const table = { type: "table", data: "missing" };
+    const request = { schemaVersion: 1, report: report(column(table)) };
+    const result = validateRequest(request);
+    assert.deepEqual(result.valid ? [] : result.errors.map(({ path, code }) => `${path} ${code}`), [
+      "/report/sections/0/blocks/0/columns/0/blocks/0/data block-data-missing",
+    ]);
+  });
+
+  test("a picture in a column may be as large as one in a section", () => {
+    // larger than any other text a report may hold
+    const content = "A".repeat(2 * LIMITS.text + 4);
+    const image = { type: "image", mediaType: "image/png", content, alt: "" };
+    assert.equal(validateReport(report(image)).valid, true);
+    assert.equal(validateReport(report(column(image))).valid, true);
+  });
+});

@@ -48,11 +48,11 @@ export interface BlockLimits {
 }
 
 export const BLOCK_LIMITS: BlockLimits = Object.freeze({
-  tableRows: 25_000,
+  tableRows: 20_000,
   outputBytes: 32 * 1024 * 1024,
   pivotValueColumns: 12,
-  pivotRows: 25_000,
-  pivotCells: 25_000,
+  pivotRows: 20_000,
+  pivotCells: 20_000,
   imageBytes: 10 * 1024 * 1024,
   imagePixels: 25_000_000,
   svgBytes: 2 * 1024 * 1024,

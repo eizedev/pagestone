@@ -6,6 +6,7 @@
 // of it: the blocks count against it before the engine is touched, and the engine prints no more
 // than its pages.
 import type { BlockLimits } from "./blocks/limits.ts";
+import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import { JOB_LIMITS, runJob } from "./job.ts";
@@ -34,6 +35,11 @@ export interface RenderOptions {
   readonly budget?: Partial<PrintBudget>;
   /** Limits of each block in place of BLOCK_LIMITS, set by the operator as the budget is. */
   readonly blockLimits?: Partial<BlockLimits>;
+  /**
+   * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
+   * its pdfProducer in its metadata.
+   */
+  readonly branding?: Branding;
 }
 
 /**
@@ -69,7 +75,8 @@ export async function renderPdf(
       const html = await renderDocument(request, context, { job, budget });
       const title = request.report.title;
       return job.step("print", (signal) => {
-        const print = { date, signal, maxPages: budget.pages };
+        const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
+        const print = { date, signal, maxPages: budget.pages, producer };
         return options.engine.print(html, title === undefined ? print : { ...print, title });
       });
     },

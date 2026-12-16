@@ -96,7 +96,7 @@ export async function startChromium(
   } catch (error) {
     throw new PdfEngineError(
       "launch",
-      "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it, as the docs page Printing describes.",
+      "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
       { cause: error },
     );
   }

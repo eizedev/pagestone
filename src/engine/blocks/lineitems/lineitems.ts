@@ -1,0 +1,152 @@
+// A line items block as HTML: the lines of an invoice as a table, printed in chunks like any table
+// (table/print.ts), then the net total, the tax of each rate and the total as its last rows. The
+// amounts come from amounts.ts, exact; this file only shows them.
+import { trimDecimal, type Decimal } from "../../decimal/decimal.ts";
+import { markup, type Html } from "../../html/html.ts";
+import { currencyDigits, MAX_DIGITS, type NumberFormatSpec } from "../../locale/format.ts";
+import type { LineItemsBlock } from "../../schema/types.ts";
+import type { BlockContext } from "../context.ts";
+import { BLOCK_LIMITS, BlockError } from "../limits.ts";
+import { columnWidth, printTable, td } from "../table/print.ts";
+import { formatOf } from "../values.ts";
+import { amountsOf, type Amounts } from "./amounts.ts";
+
+type Labels = LineItemsBlock["labels"];
+
+/**
+ * A function that shows a decimal with all its digits, and at least `least`: a quantity of 1.5
+ * shows as 1.5, a unit price of 0.0125 EUR as €0.0125, never rounded to what the currency shows.
+ */
+function exactFormat(context: BlockContext, spec: NumberFormatSpec, least: number, path: string) {
+  const formats = new Map<number, (value: Decimal) => string>();
+  return (value: Decimal): string => {
+    const digits = Math.min(Math.max(value.scale, least), MAX_DIGITS);
+    let show = formats.get(digits);
+    if (show === undefined) {
+      show = formatOf(context.locale, { ...spec, digits }, path);
+      formats.set(digits, show);
+    }
+    return show(value);
+  };
+}
+
+/** The words a block with taxed lines needs, or a BlockError naming the labels. */
+function taxLabels(labels: Labels): { taxRate: string; net: string; tax: string } {
+  const { taxRate, net, tax } = labels;
+  if (taxRate === undefined || net === undefined || tax === undefined) {
+    throw new BlockError(
+      "block-value",
+      "Lines with a tax rate need the labels taxRate, net and tax.",
+      "/labels",
+    );
+  }
+  return { taxRate, net, tax };
+}
+
+/** A last row: its label across every column but the amount's, and the amount. */
+function sumRow(label: string, amount: string, span: number, kind: string): Html {
+  return markup`<tr class="ps-lineitems-${kind}"><td class="ps-number" colspan="${span}">${label}</td><td class="ps-number">${amount}</td></tr>`;
+}
+
+/** How the block shows each kind of number, and the currency's digits amounts round to. */
+interface Shown {
+  readonly digits: number;
+  /** An amount, in the currency's own digits. */
+  readonly amount: (value: Decimal) => string;
+  /** A unit price, with all its digits, at least the currency's. */
+  readonly price: (value: Decimal) => string;
+  readonly quantity: (value: Decimal) => string;
+  readonly rate: (value: Decimal) => string;
+}
+
+function shownIn(context: BlockContext, currency: string): Shown {
+  const money: NumberFormatSpec = { style: "currency", currency };
+  // an unknown currency fails here, at its field, before any amount is computed
+  const amount = formatOf(context.locale, money, "/currency");
+  const digits = currencyDigits(currency);
+  const percent = exactFormat(context, { style: "percent" }, 0, "/items");
+  return {
+    digits,
+    amount,
+    price: exactFormat(context, money, digits, "/currency"),
+    quantity: exactFormat(context, {}, 0, "/items"),
+    rate: (value) => percent(trimDecimal(value)),
+  };
+}
+
+/** The text of each line's cells; the tax rate only when a line is taxed. */
+function lineCells(block: LineItemsBlock, amounts: Amounts, shown: Shown, taxed: boolean) {
+  return amounts.lines.map((line, i) => {
+    const unit = block.items[i]?.unit;
+    const count = shown.quantity(line.quantity);
+    const rate = line.taxRate === undefined ? "" : shown.rate(line.taxRate);
+    return [
+      block.items[i]?.description ?? "",
+      unit === undefined ? count : `${count} ${unit}`,
+      shown.price(line.unitPrice),
+      ...(taxed ? [rate] : []),
+      shown.amount(line.amount),
+    ];
+  });
+}
+
+/** The rows after the lines: with taxes the net total and each rate's tax, then the total. */
+function sumRows(block: LineItemsBlock, amounts: Amounts, shown: Shown, span: number): Html[] {
+  const total = sumRow(block.labels.total, shown.amount(amounts.total), span, "total");
+  if (amounts.taxes.length === 0) return [total];
+  const words = taxLabels(block.labels);
+  if (amounts.taxes.length > 1 && !words.tax.includes("{rate}")) {
+    // without the rate, the tax rows of several rates would carry the same label
+    throw new BlockError(
+      "block-value",
+      "The label tax needs {rate} where the lines have more than one tax rate.",
+      "/labels/tax",
+    );
+  }
+  const taxes = amounts.taxes.map(({ rate, tax }) =>
+    sumRow(
+      words.tax.replaceAll("{rate}", () => shown.rate(rate)),
+      shown.amount(tax),
+      span,
+      "tax",
+    ),
+  );
+  return [sumRow(words.net, shown.amount(amounts.net), span, "net"), ...taxes, total];
+}
+
+export function renderLineItems(block: LineItemsBlock, context: BlockContext): Html {
+  const shown = shownIn(context, block.currency);
+  const amounts = amountsOf(block.items, shown.digits);
+  const taxed = amounts.taxes.length > 0;
+  const { labels } = block;
+  const headings = [
+    labels.description,
+    labels.quantity,
+    labels.unitPrice,
+    ...(taxed ? [taxLabels(labels).taxRate] : []),
+    labels.amount,
+  ];
+  const cells = lineCells(block, amounts, shown, taxed);
+  // the widths as a table measures them: the longest text of each column, within bounds
+  const widths = headings.map((heading, column) =>
+    columnWidth(Math.max(heading.length, ...cells.map((row) => row[column]?.length ?? 0))),
+  );
+  const header = headings.map((heading, i) =>
+    i === 0 ? markup`<th>${heading}</th>` : markup`<th class="ps-number">${heading}</th>`,
+  );
+  const table = printTable(
+    {
+      widths,
+      header: [markup`<tr>${header}</tr>`],
+      rowCount: cells.length,
+      rows: (start, stop) =>
+        cells
+          .slice(start, stop)
+          .map((row) => markup`<tr>${row.map((text, i) => td(text, i > 0))}</tr>`),
+      end: sumRows(block, amounts, shown, headings.length - 1),
+    },
+    { ...BLOCK_LIMITS, ...context.limits },
+    context.budget,
+  );
+  return markup`<div class="ps-lineitems">${table}</div>`;
+}

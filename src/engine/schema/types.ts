@@ -77,8 +77,86 @@ export interface SvgBlock {
   width?: number;
 }
 
-export type Block =
-  HeadingBlock | TextBlock | KpiBlock | TableBlock | PivotBlock | ImageBlock | SvgBlock;
+/** An address block: a postal address, line by line. */
+export interface AddressBlock {
+  type: "address";
+  label?: string;
+  lines: string[];
+}
+
+/** A label and its value, in a key-value block or on a cover. */
+export interface KeyValuePair {
+  label: string;
+  value: string | number;
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+}
+
+/** A key-value block. */
+export interface KeyValueBlock {
+  type: "keyvalue";
+  items: KeyValuePair[];
+}
+
+/** One line of a line items block. */
+export interface LineItem {
+  description: string;
+  quantity: DecimalValue;
+  unit?: string;
+  unitPrice: DecimalValue;
+  taxRate?: DecimalValue;
+}
+
+/** A line items block: the lines of an invoice, with every word the block prints. */
+export interface LineItemsBlock {
+  type: "lineitems";
+  currency: string;
+  labels: {
+    description: string;
+    quantity: string;
+    unitPrice: string;
+    taxRate?: string;
+    amount: string;
+    net?: string;
+    tax?: string;
+    total: string;
+  };
+  items: LineItem[];
+}
+
+/** A block that stands in a section or in a column of a columns block. */
+export type ContentBlock =
+  | HeadingBlock
+  | TextBlock
+  | KpiBlock
+  | TableBlock
+  | PivotBlock
+  | ImageBlock
+  | SvgBlock
+  | AddressBlock
+  | KeyValueBlock
+  | LineItemsBlock;
+
+/** A columns block: content blocks side by side. */
+export interface ColumnsBlock {
+  type: "columns";
+  columns: { width?: number; blocks: ContentBlock[] }[];
+}
+
+/** A page break. */
+export interface PagebreakBlock {
+  type: "pagebreak";
+}
+
+/** A cover page. */
+export interface CoverBlock {
+  type: "cover";
+  title: string;
+  subtitle?: string;
+  details?: KeyValuePair[];
+}
+
+export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;
 
 export interface Section {
   title?: string;

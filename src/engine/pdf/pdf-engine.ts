@@ -40,6 +40,11 @@ export interface PdfJob {
   /** When the job started: the PDF's creation and modification date, in UTC. Default: now. */
   date?: Date;
   /**
+   * The producer in the PDF's metadata: the operator's branding setting pdfProducer (branding.ts).
+   * Default: the default branding's.
+   */
+  producer?: string | undefined;
+  /**
    * Ends the job when it aborts, such as at the job's time limit (job.ts): the engine stops what
    * the job started, such as its browser context, and then rejects with the signal's reason. Every
    * engine must keep this: the job waits for the engine, so one that ignores the signal holds the

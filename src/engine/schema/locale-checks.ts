@@ -8,8 +8,7 @@ import type { SchemaError } from "./errors.ts";
 import type { RenderRequest } from "./types.ts";
 
 const HINTS: Readonly<Record<string, string>> = {
-  locale:
-    "Use a BCP 47 language tag without extensions that Pagestone has locale data for, such as de-CH.",
+  locale: "Use a BCP 47 language tag without extensions that has locale data, such as de-CH.",
   "time-zone": "Use an IANA time zone, such as Europe/Zurich or UTC, or an offset such as +01:00.",
 };
 

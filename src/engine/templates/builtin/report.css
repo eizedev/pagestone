@@ -37,3 +37,13 @@ samp {
   line-height: var(--ps-font-line-height-heading);
   margin: 0 0 var(--ps-space-4);
 }
+
+/*
+ * A cover at the start of a section takes the place of the titles before it: they would stand on
+ * a page of their own in front of the cover, which is on its own page (blocks.css).
+ */
+.ps-report-title:has(+ .ps-section > .ps-cover:first-child),
+.ps-report-title:has(+ .ps-section > .ps-section-title:first-child + .ps-cover),
+.ps-section-title:first-child:has(+ .ps-cover) {
+  display: none;
+}

@@ -1,5 +1,5 @@
-// The blocks page: every block type has an example there, and every example passes the schema
-// and renders to what the page says it prints.
+// The blocks pages: every block type has an example on the blocks page or the layout blocks page,
+// and every example passes the schema and renders to what the page says it prints.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -13,10 +13,10 @@ import { BLOCK_TYPES } from "../../../src/engine/schema/blocks/index.ts";
 import { jsonBlocks } from "../docs-pages.ts";
 import { rows } from "./helpers.ts";
 
-const PAGE = "docs/reference/blocks.md";
+const PAGES = ["docs/reference/blocks.md", "docs/reference/layout-blocks.md"];
 
-test("every block type has an example on the blocks page that validates and renders", async () => {
-  const examples = await jsonBlocks(PAGE);
+test("every block type has an example on the blocks pages that validates and renders", async () => {
+  const examples = (await Promise.all(PAGES.map(jsonBlocks))).flat();
   // the page's one data set is the one its table example names
   const data = examples.find(Array.isArray);
   const services = jsonReader.read(JSON.stringify(data), { types: { checked: "date" } });
@@ -28,6 +28,7 @@ test("every block type has an example on the blocks page that validates and rend
   const report = { schemaVersion: 1, sections: [{ blocks }] };
   assert.deepEqual(validateReport(report), { valid: true, value: report });
   const shown = new Map(blocks.map((block) => [block.type, renderBlock(block, context)]));
+  assert.equal(shown.size, blocks.length, "one example of each block type");
   assert.deepEqual([...shown.keys()].sort(), [...BLOCK_TYPES].sort());
 
   // what the page says the key figure and the table print
@@ -54,4 +55,20 @@ test("every block type has an example on the blocks page that validates and rend
     shown.get("svg") ?? "",
     /<img src="data:image\/svg\+xml;base64,[^"]+" alt="Blue bar" style="width: 50%">/,
   );
+
+  // the pairs, and the line items with their sums
+  assert.match(
+    shown.get("keyvalue") ?? "",
+    /<dd>2026-0042<\/dd>.*<dd>December 1, 2026<\/dd>.*<dd>€1,144\.97<\/dd>/,
+  );
+  assert.deepEqual(rows(shown.get("lineitems") ?? ""), [
+    "Consulting|8 h|€120.00|19%|€960.00",
+    "Book|3|€0.335|7%|€1.01",
+    "Net|€961.01",
+    "VAT 7%|€0.07",
+    "VAT 19%|€182.40",
+    "Total|€1,143.48",
+  ]);
+  // the address takes two thirds of the width
+  assert.match(shown.get("columns") ?? "", /minmax\(0, 2fr\) minmax\(0, 1fr\)/);
 });

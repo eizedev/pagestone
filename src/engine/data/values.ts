@@ -1,6 +1,6 @@
 // Text to typed values, for the columns a request declares. Numbers and dates are read from one
 // fixed form each, never in the machine's locale or time zone, and never with Date.parse.
-import { wallClockIn } from "../locale/time-zone.ts";
+import { wallClockIn, type ZoneClock } from "../locale/time-zone.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import type { Reading } from "./options.ts";
 import type { Cell, ColumnType, WallTime } from "./table.ts";
@@ -74,22 +74,36 @@ function offsetMinutes(offset: string): number {
   return sign * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4, 6)));
 }
 
+/**
+ * A date (2026-12-31) or a date with a time (2026-12-31T23:59, with optional seconds and an
+ * optional offset or Z) as a wall clock, or undefined when the text is not one or names a day or
+ * time that does not exist. A time with an offset becomes the wall clock of `zone`. The one reading
+ * of dates, for data and for the dates a block holds.
+ */
+export function parseWallTime(
+  text: string,
+  type: "date" | "datetime",
+  zone: ZoneClock,
+): WallTime | undefined {
+  const match = (type === "date" ? DATE : DATETIME).exec(text);
+  if (match === null) return undefined;
+  const [, year, month, day, hour, minute, second, fraction, offset] = match;
+  const parts = [year, month, day, hour, minute, second].map((part) => Number(part ?? 0));
+  parts.push(Number((fraction ?? "").padEnd(3, "0").slice(0, 3)));
+  const ms = wallMs(parts);
+  if (ms === null) return undefined;
+  if (offset === undefined) return { kind: type, ms };
+  const instant = ms - offsetMinutes(offset) * MS_PER_MINUTE;
+  return { kind: type, ms: wallClockIn(instant, zone) };
+}
+
 function dateTime(
   text: string,
   type: "date" | "datetime",
   reading: Reading,
   place: DataErrorPlace,
 ): WallTime {
-  const match = (type === "date" ? DATE : DATETIME).exec(text);
-  if (match === null) refuse(type, place);
-  const [, year, month, day, hour, minute, second, fraction, offset] = match;
-  const parts = [year, month, day, hour, minute, second].map((part) => Number(part ?? 0));
-  parts.push(Number((fraction ?? "").padEnd(3, "0").slice(0, 3)));
-  const ms = wallMs(parts);
-  if (ms === null) refuse(type, place);
-  if (offset === undefined) return { kind: type, ms };
-  const instant = ms - offsetMinutes(offset) * MS_PER_MINUTE;
-  return { kind: type, ms: wallClockIn(instant, reading.zone) };
+  return parseWallTime(text, type, reading.zone) ?? refuse(type, place);
 }
 
 /** Text as a value of the given type; blank text is null for every type but text. */

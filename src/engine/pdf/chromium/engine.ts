@@ -18,8 +18,6 @@ export interface ChromiumEngineOptions {
    * last job ends. Default 100.
    */
   jobsPerBrowser?: number;
-  /** The producer written into every PDF's metadata. Default "Pagestone". */
-  producer?: string;
   /**
    * Starts Chromium with the engine's options. Tests use it to watch the browser; the engine checks
    * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
@@ -167,7 +165,7 @@ class Engine implements ChromiumEngine {
 export function createChromiumEngine(options: ChromiumEngineOptions = {}): ChromiumEngine {
   const engine = new Engine(options);
   return {
-    ...finished(engine, { producer: options.producer }),
+    ...finished(engine),
     renderMermaid: (source, limits, mermaidOptions) =>
       engine.renderMermaid(source, limits, mermaidOptions),
   };

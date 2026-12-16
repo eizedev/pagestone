@@ -28,7 +28,7 @@ const sortKey = object(
 );
 
 export const table = object(
-  "Rows of a data set as a table. Pagestone selects, sorts, limits and formats them; it does not calculate.",
+  "Rows of a data set as a table, selected, sorted, limited and formatted, never calculated.",
   {
     type: blockType("table"),
     data: dataSetName("The name of a data set of the request."),

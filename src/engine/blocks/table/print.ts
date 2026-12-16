@@ -42,8 +42,8 @@ export interface PrintedTable {
   readonly rowCount: number;
   /** The body rows from `start` to before `end`, each a `<tr>`; asked for one chunk at a time. */
   readonly rows: (start: number, end: number) => Html[];
-  /** A row after the last one, such as a total. */
-  readonly end?: Html | undefined;
+  /** Rows after the last one, such as a total, each a `<tr>`. */
+  readonly end?: readonly Html[] | undefined;
 }
 
 function head(widths: readonly number[], header: readonly Html[]): Html {
@@ -55,11 +55,11 @@ function head(widths: readonly number[], header: readonly Html[]): Html {
 }
 
 /**
- * The cells a table prints, for the print budget: its rows, the header and the end row included,
+ * The cells a table prints, for the print budget: its rows, the header and the end rows included,
  * times its columns. A header repeated at the top of a chunk is not counted: one in 1,000 rows.
  */
 function printedCells(table: PrintedTable): number {
-  const rows = table.header.length + table.rowCount + (table.end === undefined ? 0 : 1);
+  const rows = table.header.length + table.rowCount + (table.end?.length ?? 0);
   return rows * table.widths.length;
 }
 
@@ -76,11 +76,11 @@ export function printTable(
   const top = head(table.widths, table.header);
   const chunks: Html[] = [];
   let bytes = 0;
-  // one chunk at least, so a table without rows still shows its header and its end row
+  // one chunk at least, so a table without rows still shows its header and its end rows
   for (let start = 0; start === 0 || start < table.rowCount; start += TABLE_CHUNK_ROWS) {
     const stop = Math.min(start + TABLE_CHUNK_ROWS, table.rowCount);
     const body = table.rows(start, stop);
-    if (stop === table.rowCount && table.end !== undefined) body.push(table.end);
+    if (stop === table.rowCount) body.push(...(table.end ?? []));
     const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
     // checked as the chunks are made, so a table over the limit stops early
     bytes += Buffer.byteLength(printed.text);

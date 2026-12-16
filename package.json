@@ -4,7 +4,7 @@
   "private": true,
   "description": "Self-hosted report engine: data, a report schema and design tokens in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "license": "MIT",
-  "homepage": "https://pagestone.eize.dev",
+  "homepage": "https://pagestone.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/eizedev/pagestone.git"

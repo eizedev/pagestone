@@ -40,6 +40,17 @@ export const LIMITS = Object.freeze({
   dataSets: 50,
   /** Columns a table sorts by. A reader follows two or three; more is room. */
   sortKeys: 10,
+  /** Lines of an address block. A postal address has up to six; more is room. */
+  addressLines: 10,
+  /** Pairs of a key-value block, such as an invoice's number and date: a few dozen at most. */
+  keyValues: 100,
+  /**
+   * Lines of a line items block. An invoice has a few dozen; a list of thousands of usage lines is a
+   * table of a data set. Its cells count against the print budget like a table's.
+   */
+  lineItems: 1000,
+  /** Columns of a columns block, side by side on a page. On an A4 page, a fifth is too narrow. */
+  layoutColumns: 4,
   /** A title, a heading, a label or a column name, in characters: a line, not a paragraph. */
   title: 500,
   /**

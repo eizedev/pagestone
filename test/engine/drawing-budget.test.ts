@@ -63,4 +63,12 @@ suite("drawing cost", () => {
     const blocks = [drawing(99), drawing(99), drawing(99)];
     await edge(blocks, 300, "/sections/1/blocks/2");
   });
+
+  test("a drawing in a column counts too", async () => {
+    const columns = {
+      type: "columns",
+      columns: [{ blocks: [drawing(99)] }, { blocks: [drawing(99)] }],
+    } as Block;
+    await edge([drawing(99), columns], 300, "/sections/1/blocks/1/columns/1/blocks/0");
+  });
 });

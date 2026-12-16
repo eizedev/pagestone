@@ -6,16 +6,21 @@
 // (LiquidJS's outputEscape would write the markup as text). The strings are plain data, so they
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
-import type { BudgetCounter, CountedSetting } from "../budget.ts";
+import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
-import type { Block } from "../schema/types.ts";
+import type { Block, ContentBlock } from "../schema/types.ts";
 import { renderTextBlock } from "../text/text-block.ts";
+import { renderAddress } from "./address.ts";
+import { renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
+import { renderKeyValue } from "./keyvalue.ts";
 import { renderKpi } from "./kpi.ts";
-import { BLOCK_LIMITS, checkOutput } from "./limits.ts";
+import { renderLineItems } from "./lineitems/lineitems.ts";
+import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
+import { renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
 
@@ -32,14 +37,23 @@ const RENDERERS: Renderers = {
   pivot: renderPivot,
   image: renderImage,
   svg: renderSvg,
+  address: renderAddress,
+  keyvalue: renderKeyValue,
+  lineitems: renderLineItems,
+  columns: (block, context) =>
+    renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
+  pagebreak: renderPagebreak,
+  cover: renderCover,
 };
 
 /**
  * What one block of each type counts against the report's print budget as a whole: an image or a
- * diagram. Cells are counted where they are known, in printTable and in the text block. Every type
- * is named, so a new block type cannot leave the budget out unseen.
+ * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
+ * pivots and line items), in the text block, and in the key-value and cover blocks. A columns
+ * block counts the blocks in its columns. Every type is named, so a new block type cannot leave
+ * the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -47,17 +61,48 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   pivot: undefined,
   image: "images",
   svg: "images",
+  address: undefined,
+  keyvalue: undefined,
+  lineitems: undefined,
+  columns: "inner",
+  pagebreak: undefined,
+  cover: undefined,
 };
 
 /**
- * Counts what `block` places as a whole against the report's print budget. renderDocument counts
- * every block of a report this way before any block renders, so a report with too many diagrams
- * fails before the first is drawn.
+ * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
+ * BlockError's path points into its block, a ReportTooLargeError's is the block's own; each leaves
+ * with the block's place in front, so a caller can name the field. The same error goes on, so a
+ * subclass such as PivotViewError keeps its issues.
+ */
+export function inBlock<T>(place: string, work: () => T): T {
+  try {
+    return work();
+  } catch (error) {
+    if (error instanceof BlockError || error instanceof ReportTooLargeError) {
+      error.path = place + error.path;
+    }
+    throw error;
+  }
+}
+
+/**
+ * Counts what `block` places as a whole against the report's print budget, with the blocks in its
+ * columns. renderDocument counts every block of a report this way before any block renders, so a
+ * report with too many diagrams fails before the first is drawn.
  */
 export function countBlock(block: Block, budget: BudgetCounter): void {
   // an own property only, as for the renderers
   const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-  if (counts !== undefined) budget.count(counts, 1);
+  if (counts === "inner" && block.type === "columns") {
+    block.columns.forEach((column, i) => {
+      column.blocks.forEach((inner, j) => {
+        inBlock(`/columns/${String(i)}/blocks/${String(j)}`, () => {
+          countBlock(inner, budget);
+        });
+      });
+    });
+  } else if (counts !== undefined && counts !== "inner") budget.count(counts, 1);
 }
 
 /**
@@ -66,12 +111,17 @@ export function countBlock(block: Block, budget: BudgetCounter): void {
  * ReportTooLargeError when it takes the report over the print budget in `context.budget`.
  */
 export function renderBlock(block: Block, context: BlockContext): string {
+  return renderOne(block, context).text;
+}
+
+/** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */
+function renderOne(block: Block | ContentBlock, context: BlockContext): Html {
   // an own property only: a type such as `constructor` is no renderer
   if (!Object.hasOwn(RENDERERS, block.type)) throw new TypeError("Not a block of a known type.");
   const render = RENDERERS[block.type] as (block: Block, context: BlockContext) => Html;
-  const { text } = render(block, context);
-  checkOutput(Buffer.byteLength(text), { ...BLOCK_LIMITS, ...context.limits });
-  return text;
+  const html = render(block, context);
+  checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
+  return html;
 }
 
 let stylesheet: string | undefined;

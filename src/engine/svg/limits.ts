@@ -50,7 +50,7 @@ export const SVG_LIMITS: SvgLimits = Object.freeze({
  * writes them into the PDF, about ten times what a plain element takes for a small one. Its time
  * grows with its area instead, about 0.2 s for one as large as a page, which Pagestone cannot know
  * before printing: the job's time limit bounds that, while Chromium's memory stays level.
- * Provisional, like the print budget: from laptop measurements, not yet from the container image.
+ * Provisional: from laptop measurements, not yet from the container the print budget was measured in.
  */
 export const DRAWING_COST = Object.freeze({
   /** How many stops of a gradient count as one element: a few stops cost about what one element does. */

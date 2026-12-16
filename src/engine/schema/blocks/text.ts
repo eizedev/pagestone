@@ -8,7 +8,7 @@ export const textBlock = object(
   {
     type: blockType("text"),
     format: {
-      description: "How the content is written: `markdown` or `html`. Pagestone never guesses it.",
+      description: "How the content is written: `markdown` or `html`. It is never guessed.",
       enum: ["markdown", "html"],
     },
     content: text(
