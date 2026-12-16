@@ -36,7 +36,7 @@ The built-in templates print each page alike:
 
 - The report's title stands at the top of each page, and the page number of all pages at the foot,
   as `3 / 12`: a number without words reads the same in every language. The first page shows the
-  title as its headline, so its header stays empty. A title longer than 100 characters is cut
+  title as its headline, so its header stays empty. A title longer than 80 characters is cut
   short there and ends in an ellipsis.
 - A [cover](../reference/layout-blocks.md#cover) has a page of its own, without header and page
   number. It still counts as a page.

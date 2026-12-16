@@ -41,15 +41,12 @@ function builtin(
   };
 }
 
-/**
- * The built-in templates, in the order the docs list them (docs/concepts/templates.md). A
- * landscape page holds more columns of a pivot: on A4 with the default design, five-digit values
- * with a row label and a total column stayed on one line up to 8 columns portrait and 13
- * landscape, about 1.5 times as many, as the page is 1.5 times as wide. So 18, 1.5 times the 12
- * of a portrait page (blocks/limits.ts).
- */
+/** The built-in templates, in the order the docs list them (docs/concepts/templates.md). */
 const BUILTIN = (): Template[] => [
   builtin("report", "0.2.0", []),
+  // On A4 with the default design, five-digit values with a row label and a total column stayed
+  // on one line up to 8 columns portrait and 13 landscape: about 1.5 times as many, as the page
+  // is 1.5 times as wide. So 18, 1.5 times the 12 of a portrait page (blocks/limits.ts).
   builtin("report-landscape", "0.1.0", ["landscape.css"], {
     blockLimits: { pivotValueColumns: 18 },
   }),

@@ -71,7 +71,7 @@ suite("the page of the built-in templates", () => {
   test("a long title is cut short in the header, the headline keeps it whole", async () => {
     const title = "Quarter ".repeat(20).trim();
     const html = await renderDocument({ report: report(title) }, CONTEXT);
-    assert.ok(html.includes(`content: "${cssEscape(`${title.slice(0, 99)}…`)}";`));
+    assert.ok(html.includes(`content: "${cssEscape(`${title.slice(0, 79)}…`)}";`));
     assert.ok(html.includes(`<h1 class="ps-report-title">${title}</h1>`));
   });
 

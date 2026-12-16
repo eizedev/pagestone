@@ -142,7 +142,8 @@ function render(liquid: Liquid, job: WorkerJob, answer: (message: WorkerAnswer) 
 
 /**
  * Runs the job of this worker and posts the answer. `extend` registers more on the engine before
- * the prototypes are frozen; the tests use it for a slow filter; Pagestone's own filters are registered in createLiquid.
+ * the prototypes are frozen; the tests use it for a slow filter. Pagestone's own filters are
+ * registered in createLiquid.
  */
 export function runWorker(extend?: (liquid: Liquid) => void): void {
   const port = parentPort;

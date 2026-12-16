@@ -10,7 +10,7 @@ The page every built-in template prints: the stylesheet, the page with its heade
 <style>
 {{ stylesheet | raw }}
 {% include page.css %}
-{% if title %}@page { @top-left { content: "{{ title | truncate: 100, "…" | css_escape }}"; } }{% endif %}
+{% if title %}@page { @top-left { content: "{{ title | truncate: 80, "…" | css_escape }}"; } }{% endif %}
 {% include titles.css %}
 {% block style %}{% endblock %}
 </style>
