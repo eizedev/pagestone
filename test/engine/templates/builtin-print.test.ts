@@ -9,7 +9,7 @@ import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
 import type { RenderRequest } from "../../../src/engine/schema/types.ts";
 import { examples } from "./examples.ts";
-import { marginsOf, type Margins } from "./margins.ts";
+import { lettersOf, marginsOf, type Margins } from "./margins.ts";
 
 let engine: ChromiumEngine;
 before(() => {
@@ -54,8 +54,8 @@ function expectedMargins(
   return Array.from({ length: pages }, (_, index) => {
     const cover = index === 0 && startsWithCover(request);
     return {
-      header: index === 0 ? "" : title,
-      footer: cover ? "" : `${String(index + 1)} / ${String(pages)}`,
+      header: index === 0 ? "" : lettersOf(title),
+      footer: cover ? "" : lettersOf(`${String(index + 1)} / ${String(pages)}`),
     };
   });
 }
@@ -81,7 +81,7 @@ suite("the examples in print", () => {
     const [, ...rest] = await marginsOf(pdf);
     assert.ok(rest.length > 0);
     for (const page of rest) {
-      assert.equal(page.header, `${title.slice(0, 79)}…`);
+      assert.equal(page.header, lettersOf(`${title.slice(0, 79)}…`));
       assert.ok(page.headerEnd <= page.width, `${String(page.headerEnd)} > ${String(page.width)}`);
     }
   });

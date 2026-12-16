@@ -9,9 +9,6 @@ const mm = (length: string) => Number.parseFloat(length) * POINTS_PER_MM;
 /** The margins of the default design, in points. */
 const MARGIN = { top: mm(tokens.page.margin.top), bottom: mm(tokens.page.margin.bottom) };
 
-/** A gap wider than this, in points, is a space: Chromium may split a word into several runs. */
-const SPACE = 1;
-
 interface Run {
   text: string;
   x: number;
@@ -19,18 +16,21 @@ interface Run {
   width: number;
 }
 
-/** The text of runs on one line, as a reader sees it. */
-function lineOf(runs: readonly Run[]): string {
-  let line = "";
-  let end = -Infinity;
-  for (const run of [...runs].sort((a, b) => a.x - b.x)) {
-    line += (run.x - end > SPACE ? " " : "") + run.text;
-    end = run.x + run.width;
-  }
-  return line.replace(/\s+/gu, " ").trim();
-}
+/**
+ * The letters of runs on one line, in their order, without spaces. Chromium on Linux splits words
+ * into runs that pdf.js places with gaps of their own, so spaces cannot be told apart reliably.
+ */
+export const lettersOf = (text: string): string => text.replace(/\s+/gu, "");
 
-/** What a page shows in its margins, and how far its text reaches to the right, in points. */
+const lineOf = (runs: readonly Run[]): string =>
+  lettersOf(
+    [...runs]
+      .sort((a, b) => a.x - b.x)
+      .map(({ text }) => text)
+      .join(""),
+  );
+
+/** What a page shows in its margins, in letters without spaces, and how far its header reaches, in points. */
 export interface Margins {
   header: string;
   footer: string;
