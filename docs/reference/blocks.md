@@ -258,8 +258,10 @@ section becomes the text it holds. The
 drawing may be at most 2 MiB, and its `viewBox` at most 50,000 CSS pixels wide or high.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
-no script and loads nothing. Text in a drawing uses the fonts of the server, not those of the
-report: convert text to paths where the font matters. Diagrams from
+no script and loads nothing. An image sees none of the report's fonts, so Pagestone embeds its
+bundled body font, Inter, in the drawing: text that names `font-family: Inter` prints in it. Text
+in another font prints in whatever font the server has; convert it to paths where the font
+matters. Diagrams from
 [Mermaid](../concepts/diagrams.md) pass the same check.
 
 ## Formats
