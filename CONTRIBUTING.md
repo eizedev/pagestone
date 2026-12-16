@@ -146,7 +146,8 @@ differs from the image's title. The script needs no network.
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
 - `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
-  on the Node.js version of `.node-version`. `test` includes the check of the [images](#images).
+  on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
+  and the [decision records](#record-a-decision).
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold.
@@ -217,9 +218,19 @@ A lasting decision gets a record in `docs/decisions/`. Reversible choices with l
 [0001](docs/decisions/0001-record-decisions.md) defines the format.
 
 1. Copy the layout of an existing record. Take the next free number and link the issue or pull
-   request the decision comes from.
+   request the decision comes from. Name the file `NNNN-<lowercase-slug>.md`, start it with the
+   heading `# NNNN <title>`, and write `date` as `YYYY-MM-DD`.
 2. Write "reason not recorded" where no source gives the reason. Never guess one.
-3. Add the record to the [index](docs/decisions/index.md).
+3. Run `npm run decisions`. It checks the records against 0001 and the layout above, and writes the
+   table of the [index](docs/decisions/index.md) from their front matter. Commit the record and the
+   index; `npm test` fails while the table is stale.
 
 When and how a record becomes `accepted` or `superseded` is in
-[0001](docs/decisions/0001-record-decisions.md).
+[0001](docs/decisions/0001-record-decisions.md). A superseded record names its successor's file
+name, such as `superseded_by: 0003-a-new-decision.md`.
+
+Front matter values stay on one line. Put a value in double quotes when it:
+
+- starts with something other than an ASCII letter or a digit
+- holds `: ` or ` #`, or ends with `:`
+- is one of `true`, `false`, `yes`, `no`, `on`, `off` or `null`
