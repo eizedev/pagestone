@@ -22,8 +22,7 @@ Pagestone is in early development. Nothing is released yet; 0.1.0 is the first r
 
 ## Learn more
 
-- [Documentation](https://pagestone.eize.dev): the site goes live with
-  [#7](https://github.com/eizedev/pagestone/issues/7).
+- [Documentation](https://pagestone.eize.dev)
 - [What Pagestone is and is not](PRODUCT.md)
 - [Versioning](docs/versioning.md) and [decision records](docs/decisions/index.md)
 - [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)

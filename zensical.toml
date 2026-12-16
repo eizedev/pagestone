@@ -1,0 +1,67 @@
+# The documentation site (pagestone.eize.dev): Zensical with the shared design of eizedev/brand
+# (docs-site/). scripts/docs-assets.sh copies the icon and the social preview from assets/ into
+# docs/assets/ before a build; they are not committed twice. CONTRIBUTING.md has the local preview.
+[project]
+site_name = "Pagestone"
+# The README's tagline and first paragraph, as the GitHub description says it.
+site_description = "Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. REST, CLI and MCP. MIT."
+site_url = "https://pagestone.eize.dev/"
+repo_url = "https://github.com/eizedev/pagestone"
+repo_name = "eizedev/pagestone"
+edit_uri = "edit/main/docs/"
+copyright = "MIT licensed"
+extra_css = ["assets/site.css"]
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = "getting-started/index.md" },
+  { "Concepts" = "concepts/index.md" },
+  { "Reference" = "reference/index.md" },
+  { "Versioning" = "versioning.md" },
+  { "Decisions" = [
+    { "All decisions" = "decisions/index.md" },
+    { "0001 Record decisions" = "decisions/0001-record-decisions.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/icon.svg"
+# the simplified icon brand draws for small sizes
+favicon = "assets/icon-small.svg"
+# overrides/main.html adds the Open Graph and Twitter card tags to every page
+custom_dir = "overrides"
+# Fonts come from the system; nothing is loaded from Google. The site loads nothing from other hosts,
+# so the container image can serve the same build offline (#38).
+font = false
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/moon"
+toggle.name = "Dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/sun"
+toggle.name = "Light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.highlight = {}
+pymdownx.superfences = {}
+pymdownx.inlinehilite = {}

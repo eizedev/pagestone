@@ -1,0 +1,22 @@
+---
+title: Concepts
+description: The parts of a Pagestone request - data, text, report schema, design tokens and templates - and the three interfaces that take it.
+---
+
+# Concepts
+
+A request to Pagestone has four parts. The pages of this section explain each one as it is built.
+
+| Part | What it is |
+| --- | --- |
+| Data | JSON or CSV with the numbers and rows of the report |
+| Text | Markdown or HTML fragments |
+| Report schema | which blocks go where: headings, text, tables, charts, diagrams |
+| Design tokens | how it looks, in the DTCG format: colours, fonts, spacing |
+
+A template lays out the blocks with the design tokens. The server brings templates for a report, an
+SLA report, an invoice and documentation, and a caller picks one per call.
+
+The same request gives the same PDF on every interface: REST, the command line and MCP.
+[What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
+whole picture.

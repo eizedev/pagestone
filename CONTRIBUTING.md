@@ -19,7 +19,7 @@ Thanks for helping.
 
 Pagestone has no code yet; the TypeScript toolchain comes with
 [#3](https://github.com/eizedev/pagestone/issues/3) and needs Node.js 24 or later. For the docs
-you need [Vale](https://vale.sh/docs/install).
+you need [Vale](https://vale.sh/docs/install), and [`uv`](https://docs.astral.sh/uv/) to build the site.
 
 ## Make a change
 
@@ -48,6 +48,24 @@ vale $(git ls-files '*.md')
 
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
+
+### Docs site
+
+The [documentation site](https://pagestone.eize.dev) is built with
+[Zensical](https://zensical.org/) and the shared design of
+[eizedev/brand](https://github.com/eizedev/brand) (`docs-site/`). The workflow
+[`docs.yml`](.github/workflows/docs.yml) builds it on every pull request and publishes it from main.
+For a change to the docs, build and look at it locally, from the repository root:
+
+```bash
+./scripts/docs-assets.sh
+curl -fsSo docs/assets/site.css https://raw.githubusercontent.com/eizedev/brand/<commit>/docs-site/site.css
+uvx zensical@<version> serve
+```
+
+Take `<commit>` from the `eizedev/brand/docs-site@` line in `docs.yml`, and `<version>` from
+`docs-site/requirements.txt` at that commit. A page that is not in the `nav` of
+[`zensical.toml`](zensical.toml) is not reachable from the menu: add each new page there.
 
 The checks for code (lint, types, tests, growth guards) join this section with the pull requests
 that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and

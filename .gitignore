@@ -4,3 +4,4 @@ coverage/
 /site/
 .env
 .env.*
+docs/assets/
