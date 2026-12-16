@@ -11,13 +11,15 @@ const MIDDLE = (TOP + BOTTOM) / 2;
 const TITLE = 16;
 const SUB = 13.5;
 
-const SENDERS = { x: 1, width: 168, height: 76, gap: 16 };
-const CALL = { x: 218, width: 200 };
-const ENGINE = { x: 458, width: 220 };
-const SANDBOX = { x: 474, y: 176, width: 188, height: 108 };
+// the way back runs up a rail left of the senders and into each of them
+const RAIL = 10;
+const SENDERS = { x: 27, width: 168, height: 76, gap: 16 };
+const CALL = { x: 244, width: 200 };
+const ENGINE = { x: 484, width: 220 };
+const SANDBOX = { x: 500, y: 176, width: 188, height: 108 };
 // the PDF beside the middle of the sandbox, so the arrow from it runs straight
-const PDF = { x: 724, y: SANDBOX.y + SANDBOX.height / 2 - 56, width: 88, height: 112, fold: 22 };
-const BACK = { y: 344, x: SENDERS.x + SENDERS.width / 2 };
+const PDF = { x: 750, y: SANDBOX.y + SANDBOX.height / 2 - 56, width: 88, height: 112, fold: 22 };
+const BACK = 344;
 
 /** A column's heading above its boxes. */
 function heading(s: string, x: number, c: Palette): string {
@@ -32,25 +34,34 @@ function lines(title: string, sub: string, x: number, y: number, c: Palette): st
   );
 }
 
+/** The senders: title and how they call. */
+const SENDER_LIST: readonly (readonly [string, string])[] = [
+  ["Scripts", "command line or REST"],
+  ["Applications", "REST"],
+  ["AI clients", "an LLM over MCP"],
+];
+
+/** The vertical middle of the sender box number `i`. */
+function senderMiddle(i: number): number {
+  return TOP + i * (SENDERS.height + SENDERS.gap) + SENDERS.height / 2;
+}
+
 /** Scripts, applications and AI clients, each with an arrow into the one call. */
 function senders(c: Palette): string[] {
-  const list: [string, string][] = [
-    ["Scripts", "command line or REST"],
-    ["Applications", "REST"],
-    ["AI clients", "an LLM over MCP"],
-  ];
   const joint = CALL.x - 22;
   return [
     heading("Senders", SENDERS.x, c),
-    ...list.flatMap(([title, sub], i) => {
-      const y = TOP + i * (SENDERS.height + SENDERS.gap);
+    ...SENDER_LIST.flatMap(([title, sub], i) => {
+      const middle = senderMiddle(i);
+      const y = middle - SENDERS.height / 2;
       const right = SENDERS.x + SENDERS.width;
-      const middle = y + SENDERS.height / 2;
       return [
         rect({ ...SENDERS, y, radius: 10, fill: c.bg, stroke: c.line }),
         lines(title, sub, SENDERS.x + 16, y + 33, c),
         stroke(
-          path`M${right} ${middle} C${right + 15} ${middle} ${joint - 12} ${MIDDLE} ${joint} ${MIDDLE}`,
+          middle === MIDDLE
+            ? path`M${right} ${middle} H${joint}`
+            : path`M${right} ${middle} C${right + 15} ${middle} ${joint - 12} ${MIDDLE} ${joint} ${MIDDLE}`,
           c.sub,
         ),
       ];
@@ -152,11 +163,14 @@ function result(c: Palette): string[] {
     rect({ x: x + 14, y: y + 16, width: 36, height: 7, radius: 2, fill: c.blue }),
     ...bars,
     rect({ x: x + 14, y: y + h - 24, width: w - 28, height: 10, radius: 3, fill: c.yellow }),
-    stroke(path`M${centre} ${y + h + 8} V${BACK.y} H${BACK.x} V${BOTTOM + 6}`, c.sub),
-    head(BACK.x, BOTTOM + 2, "up", c.sub),
-    text("The PDF comes back to the sender", {
-      x: (BACK.x + centre) / 2,
-      y: BACK.y + 22,
+    stroke(path`M${centre} ${y + h + 8} V${BACK} H${RAIL} V${senderMiddle(0)}`, c.sub),
+    ...SENDER_LIST.flatMap((_, i) => [
+      stroke(path`M${RAIL} ${senderMiddle(i)} H${SENDERS.x - 6}`, c.sub),
+      head(SENDERS.x - 2, senderMiddle(i), "right", c.sub),
+    ]),
+    text("The PDF goes back to the sender that made the call", {
+      x: (SENDERS.x + centre) / 2,
+      y: BACK + 22,
       size: SUB,
       fill: c.sub,
       anchor: "middle",
@@ -166,7 +180,7 @@ function result(c: Palette): string[] {
 
 export const flow: DocImage = {
   name: "flow",
-  width: 840,
+  width: 866,
   height: 380,
   title:
     "Scripts, applications and AI clients send data, text, a report schema and design tokens in " +

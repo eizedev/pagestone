@@ -26,8 +26,12 @@ jobs:
       # site name alone on the start page, whose heading is the site name. No page repeats it.
       - name: Page titles
         run: |
-          repeated=$(grep -rhoE --include=index.html '<title>[^<]*</title>' site \
-            | sed -E 's#</?title>##g' | awk -F ' - ' 'NF > 1 && $1 == $NF')
+          titles=$(grep -rhoE --include=index.html '<title>[^<]*</title>' site | sed -E 's#</?title>##g')
+          if [ -z "$titles" ]; then
+            echo "::error::No page title found in site/: the check would see nothing."
+            exit 1
+          fi
+          repeated=$(awk -F ' - ' 'NF > 1 && $1 == $NF' <<< "$titles")
           if [ -n "$repeated" ]; then
             echo "::error::A page title repeats the site name: $repeated"
             exit 1

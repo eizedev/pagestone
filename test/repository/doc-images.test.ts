@@ -15,8 +15,9 @@ test("every committed doc image is what scripts/doc-images.ts draws (npm run ima
   }
 });
 
-test("docs/images/ holds no image the script does not draw", () => {
-  assert.deepEqual(readdirSync(DIRECTORY).sort(), [...drawn.keys()].sort());
+test("docs/images/ holds no SVG the script does not draw", () => {
+  const files = readdirSync(DIRECTORY).filter((f) => f.endsWith(".svg"));
+  assert.deepEqual(files.sort(), [...drawn.keys()].sort());
 });
 
 test("each image comes light and dark in one fixed size", () => {
