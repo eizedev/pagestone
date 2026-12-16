@@ -166,7 +166,9 @@ differs from the image's title. The script needs no network.
   build, with the AppArmor profile its sandbox needs on the runner.
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
-  would hold.
+  would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.
+  It also fails when the installed commands do not run, or the installed engine cannot render a
+  small report's HTML with its bundled fonts. Its header names what else it checks.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of

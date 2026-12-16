@@ -16,28 +16,32 @@ const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
 
 test("packProblems accepts the built modules, stylesheets, templates and the files npm adds", () => {
   assert.deepEqual(
-    packProblems([
-      "LICENSE",
-      "README.md",
-      "package.json",
-      "dist/engine/index.js",
-      "dist/engine/index.d.ts",
-      "dist/engine/tokens/generated/default.css",
-      "dist/engine/templates/builtin/report.liquid",
-    ]),
+    packProblems(
+      [
+        "LICENSE",
+        "README.md",
+        "package.json",
+        "dist/engine/index.js",
+        "dist/engine/index.d.ts",
+        "dist/engine/tokens/generated/default.css",
+        "dist/engine/templates/builtin/report.liquid",
+      ],
+      [
+        "src/engine/index.ts",
+        "src/engine/tokens/generated/default.css",
+        "src/engine/templates/builtin/report.liquid",
+      ],
+    ),
     [],
   );
 });
 
 test("packProblems names sources, tests and anything else outside dist/", () => {
   assert.deepEqual(
-    packProblems([
-      "package.json",
-      "dist/engine/index.js",
-      "src/engine/index.ts",
-      "dist/engine/x.ts",
-      ".env",
-    ]),
+    packProblems(
+      ["package.json", "dist/engine/index.js", "src/engine/index.ts", "dist/engine/x.ts", ".env"],
+      [],
+    ),
     [
       "src/engine/index.ts does not belong in the package",
       "dist/engine/x.ts does not belong in the package",
@@ -46,8 +50,24 @@ test("packProblems names sources, tests and anything else outside dist/", () => 
   );
 });
 
+test("packProblems names a file of src/ that is not TypeScript and is missing from dist/", () => {
+  const sources = [
+    "src/engine/index.ts",
+    "src/engine/blocks/blocks.css",
+    "src/engine/templates/builtin/report.liquid",
+  ];
+  const packed = ["package.json", "dist/engine/index.js", "dist/engine/blocks/blocks.css"];
+  assert.deepEqual(packProblems(packed, sources), [
+    "dist/engine/templates/builtin/report.liquid is missing: src/engine/templates/builtin/report.liquid is not in the package",
+  ]);
+  assert.deepEqual(
+    packProblems([...packed, "dist/engine/templates/builtin/report.liquid"], sources),
+    [],
+  );
+});
+
 test("packProblems fails a package without a built module", () => {
-  assert.deepEqual(packProblems(["package.json", "README.md"]), ["dist/ holds no module"]);
+  assert.deepEqual(packProblems(["package.json", "README.md"], []), ["dist/ holds no module"]);
 });
 
 test("package.json is unreleased and private, or released with its command and changelog section", () => {

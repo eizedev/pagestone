@@ -1,8 +1,9 @@
 // Builds the npm package, packs it and installs the tarball in a clean folder, as people will
 // install it. CI runs it on every pull request; the release workflow runs it before it publishes
 // (RELEASING.md). It prints what the tarball holds and its integrity, and fails when the tarball
-// holds a file that does not belong in it, a module that does not load under plain Node.js, or a
-// command that does not run.
+// holds a file that does not belong in it or lacks a file of src/ that is not TypeScript, when an
+// entry module does not load under plain Node.js, a command does not run, or the installed engine
+// cannot render a small report's HTML with its bundled fonts.
 //
 //   node scripts/stage-package.ts               # the tarball is removed at the end
 //   node scripts/stage-package.ts --out <dir>   # the tarball stays in <dir>
@@ -28,12 +29,21 @@ const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
 /** What the release build writes into dist/: modules, their type declarations, stylesheets, templates. */
 const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
 
-/** Each path of the tarball that does not belong in it, and an empty dist/. */
-export function packProblems(paths: readonly string[]): string[] {
+/**
+ * Each path of the tarball that does not belong in it, an empty dist/, and each file of src/ that
+ * is not TypeScript, such as a stylesheet or a template, but is missing from dist/: tsc copies
+ * none of them, the build copies them beside the modules, and the engine reads them at run time.
+ */
+export function packProblems(paths: readonly string[], sources: readonly string[]): string[] {
   const problems = paths
     .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path))
     .map((path) => `${path} does not belong in the package`);
   if (!paths.some((path) => path.endsWith(".js"))) problems.push("dist/ holds no module");
+  for (const source of sources.filter((path) => !path.endsWith(".ts"))) {
+    const built = source.replace(/^src\//, "dist/");
+    if (!paths.includes(built))
+      problems.push(`${built} is missing: ${source} is not in the package`);
+  }
   return problems;
 }
 
@@ -53,9 +63,40 @@ function run(command: string, args: string[], cwd: string): string {
 }
 
 /**
- * Runs each command of the installed package as people run it, through npm's link, and loads every
- * other module under plain Node.js: Node.js strips no types in node_modules, so a .ts import the
- * build left behind fails here. A program does its work on import, so it runs instead of loading.
+ * The modules staging imports: the entry of each part, `dist/<part>/index.js`, the module a caller
+ * imports. Its static imports load the rest of the part under plain Node.js, where Node.js strips
+ * no types in node_modules, so a .ts import the build left behind fails here. The rule: staging
+ * imports only modules that do no work when imported. An entry that starts to do work, such as a
+ * server that listens, leaves this pattern and runs as a command instead, like the programs of
+ * `bin` (checkInstalled); the template worker runs in the render (renderInstalled). A module that
+ * none of these reach is not loaded: knip reports it as unused unless a test or a script imports it.
+ */
+const ENTRY = /^dist\/[^/]+\/index\.js$/;
+
+/**
+ * Renders a small report's HTML with the installed engine, as renderPdf does before it prints, so
+ * no Chromium is needed: the template worker starts, the templates and stylesheets are read from
+ * dist/, and the bundled fonts from the installed Fontsource packages. The print itself is not
+ * checked here; the tests print in Chromium.
+ */
+async function renderInstalled(installed: string, request: object): Promise<void> {
+  const engine = (await import(
+    pathToFileURL(join(installed, "dist/engine/index.js")).href
+  )) as typeof import("../src/engine/index.ts");
+  const checked = engine.validateRequest(request);
+  if (!checked.valid) throw new Error("the installed engine refuses the staging request");
+  const html = await engine.renderDocument(checked.value, {
+    locale: engine.resolveLocale(checked.value.locale),
+    data: () => undefined,
+  });
+  for (const expected of ['font-family: "Inter"', 'font-family: "JetBrains Mono"', "Staged"]) {
+    if (!html.includes(expected)) throw new Error(`the rendered HTML lacks ${expected}`);
+  }
+}
+
+/**
+ * Runs each command of the installed package as people run it, through npm's link, imports the
+ * entry of each part (ENTRY) and renders a report's HTML with the installed engine.
  */
 async function checkInstalled(
   clean: string,
@@ -71,14 +112,17 @@ async function checkInstalled(
     return path;
   });
   run("npx", ["--no", "pagestone", "--version"], clean);
-  const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{ blocks: [] }] } };
+  const heading = { type: "heading", text: "Staged" };
+  const report = { schemaVersion: 1, title: "Staged", sections: [{ blocks: [heading] }] };
+  const request = { schemaVersion: 1, report };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
   run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
   run("npx", ["--no", "pagestone", "install-browser", "--dry-run"], clean);
-  for (const path of paths.filter((p) => p.endsWith(".js") && !programs.includes(p))) {
+  for (const path of paths.filter((p) => ENTRY.test(p) && !programs.includes(p))) {
     await import(pathToFileURL(join(installed, path)).href);
   }
+  await renderInstalled(installed, request);
 }
 
 interface Packed {
@@ -101,7 +145,8 @@ async function stage(out: string): Promise<void> {
   const integrity = `sha512-${createHash("sha512").update(readFileSync(tarball)).digest("base64")}`;
   console.log(`${packed.filename}, ${String(paths.length)} files, ${integrity}`);
   for (const path of paths) console.log(`  ${path}`);
-  const problems = packProblems(paths);
+  const sources = run("git", ["ls-files", "src"], root).split("\n").filter(Boolean);
+  const problems = packProblems(paths, sources);
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
   // a folder of its own, outside the repository, so nothing resolves from the repository's
@@ -123,7 +168,7 @@ async function stage(out: string): Promise<void> {
     }
     await checkInstalled(clean, paths, manifest.bin ?? {});
     console.log(
-      `Installed in a clean folder; ${String(paths.filter((p) => p.endsWith(".js")).length)} modules load.`,
+      "Installed in a clean folder; the commands run, the entries load, the HTML renders.",
     );
   } finally {
     rmSync(clean, { recursive: true, force: true });
