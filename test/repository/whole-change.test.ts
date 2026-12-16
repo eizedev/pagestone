@@ -85,3 +85,16 @@ test("a release pull request, written from its own template, passes deliberately
   assert.ok(release.includes(`## ${RELEASE_HEADING}`), "release.md lost its checklist heading");
   assert.match(check(release, ["package.json", "CHANGELOG.md"]).message, /release pull request/);
 });
+
+test("whole-change.yml skips Dependabot by its own name, so the run inside CI still happens", () => {
+  const workflow = readFileSync(
+    new URL("../../.github/workflows/whole-change.yml", import.meta.url),
+    "utf8",
+  );
+  const name = /^name: (.+)$/m.exec(workflow)?.[1];
+  assert.ok(name, "whole-change.yml has no name");
+  assert.ok(
+    workflow.includes(`if: github.workflow != '${name}' ||`),
+    "the if names another workflow",
+  );
+});

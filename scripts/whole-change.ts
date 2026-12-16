@@ -16,8 +16,10 @@ export const HEADING = "Whole-change check";
 export const TEMPLATE = new URL("../.github/PULL_REQUEST_TEMPLATE.md", import.meta.url);
 
 /**
- * The heading of the release pull request's template. A release pull request moves the changelog
- * and the version; each change in it had its own whole-change check, so it has none (RELEASING.md).
+ * The heading of the release pull request's template (.github/PULL_REQUEST_TEMPLATE/release.md).
+ * A pull request with this heading is a release, which has its own checklist instead of a
+ * whole-change check. The heading alone decides: the check finds a missing answer, and the review
+ * judges what a pull request is.
  */
 export const RELEASE_HEADING = "Release checklist";
 

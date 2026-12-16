@@ -171,9 +171,9 @@ differs from the image's title. The script needs no network.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
 the update; `whole-change.yml` does not run for it on its own. Check that the head commit is the
-one you read, and add `run-ci` after any other label: a later label starts a run without it. Each new commit Dependabot pushes needs the label again:
-remove it and add it. Until then `done` fails, so no update is merged before its checks ran on what
-was read.
+one you read, and add `run-ci` after any other label: a later label starts a run without it. Each
+new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
+so no update is merged before its checks ran on what was read.
 
 ## Tests
 
