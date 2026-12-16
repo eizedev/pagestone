@@ -10,6 +10,7 @@ import {
   PDFHexString,
   PDFInvalidObject,
   PDFName,
+  PDFNumber,
   PDFRef,
   PDFString,
 } from "@cantoo/pdf-lib";
@@ -37,6 +38,9 @@ const FORBIDDEN_TYPES: ReadonlyMap<string, string> = new Map([
   ["Filespec", "an attachment"],
   ["EmbeddedFile", "an attachment"],
 ]);
+
+const O = PDFName.of("O");
+const S = PDFName.of("S");
 
 /** The one annotation a report has: a link. */
 const LINK = "Link";
@@ -81,6 +85,27 @@ function checkAction(context: PDFContext, action: PDFObject | undefined, object?
   }
 }
 
+/**
+ * Whether an /A entry holds the attributes of a structure element in a tagged PDF: one dictionary
+ * or an array of them with revision numbers, each with an owner (/O) and no type of action (/S).
+ */
+function isAttributes(context: PDFContext, value: PDFObject): boolean {
+  const items = value instanceof PDFArray ? value.asArray() : [value];
+  return items.every((item) => {
+    const resolved = resolve(context, item);
+    if (resolved instanceof PDFNumber) return value instanceof PDFArray;
+    return resolved instanceof PDFDict && resolved.has(O) && !resolved.has(S);
+  });
+}
+
+/** The actions a dictionary starts: its action (/A) and the actions that follow it (/Next). */
+function actionsOf(context: PDFContext, dict: PDFDict): (PDFObject | undefined)[] {
+  const next = each(context, dict.get(PDFName.of("Next")));
+  const action = resolve(context, dict.get(PDFName.of("A")));
+  if (action === undefined || isAttributes(context, action)) return next;
+  return [action, ...next];
+}
+
 /** Refuses an annotation other than a link. */
 function checkAnnotation(context: PDFContext, annotation: PDFObject | undefined, object?: number) {
   const subtype =
@@ -99,12 +124,7 @@ function checkDictionary(context: PDFContext, { dict, object }: Place): void {
   if (what !== undefined) throw refused(what, object);
   if (type === "Action") checkAction(context, dict, object);
   if (type === "Annot") checkAnnotation(context, dict, object);
-  // an action and the actions that follow it
-  for (const key of ["A", "Next"]) {
-    for (const action of each(context, dict.get(PDFName.of(key)))) {
-      checkAction(context, action, object);
-    }
-  }
+  for (const action of actionsOf(context, dict)) checkAction(context, action, object);
   for (const annotation of each(context, dict.get(PDFName.of("Annots")))) {
     checkAnnotation(context, annotation, object);
   }

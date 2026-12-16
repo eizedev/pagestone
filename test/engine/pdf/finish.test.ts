@@ -65,6 +65,9 @@ const HOSTILE: Record<string, string[]> = {
   "a link whose next action runs JavaScript": linkWith(
     "/A << /S /GoTo /D [3 0 R /Fit] /Next [<< /S /GoTo /D [3 0 R /Fit] /Next << /S /JavaScript /JS (1) >> >>] >>",
   ),
+  "an action with an owner, as attributes have": linkWith(
+    "/A << /O /Layout /S /JavaScript /JS (1) >>",
+  ),
   "an action without a type": linkWith("/A << /URI (https://example.com/) >>"),
   "an outline item that runs JavaScript": basics("/Outlines 4 0 R").concat(
     "<< /Type /Outlines /First 5 0 R /Last 5 0 R /Count 1 >>",
@@ -128,6 +131,16 @@ suite("the check lets a report through", () => {
     const pdf = await finishPdf(buildPdf(objects), METADATA);
     const document = await PDFDocument.load(pdf, { updateMetadata: false });
     assert.equal(document.getPage(0).node.Annots()?.size(), 4);
+  });
+
+  test("the attributes of structure elements in a tagged PDF, which are no actions", async () => {
+    const objects = basics("/StructTreeRoot 4 0 R").concat(
+      "<< /Type /StructTreeRoot /K [5 0 R 6 0 R] >>",
+      "<< /Type /StructElem /S /TH /P 4 0 R /A << /O /Table /Scope /Column >> >>",
+      "<< /S /L /P 4 0 R /A [<< /O /List /ListNumbering /Decimal >> 0 7 0 R] >>",
+      "<< /O /Layout /Placement /Block >>",
+    );
+    await finishPdf(buildPdf(objects), METADATA);
   });
 
   test("objects from an object stream, written out unpacked", async () => {
