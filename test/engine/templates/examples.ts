@@ -1,5 +1,5 @@
 // The example requests in examples/, one for each built-in template, as the tests read them. The
-// docs show the same files, and the golden tests of #24 will print them.
+// docs show the same files, and the golden tests (test/golden/) print them.
 import { readdirSync, readFileSync } from "node:fs";
 import { readDataSets } from "../../../src/engine/data/sets.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";

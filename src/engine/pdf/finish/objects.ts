@@ -38,21 +38,39 @@ export function* references(context: PDFContext): Generator<PDFRef> {
   for (const [value] of values(context)) if (value instanceof PDFRef) yield value;
 }
 
-/** Every value of the PDF, nested ones included, with the number of the object it stands in. */
-function* values(context: PDFContext): Generator<[PDFObject, number | undefined]> {
+/**
+ * The first object, by its number or undefined for the trailer, that holds more than `limit`
+ * arrays and dictionaries inside each other, itself counted, or false if none does. A stream
+ * counts as its dictionary.
+ */
+export function nestedDeeperThan(context: PDFContext, limit: number): number | undefined | false {
+  for (const [value, object, depth] of values(context)) {
+    const container = value instanceof PDFArray || value instanceof PDFDict;
+    if (container && depth + 1 > limit) return object;
+  }
+  return false;
+}
+
+/**
+ * Every value of the PDF, nested ones included, with the number of the object it stands in and
+ * how many arrays and dictionaries of that object hold it: 0 for the object itself.
+ */
+function* values(context: PDFContext): Generator<[PDFObject, number | undefined, number]> {
   const seen = new Set<PDFObject>();
   for (const [root, object] of roots(context)) {
-    const stack: PDFObject[] = [root];
-    for (let value = stack.pop(); value !== undefined; value = stack.pop()) {
+    const stack: [PDFObject, number][] = [[root, 0]];
+    for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+      const [value, depth] = next;
       if (seen.has(value)) continue;
       seen.add(value);
       // one push per item: spreading a long array, such as a page tree's /Kids, overflows
-      if (value instanceof PDFStream) stack.push(value.dict);
-      else if (value instanceof PDFArray) for (const item of value.asArray()) stack.push(item);
-      else if (value instanceof PDFDict) {
-        for (const [, entry] of value.entries()) stack.push(entry);
+      if (value instanceof PDFStream) stack.push([value.dict, depth]);
+      else if (value instanceof PDFArray) {
+        for (const item of value.asArray()) stack.push([item, depth + 1]);
+      } else if (value instanceof PDFDict) {
+        for (const [, entry] of value.entries()) stack.push([entry, depth + 1]);
       }
-      yield [value, object];
+      yield [value, object, depth];
     }
   }
 }
