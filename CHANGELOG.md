@@ -15,3 +15,6 @@ All notable changes to Pagestone are listed here. The format follows
 - [Design tokens](https://pagestone.eize.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
+- [Data readers](https://pagestone.eize.dev/concepts/data/) for JSON and CSV: limits checked before
+  parsing, numbers and dates converted only where a column's type is declared, and errors with a
+  code that hold no value from the data ([#12](https://github.com/eizedev/pagestone/issues/12)).

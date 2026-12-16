@@ -14,7 +14,7 @@ extra_css = ["assets/site.css"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = "getting-started/index.md" },
-  { "Concepts" = ["concepts/index.md", { "Design tokens" = "concepts/design-tokens.md" }] },
+  { "Concepts" = ["concepts/index.md", { "Data" = "concepts/data.md" }, { "Design tokens" = "concepts/design-tokens.md" }] },
   { "Reference" = "reference/index.md" },
   { "Network requests" = "network-requests.md" },
   { "Versioning" = "versioning.md" },

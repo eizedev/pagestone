@@ -1,0 +1,176 @@
+// The CSV reader: RFC 4180 fields, the delimiter, the header row, line ends, the encoding and the
+// limits, each checked before the work it guards.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import {
+  csvReader,
+  DataError,
+  type ColumnType,
+  type DataErrorCode,
+} from "../../../src/engine/index.ts";
+
+const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+function refuses(run: () => unknown, code: DataErrorCode, place?: object): void {
+  assert.throws(run, (error: unknown) => {
+    assert.ok(error instanceof DataError);
+    assert.equal(error.code, code);
+    if (place !== undefined) assert.deepEqual(error.place, place);
+    return true;
+  });
+}
+
+suite("fields", () => {
+  test("quoted fields hold delimiters, line breaks and doubled quotes", () => {
+    const table = csvReader.read('name,note\r\n"a,b","say ""hi""\r\nnext"\r\n');
+    assert.deepEqual(table.columns, ["name", "note"]);
+    assert.deepEqual(table.rows, [["a,b", 'say "hi"\r\nnext']]);
+  });
+
+  test("lines end in CRLF, LF or CR; a final line break adds no row", () => {
+    for (const text of [
+      "a,b\r\n1,2\r\n3,4\r\n",
+      "a,b\n1,2\n3,4\n",
+      "a,b\r1,2\r3,4",
+      "a,b\n1,2\n3,4",
+    ]) {
+      assert.deepEqual(csvReader.read(text).rows, [
+        ["1", "2"],
+        ["3", "4"],
+      ]);
+    }
+  });
+
+  test("empty lines are skipped, empty fields stay empty text", () => {
+    assert.deepEqual(csvReader.read("a,b\n\n,\n\n1,\n").rows, [
+      ["", ""],
+      ["1", ""],
+    ]);
+  });
+
+  test("values keep their spaces", () => {
+    assert.deepEqual(csvReader.read("a\n  x  \n").rows, [["  x  "]]);
+  });
+
+  test("a quote that is never closed names the line it opens on", () => {
+    refuses(() => csvReader.read('a,b\n1,2\n3,"open\nmore\n'), "syntax", { line: 3 });
+  });
+
+  test("text after a closing quote is refused", () => {
+    refuses(() => csvReader.read('a\n"x"y\n'), "syntax", { line: 2 });
+  });
+
+  test("a quote inside a field without quotes is refused", () => {
+    refuses(() => csvReader.read('a\n5" display\n'), "syntax", { line: 2 });
+  });
+
+  test("the line count goes on after a line break inside quotes", () => {
+    refuses(() => csvReader.read('a,b\n"x\ny",1\n1\n'), "shape", { row: 2, line: 4 });
+  });
+});
+
+suite("delimiter and header", () => {
+  test("the delimiter is the one named, never guessed", () => {
+    assert.deepEqual(csvReader.read("a;b\n1;2\n").rows, [["1;2"]]);
+    assert.deepEqual(csvReader.read("a;b\n1;2\n", { delimiter: ";" }).rows, [["1", "2"]]);
+    assert.deepEqual(csvReader.read("a\tb\n1\t2\n", { delimiter: "\t" }).rows, [["1", "2"]]);
+    assert.deepEqual(csvReader.read("a|b\n1|2\n", { delimiter: "|" }).rows, [["1", "2"]]);
+  });
+
+  test("an unknown delimiter is refused", () => {
+    // a caller's schema can send any text, whatever the type says
+    const options = JSON.parse('{ "delimiter": "\\"" }') as { delimiter: ";" };
+    refuses(() => csvReader.read("a\n", options), "option");
+  });
+
+  test("without a header row the columns are column1, column2, ...", () => {
+    const table = csvReader.read("1,2\n3,4\n", { header: false });
+    assert.deepEqual(table.columns, ["column1", "column2"]);
+    assert.equal(table.rows.length, 2);
+  });
+
+  test("a column without a name and a repeated name are refused", () => {
+    refuses(() => csvReader.read("a, \n1,2\n"), "header", { line: 1, column: 2 });
+    refuses(() => csvReader.read("a,b,a\n1,2,3\n"), "header", { line: 1, column: 3 });
+  });
+
+  test("every row is as wide as the first", () => {
+    refuses(() => csvReader.read("a,b\n1,2\n3\n"), "shape", { row: 2, line: 3 });
+    refuses(() => csvReader.read("a,b\n1,2,3\n"), "shape", { row: 1, line: 2 });
+  });
+
+  test("empty input is an empty table; a header alone has no rows", () => {
+    assert.deepEqual(csvReader.read(""), { columns: [], rows: [] });
+    assert.deepEqual(csvReader.read("a,b\r\n"), { columns: ["a", "b"], rows: [] });
+  });
+});
+
+suite("encoding", () => {
+  test("UTF-8 with and without a byte order mark", () => {
+    const expected = { columns: ["Größe"], rows: [["Zürich"]] };
+    assert.deepEqual(csvReader.read(utf8("Größe\nZürich\n")), expected);
+    assert.deepEqual(csvReader.read(utf8("﻿Größe\nZürich\n")), expected);
+    assert.deepEqual(csvReader.read("﻿Größe\nZürich\n"), expected);
+  });
+
+  test("bytes that are not UTF-8 are refused, not guessed", () => {
+    // "Zürich" in Windows-1252
+    refuses(() => csvReader.read(new Uint8Array([0x5a, 0xfc, 0x72, 0x69, 0x63, 0x68])), "encoding");
+    refuses(() => csvReader.read(new Uint8Array([0xff, 0xfe, 0x61, 0x00])), "encoding");
+  });
+});
+
+suite("limits", () => {
+  test("the byte limit is checked before decoding", () => {
+    // invalid UTF-8 over the limit fails on the size: decoding never started
+    refuses(
+      () => csvReader.read(new Uint8Array(11).fill(0xff), { limits: { bytes: 10 } }),
+      "too-large",
+    );
+    refuses(() => csvReader.read("ä".repeat(6), { limits: { bytes: 11 } }), "too-large");
+  });
+
+  test("the column limit stops a row as soon as it is crossed", () => {
+    refuses(() => csvReader.read("a,b,c\n", { limits: { columns: 2 } }), "too-many-columns", {
+      line: 1,
+    });
+  });
+
+  test("the row limit stops before the row over it is read", () => {
+    const text = "a\n1\n2\n3\n" + '"never closed';
+    // the broken last line is never reached: the row limit stops at row 3
+    refuses(() => csvReader.read(text, { limits: { rows: 2 } }), "too-many-rows");
+    assert.equal(csvReader.read("a\n1\n2\n", { limits: { rows: 2 } }).rows.length, 2);
+  });
+
+  test("the cell limit counts rows times columns", () => {
+    refuses(() => csvReader.read("a,b\n1,2\n3,4\n", { limits: { cells: 3 } }), "too-many-cells");
+    assert.equal(csvReader.read("a,b\n1,2\n3,4\n", { limits: { cells: 4 } }).rows.length, 2);
+  });
+
+  test("a limit that is no positive whole number is refused", () => {
+    for (const rows of [0, -1, 1.5, Number.NaN]) {
+      refuses(() => csvReader.read("a\n", { limits: { rows } }), "option");
+    }
+  });
+});
+
+suite("names from the data", () => {
+  test("__proto__ and constructor are column names like any other", () => {
+    // as a schema sends them: JSON.parse makes "__proto__" an own key
+    const types = JSON.parse('{"__proto__":"number","constructor":"number"}') as Record<
+      string,
+      ColumnType
+    >;
+    const table = csvReader.read("__proto__,constructor\n1,2\n", { types });
+    assert.deepEqual(table.columns, ["__proto__", "constructor"]);
+    assert.deepEqual(table.rows, [[1, 2]]);
+    assert.equal(Object.getPrototypeOf({}), Object.prototype);
+    assert.equal(({} as Record<string, unknown>).polluted, undefined);
+  });
+
+  test("a type is looked up as an own property: inherited names declare nothing", () => {
+    const table = csvReader.read("toString,valueOf\nx,y\n", { types: {} });
+    assert.deepEqual(table.rows, [["x", "y"]]);
+  });
+});
