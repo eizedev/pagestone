@@ -14,7 +14,7 @@ A record's status says how far it binds:
 - **proposed**: context
 - **superseded**: history
 
-A change to an accepted decision is a new record that supersedes the old one.
+A change to an accepted decision is a new record that supersedes or amends the old one.
 [0001](0001-record-decisions.md) has the rules and the format. A pull request that
 adds or supersedes a record updates this list.
 

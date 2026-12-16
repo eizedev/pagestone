@@ -7,7 +7,7 @@ tokens:
   - '[a-z]+(?:iz|yz)(?:e|es|ed|ing|ings|ation|ations|ational|er|ers|able|ability)'
 exceptions:
   # size, seize and prize are not -ize verbs, in any case and form (Size, oversized, seizing)
-  - '(?i)(?:over|down|out|up|re|cap|as|super|bit|font)?(?:siz|seiz|priz)(?:e|es|ed|ing|er|ers)'
+  - '(?i)(?:over|down|out|up|re|cap|as|super|bit|font)?(?:siz|seiz|priz)(?:e|es|ed|ing|er|ers|able|ability)'
   - '(?i)maize'
   - 'Belize'
   # the HTTP header name

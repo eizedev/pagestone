@@ -46,7 +46,8 @@ vale $(git ls-files '*.md')
 - The project's own style in `styles/Pagestone/`: British spelling (-ise by pattern, and a list of
   common words such as colour, centre and labelled), no emojis, and a warning for a sentence over 35 words.
 
-The British rules are a net, not a full British dictionary. Add a word when a review finds one.
+The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
+CSS properties, token names and other code in backticks: Vale does not check code.
 
 The checks for code (lint, types, tests, growth guards) join this section with the pull requests
 that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
