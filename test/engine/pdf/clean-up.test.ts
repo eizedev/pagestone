@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import type { Browser, Page } from "playwright-core";
+import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { launchInto, startTrap, type Trap } from "./trap.ts";
 
@@ -54,9 +54,13 @@ test("a page that crashes fails its job, and the browser prints on", async () =>
   // the browser's profile is in the test's folder, so the last test sees what stays behind
   assert.ok(readdirSync(temp).length > 0);
   const job = engine.print(LARGE);
-  const page: Page = await until(runningPage(browser), "the job's page");
-  const session = await page.context().newCDPSession(page);
-  void session.send("Page.crash").catch(() => undefined);
+  await until(runningPage(browser), "the job's page");
+  // as the system's memory killer would: the job's renderer process ends at once
+  const session = await browser.newBrowserCDPSession();
+  const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+  const renderers = processInfo.filter((info) => info.type === "renderer");
+  assert.ok(renderers.length > 0);
+  for (const { id } of renderers) process.kill(id, "SIGKILL");
   await assert.rejects(job, crashed);
   assert.equal(browser.contexts().length, 0);
   await engine.print(SMALL);
