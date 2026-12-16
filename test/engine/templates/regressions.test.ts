@@ -1,6 +1,5 @@
-// Template inputs that once ran past the template engine's limits, broke its escaping or let
-// markup through: one case each. Every case ends within the timeout, with a limit error or with
-// safe output, and the next render still works.
+// Template inputs that grow without end, pad, loop or strip markup, one case each: every case ends
+// within the timeout, at a limit or with safe output, and the next render still works.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { TemplateError } from "../../../src/engine/templates/limits.ts";
@@ -29,10 +28,10 @@ async function ends(
   return result;
 }
 
-/** Expects a limit of the template engine, or the worker's heap. */
+/** Expects a limit of the template engine: parse size, render time or allocation. */
 function limited(result: string | TemplateError): void {
   assert.ok(result instanceof TemplateError, "the render did not stop");
-  assert.ok(["template-limit", "template-memory"].includes(result.code), result.code);
+  assert.equal(result.code, "template-limit");
 }
 
 const long = "x".repeat(1000);

@@ -18,8 +18,8 @@ operator's templates only; sending a template of their own comes later
 ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
 Pagestone brings one template today. An operator's own templates come with the server's
-configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then a program that
-uses the engine passes its catalogue to `renderDocument`.
+configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then only code that
+uses the engine can offer its own.
 
 | Name | What it prints |
 | --- | --- |
@@ -118,7 +118,7 @@ checked release. A template from a caller needs a separate process;
 
 ## Errors
 
-A render that fails throws a `TemplateError` with one of the codes above, or:
+A render that fails ends with one of the codes above, or:
 
 | Code | What it means |
 | --- | --- |

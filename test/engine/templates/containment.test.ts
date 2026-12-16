@@ -159,6 +159,20 @@ suite("the timeout, the output cap and an abort end a render", () => {
     await rejects(render({ main }, { big }, { outputBytes: 4 * 1024 * 1024 }), "template-output");
   });
 
+  test("output captured into a variable cannot grow past the limits", async () => {
+    const main =
+      "{% capture c %}{% for i in (1..1000) %}{{ big | raw }}{% endfor %}{% endcapture %}{{ c | raw }}";
+    await rejects(render({ main }, { big: "x".repeat(4 * 2 ** 20) }), "template-limit");
+  });
+
+  test("template source past the parse limit is refused", async () => {
+    await rejects(render({ main: "x".repeat(2000) }, {}, { parseChars: 1000 }), "template-limit");
+    assert.equal(
+      await render({ main: "x".repeat(900) }, {}, { parseChars: 1000 }),
+      "x".repeat(900),
+    );
+  });
+
   test("the cap counts UTF-8 bytes", async () => {
     const limits = { outputBytes: 4 };
     assert.equal(await render({ main: "{{ v | raw }}" }, { v: "äb" }, limits), "äb");

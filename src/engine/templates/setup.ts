@@ -78,7 +78,10 @@ function position(errors: LiquidLike[], job: WorkerJob): TemplatePosition | unde
 /** The code of an error from LiquidJS or the runtime. */
 function codeOf(errors: LiquidLike[]): TemplateErrorCode {
   const messages = errors.map(({ message }) => (typeof message === "string" ? message : ""));
-  if (messages.some((message) => message.endsWith("limit exceeded"))) return "template-limit";
+  // LiquidJS's own limits, and the longest string JavaScript can hold
+  if (messages.some((message) => /limit exceeded$|^Invalid string length/.test(message))) {
+    return "template-limit";
+  }
   if (messages.some((message) => message.includes("call stack"))) return "template-memory";
   const names = errors.map(({ name }) => name);
   if (names.includes("TokenizationError") || names.includes("ParseError")) {
