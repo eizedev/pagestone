@@ -46,7 +46,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 | The public interface, what counts as breaking, deprecations | [docs/versioning.md](docs/versioning.md) |
 | Rules for agents and maintainers, the layout, the hard and rendering rules | this file |
 | Adding a dependency, deprecating something | [CONTRIBUTING.md](CONTRIBUTING.md#dependencies), [docs/versioning.md](docs/versioning.md#how-a-deprecation-works) |
-| Local checks, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Local checks, what CI runs, changelog entries, commits, how to record a decision | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | What a vulnerability is here and how to report it | [SECURITY.md](SECURITY.md) |
 | What changed in each release | [CHANGELOG.md](CHANGELOG.md) |
 | Spelling and project vocabulary of the docs | [.vale.ini](.vale.ini) and `styles/` |
@@ -59,7 +59,6 @@ These join the table with the pull requests that bring them:
 - the toolchain and its commands ([#3](https://github.com/eizedev/pagestone/issues/3))
 - the design tokens ([#4](https://github.com/eizedev/pagestone/issues/4))
 - the growth guards and their limits ([#5](https://github.com/eizedev/pagestone/issues/5))
-- CI ([#6](https://github.com/eizedev/pagestone/issues/6))
 - the docs site ([#7](https://github.com/eizedev/pagestone/issues/7)) with the "Network requests"
   page ([#2](https://github.com/eizedev/pagestone/issues/2))
 - the release process ([#9](https://github.com/eizedev/pagestone/issues/9))
@@ -71,7 +70,7 @@ These join the table with the pull requests that bring them:
 - `docs/` - the documentation: [versioning](docs/versioning.md) and the
   [decision records](docs/decisions/index.md). The site around it comes with #7.
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - issue forms, the pull request template, CODEOWNERS, Dependabot.
+- `.github/` - the CI workflow, issue forms, the pull request template, CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes` - settings for every contributor and tool.
 
 The source will be split into `engine`, `cli`, `server` and `mcp`. `engine` imports from none of the
@@ -87,7 +86,8 @@ Today that is Vale on the Markdown files:
 vale $(git ls-files '*.md')
 ```
 
-The commands for code arrive with #3 and #5, and CI with #6; each pull request adds its commands here.
+The commands for code arrive with #3 and #5; each pull request adds its commands here. CI runs the
+same checks ([CONTRIBUTING.md](CONTRIBUTING.md#what-ci-runs)).
 
 ## Hard rules
 
@@ -177,5 +177,5 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
 
 ## Exceptions to the repository standards
 
-None. Parts of the standard that are not built yet are open issues, not exceptions: CI (#6), the
-docs site (#7) and the release ruleset (#9).
+None. Parts of the standard that are not built yet are open issues, not exceptions: the rest of CI
+(#6), the docs site (#7) and the release ruleset (#9).

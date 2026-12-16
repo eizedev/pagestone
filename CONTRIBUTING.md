@@ -51,6 +51,19 @@ CSS properties, token names and other code in backticks: Vale does not check cod
 
 The checks for code (lint, types, tests, growth guards) join this section with the pull requests
 that bring them, [#3](https://github.com/eizedev/pagestone/issues/3) and
+[#5](https://github.com/eizedev/pagestone/issues/5).
+
+### What CI runs
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+- Vale, with the command above and a pinned Vale release.
+- `done`, the one check a merge requires. It passes only when every other job passed.
+
+A pull request from Dependabot runs CI only after a maintainer adds the label `run-ci`. Until then
+`done` fails, so an update cannot be merged before its checks ran.
+
+The checks for code join CI with [#3](https://github.com/eizedev/pagestone/issues/3) and
 [#5](https://github.com/eizedev/pagestone/issues/5). Heavy checks (browser, container image) will run
 in CI only.
 
