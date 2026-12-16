@@ -3,7 +3,6 @@
 
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
 export { tokens } from "./tokens/generated/default.ts";
-<<<<<<< HEAD
 // a text block, Markdown or an HTML fragment, as sanitised HTML for a template
 export {
   renderTextBlock,
@@ -12,7 +11,6 @@ export {
   type TextFormat,
 } from "./text/text-block.ts";
 export { TEXT_LIMITS, TextLimitError, type TextLimitCode, type TextLimits } from "./text/limits.ts";
-=======
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
@@ -21,4 +19,3 @@ export type { ReadOptions } from "./data/options.ts";
 export { DataError, type DataErrorCode, type DataErrorPlace } from "./data/errors.ts";
 export { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
 export type { Cell, ColumnType, Table, WallTime } from "./data/table.ts";
->>>>>>> origin/main
