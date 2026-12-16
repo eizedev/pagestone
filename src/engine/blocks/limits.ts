@@ -6,7 +6,7 @@
 export interface BlockLimits {
   /**
    * The most rows one table prints, after its own row limit. 100,000 rows of five columns print in
-   * about 8 seconds as 2,300 A4 pages (measured in chunks of TABLE_CHUNK_ROWS, table/table.ts).
+   * about 8 seconds as 2,300 A4 pages (measured in chunks of TABLE_CHUNK_ROWS, table/print.ts).
    * A table with more rows fails: Pagestone never prints part of the data as if it were all.
    * Equal to DATA_LIMITS.rows by default, but a limit of its own on purpose: that one bounds what a
    * reader reads, this one what a table prints, and an operator may set them apart (#30).
@@ -14,6 +14,23 @@ export interface BlockLimits {
   readonly tableRows: number;
   /** The most UTF-8 bytes of HTML one block may make: an image of `imageBytes` makes 13.4 MiB. */
   readonly outputBytes: number;
+  /**
+   * The most columns one pivot prints, its row labels included. A field on the columns can add a
+   * column for each of its values, hundreds of them. Measured with the default template on A4: 12
+   * columns of five-digit numbers already break each number over two lines, and 28 columns break
+   * them digit by digit. 20 leave room for short numbers and a wider page.
+   */
+  readonly pivotColumns: number;
+  /**
+   * The most body rows one pivot prints, its subtotal and total rows included: as many as a table
+   * prints (tableRows), measured the same way. A limit of its own, so an operator sets it apart.
+   */
+  readonly pivotRows: number;
+  /**
+   * The most cells (rows times columns, headers included) one pivot prints, counted by pivotkit
+   * before it builds the grid: as many as the measured table of 100,000 rows of five columns.
+   */
+  readonly pivotCells: number;
   /** The most bytes of one image, as the file it is: a photo for print is a few MiB. */
   readonly imageBytes: number;
   /**
@@ -29,6 +46,9 @@ export interface BlockLimits {
 export const BLOCK_LIMITS: BlockLimits = Object.freeze({
   tableRows: 100_000,
   outputBytes: 32 * 1024 * 1024,
+  pivotColumns: 20,
+  pivotRows: 100_000,
+  pivotCells: 500_000,
   imageBytes: 10 * 1024 * 1024,
   imagePixels: 25_000_000,
   svgBytes: 2 * 1024 * 1024,
@@ -59,8 +79,12 @@ export type BlockErrorCode =
   | "block-format"
   /** An image or drawing is not what the block declares, or holds what a report does not take. */
   | "block-image"
-  /** The block is over one of BLOCK_LIMITS. */
-  | "block-too-large";
+  /** The block is over one of BLOCK_LIMITS, or over a limit of pivotkit's. */
+  | "block-too-large"
+  /** A pivot's view has an issue pivotkit reports as an error (PivotViewError lists them). */
+  | "block-view"
+  /** A pivot's data set has column names that differ only in case. */
+  | "block-column-case";
 
 /**
  * A block that cannot be rendered. `path` points into the block (JSON Pointer, "" for the block

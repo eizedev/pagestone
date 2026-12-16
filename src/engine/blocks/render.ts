@@ -15,6 +15,7 @@ import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
 import { renderKpi } from "./kpi.ts";
 import { BLOCK_LIMITS, checkOutput } from "./limits.ts";
+import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
 
 type Renderers = {
@@ -26,6 +27,7 @@ const RENDERERS: Renderers = {
   text: (block) => markup`<div class="ps-text">${trustedHtml(renderTextBlock(block))}</div>`,
   kpi: renderKpi,
   table: renderTable,
+  pivot: renderPivot,
   image: renderImage,
   svg: renderSvg,
 };

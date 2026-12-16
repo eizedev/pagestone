@@ -8,6 +8,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [pivot block](https://pagestone.eize.dev/reference/blocks/#pivot): a pivotkit view over a
+  data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
+  view passes pivotkit's own check with its limits for a view from outside; every error issue fails
+  the block with its place in the view. The pivot prints through the table's styling and chunks, in
+  the report's locale, with at most 20 columns, 100,000 rows and 500,000 cells
+  ([#15](https://github.com/eizedev/pagestone/issues/15)).
 - [Templates](https://pagestone.eize.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
@@ -21,6 +27,11 @@ All notable changes to Pagestone are listed here. The format follows
   chunks of 1,000 rows, so 50,000 rows print in seconds. Amounts can be sent as decimal text and
   are never turned into floating point. Every block renders to escaped HTML for a template
   ([#14](https://github.com/eizedev/pagestone/issues/14)).
+- The render request carries [locale settings](https://pagestone.eize.dev/concepts/locale/) in
+  `locale`: `tag`, `language`, `numbers`, `dates` and `timeZone`. They come before the operator's.
+  Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
+  A tag is at most 35 characters, a time zone at most 64
+  ([#87](https://github.com/eizedev/pagestone/issues/87)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds
@@ -30,8 +41,8 @@ All notable changes to Pagestone are listed here. The format follows
   each with a name, its format (JSON or CSV), how to read it and its content, inline or as an
   upload or a file under its name. Inline content counts against the data limits, not the
   request schema's text limit. Validation refuses a block that names a data set the request does
-  not have, with `block-data-missing` at the block's path. A table block's `data` now follows the
-  data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
+  not have, with `block-data-missing` at the block's path. The `data` of a table or pivot block
+  follows the data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
 - The [documentation site](https://pagestone.eize.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
 - A diagram of how a report is made, from the sender's call to the PDF, in the README and on the

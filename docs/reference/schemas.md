@@ -11,7 +11,7 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 | --- | --- | --- |
 | [Report](#the-report) | the sections of a PDF and the blocks in them | [`report-1.json`](https://pagestone.eize.dev/schemas/report-1.json) |
 | [Design tokens](#design-tokens) | the colours, fonts and measures of a PDF | [`tokens-1.json`](https://pagestone.eize.dev/schemas/tokens-1.json) |
-| [Render request](#the-render-request) | a report and, optionally, a template, design tokens and data sets, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
+| [Render request](#the-render-request) | a report and, optionally, a template, design tokens, data sets and the locale, in one call | [`request-1.json`](https://pagestone.eize.dev/schemas/request-1.json) |
 
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
@@ -59,13 +59,13 @@ A report is a list of sections, each with a list of blocks.
 
 ### Blocks
 
-Each block has a `type` that says what it is: `heading`, `text`, `kpi` or `table`. Its `type` picks
+Each block has a `type` that says what it is: `heading`, `text`, `kpi`, `table` or `pivot`. Its `type` picks
 the one schema the block is checked against. The [blocks page](blocks.md) shows each block with its
 fields and an example.
 
 The report schema checks the shape of a block, not what it refers to. In a render request, the
-data set a block names is checked after the schema passed. The columns of a data set and the
-content of a text are checked when the report is rendered.
+data set a block names is checked after the schema passed. The columns of a data set, a pivot's
+view and the content of a text are checked when the report is rendered.
 
 ## Design tokens
 
@@ -121,11 +121,11 @@ Some checks need the whole tree, so they run after the schema passed:
 
 ## The render request
 
-A render request carries a report and, optionally, the name of a template, design tokens and data
-sets. The report and the tokens are whole documents with their own `schemaVersion`, so a report or
-a design kept in a file goes into a request as it is. `template` names one of the operator's
-[templates](../concepts/templates.md), `report` by default: lower-case letters, digits, `.`, `_`
-and `-`.
+A render request carries a report and, optionally, the name of a template, design tokens, data
+sets and locale settings. The report and the tokens are whole documents with their own
+`schemaVersion`, so a report or a design kept in a file goes into a request as it is. `template`
+names one of the operator's [templates](../concepts/templates.md), `report` by default: lower-case
+letters, digits, `.`, `_` and `-`.
 
 ```json
 {
@@ -140,7 +140,8 @@ and `-`.
     "schemaVersion": 1,
     "tokens": { "font": { "size": { "body": { "$type": "dimension", "$value": { "value": 10, "unit": "pt" } } } } }
   },
-  "data": [{ "name": "services", "format": "csv", "content": "service,uptime\nWeb,99.95\n" }]
+  "data": [{ "name": "services", "format": "csv", "content": "service,uptime\nWeb,99.95\n" }],
+  "locale": { "tag": "de-CH", "timeZone": "Europe/Zurich" }
 }
 ```
 
@@ -151,6 +152,7 @@ and `-`.
 | `template` | no | the name of one of the operator's templates, `report` by default |
 | `tokens` | no | design tokens for this report |
 | `data` | no | the data sets the blocks show: their names, formats, reading options and content, as [data](../concepts/data.md#data-sets-in-a-request) describes |
+| `locale` | no | the locale per aspect: `tag`, `language`, `numbers`, `dates` and `timeZone`, as [locale](../concepts/locale.md) describes. Each aspect not set here comes from the operator, then the default |
 
 A data set's `content` is one text of any length: its size counts against the
 [data limits](../concepts/data.md#limits) of the server, not against `text` below.
@@ -174,7 +176,7 @@ do about it:
     "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
     "message": "Is not one of the allowed values.",
-    "hint": "Use one of: heading, text, kpi, table, image, svg."
+    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg."
   }
 ]
 ```
@@ -215,6 +217,8 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `duplicateName` | two data sets of a request have the same name |
 | `duplicateColumn` | a data set declares the type of a column twice |
 | `block-data-missing` | a block names a data set the request does not have |
+| `locale` | a tag of the locale settings is not a BCP 47 tag, has an extension, or names a language without locale data |
+| `time-zone` | the time zone of the locale settings is neither an IANA time zone nor an offset |
 
 ## Limits
 
@@ -252,6 +256,8 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `image` | 13981016 | characters of an image block's base64, which decodes to the image limit on the [blocks page](blocks.md#image) |
 | `svg` | 2097152 | characters of an SVG block; the [blocks page](blocks.md#svg-drawing) limits its bytes |
+| `languageTag` | 35 | characters of a language tag of the locale settings |
+| `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |
 | `address` | 2000 | characters of `$schema` |
 | `tokenDepth` | 8 | levels of groups in a token tree |

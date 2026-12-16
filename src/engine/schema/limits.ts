@@ -9,6 +9,7 @@
 
 import { BLOCK_LIMITS, base64Length } from "../blocks/limits.ts";
 import { DATA_LIMITS } from "../data/limits.ts";
+import { LOCALE_LIMITS } from "../locale/resolve.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
 
 export const LIMITS = Object.freeze({
@@ -46,6 +47,10 @@ export const LIMITS = Object.freeze({
    * schema refuses no text the renderer reads. The renderer checks the bytes.
    */
   text: TEXT_LIMITS.sourceBytes,
+  /** A language tag of the locale settings, in characters: the bound the locale check keeps. */
+  languageTag: LOCALE_LIMITS.tag,
+  /** A time zone of the locale settings, in characters: the bound the locale check keeps. */
+  timeZone: LOCALE_LIMITS.timeZone,
   /** An image block's file as base64, in characters: the image byte limit (BLOCK_LIMITS). */
   image: base64Length(BLOCK_LIMITS.imageBytes),
   /**

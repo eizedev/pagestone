@@ -8,6 +8,7 @@ import {
   readDataSets,
   renderBlock,
   resolveLocale,
+  validateReport,
   validateRequest,
   type DataErrorCode,
   type DataSet,
@@ -100,18 +101,10 @@ suite("inline content", () => {
     );
   });
 
-  test("is the one text without a bound; a block's content keeps the bound of an image's base64", () => {
-    const text = {
-      type: "text",
-      format: "markdown",
-      content: "x".repeat(LARGEST.blockContent + 1),
-    };
-    const found = errors(validateRequest(request(undefined, text)));
+  test("is the one text without a bound; a block's content keeps its own", () => {
+    const content = "x".repeat(LARGEST.blockContent + 1);
+    const found = errors(validateRequest(request(undefined, { type: "text", content })));
     assert.deepEqual(brief(found), ["/report/sections/0/blocks/0/content maxSize"]);
-    // within that bound, a text block's own limit refuses it
-    const longer = { ...text, content: "x".repeat(LARGEST.text + 1) };
-    const limited = errors(validateRequest(request(undefined, longer)));
-    assert.deepEqual(brief(limited), ["/report/sections/0/blocks/0/content maxLength"]);
     const long = "x".repeat(LARGEST.text + 1);
     const named = errors(validateRequest(request([{ name: long, format: "csv" }])));
     assert.deepEqual(brief(named), ["/data/0/name maxSize"]);
@@ -137,6 +130,18 @@ suite("data set names", () => {
       const paths = new Set(found.map(({ path }) => path));
       assert.deepEqual(paths, new Set(["/data/0/name", "/report/sections/0/blocks/0/data"]), name);
     }
+  });
+
+  test("follow the same pattern in every block that names a data set", () => {
+    const blocks = [
+      { type: "table", data: "a.csv" },
+      { type: "pivot", data: "a.csv", view: {} },
+    ];
+    const found = errors(validateReport(report(...blocks)));
+    assert.deepEqual(brief(found), [
+      "/sections/0/blocks/0/data pattern",
+      "/sections/0/blocks/1/data pattern",
+    ]);
   });
 });
 

@@ -4,6 +4,7 @@
 import type { CsvDelimiter } from "../data/csv.ts";
 import type { ColumnType } from "../data/table.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
+import type { LocaleSettings } from "../locale/resolve.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 
@@ -44,6 +45,21 @@ export interface TableBlock {
   total?: { label: string; columns: string[] };
 }
 
+/** A pivot block: a pivotkit view, checked by pivotkit-core's normalize() when it is rendered. */
+export interface PivotBlock {
+  type: "pivot";
+  data: string;
+  view: Record<string, unknown>;
+  labels?: {
+    total?: string;
+    grandTotal?: string;
+    blank?: string;
+    values?: string;
+    true?: string;
+    false?: string;
+  };
+}
+
 /** An image block: a PNG or JPEG file as base64. */
 export interface ImageBlock {
   type: "image";
@@ -61,7 +77,8 @@ export interface SvgBlock {
   width?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | TableBlock | ImageBlock | SvgBlock;
+export type Block =
+  HeadingBlock | TextBlock | KpiBlock | TableBlock | PivotBlock | ImageBlock | SvgBlock;
 
 export interface Section {
   title?: string;
@@ -102,4 +119,5 @@ export interface RenderRequest {
   template?: string;
   tokens?: TokenDocument;
   data?: DataSet[];
+  locale?: LocaleSettings;
 }

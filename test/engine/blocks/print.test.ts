@@ -1,5 +1,5 @@
 // Blocks printed in Chromium through the engine: a long table prints in bounded time because it
-// is split into chunks. As one table, the same 50,000 rows fail to print at all (table/table.ts
+// is split into chunks. As one table, the same 50,000 rows fail to print at all (table/print.ts
 // says what was measured). The document is put together here as a template (#19) will: the token stylesheet,
 // the blocks' stylesheet and the fragments.
 import assert from "node:assert/strict";

@@ -5,6 +5,7 @@
 import { heading } from "./heading.ts";
 import { image, svg } from "./image.ts";
 import { kpi } from "./kpi.ts";
+import { pivot } from "./pivot.ts";
 import { table } from "./table.ts";
 import { textBlock } from "./text.ts";
 
@@ -40,6 +41,7 @@ export const BLOCK_RULES: BlockRules = [
   rule(textBlock),
   rule(kpi),
   rule(table),
+  rule(pivot),
   rule(image),
   rule(svg),
 ];
@@ -49,6 +51,7 @@ export type BlockRules = readonly [
   Rule<typeof textBlock>,
   Rule<typeof kpi>,
   Rule<typeof table>,
+  Rule<typeof pivot>,
   Rule<typeof image>,
   Rule<typeof svg>,
 ];
