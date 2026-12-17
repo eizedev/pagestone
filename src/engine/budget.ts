@@ -127,7 +127,7 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * the cells of its tables (text/text-block.ts), a block that places an image or a diagram one
+ * the cells of its tables (text/text-block.ts), a block that places an image, a diagram or a chart one
  * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out),
  * and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
  */

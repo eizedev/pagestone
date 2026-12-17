@@ -43,8 +43,8 @@ export function chartDesign(tree?: TokenGroup): ChartDesign {
   try {
     values = cssValues(tree, tokens);
   } catch {
-    // a group where the default design has a token, such as `color.accent.hover`
-    design("The design puts a token inside a token of the default design.");
+    // such as a group where the default design has a token: `color.accent.hover`
+    design("The design cannot be laid over the default design, such as a token inside a token.");
   }
   const own = new Set(resolveTokens(tree).map(({ path }) => path.join(".")));
   // the default design's aliases point at tokens that are no aliases themselves
