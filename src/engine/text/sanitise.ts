@@ -63,10 +63,15 @@ type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells"
 const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 
 /**
- * Elements of a table's grid, which its cells already count against the budget: they are not text
- * elements too, so a text table keeps the reach of `tableCells`.
+ * The text elements an element counts: none for a cell or a row with cells, which count as table
+ * cells, so a text table keeps the reach of `tableCells`; one for any other element, a row without
+ * cells included, which Chromium lays out as well.
  */
-const GRID: ReadonlySet<string> = new Set(["tr", ...CELLS]);
+function elementsOf(element: DefaultTreeAdapterTypes.Element): number {
+  if (CELLS.has(element.tagName)) return 0;
+  if (element.tagName !== "tr") return 1;
+  return element.childNodes.some((child) => "tagName" in child && CELLS.has(child.tagName)) ? 0 : 1;
+}
 
 /**
  * The span of a cell's `colspan` or `rowspan` as the HTML table model reads it: a number at the
@@ -111,7 +116,7 @@ function checkTree(html: string, limits: TreeLimits): Counted {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;
     // `head` and `body` are the parser's, not the fragment's
-    if (depth > 0 && !GRID.has(node.tagName)) elements += 1;
+    if (depth > 0) elements += elementsOf(node);
     if (depth > limits.nestingDepth) {
       throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
     }
@@ -132,7 +137,7 @@ function checkTree(html: string, limits: TreeLimits): Counted {
 interface Counted {
   /** The table cells, each slot a spanning cell fills. */
   readonly tableCells: number;
-  /** The elements of the fragment at every depth, but for the rows and cells of its tables. */
+  /** The elements of the fragment at every depth, but for the cells of its tables and their rows. */
   readonly elements: number;
 }
 

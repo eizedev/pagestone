@@ -62,4 +62,14 @@ suite("text elements", () => {
     };
     await edge([block], 3, "/sections/1/blocks/0");
   });
+
+  test("a table row without cells counts as a text element", async () => {
+    // the table, its body and 1,000 empty rows, which hold no cell to count
+    const block: Block = {
+      type: "text",
+      format: "html",
+      content: `<table>${"<tr></tr>".repeat(1000)}</table>`,
+    };
+    await edge([block], 1002, "/sections/1/blocks/0");
+  });
 });
