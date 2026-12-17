@@ -8,7 +8,7 @@ date: 2026-12-16
 # 0002 Neutral and offline by design
 
 Source: [#2](https://github.com/eizedev/pagestone/issues/2). Amended by
-[0005](0005-messages-without-pagestone.md).
+[0005](0005-messages-without-pagestone.md) and [0006](0006-install-browser.md).
 
 ## Context and Problem Statement
 

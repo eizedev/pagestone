@@ -1,7 +1,7 @@
 // What the print tests watch with: a trap server that records every connection Chromium makes, a
 // launcher that sends all of Chromium's traffic to it, a reader for what a PDF holds, and a document
-// that is slow to print with a wait for what happens while it prints, and the check of an engine's
-// error.
+// that is slow to print with a wait for what happens while it prints, a browser whose pages navigate
+// after they load, and the check of an engine's error.
 //
 // The trap listens on 127.0.0.1. Chromium reaches it in two ways: directly, for an address on the
 // loopback interface, and as its proxy, for every other address. So a request to a cloud metadata
@@ -67,6 +67,30 @@ export function launchInto(trap: Trap, launched: Browser[] = []) {
     launched.push(browser);
     return browser;
   };
+}
+
+/**
+ * `browser`, but each page it opens goes to `url` right after `setContent` loaded its document, as
+ * a navigation the page itself started would: the markup check refuses a meta refresh before the
+ * document loads, so this is how a test sees a navigation during a job.
+ */
+export function navigatingAfterLoad(browser: Browser, url: string): Browser {
+  const navigating = Object.create(browser) as Browser;
+  navigating.newContext = async (contextOptions) => {
+    const context = await browser.newContext(contextOptions);
+    const newPage = context.newPage.bind(context);
+    context.newPage = async () => {
+      const page = await newPage();
+      const setContent = page.setContent.bind(page);
+      page.setContent = async (html, options) => {
+        await setContent(html, options);
+        await page.goto(url);
+      };
+      return page;
+    };
+    return context;
+  };
+  return navigating;
 }
 
 /** The images and link targets of a PDF, read from its object dictionaries, which are not packed. */

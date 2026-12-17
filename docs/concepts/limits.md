@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images, their pixels and diagrams over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, pages, images, their pixels, diagrams and drawing cost over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -24,6 +24,7 @@ There are two layers:
 | `images` | 20 | the image and SVG blocks of the report |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
+| `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
@@ -48,6 +49,12 @@ There are two layers:
   only the file says them; Chromium is still not touched. 50 million pixels are two images at the
   [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels and counts only
   as an image.
+- **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
+  reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
+  weighs each drawing in units of one plain element drawn once, more for each filter, mask or
+  pattern, as [its page](svg.md#drawing-cost) explains. One drawing may cost at most 50,000; the
+  budget sums the costs of all SVG blocks, each counted once the check has weighed it. A drawing
+  at 50,000 took Chromium about 0.2 GB to print on a laptop, so two such fit the memory of a job.
 
 ## Where the defaults come from
 
@@ -154,5 +161,6 @@ Each step has limits on the page of its topic:
 - [data](data.md#limits): size, rows, columns and cells of each data set
 - [text](text.md#limits): source, HTML, table cells and nesting of each text block
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
+- [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
 - [templates](templates.md#limits): time, memory and output of the template's worker
 - [schemas](../reference/schemas.md#limits): the size of the request itself

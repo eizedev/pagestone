@@ -1,7 +1,8 @@
 // Charts with ECharts, rendered on the server to SVG without a browser: ECharts' server-side mode
 // (`ssr: true` with the SVG renderer). Only the chart types and components Pagestone uses are
 // registered. The chart is checked against its limits before ECharts sees it, ECharts gets an
-// option Pagestone built (never one from the caller), and its SVG passes the allowlist of svg.ts.
+// option Pagestone built (never one from the caller), and its SVG passes the chart's profile of
+// the SVG check (svg/chart.ts).
 import { BarChart, GaugeChart, HeatmapChart, LineChart, PieChart } from "echarts/charts";
 import {
   GridComponent,
@@ -20,7 +21,8 @@ import { chartFormats } from "../formats.ts";
 import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../limits.ts";
 import type { Renderer } from "../renderer.ts";
 import type { ChartSpec } from "../spec.ts";
-import { ID_PREFIX, sanitiseSvg } from "../svg.ts";
+import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
+import { SvgRefusal } from "../../svg/refusal.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
@@ -127,6 +129,20 @@ function checkCaller(input: ChartSpec, limits: ChartLimits): ChartSpec {
   }
 }
 
+/**
+ * ECharts' SVG through the chart's profile of the SVG check. ECharts draws what Pagestone asked
+ * for, so the check can only refuse it for its size: more elements or references than an SVG may
+ * hold.
+ */
+function checkedSvg(svg: string, id: string): string {
+  try {
+    return sanitiseSvg(svg, id);
+  } catch (error) {
+    if (!(error instanceof SvgRefusal)) throw error;
+    throw new ChartError("chart-output-too-large", "The chart draws more than an SVG may hold.");
+  }
+}
+
 /** The SVG of a chart, or a ChartError for a chart or option it refuses. */
 function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
   const limits = chartLimits(options.limits);
@@ -138,7 +154,7 @@ function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
   const theme = chartTheme(options.design ?? tokens);
   const chart = checkCaller(input, limits);
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
-  const svg = sanitiseSvg(drawChart({ theme, formats, width, height }, chart), options.id);
+  const svg = checkedSvg(drawChart({ theme, formats, width, height }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(
       "chart-output-too-large",

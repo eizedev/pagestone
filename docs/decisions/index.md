@@ -27,5 +27,6 @@ records and writes this list from their front matter.
 | [0003](0003-design-tokens.md) | Design tokens in DTCG form from one source, with print units | accepted | 2026-12-16 |
 | [0004](0004-dtcg-subset.md) | The part of DTCG the token schema reads | accepted | 2026-12-16 |
 | [0005](0005-messages-without-pagestone.md) | Engine messages and schemas do not name Pagestone | accepted | 2026-12-16 |
+| [0006](0006-install-browser.md) | Pagestone installs the print browser of an npm install with a command of its own | accepted | 2026-12-17 |
 
 <!-- End of the written table. -->
