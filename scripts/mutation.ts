@@ -121,7 +121,10 @@ function stoppedNote({ minutes, given }: Stopped, report: Report): string[] {
       "before the first test. Run `npm run mutation -- <file>` locally for the rest.",
     "",
     ...(left.length > 0
-      ? [`Not reached: ${left.map((file) => `\`${file}\``).join(", ")}.`, ""]
+      ? [
+          `Not in the report (not reached, or without mutants): ${left.map((file) => `\`${file}\``).join(", ")}.`,
+          "",
+        ]
       : []),
   ];
 }
