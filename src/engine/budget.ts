@@ -24,6 +24,13 @@ export interface PrintBudget {
   readonly pages: number;
   /** The most images the report places. Not measured yet; each image has its size limits besides. */
   readonly images: number;
+  /**
+   * The most pixels of all images the report places, width times height of each, read from each
+   * file's header before anything decodes it (blocks/image/raster.ts). Chromium decodes an image to
+   * four bytes per pixel, so the count of images alone does not bound its memory; 50 million pixels
+   * hold 200 MB decoded, two photos at the limit of one image (BLOCK_LIMITS.imagePixels).
+   */
+  readonly imagePixels: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
 }
@@ -32,6 +39,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   pages: 100,
   images: 20,
+  imagePixels: 50_000_000,
   diagrams: 20,
 });
 
@@ -46,6 +54,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   pages: "pages",
   images: "images",
+  imagePixels: "image pixels",
   diagrams: "diagrams",
 };
 
@@ -114,7 +123,12 @@ export interface BudgetCounter {
 
 /** A fresh counter for one report. */
 export function budgetCounter(budget: PrintBudget): BudgetCounter {
-  const counted: Record<CountedSetting, number> = { printedCells: 0, images: 0, diagrams: 0 };
+  const counted: Record<CountedSetting, number> = {
+    printedCells: 0,
+    images: 0,
+    imagePixels: 0,
+    diagrams: 0,
+  };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
   return {
     count(setting, amount) {

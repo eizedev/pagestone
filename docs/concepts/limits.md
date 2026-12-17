@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images and diagrams over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, pages, images, their pixels and diagrams over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -22,6 +22,7 @@ There are two layers:
 | `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report |
+| `imagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
@@ -42,12 +43,17 @@ There are two layers:
   `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
   draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
   leave the budget out, and the blocks are counted before the first one renders.
+- **Image pixels.** Each `image` block counts its pixels, read from its file's header before
+  anything decodes it. 50 million pixels are two images at the
+  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels and counts only
+  as an image.
 
 ## Where the defaults come from
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet.
+approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
+the pixels of images were measured on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -69,9 +75,18 @@ print:
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
 For an image, the count alone does not bound the memory. Chromium decodes each image to four
-bytes per pixel, so a few large photos can take more than the slot. One picture at the
-[limit of 25 million pixels](../reference/blocks.md#image) took Chromium to about 0.6 GB in a
-measurement on a laptop.
+bytes per pixel, so a few large photos can take more than the slot. Measured on a laptop (macOS,
+arm64), with JPEG images of 25 million pixels, Chromium's renderer grew by:
+
+| Images | Pixels | Renderer, above a report with no large image |
+| --- | --- | --- |
+| 1 | 25 million | about 145 MiB |
+| 2 | 50 million | about 250 MiB |
+| 4 | 100 million | about 255 MiB |
+
+So the default of 50 million pixels fits the slot beside the other limits. Past two such images,
+the renderer grew little more in this measurement. A container on Linux has not confirmed that
+yet, so the default does not rely on it.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.

@@ -2,6 +2,7 @@
 // data: address, after its type, bytes and pixels are checked, and a drawing after the SVG check.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import {
   renderBlock,
   resolveLocale,
@@ -114,6 +115,33 @@ suite("image block, refused", () => {
   test("a media type that is no own reader is refused, not looked up on the prototype", () => {
     const mediaType = "constructor" as ImageBlock["mediaType"];
     fails(() => image({ mediaType }), "block-image", "/content");
+  });
+});
+
+suite("image block, in the print budget", () => {
+  test("the pixels of all images count, read from each header, and one more image fails", () => {
+    const budget = budgetCounter(printBudget({ imagePixels: 10_000 }));
+    const photo = { mediaType: "image/jpeg" as const, content: jpeg(80, 50) };
+    image(photo, { budget });
+    assert.equal(budget.room("imagePixels"), 6_000);
+    image({ content: pngHeader(100, 60) }, { budget });
+    assert.throws(() => image(photo, { budget }), {
+      code: "report-too-large",
+      setting: "imagePixels",
+      limit: 10_000,
+      counted: 14_000,
+    });
+  });
+
+  test("an image over its own pixel limit fails as a block and is not counted", () => {
+    const budget = budgetCounter(printBudget({ imagePixels: 10_000 }));
+    const large = { content: pngHeader(100, 100) };
+    fails(
+      () => image(large, { budget, limits: { imagePixels: 100 } }),
+      "block-too-large",
+      "/content",
+    );
+    assert.equal(budget.room("imagePixels"), 10_000);
   });
 });
 

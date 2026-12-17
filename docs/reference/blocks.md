@@ -318,10 +318,10 @@ Pagestone checks the file before it places it:
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
-Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million
-pixels took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about
-1 GB. The limits hold per picture. A report places at most 20 images, its image and SVG blocks
-together, as its [print budget](../concepts/limits.md#the-print-budget) says.
+Chromium decodes each picture to four bytes per pixel. The limits above hold per picture. Over the
+whole report, its [print budget](../concepts/limits.md#the-print-budget) allows at most 20 images,
+its image and SVG blocks together, and 50 million pixels of all its pictures; the limits page has
+the measurement behind them.
 
 ## SVG drawing
 
