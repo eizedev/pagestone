@@ -1,8 +1,9 @@
 // The last step of every job: the PDF an engine printed is read, gets its metadata, is written
 // anew and checked. Its limits hold at the earliest point pdf-lib leaves: the size before the PDF
 // is read, the objects and the inflated size of their streams while it is read (read.ts), and
-// their nesting after it is read and before it is written anew. The check reads the objects that were just written: no older revision and no
-// object stream it did not see, and one copy of each object, since it refuses a later generation.
+// their nesting after it is read and before it is written anew. The check reads the objects that
+// were just written: no older revision and no object stream it did not see, and one copy of each
+// object, since it refuses a later generation.
 // finished-engine.ts runs it for every engine.
 import { PDFCatalog, PDFPageLeaf, PDFPageTree, PDFStream, PDFWriter } from "@cantoo/pdf-lib";
 import type { PDFContext } from "@cantoo/pdf-lib";
@@ -10,8 +11,8 @@ import { ReportTooLargeError } from "../../budget.ts";
 import { PDF_SIZE_LIMIT, pdfTooLarge } from "../pdf-size.ts";
 import { checkPdf } from "./check.ts";
 import { setMetadata, type PdfMetadata } from "./metadata.ts";
-import { nameOf, nestedDeeperThan } from "./objects.ts";
 import { INFLATE_LIMITS } from "./inflate.ts";
+import { nameOf, nestedDeeperThan } from "./objects.ts";
 import { readPdf, unreadable } from "./read.ts";
 
 /**

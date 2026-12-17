@@ -9,9 +9,10 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
-  per stream and 64 MiB for all of them together, before it reads their objects. A PDF over either
+  per stream and 64 MiB for all of them together, before it reads their objects. A cross-reference
+  stream may declare at most the object limit's entries, and must hold each one. A PDF over a
   limit, or with such a stream in a filter other than `FlateDecode`, fails the job with
-  `unreadable`. Chromium writes no such streams today
+  `unreadable`. Chromium writes no such streams
   ([#93](https://github.com/eizedev/pagestone/issues/93)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with

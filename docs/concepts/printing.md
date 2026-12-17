@@ -90,6 +90,7 @@ stream in a filter other than `FlateDecode`, and a PDF over one of these limits:
 | Indirect objects, the numbered ones | 100,000 | while the PDF is read: reading stops at the next object, or at an object stream that declares more objects than the limit still has room for |
 | One object or cross-reference stream, inflated | 32 MiB | while the PDF is read, before the stream's objects are read: inflating stops at the limit |
 | All object and cross-reference streams, inflated together | 64 MiB | as for one stream |
+| Entries of one cross-reference stream | 100,001, the object limit and the free first entry | after the stream is inflated, before its entries are read; the stream must also hold every entry it declares |
 | Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
 
 Chromium writes an object for each link. So a report at the
@@ -97,11 +98,12 @@ Chromium writes an object for each link. So a report at the
 when every cell is a link; it nests 3 deep. An object that a later revision of the file stores
 again counts again, since reading it costs again.
 
-Chromium packs no objects into compressed streams today, but another engine or a later release may.
-A small compressed stream can inflate to many times its size, so the PDF's size does not bound
-what reading it costs. The objects of a Chromium report took about 180 bytes each in a
-measurement, so 100,000 objects take about 17 MiB. One stream may hold about twice that, and all of
-them together about four times.
+Chromium packs no objects into compressed streams, but the check also reads the output of other
+engines. A small compressed stream can inflate to many times its size, so the PDF's size does not
+bound what reading it costs. The objects of a Chromium report full of links took about 180 bytes
+each, measured as pdf-lib writes them, so 100,000 objects take about 17 MiB. One stream may hold
+about twice that, and all of them together about four times. A cross-reference stream's entries
+are read one by one, so their number counts, not the stream's size.
 
 Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
 objects as they are written: one copy of each, with no older revision and no object stream. Links,

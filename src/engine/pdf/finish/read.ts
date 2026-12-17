@@ -7,7 +7,7 @@
 import { ParseSpeeds, PDFName, PDFNumber, PDFParser, PDFRawStream } from "@cantoo/pdf-lib";
 import type { PDFContext, PDFObject, PDFRef } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { InflateRefusal, StreamInflater, type InflateLimits } from "./inflate.ts";
+import { checkXrefEntries, StreamInflater, StreamRefusal, type InflateLimits } from "./inflate.ts";
 
 /** A PdfEngineError "unreadable" with `message`, and what pdf-lib threw as its cause. */
 export function unreadable(message: string, cause?: unknown): PdfEngineError {
@@ -21,11 +21,12 @@ export function unreadable(message: string, cause?: unknown): PdfEngineError {
  * one, which then fails as well, so `overLimit` tells the limit apart from a malformed PDF. An
  * object stream that declares more objects than the limit leaves room for is refused before it is
  * inflated. Every object and cross-reference stream is inflated within its limits (inflate.ts)
- * before its objects are read; `refusal` says why one was not.
+ * before its objects are read, and a cross-reference stream is checked against the entries it
+ * declares; `refusal` says why one was refused.
  */
 class CountingParser extends PDFParser {
   overLimit = false;
-  refusal: InflateRefusal | undefined;
+  refusal: StreamRefusal | undefined;
   private objects = 0;
   private readonly objectLimit: number;
   private readonly inflater: StreamInflater;
@@ -59,9 +60,11 @@ class CountingParser extends PDFParser {
     }
     if (type !== PDFName.of("ObjStm") && type !== PDFName.of("XRef")) return object;
     try {
-      return this.inflater.inflate(object);
+      const inflated = this.inflater.inflate(object);
+      if (type === PDFName.of("XRef")) checkXrefEntries(inflated, this.objectLimit);
+      return inflated;
     } catch (error) {
-      if (error instanceof InflateRefusal) this.refusal = error;
+      if (error instanceof StreamRefusal) this.refusal = error;
       throw error;
     }
   }
