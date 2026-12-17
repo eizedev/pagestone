@@ -1,10 +1,9 @@
 // The object and cross-reference streams of a printed PDF, inflated before their objects are read
-// (read.ts), within a limit per stream and a limit for all of them together. A cross-reference
-// stream must also hold the entries it declares, and no more than the object limit. The check reads
-// every object of the PDF, also those packed into these streams, so their inflated size is what the
-// reading costs; the PDF's own size limit says nothing about it.
+// (read.ts), within a limit per stream and a limit for all of them together. The check reads every
+// object of the PDF, also those packed into these streams, so their inflated size bounds what the
+// reading costs (with streams.ts); the PDF's own size limit says nothing about it.
 import { inflateSync } from "node:zlib";
-import { PDFArray, PDFName, PDFNumber, PDFRawStream } from "@cantoo/pdf-lib";
+import { PDFArray, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 
 /** The limits of inflating; docs/concepts/printing.md gives their reasons. */
 export interface InflateLimits {
@@ -84,51 +83,5 @@ export class StreamInflater {
         ? `an object or cross-reference stream larger than ${mib(streamBytes)} once inflated`
         : `object and cross-reference streams larger than ${mib(totalBytes)} together once inflated`,
     );
-  }
-}
-
-/** The whole number `value` is, if it is one of at least 0, else undefined. */
-const count = (value: unknown): number | undefined =>
-  value instanceof PDFNumber && Number.isSafeInteger(value.asNumber()) && value.asNumber() >= 0
-    ? value.asNumber()
-    : undefined;
-
-/**
- * Throws a StreamRefusal for an inflated cross-reference stream that declares entries its content
- * does not hold, or more entries than `objectLimit` and the free first one: the entries are read
- * one by one, so their number is what reading them costs, not the stream's size.
- */
-export function checkXrefEntries(stream: PDFRawStream, objectLimit: number): void {
-  const { dict } = stream;
-  const widths = dict.lookup(PDFName.of("W"));
-  const index = dict.lookup(PDFName.of("Index"));
-  const lengths =
-    index instanceof PDFArray
-      ? index
-          .asArray()
-          .filter((_, at) => at % 2 === 1)
-          .map((entry) => count(dict.context.lookup(entry)))
-      : [count(dict.lookup(PDFName.of("Size")))];
-  const width =
-    widths instanceof PDFArray
-      ? widths.asArray().reduce<number | undefined>((sum, entry) => {
-          const one = count(dict.context.lookup(entry));
-          return sum === undefined || one === undefined ? undefined : sum + one;
-        }, 0)
-      : undefined;
-  const entries = lengths.reduce<number | undefined>(
-    (sum, one) => (sum === undefined || one === undefined ? undefined : sum + one),
-    0,
-  );
-  if (entries === undefined || width === undefined) {
-    throw new StreamRefusal("a cross-reference stream without whole numbers for its entries");
-  }
-  if (entries > objectLimit + 1) {
-    throw new StreamRefusal(
-      `a cross-reference stream of more than ${String(objectLimit + 1)} entries`,
-    );
-  }
-  if (entries > 0 && (width === 0 || entries * width > stream.contents.byteLength)) {
-    throw new StreamRefusal("a cross-reference stream that declares more entries than it holds");
   }
 }
