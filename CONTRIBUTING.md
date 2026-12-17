@@ -224,38 +224,16 @@ one you read, and add `run-ci` after any other label: a later label starts a run
 new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
 so no update is merged before its checks ran on what was read.
 
-[`mutation.yml`](.github/workflows/mutation.yml) runs [mutation testing](#mutation-testing) on the
-files of `src/` a pull request changes, beside CI. It is not part of `done` and fails nothing: its
-job summary lists the mutants that survived, and the artifact `mutation-report` holds the HTML report.
-
 ## Tests
 
 - The [hard rules](AGENTS.md#hard-rules) on tests apply.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
-
-### Mutation testing
-
-Mutation testing is on trial until a decision in
-[#167](https://github.com/eizedev/pagestone/issues/167), and it reports only.
-[StrykerJS](https://stryker-mutator.io/) changes the code in small ways, such as `<` for `<=`, and
-runs the tests that reach it. A change no test notices "survived": a test stays green while the
-code is wrong. Run it on the files you changed:
-
-```bash
-npm run mutation -- src/engine/decimal/decimal.ts
-```
-
-The first test run takes a few minutes, then each file adds minutes more. The terminal lists the
-mutants that survived; `reports/mutation/mutation.html` shows them in the code. Coverage is read in
-the test's own thread, so code that runs only in a worker or a child process, such as the template
-worker, reports "no coverage" even when a test reaches it. The job summary names such a file. A
-changed message text survives by design: tests do not check wording. No type check removes a mutant
-that TypeScript would refuse, so a survivor can be one no caller could write.
-[`stryker.config.js`](stryker.config.js) holds the settings. An exclusion there names why it cannot
-change what people get, and waits for a maintainer ([AGENTS.md](AGENTS.md#merging)). The
-`overrides` in `package.json` give StrykerJS newer `minimatch` and `glob` releases, so `npm audit`
-finds no advisory; drop them once StrykerJS requires those releases itself.
+- Mutation testing is on trial until [#167](https://github.com/eizedev/pagestone/issues/167), and
+  reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the code in small ways
+  and lists each change no test noticed. [`mutation.yml`](.github/workflows/mutation.yml) does it for
+  a pull request's files of `src/`, outside `done`. [`stryker.config.js`](stryker.config.js) says how
+  to read the result.
 
 ## Changelog and commits
 

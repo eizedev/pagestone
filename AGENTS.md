@@ -118,7 +118,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
   `stage-package.ts` build the npm package and install it in a clean folder.
   `whole-change.ts` checks a pull request's whole-change section. `mutation.ts` runs the mutation
-  testing on trial ([CONTRIBUTING.md](CONTRIBUTING.md#mutation-testing)).
+  testing on trial ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, mutation testing, release and docs workflows, issue forms, the pull request
   templates (the default one and `release.md`), CODEOWNERS, Dependabot.

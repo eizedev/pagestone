@@ -131,7 +131,7 @@ export function summary(report: Report): string {
     ...missed.slice(0, LISTED),
     ...(rest > 0 ? [`- and ${String(rest)} more in the HTML report`] : []),
     "",
-    "The HTML report is in the artifact `mutation-report`. CONTRIBUTING.md says how to read it.",
+    "The HTML report is in the artifact `mutation-report`. stryker.config.js says how to read it.",
     "",
   ].join("\n");
 }

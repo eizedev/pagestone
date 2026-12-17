@@ -1,12 +1,26 @@
-// Mutation testing with StrykerJS, on trial and report-only: it shows where a test stays green
-// when the code is wrong, and never fails a check. `npm run mutation -- <files>` runs it on files
-// of src/ (scripts/mutation.ts); CONTRIBUTING.md says how to read the result.
+// Mutation testing with StrykerJS, report-only and on trial until a decision in #167. StrykerJS
+// changes the code in small ways, such as `<` for `<=`, and runs the tests that reach each change,
+// a mutant. A mutant no test notices "survived": a test stays green while the code is wrong.
+// `npm run mutation -- <files>` runs it on files of src/ (scripts/mutation.ts), and
+// .github/workflows/mutation.yml on the files a pull request changes.
+//
+// Reading the result: the terminal and the job summary list the mutants that survived, and
+// reports/mutation/mutation.html shows them in the code. The first test run takes a few minutes,
+// then each file adds minutes more. Not every survivor is a gap:
+// - A changed message text survives by design: tests check codes and values, not wording.
+// - Some mutants give the same result, such as `>=` for `>` where both sides are equal.
+// - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
+// - Coverage is read in the test's own thread: code that runs only in a worker or a child process,
+//   such as the template worker, reports "no coverage" even when a test reaches it. The summary
+//   names such a file once.
 //
 // StrykerJS has no runner for node:test. The TAP runner starts each test file in its own Node.js
 // process with Node's TAP reporter, so Node.js runs the TypeScript as it does in `npm test`.
 // Coverage is per test file: a mutant runs only the test files that reached its line in the first
-// run. Code that runs only in another thread or process, such as the template worker or the
-// command line's program, reports no coverage there, even when a test reaches it.
+// run.
+//
+// The `overrides` in package.json give StrykerJS newer `minimatch` and `glob` releases, so
+// `npm audit` finds no advisory; drop them once StrykerJS requires those releases itself.
 //
 // An exclusion here hides code from the measurement, so it waits for a maintainer (AGENTS.md) and
 // says why it cannot change what people get.
