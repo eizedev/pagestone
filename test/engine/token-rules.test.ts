@@ -57,11 +57,6 @@ suite("the margins", () => {
     assert.equal(valid(label), true);
   });
 
-  test("are read through an alias", () => {
-    const tree = { sheet: { short: length(30) }, page: { height: { $value: "{sheet.short}" } } };
-    assert.deepEqual(found(tree), ["/tokens/page/height pageMargins"]);
-  });
-
   test("of a request's design are refused at their place in the request", () => {
     const tree = { page: { margin: { inside: length(110), outside: length(100) } } };
     const request = { schemaVersion: 1, report: report(), tokens: tokens(tree) };
@@ -109,15 +104,6 @@ suite("lengths and line heights the templates read", () => {
     ]);
   });
 
-  test("through an alias to a token that does not fit are reported at the target only", () => {
-    // the group gives `bad` the type dimension, which its number does not fit
-    const tree = {
-      sizes: { $type: "dimension", bad: { $value: 1 } },
-      page: { width: { $value: "{sizes.bad}" } },
-    };
-    assert.deepEqual(found(tree), ["/tokens/sizes/bad typeMismatch"]);
-  });
-
   test("that the default design does not have are free, also inside its groups", () => {
     assert.equal(valid({ brand: { offset: length(-5) } }), true);
     const tree = {
@@ -127,5 +113,21 @@ suite("lengths and line heights the templates read", () => {
       font: { size: { huge: length(-2, "pt") } },
     };
     assert.equal(valid(tree), true);
+  });
+});
+
+suite("aliases", () => {
+  test("are read through, for the margins as for their page", () => {
+    const tree = { sheet: { short: length(30) }, page: { height: { $value: "{sheet.short}" } } };
+    assert.deepEqual(found(tree), ["/tokens/page/height pageMargins"]);
+  });
+
+  test("to a token that does not fit are reported at the target only", () => {
+    // the group gives `bad` the type dimension, which its number does not fit
+    const tree = {
+      sizes: { $type: "dimension", bad: { $value: 1 } },
+      page: { width: { $value: "{sizes.bad}" } },
+    };
+    assert.deepEqual(found(tree), ["/tokens/sizes/bad typeMismatch"]);
   });
 });
