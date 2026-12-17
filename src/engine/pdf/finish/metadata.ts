@@ -3,7 +3,7 @@
 // packet, so a PDF names no browser, path, user or host. Decision 0002 lets an operator rename the
 // producer.
 import { PDFDict, PDFHexString, PDFName, PDFRef, PDFStream, PDFString } from "@cantoo/pdf-lib";
-import type { PDFContext, PDFDocument } from "@cantoo/pdf-lib";
+import type { PDFContext } from "@cantoo/pdf-lib";
 import { dictionaries, nameOf, resolve } from "./objects.ts";
 
 /** What the finished PDF says about itself. */
@@ -42,10 +42,10 @@ function removeXmp(context: PDFContext): void {
 /**
  * Replaces the document information dictionary with one that holds only the title, the producer
  * and the dates, and removes every XMP packet. The old dictionary is deleted, not only unlinked:
- * the writer writes every object it holds.
+ * the writer writes every object it holds. The new one is written as pdf-lib's PDFDocument writes
+ * it: text as hex strings in UTF-16, the dates as PDF date strings.
  */
-export function setMetadata(document: PDFDocument, metadata: PdfMetadata): void {
-  const { context } = document;
+export function setMetadata(context: PDFContext, metadata: PdfMetadata): void {
   const title = metadata.title ?? documentTitle(context);
   const old = context.trailerInfo.Info;
   if (old instanceof PDFRef) context.delete(old);
@@ -53,9 +53,10 @@ export function setMetadata(document: PDFDocument, metadata: PdfMetadata): void 
   // the file identifier: a viewer does not need it, and a producer may derive it from the old metadata
   delete context.trailerInfo.ID;
   removeXmp(context);
-  // pdf-lib creates a fresh information dictionary for the first of these
-  if (title) document.setTitle(title);
-  document.setProducer(metadata.producer);
-  document.setCreationDate(metadata.date);
-  document.setModificationDate(metadata.date);
+  const info = context.obj({});
+  if (title) info.set(PDFName.Title, PDFHexString.fromText(title));
+  info.set(PDFName.Producer, PDFHexString.fromText(metadata.producer));
+  info.set(PDFName.CreationDate, PDFString.fromDate(metadata.date));
+  info.set(PDFName.ModDate, PDFString.fromDate(metadata.date));
+  context.trailerInfo.Info = context.register(info);
 }
