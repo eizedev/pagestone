@@ -128,6 +128,24 @@ suite("the check of the SVG", () => {
     ];
     for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
   });
+
+  test("long dotted and dashed edges pass: Mermaid writes a dash entry for every 2 units", async () => {
+    const kinds = [
+      "flowchart LR\n  A[Start] --> B{Ok?}\n  B -- yes --> C[Done]\n  B -. no .-> D[Retry]\n  D ==> A",
+      "classDiagram\n  Animal <|-- Duck\n  Animal <|.. Fish\n  Duck ..> Fish : uses",
+      "erDiagram\n  CUSTOMER ||--o{ ORDER : places\n  CUSTOMER }|..|{ ADDRESS : uses",
+    ];
+    for (const kind of kinds) {
+      const drawn = svgOf(await draw(kind));
+      // the lists are longer than drawings once were allowed, which refused these diagrams
+      const longest = Math.max(
+        ...[...drawn.matchAll(/stroke-dasharray:([^;"]*)/g)].map(
+          ([, list = ""]) => list.trim().split(/[\s,]+/).length,
+        ),
+      );
+      assert.ok(longest > 64, `a dash array of ${String(longest)} entries`);
+    }
+  });
 });
 
 suite("hostile diagram text", () => {
