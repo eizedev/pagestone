@@ -93,6 +93,8 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | a filter primitive Chromium computes pixel by pixel: convolution, morphology, turbulence, displacement and lighting | 10,000 |
 | a mask, or a mask image in CSS | 10 |
 | a fill or stroke with a pattern | 100 |
+| a blend mode, such as `mix-blend-mode: multiply` | 10 |
+| the dashes of a dashed stroke | 1 for each 20 dashes |
 
 Chromium keeps the pixels of a filtered element while it prints and writes them into the PDF. For
 a small one, that took about ten times what a plain element takes. A filter's time grows with the
@@ -101,6 +103,23 @@ the area before printing, so the [time limit of a render](index.md#the-time-limi
 bounds it, while Chromium's memory stayed level in the measurements. A primitive Chromium
 computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulence added up to
 30 MB to the PDF.
+
+A dash array draws its dashes along the whole stroke, so its few bytes can stand for millions of
+dashes: fifty dashed paths drew 19 million, 106 MB of PDF in 11 seconds. The check counts the
+dashes as the length of the stroke over the period of its dash array, and one more for each
+subpath, where the dashes start again. A million dashes cost what one drawing may. The dash
+array may come from the element, a group it is in, a `use` that draws it, or a `<style>` rule;
+the densest counts. A dash array on a `use` counts for every element of the drawing, so a dashed
+`use` in a drawing with text is refused: give the dash array to the elements it draws instead. The length comes from the shape's attributes, and a curve counts its control
+points, so never less than its own length. A dashed stroke whose length the check cannot know is
+refused: text, a dash array or a shape in a unit such as `%` or `em`, and a shape whose size CSS
+could set. So is a dashed stroke with a `vector-effect` such as `non-scaling-stroke`: it is dashed
+at its size on the page, which a transform can make any size.
+
+A blend mode makes Chromium draw the element as a picture of its own: a small blended element
+wrote about 90 times the PDF of a plain one. Two things are not weighed, as they cost nothing
+more in the measurements: `opacity`, which cost what a plain element costs, and the size of a
+pattern's tiles, since the PDF repeats a tile itself.
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
 `#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for
