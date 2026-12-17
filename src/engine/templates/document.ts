@@ -14,7 +14,7 @@ import {
   inBlock,
   renderBlock,
 } from "../blocks/render.ts";
-import { chartDesign } from "../charts/theme.ts";
+import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
@@ -108,11 +108,18 @@ function contractData(
   return data;
 }
 
-/** Every chart of the document takes the request's design, and an id in the order charts render. */
+/**
+ * Every chart of the document takes the request's design, built once the first chart needs it,
+ * and an id in the order charts render.
+ */
 function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   let charts = 0;
+  let design: ChartDesign | undefined;
   return {
-    design: chartDesign(tokens?.tokens),
+    get design() {
+      design ??= chartDesign(tokens?.tokens);
+      return design;
+    },
     nextId: () => `chart-${String((charts += 1))}`,
   };
 }

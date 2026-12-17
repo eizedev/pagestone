@@ -411,7 +411,8 @@ another chart type, fails with `block-value` at that field. So does text in a co
 empty value is a gap.
 
 A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
-it has, in a column too.
+it has, in a column too. A report draws at most 20 charts, as its
+[print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address
 

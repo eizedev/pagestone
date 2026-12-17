@@ -132,7 +132,9 @@ The print page is the other layer: it runs without JavaScript and loads nothing 
 ## Limits
 
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
-out a chart in one step that no timeout can stop, so the limits are checked before it starts.
+out a chart in one step that no timeout can stop, so the limits are checked before it starts. A
+report draws at most 20 charts, counted before the first: that is part of its
+[print budget](limits.md#the-print-budget).
 
 | Limit | Default | Why |
 | --- | --- | --- |
@@ -146,6 +148,7 @@ out a chart in one step that no timeout can stop, so the limits are checked befo
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,
 `chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. Its path is the block's place in the report. What the block itself
+`chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
+cause is the request's design, it is the first chart that read it. What the block itself
 names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
 value that is no number, or a number or date format that cannot be used.

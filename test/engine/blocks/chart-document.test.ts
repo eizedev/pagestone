@@ -34,6 +34,22 @@ suite("charts in a document", () => {
     assert.match(charts, new RegExp(`stroke="${OTHER}"`));
     assert.doesNotMatch(charts, /#2563eb/i);
   });
+});
+
+suite("the design of charts", () => {
+  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
+
+  test("a design that sets only the accent colours the first series, an alias of it", async () => {
+    const OTHER = defaults.color.status.bad;
+    const design = {
+      schemaVersion: 1 as const,
+      tokens: { color: { accent: { $type: "color" as const, $value: srgb(OTHER) } } },
+    };
+    const line = bar({ chart: "line", series: [{ column: "opened" }] });
+    const html = await renderDocument({ report: report([line]), tokens: design }, context);
+    const charts = html.slice(html.indexOf('<div class="ps-chart">'));
+    assert.match(charts, new RegExp(`stroke="${OTHER}"`));
+  });
 
   test("a chart over a limit of its own fails with the block's place", async () => {
     const many: Table = {

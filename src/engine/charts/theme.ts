@@ -4,9 +4,9 @@
 // attributes. Lengths become CSS pixels, the unit
 // ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
-import { cssValues } from "../tokens/css.ts";
-import { srgb, type TokenGroup } from "../tokens/dtcg.ts";
-import { tokens } from "../tokens/generated/default.ts";
+import { cssValues, type CssValues } from "../tokens/css.ts";
+import { resolveTokens, srgb, type TokenGroup } from "../tokens/dtcg.ts";
+import { aliases, tokens } from "../tokens/generated/default.ts";
 import { cssPixels, type DimensionUnit } from "../tokens/values.ts";
 import { ChartError } from "./limits.ts";
 
@@ -33,12 +33,35 @@ export interface ChartDesign {
 }
 
 /**
- * The design a chart of a report is drawn with: the default design's tokens, with the request's in
- * their place, as the stylesheet has them. chartTheme checks every value it reads.
+ * The design a chart of a report is drawn with: the default design's tokens with the request's in
+ * their place, as the stylesheet has them. A default alias the request does not set follows its
+ * target, as its `var()` does. chartTheme checks every value it reads.
  */
 export function chartDesign(tree?: TokenGroup): ChartDesign {
   if (tree === undefined) return tokens;
-  return cssValues(tree, tokens) as unknown as ChartDesign;
+  const values = cssValues(tree, tokens);
+  const own = new Set(resolveTokens(tree).map(({ path }) => path.join(".")));
+  // the default design's aliases point at tokens that are no aliases themselves
+  for (const [path, target] of Object.entries(aliases)) {
+    if (!own.has(path)) setValue(values, path, valueAt(values, target));
+  }
+  return values as unknown as ChartDesign;
+}
+
+/** The text at a dotted path of nested values, or "" where there is none. */
+function valueAt(values: CssValues, path: string): string {
+  let node: CssValues | string | undefined = values;
+  for (const name of path.split(".")) node = typeof node === "object" ? node[name] : undefined;
+  return typeof node === "string" ? node : "";
+}
+
+/** Sets the text at a dotted path of nested values whose groups exist. */
+function setValue(values: CssValues, path: string, text: string): void {
+  const names = path.split(".");
+  let group: CssValues | string | undefined = values;
+  for (const name of names.slice(0, -1))
+    group = typeof group === "object" ? group[name] : undefined;
+  if (typeof group === "object") group[names.at(-1) ?? ""] = text;
 }
 
 /** The values a chart is drawn with: colours as six-digit hex, lengths in CSS pixels. */
