@@ -9,18 +9,22 @@ import { withoutComments } from "./style.ts";
 
 /** The most entries of a dash array. */
 const MOST_DASHES = 64;
-/** A list property and its value up to the end of its declaration; not preceded by a name part. */
-const LIST_PROPERTY = /(?<![\w-])(stroke-dasharray|text-shadow)\s*:([^;}]*)/gi;
+/**
+ * A list property, with any vendor prefix, and its value up to the end of its declaration; not
+ * preceded by another part of a name.
+ */
+const LIST_PROPERTY = /(?<![\w-])(?:-[a-z]+-)?(stroke-dasharray|text-shadow)\s*:([^;}]*)/gi;
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)/g;
 /** A text shadow that draws nothing. */
 const NO_SHADOW = /^\s*(?:none|initial)\s*(?:!\s*important\s*)?$/i;
 
 const LONG_DASHES = "a dash array longer than drawings use";
 
-/** Whether a dash array holds more entries than drawings use, or takes them from elsewhere. */
+/** Whether a dash array holds more entries than drawings use, or entries that are not numbers. */
 function longDashes(value: string): boolean {
-  // a custom property or an attribute could hold any part of the list, and several be joined
-  if (/\b(?:var|attr|env)\(/i.test(value)) return true;
+  // a function could be an entry without a digit, such as calc(pi), and var() or attr() could
+  // take any part of the list from elsewhere: drawings write plain numbers
+  if (/[\w-]\s*\(/.test(value)) return true;
   return (value.match(NUMBER)?.length ?? 0) > MOST_DASHES;
 }
 

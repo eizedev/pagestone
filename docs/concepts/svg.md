@@ -31,10 +31,10 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 - an event handler such as `onload`, or an `href` to anything but an element of the drawing
 - CSS that loads something, such as `@import`, `url()` to an address, `image-set()` or `src()`,
   and escapes in CSS, which could spell any of them
-- a dash array with more than 64 entries, or one that takes `var()`, `attr()` or `env()`, and a
-  text shadow other than `none`: they are drawn again wherever their element is drawn, and a
-  shadow wherever it is inherited. A filter with `feDropShadow` does what a shadow does, and the
-  cost weighs it
+- a dash array with more than 64 entries, or with a function such as `var()` or `calc()`: it is
+  drawn again wherever its element is drawn
+- a text shadow other than `none` in a `style` element or attribute: it is drawn for each text
+  that inherits it. A filter with `feDropShadow` does the same, and the cost weighs it
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not

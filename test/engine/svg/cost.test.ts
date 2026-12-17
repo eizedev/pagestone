@@ -319,6 +319,8 @@ suite("what lists a drawing may hold", () => {
     assert.equal(reason(svg(`<style>g{text-shadow/**/:0 0 1em}</style>`)), shadowed);
     assert.equal(reason(svg(`<text style="text-shadow: none">a</text>`)), "accepted");
     assert.equal(reason(svg(`<style>.a{stroke-dasharray:var(--a) var(--b)}</style>`)), refused);
+    assert.equal(reason(svg(`<g stroke-dasharray="${"calc(pi) ".repeat(200)}"/>`)), refused);
+    assert.equal(reason(svg(`<text style="-webkit-text-shadow:0 0 1em">a</text>`)), shadowed);
     assert.equal(
       reason(svg(`<style>.a{--a:"/*";stroke-dasharray:${dashes}}.b{--b:"*/"}</style>`)),
       refused,
@@ -332,7 +334,7 @@ suite("what lists a drawing may hold", () => {
     const labels = `<text aria-label="Bob's shape(s)" font-family="Bob's Sans">a /* b</text>`;
     assert.equal(reason(svg(`<g id="it's">${labels}</g>`)), "accepted");
     assert.equal(
-      reason(svg(`<path style="stroke-dasharray:max(1, 2) 3 /* ${dashes} */"/>`)),
+      reason(svg(`<path style="stroke-dasharray:1, 2 3 /* ${dashes} */"/>`)),
       "accepted",
     );
   });
