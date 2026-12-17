@@ -43,10 +43,10 @@ There are two layers:
   first. Each row that prints text is at least one line of the design's body text high, with its
   padding. So the rows together fill at least so many pages of the template's page. A report
   whose rows alone fill more than the limit fails at the table that took it over, before Chromium
-  is touched. Rows without text and rows in a `columns` block do not count, nor does anything else
-  of the report, so the count never says more than the report prints. A report under it is
-  checked again while printing: Chromium prints at most one page past the limit, and the job
-  fails.
+  is touched. Rows without text, a total row and rows in a `columns` block do not count, nor does
+  anything else of the report, so the count never says more than the report prints. A report
+  under it is checked again while printing: Chromium prints at most one page past the limit, and
+  the job fails.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
   `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
   draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
