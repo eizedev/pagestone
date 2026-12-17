@@ -79,10 +79,8 @@ suite("long invoices", () => {
     const more = render(invoice([...items, ...items.slice(0, 1)], "EUR", PLAIN));
     assert.equal(more.match(/<table>/g)?.length, 2);
     assert.match(more, /<tr class="ps-lineitems-total">[^]*<\/table><\/div><\/div>$/);
-    // each line once, in order, the last one alone in the second table
-    const printed = rows(more);
-    assert.equal(printed.length, 1001 + 1);
-    assert.deepEqual(printed.slice(999, 1001), ["Line 999|1|€0.01|€0.01", "Line 0|1|€0.01|€0.01"]);
-    assert.deepEqual(printed.at(-1), "Total|€10.01");
+    // each line once, in order, the last one alone in the second table, then the total
+    const line = (i: number) => `Line ${String(i)}|1|€0.01|€0.01`;
+    assert.deepEqual(rows(more), [...items.map((_, i) => line(i)), line(0), "Total|€10.01"]);
   });
 });
