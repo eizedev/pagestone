@@ -43,8 +43,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   an `@` alone passes.
 - a custom property in a `style` attribute that holds a filter function, a gradient or a `url()`
 - a filter or mask that inherits, such as `filter: inherit` or `all: inherit`
-- a `<style>` element whose rules the check cannot read, such as one with a bracket that never
-  closes
+- CSS the check cannot read, in a `<style>` element or a `style` attribute, such as a bracket,
+  string or `url(` that never closes
 - a marker property other than `none` on an element that draws no line, such as a group, whose
   paths would inherit it past the count below
 - a marker whose content references, filters, masks or clips

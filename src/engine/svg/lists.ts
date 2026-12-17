@@ -33,9 +33,15 @@ function entriesOf(property: string, value: string): number {
     : (value.match(NUMBER)?.length ?? 0);
 }
 
-/** Whether CSS text, or a presentation attribute `name`, holds a list longer than drawings use. */
-export function longList(text: string, name = ""): boolean {
+/**
+ * Whether a style element's text, or the attribute `name`, holds a list longer than drawings use.
+ * Of the attributes only a style and a dash array are read: the others are no CSS, and their text,
+ * such as a label with an apostrophe, need not read as CSS.
+ */
+export function longList(text: string, name = "style"): boolean {
   if (name === "stroke-dasharray") return entriesOf(name, text) > MOST_LIST_ENTRIES;
+  if (name !== "style") return false;
+  // a value ends at ";" or "}" even in a string: Chromium drops such a list as invalid anyway
   for (const [, property = "", value = ""] of withoutComments(text).matchAll(LIST_PROPERTY)) {
     if (entriesOf(property, value) > MOST_LIST_ENTRIES) return true;
   }

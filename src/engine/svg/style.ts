@@ -143,7 +143,7 @@ const CLOSERS = new Map([
   ["[", "]"],
 ]);
 const isCloser = (text: string) => text === "}" || text === ")" || text === "]";
-const unreadable = () => new SvgRefusal("a style element the check cannot read");
+const unreadable = () => new SvgRefusal("CSS the check cannot read");
 
 /** The end of the string that starts at `at`; a string ends on its line, as CSS has it. */
 function stringEnd(css: string, at: number): number {
