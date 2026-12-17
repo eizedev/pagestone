@@ -1,38 +1,13 @@
 // The line items block: the lines of an invoice with exact amounts. What it prints adds up digit for
 // digit: the printed amounts of the lines to the printed net total, and the net total and the
-// printed taxes to the printed total, in currencies of 0, 2 and 3 digits.
+// printed taxes to the printed total, in currencies of 0, 2 and 3 digits. How the block lays them out
+// is in lineitems-print.test.ts.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { addDecimal, parseDecimal, type Decimal } from "../../../src/engine/decimal/decimal.ts";
-import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
-import {
-  renderBlock,
-  ReportTooLargeError,
-  resolveLocale,
-  type BlockContext,
-  type LineItemsBlock,
-} from "../../../src/engine/index.ts";
+import { resolveLocale } from "../../../src/engine/index.ts";
 import { fails, rows } from "./helpers.ts";
-
-const context: BlockContext = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
-const render = (block: LineItemsBlock, given: Partial<BlockContext> = {}) =>
-  renderBlock(block, { ...context, ...given });
-
-/** The words of an invoice without tax, and with it. */
-const PLAIN = {
-  description: "Description",
-  quantity: "Quantity",
-  unitPrice: "Unit price",
-  amount: "Amount",
-  total: "Total",
-};
-const LABELS = { ...PLAIN, taxRate: "VAT", net: "Net", tax: "VAT {rate}" };
-
-const invoice = (
-  items: LineItemsBlock["items"],
-  currency = "EUR",
-  labels: LineItemsBlock["labels"] = LABELS,
-): LineItemsBlock => ({ type: "lineitems", currency, labels, items });
+import { invoice, LABELS, PLAIN, render } from "./lineitems-helpers.ts";
 
 /** The amount a cell shows, read back as a decimal: its digits, its point and its minus. */
 function shown(cell: string): Decimal {
@@ -150,7 +125,7 @@ suite("amounts in other currencies, and many of them", () => {
   });
 });
 
-suite("words and columns", () => {
+suite("words", () => {
   test("without tax rates: no tax column and only the total", () => {
     const html = render(
       invoice([{ description: "Fee", quantity: 1, unitPrice: "10" }], "EUR", PLAIN),
@@ -165,65 +140,6 @@ suite("words and columns", () => {
       const labels = { ...LABELS, [missing]: undefined };
       fails(() => render(invoice([item], "EUR", labels)), "block-value", "/labels");
     }
-  });
-
-  test("the description reads left, the numbers right, and the sums carry their kind", () => {
-    const html = render(
-      invoice([
-        { description: "Fee", quantity: 1, unitPrice: "10", taxRate: 19 },
-        { description: "Book", quantity: 1, unitPrice: "5" },
-      ]),
-    );
-    // the class each heading and each line's cell carries, in order: none on the description
-    const heads = [...html.matchAll(/<th( class="ps-number")?>/g)].map(([, number]) => !!number);
-    assert.deepEqual(heads, [false, true, true, true, true]);
-    const lines = html.match(/<tr><td[^]*?<\/tr>/g) ?? [];
-    assert.equal(lines.length, 2);
-    for (const line of lines) {
-      const cells = [...line.matchAll(/<td( class="ps-number")?>/g)].map(([, number]) => !!number);
-      assert.deepEqual(cells, [false, true, true, true, true], line);
-    }
-    // the sums' borders and weight hang on these classes (blocks.css)
-    const kinds = [...html.matchAll(/<tr class="ps-lineitems-(\w+)">/g)].map(([, kind]) => kind);
-    assert.deepEqual(kinds, ["net", "tax", "total"]);
-  });
-
-  test("a line without a tax rate leaves its rate empty beside taxed lines", () => {
-    const html = render(
-      invoice([
-        { description: "Fee", quantity: 1, unitPrice: "10", taxRate: 19 },
-        { description: "Stamp", quantity: 1, unitPrice: "1" },
-      ]),
-    );
-    assert.deepEqual(rows(html).slice(0, 2), ["Fee|1|€10.00|19%|€10.00", "Stamp|1|€1.00||€1.00"]);
-  });
-
-  test("a whole tax rate prints in full, also where it ends in zero", () => {
-    const item = { description: "Fee", quantity: 1, unitPrice: "100" };
-    const html = render(
-      invoice([
-        { ...item, taxRate: "10" },
-        { ...item, taxRate: "20.00" },
-      ]),
-    );
-    assert.deepEqual(
-      rows(html).map((row) => row.split("|")[3] ?? row.split("|")[0]),
-      ["10%", "20%", "Net", "VAT 10%", "VAT 20%", "Total"],
-    );
-  });
-
-  test("each column is as wide as its longest text, the heading included", () => {
-    const description = "A description of thirty chars";
-    const html = render(invoice([{ description, quantity: 1, unitPrice: "10" }], "EUR", PLAIN));
-    // the share of each column, as the table measures it: 29, "Quantity" 8, "Unit price" 10, and
-    // "Amount" or "€10.00", 6, characters
-    const widths = [...html.matchAll(/<col style="width: ([\d.]+)%">/g)].map(([, w]) => Number(w));
-    const characters = [description.length, 8, 10, 6];
-    const all = characters.reduce((sum, each) => sum + each, 0);
-    assert.deepEqual(
-      widths,
-      characters.map((each) => Number(((each / all) * 100).toFixed(2))),
-    );
   });
 
   test("with several rates, the tax label names the rate", () => {
@@ -251,9 +167,35 @@ suite("words and columns", () => {
     assert.match(html, /1 &amp;/);
     assert.match(html, /&lt;script&gt;&quot;5%&quot;&lt;\/script&gt;/);
   });
+});
+
+suite("rates and numbers", () => {
+  test("a line without a tax rate leaves its rate empty beside taxed lines", () => {
+    const html = render(
+      invoice([
+        { description: "Fee", quantity: 1, unitPrice: "10", taxRate: 19 },
+        { description: "Stamp", quantity: 1, unitPrice: "1" },
+      ]),
+    );
+    assert.deepEqual(rows(html).slice(0, 2), ["Fee|1|€10.00|19%|€10.00", "Stamp|1|€1.00||€1.00"]);
+  });
+
+  test("a whole tax rate prints in full, also where it ends in zero", () => {
+    const item = { description: "Fee", quantity: 1, unitPrice: "100" };
+    const html = render(
+      invoice([
+        { ...item, taxRate: "10" },
+        { ...item, taxRate: "20.00" },
+      ]),
+    );
+    assert.deepEqual(
+      rows(html).map((row) => row.split("|")[3] ?? row.split("|")[0]),
+      ["10%", "20%", "Net", "VAT 10%", "VAT 20%", "Total"],
+    );
+  });
 
   test("amounts follow the locale of numbers", () => {
-    const german = { ...context, locale: resolveLocale({ tag: "de-DE" }) };
+    const german = { locale: resolveLocale({ tag: "de-DE" }) };
     const html = render(
       invoice([{ description: "x", quantity: "1.5", unitPrice: "1000", taxRate: "7.7" }]),
       german,
@@ -315,57 +257,5 @@ suite("errors", () => {
       "block-format",
       "/currency",
     );
-  });
-});
-
-suite("limits", () => {
-  test("a block over the HTML limit fails, as a table does", () => {
-    const items = Array.from({ length: 100 }, (_, i) => ({
-      description: `Line ${String(i)}`,
-      quantity: 1,
-      unitPrice: "1",
-    }));
-    const block = invoice(items, "EUR", PLAIN);
-    assert.ok(render(block).length > 2000);
-    fails(() => render(block, { limits: { outputBytes: 2000 } }), "block-too-large");
-  });
-});
-
-suite("the print budget", () => {
-  test("the lines count as a table's cells: header, lines and the sums, times the columns", () => {
-    const items = Array.from({ length: 10 }, () => ({
-      description: "x",
-      quantity: 1,
-      unitPrice: "1",
-      taxRate: 19,
-    }));
-    // a header, 10 lines, net, one tax and the total, in 5 columns
-    const cells = (1 + 10 + 3) * 5;
-    const budget = budgetCounter(printBudget({ printedCells: cells }));
-    render(invoice(items), { budget });
-    assert.equal(budget.room("printedCells"), 0);
-    assert.throws(
-      () =>
-        render(invoice(items), { budget: budgetCounter(printBudget({ printedCells: cells - 1 })) }),
-      ReportTooLargeError,
-    );
-  });
-
-  test("a long invoice prints in chunks like a table, its sums after the last line", () => {
-    const items = Array.from({ length: 1000 }, (_, i) => ({
-      description: `Line ${String(i)}`,
-      quantity: 1,
-      unitPrice: "0.01",
-    }));
-    const html = render(invoice(items, "EUR", PLAIN));
-    assert.equal(html.match(/<table>/g)?.length, 1);
-    const more = render(invoice([...items, ...items.slice(0, 1)], "EUR", PLAIN));
-    assert.equal(more.match(/<table>/g)?.length, 2);
-    assert.match(more, /<tr class="ps-lineitems-total">[^]*<\/table><\/div><\/div>$/);
-    // each line once, in order, the last one alone in the second table
-    const printed = rows(more);
-    assert.equal(printed.length, 1001 + 1);
-    assert.deepEqual(printed.slice(999, 1001), ["Line 999|1|€0.01|€0.01", "Line 0|1|€0.01|€0.01"]);
-    assert.deepEqual(printed.at(-1), "Total|€10.01");
   });
 });
