@@ -238,7 +238,7 @@ suite("the symbol font in a report", () => {
     assert.deepEqual(embedsSymbols(inTitle), [true, true]);
     // a text in HTML without tags keeps its references; the browser prints them as characters
     const html = (content: string): Block => ({ type: "text", format: "html", content });
-    for (const content of ["a &rarr; b", "a &#8594 b"]) {
+    for (const content of ["a &rarr; b", "a &#10003 b"]) {
       const referenced = await render({ sections: [{ blocks: [html(content)] }] });
       assert.deepEqual(embedsSymbols(referenced), [true, true], content);
     }
