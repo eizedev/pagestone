@@ -14,6 +14,7 @@ import { drawingCost } from "./cost.ts";
 import { removeEditorParts, withoutEditorText } from "./editor.ts";
 import { DRAWING_ELEMENTS } from "./elements.ts";
 import { SVG_LIMITS } from "./limits.ts";
+import { longList } from "./lists.ts";
 import { SvgRefusal } from "./refusal.ts";
 import { scan } from "./scan.ts";
 import { setSize } from "./size.ts";
@@ -41,38 +42,6 @@ const CSS_PATH = /\b(?:path|polygon|shape)\(/i;
  * functions that take an address, `@import`, and escapes, which could spell any of them.
  */
 const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
-
-/**
- * The most entries of a dash array or of a list of shadows. Such a list is drawn again wherever
- * its element is drawn and inherited, which the cost does not follow for CSS; drawings use a few.
- */
-const MOST_LIST_ENTRIES = 64;
-/** A list property, or a custom property, which could hold a list for one. */
-const LIST_PROPERTY = /(stroke-dasharray|text-shadow|--[\w-]*)\s*:([^;}]*)/gi;
-const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)/g;
-
-/**
- * The entries of a dash array (its numbers), of a list of shadows (its commas outside functions,
- * such as rgba()) or, for a custom property, whichever is more.
- */
-function entriesOf(property: string, value: string): number {
-  const name = property.toLowerCase();
-  const numbers = name === "text-shadow" ? 0 : (value.match(NUMBER)?.length ?? 0);
-  const shadows =
-    name === "stroke-dasharray" ? 0 : value.replace(/\([^)]*\)/g, "").split(",").length;
-  return Math.max(numbers, shadows);
-}
-
-/** Whether CSS text, or a presentation attribute `name`, holds a list longer than drawings use. */
-function longList(text: string, name = ""): boolean {
-  if (name === "stroke-dasharray") return entriesOf(name, text) > MOST_LIST_ENTRIES;
-  // Chromium reads a comment as a space, also between a name and its colon, and to the end
-  const css = text.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, " ");
-  for (const [, property = "", value = ""] of css.matchAll(LIST_PROPERTY)) {
-    if (entriesOf(property, value) > MOST_LIST_ENTRIES) return true;
-  }
-  return false;
-}
 
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {

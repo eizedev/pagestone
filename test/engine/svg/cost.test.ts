@@ -307,7 +307,11 @@ suite("what lists a drawing may hold", () => {
     assert.equal(reason(svg(`<style>.a{stroke-dasharray:${dashes}}</style>`)), refused);
     assert.equal(reason(svg(`<g stroke-dasharray="${dashes}"/>`)), refused);
     assert.equal(reason(svg(`<text style="text-shadow:${shadows}">a</text>`)), refused);
-    assert.equal(reason(svg(`<style>svg{--a:${dashes}}</style>`)), refused);
+    assert.equal(reason(svg(`<style>.a{stroke-dasharray:var(--a) var(--b)}</style>`)), refused);
+    assert.equal(
+      reason(svg(`<style>.a{--a:"/*";stroke-dasharray:${dashes}}.b{--b:"*/"}</style>`)),
+      refused,
+    );
     assert.equal(reason(svg(`<style>.a{stroke-dasharray/**/:1 /*;*/ ${dashes}}</style>`)), refused);
     assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
     const tinted = Array.from({ length: 30 }, () => "max(1em, 2em, 3em) 0 0").join(",");
@@ -315,5 +319,14 @@ suite("what lists a drawing may hold", () => {
       reason(svg(`<text style="text-shadow:${tinted} /* ${dashes} */">a</text>`)),
       "accepted",
     );
+  });
+
+  test("lists are read in one pass, however the text is built", () => {
+    const start = performance.now();
+    for (const filler of ["-", "--x", "(", "(a,", "/*", "'"]) {
+      reason(svg(`<style>a{text-shadow:${filler.repeat(500_000 / filler.length)}}</style>`));
+    }
+    // took minutes when a pattern restarted at every character
+    assert.ok(performance.now() - start < 5000);
   });
 });
