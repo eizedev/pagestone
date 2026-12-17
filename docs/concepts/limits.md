@@ -19,9 +19,9 @@ There are two layers:
 
 | Setting | Default | What it counts |
 | --- | --- | --- |
-| `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
+| `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two for each key-value pair and each detail of a cover |
 | `pages` | 100 | the pages of the PDF |
-| `images` | 20 | the image and SVG blocks of the report |
+| `images` | 20 | the image and SVG blocks of the report, also in a column of a `columns` block |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
@@ -32,8 +32,8 @@ There are two layers:
   add up. A table's cells are its rows times its columns, with the header and the total row. A
   pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
   table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
-  say, even where the table has fewer rows. A line items block counts as a table: its heading,
-  lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
+  say, even where the table has fewer rows. A line items block's cells are its heading, lines and
+  sums, times its columns.
 - **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
   of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
   and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
@@ -43,10 +43,9 @@ There are two layers:
   then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
-- **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
-  draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
-  leave the budget out, and the blocks are counted before the first one renders.
+- **Images and diagrams.** The blocks are counted before the first one renders. Each block type
+  names in one place what it counts, so a new type cannot leave the budget out. No block of a
+  report draws a diagram yet.
 - **Image pixels.** Each `image` block counts its pixels, read from its file's header before
   anything decodes it. Unlike the count of images, they are counted as each block renders, since
   only the file says them; Chromium is still not touched. 50 million pixels are two images at the
