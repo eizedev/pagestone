@@ -14,7 +14,7 @@ const MOST_DASHES = 64;
  * preceded by another part of a name.
  */
 const LIST_PROPERTY = /(?<![\w-])(?:-[a-z]+-)?(stroke-dasharray|text-shadow)\s*:([^;}]*)/gi;
-const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)/g;
+const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
 /** A text shadow that draws nothing. */
 const NO_SHADOW = /^\s*(?:none|initial)\s*(?:!\s*important\s*)?$/i;
 

@@ -331,6 +331,7 @@ suite("what lists a drawing may hold", () => {
     const cut = `a:&quot;q&#10;;b:&quot;/*&quot;; stroke-dasharray:${dashes}; c:&quot;*/&quot;`;
     assert.notEqual(reason(svg(`<text style="${cut}">a</text>`)), "accepted");
     assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
+    assert.equal(reason(svg(`<g stroke-dasharray="${"4.2e-05 ".repeat(64)}"/>`)), "accepted");
     const labels = `<text aria-label="Bob's shape(s)" font-family="Bob's Sans">a /* b</text>`;
     assert.equal(reason(svg(`<g id="it's">${labels}</g>`)), "accepted");
     assert.equal(
