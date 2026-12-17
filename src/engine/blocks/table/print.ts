@@ -84,8 +84,9 @@ export function printTable(
   for (let start = 0; start === 0 || start < table.rowCount; start += TABLE_CHUNK_ROWS) {
     const stop = Math.min(start + TABLE_CHUNK_ROWS, table.rowCount);
     const body = table.rows(start, stop);
-    if (stop === table.rowCount) body.push(...(table.end ?? []));
+    // rows after the last, such as an invoice's total, may print in another font: not counted
     budget?.rows(body.filter(printsText).length);
+    if (stop === table.rowCount) body.push(...(table.end ?? []));
     const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
     // checked as the chunks are made, so a table over the limit stops early
     bytes += Buffer.byteLength(printed.text);

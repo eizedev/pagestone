@@ -143,6 +143,8 @@ suite("the estimate against the pages Chromium lays out", () => {
   for (const [template, tokens] of [
     ["report", undefined],
     ["report-landscape", undefined],
+    ["sla", undefined],
+    ["documentation", undefined],
     ["report", tight],
   ] as const) {
     test(`${template}${tokens ? " with small rows" : ""}: a report at its laid-out pages is not refused`, async () => {
