@@ -79,6 +79,25 @@ colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair
 colours are lighter, so that neighbouring series stand apart: a chart outlines them in
 `color.line.strong` ([charts](charts.md#design)).
 
+## What a design must keep
+
+The templates read the default design's tokens as lengths and numbers of the page. A design is
+checked against them when it is loaded, as it will print: with the default design's tokens where
+it has none of its own. Each error sits at a token of the design; a `pageMargins` error also names
+the other tokens of its side.
+
+| Rule | Tokens | Code |
+| --- | --- | --- |
+| The margins across each side leave room on the page. | `page.margin.inside` and `page.margin.outside` within `page.width`; `page.margin.top` and `page.margin.bottom` within `page.height` | `pageMargins` |
+| The page and the type have a size. | `page.width`, `page.height`, the `font.size` and `font.line-height` tokens above zero | `tokenRange` |
+| Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
+| These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
+
+Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `rem` as 16 `px`.
+The margins are checked against the page as the design sets it, upright: a landscape template turns
+it. A token the default design does not have, such as a design's own `border.color` or
+`brand.offset`, is free.
+
 ## In a template
 
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
