@@ -1,7 +1,8 @@
 // A diagram block: Mermaid source from a caller, drawn to SVG in a page of its own and placed in
-// the report as an image. The report schema (#11, #14) will describe the block; this is the input
-// the engine takes until then.
+// the report as an image. The report schema describes the block (schema/blocks/diagram.ts);
+// renderDocument draws each one before the blocks render.
 import { PdfEngineError } from "../pdf/pdf-engine.ts";
+import type { DiagramBlock } from "../schema/types.ts";
 import { checkDrawing, svgImage } from "../svg/check.ts";
 import { SvgRefusal } from "../svg/refusal.ts";
 import { utf8Bytes } from "../text/limits.ts";
@@ -10,14 +11,10 @@ import { DIAGRAM_LIMITS, type DiagramLimits } from "./limits.ts";
 import type { MermaidRenderer } from "./renderer.ts";
 
 /** How a diagram's source is written. Mermaid is the one format; Kroki's come later (#51). */
-export type DiagramFormat = "mermaid";
+export type DiagramFormat = DiagramBlock["format"];
 
-/** A diagram in a report. Its alternative text is Mermaid's `accTitle`, written in the source. */
-export interface DiagramBlock {
-  readonly type: "diagram";
-  readonly format: DiagramFormat;
-  readonly content: string;
-}
+// a diagram's alternative text is Mermaid's `accTitle`, written in the source
+export type { DiagramBlock };
 
 export interface DiagramBlockOptions {
   /** The block's place in the report as a JSON Pointer, such as `/sections/0/blocks/2`. */

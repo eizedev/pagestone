@@ -147,7 +147,7 @@ export async function render(
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
   try {
-    pdf = await renderPdf(parsed, { engine, contents, branding });
+    pdf = await renderPdf(parsed, { engine, mermaid: engine, contents, branding });
   } finally {
     await engine.close();
   }

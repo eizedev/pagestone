@@ -8,6 +8,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
+  diagram from its source, in a section or in a column. Pagestone draws each diagram before the
+  blocks render, within the time limit of the render, whose `job-timeout` error then names the
+  step `diagrams`. A report draws at most 20 diagrams, counted before the first is drawn. Code
+  that calls `renderPdf` passes what draws them in its new option `mermaid`, such as the Chromium
+  engine; a report with a diagram fails without it
+  ([#155](https://github.com/eizedev/pagestone/issues/155)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
