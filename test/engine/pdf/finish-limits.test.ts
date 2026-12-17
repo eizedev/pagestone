@@ -45,6 +45,20 @@ suite("a PDF over a limit", () => {
   const nested = (depth: number, inner = "") =>
     buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
 
+  test("nesting deeper than its limit, also far deeper than pdf-lib reads", async () => {
+    await finishPdf(nested(32), METADATA);
+    await finishPdf(nested(32, "1"), METADATA);
+    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
+      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+    }
+    await assert.rejects(
+      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
+      failsWith("unreadable"),
+    );
+  });
+});
+
+suite("a PDF over the page limit, or with a page tree that is no tree", () => {
   /** A PDF whose page tree holds `count` pages, side by side. */
   const flat = (count: number) =>
     buildPdf([
@@ -75,16 +89,17 @@ suite("a PDF over a limit", () => {
     await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10_000 }), failsWith("unreadable"));
   });
 
-  test("nesting deeper than its limit, also far deeper than pdf-lib reads", async () => {
-    await finishPdf(nested(32), METADATA);
-    await finishPdf(nested(32, "1"), METADATA);
-    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
-      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
-    }
-    await assert.rejects(
-      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
-      failsWith("unreadable"),
-    );
+  test("a page tree that lists itself among its kids, stopped by the count of its nodes", async () => {
+    const pdf = buildPdf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [2 0 R 3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>",
+    ]);
+    await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10 }), (error: unknown) => {
+      assert.ok(failsWith("unreadable")(error), String(error));
+      assert.match(String((error as Error).cause), /visits more nodes than objects/);
+      return true;
+    });
   });
 });
 
