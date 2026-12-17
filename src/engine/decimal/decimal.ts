@@ -119,3 +119,5 @@ export function decimalText(value: Decimal): string {
   const text = value.scale === 0 ? digits : `${digits.slice(0, point)}.${digits.slice(point)}`;
   return negative ? `-${text}` : text;
 }
+
+// temporary: lets the mutation workflow run on this file in its pull request; reverted before the merge
