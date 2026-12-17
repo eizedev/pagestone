@@ -134,3 +134,23 @@ test("a reader that closes standard output early gets exit 3 and no stack trace"
   assert.match(stderr, /\(file-unwritable\)/);
   assert.doesNotMatch(stderr, /\n\s+at /);
 });
+
+test("a pivot's view lists each issue at its place in the request, as text and as JSON", async () => {
+  const pivot = { type: "pivot", data: "services", view: { rows: ["region"], cols: ["owner"] } };
+  const stdin = JSON.stringify({
+    schemaVersion: 1,
+    data: [{ name: "services", format: "csv", content: SERVICES_CSV }],
+    report: { schemaVersion: 1, sections: [{ blocks: [pivot] }] },
+  });
+  const at = "/report/sections/0/blocks/0/view";
+  const json = await pagestone(["render", "-", "--json"], { stdin });
+  assert.equal(json.code, EXIT_CODES.input, json.stderr);
+  const found = problem(json.stderr) as { issues?: unknown };
+  assert.deepEqual(found.issues, [
+    { code: "unknownField", path: `${at}/rows/0` },
+    { code: "unknownField", path: `${at}/cols/0` },
+  ]);
+  const text = await pagestone(["render", "-"], { stdin });
+  assert.match(text.stderr, /^ {2}\/report\/sections\/0\/blocks\/0\/view\/rows\/0: unknownField$/m);
+  assert.match(text.stderr, /^ {2}\/report\/sections\/0\/blocks\/0\/view\/cols\/0: unknownField$/m);
+});

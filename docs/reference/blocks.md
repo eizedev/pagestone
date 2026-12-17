@@ -524,8 +524,10 @@ never repeats a value or a column name from the data, since both can be customer
 A block can also take the whole report over its print budget. The report then fails with
 `report-too-large` at that block's path ([limits](../concepts/limits.md#a-report-over-its-budget)).
 
-A `block-view` error names the first issue's place in the view, such as `/view/filters/0`, and lists
-every issue with pivotkit's code and place in `issues`. pivotkit's
+A `block-view` error names the first issue's place in the request, such as
+`/report/sections/0/blocks/2/view/filters/0`. It lists every issue with pivotkit's code and its
+place in the request in `issues`, without pivotkit's message, which names columns of the data. The
+[command line](cli.md#errors) prints each issue on a line of its own. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
 A text block fails with the codes on the [text page](../concepts/text.md#limits).
