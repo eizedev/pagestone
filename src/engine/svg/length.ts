@@ -1,34 +1,13 @@
-// How long the stroke of an element is, from its attributes, in its own user units: a dash array
-// draws its dashes along it (dashes.ts). Where a curve's length is not exact, the bound is above
-// it, never below: a Bézier curve is at most as long as the lines through its control points, an
-// arc at most as long as its whole ellipse. A length the check cannot read is infinite.
+// How long the stroke of an element is, from its attributes, in its own user units, and in how
+// many pieces: a dash array draws its dashes along it, and starts again in each subpath
+// (dashes.ts). Where a curve's length is not exact, the bound is above it, never below: a Bézier
+// curve is at most as long as the lines through its control points, an arc at most as long as its
+// whole ellipse. A length the check cannot read is infinite.
+import { lengthInPixels } from "./units.ts";
 
 /** The elements whose own shape a stroke follows. Text strokes the outline of every glyph. */
 const SHAPES = new Set(["path", "line", "polyline", "polygon", "rect", "circle", "ellipse"]);
 const TEXT = new Set(["text", "tspan", "textPath"]);
-
-/** CSS pixels per unit of an absolute length; a relative one, such as `%` or `em`, is not read. */
-const PIXELS: Readonly<Record<string, number>> = {
-  "": 1,
-  px: 1,
-  in: 96,
-  cm: 96 / 2.54,
-  mm: 96 / 25.4,
-  q: 96 / 101.6,
-  pt: 96 / 72,
-  pc: 16,
-};
-
-const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)([a-z]*)\s*$/i;
-
-/** A length in pixels, 0 when it is missing, or Infinity when the check cannot read it. */
-export function pixels(text: string | null): number {
-  if (text === null) return 0;
-  const [, number = "", unit = ""] = LENGTH.exec(text) ?? [];
-  const factor = PIXELS[unit.toLowerCase()];
-  if (number === "" || factor === undefined) return Infinity;
-  return Math.abs(Number(number)) * factor;
-}
 
 const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
 const NUMBER_AT = new RegExp(NUMBER.source, "iy");
@@ -136,16 +115,21 @@ function mirrored(lower: string, from: Point, control: Point | undefined, before
   return [2 * from[0] - control[0], 2 * from[1] - control[1]];
 }
 
-/** The length of path data at most: each curve through its control points, each arc its ellipse. */
-function pathLength(data: string): number {
+/**
+ * The length of path data at most, each curve through its control points and each arc its
+ * ellipse, and its subpaths at most: each move and each close may start one.
+ */
+function pathStroke(data: string): Stroke {
   const tokens = [...pathTokens(data)];
-  let [at, length, command, before] = [0, 0, "", ""];
+  let [at, length, subpaths, command, before] = [0, 0, 0, "", ""];
   let current: Point = [0, 0];
   let start: Point = [0, 0];
   // the last control point, which a smooth curve mirrors, drawn by the command in `before`
   let control: Point | undefined;
   while (at < tokens.length) {
     if (COMMAND.test(tokens[at] ?? "")) command = tokens[at++] ?? "";
+    // a number may repeat any command but a close, which takes none
+    else if (command.toLowerCase() === "z") throw new RangeError("a number after a close");
     const lower = command.toLowerCase();
     const count = ARGUMENTS[lower] ?? 0;
     const values = tokens.slice(at, at + count).map(Number);
@@ -158,6 +142,7 @@ function pathLength(data: string): number {
         ? [start]
         : segmentPoints(lower, command !== command.toUpperCase(), values, ...current);
     if (lower === "s" || lower === "t") points.unshift(mirrored(lower, current, control, before));
+    if (lower === "m" || lower === "z") subpaths += 1;
     if (lower === "m") {
       start = points.at(-1) ?? current;
       // further pairs after a move draw lines
@@ -168,7 +153,7 @@ function pathLength(data: string): number {
     [control, before] = [points.at(-2), lower];
     current = points.at(-1) ?? current;
   }
-  return length;
+  return { length, subpaths };
 }
 
 /** The length of a list of points, closed for a polygon. */
@@ -189,42 +174,69 @@ function pointsLength(text: string, closed: boolean): number {
   return length;
 }
 
-/** The length of a basic shape's outline, from its attributes. */
-function shapeLength(element: Element): number {
-  const get = (name: string) => pixels(element.getAttribute(name));
+/** A coordinate of a shape in pixels, 0 when it is missing. Throws for one it cannot convert. */
+function coordinate(element: Element, name: string): number {
+  const text = element.getAttribute(name);
+  if (text === null) return 0;
+  const pixels = lengthInPixels(text);
+  if (Number.isNaN(pixels)) throw new RangeError("a length the check cannot convert");
+  return pixels;
+}
+
+/** The length of a shape's outline, from its attributes, and its subpaths. */
+function shapeStroke(element: Element): Stroke {
+  const at = (name: string) => coordinate(element, name);
+  // a negative size draws nothing in Chromium: counting it as positive is on the safe side
+  const size = (name: string) => Math.abs(at(name));
+  const one = (length: number): Stroke => ({ length, subpaths: 1 });
   switch (element.localName) {
     case "path":
-      return pathLength(element.getAttribute("d") ?? "");
+      return pathStroke(element.getAttribute("d") ?? "");
     case "line":
-      return distance(get("x1"), get("y1"), get("x2"), get("y2"));
+      return one(distance(at("x1"), at("y1"), at("x2"), at("y2")));
     case "polyline":
     case "polygon":
-      return pointsLength(element.getAttribute("points") ?? "", element.localName === "polygon");
+      return one(
+        pointsLength(element.getAttribute("points") ?? "", element.localName === "polygon"),
+      );
     case "rect":
-      return 2 * (get("width") + get("height"));
+      return one(2 * (size("width") + size("height")));
     case "circle":
-      return 2 * Math.PI * get("r");
+      return one(2 * Math.PI * size("r"));
     default:
-      return 2 * Math.PI * Math.max(get("rx"), get("ry"));
+      return one(2 * Math.PI * Math.max(size("rx"), size("ry")));
   }
 }
 
+/** A stroke's length and the subpaths, in each of which a dash array starts again. */
+export interface Stroke {
+  length: number;
+  subpaths: number;
+}
+
+const UNKNOWN: Stroke = Object.freeze({ length: Infinity, subpaths: 0 });
+
 /**
- * The length of the stroke `element` draws, at most, in the units its dash array counts in: a
- * `pathLength` scales them. 0 for an element that draws no stroke of its own. Infinity for text,
- * whose outlines the check cannot measure, for path data it cannot read, a length it cannot
- * convert, or when CSS may set the shape (`fromCss`), such as `rect { width: 100000px }`.
+ * The stroke `element` draws, its length at most in the units its dash array counts in: a
+ * `pathLength` scales them. No stroke for an element that draws none of its own. An infinite
+ * length for text, whose outlines the check cannot measure, for path data it cannot read, a length
+ * it cannot convert or that overflows, and when `unknown`: CSS may set the shape, such as
+ * `rect { width: 100000px }`, or a non-scaling stroke dashes it on the page, where a transform can
+ * make it any length.
  */
-export function strokeLength(element: Element, fromCss: boolean): number {
-  if (TEXT.has(element.localName)) return Infinity;
-  if (!SHAPES.has(element.localName)) return 0;
-  if (fromCss) return Infinity;
-  let length: number;
+export function strokeOf(element: Element, unknown: boolean): Stroke {
+  if (TEXT.has(element.localName)) return UNKNOWN;
+  if (!SHAPES.has(element.localName)) return { length: 0, subpaths: 0 };
+  if (unknown) return UNKNOWN;
+  let stroke: Stroke;
   try {
-    length = shapeLength(element);
+    stroke = shapeStroke(element);
   } catch {
-    return Infinity;
+    return UNKNOWN;
   }
   // a pathLength rescales the dashes: Chromium may also ignore it on a shape, so the longer counts
-  return Math.max(length, pixels(element.getAttribute("pathLength")));
+  const scaled = Math.abs(lengthInPixels(element.getAttribute("pathLength") ?? "0"));
+  const length = Math.max(stroke.length, scaled);
+  // a coordinate such as 1e999 overflows, and a difference of two of them is NaN
+  return Number.isFinite(length) ? { length, subpaths: stroke.subpaths } : UNKNOWN;
 }

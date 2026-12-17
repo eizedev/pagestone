@@ -38,7 +38,9 @@ const NO_BLEND = /^\s*(?:normal|initial|unset)\s*(?:!\s*important\s*)?$/i;
 const SHAPE_PROPERTY = /^(?:x|y|width|height|r|rx|ry|cx|cy)$/;
 /** The same properties, a dash array and a blend mode, as declarations in CSS text. */
 const STROKED =
-  /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy|stroke-dasharray|(?:-webkit-)?mix-blend-mode)\s*:/i;
+  /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode)\s*:/i;
+/** A vector effect that changes nothing; any other makes a stroke's dashes follow the page. */
+const NO_EFFECT = /^\s*(?:none|initial|unset)\s*(?:!\s*important\s*)?$/i;
 
 /**
  * Whether CSS could draw more or take what its parent draws: a rule without any of it adds nothing.
@@ -62,6 +64,8 @@ export interface Pictures {
   dashes: number;
   /** Shapes set in CSS, such as a width: the check cannot know the length of such a stroke. */
   shapes: number;
+  /** Vector effects, such as a non-scaling stroke, which dashes it at its size on the page. */
+  unscaled: number;
 }
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
@@ -73,6 +77,7 @@ export function addPictures(total: Pictures, more: Pictures): void {
   total.blends += more.blends;
   total.dashes = Math.max(total.dashes, more.dashes);
   total.shapes += more.shapes;
+  total.unscaled += more.unscaled;
 }
 
 export const noPictures = (): Pictures => ({
@@ -81,6 +86,7 @@ export const noPictures = (): Pictures => ({
   blends: 0,
   dashes: 0,
   shapes: 0,
+  unscaled: 0,
 });
 
 /**
@@ -105,6 +111,7 @@ export function picturesOf(property: string, value: string): Pictures {
     blends: BLEND_PROPERTY.test(property) && !NO_BLEND.test(value) ? 1 : 0,
     dashes: property === "stroke-dasharray" ? dashDensity(value) : 0,
     shapes: SHAPE_PROPERTY.test(property) ? 1 : 0,
+    unscaled: property === "vector-effect" && !NO_EFFECT.test(value) ? 1 : 0,
   };
 }
 
@@ -166,6 +173,8 @@ export function picturesIn(text: string): Pictures {
       0,
     ),
     shapes: count(text, /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy)\s*:/gi),
+    // every vector effect named but none: the text is not read declaration by declaration
+    unscaled: count(text, /(?<![\w-])vector-effect\s*:(?!\s*none\b)/gi),
   };
 }
 

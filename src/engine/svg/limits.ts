@@ -81,8 +81,8 @@ export const DRAWING_COST = Object.freeze({
   blend: 10,
   /**
    * How many dashes of a stroke count as one element: a dash took about the PDF of a plain element,
-   * and a million dashes took Chromium about 0.2 to 0.3 GB and 1 s. So the most dashes Chromium draws
-   * on one stroke (dashes.ts) cost what one drawing may.
+   * and a million dashes took Chromium about 0.2 to 0.3 GB and 1 s. So a million dashes, about the
+   * most Chromium draws on one stroke, cost what one drawing may.
    */
   dashesPerElement: 20,
 });

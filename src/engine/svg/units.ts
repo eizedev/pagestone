@@ -1,0 +1,28 @@
+// Lengths in SVG and its CSS, in CSS pixels: the size of the image (size.ts), the length of a
+// stroke and the entries of a dash array (length.ts, dashes.ts) read them the same way.
+
+/** CSS pixels per unit of a length. Percentages and font-relative units have no size alone. */
+const PX_PER_UNIT: Readonly<Record<string, number>> = {
+  "": 1,
+  px: 1,
+  pt: 96 / 72,
+  pc: 16,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  q: 96 / 101.6,
+};
+
+const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i;
+
+/**
+ * A length in CSS pixels, with its sign, or NaN for text that is not a length with a size of its
+ * own, such as `5%`, `1em` or `auto`.
+ */
+export function lengthInPixels(text: string): number {
+  const match = LENGTH.exec(text);
+  const unit = match?.[2]?.toLowerCase() ?? "%";
+  return Object.hasOwn(PX_PER_UNIT, unit)
+    ? Number(match?.[1]) * (PX_PER_UNIT[unit] ?? Number.NaN)
+    : Number.NaN;
+}

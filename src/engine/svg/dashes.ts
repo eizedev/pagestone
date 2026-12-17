@@ -3,15 +3,9 @@
 // fifty paths that cost 50 elements drew 19 million dashes, 106 MB of PDF and 1.6 GB in Chromium.
 // A dash array is inherited, so each element takes the densest of its own, its ancestors' and the
 // stylesheets' rules; cost.ts weighs what it draws by the length of its stroke (length.ts).
-import { pixels } from "./length.ts";
 import type { Own } from "./references.ts";
 import type { SheetCosts } from "./sheet.ts";
-
-/**
- * The most dashes Chromium draws on one stroke: one with more is drawn without them. Measured with
- * the Chromium of playwright-core 1.65.2: a path of 1 million dashes printed them, 1.9 million none.
- */
-export const MOST_DASHES = 1_000_000;
+import { lengthInPixels } from "./units.ts";
 
 /**
  * The dashes a dash array draws per unit of length: half its entries, each pair a dash and a gap,
@@ -30,8 +24,9 @@ export function dashDensity(value: string): number {
   ) {
     return 0;
   }
-  const lengths = entries.map((entry) => pixels(entry));
-  if (lengths.includes(Infinity)) return Infinity;
+  // a negative entry makes Chromium draw the stroke whole: counting it as positive is on the safe side
+  const lengths = entries.map((entry) => Math.abs(lengthInPixels(entry)));
+  if (lengths.some((length) => !Number.isFinite(length))) return Infinity;
   const sum = lengths.reduce((total, length) => total + length, 0);
   if (sum === 0) return 0;
   // doubling an odd list doubles both its entries and its sum, so the ratio stays

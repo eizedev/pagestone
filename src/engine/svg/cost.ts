@@ -7,9 +7,9 @@
 //
 // The cost does not follow areas: each picture counts as if it covered the page. What a picture
 // costs by its parameters, such as a convolution's kernel, is bounded by the render's time limit.
-import { dashesOf, MOST_DASHES } from "./dashes.ts";
+import { dashesOf } from "./dashes.ts";
 import { COSTLY_PRIMITIVES, PRIMITIVES } from "./elements.ts";
-import { strokeLength } from "./length.ts";
+import { strokeOf } from "./length.ts";
 import { DRAWING_COST, type SvgLimits } from "./limits.ts";
 import { paintsOf, type Paints } from "./paints.ts";
 import { checkMarkers, ownOf, type Own } from "./references.ts";
@@ -60,6 +60,8 @@ class Drawing {
   readonly #stroke: Map<Element, Paints>;
   /** Each element's densest dash array, in dashes per unit of length. */
   readonly #dashes: Map<Element, number>;
+  /** What the dashes of each element's stroke cost, as dashCost found it. */
+  readonly #dashCosts = new Map<Element, number>();
   readonly #costs = new Map<Element, Cost>();
   readonly #open = new Set<Element>();
   /** Costs that left out targets open while they were counted, by the target counted. */
@@ -105,7 +107,10 @@ class Drawing {
     total.elements += more.elements * times;
     total.depth = Math.max(total.depth, more.depth);
     for (const target of more.skipped) total.skipped.add(target);
-    if (total.drawn > this.#limits.cost) throw new SvgRefusal("references that draw too much");
+    // written so that a cost that is not a number, which no part should give, refuses too
+    if (!(total.drawn <= this.#limits.cost)) {
+      throw new SvgRefusal("references that draw too much");
+    }
   }
 
   /**
@@ -168,18 +173,29 @@ class Drawing {
         filters * DRAWING_COST.filter + masks * DRAWING_COST.mask + blends * DRAWING_COST.blend;
       this.add(total, { ...nothing(), drawn });
     }
-    const shapedByCss = pictures.some((more) => more.shapes > 0);
-    this.add(total, { ...nothing(), drawn: this.dashCost(element, shapedByCss) });
+    const unknown = pictures.some((more) => more.shapes > 0 || more.unscaled > 0);
+    this.add(total, { ...nothing(), drawn: this.dashCost(element, unknown) });
     return total;
   }
 
-  /** What the dashes of an element's stroke cost, each time it is drawn. */
-  dashCost(element: Element, shapedByCss: boolean): number {
+  /**
+   * What the dashes of an element's stroke cost, each time it is drawn: its length over the
+   * period of its dash array, and one more for each subpath, where the dashes start again.
+   * `unknown` when CSS or a non-scaling stroke makes the length one the check cannot know.
+   */
+  dashCost(element: Element, unknown: boolean): number {
+    const known = this.#dashCosts.get(element);
+    if (known !== undefined) return known;
     const density = this.#dashes.get(element) ?? 0;
-    if (density === 0) return 0;
-    const length = strokeLength(element, shapedByCss);
-    if (length === 0) return 0;
-    return Math.ceil(Math.min(MOST_DASHES, length * density) / DRAWING_COST.dashesPerElement);
+    let cost = 0;
+    if (density > 0) {
+      const { length, subpaths } = strokeOf(element, unknown);
+      // a dash array the check cannot read on a stroke of no length still draws nothing
+      const dashes = (length === 0 ? 0 : length * density) + subpaths;
+      cost = Math.ceil(dashes / DRAWING_COST.dashesPerElement);
+    }
+    this.#dashCosts.set(element, cost);
+    return cost;
   }
 
   /** What drawing a referenced element costs, with all it holds and references. */

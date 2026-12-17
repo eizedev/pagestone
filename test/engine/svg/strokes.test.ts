@@ -4,10 +4,9 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { JSDOM } from "jsdom";
-import { dashDensity, MOST_DASHES } from "../../../src/engine/svg/dashes.ts";
-import { strokeLength } from "../../../src/engine/svg/length.ts";
-import { DRAWING_COST, SVG_LIMITS } from "../../../src/engine/svg/limits.ts";
-import { checkDrawing } from "../../../src/engine/svg/check.ts";
+import { dashDensity } from "../../../src/engine/svg/dashes.ts";
+import { strokeOf } from "../../../src/engine/svg/length.ts";
+import { DRAWING_COST } from "../../../src/engine/svg/limits.ts";
 import { costOf, reason, svg } from "./cases.ts";
 
 const { blend: BLEND, dashesPerElement: PER } = DRAWING_COST;
@@ -15,18 +14,23 @@ const { blend: BLEND, dashesPerElement: PER } = DRAWING_COST;
 /** The cost of `inner` beyond that of the same SVG without it. */
 const extra = (inner: string, base = "") => costOf(svg(base + inner)) - costOf(svg(base));
 
-/** The stroke length of one element, parsed in an SVG document. */
-function lengthOf(markup: string, fromCss = false): number {
+/** The stroke of one element, parsed in an SVG document. */
+function strokeOfMarkup(markup: string, unknown = false) {
   const { document } = new JSDOM(svg(markup), { contentType: "image/svg+xml" }).window;
   const element = document.documentElement.firstElementChild;
   assert.ok(element);
-  return strokeLength(element, fromCss);
+  return strokeOf(element, unknown);
 }
+
+/** The stroke length of one element. */
+const lengthOf = (markup: string, unknown = false) => strokeOfMarkup(markup, unknown).length;
 
 suite("the length of a stroke", () => {
   test("follows the shape of each basic element", () => {
     assert.equal(lengthOf('<rect width="10" height="5"/>'), 30);
     assert.equal(lengthOf('<line x1="0" y1="0" x2="3" y2="4"/>'), 5);
+    // a coordinate keeps its sign: this line is 10,000 long
+    assert.equal(lengthOf('<line x1="-5000" x2="5000"/>'), 10_000);
     assert.equal(lengthOf('<polyline points="0,0 3,4 3,10"/>'), 11);
     assert.equal(lengthOf('<polygon points="0,0 3,4 3,0"/>'), 12);
     assert.equal(lengthOf('<circle r="1"/>'), 2 * Math.PI);
@@ -39,6 +43,11 @@ suite("the length of a stroke", () => {
     assert.equal(lengthOf('<path d="M0 0 H10 V10 h-10 z"/>'), 40);
     // pairs after a move draw lines
     assert.equal(lengthOf('<path d="m0 0 3 4 3 4"/>'), 10);
+  });
+
+  test("counts the subpaths, where the dashes start again", () => {
+    assert.deepEqual(strokeOfMarkup('<line x2="1"/>'), { length: 1, subpaths: 1 });
+    assert.equal(strokeOfMarkup('<path d="M0 0h1 M5 5h1 z"/>').subpaths, 3);
   });
 
   test("of a curve, is never less than the curve itself", () => {
@@ -54,6 +63,11 @@ suite("the length of a stroke", () => {
   test("is unknown for text, path data the check cannot read, relative units and CSS shapes", () => {
     assert.equal(lengthOf("<text>dashed</text>"), Infinity);
     assert.equal(lengthOf('<path d="M0 0 L1"/>'), Infinity);
+    // a number after a close repeats no command: it is no path, and must not hold the check
+    assert.equal(lengthOf('<path d="M0 0 L1 1 z 5"/>'), Infinity);
+    // coordinates that overflow, whose difference is not a number
+    assert.equal(lengthOf('<path d="M1e999 0 L1e999 5"/>'), Infinity);
+    assert.equal(lengthOf('<line x1="1e999" x2="1e999" y2="5"/>'), Infinity);
     assert.equal(lengthOf('<rect width="100%" height="1"/>'), Infinity);
     assert.equal(lengthOf('<rect width="1" height="1"/>', true), Infinity);
   });
@@ -77,19 +91,25 @@ suite("what dashes cost", () => {
   test("a dashed stroke costs its dashes, so a few bytes no longer stand for millions", () => {
     const path = '<path d="M0 0 H10000"';
     assert.equal(extra(`${path}/>`), 1);
-    // 10,000 long with dashes of 1 and gaps of 1: 5,000 dashes
-    assert.equal(extra(`${path} stroke-dasharray="1"/>`), 1 + 5_000 / PER);
-    // Chromium draws no more than a million on one stroke, which costs what a drawing may
-    assert.equal(MOST_DASHES / PER, SVG_LIMITS.cost);
-    assert.match(reason(svg(`${path} style="stroke-dasharray: 0.001"/>`)), /draw too much/);
-    const roomy = { ...SVG_LIMITS, cost: 10 * SVG_LIMITS.cost };
-    const capped = checkDrawing(svg(`${path} stroke-dasharray="0.0001"/>`), "diagram", roomy);
-    assert.equal(capped.cost - costOf(svg("")), 1 + MOST_DASHES / PER);
+    // 10,000 long with dashes of 1 and gaps of 1: 5,000 dashes, and one where the subpath starts
+    assert.equal(extra(`${path} stroke-dasharray="1"/>`), 1 + Math.ceil(5_001 / PER));
+    // a million dashes cost what a drawing may
+    assert.match(reason(svg(`${path} style="stroke-dasharray: 0.005"/>`)), /draw too much/);
+    // each tiny subpath draws a dash of its own
+    const pieces = '<path d="' + "M0 0h.001".repeat(2_000) + '"';
+    const plain = extra(`${pieces}/>`);
+    assert.equal(extra(`${pieces} stroke-dasharray="1"/>`) - plain, Math.ceil(2_001 / PER));
+  });
+
+  test("a cost that is not a number refuses the drawing", () => {
+    const dashed = '<path d="M1e999 0 L1e999 5" stroke-dasharray="1"/>';
+    assert.match(reason(svg(dashed)), /draw too much/);
   });
 
   test("a dash array counts wherever the stroke takes it from", () => {
     const line = '<line x2="1000"/>';
-    const dashes = 500 / PER;
+    // 500 dashes, and one where the line starts
+    const dashes = Math.ceil(501 / PER);
     // inherited from a group, from a rule that matches, from a rule for every element; the group
     // and the style element count one each
     assert.equal(extra(`<g stroke-dasharray="1">${line}</g>`), 2 + dashes);
@@ -103,10 +123,18 @@ suite("what dashes cost", () => {
     assert.ok(extra('<use href="#l" stroke-dasharray="1"/>', defs) >= 2 + dashes);
   });
 
-  test("dashed text and a shape CSS sets cost the most dashes", () => {
-    assert.match(reason(svg('<g stroke-dasharray="4"><text>a</text><rect/></g>')), /draw too much/);
+  test("dashed text, a shape CSS sets and a non-scaling stroke are refused", () => {
+    assert.match(reason(svg('<g stroke-dasharray="4"><text>a</text></g>')), /draw too much/);
     const shaped = '<style>rect { width: 100000 }</style><rect stroke-dasharray="4"/>';
-    assert.match(reason(svg(`${shaped}<rect/>`)), /draw too much/);
+    assert.match(reason(svg(shaped)), /draw too much/);
+    // a non-scaling stroke dashes at its size on the page, which a transform makes any size
+    const unscaled = '<line x2="8" stroke-dasharray="1" transform="scale(1000)"';
+    assert.match(reason(svg(`${unscaled} vector-effect="non-scaling-stroke"/>`)), /draw too much/);
+    assert.match(
+      reason(svg(`${unscaled} style="vector-effect: non-scaling-stroke"/>`)),
+      /too much/,
+    );
+    assert.equal(extra(`${unscaled} vector-effect="none"/>`), 2);
   });
 });
 
