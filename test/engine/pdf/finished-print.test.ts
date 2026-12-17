@@ -161,8 +161,8 @@ function hostileEnvironment() {
   return {
     user,
     markers,
-    launch: (options: LaunchOptions) =>
-      launchInto(trap)({ ...options, env: { ...process.env, ...env } }),
+    launch: (profile: string, options: LaunchOptions) =>
+      launchInto(trap)(profile, { ...options, env: { ...process.env, ...env } }),
     restore: () => {
       if (outerTemp === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = outerTemp;

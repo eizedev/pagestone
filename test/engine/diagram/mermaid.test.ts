@@ -14,7 +14,7 @@ import {
   type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
-import { launchInto, startTrap, type Trap } from "../pdf/trap.ts";
+import { launchInto, startTrap, trappedBrowser, type Trap } from "../pdf/trap.ts";
 
 let trap: Trap;
 let engine: ChromiumEngine;
@@ -97,7 +97,7 @@ suite("a diagram becomes an image", () => {
     const pdf = await engine.print(`<!doctype html><html lang=en><title>T</title>${image}`);
     assert.equal(Buffer.from(pdf.subarray(0, 5)).toString("latin1"), "%PDF-");
     // the same document in a page that, like the print page, runs no script of its own
-    const browser = await launchInto(trap)({});
+    const browser = await trappedBrowser(trap);
     try {
       const page = await browser.newPage({ javaScriptEnabled: false });
       await page.setContent(image);
