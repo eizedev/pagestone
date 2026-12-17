@@ -97,7 +97,8 @@ than the room ECharts leaves.
 
 A chart goes into the page inline, not as an image, so its text takes the fonts of the page. The
 default design names DejaVu Sans after Inter, so a symbol in a label, such as `→` or `≥`, prints in
-the symbol font where the page embeds it ([fonts](templates.md#fonts)). A diagram or an SVG
+the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
+after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
 drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
 
 ## Safe by more than one layer
