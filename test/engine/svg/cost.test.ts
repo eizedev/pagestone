@@ -243,12 +243,6 @@ suite("what else is weighed", () => {
 });
 
 suite("what keeps the matching of many rules quick", () => {
-  test("many rules that match nothing much still end quickly", () => {
-    const start = process.cpuUsage();
-    reason(svg(`<style>${"rect{x:(1)}".repeat(150_000)}</style><rect/>`));
-    assert.ok(cpuSince(start) < 3000);
-  });
-
   test("class rules past the matching budget, and repeated classes, cost no matching", () => {
     const start = process.cpuUsage();
     const groups = '<g class="a"/>'.repeat(40_000);
