@@ -101,20 +101,28 @@ export async function finishPdf(
 }
 
 /**
- * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`. It walks the page tree
- * only of a PDF that passed the check; a tree pdf-lib cannot walk makes the PDF unreadable.
+ * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`, at the first page past
+ * it. It walks the page tree only of a PDF that passed the check; a tree pdf-lib cannot walk makes
+ * the PDF unreadable, and so does one whose walk visits more nodes than the PDF has objects, since
+ * a tree visits each of its nodes once.
  */
 function checkPages(context: PDFContext, maxPages: number): void {
+  const objects = context.enumerateIndirectObjects().length;
+  let visited = 0;
   let pages = 0;
   try {
     // the page leaves, counted on the walk pdf-lib's PDFDocument.getPageCount takes
     const catalog = context.lookup(context.trailerInfo.Root);
     if (!(catalog instanceof PDFCatalog)) throw new TypeError("The root is no catalogue.");
     catalog.Pages().traverse((node) => {
-      if (node instanceof PDFPageLeaf) pages += 1;
+      visited += 1;
+      if (visited > objects) throw new RangeError("The page tree visits more nodes than objects.");
+      if (!(node instanceof PDFPageLeaf)) return;
+      pages += 1;
+      if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
     });
   } catch (error) {
+    if (error instanceof ReportTooLargeError) throw error;
     throw unreadable("The pages of the finished PDF cannot be counted.", error);
   }
-  if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
 }

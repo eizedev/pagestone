@@ -95,7 +95,7 @@ Chromium is touched. Only the pages are checked while printing. A report over a 
 | --- | --- |
 | `budget.setting` | the setting an operator raises |
 | `budget.limit` | its value |
-| `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block over the limit |
+| `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block or page over the limit |
 | `path` | the block that took the report over the limit; none for pages |
 
 Print less of the data, such as with a table's `limit`, or split the report into several.
