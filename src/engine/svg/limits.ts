@@ -1,0 +1,77 @@
+// The limits of every SVG a report holds, with the reason for each: a chart's from ECharts, a
+// diagram's from Mermaid and a drawing from the caller. They are checked in Node.js before
+// Chromium sees the SVG. docs/concepts/svg.md explains each one; the print budget (../budget.ts)
+// sums the drawing cost over a report.
+
+/** The bounds of the parser and of the image an SVG becomes. */
+export interface SvgLimits {
+  /**
+   * How deep elements may nest, the root counted. jsdom's time grows with the square of the
+   * nesting, and the parse blocks Node.js. Mermaid's diagrams nest about ten deep.
+   */
+  readonly depth: number;
+  /** The most elements: a flowchart with 500 edges has about 7,000, the largest chart about 19,000. */
+  readonly elements: number;
+  /** The most attributes of one element: jsdom's time grows with their square. Mermaid writes under 30. */
+  readonly attributes: number;
+  /** The most attributes of all elements together: the cost of each element's attributes adds up. */
+  readonly allAttributes: number;
+  /**
+   * The largest width or height of an image, in CSS pixels, and below its largest area: far beyond
+   * any drawing that fits a page, which a template scales down to fit.
+   */
+  readonly size: number;
+  readonly area: number;
+  /** How deep references may lead through referenced elements; drawing programs use two or three. */
+  readonly nesting: number;
+  /**
+   * The most drawing cost one SVG may have, in the unit below (DRAWING_COST). At this cost, a
+   * drawing of only plain elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB
+   * to print on a laptop.
+   */
+  readonly cost: number;
+}
+
+export const SVG_LIMITS: SvgLimits = Object.freeze({
+  depth: 64,
+  elements: 50_000,
+  attributes: 64,
+  allAttributes: 100_000,
+  size: 50_000,
+  area: 100_000_000,
+  nesting: 8,
+  cost: 50_000,
+});
+
+/**
+ * What drawing costs Chromium, in units of one plain element drawn once: the drawing cost. Each
+ * element counts once for each time it is drawn, through every reference to it. What Chromium
+ * draws as a picture of its own counts more: it keeps the picture's pixels while it prints and
+ * writes them into the PDF, about ten times what a plain element takes for a small one. Its time
+ * grows with its area instead, about 0.2 s for one as large as a page, which Pagestone cannot know
+ * before printing: the job's time limit bounds that, while Chromium's memory stays level.
+ * Provisional: from laptop measurements, not yet from the container the print budget was measured in.
+ */
+export const DRAWING_COST = Object.freeze({
+  /** How many stops of a gradient count as one element: a few stops cost about what one element does. */
+  stopsPerElement: 8,
+  /**
+   * How many numbers of an element's attributes, its path's data among them, or characters of
+   * its text count as one element more: a path drawn many times draws all its segments each time,
+   * and a dash array all its dashes. Not measured: chosen so that elements as drawings have them,
+   * with a few dozen numbers or characters, count as one.
+   */
+  partsPerElement: 500,
+  /** Each filter primitive or CSS filter function, each time it applies. */
+  filter: 10,
+  /**
+   * Each primitive that Chromium computes pixel by pixel, each time it applies: from 1 to over 6
+   * seconds for a page, by its parameters, and a turbulence adds up to 30 MB to the PDF. At this
+   * weight, a report holds ten of them.
+   */
+  costlyFilter: 10_000,
+  /** Each mask, or CSS mask image, each time it applies. */
+  mask: 10,
+  /** Each fill or stroke with a pattern: up to 100 KB of PDF for a large one. */
+  pattern: 100,
+});
