@@ -77,14 +77,20 @@ function uses(text: string, covers: [number, number][]): boolean {
   return false;
 }
 
-/** Characters that print nothing, such as a line break or a zero-width space: no font needs them. */
+/**
+ * Characters that print nothing, such as a line break, a soft hyphen or a variation selector: no
+ * font needs them.
+ */
 function invisible(code: number): boolean {
   return (
     code < 0x20 ||
     (code >= 0x7f && code <= 0x9f) ||
     (code >= 0x200b && code <= 0x200f) ||
     (code >= 0x2028 && code <= 0x202f) ||
-    (code >= 0x2060 && code <= 0x2064) ||
+    code === 0xad ||
+    code === 0x34f ||
+    (code >= 0x2060 && code <= 0x2069) ||
+    (code >= 0xfe00 && code <= 0xfe0f) ||
     code === 0xfeff
   );
 }

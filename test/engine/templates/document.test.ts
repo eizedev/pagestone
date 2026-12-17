@@ -225,6 +225,11 @@ suite("the symbol font", () => {
       sections: [{ blocks: [text("Café – 5 €")] }],
     });
     assert.deepEqual(embeds(latin), [false, false]);
+    // a soft hyphen and a variation selector print nothing
+    const invisible = await render({
+      sections: [{ blocks: [text("Kilo\u00admeter \u00a9\ufe0f")] }],
+    });
+    assert.deepEqual(embeds(invisible), [false, false]);
     const inText = await render({ sections: [{ blocks: [text("Target ≥ 99.9 %")] }] });
     assert.deepEqual(embeds(inText), [true, true]);
     const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
