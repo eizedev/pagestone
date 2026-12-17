@@ -88,7 +88,7 @@
           {
             "type": "text",
             "format": "markdown",
-            "content": "Availability ended the quarter slightly below the 99.90 % target, mainly because of the search index incident in November. Latency stayed within target apart from week 49."
+            "content": "Availability ended the quarter slightly below its target of ≥ 99.90 %, mainly because of the search index incident in November. Latency stayed within target apart from week 49."
           }
         ]
       },

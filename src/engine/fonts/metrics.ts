@@ -17,6 +17,9 @@ function decode(runs: string): ReadonlyMap<number, number> {
 
 const faces = { regular: decode(inter.regular), bold: decode(inter.bold) } as const;
 
+/** The characters Inter has a glyph for, in its bundled subsets. */
+export const interCharacters = (): Iterable<number> => faces.regular.keys();
+
 /** Inter's face for a weight: 600 and above print in the bold face the templates embed. */
 export type FaceWeight = keyof typeof faces;
 
