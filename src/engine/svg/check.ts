@@ -82,20 +82,21 @@ export interface CheckedSvg {
   readonly cost: number;
 }
 
+// one window parses every drawing, each into a document of its own: a window costs about 1.3 MB
+const { window } = new JSDOM("");
+const parser = new window.DOMParser();
+// jsdom's root for XML that is not well-formed
+const PARSER_ERROR = "http://www.mozilla.org/newlayout/xml/parsererror.xml";
+
 /** The parsed root element of `xml`, which must be an SVG root. */
-function parse(xml: string): { root: Element; window: JSDOM["window"] } {
-  let window: JSDOM["window"];
-  try {
-    window = new JSDOM(xml, { contentType: "image/svg+xml" }).window;
-  } catch {
-    // the parser's message quotes the SVG; the reason is enough
-    throw new SvgRefusal("not well-formed XML");
-  }
-  const root = window.document.documentElement;
+function parse(xml: string): Element {
+  const root = parser.parseFromString(xml, "image/svg+xml").documentElement;
+  // the parser's message quotes the SVG; the reason is enough
+  if (root.namespaceURI === PARSER_ERROR) throw new SvgRefusal("not well-formed XML");
   if (root.namespaceURI !== SVG_NAMESPACE || root.localName !== "svg") {
     throw new SvgRefusal("no SVG");
   }
-  return { root, window };
+  return root;
 }
 
 /**
@@ -107,7 +108,7 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
   const { editorParts, sizeFromAttributes } = PROFILES[profile];
   const xml = editorParts ? withoutEditorText(source) : source;
   scan(xml, limits);
-  const { root, window } = parse(xml);
+  const root = parse(xml);
   if (editorParts) removeEditorParts(root);
   for (const element of [root, ...root.querySelectorAll("*")]) {
     const refused = refusal(element);

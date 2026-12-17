@@ -202,6 +202,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The SVG check of diagrams and of a caller's SVG images no longer makes a `jsdom` window for
+  each drawing. Each window cost about 1.3 MB outside the JavaScript heap, so a long-running
+  server grew with every drawing it checked; closing the window did not free it. One shared window
+  now parses every drawing into a document of its own
+  ([#196](https://github.com/eizedev/pagestone/issues/196)).
 - `renderPdf` and `renderDocument` check the block limits of their options as they check the
   print budget: a wrong value, such as `pivotCells: 0`, or an unknown name fails with a
   `RangeError` that names the setting, before any data is read. Before, the value reached pivotkit,
