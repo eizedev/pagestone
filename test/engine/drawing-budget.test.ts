@@ -30,9 +30,9 @@ async function edge(
     renderDocument(report(...blocks), context, { budget: { [setting]: limit - 1 } }),
     (error: unknown) => {
       assert.ok(error instanceof ReportTooLargeError, String(error));
-      const { setting, limit: over, counted } = error;
+      const { limit: over, counted } = error;
       assert.deepEqual(
-        { setting, over, counted, path: error.path },
+        { setting: error.setting, over, counted, path: error.path },
         {
           setting,
           over: limit - 1,
@@ -94,6 +94,7 @@ suite("SVG bytes", () => {
     const blocks = [drawing("Grüße"), drawing("Plan")];
     const columns = { type: "columns", columns: [{ blocks: [] }, { blocks: [drawing("x")] }] };
     const all = [...blocks, columns as Block];
+    // the columns block itself has no bytes: its drawing counts apart
     const total = all.reduce((sum, block) => sum + bytes(block), 0) + bytes(drawing("x"));
     await edge(all, total, "/sections/1/blocks/2/columns/1/blocks/0", "totalSvgBytes");
   });

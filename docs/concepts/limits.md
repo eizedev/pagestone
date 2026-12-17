@@ -50,8 +50,8 @@ There are two layers:
 - **Image pixels.** Each `image` block counts its pixels, read from its file's header before
   anything decodes it. Unlike the count of images, they are counted as each block renders, since
   only the file says them; Chromium is still not touched. 50 million pixels are two images at the
-  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels and counts only
-  as an image.
+  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it counts as an
+  image, with its drawing cost and its bytes.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
@@ -62,8 +62,9 @@ There are two layers:
   server while it runs. Its time grows with the drawing's bytes, not with its cost: on a laptop,
   the slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So
   the bytes of all SVG blocks add up, each block counted before its check. 4 MiB are two drawings
-  at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. The count of images
-  bounds how many SVG blocks a report has.
+  at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An operator
+  who raises that limit past 4 MiB raises this one with it. The count of images bounds how many
+  SVG blocks a report has.
 
 ## Where the defaults come from
 
