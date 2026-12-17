@@ -84,4 +84,5 @@ What stays, as decisions 0002 and 0005 say:
 - the names of other projects Pagestone relies on: a message names Chromium, and the pivot block's
   description links the view format of [pivotkit](https://pivotkit.eize.dev/concepts/views/),
   whatever `docsUrl` says. A validation hint shows that link only when a pivot block's `view` is
-  missing or not an object; a view with wrong content fails when it renders, without the link
+  missing or not an object. A view with wrong content fails when it renders, and that error has no
+  link
