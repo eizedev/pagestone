@@ -18,17 +18,17 @@ export interface PrintBudget {
   /**
    * The most elements of all text blocks together, as the sanitiser parses each block's HTML
    * before it cleans it; the rows and cells of their tables count as printed cells instead.
-   * Chromium's memory to lay out text follows its elements, not its bytes: 16,000 short paragraphs
-   * grew it by about 265 MiB on a laptop, the same bytes in long paragraphs by little, and a block
-   * of 3,840 short paragraphs already printed more than 100 pages (docs/concepts/limits.md).
+   * Chromium's memory to lay out many short paragraphs follows their elements: 16,000 of them grew
+   * it by about 265 MiB on a laptop, and a block of 3,840 already printed more than 100 pages
+   * (docs/concepts/limits.md). Long paragraphs count by their bytes (totalTextBytes).
    */
   readonly totalTextElements: number;
   /**
    * The most UTF-8 bytes of the sanitised HTML of all text blocks together, the text Chromium lays
    * out. Long paragraphs have few elements but still cost memory by their bytes: on a laptop,
-   * Chromium grew by about 70 MiB per MiB of such text, and 64 blocks of a single paragraph each
-   * took it to about 1.3 GiB. 100 pages of dense prose hold less than 1 MiB of HTML, so 2 MiB leave
-   * room for twice that, at about 140 MiB (docs/concepts/limits.md).
+   * Chromium grew by about 70 to 100 MiB per MiB of such text, and 64 blocks of a single paragraph
+   * each took it to about 1.3 GiB. At the default of 100 pages, dense prose holds less than 1 MiB of
+   * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB (docs/concepts/limits.md).
    */
   readonly totalTextBytes: number;
   /**

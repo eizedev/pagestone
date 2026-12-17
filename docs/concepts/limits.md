@@ -40,12 +40,12 @@ There are two layers:
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
-  Chromium memory by its elements, not its bytes, so the limit counts elements. The cells of a text
-  block's tables count as printed cells instead, and the rows that hold them count nowhere, so a
-  text table keeps its reach of 20,000 cells. The table itself, its body and what a cell holds, such
-  as a bold word, count as text elements, and so does a row without cells. A text block holds far
-  more elements within its [own limits](text.md#limits) than the report may, and fails at the block
-  that goes over.
+  Chromium memory by its elements for short paragraphs, so the limit counts elements; long
+  paragraphs count by their bytes (below). The cells of a text block's tables count as printed cells
+  instead, and the rows that hold them count nowhere, so a text table keeps its reach of 20,000
+  cells. The table itself, its body and what a cell holds, such as a bold word, count as text
+  elements, and so does a row without cells. A text block holds far more elements within its
+  [own limits](text.md#limits) than the report may, and fails at the block that goes over.
 - **Text bytes.** Long paragraphs have few elements, but Chromium's memory still grows with their
   bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
   out. A block may hold up to 1 MiB of HTML, so two such blocks reach the default.
@@ -161,8 +161,8 @@ the row says otherwise:
 | 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
 | 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
 | 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
-| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
 | 4 of long paragraphs | about 670 | 0.97 MiB | about 390 MiB |
+| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
 | 64 of long paragraphs | about 10,750 | 15.6 MiB | about 1,390 MiB |
 | 64 of a single paragraph each | 64 | 15.6 MiB | about 1,340 MiB |
 
@@ -173,12 +173,13 @@ text. Plain short paragraphs reach the page limit first, which still fails after
 a cost the element limit bounds. Estimated from the row of 16,000 elements, 20,000 grow Chromium
 by about 330 MiB over what it takes before.
 
-Long paragraphs cost far less per byte than short ones. Chromium still grew by about 70 MiB per MiB
-of their HTML, and blocks of a single paragraph each pass the element limit at any size. 100
-pages of such prose hold less than 1 MiB of HTML: the four blocks of 0.97 MiB already failed on the
-page limit. So the default of 2 MiB leaves room for twice that and grows Chromium by about 140 MiB.
-The limits are not added up: a report near several of them at once may take more than the slot, and
-has not been measured. A container has not confirmed these numbers.
+Long paragraphs cost far less per byte than short ones. Chromium still grew by about 70 to 100 MiB
+per MiB of their HTML, more per byte in small reports, and blocks of a single paragraph each pass
+the element limit at any size. At the default of 100 pages, such prose holds less than 1 MiB of
+HTML: the four blocks of 0.97 MiB already failed on the page limit. So the default of 2 MiB leaves
+room for twice that and grows Chromium by about 150 to 170 MiB. An operator who raises the pages may
+need to raise the text bytes too. The limits are not added up: a report near several of them at once
+may take more than the slot, and has not been measured. A container has not confirmed these numbers.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
