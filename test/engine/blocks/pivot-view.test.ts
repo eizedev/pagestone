@@ -12,6 +12,7 @@ import {
 } from "../../../src/engine/index.ts";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
+import { aggregatedFor } from "../../../src/engine/blocks/pivot/pivot.ts";
 import { fails, rows } from "./helpers.ts";
 import { BY_MONTH, render, sales, SALES, viewError } from "./pivot-helpers.ts";
 
@@ -213,6 +214,13 @@ suite("pivotkit's aggregated cells", () => {
       "block-too-large",
       "/view",
     );
+  });
+
+  test("are read as cells up to pivotkit's own ceiling, that one included", () => {
+    // one field on the rows: two levels per pair; pivotkit's ceiling is 2,000,000
+    const view = { rows: ["r"], cols: [], values: [{ field: "n", agg: "sum" }] } as const;
+    assert.deepEqual(aggregatedFor(view, 1_000_000), { pivotCells: 2_000_000, byCells: true });
+    assert.deepEqual(aggregatedFor(view, 1_000_001), { pivotCells: 2_000_000, byCells: false });
   });
 
   test("count against the print budget when the budget's room set their bound", () => {

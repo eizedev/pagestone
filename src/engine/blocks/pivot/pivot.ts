@@ -76,11 +76,22 @@ function cellsFor(limits: BlockLimits, context: BlockContext) {
  * pivotkit's `work`, its cell updates, is left at its default of 100,000,000. It grows with the
  * data's rows, not with what prints: a pivot of 100,000 rows into a few cells needs millions of
  * updates. At that default, the heaviest pivots that print took about 150 to 200 ms.
+ *
+ * Returns the bound, and whether the printed cells set it (`byCells`): when they allow more
+ * than pivotkit's own ceiling, the pivot meets pivotkit's limit instead.
+ * @internal exported for its test
  */
-function aggregatedFor(view: View, cells: number): number {
+export function aggregatedFor(
+  view: { readonly [part in "rows" | "cols" | "values"]: readonly unknown[] },
+  cells: number,
+): { pivotCells: number; byCells: boolean } {
   const perPair = (view.rows.length + 1) * (view.cols.length + 1);
   const values = Math.max(1, view.values.length);
-  return Math.min(LIMITS.pivotCells, Math.ceil(cells / values) * perPair);
+  const printable = Math.ceil(cells / values) * perPair;
+  return {
+    pivotCells: Math.min(LIMITS.pivotCells, printable),
+    byCells: printable <= LIMITS.pivotCells,
+  };
 }
 
 /**
@@ -133,8 +144,9 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
     const data = encodeTable(dataOf(block, context), context.locale.timeZone, pivotLimits);
     const checked = checkedView(block.view, data, pivotLimits);
     const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
-    const pivotCells = aggregatedFor(view, cells);
-    if (pivotCells < LIMITS.pivotCells) byCells.push("pivotCells");
+    const aggregated = aggregatedFor(view, cells);
+    if (aggregated.byCells) byCells.push("pivotCells");
+    const pivotCells = aggregated.pivotCells;
     grid = gridOf(data, view, block, context, { ...pivotLimits, pivotCells });
   } catch (error) {
     throw blockErrorOf(error, limits, { byBudget, byCells }, context);
