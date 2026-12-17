@@ -39,7 +39,7 @@ const SHAPES = "x|y|width|height|r|rx|ry|cx|cy";
 /** The properties that paint shadows on a CSS box, and those that paint images on it. */
 const BOX_SHADOWS = "(?:-webkit-)?box-shadow";
 const BOX_IMAGES =
-  "(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image)";
+  "(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image(?:-source)?)";
 const SHAPE_PROPERTY = new RegExp(`^(?:${SHAPES})$`);
 /** The same properties, a dash array, a vector effect, a blend mode and a shadow, in CSS text. */
 const STROKED = new RegExp(

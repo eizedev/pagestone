@@ -33,12 +33,13 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   and escapes in CSS, which could spell any of them
 - a dash array with a function such as `var()` or `calc()`: its entries could come from
   anywhere, and the cost could not count them
-- `attr()` in a `style` element or in an attribute, such as `filter: attr(data-f type(*))`: it
-  takes filters or mask images from an attribute the cost does not read as CSS
+- `attr()` or `if()` in a `style` element or in an attribute, such as
+  `filter: attr(data-f type(*))`: they take filters, mask images or shadows from where the cost
+  does not read them
 - a text shadow other than `none` in a `style` element or attribute: it is drawn for each text
   that inherits it. A filter with `feDropShadow` does the same, and the cost weighs it
-- a box shadow from a custom property, such as `box-shadow: var(--s)`: it could hold any number
-  of shadows
+- a box shadow from a custom property anywhere, such as `box-shadow: var(--s)`: it could hold any
+  number of shadows
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not
@@ -132,7 +133,8 @@ pattern's tiles, since the PDF repeats a tile itself.
 The root `svg` element is the one element of a drawing with a CSS box. Its `style` attribute is
 dropped with its size, but a `<style>` rule can still paint its box. A blurred shadow the size of
 the page took 27 ms and wrote 55 KB of PDF, and a radial gradient 6.5 ms and 30 KB. So each layer
-of a shadow or a background image on the root counts 500. A plain background colour costs
+of a shadow or an image in `background`, `border-image` or `-webkit-mask-box-image` on the root
+counts 500. A plain background colour costs
 nothing.
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,

@@ -47,12 +47,20 @@ const SHAPE_ATTRIBUTES = new Set(["style", "clip-path", "offset-path", "shape-ou
 const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
 /**
- * `attr()`, which gives a property the value of an attribute: `filter: attr(data-f type(*))` takes
- * filters, and a mask its images, from text the cost does not read as CSS. Chromium applies it in
- * a style and in an attribute such as `filter`. A drawing does not need it.
+ * Functions that give a property a value the cost does not read as CSS. `attr()` takes it from an
+ * attribute: `filter: attr(data-f type(*))` takes filters, and a mask its images. `if()` hides a
+ * list inside its brackets: 200 shadow layers in `box-shadow: if(media(width > 0): ...)` took
+ * 5.5 s. Chromium applies both in a style and in an attribute such as `filter`. A drawing needs
+ * neither.
  */
-const ATTR = /\battr\s*\(/i;
-/** Attributes whose text is no CSS: a label may say "attr()". */
+const HIDDEN_VALUE = /\b(attr|if)\s*\(/i;
+
+/** Why CSS text takes a value from a function the cost does not read, or undefined. */
+function hiddenValue(css: string): string | undefined {
+  const name = HIDDEN_VALUE.exec(css)?.[1];
+  return name === undefined ? undefined : `${name.toLowerCase()}() in CSS`;
+}
+/** Attributes whose text is no CSS: a label may say "attr()" or "if(". */
 const TEXT_ATTRIBUTE = /^(?:aria-|data-)/;
 
 /** Why an attribute is refused, or undefined when it may stay. */
@@ -64,8 +72,8 @@ function attributeRefusal(attribute: Attr): string | undefined {
   if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
   if (LOADS.test(attribute.value)) return "an attribute that loads something";
   if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
-  if (!TEXT_ATTRIBUTE.test(name) && ATTR.test(attribute.value)) return "attr() in CSS";
-  return listRefusal(attribute.value, name);
+  const hidden = TEXT_ATTRIBUTE.test(name) ? undefined : hiddenValue(attribute.value);
+  return hidden ?? listRefusal(attribute.value, name);
 }
 
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
@@ -79,8 +87,7 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
-  if (ATTR.test(style)) return "attr() in CSS";
-  const list = listRefusal(style);
+  const list = hiddenValue(style) ?? listRefusal(style);
   if (list !== undefined) return list;
   for (const attribute of element.attributes) {
     const reason = attributeRefusal(attribute);

@@ -88,6 +88,11 @@ suite("what attr() and the root's box cannot hide", () => {
     const sheet = "<style>rect { mask-image: ATTR(data-m type(*)) }</style>";
     assert.equal(reason(svg(sheet)), "attr() in CSS");
     assert.equal(reason(svg('<rect aria-label="see attr()" data-note="attr(x)"/>')), "accepted");
+    // if() hides a list in its brackets: 200 shadow layers in it took 5.5 s
+    const hidden =
+      "<style>svg { box-shadow: if(media(width > 0): 0 0 1em red; else: none) }</style>";
+    assert.equal(reason(svg(hidden)), "if() in CSS");
+    assert.equal(reason(svg('<rect style="fill: IF(style(--x): red)"/>')), "if() in CSS");
   });
 
   test("shadows and images on the root's box are weighed, each layer", () => {
@@ -111,6 +116,7 @@ suite("what attr() and the root's box cannot hide", () => {
     assert.ok(sheet(`@supports (display: block) { svg { ${shadow} } }`) >= LAYER);
     assert.ok(sheet(`svg:not(.x) { ${shadow} }`) >= LAYER);
     assert.ok(sheet(`svg:first-child { -webkit-${shadow} !important }`) >= LAYER);
+    assert.ok(sheet(`@layer a { :root { BORDER-IMAGE: linear-gradient(red, blue) 30 } }`) >= LAYER);
     // a custom property could hold any number of layers
     const custom = "<style>svg { --s: 0 0 1em red; box-shadow: var(--s) }</style>";
     assert.equal(reason(svg(custom)), "a shadow from a custom property");

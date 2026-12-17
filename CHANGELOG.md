@@ -114,8 +114,8 @@ All notable changes to Pagestone are listed here. The format follows
   `report-too-large`. A drawing may now hold a reference to nothing, Unicode ids, Inkscape's path
   effects and a font name with an `@`, and takes its size from `width` and `height` when it has no
   `viewBox`. Newly refused are a quoted reference to an id with a space and a path or shape in CSS,
-  such as `clip-path: polygon()`. A dash array with a function and `attr()` in CSS are refused too,
-  and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
+  such as `clip-path: polygon()`. A dash array with a function, a box shadow from a custom
+  property, and `attr()` or `if()` in CSS are refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
   [#126](https://github.com/eizedev/pagestone/issues/126),
   [#184](https://github.com/eizedev/pagestone/issues/184),
   [#200](https://github.com/eizedev/pagestone/issues/200),
