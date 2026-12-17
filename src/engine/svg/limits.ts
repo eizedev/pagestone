@@ -59,7 +59,9 @@ export const DRAWING_COST = Object.freeze({
    * How many numbers of an element's attributes, its path's data among them, or characters of
    * its text count as one element more: a path drawn many times draws all its segments each time.
    * Not measured: chosen so that elements as drawings have them, with a few dozen numbers or
-   * characters, count as one. The dashes a dash array draws count apart (dashesPerElement).
+   * characters, count as one. The entries of a dash array count the same, for each stroke that
+   * takes it: there it is above what was measured, about one element for each 7,500 entries
+   * Chromium reads. The dashes a dash array draws count apart (dashesPerElement).
    */
   partsPerElement: 500,
   /** Each filter primitive or CSS filter function, each time it applies. */
