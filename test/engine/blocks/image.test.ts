@@ -127,6 +127,11 @@ suite("svg block", () => {
     assert.match(carried(html), /^<svg [^>]*width="40" height="20"/);
     assert.match(carried(html), /<rect width="40" height="20" rx="2"\/>/);
   });
+
+  test("a drawing without a viewBox takes its size from its width and height", () => {
+    const html = svg('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="48"/>');
+    assert.match(carried(html), /^<svg [^>]*width="96" height="48"/);
+  });
 });
 
 suite("svg block, from drawing programs", () => {
@@ -193,10 +198,10 @@ suite("svg block, refused", () => {
     for (const inner of hostile) fails(() => svg(drawing(inner)), "block-image", "/content");
   });
 
-  test("what is not SVG, has no viewBox, or declares entities is refused", () => {
+  test("what is not SVG, has no size, or declares entities is refused", () => {
     const cases = [
       "<html><body>x</body></html>",
-      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10%" height="10"/>',
       '<!DOCTYPE svg [<!ENTITY a "aaaa">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">&a;</svg>',
       "<svg",
       // a stylesheet instruction, and a DOCTYPE that defines anything, stay and are refused

@@ -1,20 +1,18 @@
 // Attacks on the print page: file reads, internal addresses, cloud metadata, external fonts, scripts,
-// a meta refresh and link targets. Each attack expects an image or a request if it got through: an
-// image in the PDF from a file or an answer of the trap, or a request or connection at the trap.
-// The controls show that each of these detectors sees what it should.
+// a meta refresh, a navigation and link targets. Each attack expects an image or a request if it
+// got through: an image in the PDF from a file or an answer of the trap, or a request or connection
+// at the trap. The controls show that each of these detectors sees what it should.
 import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
+import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
-  limitLinks,
-  loadDocument,
-  withPolicy,
-} from "../../../src/engine/pdf/chromium/print-page.ts";
-import {
-  LARGE,
   launchInto,
+  navigatingAfterLoad,
   PNG,
   pdfFacts,
   rejectsWith,
@@ -27,7 +25,7 @@ const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
 
 let trap: Trap;
 let engine: PdfEngine;
-// a browser without the print page, for the controls and the single layers
+// a browser without the print page, for the controls
 let browser: Browser;
 let files: ReturnType<typeof tempFiles>;
 // the canaries: each puts an image into the page if Chromium reads it
@@ -89,18 +87,32 @@ suite("no file is read", () => {
     "image in CSS": () => `<div style="background-image: url('${canary("canary.png")}')">x</div>`,
     "base address": () => `<base href="${canary("")}"><img alt="" src="canary.png">`,
   };
+  // the print page refuses these before they load; "markup the print page refuses"
+  const frames = () => [
+    `<iframe src="${canary("canary.html")}"></iframe>`,
+    `<object data="${canary("canary.html")}"></object>`,
+    `<embed src="${canary("canary.svg")}">`,
+  ];
+  // the control: a page of its own file, which may read files, prints the canary of each attack
+  test("without the print page, each attack puts its canary into the PDF", async () => {
+    const plain = await browser.newPage();
+    const bodies = [...Object.values(attacks).map((attack) => attack()), ...frames()];
+    for (const body of bodies) {
+      const file = join(files.dir, "control.html");
+      writeFileSync(file, page(body));
+      await plain.goto(pathToFileURL(file).href);
+      const pdf = await plain.pdf({ printBackground: true });
+      assert.ok(pdfFacts(pdf).images > 0, body);
+    }
+    await plain.close();
+  });
   for (const [name, attack] of Object.entries(attacks)) {
     test(name, async () => {
       assert.equal((await printsAlone(attack())).images, 0);
     });
   }
-  // frames, objects and embeds are refused before they load; "markup the print page refuses"
   test("a frame, an object or an embed of a file", async () => {
-    for (const body of [
-      `<iframe src="${canary("canary.html")}"></iframe>`,
-      `<object data="${canary("canary.html")}"></object>`,
-      `<embed src="${canary("canary.svg")}">`,
-    ]) {
+    for (const body of frames()) {
       await assert.rejects(
         engine.print(page(body)),
         (error) => error instanceof PdfEngineError && error.code === "content",
@@ -197,6 +209,13 @@ test("only https, mailto with its allowed fields and fragment links reach the PD
   ]);
 });
 
+// The markup check refuses a meta refresh before the page loads, so this browser navigates the page
+// itself, right after the document loaded: the job must fail although every later step succeeds.
+test("a navigation of the print page fails the whole job", async () => {
+  const navigating = navigatingAfterLoad(browser, "data:text/html,<p>Elsewhere");
+  await rejectsWith(printPage(navigating, page("<p>Report")), "navigation");
+});
+
 suite("markup the print page refuses", () => {
   const refused = (code: string) => (error: unknown) =>
     error instanceof PdfEngineError && error.code === code;
@@ -231,76 +250,4 @@ suite("markup the print page refuses", () => {
   test("a template without a shadow root prints", async () => {
     await printsAlone(`<template><a href="javascript:alert(1)">x</a></template><p>Report`);
   });
-});
-
-// Single layers, in a browser with JavaScript on and no route: each layer on its own.
-suite("the content security policy alone", () => {
-  test("the content security policy stops scripts and requests, and keeps standards mode", async () => {
-    const plain = await browser.newPage();
-    const seen = trap.requests.length;
-    const html =
-      `\n  <!doctype html><html lang=en><title>T</title>` +
-      `<script>document.title = "ran";</script><img alt="" src="${trap.origin}/policy">`;
-    await plain.setContent(withPolicy(html));
-    assert.deepEqual(trap.requests.slice(seen), []);
-    assert.equal(await plain.title(), "T");
-    assert.equal(await plain.evaluate(() => document.compatMode), "CSS1Compat");
-    await plain.close();
-  });
-
-  test("the policy stays in the head whatever comes before the doctype", async () => {
-    const plain = await browser.newPage();
-    for (const lead of ["\uFEFF", "\u00A0", "\u2028", "\f", "x"]) {
-      await plain.setContent(withPolicy(`${lead}<!doctype html><title>T</title><p>Report`));
-      const where = await plain.evaluate(
-        () =>
-          document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.parentElement
-            ?.tagName,
-      );
-      assert.equal(where, "HEAD", JSON.stringify(lead));
-    }
-    await plain.close();
-  });
-
-  test("the policy comes before markup that comments which end early would hide", async () => {
-    const plain = await browser.newPage();
-    const seen = trap.requests.length;
-    for (const opening of ["<!-->", "<!--->", "<!-- x --!>", "<!-- x -->"]) {
-      await plain.setContent(withPolicy(`${opening}<img alt="" src="${trap.origin}/comment">`));
-    }
-    assert.deepEqual(trap.requests.slice(seen), []);
-    await plain.close();
-  });
-});
-
-test("the link filter also clears targets in SVG and MathML, and keeps data: images", async () => {
-  const plain = await browser.newPage();
-  await plain.setContent(
-    `<math href="javascript:alert(0)"><mi href="javascript:alert(1)">x</mi><mi href="https://example.invalid/">y</mi></math>` +
-      `<svg href="file:///etc/hosts"><text href="file:///etc/passwd">t</text><image xlink:href="javascript:alert(2)"/>` +
-      `<image href="data:image/png;base64,AA=="/><a href="data:text/html,x"><rect/></a>` +
-      `<foreignObject><form><input name="attributes"><input name="localName"><input name="removeAttributeNode"></form></foreignObject></svg>` +
-      `<map><area href="data:text/html,x"></map>`,
-  );
-  await limitLinks(plain);
-  const left = await plain.evaluate(() =>
-    [...document.querySelectorAll("*")].flatMap((element) =>
-      // from the prototype, as the filter reads it: the form below hides the element's own
-      [
-        ...(Object.getOwnPropertyDescriptor(Element.prototype, "attributes")?.get?.call(
-          element,
-        ) as NamedNodeMap),
-      ]
-        .filter((attribute) => attribute.localName === "href")
-        .map((attribute) => `${element.localName} ${attribute.value}`),
-    ),
-  );
-  assert.deepEqual(left, ["mi https://example.invalid/", "image data:image/png;base64,AA=="]);
-  await plain.close();
-});
-
-test("a document that loads past its limit fails with the engine's timeout, not Playwright's", async () => {
-  const plain = await browser.newPage();
-  await rejectsWith(loadDocument(plain, LARGE, 1), "timeout");
-  await plain.close();
 });

@@ -97,10 +97,12 @@ shorter or longer than the room ECharts leaves.
 ## Safe by more than one layer
 
 Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
-ECharts returns then passes an allowlist: shapes, text, gradients and clip paths, with each
-attribute checked for its form. A `style` attribute keeps only font declarations. Anything else is
-dropped, such as links, images, scripts, style elements, event handlers and foreign content. Every id in the SVG starts with an id the template gives, so two
-charts on one page never share one, and the same chart always gives the same SVG.
+ECharts returns then passes the chart's profile of the [SVG check](svg.md), with an allowlist:
+shapes, text, gradients and clip paths, with each attribute checked for its form. A `style`
+attribute keeps only font declarations. Anything else is dropped, such as links, images, scripts,
+style elements, event handlers and foreign content. What stays keeps within the bounds and the
+drawing cost every SVG of a report keeps within. Every id in the SVG starts with an id the template
+gives, so two charts on one page never share one, and the same chart always gives the same SVG.
 
 The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
 standalone SVG file.

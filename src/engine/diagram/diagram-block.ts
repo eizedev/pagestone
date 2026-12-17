@@ -2,11 +2,12 @@
 // the report as an image. The report schema (#11, #14) will describe the block; this is the input
 // the engine takes until then.
 import { PdfEngineError } from "../pdf/pdf-engine.ts";
+import { checkDrawing, svgImage } from "../svg/check.ts";
+import { SvgRefusal } from "../svg/refusal.ts";
 import { utf8Bytes } from "../text/limits.ts";
 import { DiagramError } from "./errors.ts";
 import { DIAGRAM_LIMITS, type DiagramLimits } from "./limits.ts";
 import type { MermaidRenderer } from "./renderer.ts";
-import { checkSvg, svgImage } from "./svg.ts";
 
 /** How a diagram's source is written. Mermaid is the one format; Kroki's come later (#51). */
 export type DiagramFormat = "mermaid";
@@ -25,6 +26,17 @@ export interface DiagramBlockOptions {
   readonly limits?: Partial<DiagramLimits>;
   /** Ends the drawing when it aborts, such as at the job's time limit (job.ts). */
   readonly signal?: AbortSignal | undefined;
+}
+
+/** The diagram's SVG through the SVG check, or a DiagramError "diagram-content" with its reason. */
+function checkDiagram(xml: string) {
+  try {
+    return checkDrawing(xml, "diagram");
+  } catch (error) {
+    if (error instanceof SvgRefusal)
+      throw new DiagramError("diagram-content", {}, { cause: error });
+    throw error;
+  }
 }
 
 /**
@@ -46,7 +58,7 @@ export async function renderDiagramBlock(
     if (utf8Bytes(xml) > limits.outputBytes) {
       throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
     }
-    return svgImage(checkSvg(xml));
+    return svgImage(checkDiagram(xml));
   } catch (error) {
     // an abort is the job's, not the diagram's: it keeps its reason, whatever the page reported
     if (options.signal?.aborted) throw options.signal.reason as Error;
