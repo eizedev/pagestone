@@ -197,10 +197,11 @@ class Drawing {
     if (density > 0 || listed > 0) {
       const { length, subpaths } = strokeOf(element, unknown);
       // an element that strokes, text among them, reads the list even where it draws no dashes
-      const strokes = subpaths > 0 || length === Infinity;
+      const unknownLength = length === Infinity;
+      const strokes = subpaths > 0 || unknownLength;
       cost = strokes ? Math.ceil(listed / DRAWING_COST.partsPerElement) : 0;
       if (density > 0) {
-        if (length === Infinity) throw new SvgRefusal("a dashed stroke of a length it cannot know");
+        if (unknownLength) throw new SvgRefusal("a dashed stroke of a length it cannot know");
         // a dash array the check cannot read on a stroke of no length still draws nothing
         const dashes = (length === 0 ? 0 : length * density) + subpaths;
         cost += Math.ceil(dashes / DRAWING_COST.dashesPerElement);

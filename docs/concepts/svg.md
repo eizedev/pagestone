@@ -112,7 +112,7 @@ reads the whole dash array for each stroke it dashes: 5,000 strokes took 3.3 sec
 list of 100,000 entries than with one of 64. So the entries count as the numbers of an element do.
 Mermaid writes a long list for a dotted edge, one entry for each 2 units of its length. The dash
 array may come from the element, a group it is in, a `use` that draws it, or a `<style>` rule;
-the densest counts. A dash array on a `use` counts for every element of the drawing, so a dashed
+the densest and the longest count. A dash array on a `use` counts for every element of the drawing, so a dashed
 `use` in a drawing with text is refused: give the dash array to the elements it draws instead. The length comes from the shape's attributes, and a curve counts its control
 points, so never less than its own length. A dashed stroke whose length the check cannot know is
 refused: text, a dash array or a shape in a unit such as `%` or `em`, and a shape whose size CSS

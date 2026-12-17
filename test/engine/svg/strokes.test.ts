@@ -111,6 +111,15 @@ suite("what dashes cost", () => {
     const one = extra(`<style>line { stroke-dasharray: ${list} }</style>${line}`);
     const two = extra(`<style>line { stroke-dasharray: ${list} }</style>${line}${line}`);
     assert.equal(two - one, 1 + Math.ceil(1 / PER) + Math.ceil(2_000 / PARTS));
+    // a group passes the list to each stroke in it, and a use to what it draws
+    const group = (inner: string) => `<g stroke-dasharray="${list}">${inner}</g>`;
+    assert.equal(extra(group(line + line)) - extra(group(line)), two - one);
+    const defs = `<defs><line id="l" x2="1"/></defs>`;
+    const used = extra(`<use href="#l" stroke-dasharray="${list}"/>`, defs);
+    assert.ok(used >= Math.ceil(2_000 / PARTS));
+    // text reads a list that dashes nothing too
+    const zeros = "0 ".repeat(1_000);
+    assert.equal(extra(`<text stroke-dasharray="${zeros}">a</text>`), 1 + 2 + 2);
     // a list that dashes nothing is still read
     assert.equal(
       extra(`${line.replace("/>", ` stroke-dasharray="${"0 ".repeat(1_000)}"/>`)}`),
