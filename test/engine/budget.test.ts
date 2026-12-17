@@ -272,6 +272,8 @@ suite("the block limits of the options", () => {
       [{ pivotCells: 0 }, /^pivotCells must be a whole number of at least 1$/],
       [{ tableRows: 1.5 }, /^tableRows must be/],
       [{ imagePixels: Number.NaN }, /^imagePixels must be/],
+      // a JavaScript caller's unset value would otherwise drop the limit without a word
+      [{ tableRows: undefined } as unknown as Partial<BlockLimits>, /^tableRows must be/],
       [{ tablerows: 5 } as Partial<BlockLimits>, /^tablerows is no block limit$/],
     ];
     for (const [limits, message] of wrong) {
