@@ -1,5 +1,6 @@
 // The isolated page every job runs in, by its parts: the watch for navigations, and how a failed
-// step becomes the job's error. The layers of the print page are tested in print-page.test.ts.
+// step becomes the job's error. The layers of the print page are tested in print-page.test.ts
+// and print-layers.test.ts.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";

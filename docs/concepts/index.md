@@ -19,7 +19,7 @@ caller picks one of the operator's templates per call. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF, on a page that loads nothing and runs no script:
-[printing](printing.md) explains it. The [limits](limits.md) bound what one report prints, so
+[printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
 that a job fits the memory an operator gives it.
 
 The same request gives the same PDF on every interface: REST, the command line and MCP.
