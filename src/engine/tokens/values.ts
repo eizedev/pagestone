@@ -82,8 +82,10 @@ const UNITS_PER_POINT: Readonly<Record<DimensionUnit, readonly [number, number]>
 };
 
 /**
- * A length in CSS pixels, 96 to the inch. The factor divides by the unit's count to the inch, such
- * as 25.4 for mm or 72 for pt: the same pixels as a table of 96 / 25.4 and 96 / 72 gives, to the bit.
+ * A length in CSS pixels, 96 to the inch. `(72 * units) / inPoints` is the unit's count to the
+ * inch, such as 25.4 for mm or 72 for pt, and 96 divided by it is the factor a chart has always
+ * used, to the bit. `points() * 96 / 72` rounds differently, and a chart writes every digit of a
+ * font size into its SVG.
  */
 export function cssPixels({ value, unit }: DimensionValue): number {
   const [units, inPoints] = UNITS_PER_POINT[unit];
