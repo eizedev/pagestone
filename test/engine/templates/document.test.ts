@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { suite, test } from "node:test";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
-import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
-import { FACES, faceFile, SUBSETS } from "../../../src/engine/fonts/faces.ts";
+import { fontStylesheet, symbolStylesheet } from "../../../src/engine/fonts/embed.ts";
+import { FACES, faceFile, SUBSETS, SYMBOL_FACES } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import {
   createCatalogue,
@@ -210,6 +210,88 @@ suite("fonts and design tokens as CSS", () => {
     assert.equal(values.length, 2);
     assert.equal(values[0], tokens.color.accent);
     assert.notEqual(values[1], tokens.color.accent);
+  });
+});
+
+/** Whether the document embeds each face of the symbol font. */
+const embedsSymbols = (html: string) =>
+  SYMBOL_FACES.map((face) => {
+    const file = createRequire(import.meta.url).resolve(faceFile(face, "latin"));
+    return html.includes(`url(data:font/woff;base64,${readFileSync(file).toString("base64")})`);
+  });
+
+suite("the symbol font in a report", () => {
+  test("comes along only when the report prints a character the faces lack", async () => {
+    const latin = await render({
+      title: "Grüezi Łódź",
+      sections: [{ blocks: [text("Café – 5 €")] }],
+    });
+    assert.deepEqual(embedsSymbols(latin), [false, false]);
+    // a soft hyphen, variation selectors (one beyond the first plane) and spaces print nothing
+    const invisible = await render({
+      sections: [{ blocks: [text("Kilo\u00admeter \u00a9\ufe0f \u{e0100} 1\u2007000\u2003a")] }],
+    });
+    assert.deepEqual(embedsSymbols(invisible), [false, false]);
+    const inText = await render({ sections: [{ blocks: [text("Target ≥ 99.9 %")] }] });
+    assert.deepEqual(embedsSymbols(inText), [true, true]);
+    const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
+    assert.deepEqual(embedsSymbols(inTitle), [true, true]);
+    // a text in HTML without tags keeps its references; the browser prints them as characters
+    const html = (content: string): Block => ({ type: "text", format: "html", content });
+    for (const content of ["a &rarr; b", "a &#10003 b"]) {
+      const referenced = await render({ sections: [{ blocks: [html(content)] }] });
+      assert.deepEqual(embedsSymbols(referenced), [true, true], content);
+    }
+    const latinReferences = await render({
+      sections: [{ blocks: [html("&copy; &mdash; &eacute;")] }],
+    });
+    assert.deepEqual(embedsSymbols(latinReferences), [false, false]);
+    // within the range of Inter's Latin subset, but without a glyph in it
+    for (const missing of ["‰", "\u2011"]) {
+      const html = await render({ sections: [{ blocks: [text(`a${missing}b`)] }] });
+      assert.deepEqual(embedsSymbols(html), [true, true], missing);
+    }
+  });
+});
+
+suite("the symbol font in a template", () => {
+  test("comes along for a symbol in the template's files, as a character or a reference", async () => {
+    const inTemplate = (main: string) =>
+      render(
+        { template: "plain", sections: SECTIONS },
+        {
+          catalogue: createCatalogue([
+            template({ stylesheet: "required" }, `{{ stylesheet }}${main}`),
+          ]),
+        },
+      );
+    for (const main of [
+      "<p>✓</p>",
+      "&#10003;",
+      "&#x2713;",
+      "&rarr;",
+      '<style>b::after { content: "\\2713" }</style>',
+    ]) {
+      assert.deepEqual(embedsSymbols(await inTemplate(main)), [true, true], main);
+    }
+    for (const main of [
+      "&amp; &lt; &#64; &#xE9; &nbsp; &copy; 2026 &mdash; &hellip; &bogus;",
+      '<style>b::after { content: "\\e9" }</style>',
+    ]) {
+      assert.deepEqual(embedsSymbols(await inTemplate(main)), [false, false], main);
+    }
+  });
+
+  test("stays out of every built-in template's own files", () => {
+    for (const template of Object.values(builtinTemplates())) {
+      assert.equal(symbolStylesheet("", Object.values(template.files)), "", template.name);
+    }
+  });
+
+  test("the default design names it after the bundled faces, so it stands in only for what they lack", () => {
+    for (const family of [tokens.font.family.body, tokens.font.family.mono]) {
+      assert.ok(family.includes(`", "${SYMBOL_FACES[0].family}", `), family);
+    }
   });
 });
 

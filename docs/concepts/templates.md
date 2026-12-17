@@ -42,8 +42,8 @@ The built-in templates print each page alike:
   number. It still counts as a page.
 - A table repeats its headings at the top of each page it goes on to.
 - `report-landscape` turns the design's page, so its width is the height. There a pivot prints up
-  to 18 columns of values instead of 12: the same measurement as on a portrait page, on a page
-  1.5 times as wide. A limit the operator sets for the renders wins over the template's.
+  to 18 columns of values instead of 12: 1.5 times as many, on a page 1.5 times as wide. A limit
+  the operator sets for the renders wins over the template's.
 
 A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
 page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no
@@ -125,8 +125,18 @@ regular face. They are installed with Pagestone from the
 stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
 the subsets of the body font its text uses in its image, so its labels print as they were
 measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
-also uses Latin Extended. A character outside the
-subsets prints in a font of the machine.
+also uses Latin Extended.
+
+Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are
+Greek, Cyrillic or Hebrew letters. They print in DejaVu Sans, regular and bold, which the default
+design names after Inter and after JetBrains Mono. In code they break the column grid: DejaVu Sans
+is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
+allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB
+of HTML, only when it prints a character Inter has no glyph for. That character may be in the
+report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
+`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
+keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine,
+and so does a symbol in a diagram's label: a diagram carries only the body font.
 
 ## Limits
 
