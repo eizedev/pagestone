@@ -10,7 +10,16 @@ import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
-import { launchInto, PNG, pdfFacts, rejectsWith, startTrap, tempFiles, type Trap } from "./trap.ts";
+import {
+  launchInto,
+  navigatingAfterLoad,
+  PNG,
+  pdfFacts,
+  rejectsWith,
+  startTrap,
+  tempFiles,
+  type Trap,
+} from "./trap.ts";
 
 const DATA_PNG = `data:image/png;base64,${PNG.toString("base64")}`;
 
@@ -78,15 +87,22 @@ suite("no file is read", () => {
     "image in CSS": () => `<div style="background-image: url('${canary("canary.png")}')">x</div>`,
     "base address": () => `<base href="${canary("")}"><img alt="" src="canary.png">`,
   };
-  // the control: a page of its own file, which may read files, prints every canary
+  // the print page refuses these before they load; "markup the print page refuses"
+  const frames = () => [
+    `<iframe src="${canary("canary.html")}"></iframe>`,
+    `<object data="${canary("canary.html")}"></object>`,
+    `<embed src="${canary("canary.svg")}">`,
+  ];
+  // the control: a page of its own file, which may read files, prints the canary of each attack
   test("without the print page, each attack puts its canary into the PDF", async () => {
     const plain = await browser.newPage();
-    for (const [name, attack] of Object.entries(attacks)) {
+    const bodies = [...Object.values(attacks).map((attack) => attack()), ...frames()];
+    for (const body of bodies) {
       const file = join(files.dir, "control.html");
-      writeFileSync(file, page(attack()));
+      writeFileSync(file, page(body));
       await plain.goto(pathToFileURL(file).href);
       const pdf = await plain.pdf({ printBackground: true });
-      assert.ok(pdfFacts(pdf).images > 0, name);
+      assert.ok(pdfFacts(pdf).images > 0, body);
     }
     await plain.close();
   });
@@ -95,13 +111,8 @@ suite("no file is read", () => {
       assert.equal((await printsAlone(attack())).images, 0);
     });
   }
-  // frames, objects and embeds are refused before they load; "markup the print page refuses"
   test("a frame, an object or an embed of a file", async () => {
-    for (const body of [
-      `<iframe src="${canary("canary.html")}"></iframe>`,
-      `<object data="${canary("canary.html")}"></object>`,
-      `<embed src="${canary("canary.svg")}">`,
-    ]) {
+    for (const body of frames()) {
       await assert.rejects(
         engine.print(page(body)),
         (error) => error instanceof PdfEngineError && error.code === "content",
@@ -201,21 +212,7 @@ test("only https, mailto with its allowed fields and fragment links reach the PD
 // The markup check refuses a meta refresh before the page loads, so this browser navigates the page
 // itself, right after the document loaded: the job must fail although every later step succeeds.
 test("a navigation of the print page fails the whole job", async () => {
-  const navigating = Object.create(browser) as Browser;
-  navigating.newContext = async (options) => {
-    const context = await browser.newContext(options);
-    const newPage = context.newPage.bind(context);
-    context.newPage = async () => {
-      const opened = await newPage();
-      const setContent = opened.setContent.bind(opened);
-      opened.setContent = async (html, options) => {
-        await setContent(html, options);
-        await opened.goto("data:text/html,<p>Elsewhere");
-      };
-      return opened;
-    };
-    return context;
-  };
+  const navigating = navigatingAfterLoad(browser, "data:text/html,<p>Elsewhere");
   await rejectsWith(printPage(navigating, page("<p>Report")), "navigation");
 });
 
