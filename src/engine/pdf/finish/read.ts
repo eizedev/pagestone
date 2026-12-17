@@ -32,7 +32,10 @@ class CountingParser extends PDFParser {
     this.objectLimit = objectLimit;
   }
 
-  /** Fails the read: pdf-lib's caller of the step that throws this ends the read. */
+  /**
+   * Throws so that the read ends: pdf-lib retries a failed object as an invalid one, which throws
+   * as well (`throwOnInvalidObject`).
+   */
   private refuse(): never {
     this.overLimit = true;
     throw new Error("The object limit is reached.");
