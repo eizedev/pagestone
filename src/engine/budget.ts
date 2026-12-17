@@ -28,7 +28,8 @@ export interface PrintBudget {
    * out. Long paragraphs have few elements but still cost memory by their bytes: on a laptop,
    * Chromium grew by about 70 to 100 MiB per MiB of such text, and 64 blocks of a single paragraph
    * each took it to about 1.3 GiB. At the default of 100 pages, dense prose holds less than 1 MiB of
-   * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB (docs/concepts/limits.md).
+   * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB between the measured points
+   * (docs/concepts/limits.md).
    */
   readonly totalTextBytes: number;
   /**

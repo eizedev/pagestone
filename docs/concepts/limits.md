@@ -177,9 +177,10 @@ Long paragraphs cost far less per byte than short ones. Chromium still grew by a
 per MiB of their HTML, more per byte in small reports, and blocks of a single paragraph each pass
 the element limit at any size. At the default of 100 pages, such prose holds less than 1 MiB of
 HTML: the four blocks of 0.97 MiB already failed on the page limit. So the default of 2 MiB leaves
-room for twice that and grows Chromium by about 150 to 170 MiB. An operator who raises the pages may
-need to raise the text bytes too. The limits are not added up: a report near several of them at once
-may take more than the slot, and has not been measured. A container has not confirmed these numbers.
+room for twice that and grows Chromium by about 150 to 170 MiB, between the rows of four and 16
+blocks. An operator who raises the pages may need to raise the text bytes too. The limits are not
+added up: a report near several of them at once may take more than the slot, and has not been
+measured. A container has not confirmed these numbers.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.

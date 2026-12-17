@@ -53,3 +53,15 @@ test("the bytes are those of the sanitised HTML, not of the source", async () =>
   assert.ok(bytes < Buffer.byteLength(block.content));
   await renderDocument(report(block), context, { budget: { totalTextBytes: bytes } });
 });
+
+test("bytes count, not characters", async () => {
+  // each "ä" is one character and two bytes in UTF-8
+  const block: TextBlock = { type: "text", format: "markdown", content: "ä".repeat(100) };
+  const bytes = Buffer.byteLength(renderTextBlock(block));
+  assert.ok(bytes > renderTextBlock(block).length);
+  await renderDocument(report(block), context, { budget: { totalTextBytes: bytes } });
+  await assert.rejects(
+    renderDocument(report(block), context, { budget: { totalTextBytes: bytes - 1 } }),
+    (error: unknown) => error instanceof ReportTooLargeError && error.counted === bytes,
+  );
+});
