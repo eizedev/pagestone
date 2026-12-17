@@ -35,6 +35,12 @@ export interface PrintBudget {
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
   /**
+   * The most charts the report draws: 20 charts took 50 to 90 MiB in a container. Each chart has
+   * its own limits besides (charts/limits.ts), and ECharts lays each out in one call no timeout
+   * stops, so the count bounds that time too.
+   */
+  readonly charts: number;
+  /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
    * drawn once, more for a filter, a mask or a pattern. Not measured in the container yet: one
    * drawing at its own limit of 50,000 took Chromium about 0.2 GB to print on a laptop, so two
@@ -49,6 +55,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   images: 20,
   totalImagePixels: 50_000_000,
   diagrams: 20,
+  charts: 20,
   drawingCost: 100_000,
 });
 
@@ -65,6 +72,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   images: "images",
   totalImagePixels: "image pixels",
   diagrams: "diagrams",
+  charts: "charts",
   drawingCost: "units of drawing cost",
 };
 
@@ -139,6 +147,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     images: 0,
     totalImagePixels: 0,
     diagrams: 0,
+    charts: 0,
     drawingCost: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);

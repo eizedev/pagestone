@@ -79,8 +79,7 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   keyvalue: undefined,
   lineitems: undefined,
   diagram: "diagrams",
-  // a chart is bounded by its own limits (charts/limits.ts), each checked before ECharts starts
-  chart: undefined,
+  chart: "charts",
   columns: undefined,
   pagebreak: undefined,
   cover: undefined,

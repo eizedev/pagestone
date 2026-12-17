@@ -24,6 +24,7 @@ There are two layers:
 | `images` | 20 | the image and SVG blocks of the report |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
+| `charts` | 20 | the chart blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
@@ -40,10 +41,11 @@ There are two layers:
   then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
-- **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images, `diagram` as a diagram, also in a column of a `columns` block.
-  Each block type names in one place what it counts, so a new type cannot
-  leave the budget out, and the blocks are counted before the first one renders.
+- **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
+  diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
+  chart, also in a column of a `columns` block. Each block type names in one place what it counts,
+  so a new type cannot leave the budget out, and the blocks are counted before the first one
+  renders.
 - **Image pixels.** Each `image` block counts its pixels, read from its file's header before
   anything decodes it. Unlike the count of images, they are counted as each block renders, since
   only the file says them; Chromium is still not touched. 50 million pixels are two images at the

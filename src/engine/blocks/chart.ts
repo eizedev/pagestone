@@ -59,11 +59,29 @@ function checkFields(block: ChartBlock): void {
   }
 }
 
-/** A cell as a category: text or a date as it is, a number as its digits. */
+/** A cell as a category: text or a date as it is, a whole number, such as a year, as its digits. */
 function category(cell: Cell, path: string): Category {
   if (typeof cell === "string" || (typeof cell === "object" && cell !== null)) return cell;
-  if (typeof cell === "number" && Number.isFinite(cell)) return String(cell);
-  throw new BlockError("block-value", "Holds a category that is empty or no text or date.", path);
+  if (typeof cell === "number" && Number.isSafeInteger(cell)) return String(cell);
+  throw new BlockError(
+    "block-value",
+    "Holds a category that is empty, or no text, date or whole number.",
+    path,
+  );
+}
+
+/**
+ * A ChartError for more rows than a chart has categories or slices, before any row is read: each
+ * row of a line, bar or pie chart is one.
+ */
+function checkRows(table: Table): void {
+  const { categories } = CHART_LIMITS;
+  if (table.rows.length > categories) {
+    throw new ChartError(
+      "chart-too-many-categories",
+      `The chart has more than ${String(categories)} categories.`,
+    );
+  }
 }
 
 /** A cell as a value: a number, or null for an empty cell, which leaves a gap. */
@@ -162,6 +180,7 @@ function chartOf(block: ChartBlock, table: Table, date: (value: WallTime) => str
 
 /** A line or bar chart: a category per row, a series per value column. */
 function cartesian(block: ChartBlock, table: Table): ChartSpec {
+  checkRows(table);
   const categories = column(table, block.category ?? "", "/category", category);
   const series: Series[] = (block.series ?? []).map(({ column: name, label }, i) => ({
     name: label ?? name,
@@ -179,6 +198,7 @@ function cartesian(block: ChartBlock, table: Table): ChartSpec {
 
 /** A pie: a slice per row. A slice's label is text, so a date shows in the block's date format. */
 function pie(block: ChartBlock, table: Table, date: (value: WallTime) => string): ChartSpec {
+  checkRows(table);
   const labels = column(table, block.category ?? "", "/category", category);
   const values = column(table, block.value ?? "", "/value", value);
   const slices = labels.map((label, i) => {

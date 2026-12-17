@@ -107,8 +107,8 @@ suite("printed cells of pivots and text", () => {
   });
 });
 
-suite("images and diagrams", () => {
-  for (const setting of ["images", "diagrams"] as const) {
+suite("images, diagrams and charts", () => {
+  for (const setting of ["images", "diagrams", "charts"] as const) {
     test(`${setting}: as many as the limit count, one more fails`, () => {
       const budget = budgetCounter(printBudget({ [setting]: 2 }));
       budget.count(setting, 1);

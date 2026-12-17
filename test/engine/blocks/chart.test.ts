@@ -1,69 +1,11 @@
-// The chart block: each chart type from columns of a data set, the fields each type takes, the
-// values a column may hold, and the design and ids a document gives its charts.
+// The chart block: each chart type from columns of a data set, the fields each type takes, and the
+// values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { ChartError } from "../../../src/engine/charts/limits.ts";
-import { srgb } from "../../../src/engine/tokens/dtcg.ts";
-import { tokens as defaults } from "../../../src/engine/tokens/generated/default.ts";
-import {
-  describeError,
-  renderBlock,
-  renderDocument,
-  resolveLocale,
-  type Block,
-  type BlockContext,
-  type Table,
-} from "../../../src/engine/index.ts";
-import type { ChartBlock, Report } from "../../../src/engine/schema/types.ts";
+import { renderBlock, type Block, type Table } from "../../../src/engine/index.ts";
+import type { ChartBlock } from "../../../src/engine/schema/types.ts";
+import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
 import { fails } from "./helpers.ts";
-
-const QUARTERS: Table = {
-  columns: ["quarter", "opened", "closed", "note"],
-  rows: [
-    ["Q1", 120, 110, "a"],
-    ["Q2", 98, 102, "b"],
-    ["Q3", 143, null, "c"],
-  ],
-};
-const ONE_ROW: Table = { columns: ["uptime"], rows: [[99.95]] };
-const CELLS: Table = {
-  columns: ["day", "team", "n"],
-  rows: [
-    ["Mon", "Alpha", 3],
-    ["Tue", "Alpha", 5],
-    ["Mon", "Beta", 1],
-  ],
-};
-const DATES: Table = {
-  columns: ["month", "value"],
-  rows: [
-    [{ kind: "date", ms: Date.UTC(2026, 10, 1) }, 4],
-    [{ kind: "date", ms: Date.UTC(2026, 11, 1) }, 6],
-  ],
-};
-const SETS = new Map([
-  ["quarters", QUARTERS],
-  ["one", ONE_ROW],
-  ["cells", CELLS],
-  ["dates", DATES],
-]);
-const context: BlockContext = {
-  locale: resolveLocale({ tag: "en-GB" }),
-  data: (name) => SETS.get(name),
-};
-const render = (block: Block) => renderBlock(block, context);
-const bar = (change: Partial<ChartBlock> = {}): ChartBlock => ({
-  type: "chart",
-  chart: "bar",
-  data: "quarters",
-  category: "quarter",
-  series: [{ column: "opened", label: "Opened" }, { column: "closed" }],
-  ...change,
-});
-
-/** The text of the chart's SVG, in order. */
-const texts = (html: string) =>
-  [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text);
 
 suite("charts of categories from columns of a data set", () => {
   test("a bar chart: a category per row, a series per column, its label or its name", () => {
@@ -75,9 +17,26 @@ suite("charts of categories from columns of a data set", () => {
     }
   });
 
-  test("a line chart with an area", () => {
-    const html = render(bar({ chart: "line", area: true, series: [{ column: "opened" }] }));
-    assert.ok(texts(html).includes("Q3"));
+  test("the title, and each option of a chart type, reach the chart", () => {
+    assert.ok(texts(render(bar({ title: "Tickets" }))).includes("Tickets"));
+    const line = bar({ chart: "line", series: [{ column: "opened" }] });
+    const pie: ChartBlock = {
+      type: "chart",
+      chart: "pie",
+      data: "quarters",
+      category: "quarter",
+      value: "opened",
+    };
+    const options: [ChartBlock, Partial<ChartBlock>][] = [
+      [line, { area: true }],
+      [line, { labels: true }],
+      [bar(), { stacked: true }],
+      [bar(), { horizontal: true }],
+      [pie, { donut: true }],
+    ];
+    for (const [block, option] of options) {
+      assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
+    }
   });
 
   test("a pie: a slice per row, a date label in the block's date format", () => {
@@ -175,7 +134,9 @@ suite("the values of the columns", () => {
     const zero: Table = { ...QUARTERS, rows: [...QUARTERS.rows.slice(0, 2), ["Q3", 143, 0, "c"]] };
     assert.equal(zeros(QUARTERS) + 1, zeros(zero));
   });
+});
 
+suite("categories and formats", () => {
   test("an empty category fails; a number is a category as its digits", () => {
     const gap: Table = { columns: ["c", "v"], rows: [[null, 1]] };
     fails(
@@ -183,6 +144,16 @@ suite("the values of the columns", () => {
         renderBlock(bar({ category: "c", series: [{ column: "v" }] }), {
           ...context,
           data: () => gap,
+        }),
+      "block-value",
+      "/category",
+    );
+    const halves: Table = { columns: ["c", "v"], rows: [[1.5, 1]] };
+    fails(
+      () =>
+        renderBlock(bar({ category: "c", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => halves,
         }),
       "block-value",
       "/category",
@@ -203,111 +174,5 @@ suite("the values of the columns", () => {
 
   test("a format that cannot be used fails at its field before the chart is drawn", () => {
     fails(() => render(bar({ number: { style: "currency" } })), "block-format", "/number");
-  });
-});
-
-suite("charts in a document", () => {
-  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
-
-  test("each chart has ids of its own, and every chart takes the request's design", async () => {
-    // a colour of the default design that is no chart colour
-    const OTHER = defaults.color.status.bad;
-    const design = {
-      schemaVersion: 1 as const,
-      tokens: { color: { chart: { "1": { $type: "color" as const, $value: srgb(OTHER) } } } },
-    };
-    // a line chart clips its lines, so its SVG holds an id
-    const line = bar({ chart: "line", series: [{ column: "opened" }] });
-    const html = await renderDocument({ report: report([line, line]), tokens: design }, context);
-    assert.match(html, /id="chart-1-/);
-    assert.match(html, /id="chart-2-/);
-    // the line takes the request's first chart colour, not the default's
-    const charts = html.slice(html.indexOf('<div class="ps-chart">'));
-    assert.match(charts, new RegExp(`stroke="${OTHER}"`));
-    assert.doesNotMatch(charts, /#2563eb/i);
-  });
-
-  test("a chart over a limit of its own fails with the block's place", async () => {
-    const many: Table = {
-      columns: ["c", "v"],
-      rows: Array.from({ length: 1001 }, (_, i) => [`c${String(i)}`, i]),
-    };
-    const blocks: Block[] = [
-      { type: "heading", text: "x" },
-      bar({ category: "c", series: [{ column: "v" }] }),
-    ];
-    await assert.rejects(
-      renderDocument({ report: report(blocks) }, { ...context, data: () => many }),
-      (error: unknown) => {
-        assert.ok(error instanceof ChartError);
-        assert.equal(error.code, "chart-too-many-categories");
-        assert.equal(describeError(error)?.path, "/report/sections/0/blocks/1");
-        return true;
-      },
-    );
-  });
-  test("the engine's own checks fail with the block's place, such as a gauge's scale", async () => {
-    const gauge: Block = {
-      type: "chart",
-      chart: "gauge",
-      data: "one",
-      value: "uptime",
-      min: 100,
-      max: 100,
-    };
-    await assert.rejects(renderDocument({ report: report([gauge]) }, context), {
-      code: "chart-value",
-      path: "/sections/0/blocks/0",
-    });
-  });
-});
-
-suite("the limits and places of charts in a document", () => {
-  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
-
-  test("a heatmap's grid past the chart's limits fails before it is built", async () => {
-    const heatmap = (): Block => ({
-      type: "chart",
-      chart: "heatmap",
-      data: "d",
-      x: "x",
-      y: "y",
-      value: "v",
-    });
-    // each row its own column and row: the grid would be rows times rows cells
-    const diagonal = (rows: number): Table => ({
-      columns: ["x", "y", "v"],
-      rows: Array.from({ length: rows }, (_, i) => [`x${String(i)}`, `y${String(i)}`, i]),
-    });
-    const code = async (rows: number) => {
-      try {
-        await renderDocument(
-          { report: report([heatmap()]) },
-          { ...context, data: () => diagonal(rows) },
-        );
-      } catch (error) {
-        assert.ok(error instanceof ChartError);
-        assert.equal(error.path, "/sections/0/blocks/0");
-        return error.code;
-      }
-      return "drawn";
-    };
-    assert.equal(await code(100), "drawn");
-    assert.equal(await code(101), "chart-too-many-values");
-    assert.equal(await code(100_000), "chart-too-many-categories");
-  });
-
-  test("a chart in a column has the column's place and an id of its own", async () => {
-    const line = bar({ chart: "line", series: [{ column: "opened" }] });
-    const columns: Block = { type: "columns", columns: [{ blocks: [line] }, { blocks: [line] }] };
-    const html = await renderDocument({ report: report([line, columns]) }, context);
-    assert.match(html, /id="chart-3-/);
-    const pie: Block = { type: "chart", chart: "pie", data: "empty", category: "c", value: "v" };
-    const empty: Table = { columns: ["c", "v"], rows: [] };
-    const inColumn: Block = { type: "columns", columns: [{ blocks: [pie] }] };
-    await assert.rejects(
-      renderDocument({ report: report([inColumn]) }, { ...context, data: () => empty }),
-      { code: "chart-shape", path: "/sections/0/blocks/0/columns/0/blocks/0" },
-    );
   });
 });

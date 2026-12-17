@@ -63,7 +63,7 @@ The [blocks page](../reference/blocks.md#chart) has an example with the data set
 - **Heatmap.** One row of the data set per cell, with its column, its row and its value. Columns
   and rows come in the order they first appear; a cell nobody gives stays empty.
 
-A category is text or a date; a number in a category column is shown as its digits.
+A category is text, a date, or a whole number such as a year, shown as its digits.
 
 ## Labels are text
 
