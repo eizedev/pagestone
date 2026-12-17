@@ -22,10 +22,12 @@ export interface BlockLimits {
    * labels and its subtotal and grand total columns, which do not count. A field on the columns can
    * add a column for each of its values, hundreds of them. The limit bounds what a pivot prints;
    * it does not promise that each number fits on one line. Measured on A4 with the default design,
-   * a row label and a total column (#153): five-digit values stay on one line up to 8 columns, 13
-   * on landscape. From 9 the total column breaks, from 10 nearly every value. With four-digit
-   * values only the total column breaks from 9, the values from 12. A template's page can raise
-   * it: report-landscape to 18, 1.5 times as many on a page 1.5 times as wide (builtin.ts).
+   * four row labels and a grand total row and column (#153), all numbers stay on one line up to 8
+   * columns on portrait and 13 on landscape. Beyond, the totals break first, as they are longer:
+   * - five-digit values break from 10 columns on portrait, from 16 on landscape;
+   * - four-digit values break from 12 on portrait, from 19 on landscape.
+   * A template's page can raise it: report-landscape to 18, 1.5 times as many on a page 1.5
+   * times as wide (builtin.ts).
    */
   readonly pivotValueColumns: number;
   /**

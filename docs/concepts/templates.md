@@ -42,8 +42,7 @@ The built-in templates print each page alike:
   number. It still counts as a page.
 - A table repeats its headings at the top of each page it goes on to.
 - `report-landscape` turns the design's page, so its width is the height. There a pivot prints up
-  to 18 columns of values instead of 12: the same measurement as on a portrait page, on a page
-  1.5 times as wide. A limit the operator sets for the renders wins over the template's.
+  to 18 columns of values instead of 12: 1.5 times as many, on a page 1.5 times as wide. A limit the operator sets for the renders wins over the template's.
 
 A request's [design](design-tokens.md) can give a page of any size and margins. The header and the
 page number stand in the top and bottom margins, so margins of less than about 10 mm leave them no

@@ -118,7 +118,7 @@ these too.
 | Rows of a table | 20,000 | about as many as a table of one column can print within `printedCells`; its header takes one cell more |
 | Rows of a pivot | 20,000 | as for a table, subtotals and totals included |
 | Cells of a pivot | 20,000 | as many as `printedCells`, counted by pivotkit before it builds the table |
-| Columns of values of a pivot | 12 | a field on the columns can add hundreds; total columns do not count. On an A4 page, five-digit values with a row label and a total column stay on one line up to 8 columns, and break beyond ([wide pivots](../reference/blocks.md#wide-and-long-pivots)). The template [`report-landscape`](../reference/templates.md#report-landscape) raises it to 18, unless the operator set it |
+| Columns of values of a pivot | 12 | a field on the columns can add hundreds; total columns do not count. It bounds what a pivot prints: on an A4 page, numbers stay on one line only up to 8 columns, 13 on landscape ([wide pivots](../reference/blocks.md#wide-and-long-pivots)). The template [`report-landscape`](../reference/templates.md#report-landscape) raises it to 18, unless the operator set it |
 | Table cells of a text block | 20,000 | as many as `printedCells`, in Markdown and in HTML |
 | HTML of a block | 32 MiB | the page carries every block |
 

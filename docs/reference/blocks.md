@@ -277,11 +277,12 @@ that release can change what a pivot prints, and the changelog names it. The rul
   columns of values for the items on its columns, such as 12 months. Its row labels and its
   subtotal and grand total columns do not count. The template
   [`report-landscape`](templates.md#report-landscape) prints up to 18.
-- What fits on one line, on an A4 page in the default design, with a row label and a total column:
-  five-digit values up to 8 columns, 13 on landscape. With more columns the total column breaks
-  over two lines first, then the values. Four-digit values on a portrait page break only in the
-  total column up to 11 columns. A column header such as `2026-01` breaks at its hyphen from 8
-  columns, 13 on landscape. Put a field with many values on the rows, or turn the page.
+- What fits on one line, on an A4 page in the default design, with row labels and totals: every
+  number up to 8 columns, 13 on landscape. With more columns the totals break over two lines
+  first, as they are the longest numbers. Five-digit values break from 10 columns, 16 on
+  landscape; four-digit values from 12, 19 on landscape. A column header such as `2026-01` breaks
+  at its hyphen from 8 columns, 13 on landscape. Put a field with many values on the rows, or turn
+  the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells before it builds the table.
   pivotkit's own limits on groups and work apply too.
