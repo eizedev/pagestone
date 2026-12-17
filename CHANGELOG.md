@@ -62,7 +62,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The [pivot block](https://pagestone.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails
-  the block with its place in the view. The pivot prints through the table's styling and chunks, in
+  the block. The error lists each issue's code and place in the request in `issues`, and the
+  command line prints each on a line ([#113](https://github.com/eizedev/pagestone/issues/113)).
+  The pivot prints through the table's styling and chunks, in
   the report's locale, with at most 12 columns of values, 20,000 rows and 20,000 cells
   ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
 - [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the

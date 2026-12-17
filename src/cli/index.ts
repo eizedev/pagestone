@@ -73,6 +73,7 @@ function report(problem: Problem, json: boolean, name: string): string {
       `  ${at}: ${error.message} (${error.code})${error.hint === "" ? "" : ` ${error.hint}`}`,
     );
   }
+  for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
   if (problem.hint !== undefined) lines.push(problem.hint);
   if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
   return `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;

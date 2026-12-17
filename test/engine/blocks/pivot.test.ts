@@ -12,6 +12,7 @@ import {
   toGrid,
 } from "pivotkit-core";
 import {
+  describeError,
   PivotViewError,
   renderDocument,
   resolveLocale,
@@ -152,10 +153,17 @@ suite("in a document", () => {
     assert.match(html, /\.ps-pivot-subtotal td/);
   });
 
-  test("a view that fails reaches the caller with its issues", async () => {
-    await assert.rejects(document({ rows: ["Secret"] }), (error: unknown) => {
+  test("a view that fails reaches the caller with each issue at its place in the request", async () => {
+    await assert.rejects(document({ rows: ["Secret"], cols: ["Hidden"] }), (error: unknown) => {
       assert.ok(error instanceof PivotViewError);
-      assert.deepEqual(error.issues, [{ code: "unknownField", path: "/view/rows/0" }]);
+      assert.equal(error.path, "/sections/0/blocks/0/view/rows/0");
+      const problem = describeError(error);
+      assert.deepEqual(problem?.issues, [
+        { code: "unknownField", path: "/report/sections/0/blocks/0/view/rows/0" },
+        { code: "unknownField", path: "/report/sections/0/blocks/0/view/cols/0" },
+      ]);
+      // the names in the view are the data's columns: no problem repeats them
+      assert.doesNotMatch(JSON.stringify(problem), /Secret|Hidden/);
       return true;
     });
   });
