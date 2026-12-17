@@ -109,6 +109,15 @@ suite("lengths and line heights the templates read", () => {
     ]);
   });
 
+  test("through an alias to a token that does not fit are reported at the target only", () => {
+    // the group gives `bad` the type dimension, which its number does not fit
+    const tree = {
+      sizes: { $type: "dimension", bad: { $value: 1 } },
+      page: { width: { $value: "{sizes.bad}" } },
+    };
+    assert.deepEqual(found(tree), ["/tokens/sizes/bad typeMismatch"]);
+  });
+
   test("that the default design does not have are free, also inside its groups", () => {
     assert.equal(valid({ brand: { offset: length(-5) } }), true);
     const tree = {

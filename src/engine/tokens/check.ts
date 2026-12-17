@@ -55,13 +55,14 @@ function problems(tree: TokenGroup): TokenIssue[] {
       type === "fontWeight" &&
       typeof value === "number" &&
       (value < FONT_WEIGHT.minimum || value > FONT_WEIGHT.maximum);
-    if (entry.aliasOf === undefined && (!valueFits(type, value) || outOfRange)) {
+    const fits = valueFits(type, value) && !outOfRange;
+    // an alias to a token that does not fit shares its value: the error is reported at the target
+    if (fits) fitting.push(entry);
+    else if (entry.aliasOf === undefined) {
       const message = outOfRange
         ? `The value is out of range for a ${type}, the type the token has from its group`
         : `The value is not a ${type}, the type the token has from its group`;
       issues.push({ path, code: "typeMismatch", message, hint: HINTS.typeMismatch });
-    } else {
-      fitting.push(entry);
     }
     const name = cssName(path);
     const other = names.get(name);
