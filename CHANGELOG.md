@@ -65,8 +65,8 @@ All notable changes to Pagestone are listed here. The format follows
   the block with its place in the view. The pivot prints through the table's styling and chunks, in
   the report's locale, with at most 12 columns of values, 20,000 rows and 20,000 cells
   ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
-  A pivot that cannot print stops while pivotkit aggregates its cells, with about half the memory
-  it took before. A view that collapses groups counts as if it showed them all
+  A pivot that cannot print stops while pivotkit aggregates its cells, with a fifth to a half less
+  memory than before. A view that collapses groups counts as if it showed them all
   ([#122](https://github.com/eizedev/pagestone/issues/122)).
 - [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A

@@ -51,9 +51,6 @@ function labelsOf(block: PivotBlock, language: string): Labels {
  */
 const PRINTED = ["groups", "cells"] as const;
 
-/** The limits a pivot meets when it cannot print, each named to the caller as cells. */
-const BY_CELLS: readonly string[] = [...PRINTED, "pivotCells"];
-
 function cellsFor(limits: BlockLimits, context: BlockContext) {
   const { budget } = context;
   const room = budget === undefined ? Infinity : budget.room("printedCells");
@@ -88,12 +85,13 @@ function aggregatedFor(view: View, cells: number): number {
 
 /**
  * pivotkit's error for a view or a limit, as a BlockError, or the ReportTooLargeError when the
- * budget set the limit pivotkit met; any other error is a programmer's.
+ * budget set the limit pivotkit met; any other error is a programmer's. `byCells` names the limits
+ * the printed cells set, which the caller reads as cells.
  */
 function blockErrorOf(
   error: unknown,
   limits: BlockLimits,
-  byBudget: boolean,
+  bounds: { byBudget: boolean; byCells: readonly string[] },
   context: BlockContext,
 ): unknown {
   if (!(error instanceof PivotkitError)) return error;
@@ -103,8 +101,8 @@ function blockErrorOf(
   }
   if (error.code !== "LIMIT_EXCEEDED") return error;
   const limit = typeof error.details.limit === "string" ? error.details.limit : "";
-  const printed = BY_CELLS.includes(limit);
-  if (printed && byBudget) context.budget?.over("printedCells");
+  const printed = bounds.byCells.includes(limit);
+  if (printed && bounds.byBudget) context.budget?.over("printedCells");
   const message = printed
     ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints. Show fewer fields or filter the rows.`
     : `Needs more than pivotkit's limit ${limit} allows. Show fewer fields or filter the rows.`;
@@ -128,15 +126,18 @@ export function renderPivot(block: PivotBlock, context: BlockContext): Html {
   const limits = { ...BLOCK_LIMITS, ...context.limits };
   // what the pivot prints counts against pivotkit's limits before it allocates it
   const { cells, limits: pivotLimits, byBudget } = cellsFor(limits, context);
+  // pivotkit's pivotCells reads as cells only where the printed cells set it, not its own ceiling
+  const byCells: string[] = [...PRINTED];
   let grid: Grid;
   try {
     const data = encodeTable(dataOf(block, context), context.locale.timeZone, pivotLimits);
     const checked = checkedView(block.view, data, pivotLimits);
     const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
     const pivotCells = aggregatedFor(view, cells);
+    if (pivotCells < LIMITS.pivotCells) byCells.push("pivotCells");
     grid = gridOf(data, view, block, context, { ...pivotLimits, pivotCells });
   } catch (error) {
-    throw blockErrorOf(error, limits, byBudget, context);
+    throw blockErrorOf(error, limits, { byBudget, byCells }, context);
   }
   if (grid.bodyRows.length > limits.pivotRows) {
     const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;

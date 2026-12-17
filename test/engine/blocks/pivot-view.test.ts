@@ -3,7 +3,14 @@
 // data keeps its reader's types and time zone; limits on columns, rows and cells.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { jsonReader, renderBlock, resolveLocale, type Table } from "../../../src/engine/index.ts";
+import {
+  jsonReader,
+  renderBlock,
+  ReportTooLargeError,
+  resolveLocale,
+  type Table,
+} from "../../../src/engine/index.ts";
+import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
 import { fails, rows } from "./helpers.ts";
 import { BY_MONTH, render, sales, SALES, viewError } from "./pivot-helpers.ts";
@@ -169,6 +176,14 @@ const grid: Table = {
   ]),
 };
 
+/** The grid's items under their one group, collapsed. */
+const collapsedGrid = {
+  rows: ["group", "row"],
+  cols: ["column"],
+  values: [{ field: "n", agg: "sum" }],
+  collapsed: { rows: [["G"]] },
+};
+
 suite("pivotkit's aggregated cells", () => {
   test("are bound no tighter than the grid: a pivot prints at the cells it has", () => {
     const view = {
@@ -190,19 +205,25 @@ suite("pivotkit's aggregated cells", () => {
   });
 
   test("stop a pivot whose groups pair into more cells than it prints, also when collapsed", () => {
-    // 9 rows by 9 columns of items under one collapsed group: 81 pairs, each a cell pivotkit
-    // aggregates, though the collapsed pivot prints a few
-    const view = {
-      rows: ["group", "row"],
-      cols: ["column"],
-      values: [{ field: "n", agg: "sum" }],
-      collapsed: { rows: [["G"]] },
-    };
+    // 81 pairs, each a cell pivotkit aggregates, though the collapsed pivot prints a few
+    const view = collapsedGrid;
     assert.ok(render({ view }, undefined, grid, { limits: { pivotCells: 81 } }).includes("<table"));
     fails(
       () => render({ view }, undefined, grid, { limits: { pivotCells: 80 } }),
       "block-too-large",
       "/view",
+    );
+  });
+
+  test("count against the print budget when the budget's room set their bound", () => {
+    const budget = budgetCounter(printBudget({ printedCells: 80 }));
+    assert.throws(
+      () => render({ view: collapsedGrid }, undefined, grid, { budget }),
+      (error) => {
+        assert.ok(error instanceof ReportTooLargeError);
+        assert.equal(error.setting, "printedCells");
+        return true;
+      },
     );
   });
 });
