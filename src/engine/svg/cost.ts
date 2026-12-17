@@ -60,6 +60,8 @@ class Drawing {
   readonly #stroke: Map<Element, Paints>;
   /** Each element's densest dash array, in dashes per unit of length. */
   readonly #dashes: Map<Element, number>;
+  /** Each element's longest dash array, in entries. */
+  readonly #dashLength: Map<Element, number>;
   /** What the dashes of each element's stroke cost, as dashCost found it. */
   readonly #dashCosts = new Map<Element, number>();
   readonly #costs = new Map<Element, Cost>();
@@ -94,7 +96,8 @@ class Drawing {
     this.#sheets = sheetCosts(root);
     this.#fill = paintsOf("fill", elements, this.#own, this.#sheets);
     this.#stroke = paintsOf("stroke", elements, this.#own, this.#sheets);
-    this.#dashes = dashesOf(elements, this.#own, this.#sheets);
+    this.#dashes = dashesOf(elements, this.#own, this.#sheets, "dashes");
+    this.#dashLength = dashesOf(elements, this.#own, this.#sheets, "dashLength");
   }
 
   #byId(id: string): Element | null {
@@ -180,20 +183,28 @@ class Drawing {
 
   /**
    * What the dashes of an element's stroke cost, each time it is drawn: its length over the
-   * period of its dash array, and one more for each subpath, where the dashes start again.
-   * `unknown` when CSS or a non-scaling stroke makes the length one the check cannot know.
+   * period of its dash array, and one more for each subpath, where the dashes start again. Its
+   * entries count as the numbers of an element do (partsPerElement): Chromium reads them all for
+   * each stroke it dashes. `unknown` when CSS or a non-scaling stroke makes the length one the
+   * check cannot know.
    */
   dashCost(element: Element, unknown: boolean): number {
     const known = this.#dashCosts.get(element);
     if (known !== undefined) return known;
     const density = this.#dashes.get(element) ?? 0;
+    const listed = this.#dashLength.get(element) ?? 0;
     let cost = 0;
-    if (density > 0) {
+    if (density > 0 || listed > 0) {
       const { length, subpaths } = strokeOf(element, unknown);
-      if (length === Infinity) throw new SvgRefusal("a dashed stroke of a length it cannot know");
-      // a dash array the check cannot read on a stroke of no length still draws nothing
-      const dashes = (length === 0 ? 0 : length * density) + subpaths;
-      cost = Math.ceil(dashes / DRAWING_COST.dashesPerElement);
+      // an element that strokes, text among them, reads the list even where it draws no dashes
+      const strokes = subpaths > 0 || length === Infinity;
+      cost = strokes ? Math.ceil(listed / DRAWING_COST.partsPerElement) : 0;
+      if (density > 0) {
+        if (length === Infinity) throw new SvgRefusal("a dashed stroke of a length it cannot know");
+        // a dash array the check cannot read on a stroke of no length still draws nothing
+        const dashes = (length === 0 ? 0 : length * density) + subpaths;
+        cost += Math.ceil(dashes / DRAWING_COST.dashesPerElement);
+      }
     }
     this.#dashCosts.set(element, cost);
     return cost;

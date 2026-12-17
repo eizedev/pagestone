@@ -31,8 +31,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 - an event handler such as `onload`, or an `href` to anything but an element of the drawing
 - CSS that loads something, such as `@import`, `url()` to an address, `image-set()` or `src()`,
   and escapes in CSS, which could spell any of them
-- a dash array with more than 64 entries, or with a function such as `var()` or `calc()`: it is
-  drawn again wherever its element is drawn
+- a dash array with a function such as `var()` or `calc()`: its entries could come from
+  anywhere, and the cost could not count them
 - a text shadow other than `none` in a `style` element or attribute: it is drawn for each text
   that inherits it. A filter with `feDropShadow` does the same, and the cost weighs it
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
@@ -94,7 +94,7 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | a mask, or a mask image in CSS | 10 |
 | a fill or stroke with a pattern | 100 |
 | a blend mode, such as `mix-blend-mode: multiply` | 10 |
-| the dashes of a dashed stroke | 1 for each 20 dashes |
+| the dashes of a dashed stroke | 1 for each 20 dashes, and 1 more for each 500 entries of its dash array |
 
 Chromium keeps the pixels of a filtered element while it prints and writes them into the PDF. For
 a small one, that took about ten times what a plain element takes. A filter's time grows with the
@@ -107,7 +107,10 @@ computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulen
 A dash array draws its dashes along the whole stroke, so its few bytes can stand for millions of
 dashes: fifty dashed paths drew 19 million, 106 MB of PDF in 11 seconds. The check counts the
 dashes as the length of the stroke over the period of its dash array, and one more for each
-subpath, where the dashes start again. A million dashes cost what one drawing may. The dash
+subpath, where the dashes start again. A million dashes cost what one drawing may. Chromium also
+reads the whole dash array for each stroke it dashes: 5,000 strokes took 3.3 seconds more with a
+list of 100,000 entries than with one of 64. So the entries count as the numbers of an element do.
+Mermaid writes a long list for a dotted edge, one entry for each 2 units of its length. The dash
 array may come from the element, a group it is in, a `use` that draws it, or a `<style>` rule;
 the densest counts. A dash array on a `use` counts for every element of the drawing, so a dashed
 `use` in a drawing with text is refused: give the dash array to the elements it draws instead. The length comes from the shape's attributes, and a curve counts its control
