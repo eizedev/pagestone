@@ -81,8 +81,8 @@ All notable changes to Pagestone are listed here. The format follows
   [#29](https://github.com/eizedev/pagestone/issues/29)).
 - A symbol font: arrows, check marks, shapes, maths operators such as `≥`, and Greek, Cyrillic and
   Hebrew letters print in DejaVu Sans instead of a font of the machine. A document embeds it only
-  when it uses such a character. Charts, diagrams and SVG drawings carry only the body font, so a
-  symbol in their labels still prints in a font of the machine; the docs pages say so
+  when it uses such a character. Diagrams and SVG drawings are images that carry only the body
+  font, so a symbol in their text still prints in a font of the machine; the docs pages say so
   ([#26](https://github.com/eizedev/pagestone/issues/26),
   [#172](https://github.com/eizedev/pagestone/issues/172)).
 - [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and

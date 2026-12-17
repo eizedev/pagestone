@@ -42,7 +42,7 @@ The colours and the font come from the default
 [design tokens](design-tokens.md). The diagram is measured and drawn in the bundled body font,
 Inter, and the image carries the font with it, so its text fits its boxes in the PDF too
 ([fonts](templates.md#fonts)). It carries Inter only: a symbol in a label, such as `→` or `≥`,
-prints in a font of the server, as in a chart ([charts](charts.md#fonts)).
+prints in a font of the machine ([SVG](svg.md#fonts)).
 
 ## How it is drawn
 

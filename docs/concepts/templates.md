@@ -136,8 +136,8 @@ of HTML, only when it prints a character Inter has no glyph for. That character 
 report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
 `\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
 keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine.
-So does a symbol in an image: a chart, a diagram or an SVG drawing carries only the body font
-([charts](charts.md#fonts)).
+So does a symbol in a diagram or an SVG drawing: an image carries only the body font
+([SVG](svg.md#fonts)).
 
 ## Limits
 

@@ -95,11 +95,10 @@ them. A character outside those subsets, such as a Greek or a Chinese one, count
 design with another body font is measured as Inter, so its labels can be a little shorter or longer
 than the room ECharts leaves.
 
-A chart's image carries Inter only, not the symbol font the report's text gets
-([fonts](templates.md#fonts)). So a symbol in a label, such as `→`, `✓` or `≥`, and a Greek,
-Cyrillic or Hebrew letter, prints in a font of the server. The symbol font is too large to embed
-in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is about embedding only the
-glyphs a chart uses.
+A chart goes into the page inline, not as an image, so its text takes the fonts of the page. The
+default design names DejaVu Sans after Inter, so a symbol in a label, such as `→` or `≥`, prints in
+the symbol font where the page embeds it ([fonts](templates.md#fonts)). A diagram or an SVG
+drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
 
 ## Safe by more than one layer
 
