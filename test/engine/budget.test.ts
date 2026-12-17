@@ -189,13 +189,16 @@ test("the pixels of all images count, also in a column, with the place of the im
   });
   const inColumns = { type: "columns", columns: [{ blocks: [] }, { blocks: [image(40)] }] };
   const blocks = [image(60), inColumns as Block];
-  await renderDocument(report(...blocks), context(), { budget: { imagePixels: 10_000 } });
-  await over(renderDocument(report(...blocks), context(), { budget: { imagePixels: 9_999 } }), {
-    setting: "imagePixels",
-    limit: 9_999,
-    counted: 10_000,
-    path: "/sections/1/blocks/1/columns/1/blocks/0",
-  });
+  await renderDocument(report(...blocks), context(), { budget: { totalImagePixels: 10_000 } });
+  await over(
+    renderDocument(report(...blocks), context(), { budget: { totalImagePixels: 9_999 } }),
+    {
+      setting: "totalImagePixels",
+      limit: 9_999,
+      counted: 10_000,
+      path: "/sections/1/blocks/1/columns/1/blocks/0",
+    },
+  );
 });
 
 suite("the budget's settings", () => {

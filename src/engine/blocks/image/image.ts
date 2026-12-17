@@ -48,7 +48,7 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
   if (bytes.length > limits.imageBytes) throw tooLarge("image", limits.imageBytes);
   const size = rasterSize(bytes, block.mediaType, limits.imagePixels);
   // the pixels of all images together, from the header, before Chromium decodes any of them
-  context.budget?.count("imagePixels", size.width * size.height);
+  context.budget?.count("totalImagePixels", size.width * size.height);
   return placed(
     `data:${block.mediaType};base64,${bytes.toString("base64")}`,
     block.alt,

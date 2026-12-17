@@ -22,7 +22,7 @@ There are two layers:
 | `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report |
-| `imagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
+| `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest

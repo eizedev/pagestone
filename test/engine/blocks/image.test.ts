@@ -108,28 +108,28 @@ suite("image block, refused", () => {
 
 suite("image block, in the print budget", () => {
   test("the pixels of all images count, read from each header, and one more image fails", () => {
-    const budget = budgetCounter(printBudget({ imagePixels: 10_000 }));
+    const budget = budgetCounter(printBudget({ totalImagePixels: 10_000 }));
     const photo = { mediaType: "image/jpeg" as const, content: jpeg(80, 50) };
     image(photo, { budget });
-    assert.equal(budget.room("imagePixels"), 6_000);
+    assert.equal(budget.room("totalImagePixels"), 6_000);
     image({ content: pngHeader(100, 60) }, { budget });
     assert.throws(() => image(photo, { budget }), {
       code: "report-too-large",
-      setting: "imagePixels",
+      setting: "totalImagePixels",
       limit: 10_000,
       counted: 14_000,
     });
   });
 
   test("an image over its own pixel limit fails as a block and is not counted", () => {
-    const budget = budgetCounter(printBudget({ imagePixels: 10_000 }));
+    const budget = budgetCounter(printBudget({ totalImagePixels: 10_000 }));
     const large = { content: pngHeader(100, 100) };
     fails(
       () => image(large, { budget, limits: { imagePixels: 100 } }),
       "block-too-large",
       "/content",
     );
-    assert.equal(budget.room("imagePixels"), 10_000);
+    assert.equal(budget.room("totalImagePixels"), 10_000);
   });
 });
 

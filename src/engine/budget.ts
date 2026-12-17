@@ -31,7 +31,7 @@ export interface PrintBudget {
    * pixels, two photos at the limit of one image (BLOCK_LIMITS.imagePixels), grew the renderer by
    * about 250 MiB on a laptop (docs/concepts/limits.md).
    */
-  readonly imagePixels: number;
+  readonly totalImagePixels: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
 }
@@ -40,7 +40,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   pages: 100,
   images: 20,
-  imagePixels: 50_000_000,
+  totalImagePixels: 50_000_000,
   diagrams: 20,
 });
 
@@ -55,7 +55,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   pages: "pages",
   images: "images",
-  imagePixels: "image pixels",
+  totalImagePixels: "image pixels",
   diagrams: "diagrams",
 };
 
@@ -127,7 +127,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
   const counted: Record<CountedSetting, number> = {
     printedCells: 0,
     images: 0,
-    imagePixels: 0,
+    totalImagePixels: 0,
     diagrams: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
