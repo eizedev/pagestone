@@ -1,5 +1,6 @@
 # The documentation site (pagestone.dev): Zensical with the shared design of eizedev/brand
-# (docs-site/). scripts/docs-assets.sh copies the icon and the social preview from assets/ into
+# (docs-site/). scripts/docs-assets.sh copies the icon and the social preview from assets/, and the
+# pages of the examples from the golden references (test/golden/references/), into
 # docs/assets/ before a build; they are not committed twice. CONTRIBUTING.md has the local preview.
 [project]
 site_name = "Pagestone"
@@ -10,7 +11,8 @@ repo_url = "https://github.com/eizedev/pagestone"
 repo_name = "eizedev/pagestone"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed"
-extra_css = ["assets/site.css"]
+# site.css is the shared design; previews.css frames the page previews of the templates reference
+extra_css = ["assets/site.css", "stylesheets/previews.css"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = "getting-started/index.md" },

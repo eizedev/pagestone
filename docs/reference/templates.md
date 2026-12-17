@@ -13,12 +13,15 @@ a template, and shows the example request of each.
 
 The examples are in the repository's `examples` folder, one file per template. Each is a complete
 render request with invented data, a fixed locale and a fixed time zone, so it prints the same
-anywhere. The tests render every example.
+anywhere. The tests render every example and compare each page with a reference image; those
+images are the pages shown under each template. Select a page to see it in full size.
 
 ## `report`
 
 A plain report: the report's title, then each section with its title and its blocks. It is the
 template a request gets without `template`.
+
+[![Page 1 of the printed example](../assets/templates/report-1.png){ .page-preview width="200" loading="lazy" }](../assets/templates/report-1.png)
 
 ```json
 --8<-- "examples/report.json"
@@ -29,6 +32,8 @@ template a request gets without `template`.
 The plain report on landscape pages: the design's page turned. A pivot prints up to 18 columns of
 values here instead of 12, so a year of months fits beside its row labels and total.
 
+[![Page 1 of the printed example](../assets/templates/report-landscape-1.png){ .page-preview width="400" loading="lazy" }](../assets/templates/report-landscape-1.png)
+
 ```json
 --8<-- "examples/report-landscape.json"
 ```
@@ -38,6 +43,9 @@ values here instead of 12, so a year of months fits beside its row labels and to
 A service level report. Key figures are cards with their state as a bar along the top, green when
 the target is met and red when it is missed. Each section title stands over a line, and the
 headings of tables are small, in capitals and a muted colour.
+
+[![Page 1 of the printed example](../assets/templates/sla-1.png){ .page-preview width="200" loading="lazy" }](../assets/templates/sla-1.png)
+[![Page 2 of the printed example](../assets/templates/sla-2.png){ .page-preview width="200" loading="lazy" }](../assets/templates/sla-2.png)
 
 ```json
 --8<-- "examples/sla.json"
@@ -53,6 +61,8 @@ The invoice is a designed PDF, not an e-invoice. It carries no machine-readable 
 ZUGFeRD or XRechnung require; those may come later
 ([#52](https://github.com/eizedev/pagestone/issues/52)).
 
+[![Page 1 of the printed example](../assets/templates/invoice-1.png){ .page-preview width="200" loading="lazy" }](../assets/templates/invoice-1.png)
+
 ```json
 --8<-- "examples/invoice.json"
 ```
@@ -61,6 +71,11 @@ ZUGFeRD or XRechnung require; those may come later
 
 Documentation in chapters. Each section starts on a new page, and its title carries its number.
 The headings in a section's text are not numbered.
+
+[![Page 1 of the printed example](../assets/templates/documentation-1.png){ .page-preview width="200" loading="lazy" }](../assets/templates/documentation-1.png)
+[![Page 2 of the printed example](../assets/templates/documentation-2.png){ .page-preview width="200" loading="lazy" }](../assets/templates/documentation-2.png)
+[![Page 3 of the printed example](../assets/templates/documentation-3.png){ .page-preview width="200" loading="lazy" }](../assets/templates/documentation-3.png)
+[![Page 4 of the printed example](../assets/templates/documentation-4.png){ .page-preview width="200" loading="lazy" }](../assets/templates/documentation-4.png)
 
 ```json
 --8<-- "examples/documentation.json"
