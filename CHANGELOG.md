@@ -173,9 +173,10 @@ All notable changes to Pagestone are listed here. The format follows
 - The check of every finished PDF refuses a PDF with more than 100,000 indirect objects, or with
   more than 32 arrays and dictionaries inside each other in one object, with `unreadable`. It
   stops reading at the object after the limit, also inside an object stream, and checks the
-  nesting before the PDF is written anew. The size limit of 256 MiB now holds while Chromium
-  hands over the PDF, before Pagestone holds all of it
-  ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164)).
+  nesting before the PDF is written anew. The walk of its page tree counts the nodes it visits
+  and stops at the first page over the page limit. The size limit of 256 MiB now holds while
+  Chromium hands over the PDF, before Pagestone holds all of it
+  ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164), [#177](https://github.com/eizedev/pagestone/pull/177)).
 - A renderer that ends while Chromium prints, for example at a container's memory limit, fails
   the job with `crash`, and the shared browser prints on. Before, Chromium's failed print could
   reach the caller without a code ([#128](https://github.com/eizedev/pagestone/issues/128)).
