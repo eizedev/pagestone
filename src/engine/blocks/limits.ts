@@ -59,6 +59,22 @@ export const BLOCK_LIMITS: BlockLimits = Object.freeze({
   svgBytes: 2 * 1024 * 1024,
 });
 
+/**
+ * The block limits an operator set, checked once as printBudget checks the budget: each a limit of
+ * BLOCK_LIMITS and a whole number of at least 1, since no limit means "none" at 0. Throws a
+ * RangeError naming the setting. Returns a copy of only the limits given, so a template's own
+ * limits still apply where the operator set none.
+ */
+export function checkBlockLimits(given: Partial<BlockLimits> = {}): Partial<BlockLimits> {
+  for (const [setting, limit] of Object.entries(given)) {
+    if (!Object.hasOwn(BLOCK_LIMITS, setting)) throw new RangeError(`${setting} is no block limit`);
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError(`${setting} must be a whole number of at least 1`);
+    }
+  }
+  return Object.freeze({ ...given });
+}
+
 /** The base64 characters of `bytes` bytes, padded: what a file of that size takes in JSON. */
 export const base64Length = (bytes: number) => Math.ceil(bytes / 3) * 4;
 
