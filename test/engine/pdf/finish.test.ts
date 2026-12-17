@@ -182,11 +182,11 @@ suite("a PDF over the object limit", () => {
     const unpack = mock.method(PDFObjectStreamParser, "forStream");
     try {
       const unpacked = buildPdf(basics().concat(Array<string>(1_000).fill("null")));
-      // 3 objects and a stream of 49, which the limit leaves room for: its objects are read, and
-      // the stream itself is the 53rd
+      // 3 objects and a stream of 48, which the limit leaves room for with the stream itself: its
+      // objects are read, and the cross-reference stream after it is the 53rd
       for (const [pdf, streams] of [
         [unpacked, 0],
-        [packedPdf(49), 1],
+        [packedPdf(48), 1],
       ] as const) {
         assign.mock.resetCalls();
         unpack.mock.resetCalls();
@@ -206,9 +206,10 @@ suite("a PDF over the object limit", () => {
   test("leaves an object stream that declares more objects than the limit has room for", async () => {
     const unpack = mock.method(PDFObjectStreamParser, "forStream");
     try {
-      // after the 3 objects before it, a stream of 50 is one more than a limit of 52 has room for
+      // after the 3 objects before it, a stream of 49 and the stream itself are one more than a
+      // limit of 52 has room for
       await assert.rejects(
-        finishPdf(packedPdf(50), METADATA, { objectLimit: 52 }),
+        finishPdf(packedPdf(49), METADATA, { objectLimit: 52 }),
         failsWith("unreadable"),
       );
       assert.equal(unpack.mock.callCount(), 0);

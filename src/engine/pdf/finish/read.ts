@@ -48,7 +48,8 @@ class CountingParser extends PDFParser {
       object.dict.lookup(PDFName.Type) === PDFName.of("ObjStm")
     ) {
       const declared = object.dict.lookup(PDFName.of("N"));
-      if (declared instanceof PDFNumber && declared.asNumber() > this.objectLimit - this.objects) {
+      // the stream is stored after its objects, so it needs a place of its own
+      if (declared instanceof PDFNumber && declared.asNumber() >= this.objectLimit - this.objects) {
         this.refuse();
       }
     }
