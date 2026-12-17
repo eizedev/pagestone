@@ -91,8 +91,15 @@ value fails the chart with `chart-design`.
 The PDF prints charts in the body font. To lay out labels, legends and titles, Pagestone measures
 text with the advance widths of the regular and bold faces of Inter, in its Latin and Latin
 Extended subsets. They come from the font files of Inter, and a test fails when they differ from
-them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide. A design with another body font is measured as Inter, so its labels can be a little
-shorter or longer than the room ECharts leaves.
+them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide. A
+design with another body font is measured as Inter, so its labels can be a little shorter or longer
+than the room ECharts leaves.
+
+A chart's image carries Inter only, not the symbol font the report's text gets
+([fonts](templates.md#fonts)). So a symbol in a label, such as `→`, `✓` or `≥`, and a Greek,
+Cyrillic or Hebrew letter, prints in a font of the server. The symbol font is too large to embed
+in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is about embedding only the
+glyphs a chart uses.
 
 ## Safe by more than one layer
 

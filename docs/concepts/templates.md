@@ -135,8 +135,9 @@ allows commercial use, changes and redistribution. A document gets the symbol fo
 of HTML, only when it prints a character Inter has no glyph for. That character may be in the
 report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
 `\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
-keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine,
-and so does a symbol in a diagram's label: a diagram carries only the body font.
+keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine.
+So does a symbol in an image: a chart, a diagram or an SVG drawing carries only the body font
+([charts](charts.md#fonts)).
 
 ## Limits
 
