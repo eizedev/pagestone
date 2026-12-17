@@ -14,7 +14,7 @@ import { drawingCost } from "./cost.ts";
 import { removeEditorParts, withoutEditorText } from "./editor.ts";
 import { DRAWING_ELEMENTS } from "./elements.ts";
 import { SVG_LIMITS } from "./limits.ts";
-import { longList } from "./lists.ts";
+import { listRefusal } from "./lists.ts";
 import { SvgRefusal } from "./refusal.ts";
 import { scan } from "./scan.ts";
 import { setSize } from "./size.ts";
@@ -56,15 +56,16 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
-  if (longList(style)) return "a dash array or shadow list longer than drawings use";
+  const list = listRefusal(style);
+  if (list !== undefined) return list;
   for (const attribute of element.attributes) {
     const name = attribute.localName.toLowerCase();
     if (name.startsWith("on")) return "an event handler";
     if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
     if (LOADS.test(attribute.value)) return "an attribute that loads something";
     if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
-    if (longList(attribute.value, name))
-      return "a dash array or shadow list longer than drawings use";
+    const inAttribute = listRefusal(attribute.value, name);
+    if (inAttribute !== undefined) return inAttribute;
   }
   return undefined;
 }
