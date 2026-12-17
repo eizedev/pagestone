@@ -13,7 +13,7 @@ import type { Block, ContentBlock } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
-import { renderColumns } from "./columns.ts";
+import { columnShares, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
@@ -142,6 +142,8 @@ export async function renderBlockInTurns(
     await turn();
     return renderOne(block, context).text;
   }
+  // the widths first, as renderColumns checks them before it renders a block
+  columnShares(block);
   const rendered = new Map<string, Html>();
   for (const [i, column] of block.columns.entries()) {
     for (const [j, inner] of column.blocks.entries()) {

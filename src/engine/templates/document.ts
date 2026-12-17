@@ -79,7 +79,7 @@ const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
  * what each places as a whole, before any renders, then what each prints as it renders. A block
  * renders on the main thread and cannot be stopped while it does; between blocks the event loop
  * runs, so the job's deadline fires and `signal` stops the render at the next block, and a server
- * serves other work meanwhile. One block of the largest data set takes about 0.2 s on a laptop.
+ * serves other work meanwhile. docs/concepts/index.md gives the time one block takes.
  */
 async function renderSections(
   report: Report,
