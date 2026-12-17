@@ -124,5 +124,12 @@ but not added to `drawingCost`: the budget's `diagrams` setting and a chart's
 
 An image sees none of the report's fonts, so Pagestone embeds its bundled body font, Inter, in a
 diagram or a drawing, in the subsets its text uses: text that names `font-family: Inter` prints
-in it. Text in another font prints in whatever font the server has; convert it to paths where the
-font matters.
+in it. Text in another font prints in a font of the machine; convert it to paths where the font
+matters.
+
+An image carries only Inter, not the symbol font the report's text gets
+([fonts](templates.md#fonts)). So a symbol in a diagram's or a drawing's text, such as `→`, `✓` or
+`≥`, and a Greek, Cyrillic or Hebrew letter, prints in a font of the machine. Where a symbol in a
+drawing must look the same everywhere, convert that text to paths. The symbol font, about 950 KB,
+is too large to embed in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is
+about embedding only the glyphs an image uses. A chart is no image: it takes the fonts of the page ([charts](charts.md#fonts)).
