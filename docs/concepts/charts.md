@@ -79,8 +79,8 @@ widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
 A chart shows numbers and dates in the request's [locale](locale.md), with the same
 [formats](locale.md#formats) as tables and KPIs. Every number, on an axis, on a bar, in a gauge or
 on the scale of a heatmap, takes one number format, such as a percentage or a currency. Categories
-that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats nor the
-machine's locale or time zone ever show.
+that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats
+nor the machine's locale or time zone ever show.
 
 ## Design
 

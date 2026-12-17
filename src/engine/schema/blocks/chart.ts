@@ -24,7 +24,7 @@ const series = object(
 );
 
 export const chart = object(
-  "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the blocks page.",
+  "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
   {
     type: blockType("chart"),
     chart: {

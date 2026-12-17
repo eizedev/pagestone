@@ -4,6 +4,7 @@
 // up in the data set's list of columns, and an error names the block's field, never a value or a
 // column name from the data.
 import { renderChart } from "../charts/echarts/renderer.ts";
+import { CHART_LIMITS, ChartError } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
@@ -99,6 +100,26 @@ function distinct(categories: readonly Category[]) {
   return { list, place: (each: Category) => places.get(key(each)) ?? 0 };
 }
 
+/**
+ * A ChartError for a grid past the chart's limits, before it is built: its size grows with the
+ * columns times the rows, which a data set of many rows could make far larger than the data.
+ */
+function checkGrid(columns: number, rows: number): void {
+  const { categories, values } = CHART_LIMITS;
+  if (columns > categories || rows > categories) {
+    throw new ChartError(
+      "chart-too-many-categories",
+      `The heatmap has more than ${String(categories)} columns or rows.`,
+    );
+  }
+  if (columns * rows > values) {
+    throw new ChartError(
+      "chart-too-many-values",
+      `The heatmap has more than ${String(values)} cells.`,
+    );
+  }
+}
+
 /** A heatmap's grid from one row per cell; a cell given twice is refused. */
 function heatmap(block: ChartBlock, table: Table): ChartSpec {
   const xs = column(table, block.x ?? "", "/x", category);
@@ -106,6 +127,7 @@ function heatmap(block: ChartBlock, table: Table): ChartSpec {
   const values = column(table, block.value ?? "", "/value", value);
   const x = distinct(xs);
   const y = distinct(ys);
+  checkGrid(x.list.length, y.list.length);
   const grid = y.list.map(() => x.list.map((): number | null | undefined => undefined));
   values.forEach((each, i) => {
     const row = grid[y.place(ys[i] as Category)] as (number | null | undefined)[];

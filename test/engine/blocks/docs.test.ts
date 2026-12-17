@@ -8,6 +8,7 @@ import {
   resolveLocale,
   validateReport,
   type Block,
+  type BlockContext,
 } from "../../../src/engine/index.ts";
 import { BLOCK_TYPES } from "../../../src/engine/schema/blocks/index.ts";
 import { jsonBlocks } from "../docs-pages.ts";
@@ -15,11 +16,22 @@ import { rows } from "./helpers.ts";
 
 const PAGES = ["docs/reference/blocks.md", "docs/reference/layout-blocks.md"];
 
-/** The chart example prints a bar for each service, with its incidents on it. */
-function assertBars(chart: string): void {
-  for (const text of ["Web", "Mail", "Item 10", "1", "4", "0"]) {
-    assert.match(chart, new RegExp(`<text[^>]*>${text}</text>`));
-  }
+/** The texts of a chart's SVG, in order. */
+const texts = (html: string) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, t]) => t);
+
+/**
+ * The chart example prints a bar for each service, under its name, with its incidents on it: the
+ * same chart without labels has the names and the axis, and only those three numbers fewer.
+ */
+function assertBars(blocks: readonly Block[], context: BlockContext): void {
+  const chart = blocks.find((block) => block.type === "chart");
+  assert.ok(chart);
+  const shown = texts(renderBlock(chart, context));
+  for (const service of ["Web", "Mail", "Item 10"]) assert.ok(shown.includes(service));
+  const unlabelled = texts(renderBlock({ ...chart, labels: false } as Block, context));
+  const extra = [...shown];
+  for (const text of unlabelled) extra.splice(extra.indexOf(text), 1);
+  assert.deepEqual(extra.sort(), ["0", "1", "4"]);
 }
 
 test("every block type has an example on the blocks pages that validates and renders", async () => {
@@ -67,7 +79,7 @@ test("every block type has an example on the blocks pages that validates and ren
   );
 
   assert.equal(shown.get("diagram"), `<div class="ps-image">${drawn}</div>`);
-  assertBars(shown.get("chart") ?? "");
+  assertBars(blocks, context);
 
   // the pairs, and the line items with their sums
   assert.match(

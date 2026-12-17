@@ -714,7 +714,7 @@
           "if": { "required": ["type"], "properties": { "type": { "const": "chart" } } },
           "then": {
             "type": "object",
-            "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the blocks page.",
+            "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
             "additionalProperties": false,
             "properties": {
               "type": { "description": "The kind of block.", "const": "chart" },
@@ -1771,7 +1771,7 @@
                   "if": { "required": ["type"], "properties": { "type": { "const": "chart" } } },
                   "then": {
                     "type": "object",
-                    "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the blocks page.",
+                    "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
                     "additionalProperties": false,
                     "properties": {
                       "type": { "description": "The kind of block.", "const": "chart" },
