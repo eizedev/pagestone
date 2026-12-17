@@ -6,15 +6,21 @@
 // Files outside the config's `mutate` patterns are left out, so its exclusions hold here too. With
 // no file left it says so and exits 0. Inside GitHub Actions it writes the score and the mutants
 // that survived into the job summary (GITHUB_STEP_SUMMARY); the HTML report is in
-// reports/mutation/. The exit code is StrykerJS's: 0 unless the run itself failed.
+// reports/mutation/.
+//
+// MUTATION_MINUTES, when set, limits the run: StrykerJS is stopped then, and the summary counts the
+// mutants it tested until that point, from the partial report it saves when it is stopped. The
+// exit code is StrykerJS's, 0 unless the run itself failed, and 0 when the time limit stopped it.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const REPORT = join(root, "reports/mutation/mutation.json");
+/** The report StrykerJS saves of the mutants tested so far when it is stopped (incremental mode). */
+const PARTIAL = "reports/mutation/partial.json";
 
 /** The mutants listed in the job summary at most; the HTML report has them all. */
 const LISTED = 100;
@@ -97,8 +103,13 @@ const unreached = (mutants: readonly Mutant[]) =>
   mutants.some((mutant) => mutant.status === "NoCoverage") &&
   mutants.every((mutant) => !DETECTED.has(mutant.status) && mutant.status !== "Survived");
 
-/** The job summary: the score per file, then the mutants the tests missed. */
-export function summary(report: Report): string {
+/**
+ * The job summary: the score per file, then the mutants the tests missed. `stoppedAfter` is the
+ * time limit in minutes when it stopped the run, so the report holds only the mutants tested by then.
+ */
+export function summary(report: Report, stoppedAfter?: number): string {
+  // a stopped run leaves no HTML report, only the partial one in JSON
+  const reportKind = stoppedAfter === undefined ? "HTML" : "partial JSON";
   const files = Object.entries(report.files).sort(([a], [b]) => (a < b ? -1 : 1));
   const rows = files.map(([file, { mutants }]) => {
     const statuses = mutants.map((mutant) => mutant.status);
@@ -115,6 +126,14 @@ export function summary(report: Report): string {
   return [
     "## Mutation testing (report-only)",
     "",
+    ...(stoppedAfter === undefined
+      ? []
+      : [
+          `Stopped at the time limit of ${String(stoppedAfter)} minutes: the table counts only the ` +
+            "mutants tested by then, and a file it leaves out was not reached. Run " +
+            "`npm run mutation -- <file>` locally for the rest.",
+          "",
+        ]),
     "| File | Score | Killed | Timeout | Survived | No coverage |",
     "| --- | --- | --- | --- | --- | --- |",
     ...rows,
@@ -129,9 +148,9 @@ export function summary(report: Report): string {
       : `No ${notReached.length > 0 ? "other " : ""}mutant survived.`,
     "",
     ...missed.slice(0, LISTED),
-    ...(rest > 0 ? [`- and ${String(rest)} more in the HTML report`] : []),
+    ...(rest > 0 ? [`- and ${String(rest)} more in the ${reportKind} report`] : []),
     "",
-    "The HTML report is in the artifact `mutation-report`. stryker.config.js says how to read it.",
+    `The ${reportKind} report is in the artifact \`mutation-report\`. stryker.config.js says how to read it.`,
     "",
   ].join("\n");
 }
@@ -154,14 +173,32 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     const core = createRequire(import.meta.url).resolve("@stryker-mutator/core/package.json");
     const stryker = join(dirname(core), "bin/stryker.js");
-    const run = spawnSync(process.execPath, [stryker, "run", "--mutate", files.join(",")], {
+    const minutes = Number(process.env.MUTATION_MINUTES ?? "0");
+    // a partial report of an earlier run would let incremental mode reuse its results
+    rmSync(join(root, PARTIAL), { force: true });
+    const args = [
+      "run",
+      "--mutate",
+      files.join(","),
+      "--incremental",
+      "--incrementalFile",
+      PARTIAL,
+    ];
+    // on SIGINT, StrykerJS saves the partial report before it exits
+    const limit = minutes > 0 ? { timeout: minutes * 60_000, killSignal: "SIGINT" as const } : {};
+    const run = spawnSync(process.execPath, [stryker, ...args], {
       cwd: root,
       stdio: "inherit",
+      ...limit,
     });
-    if (run.status === 0 && summaryFile) {
-      const report = JSON.parse(readFileSync(REPORT, "utf8")) as Report;
-      appendFileSync(summaryFile, summary(report));
+    // StrykerJS exits with a code of its own then, so the timeout tells that the limit stopped it
+    const timedOut = (run.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+    const stopped = timedOut && existsSync(join(root, PARTIAL));
+    const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as Report;
+    if (summaryFile && run.status === 0) appendFileSync(summaryFile, summary(read(REPORT)));
+    if (summaryFile && stopped) {
+      appendFileSync(summaryFile, summary(read(join(root, PARTIAL)), minutes));
     }
-    process.exitCode = run.status ?? 1;
+    process.exitCode = stopped ? 0 : (run.status ?? 1);
   }
 }

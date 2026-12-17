@@ -70,3 +70,10 @@ test("a file no test reached is named once, not listed mutant by mutant", () => 
   assert.match(text, /^No other mutant survived\.$/m);
   assert.match(text, /^\| `src\/worker\.ts` \| 0\.0 % \| 0 \| 0 \| 0 \| 2 \|$/m);
 });
+
+test("a run the time limit stopped says so above the table", () => {
+  const text = summary({ files: { "src/a.ts": { mutants: [mutant("Killed", 1)] } } }, 40);
+  assert.match(text, /^Stopped at the time limit of 40 minutes: /m);
+  assert.match(text, /The partial JSON report is in the artifact/);
+  assert.doesNotMatch(summary({ files: {} }), /Stopped/);
+});

@@ -83,9 +83,14 @@ jobs:
         id: mutation
         if: steps.changed.outputs.any == 'true'
         # Measured on this runner: about 5 minutes for the first test run, then about 10 per engine
-        # file of some 100 mutants, so more than four such files run out of time. The step's own
-        # limit leaves time for the next step to say so.
+        # file of some 100 mutants; a large pull request can bring thousands of mutants. So the run
+        # stops after MUTATION_MINUTES and reports the mutants tested by then (scripts/mutation.ts).
+        # The step's own limit, above it, catches a hang; continue-on-error keeps the check green
+        # when the step fails or runs out of time, and the next step says so in the summary.
         timeout-minutes: 50
+        continue-on-error: true
+        env:
+          MUTATION_MINUTES: 40
         run: |
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           npm run mutation -- "${files[@]}"
@@ -93,7 +98,7 @@ jobs:
         if: always() && steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'
         run: |
           {
-            echo "StrykerJS gave no result: it did not run, failed or ran out of time; the log says which."
+            echo "StrykerJS gave no result (step outcome: ${{ steps.mutation.outcome }}): it failed, ran out of memory or ran past the step's limit; the log says which."
             echo "Run it locally on fewer files: \`npm run mutation -- <files>\` (stryker.config.js)."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
