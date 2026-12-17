@@ -1,10 +1,12 @@
 // The checks of a design from outside that a JSON Schema cannot make: the type a token gets from
 // its group or its alias target, aliases that point nowhere or in a circle, two names that become
-// one CSS property, and the number of tokens. They run after the token schema passed, so every
-// value already has one of the shapes of values.ts.
+// one CSS property, the number of tokens, and the rules for the tokens the templates read
+// (rules.ts). They run after the token schema passed, so every value already has one of the shapes
+// of values.ts.
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
-import { resolveEach, TokenProblem } from "./dtcg.ts";
+import { resolveEach, TokenProblem, type ResolvedToken } from "./dtcg.ts";
+import { roleIssues } from "./rules.ts";
 import { FONT_WEIGHT, valueFits } from "./values.ts";
 
 /** A problem of one token, at its path in the tree. */
@@ -37,6 +39,7 @@ function problems(tree: TokenGroup): TokenIssue[] {
   const issues: TokenIssue[] = [];
   const reported = new Set<TokenProblem>();
   const names = new Map<string, string>();
+  const fitting: ResolvedToken[] = [];
   for (const entry of resolveEach(tree)) {
     if (entry instanceof TokenProblem) {
       // a token that aliases a broken one shares its problem; it is reported where it is
@@ -52,7 +55,10 @@ function problems(tree: TokenGroup): TokenIssue[] {
       type === "fontWeight" &&
       typeof value === "number" &&
       (value < FONT_WEIGHT.minimum || value > FONT_WEIGHT.maximum);
-    if (entry.aliasOf === undefined && (!valueFits(type, value) || outOfRange)) {
+    const fits = valueFits(type, value) && !outOfRange;
+    // an alias to a token that does not fit shares its value: the error is reported at the target
+    if (fits) fitting.push(entry);
+    else if (entry.aliasOf === undefined) {
       const message = outOfRange
         ? `The value is out of range for a ${type}, the type the token has from its group`
         : `The value is not a ${type}, the type the token has from its group`;
@@ -66,7 +72,7 @@ function problems(tree: TokenGroup): TokenIssue[] {
     }
     names.set(name, path.join("."));
   }
-  return issues;
+  return [...issues, ...roleIssues(fitting)];
 }
 
 /** Every problem of a design token tree that passed the token schema. */
