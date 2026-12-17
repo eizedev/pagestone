@@ -17,7 +17,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Brand images
+      # the brand images and the golden references' pages, from the one place each is made
+      - name: Docs images
         run: ./scripts/docs-assets.sh
       # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in
       # site/. Pinned to a commit of brand's main, updated by hand when the design changes there.

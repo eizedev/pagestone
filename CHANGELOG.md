@@ -11,8 +11,13 @@ All notable changes to Pagestone are listed here. The format follows
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
-  step `diagrams`. A report draws at most 20 diagrams, counted before the first is drawn
+  step `diagrams`. A report draws at most 20 diagrams, counted before the first is drawn. Code
+  that calls `renderPdf` passes what draws them in its new option `mermaid`, such as the Chromium
+  engine; a report with a diagram fails without it
   ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
+  of each template's example, the reference images the tests compare every print with
+  ([#189](https://github.com/eizedev/pagestone/issues/189)).
 - [Templates](https://pagestone.dev/reference/templates/) `report-landscape`, `sla`, `invoice` and
   `documentation` beside `report`, each with an example request in the `examples` folder. Every
   page names the report's title at the top and its number of all pages at the foot, as `3 / 12`;
