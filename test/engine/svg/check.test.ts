@@ -163,3 +163,19 @@ suite("what stays", () => {
     assert.equal(reason(svg(`<${long}/>`)), "an element a drawing does not take");
   });
 });
+
+// A jsdom window per drawing grew the process by about 1.3 MB per drawing, outside the JavaScript
+// heap, so a long-running server kept growing (#196); one shared window grows by about 0.1 MB
+// until it levels off. The limit lies between the two, far enough from both for another system.
+test("many drawings in a row, accepted and refused, keep memory flat", () => {
+  const drawings = 400;
+  // the first drawing reads the fonts once: that is no growth per drawing
+  reason(svg("<text>Warm-up</text>"));
+  const before = process.memoryUsage().rss;
+  for (let i = 0; i < drawings / 2; i += 1) {
+    assert.equal(reason(svg('<rect width="1" height="1"/>')), "accepted");
+    assert.equal(reason(svg("<script>alert(1)</script>")), "<script>");
+  }
+  const grown = (process.memoryUsage().rss - before) / 1024 / 1024;
+  assert.ok(grown < drawings / 2, `${grown.toFixed(0)} MB for ${String(drawings)} drawings`);
+});

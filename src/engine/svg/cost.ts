@@ -211,6 +211,18 @@ class Drawing {
     return cost;
   }
 
+  /**
+   * What the shadows and images on the root's CSS box cost: the root is the one element of a
+   * drawing with a box, which its own style, a rule for every element or one that matches it
+   * can paint.
+   */
+  boxCost(root: Element): number {
+    const styled = [this.#sheets.every, ...(this.#sheets.matched.get(root) ?? [])];
+    const own = this.#own.get(root)?.pictures.boxLayers ?? 0;
+    const layers = styled.reduce((total, more) => total + more.pictures.boxLayers, own);
+    return layers * DRAWING_COST.boxLayer;
+  }
+
   /** What drawing a referenced element costs, with all it holds and references. */
   costOf(target: Element): Cost {
     const known = this.#costs.get(target);
@@ -262,5 +274,6 @@ export function drawingCost(root: Element, limits: SvgLimits): number {
   // every element as the drawing has it; a referenced one counts here too, on the safe side
   const total = nothing();
   for (const element of elements) drawing.add(total, drawing.alone(element));
+  drawing.add(total, { ...nothing(), drawn: drawing.boxCost(root) });
   return total.drawn;
 }

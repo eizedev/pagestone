@@ -188,11 +188,12 @@ chunk starts in the middle of a page, the heading shows there once more.
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
 differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together. That is the report's print budget, and the [limits](../concepts/limits.md)
-page says where its defaults come from. In the container measurement there, a table of five
-columns reaches the page limit before the cell limit. A table also prints at most 20,000 rows, and
-its HTML may be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
-as if they were all. Set `limit` to show the first rows only.
+and text blocks together, and its text blocks at most 20,000 text elements. That is the report's
+print budget, and the [limits](../concepts/limits.md) page says where its defaults come from. In the
+container measurement there, a table of five columns reaches the page limit before the cell limit. A
+table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table over a limit
+fails as a whole: Pagestone never prints part of the rows as if they were all. Set `limit` to show
+the first rows only.
 
 ## Pivot
 
@@ -326,8 +327,8 @@ Pagestone checks the file before it places it:
 
 Chromium decodes each picture to four bytes per pixel. The limits above hold per picture. Over the
 whole report, its [print budget](../concepts/limits.md#the-print-budget) allows at most 20 images,
-its image and SVG blocks together, and 50 million pixels of all its pictures; the limits page has
-the measurement behind them.
+its image and SVG blocks together. It also allows 50 million pixels of all its pictures, and 16 MiB
+of their files. The limits page has the measurement behind them.
 
 ## SVG drawing
 
@@ -351,7 +352,7 @@ A drawing you send in the block as SVG text, such as a floor plan or a diagram f
 Pagestone never places your SVG in the page itself. The [SVG check](../concepts/svg.md) parses it
 as XML and refuses what a drawing in a report never needs, such as a script, a link to an address
 or animation. It also refuses a drawing that would cost Chromium too much to print. The error
-names the reason. Its drawing cost counts against the report's
+names the reason. Its bytes and its drawing cost count against the report's
 [print budget](../concepts/limits.md#the-print-budget), summed over all SVG blocks.
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
