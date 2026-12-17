@@ -13,7 +13,7 @@ import type { Block, ContentBlock } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
-import { renderColumns } from "./columns.ts";
+import { columnShares, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
@@ -75,18 +75,30 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
  * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's is the
  * block's own; each leaves with the block's place in front, so a caller can name the field. The
- * same error goes on, so a PivotViewError's issues get the place too.
+ * same error goes on, so a PivotViewError's issues get the place too. Work that returns a
+ * promise has its rejection placed the same way.
  */
 export function inBlock<T>(place: string, work: () => T): T {
   try {
-    return work();
-  } catch (error) {
-    if (error instanceof BlockError) error.placeIn(place);
-    else if (error instanceof TextLimitError || error instanceof ReportTooLargeError) {
-      error.path = place + error.path;
+    const result = work();
+    if (result instanceof Promise) {
+      return result.catch((error: unknown) => {
+        throw placed(place, error);
+      }) as T;
     }
-    throw error;
+    return result;
+  } catch (error) {
+    throw placed(place, error);
   }
+}
+
+/** `error`, with `place` in front of its path when it is an error of a block (inBlock). */
+function placed(place: string, error: unknown): unknown {
+  if (error instanceof BlockError) error.placeIn(place);
+  else if (error instanceof TextLimitError || error instanceof ReportTooLargeError) {
+    error.path = place + error.path;
+  }
+  return error;
 }
 
 /**
@@ -115,6 +127,39 @@ export function countBlock(block: Block, budget: BudgetCounter): void {
  */
 export function renderBlock(block: Block, context: BlockContext): string {
   return renderOne(block, context).text;
+}
+
+/**
+ * The HTML of one block, as renderBlock says, with `turn` awaited before each block that renders
+ * on its own: this block, or each block in its columns. A block cannot be stopped while it renders
+ * on the main thread; between them, `turn` gives the event loop back and may throw to stop.
+ */
+export async function renderBlockInTurns(
+  block: Block,
+  context: BlockContext,
+  turn: () => Promise<void>,
+): Promise<string> {
+  if (block.type !== "columns") {
+    await turn();
+    return renderOne(block, context).text;
+  }
+  // the widths first, as renderColumns checks them before it renders a block
+  columnShares(block);
+  const rendered = new Map<string, Html>();
+  for (const [i, column] of block.columns.entries()) {
+    for (const [j, inner] of column.blocks.entries()) {
+      const place = `/columns/${String(i)}/blocks/${String(j)}`;
+      await turn();
+      rendered.set(
+        place,
+        inBlock(place, () => renderOne(inner, context)),
+      );
+    }
+  }
+  // each block was rendered above, at the place renderColumns asks for
+  const html = renderColumns(block, (_inner, place) => rendered.get(place) ?? markup``);
+  checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
+  return html.text;
 }
 
 /** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */
