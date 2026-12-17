@@ -148,6 +148,65 @@ suite("limits", () => {
   });
 });
 
+// two regions of three products by two months, with subtotals and three values
+const products: Table = {
+  columns: ["region", "product", "month", "units", "price"],
+  rows: ["N", "S"].flatMap((region) =>
+    ["a", "b", "c"].flatMap((product) =>
+      ["M1", "M2"].map((month) => [region, region + product, month, 1, 2]),
+    ),
+  ),
+};
+
+/** 9 rows by 9 columns of items under one group. */
+const grid: Table = {
+  columns: ["group", "row", "column", "n"],
+  rows: Array.from({ length: 81 }, (_, i) => [
+    "G",
+    `R${String(Math.floor(i / 9))}`,
+    `C${String(i % 9)}`,
+    1,
+  ]),
+};
+
+suite("pivotkit's aggregated cells", () => {
+  test("are bound no tighter than the grid: a pivot prints at the cells it has", () => {
+    const view = {
+      rows: ["region", "product"],
+      cols: ["month"],
+      values: [
+        { field: "units", agg: "sum" },
+        { field: "price", agg: "average" },
+        { field: "units", agg: "count" },
+      ],
+    };
+    const at = render({ view }, undefined, products, { limits: { pivotCells: 121 } });
+    assert.ok(rows(at).length > 6);
+    fails(
+      () => render({ view }, undefined, products, { limits: { pivotCells: 120 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
+  test("stop a pivot whose groups pair into more cells than it prints, also when collapsed", () => {
+    // 9 rows by 9 columns of items under one collapsed group: 81 pairs, each a cell pivotkit
+    // aggregates, though the collapsed pivot prints a few
+    const view = {
+      rows: ["group", "row"],
+      cols: ["column"],
+      values: [{ field: "n", agg: "sum" }],
+      collapsed: { rows: [["G"]] },
+    };
+    assert.ok(render({ view }, undefined, grid, { limits: { pivotCells: 81 } }).includes("<table"));
+    fails(
+      () => render({ view }, undefined, grid, { limits: { pivotCells: 80 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+});
+
 suite("default limits", () => {
   test("a pivot within the printed cells renders with the default limits, subtotals and all", () => {
     // 600 rows of labels in 2 levels by 11 columns: about 7,900 printed cells, but pivotkit
