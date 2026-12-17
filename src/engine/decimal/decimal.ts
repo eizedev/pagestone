@@ -50,6 +50,13 @@ export function decimalOfNumber(value: number): Decimal {
   return scale >= 0 ? of(units, scale) : of(units * TEN ** BigInt(-scale), 0);
 }
 
+/** Whether the decimal has no more digits before and after the point than DECIMAL_DIGITS allows. */
+export function fitsDecimalDigits(value: Decimal): boolean {
+  const magnitude = value.units < 0n ? -value.units : value.units;
+  const whole = magnitude / TEN ** BigInt(value.scale);
+  return value.scale <= DECIMAL_DIGITS.fraction && whole.toString().length <= DECIMAL_DIGITS.whole;
+}
+
 /** Both decimals at the larger of their scales. */
 function aligned(a: Decimal, b: Decimal): [bigint, bigint, number] {
   const scale = Math.max(a.scale, b.scale);
