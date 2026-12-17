@@ -145,7 +145,7 @@ test("the engine's PDFs carry the job's metadata, and name no browser", async ()
 
 /**
  * Chromium's environment with a home, a temporary folder, a user name and a host name that each
- * hold a marker. Playwright puts Chromium's profile into Node.js's temporary folder, so that folder
+ * hold a marker. The engine puts Chromium's profile into Node.js's temporary folder, so that folder
  * moves too until `restore`.
  */
 function hostileEnvironment() {

@@ -8,7 +8,8 @@
 // One shared folder cleared at start would take the files of another engine that runs at the same
 // time, such as the command line beside the service. A folder is left behind when its process no
 // longer runs on this host; the host name in the folder's name keeps containers that share the
-// temporary folder from taking each other's.
+// temporary folder from taking each other's. Containers that share both the folder and the host
+// name, but not their process ids, could still take each other's; give them distinct host names.
 import { lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
