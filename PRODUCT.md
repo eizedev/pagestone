@@ -54,11 +54,15 @@ Every decision is measured against these.
    REST with OpenAPI, errors as RFC 9457 Problem Details, sign-in with static tokens or OpenID
    Connect, MCP for AI clients. What another tool does well, Pagestone does not rebuild.
 5. **Prepared data in, presentation out.** The caller sends data that is ready to show. Pagestone
-   selects, sorts, limits and formats rows. A table may end with a total row: the sum of the rows
-   it shows. A pivot view brings its own totals. Line items go further, because an invoice must
-   add up. The `lineitems` block computes each line's amount, the tax per rate and the total in exact
-   decimals, so the printed amounts add up to the digit. Grouping, shares and any other calculation
-   come later as transforms.
+   selects, sorts, limits and formats rows. Beyond that, blocks compute only these:
+   - a table's total row: the sum of the rows it shows
+   - a key figure's deviation from its target
+   - a pivot view's groups, values and totals, which pivotkit-core computes as pivotkit shows them
+   - the line amounts, tax per rate and total of line items, rounded to the currency's digits,
+     because an invoice must add up
+
+   Grouping, shares and any other calculation over a data set, before it reaches a block, come later
+   as transforms. The [blocks reference](docs/reference/blocks.md) has the details.
 6. **Running in one step.** Starting the container is enough. Detailed setups stay possible but are
    not the default.
 7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
@@ -73,7 +77,7 @@ Every decision is measured against these.
 | Not | Instead |
 | --- | --- |
 | A BI tool with dashboards, a data model or a query language | a BI tool or the sender's own code prepares the data. Pagestone makes the document |
-| A database or calculation engine | callers send prepared data. Simple steps (group, sum, percent) come later as transforms |
+| A database or calculation engine | callers send prepared data. Blocks compute only what principle 5 lists. Steps over a data set before it reaches a block (group, sum, percent) come later as transforms |
 | A scheduler or workflow tool | the sender decides when a report is made. Delivery comes later through connectors |
 | A document store or archive | Pagestone keeps a job's result only until it expires. Lasting copies live in the operator's store |
 | A queue, mail or storage system of its own | Pagestone limits parallel jobs itself. Later connectors use systems the operator already runs |
