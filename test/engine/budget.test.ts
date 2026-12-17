@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { BLOCK_LIMITS, type BlockLimits } from "../../src/engine/blocks/limits.ts";
-import { countBlock } from "../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
 import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
 import { read } from "./docs-pages.ts";
@@ -166,17 +165,6 @@ suite("images and diagrams", () => {
       );
     });
   }
-});
-
-test("an image block and an SVG block each count as an image", () => {
-  const budget = budgetCounter(printBudget({ images: 1 }));
-  countBlock({ type: "image", mediaType: "image/png", content: "", alt: "" }, budget);
-  assert.throws(
-    () => {
-      countBlock({ type: "svg", content: "", alt: "" }, budget);
-    },
-    { code: "report-too-large", setting: "images", limit: 1, counted: 2 },
-  );
 });
 
 suite("the budget's settings", () => {

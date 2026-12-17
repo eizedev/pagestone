@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ReportTooLargeError } from "../../../src/engine/budget.ts";
 import { DiagramError } from "../../../src/engine/diagram/errors.ts";
+import { runJob } from "../../../src/engine/job.ts";
 import type { MermaidRenderer } from "../../../src/engine/diagram/renderer.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { DiagramBlock, Report } from "../../../src/engine/schema/types.ts";
@@ -121,4 +122,35 @@ test("diagram blocks are not drawn for a template that places no blocks", async 
   const input = { report: REPORT, template: "plain" };
   assert.equal(await renderDocument(input, CONTEXT, { mermaid: renderer, catalogue }), "done");
   assert.equal(calls.length, 0);
+});
+
+test("a diagram block placed twice in code is drawn once and counted twice", async () => {
+  const { renderer, calls } = recording();
+  const once = diagram("Twice");
+  const twice: Report = { schemaVersion: 1, sections: [{ blocks: [once, once] }] };
+  const html = await renderDocument({ report: twice }, CONTEXT, { mermaid: renderer });
+  assert.equal(calls.length, 1);
+  assert.equal(html.match(/alt="Twice"/g)?.length, 2);
+  await assert.rejects(
+    renderDocument({ report: twice }, CONTEXT, { mermaid: renderer, budget: { diagrams: 1 } }),
+    { code: "report-too-large", path: "/sections/0/blocks/1" },
+  );
+});
+
+test("a diagram that outlasts the job's time fails with the step diagrams", async () => {
+  // a renderer that ends only when the job's signal aborts, as the Chromium engine does
+  const waiting: MermaidRenderer = {
+    renderMermaid: (_source, _limits, options) =>
+      new Promise((_resolve, reject) => {
+        options?.signal?.addEventListener("abort", () => {
+          reject(options.signal?.reason as Error);
+        });
+      }),
+  };
+  await assert.rejects(
+    runJob((job) => renderDocument({ report: REPORT }, CONTEXT, { mermaid: waiting, job }), {
+      timeoutMs: 50,
+    }),
+    { code: "job-timeout", step: "diagrams" },
+  );
 });

@@ -60,6 +60,10 @@ reaches the report.
 | The [SVG check](svg.md) takes the SVG in Node.js, after bounding its nesting and size. It takes the image's size only from its `viewBox`, and refuses comments and declarations, scripts, HTML, links, animation, event handlers, addresses other than `#` and escapes in CSS. It also refuses a drawing that would cost Chromium too much to print | markup that Mermaid let through, or a page that was taken over |
 | The SVG goes into the report as an `<img>` with a `data:` address, never inline | scripts and styles of the SVG reaching the report |
 
+Code that calls the engine's `renderPdf` passes the Chromium engine twice: as the `engine` that
+prints and as the `mermaid` option that draws. A report with a diagram fails without the second.
+The command line does both.
+
 Mermaid runs with its strictest security level and without HTML labels. Each layer catches something
 the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` attack each of them.
 
@@ -76,9 +80,9 @@ A block over a limit fails the render, and nothing of the block is printed.
 
 A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
 [print budget](limits.md). The server's settings will make these adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)). A report draws its diagrams one after the other, before
-its blocks render, within the time limit of the whole render. Each diagram is one job of the shared
-browser, like a print; the limit on parallel jobs
+([#30](https://github.com/eizedev/pagestone/issues/30)). A report draws its diagrams one after the
+other, before its blocks render, within the time limit of the whole render. Each diagram is one job
+of the shared browser, like a print; across renders, the limit on parallel jobs
 ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once. Chromium
 bounds the memory of each page, and a page that runs out crashes and fails its block.
 

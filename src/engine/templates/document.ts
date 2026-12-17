@@ -5,10 +5,17 @@
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
 import { checkBlockLimits } from "../blocks/limits.ts";
-import { blockStylesheet, countBlock, eachBlock, inBlock, renderBlock } from "../blocks/render.ts";
+import {
+  blockPlace,
+  blockStylesheet,
+  countReport,
+  eachBlock,
+  inBlock,
+  renderBlock,
+} from "../blocks/render.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
-import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
+import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
@@ -57,17 +64,6 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
-/** What each block places as a whole, counted against the budget before any block renders. */
-function countSections(report: Report, budget: BudgetCounter): void {
-  report.sections.forEach(({ blocks }, index) => {
-    blocks.forEach((block, at) => {
-      inBlock(`/sections/${String(index)}/blocks/${String(at)}`, () => {
-        countBlock(block, budget);
-      });
-    });
-  });
-}
-
 /**
  * The image of each diagram block of the report, drawn one after the other, so a report takes one
  * page of the browser at a time. Throws a DiagramError with the block's place.
@@ -85,6 +81,8 @@ async function drawDiagrams(
   if (diagrams.length === 0) return drawn;
   if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
   for (const { block, place } of diagrams) {
+    // a block a caller in code placed twice is drawn once; it still counts twice in the budget
+    if (drawn.has(block)) continue;
     drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal }));
   }
   return drawn;
@@ -92,10 +90,9 @@ async function drawDiagrams(
 
 /** The blocks of the report as HTML, section by section, each counting what it prints. */
 function renderSections(report: Report, context: BlockContext) {
-  const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
   return report.sections.map(({ title, blocks }, index) => {
     const html = blocks.map((block, at) =>
-      inBlock(place(index, at), () => renderBlock(block, context)),
+      inBlock(blockPlace(index, at), () => renderBlock(block, context)),
     );
     return title === undefined ? { blocks: html } : { title, blocks: html };
   });
@@ -129,7 +126,7 @@ export async function renderDocument(
   let sections: ReturnType<typeof renderSections> = [];
   if (placesBlocks) {
     // what each block places is counted first, so a report with too many diagrams draws none
-    countSections(input.report, budget);
+    countReport(input.report, budget);
     const drawn = await job.step("diagrams", (signal) =>
       drawDiagrams(input.report, options.mermaid, signal),
     );

@@ -60,7 +60,7 @@ const RENDERERS: Renderers = {
  * What one block of each type counts against the report's print budget as a whole: an image or a
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks. A columns
- * block counts nothing itself: countBlock counts the blocks in its columns. Every type is named,
+ * block counts nothing itself: countReport counts the blocks in its columns. Every type is named,
  * so a new block type cannot leave the budget out unseen.
  */
 const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
@@ -119,21 +119,25 @@ function walk(block: Block, place: string, visit: (block: Block, place: string) 
 export function eachBlock(report: Report, visit: (block: Block, place: string) => void): void {
   report.sections.forEach(({ blocks }, index) => {
     blocks.forEach((block, at) => {
-      walk(block, `/sections/${String(index)}/blocks/${String(at)}`, visit);
+      walk(block, blockPlace(index, at), visit);
     });
   });
 }
 
+/** The place of a block of a section, as a JSON Pointer into the report. */
+export const blockPlace = (section: number, at: number) =>
+  `/sections/${String(section)}/blocks/${String(at)}`;
+
 /**
- * Counts what `block` places as a whole against the report's print budget, with the blocks in its
- * columns. renderDocument counts every block of a report this way before any block renders, so a
- * report with too many diagrams fails before the first is drawn.
+ * Counts what each block of the report places as a whole against its print budget, the blocks in
+ * columns too. renderDocument counts this way before any block renders, so a report with too many
+ * diagrams fails before the first is drawn. The error names the place of the block that went over.
  */
-export function countBlock(block: Block, budget: BudgetCounter): void {
-  walk(block, "", (each, place) => {
+export function countReport(report: Report, budget: BudgetCounter): void {
+  eachBlock(report, (block, place) => {
     inBlock(place, () => {
       // an own property only, as for the renderers
-      const counts = Object.hasOwn(COUNTS, each.type) ? COUNTS[each.type] : undefined;
+      const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
       if (counts !== undefined) budget.count(counts, 1);
     });
   });

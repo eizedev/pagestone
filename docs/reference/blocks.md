@@ -379,9 +379,10 @@ sequence. Pagestone draws it and places it as an image.
 | `content` | yes | the diagram's source, at most 50 KiB |
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. The
-image takes its size from the diagram, at most the full width. A report draws at most 20 diagrams,
-as its [print budget](../concepts/limits.md#the-print-budget) says. What a diagram can do, how it
-is drawn safely, its limits and its errors are on the [diagrams page](../concepts/diagrams.md).
+image takes its size from the diagram, at most the full width and the height of a page. A report
+draws at most 20 diagrams, as its [print budget](../concepts/limits.md#the-print-budget) says.
+What a diagram can do, how it is drawn safely, its limits and its errors are on the
+[diagrams page](../concepts/diagrams.md).
 
 ## Address
 
