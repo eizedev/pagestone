@@ -3,7 +3,7 @@
 // past it, and the cells of several blocks are tested to add up.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
-import { BLOCK_LIMITS } from "../../src/engine/blocks/limits.ts";
+import { BLOCK_LIMITS, type BlockLimits } from "../../src/engine/blocks/limits.ts";
 import { countBlock } from "../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
 import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
@@ -247,18 +247,46 @@ suite("renderPdf", () => {
     });
     assert.equal(jobs.length, 1);
   });
+});
 
-  test("block limits come from the options too", async () => {
-    const recorder: PdfEngine = {
-      start: () => Promise.resolve(),
-      print: () => Promise.resolve(new Uint8Array()),
-      close: () => Promise.resolve(),
-    };
+/** An engine that prints nothing, for renders that end before the PDF matters. */
+const blank: PdfEngine = {
+  start: () => Promise.resolve(),
+  print: () => Promise.resolve(new Uint8Array()),
+  close: () => Promise.resolve(),
+};
+
+suite("the block limits of the options", () => {
+  test("bound each block as the budget bounds the report", async () => {
     const { request: given, contents } = request([{ type: "table", data: "services" }]);
     await assert.rejects(
-      renderPdf(given, { engine: recorder, contents, blockLimits: { tableRows: 3 } }),
+      renderPdf(given, { engine: blank, contents, blockLimits: { tableRows: 3 } }),
       { code: "block-too-large" },
     );
+  });
+
+  test("are refused before any data is read when one is no whole number of at least 1, or no block limit", async () => {
+    // no contents: a render that read the data first would fail on the missing file
+    const { request: given } = request([{ type: "table", data: "services" }]);
+    const wrong: [Partial<BlockLimits>, RegExp][] = [
+      [{ pivotCells: 0 }, /^pivotCells must be a whole number of at least 1$/],
+      [{ tableRows: 1.5 }, /^tableRows must be/],
+      [{ imagePixels: Number.NaN }, /^imagePixels must be/],
+      // a JavaScript caller's unset value would otherwise drop the limit without a word
+      [{ tableRows: undefined } as unknown as Partial<BlockLimits>, /^tableRows must be/],
+      [{ tablerows: 5 } as Partial<BlockLimits>, /^tablerows is no block limit$/],
+    ];
+    for (const [limits, message] of wrong) {
+      const refused = (error: unknown) => {
+        assert.ok(error instanceof RangeError, String(error));
+        assert.match(error.message, message);
+        return true;
+      };
+      await assert.rejects(renderPdf(given, { engine: blank, blockLimits: limits }), refused);
+      // renderDocument, called without renderPdf, checks them too
+      const table: Block = { type: "table", data: "services" };
+      await assert.rejects(renderDocument(report(table), { ...context(), limits }), refused);
+    }
   });
 });
 
