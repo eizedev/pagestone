@@ -117,9 +117,11 @@ Chromium processes:
 
 Each MiB of image bytes took Node.js about 14 MiB and Chromium about 20 MiB. These are the sums of
 each process's resident memory, which count shared memory more than once, so they are upper
-bounds. At 32 MiB, the print ran past the job's time limit of 60 seconds. In a container, about 44
-MiB of such pictures took more than 1 GB. So the default of 16 MiB fits a job's slot of 512 MiB.
-A measurement in a container with the same pictures is still open
+bounds. At 16 MiB they add up to about 560 MiB, more than a job's slot of 512 MiB. At 32 MiB, the
+print ran past the job's time limit of 60 seconds. In a container, about 44 MiB of such pictures
+filled about 1 GB, about 700 MiB above the container with nothing to print. That scales to about
+255 MiB at 16 MiB. So the default of 16 MiB lies between the container's figure and the laptop's
+upper bound, about one slot. A measurement in a container with the same pictures is still open
 ([#181](https://github.com/eizedev/pagestone/issues/181)).
 
 An operator with more memory raises the limits, for example on a separate instance for large

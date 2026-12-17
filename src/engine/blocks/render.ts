@@ -52,7 +52,8 @@ const RENDERERS: Renderers = {
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels and
  * bytes of an image, and the drawing cost and bytes of a drawing, in blocks/image/image.ts. A
- * columns block counts the blocks in its columns. Every type is named, so a new block type cannot leave the budget out unseen.
+ * columns block counts the blocks in its columns. Every type is named, so a new block type cannot
+ * leave the budget out unseen.
  */
 const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   heading: undefined,

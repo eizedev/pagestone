@@ -35,10 +35,10 @@ export interface PrintBudget {
   /**
    * The most bytes of all image and SVG blocks together: each picture's file, each drawing's
    * checked SVG. The document carries them as text, and Node.js and Chromium hold that text several
-   * times on its way to the print, so the bytes cost memory that the pixels do not bound. On a
-   * laptop, each MiB of image bytes that do not compress took Node.js about 14 MiB and Chromium
-   * about 20 MiB, so 16 MiB fit the slot of a job; a container on Linux has not confirmed that yet
-   * (docs/concepts/limits.md).
+   * times on its way to the print, so the bytes cost memory that the pixels do not bound. About one
+   * slot of a job: on a laptop, each MiB of image bytes that do not compress took Node.js about
+   * 14 MiB and Chromium about 20 MiB, an upper bound; a container filled about 1 GB at 44 MiB. The
+   * container measurement at 16 MiB is open (docs/concepts/limits.md).
    */
   readonly totalImageBytes: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
@@ -132,7 +132,8 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
  * the cells of its tables (text/text-block.ts), a block that places an image or a diagram one
  * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out),
- * and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * and an image block its pixels and bytes, an SVG block its drawing cost and bytes once the check
+ * has passed it (blocks/image/image.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
