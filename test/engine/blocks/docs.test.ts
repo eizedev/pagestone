@@ -28,7 +28,7 @@ function assertBars(blocks: readonly Block[], context: BlockContext): void {
   assert.ok(chart);
   const shown = texts(renderBlock(chart, context));
   for (const service of ["Web", "Mail", "Item 10"]) assert.ok(shown.includes(service));
-  const unlabelled = texts(renderBlock({ ...chart, labels: false } as Block, context));
+  const unlabelled = texts(renderBlock({ ...chart, labels: false }, context));
   const extra = [...shown];
   for (const text of unlabelled) extra.splice(extra.indexOf(text), 1);
   assert.deepEqual(extra.sort(), ["0", "1", "4"]);
