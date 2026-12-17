@@ -150,4 +150,13 @@ suite("the print budget of charts", () => {
       },
     );
   });
+
+  test("a design that puts a token inside a token of the default design fails at the first chart", async () => {
+    const hover = { $type: "color" as const, $value: srgb(defaults.color.status.bad) };
+    const design = { schemaVersion: 1 as const, tokens: { color: { accent: { hover } } } };
+    await assert.rejects(renderDocument({ report: report([bar()]), tokens: design }, context), {
+      code: "chart-design",
+      path: "/sections/0/blocks/0",
+    });
+  });
 });

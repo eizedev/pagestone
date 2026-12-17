@@ -28,8 +28,14 @@ const header = (comment: (line: string) => string) =>
  */
 function aliasesOf(tree: TokenGroup): Record<string, string> {
   const aliases: Record<string, string> = {};
-  for (const { path, aliasOf } of resolveTokens(tree)) {
-    if (aliasOf !== undefined) aliases[path.join(".")] = aliasOf.join(".");
+  const resolved = resolveTokens(tree);
+  const isAlias = new Set(resolved.filter((t) => t.aliasOf).map(({ path }) => path.join(".")));
+  for (const { path, aliasOf } of resolved) {
+    if (aliasOf === undefined) continue;
+    // the chart design follows one step from an alias to its target
+    if (isAlias.has(aliasOf.join(".")))
+      throw new Error(`${path.join(".")} is an alias of an alias.`);
+    aliases[path.join(".")] = aliasOf.join(".");
   }
   return aliases;
 }

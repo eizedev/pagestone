@@ -39,7 +39,13 @@ export interface ChartDesign {
  */
 export function chartDesign(tree?: TokenGroup): ChartDesign {
   if (tree === undefined) return tokens;
-  const values = cssValues(tree, tokens);
+  let values: CssValues;
+  try {
+    values = cssValues(tree, tokens);
+  } catch {
+    // a group where the default design has a token, such as `color.accent.hover`
+    design("The design puts a token inside a token of the default design.");
+  }
   const own = new Set(resolveTokens(tree).map(({ path }) => path.join(".")));
   // the default design's aliases point at tokens that are no aliases themselves
   for (const [path, target] of Object.entries(aliases)) {
@@ -147,7 +153,9 @@ export function chartTheme(tokens: ChartDesign): ChartTheme {
 
 function readTheme(tokens: ChartDesign): ChartTheme {
   const { color, font } = tokens;
+  // the series colours are the numbered tokens, 1 and up; a design that names others has them ignored
   const series = Object.keys(color.chart)
+    .filter((key) => /^[1-9]\d*$/.test(key))
     .sort((a, b) => Number(a) - Number(b))
     .map((key) => colour(color.chart[key] ?? "", `color.chart.${key}`));
   if (series.length === 0) design("color.chart has no colours.");

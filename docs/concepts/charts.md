@@ -88,7 +88,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 
 | What | Token |
 | --- | --- |
-| Series, in order; the ninth starts again at the first | `color.chart.1` to `color.chart.8` |
+| Series, in order; after the last, the first again | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
