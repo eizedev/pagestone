@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.

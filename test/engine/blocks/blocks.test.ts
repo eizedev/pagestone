@@ -67,6 +67,16 @@ suite("key figures", () => {
     assert.match(close, /ps-kpi-missed.*>-0\.00%</);
   });
 
+  test("a met or missed target is also marked without colour, after the deviation", () => {
+    // blocks.css draws a check in a met and a cross in a missed key figure's mark
+    const mark =
+      /<span class="ps-kpi-deviation">[^<]*<\/span><span class="ps-kpi-mark"><\/span><\/div>/;
+    assert.match(render(uptime), mark);
+    const missed = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
+    assert.match(missed, /^<div class="ps-kpi ps-kpi-missed">/);
+    assert.match(missed, mark);
+  });
+
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
     const swiss = resolveLocale({ tag: "de-CH" });
     const html = render(
