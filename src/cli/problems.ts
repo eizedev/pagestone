@@ -11,6 +11,7 @@ import {
   type Branding,
   type BudgetProblem,
   type SchemaError,
+  type ViewIssue,
 } from "../engine/index.ts";
 
 /** The exit codes. docs/reference/cli.md lists them, and a test checks the page against this. */
@@ -44,6 +45,8 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** The docs page that says what to do, under the operator's docs base, if links are on. */
   readonly docs?: string;
+  /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
+  readonly issues?: readonly ViewIssue[];
 }
 
 /** A failure of the command line itself, with its exit code. */

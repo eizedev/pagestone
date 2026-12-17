@@ -5,6 +5,7 @@
 // file system error with its path, is no answer for a caller and stays undescribed. Where a docs
 // page explains what to do, the problem links it under the operator's docs base (branding.ts).
 import { BlockError } from "./blocks/limits.ts";
+import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
 import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartError } from "./charts/limits.ts";
@@ -32,6 +33,11 @@ export interface EngineProblem {
   readonly budget?: BudgetProblem;
   /** The docs page that says what to do, when there is one and docs links are on. */
   readonly docs?: string;
+  /**
+   * For `block-view`: every issue pivotkit found in the view, as its code and its place in the
+   * request. pivotkit's messages are left out: they name columns of the data.
+   */
+  readonly issues?: readonly ViewIssue[];
 }
 
 /** Which limit of the print budget a report is over, and by how much. */
@@ -75,9 +81,16 @@ export function describeError(
     error instanceof TextLimitError
   ) {
     const { code, message, path } = error;
-    return path === ""
-      ? { code, message, cause: "input" }
-      : { code, message, path: `/report${path}`, cause: "input" };
+    const problem =
+      path === ""
+        ? ({ code, message, cause: "input" } as const)
+        : ({ code, message, path: `/report${path}`, cause: "input" } as const);
+    if (!(error instanceof PivotViewError)) return problem;
+    const issues = error.issues.map((issue) => ({
+      code: issue.code,
+      path: `/report${issue.path}`,
+    }));
+    return { ...problem, issues };
   }
   if (error instanceof ReportTooLargeError) {
     const { code, message, path, setting, limit, counted } = error;

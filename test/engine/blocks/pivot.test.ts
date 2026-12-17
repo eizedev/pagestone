@@ -12,6 +12,7 @@ import {
   toGrid,
 } from "pivotkit-core";
 import {
+  describeError,
   PivotViewError,
   renderDocument,
   resolveLocale,
@@ -152,10 +153,33 @@ suite("in a document", () => {
     assert.match(html, /\.ps-pivot-subtotal td/);
   });
 
-  test("a view that fails reaches the caller with its issues", async () => {
-    await assert.rejects(document({ rows: ["Secret"] }), (error: unknown) => {
+  test("a view that fails reaches the caller with each issue at its place in the request", async () => {
+    await assert.rejects(document({ rows: ["Secret"], cols: ["Hidden"] }), (error: unknown) => {
       assert.ok(error instanceof PivotViewError);
-      assert.deepEqual(error.issues, [{ code: "unknownField", path: "/view/rows/0" }]);
+      assert.equal(error.path, "/sections/0/blocks/0/view/rows/0");
+      const problem = describeError(error);
+      assert.deepEqual(problem?.issues, [
+        { code: "unknownField", path: "/report/sections/0/blocks/0/view/rows/0" },
+        { code: "unknownField", path: "/report/sections/0/blocks/0/view/cols/0" },
+      ]);
+      // the names in the view are the data's columns: no problem repeats them
+      assert.doesNotMatch(JSON.stringify(problem), /Secret|Hidden/);
+      return true;
+    });
+  });
+
+  test("a view in a column has its issues' paths through the column", async () => {
+    const block = { type: "pivot", data: "sales", view: { rows: ["Secret"] } } as PivotBlock;
+    const columns = { type: "columns" as const, columns: [{ blocks: [] }, { blocks: [block] }] };
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [columns] }] };
+    const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => sales };
+    await assert.rejects(renderDocument({ report }, context), (error: unknown) => {
+      assert.deepEqual(describeError(error)?.issues, [
+        {
+          code: "unknownField",
+          path: "/report/sections/0/blocks/0/columns/1/blocks/0/view/rows/0",
+        },
+      ]);
       return true;
     });
   });
