@@ -47,8 +47,7 @@ function labelsOf(block: PivotBlock, language: string): Labels {
  * cells the pivot may print: the block's limit, or the room left in the report's print budget when
  * that is less. So a pivot past the budget stops while pivotkit builds its trees, or before it
  * builds its grid. A view that collapses groups prints fewer cells than it has groups; it is bound
- * as if it showed them all. pivotkit's `pivotCells` is left at its default: it counts each cell
- * once for every level of subtotal above it, several times what the grid prints.
+ * as if it showed them all.
  */
 const PRINTED = ["groups", "cells"] as const;
 
@@ -59,17 +58,51 @@ function cellsFor(limits: BlockLimits, context: BlockContext) {
   if (budget !== undefined && room < 1) budget.over("printedCells");
   const cells = Math.min(limits.pivotCells, room);
   const bound = Object.fromEntries(PRINTED.map((name) => [name, Math.min(LIMITS[name], cells)]));
-  return { limits: outsideLimits(bound), byBudget: room < limits.pivotCells };
+  return { cells, limits: outsideLimits(bound), byBudget: room < limits.pivotCells };
+}
+
+/**
+ * pivotkit's `pivotCells` for a view that may print `cells`. pivotkit aggregates a cell for each
+ * pair of a row group and a column group the rows have, and for each level of subtotal above them:
+ * (row fields + 1) x (column fields + 1) per pair. Each pair prints a cell for every value, so a
+ * pivot with more pairs than `cells / values` cannot print, and stops before pivotkit stores them.
+ * A view that collapses groups is bound as if it showed them all, as for the groups above.
+ * At the block's default of 20,000 cells, with one value and two fields on each axis, that is
+ * 180,000 aggregated cells instead of pivotkit's 2,000,000. Measured with 100,000 rows, the
+ * default data limit, on a laptop: a pivot rejected here took at most about 45 MiB of heap
+ * and 0.25 s, 0.6 s on a busy machine. At pivotkit's default the same pivots took 57 to 85 MiB.
+ * The time is mostly reading the rows and building the groups, which every pivot of them takes.
+ *
+ * pivotkit's `work`, its cell updates, is left at its default of 100,000,000. It grows with the
+ * data's rows, not with what prints: a pivot of 100,000 rows into a few cells needs millions of
+ * updates. At that default, the heaviest pivots that print took about 150 to 200 ms.
+ *
+ * Returns the bound, and whether the printed cells set it (`byCells`): when they allow more
+ * than pivotkit's own ceiling, the pivot meets pivotkit's limit instead.
+ * @internal exported for its test
+ */
+export function aggregatedFor(
+  view: { readonly [part in "rows" | "cols" | "values"]: readonly unknown[] },
+  cells: number,
+): { pivotCells: number; byCells: boolean } {
+  const perPair = (view.rows.length + 1) * (view.cols.length + 1);
+  const values = Math.max(1, view.values.length);
+  const printable = Math.ceil(cells / values) * perPair;
+  return {
+    pivotCells: Math.min(LIMITS.pivotCells, printable),
+    byCells: printable <= LIMITS.pivotCells,
+  };
 }
 
 /**
  * pivotkit's error for a view or a limit, as a BlockError, or the ReportTooLargeError when the
- * budget set the limit pivotkit met; any other error is a programmer's.
+ * budget set the limit pivotkit met; any other error is a programmer's. `byCells` names the limits
+ * the printed cells set, which the caller reads as cells.
  */
 function blockErrorOf(
   error: unknown,
   limits: BlockLimits,
-  byBudget: boolean,
+  bounds: { byBudget: boolean; byCells: readonly string[] },
   context: BlockContext,
 ): unknown {
   if (!(error instanceof PivotkitError)) return error;
@@ -79,8 +112,8 @@ function blockErrorOf(
   }
   if (error.code !== "LIMIT_EXCEEDED") return error;
   const limit = typeof error.details.limit === "string" ? error.details.limit : "";
-  const printed = (PRINTED as readonly string[]).includes(limit);
-  if (printed && byBudget) context.budget?.over("printedCells");
+  const printed = bounds.byCells.includes(limit);
+  if (printed && bounds.byBudget) context.budget?.over("printedCells");
   const message = printed
     ? `Has more than ${String(limits.pivotCells)} cells, the most a pivot prints. Show fewer fields or filter the rows.`
     : `Needs more than pivotkit's limit ${limit} allows. Show fewer fields or filter the rows.`;
@@ -103,15 +136,20 @@ function gridOf(
 export function renderPivot(block: PivotBlock, context: BlockContext): Html {
   const limits = { ...BLOCK_LIMITS, ...context.limits };
   // what the pivot prints counts against pivotkit's limits before it allocates it
-  const { limits: pivotLimits, byBudget } = cellsFor(limits, context);
+  const { cells, limits: pivotLimits, byBudget } = cellsFor(limits, context);
+  // pivotkit's pivotCells reads as cells only where the printed cells set it, not its own ceiling
+  const byCells: string[] = [...PRINTED];
   let grid: Grid;
   try {
     const data = encodeTable(dataOf(block, context), context.locale.timeZone, pivotLimits);
     const checked = checkedView(block.view, data, pivotLimits);
     const view = { ...checked, formatting: { ...checked.formatting, locale: null } };
-    grid = gridOf(data, view, block, context, pivotLimits);
+    const aggregated = aggregatedFor(view, cells);
+    if (aggregated.byCells) byCells.push("pivotCells");
+    const pivotCells = aggregated.pivotCells;
+    grid = gridOf(data, view, block, context, { ...pivotLimits, pivotCells });
   } catch (error) {
-    throw blockErrorOf(error, limits, byBudget, context);
+    throw blockErrorOf(error, limits, { byBudget, byCells }, context);
   }
   if (grid.bodyRows.length > limits.pivotRows) {
     const message = `Has more than ${String(limits.pivotRows)} rows, the most a pivot prints. Filter the rows or show fewer fields on the rows.`;
