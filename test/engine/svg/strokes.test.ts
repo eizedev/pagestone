@@ -121,10 +121,7 @@ suite("what dashes cost", () => {
     const zeros = "0 ".repeat(1_000);
     assert.equal(extra(`<text stroke-dasharray="${zeros}">a</text>`), 1 + 2 + 2);
     // a list that dashes nothing is still read
-    assert.equal(
-      extra(`${line.replace("/>", ` stroke-dasharray="${"0 ".repeat(1_000)}"/>`)}`),
-      1 + 2 + 2,
-    );
+    assert.equal(extra(`<line x2="1" stroke-dasharray="${zeros}"/>`), 1 + 2 + 2);
   });
 
   test("a dash array counts wherever the stroke takes it from", () => {
