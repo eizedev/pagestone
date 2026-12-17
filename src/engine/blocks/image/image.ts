@@ -2,8 +2,9 @@
 // with a `data:` address, never inline: an image runs no script, loads nothing and keeps its styles
 // to itself. Before that, each is checked. A raster image, also a cover's logo (page.ts), must be
 // the PNG or JPEG it declares, within the byte and pixel limits read from its header; its bytes are
-// written out again, so the address holds nothing but canonical base64. A drawing passes the SVG check with the caller's profile
-// (svg/check.ts), and its drawing cost counts against the report's print budget.
+// written out again, so the address holds nothing but canonical base64. A drawing passes the SVG
+// check with the caller's profile (svg/check.ts), and its drawing cost counts against the report's
+// print budget.
 import { markup, type Html } from "../../html/html.ts";
 import type { ImageBlock, Picture, SvgBlock } from "../../schema/types.ts";
 import { checkDrawing, svgAddress, type CheckedSvg } from "../../svg/check.ts";
