@@ -3,6 +3,7 @@
 // their unicode ranges come from the Fontsource packages that faces.ts names.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { parseFragment } from "parse5";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES, type FontFace } from "./faces.ts";
 import { interCharacters } from "./metrics.ts";
 
@@ -110,31 +111,36 @@ function lacksCharacter(text: string): boolean {
   return false;
 }
 
-// the named references every HTML author writes for text the body font has
-const PLAIN_NAMES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
-const NUMERIC_REFERENCE = /&#(?:x([0-9a-f]{1,6})|([0-9]{1,7}));?/giu;
+// a character reference as HTML writes it: `&rarr;`, `&#8594;` or `&#x2192;`
+const REFERENCE = /&(?:#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/giu;
+// a character escape as CSS writes it: `\2192`
 const CSS_ESCAPE = /\\([0-9a-f]{1,6})/giu;
-const NAMED_REFERENCE = /&([a-z][a-z0-9]*);/giu;
 
 /**
- * Whether a file written by hand, such as a template's Liquid or CSS, writes a character the body
- * font cannot print as a reference: `&#10003;`, `&#x2713;` or `\2713` in CSS. A named reference
- * such as `&rarr;` counts unless it is one of the plain ones: the names are not resolved here,
- * and a needless symbol font costs only bytes.
+ * Whether the HTML writes a character the body font cannot print as a reference. A sanitised text
+ * without tags keeps its references, and a template author may write `&rarr;` for an arrow. The
+ * references are decoded by parse5, as the browser decodes them, once each.
  */
-function referencesCharacter(source: string): boolean {
-  const codes = [
-    ...[...source.matchAll(NUMERIC_REFERENCE)].map(([, hex, decimal]) =>
-      hex === undefined ? Number(decimal) : parseInt(hex, 16),
-    ),
-    ...[...source.matchAll(CSS_ESCAPE)].map(([, hex]) => parseInt(hex ?? "", 16)),
-  ].filter((code) => code <= 0x10ffff);
-  return (
-    lacksCharacter(String.fromCodePoint(...codes)) ||
-    [...source.matchAll(NAMED_REFERENCE)].some(
-      ([, name]) => !PLAIN_NAMES.has(name?.toLowerCase() ?? ""),
-    )
+function referencesCharacter(html: string): boolean {
+  const references = new Set(html.match(REFERENCE));
+  if (references.size === 0) return false;
+  const decoded = parseFragment([...references].join(" ")).childNodes.map((node) =>
+    "value" in node ? node.value : "",
   );
+  return lacksCharacter(decoded.join(""));
+}
+
+/**
+ * Whether a template's CSS writes a character the body font cannot print as an escape, such as
+ * `content: "\2192"`. It reads any backslash with hex digits, also outside a stylesheet: at
+ * worst a document carries the symbol font it does not need.
+ */
+function escapesCharacter(source: string): boolean {
+  for (const [, hex] of source.matchAll(CSS_ESCAPE)) {
+    const code = parseInt(hex ?? "", 16);
+    if (code <= 0x10ffff && lacksCharacter(String.fromCodePoint(code))) return true;
+  }
+  return false;
 }
 
 let symbolRules: string | undefined;
@@ -145,10 +151,8 @@ let symbolRules: string | undefined;
  * faces add about 950 KB of HTML.
  */
 export function symbolStylesheet(text: string, written: readonly string[] = []): string {
-  if (
-    !lacksCharacter(text) &&
-    !written.some((source) => lacksCharacter(source) || referencesCharacter(source))
-  )
+  const needs = (html: string) => lacksCharacter(html) || referencesCharacter(html);
+  if (!needs(text) && !written.some((source) => needs(source) || escapesCharacter(source)))
     return "";
   symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join("\n");
   return symbolRules;

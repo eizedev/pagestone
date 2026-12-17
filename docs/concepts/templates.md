@@ -134,9 +134,9 @@ is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fo
 allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB
 of HTML, only when it prints a character Inter has no glyph for. That character may be in the
 report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
-`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to keep it. A character
-none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine, and so does a symbol
-in a diagram's label: a diagram carries only the body font.
+`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
+keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine,
+and so does a symbol in a diagram's label: a diagram carries only the body font.
 
 ## Limits
 

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { suite, test } from "node:test";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
-import { fontStylesheet } from "../../../src/engine/fonts/embed.ts";
+import { fontStylesheet, symbolStylesheet } from "../../../src/engine/fonts/embed.ts";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import {
@@ -236,6 +236,14 @@ suite("the symbol font in a report", () => {
     assert.deepEqual(embedsSymbols(inText), [true, true]);
     const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
     assert.deepEqual(embedsSymbols(inTitle), [true, true]);
+    // a text in HTML without tags keeps its references; the browser prints them as characters
+    const html = (content: string): Block => ({ type: "text", format: "html", content });
+    const referenced = await render({ sections: [{ blocks: [html("a &rarr; b")] }] });
+    assert.deepEqual(embedsSymbols(referenced), [true, true]);
+    const latinReferences = await render({
+      sections: [{ blocks: [html("&copy; &mdash; &eacute;")] }],
+    });
+    assert.deepEqual(embedsSymbols(latinReferences), [false, false]);
     // within the range of Inter's Latin subset, but without a glyph in it
     for (const missing of ["‰", "\u2011"]) {
       const html = await render({ sections: [{ blocks: [text(`a${missing}b`)] }] });
@@ -265,10 +273,16 @@ suite("the symbol font in a template", () => {
       assert.deepEqual(embedsSymbols(await inTemplate(main)), [true, true], main);
     }
     for (const main of [
-      "&amp; &lt; &#64; &#xE9; &nbsp;",
+      "&amp; &lt; &#64; &#xE9; &nbsp; &copy; 2026 &mdash; &hellip; &bogus;",
       '<style>b::after { content: "\\e9" }</style>',
     ]) {
       assert.deepEqual(embedsSymbols(await inTemplate(main)), [false, false], main);
+    }
+  });
+
+  test("stays out of every built-in template's own files", () => {
+    for (const template of Object.values(builtinTemplates())) {
+      assert.equal(symbolStylesheet("", Object.values(template.files)), "", template.name);
     }
   });
 
