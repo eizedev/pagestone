@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images, their pixels, diagrams and drawing cost over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, pages, images, their pixels and bytes, diagrams and drawing cost over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -23,6 +23,7 @@ There are two layers:
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
+| `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all image and SVG blocks of the report: each picture's file, each drawing's checked SVG |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
 
@@ -49,6 +50,12 @@ There are two layers:
   only the file says them; Chromium is still not touched. 50 million pixels are two images at the
   [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels and counts only
   as an image.
+- **Image bytes.** The document carries each picture and drawing as text, and Node.js and Chromium
+  hold that text several times on its way to the print. So the bytes cost memory of their own,
+  which the pixels do not bound: a small picture that does not compress has few pixels and many
+  bytes. Each `image` block counts the bytes of its file, each `svg` block those of its drawing
+  after the SVG check, as each block renders. 16 MiB hold one picture at the
+  [limit of one image](../reference/blocks.md#image) of 10 MiB.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
@@ -61,7 +68,7 @@ There are two layers:
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
 approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
-the pixels of images were measured on a laptop (below).
+the pixels and bytes of images were measured on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -96,8 +103,24 @@ bytes per pixel, so a few large photos can take more than the slot. A measuremen
 So the default of 50 million pixels costs Chromium's renderer about 250 MiB on its own. Like the
 other limits, it is not added up with them, and a report at several limits at once has not been
 measured. Past two such images, the renderer grew little more on the laptop; a container on Linux
-has not confirmed that, so the default does not rely on it. The pixels do not bound the bytes of
-the image files, which a report also carries several times on its way to Chromium.
+has not confirmed that, so the default does not rely on it.
+
+The bytes of images were measured on the same laptop, with pictures of 2 MiB each that do not
+compress and have few pixels, so only their bytes cost memory. The peaks of Node.js and of all
+Chromium processes:
+
+| Image bytes | Node.js | Chromium |
+| --- | --- | --- |
+| none | about 300 MiB | about 420 MiB |
+| 8 MiB | about 420 MiB | about 565 MiB |
+| 16 MiB | about 520 MiB | about 755 MiB |
+
+Each MiB of image bytes took Node.js about 14 MiB and Chromium about 20 MiB. These are the sums of
+each process's resident memory, which count shared memory more than once, so they are upper
+bounds. At 32 MiB, the print ran past the job's time limit of 60 seconds. In a container, about 44
+MiB of such pictures took more than 1 GB. So the default of 16 MiB fits a job's slot of 512 MiB.
+A measurement in a container with the same pictures is still open
+([#181](https://github.com/eizedev/pagestone/issues/181)).
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.

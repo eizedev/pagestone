@@ -32,6 +32,15 @@ export interface PrintBudget {
    * about 250 MiB on a laptop (docs/concepts/limits.md).
    */
   readonly totalImagePixels: number;
+  /**
+   * The most bytes of all image and SVG blocks together: each picture's file, each drawing's
+   * checked SVG. The document carries them as text, and Node.js and Chromium hold that text several
+   * times on its way to the print, so the bytes cost memory that the pixels do not bound. On a
+   * laptop, each MiB of image bytes that do not compress took Node.js about 14 MiB and Chromium
+   * about 20 MiB, so 16 MiB fit the slot of a job; a container on Linux has not confirmed that yet
+   * (docs/concepts/limits.md).
+   */
+  readonly totalImageBytes: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
   /**
@@ -48,6 +57,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   pages: 100,
   images: 20,
   totalImagePixels: 50_000_000,
+  totalImageBytes: 16 * 1024 * 1024,
   diagrams: 20,
   drawingCost: 100_000,
 });
@@ -64,6 +74,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   pages: "pages",
   images: "images",
   totalImagePixels: "image pixels",
+  totalImageBytes: "image bytes",
   diagrams: "diagrams",
   drawingCost: "units of drawing cost",
 };
@@ -138,6 +149,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     printedCells: 0,
     images: 0,
     totalImagePixels: 0,
+    totalImageBytes: 0,
     diagrams: 0,
     drawingCost: 0,
   };

@@ -49,6 +49,7 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
   const size = rasterSize(bytes, block.mediaType, limits.imagePixels);
   // the pixels of all images together, from the header, before Chromium decodes any of them
   context.budget?.count("totalImagePixels", size.width * size.height);
+  context.budget?.count("totalImageBytes", bytes.length);
   return placed(
     `data:${block.mediaType};base64,${bytes.toString("base64")}`,
     block.alt,
@@ -69,5 +70,7 @@ export function renderSvg(block: SvgBlock, context: BlockContext): Html {
     throw new BlockError("block-image", message, "/content");
   }
   context.budget?.count("drawingCost", svg.cost);
+  // the drawing as the document carries it
+  context.budget?.count("totalImageBytes", utf8Bytes(svg.xml));
   return placed(svgAddress(svg.xml), block.alt, block.width);
 }
