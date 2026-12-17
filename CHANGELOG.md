@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
+  of each template's example, the reference images the tests compare every print with
+  ([#189](https://github.com/eizedev/pagestone/issues/189)).
 - [Templates](https://pagestone.dev/reference/templates/) `report-landscape`, `sla`, `invoice` and
   `documentation` beside `report`, each with an example request in the `examples` folder. Every
   page names the report's title at the top and its number of all pages at the foot, as `3 / 12`;
@@ -89,6 +92,17 @@ All notable changes to Pagestone are listed here. The format follows
   Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
   A tag is at most 35 characters, a time zone at most 64
   ([#87](https://github.com/eizedev/pagestone/issues/87)).
+- One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
+  block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
+  an element counts once for each time it is drawn, a filter, a mask or a pattern more, also from a
+  `<style>` rule. A drawing over a cost of 50,000 is refused, and the costs of all SVG blocks count
+  against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
+  filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
+  nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
+  `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
+  a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with more than
+  64 entries or with a function is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
+  [#126](https://github.com/eizedev/pagestone/issues/126)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds

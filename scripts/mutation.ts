@@ -6,15 +6,30 @@
 // Files outside the config's `mutate` patterns are left out, so its exclusions hold here too. With
 // no file left it says so and exits 0. Inside GitHub Actions it writes the score and the mutants
 // that survived into the job summary (GITHUB_STEP_SUMMARY); the HTML report is in
-// reports/mutation/. The exit code is StrykerJS's: 0 unless the run itself failed.
+// reports/mutation/.
+//
+// MUTATION_MINUTES, when set, limits the run: StrykerJS is stopped then, and the summary counts the
+// mutants it tested until that point, from the incremental report it saves when it is stopped. The
+// exit code is StrykerJS's, 0 unless the run itself failed, and 0 when the time limit stopped it.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const REPORT = join(root, "reports/mutation/mutation.json");
+/**
+ * StrykerJS's incremental report: written after every run, and when the time limit stops it, with
+ * the mutants tested so far.
+ */
+const INCREMENTAL = "reports/mutation/incremental.json";
+
+/** How the time limit stopped a run: after how many minutes, and the files the run was given. */
+export interface Stopped {
+  minutes: number;
+  given: readonly string[];
+}
 
 /** The mutants listed in the job summary at most; the HTML report has them all. */
 const LISTED = 100;
@@ -97,8 +112,30 @@ const unreached = (mutants: readonly Mutant[]) =>
   mutants.some((mutant) => mutant.status === "NoCoverage") &&
   mutants.every((mutant) => !DETECTED.has(mutant.status) && mutant.status !== "Survived");
 
-/** The job summary: the score per file, then the mutants the tests missed. */
-export function summary(report: Report): string {
+/** What the summary says above the table of a run the time limit stopped. */
+function stoppedNote({ minutes, given }: Stopped, report: Report): string[] {
+  const left = given.filter((file) => !Object.hasOwn(report.files, file));
+  return [
+    `Stopped at the time limit of ${String(minutes)} minutes. Killed, Timeout and Survived count ` +
+      "only the mutants tested by then; No coverage counts them all, as StrykerJS finds those " +
+      "before the first test. Run `npm run mutation -- <file>` locally for the rest.",
+    "",
+    ...(left.length > 0
+      ? [
+          `Not in the report (not reached, or without mutants): ${left.map((file) => `\`${file}\``).join(", ")}.`,
+          "",
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The job summary: the score per file, then the mutants the tests missed. `stopped` says how the
+ * time limit stopped the run, so the report holds only the mutants tested by then.
+ */
+export function summary(report: Report, stopped?: Stopped): string {
+  // a stopped run leaves no HTML report, only the incremental one in JSON
+  const reportKind = stopped === undefined ? "HTML" : "JSON (incremental.json)";
   const files = Object.entries(report.files).sort(([a], [b]) => (a < b ? -1 : 1));
   const rows = files.map(([file, { mutants }]) => {
     const statuses = mutants.map((mutant) => mutant.status);
@@ -107,7 +144,10 @@ export function summary(report: Report): string {
     );
     return `| \`${file}\` | ${score(statuses)} | ${counts.join(" | ")} |`;
   });
-  const notReached = files.filter(([, { mutants }]) => unreached(mutants)).map(([file]) => file);
+  // in a stopped run, a file with no mutant tested yet looks the same
+  const notReached = stopped
+    ? []
+    : files.filter(([, { mutants }]) => unreached(mutants)).map(([file]) => file);
   const missed = files
     .filter(([file]) => !notReached.includes(file))
     .flatMap(([file, { mutants }]) => missedMutants(file, mutants));
@@ -115,6 +155,7 @@ export function summary(report: Report): string {
   return [
     "## Mutation testing (report-only)",
     "",
+    ...(stopped ? stoppedNote(stopped, report) : []),
     "| File | Score | Killed | Timeout | Survived | No coverage |",
     "| --- | --- | --- | --- | --- | --- |",
     ...rows,
@@ -129,9 +170,9 @@ export function summary(report: Report): string {
       : `No ${notReached.length > 0 ? "other " : ""}mutant survived.`,
     "",
     ...missed.slice(0, LISTED),
-    ...(rest > 0 ? [`- and ${String(rest)} more in the HTML report`] : []),
+    ...(rest > 0 ? [`- and ${String(rest)} more in the ${reportKind} report`] : []),
     "",
-    "The HTML report is in the artifact `mutation-report`. stryker.config.js says how to read it.",
+    `The ${reportKind} report is in the artifact \`mutation-report\`. stryker.config.js says how to read it.`,
     "",
   ].join("\n");
 }
@@ -154,14 +195,36 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     const core = createRequire(import.meta.url).resolve("@stryker-mutator/core/package.json");
     const stryker = join(dirname(core), "bin/stryker.js");
-    const run = spawnSync(process.execPath, [stryker, "run", "--mutate", files.join(",")], {
+    const minutes = Number(process.env.MUTATION_MINUTES ?? "0");
+    // a partial report of an earlier run would let incremental mode reuse its results
+    rmSync(join(root, INCREMENTAL), { force: true });
+    const args = [
+      "run",
+      "--mutate",
+      files.join(","),
+      "--incremental",
+      "--incrementalFile",
+      INCREMENTAL,
+    ];
+    // on SIGINT, StrykerJS saves the incremental report before it exits; a hang in its clean-up is
+    // left to the workflow step's own time limit
+    const limit = minutes > 0 ? { timeout: minutes * 60_000, killSignal: "SIGINT" as const } : {};
+    const run = spawnSync(process.execPath, [stryker, ...args], {
       cwd: root,
       stdio: "inherit",
+      ...limit,
     });
-    if (run.status === 0 && summaryFile) {
-      const report = JSON.parse(readFileSync(REPORT, "utf8")) as Report;
-      appendFileSync(summaryFile, summary(report));
+    // StrykerJS exits with a code of its own then, so the timeout tells that the limit stopped it
+    const timedOut = (run.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT";
+    const read = (file: string) => JSON.parse(readFileSync(file, "utf8")) as Report;
+    let text = "";
+    if (run.status === 0) text = summary(read(REPORT));
+    else if (timedOut && existsSync(join(root, INCREMENTAL))) {
+      text = summary(read(join(root, INCREMENTAL)), { minutes, given: files });
+    } else if (timedOut) {
+      text = `Stopped at the time limit of ${String(minutes)} minutes before a mutant was tested.\n`;
     }
-    process.exitCode = run.status ?? 1;
+    if (summaryFile && text) appendFileSync(summaryFile, text);
+    process.exitCode = timedOut ? 0 : (run.status ?? 1);
   }
 }

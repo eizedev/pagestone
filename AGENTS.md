@@ -83,7 +83,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   [diagrams](docs/concepts/diagrams.md)). `finish/` checks every finished PDF and sets its
   metadata, with pdf-lib; `finished-engine.ts` wraps each engine in it, so no PDF leaves without the
   check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
-  `src/engine/diagram/` holds the diagram block, its limits and the check of its SVG.
+  `src/engine/diagram/` holds the diagram block and its limits; `src/engine/svg/` the one check of
+  every SVG, charts included, with its limits and drawing cost ([SVG check](docs/concepts/svg.md)).
 - `src/engine/templates/` - the template pipeline: the operator's templates by name (`catalogue.ts`)
   and the built-in ones in `builtin/`, as Liquid and CSS files. A report's document renders in a
   fresh worker with its limits: `host.ts` starts it, `setup.ts` runs LiquidJS inside it
@@ -110,9 +111,10 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.dev`), built with Zensical from
   `zensical.toml`. `overrides/` sets the page titles and adds the link preview tags, and
-  `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
-  are not committed. `docs/images/` holds the images of the README and the site, light and dark,
-  drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
+  `scripts/docs-assets.sh` copies the brand images from `assets/` and the golden references'
+  pages (the templates reference shows them) into `docs/assets/`, where they are not committed.
+  `docs/images/` holds the images of the README and the site, light and dark, drawn by
+  `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generators of
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and

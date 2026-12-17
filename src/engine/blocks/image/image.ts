@@ -2,12 +2,12 @@
 // with a `data:` address, never inline: an image runs no script, loads nothing and keeps its styles
 // to itself. Before that, each is checked. A raster image must be the PNG or JPEG it declares, within
 // the byte and pixel limits read from its header; its bytes are written out again, so the address
-// holds nothing but canonical base64. A drawing is parsed as XML and refused if it holds scripts,
-// HTML, links or styles that load something: the diagram block's check (diagram/svg.ts), the same
-// rules for every SVG a report places as an image (#95 joins the SVG checks of the engine).
-import { checkSvg, svgAddress, SvgRefusal } from "../../diagram/svg.ts";
-import { escapeHtml, markup, type Html } from "../../html/html.ts";
+// holds nothing but canonical base64. A drawing passes the SVG check with the caller's profile
+// (svg/check.ts), and its drawing cost counts against the report's print budget.
+import { markup, type Html } from "../../html/html.ts";
 import type { ImageBlock, SvgBlock } from "../../schema/types.ts";
+import { checkDrawing, svgAddress, type CheckedSvg } from "../../svg/check.ts";
+import { SvgRefusal } from "../../svg/refusal.ts";
 import { utf8Bytes } from "../../text/limits.ts";
 import type { BlockContext } from "../context.ts";
 import { BLOCK_LIMITS, BlockError, base64Length, type BlockLimits } from "../limits.ts";
@@ -54,74 +54,18 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
   );
 }
 
-/**
- * What drawing programs write that is no drawing: the XML declaration, comments (in XML, also those
- * inside a <style>, as the parser would drop them), a DOCTYPE that only names the SVG DTD, Inkscape's
- * editor settings and the metadata block; a CDATA section becomes the escaped text it holds, which
- * the parser reads as the same text. The check refuses each of them, so they go first; it
- * then checks whatever remains, so a cut that takes too little or too much lets nothing by. A
- * DOCTYPE with an internal subset, which could define entities, stays and is refused.
- */
-const HEAD =
-  /^\uFEFF?\s*(?:<\?xml\s[^>]*\?>)?\s*(?:<!DOCTYPE\s+svg(?:\s+PUBLIC\s+"[^"[\]]*"\s+"[^"[\]]*")?\s*>)?/;
-
-/** `svg` without each part from `open` to `close`; each search goes on from the last, so linear. */
-function cut(svg: string, open: string, close: (svg: string, from: number) => number): string {
-  let kept = "";
-  let from = 0;
-  for (let at = svg.indexOf(open, from); at !== -1; at = svg.indexOf(open, from)) {
-    const end = close(svg, at + open.length);
-    if (end === -1) break; // left in place: the check refuses what is not well-formed
-    kept += svg.slice(from, at);
-    from = end;
-  }
-  return kept + svg.slice(from);
-}
-
-/** The end of an element that starts before `from`: its `/>`, or its closing tag. */
-const elementEnd = (name: string) => (svg: string, from: number) => {
-  const tag = svg.indexOf(">", from);
-  if (tag === -1 || svg[tag - 1] === "/") return tag === -1 ? -1 : tag + 1;
-  const closing = svg.indexOf(`</${name}>`, tag);
-  return closing === -1 ? -1 : closing + name.length + 3;
-};
-
-/** CDATA sections as the text they hold, escaped, which the parser reads as the same text. */
-function withoutCdata(svg: string): string {
-  let kept = "";
-  let from = 0;
-  for (let at = svg.indexOf("<![CDATA[", from); at !== -1; at = svg.indexOf("<![CDATA[", from)) {
-    const end = svg.indexOf("]]>", at + 9);
-    if (end === -1) break; // left in place, and refused
-    kept += svg.slice(from, at) + escapeHtml(svg.slice(at + 9, end));
-    from = end + 3;
-  }
-  return kept + svg.slice(from);
-}
-
-function withoutEditorParts(svg: string): string {
-  const comments = cut(withoutCdata(svg), "<!--", (text, from) => {
-    const end = text.indexOf("-->", from);
-    return end === -1 ? -1 : end + 3;
-  });
-  const parts = ["sodipodi:namedview", "metadata"].reduce(
-    (text, name) => cut(text, `<${name}`, elementEnd(name)),
-    comments,
-  );
-  return parts.replace(HEAD, "");
-}
-
 export function renderSvg(block: SvgBlock, context: BlockContext): Html {
   const limits = limitsOf(context);
   if (utf8Bytes(block.content) > limits.svgBytes) throw tooLarge("drawing", limits.svgBytes);
-  let xml: string;
+  let svg: CheckedSvg;
   try {
-    xml = checkSvg(withoutEditorParts(block.content)).xml;
+    svg = checkDrawing(block.content, "caller");
   } catch (error) {
-    if (!(error instanceof Error && error.cause instanceof SvgRefusal)) throw error;
-    // the reason is one of the check's own words, never a part of the drawing
-    const message = `The drawing is refused: ${error.cause.reason}.`;
+    if (!(error instanceof SvgRefusal)) throw error;
+    // the reason is in the check's own words, quoting at most a short, plain element name
+    const message = `The drawing is refused: ${error.reason}.`;
     throw new BlockError("block-image", message, "/content");
   }
-  return placed(svgAddress(xml), block.alt, block.width);
+  context.budget?.count("drawingCost", svg.cost);
+  return placed(svgAddress(svg.xml), block.alt, block.width);
 }

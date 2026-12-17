@@ -23,12 +23,12 @@ of that major version, so a Node.js patch reaches CI without a commit. Then, in 
 
 ```bash
 npm ci
-npx playwright-core install chromium-headless-shell
+node src/cli/bin.ts install-browser
 ```
 
-The second line downloads Chromium once: the tests print PDFs in it
-([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10 or later, Chromium's
-sandbox may need an AppArmor profile; that page says which.
+The second line is `pagestone install-browser` run from the checkout. It downloads Chromium once:
+the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
+or later, Chromium's sandbox may need an AppArmor profile; that page says which.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
 npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
