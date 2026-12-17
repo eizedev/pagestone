@@ -44,6 +44,13 @@ export interface PrintBudget {
    * such fit the slot of a job.
    */
   readonly drawingCost: number;
+  /**
+   * The most UTF-8 bytes of all SVG blocks together, counted before each is parsed. The check of a
+   * drawing blocks Node.js, and its time grows with the bytes, not with the drawing cost: on a
+   * laptop, the slowest drawings measured took about 0.7 s per MiB, some of them at a drawing cost
+   * of 1,600. So 4 MiB, two drawings at the limit of one (BLOCK_LIMITS.svgBytes), take about 3 s.
+   */
+  readonly totalSvgBytes: number;
 }
 
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
@@ -53,6 +60,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   totalImagePixels: 50_000_000,
   diagrams: 20,
   drawingCost: 100_000,
+  totalSvgBytes: 4 * 1024 * 1024,
 });
 
 /** A limit of the budget, by its name: the setting an operator raises. */
@@ -69,6 +77,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   totalImagePixels: "image pixels",
   diagrams: "diagrams",
   drawingCost: "units of drawing cost",
+  totalSvgBytes: "bytes of SVG",
 };
 
 /**
@@ -124,7 +133,8 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
  * the cells of its tables (text/text-block.ts), a block that places an image or a diagram one
  * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out),
- * and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * and an SVG block its bytes before the check and its drawing cost once the check has weighed it
+ * (blocks/image/image.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -171,6 +181,7 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
     totalImagePixels: 0,
     diagrams: 0,
     drawingCost: 0,
+    totalSvgBytes: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
   let height = 0;

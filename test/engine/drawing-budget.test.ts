@@ -1,5 +1,6 @@
-// The drawing cost of the print budget: what the SVG blocks of a report cost Chromium to print,
-// as the SVG check weighs each (svg/cost.ts), summed over the report.
+// The print budget of the SVG blocks of a report, summed over the report: their drawing cost, what
+// they cost Chromium to print as the SVG check weighs each (svg/cost.ts), and their bytes, which
+// the check's time grows with.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
@@ -15,18 +16,25 @@ const report = (...blocks: Block[]) => ({
   report: { schemaVersion: 1 as const, sections: [{ blocks: [] }, { blocks }] },
 });
 
-/** Renders `blocks` within a drawing cost of `limit`, then fails them with one unit less. */
-async function edge(blocks: Block[], limit: number, path: string): Promise<void> {
-  await renderDocument(report(...blocks), context, { budget: { drawingCost: limit } });
+type Setting = "drawingCost" | "totalSvgBytes";
+
+/** Renders `blocks` within `limit` of `setting`, then fails them with one unit less. */
+async function edge(
+  blocks: Block[],
+  limit: number,
+  path: string,
+  setting: Setting = "drawingCost",
+): Promise<void> {
+  await renderDocument(report(...blocks), context, { budget: { [setting]: limit } });
   await assert.rejects(
-    renderDocument(report(...blocks), context, { budget: { drawingCost: limit - 1 } }),
+    renderDocument(report(...blocks), context, { budget: { [setting]: limit - 1 } }),
     (error: unknown) => {
       assert.ok(error instanceof ReportTooLargeError, String(error));
-      const { setting, limit: over, counted } = error;
+      const { limit: over, counted } = error;
       assert.deepEqual(
-        { setting, over, counted, path: error.path },
+        { setting: error.setting, over, counted, path: error.path },
         {
-          setting: "drawingCost",
+          setting,
           over: limit - 1,
           counted: limit,
           path,
@@ -70,5 +78,35 @@ suite("drawing cost", () => {
       columns: [{ blocks: [drawing(99)] }, { blocks: [drawing(99)] }],
     } as Block;
     await edge([drawing(99), columns], 300, "/sections/1/blocks/1/columns/1/blocks/0");
+  });
+});
+
+suite("SVG bytes", () => {
+  const drawing = (text: string): Block => ({
+    type: "svg",
+    alt: "",
+    content: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text>${text}</text></svg>`,
+  });
+  const bytes = (block: Block) =>
+    block.type === "svg" ? Buffer.byteLength(block.content, "utf8") : 0;
+
+  test("the UTF-8 bytes of all drawings add up, also in a column", async () => {
+    const blocks = [drawing("Grüße"), drawing("Plan")];
+    const columns = { type: "columns", columns: [{ blocks: [] }, { blocks: [drawing("x")] }] };
+    const all = [...blocks, columns as Block];
+    // the columns block itself has no bytes: its drawing counts apart
+    const total = all.reduce((sum, block) => sum + bytes(block), 0) + bytes(drawing("x"));
+    await edge(all, total, "/sections/1/blocks/2/columns/1/blocks/0", "totalSvgBytes");
+  });
+
+  test("a drawing over the bytes fails before its check, which would refuse it", async () => {
+    const refused: Block = { type: "svg", alt: "", content: "<svg><script/></svg>" };
+    const first = drawing("Plan");
+    await assert.rejects(
+      renderDocument(report(first, refused), context, {
+        budget: { totalSvgBytes: bytes(first) },
+      }),
+      (error: unknown) => error instanceof ReportTooLargeError && error.setting === "totalSvgBytes",
+    );
   });
 });
