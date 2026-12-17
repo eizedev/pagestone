@@ -61,6 +61,8 @@ suite("what a custom property or a base address cannot hide", () => {
     assert.equal(reason(svg("<style>svg{--g:var(--f) var(--f)}</style>")), refused);
     const registered = `@property --f{syntax:'*';inherits:true;initial-value:${blurs}}`;
     assert.equal(reason(svg(`<style>${registered}</style>`)), refused);
+    const hidden = `@media all{rect{--m:env(safe-area-inset-top,[;]) ${layers}}}`;
+    assert.equal(reason(svg(`<style>${hidden}</style>`)), refused);
     // a font, as Mermaid writes it, draws nothing
     const font = ":root{--font:Inter,sans-serif}text{font-family:var(--font)}";
     assert.equal(reason(svg(`<style>${font}</style><text>a</text>`)), "accepted");

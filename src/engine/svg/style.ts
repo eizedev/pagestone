@@ -82,11 +82,33 @@ export function checkCustom(value: string): void {
   if (DRAWS.test(value)) throw new SvgRefusal("a custom property that draws");
 }
 
+/**
+ * The declarations of CSS text, split at ";", "{" and "}" outside strings and brackets, as CSS
+ * splits them: a bracket may hold a ";" that ends nothing. One pass over the text.
+ */
+function piecesOf(css: string): string[] {
+  const pieces: string[] = [];
+  let piece = "";
+  let depth = 0;
+  for (let at = 0; at < css.length;) {
+    const { end, text } = partAt(css, at);
+    at = end;
+    if (text === "(" || text === "[") depth += 1;
+    else if ((text === ")" || text === "]") && depth > 0) depth -= 1;
+    else if (depth === 0 && (text === ";" || text === "{" || text === "}")) {
+      pieces.push(piece);
+      piece = "";
+      continue;
+    }
+    piece += text;
+  }
+  pieces.push(piece);
+  return pieces;
+}
+
 /** Whether CSS text defines a custom property, or a registered one's initial value, that draws. */
 const customDraws = (text: string) =>
-  text
-    .split(/[;{}]/)
-    .some((piece) => /^\s*(?:--|initial-value\b)/i.test(piece) && DRAWS.test(piece));
+  piecesOf(text).some((piece) => /^\s*(?:--|initial-value\b)/i.test(piece) && DRAWS.test(piece));
 
 /**
  * The pictures of CSS that is not read declaration by declaration: every filter function in it,
