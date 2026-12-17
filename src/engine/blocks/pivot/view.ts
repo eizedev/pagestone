@@ -20,6 +20,7 @@ export interface ViewIssue {
  * which name columns of the data.
  */
 export class PivotViewError extends BlockError {
+  /** Relative to the block until placeIn() puts the block's place in front. */
   issues: readonly ViewIssue[];
 
   constructor(issues: readonly ViewIssue[]) {

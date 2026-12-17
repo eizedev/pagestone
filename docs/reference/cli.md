@@ -145,7 +145,7 @@ With `--json`, the same error is one JSON object on one line:
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
-| `issues` | for `block-view`: every issue of a pivot's view, as pivotkit's `code` and its `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
+| `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `docs` | for `launch` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
 The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the

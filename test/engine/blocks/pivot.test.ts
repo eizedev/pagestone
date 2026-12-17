@@ -167,4 +167,20 @@ suite("in a document", () => {
       return true;
     });
   });
+
+  test("a view in a column has its issues' paths through the column", async () => {
+    const block = { type: "pivot", data: "sales", view: { rows: ["Secret"] } } as PivotBlock;
+    const columns = { type: "columns" as const, columns: [{ blocks: [] }, { blocks: [block] }] };
+    const report = { schemaVersion: 1 as const, sections: [{ blocks: [columns] }] };
+    const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => sales };
+    await assert.rejects(renderDocument({ report }, context), (error: unknown) => {
+      assert.deepEqual(describeError(error)?.issues, [
+        {
+          code: "unknownField",
+          path: "/report/sections/0/blocks/0/columns/1/blocks/0/view/rows/0",
+        },
+      ]);
+      return true;
+    });
+  });
 });
