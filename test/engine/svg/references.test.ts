@@ -2,8 +2,8 @@
 // Chromium draws, and what drawing programs and Mermaid write that passes.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { checkSvg } from "../../../src/engine/diagram/svg.ts";
-import { reason, refused, svg } from "./svg-cases.ts";
+import { checkDrawing } from "../../../src/engine/svg/check.ts";
+import { reason, refused, svg } from "./cases.ts";
 
 /** Six levels, each drawing the one below ten times: a million elements from a few kilobytes. */
 function nested(target: (id: string, inner: string) => string, reference: (id: string) => string) {
@@ -46,9 +46,11 @@ const REFERENCES: Record<string, string> = {
     `<style>rect.a { mask: url(#m) }</style><mask id="m">${"<circle r='1'/>".repeat(1000)}</mask>` +
       '<rect class="a"/>'.repeat(100),
   ),
-  "a reference to nothing": svg('<rect fill="url(#nothing)"/>'),
   "a reference the check cannot resolve for sure": svg(
     '<linearGradient id="a;b"/><rect style="fill: url(#a;b)"/>',
+  ),
+  "a quoted reference to an id with a space": svg(
+    '<linearGradient id="a b"/><rect style="fill: url(\'#a b\')"/>',
   ),
   "a reference loop": svg('<g id="g"><use href="#g"/></g>'),
   "references nested deeper than drawings need": svg(
@@ -138,7 +140,10 @@ test("a refused reference names its reason", () => {
     reason(REFERENCES["nested masks, the reference in capitals"] ?? ""),
     "references that draw too much",
   );
-  assert.equal(reason(REFERENCES["a reference to nothing"] ?? ""), "a reference to nothing");
+  assert.equal(
+    reason(REFERENCES["a reference the check cannot resolve for sure"] ?? ""),
+    "a reference the check cannot read",
+  );
   assert.equal(reason(REFERENCES["a reference loop"] ?? ""), "a reference loop");
   assert.equal(
     reason(REFERENCES["references nested deeper than drawings need"] ?? ""),
@@ -158,7 +163,7 @@ test("a refused reference names its reason", () => {
   );
   assert.equal(
     reason(MARKERS["a marker a path takes from a custom property of its group"]),
-    "a custom property that references",
+    "a custom property that draws",
   );
   assert.equal(
     reason(MARKERS["a marker on a group, after an at-rule's block"]),
@@ -187,17 +192,19 @@ suite("what stays of references", () => {
       // a marker at the end of a long path is drawn once, as on Mermaid's edges
       `<marker id="m">${"<circle r='1'/>".repeat(100)}</marker>` +
         `<path d="M0 0${" L1 1".repeat(1000)}" marker-end="url(#m)"/>`,
+      // a reference to nothing draws nothing, as a drawing program may leave one behind
+      '<rect width="9" height="9" fill="url(#gone)" style="stroke: url(#gone2)"/>',
       // a shadow rule that matches a few elements, as Mermaid writes them
       "<style>#d .node rect { filter: drop-shadow(0 0 0 gray) } /* } */</style>" +
         '<g class="node"><rect width="9" height="9"/></g>'.repeat(20),
     ]) {
-      assert.doesNotThrow(() => checkSvg(svg(drawing, XLINK)));
+      assert.doesNotThrow(() => checkDrawing(svg(drawing, XLINK), "diagram"));
     }
   });
 
   test("an attribute with more references than a call takes, and gradients in many rules", () => {
     const many = `<linearGradient id="a"/><rect style="${"fill: url(#a);".repeat(150_000)}"/>`;
-    assert.doesNotThrow(() => checkSvg(svg(many)));
+    assert.doesNotThrow(() => checkDrawing(svg(many), "diagram"));
     // as Illustrator writes them: a class per gradient, each element painting with one or two
     const gradients = Array.from(
       { length: 30 },
@@ -209,16 +216,17 @@ suite("what stays of references", () => {
       (_, n) => `<path class="c${String(n % 30)}" d="M0 0"/>`,
     );
     const illustrator = `<style>${rules.join("")}</style>${gradients.join("")}${shapes.join("")}`;
-    assert.doesNotThrow(() => checkSvg(svg(illustrator)));
+    assert.doesNotThrow(() => checkDrawing(svg(illustrator), "diagram"));
   });
 
   test("gradients that take their stops from another, and a filter with a gradient inside", () => {
-    const { xml } = checkSvg(
+    const { xml } = checkDrawing(
       svg(
         '<defs><linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" href="#a"/>' +
           '<filter id="f"><feFlood flood-color="url(#b)"/></filter></defs>' +
           '<rect width="9" height="9" fill="url(#b)" filter="url(#f)"/>',
       ),
+      "diagram",
     );
     assert.match(xml, /href="#a"/);
   });

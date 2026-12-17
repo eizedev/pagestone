@@ -1,9 +1,11 @@
-// The SVG sanitiser alone, on SVG no renderer would write: every element and attribute outside the
-// allowlist goes, every value outside its form goes, and ids and references to them get the prefix.
+// The chart's profile of the SVG check alone, on SVG no renderer would write: every element and
+// attribute outside the allowlist goes, every value outside its form goes, and ids and references
+// to them get the prefix. What no list can drop, the parser's bounds and the cost, is refused.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { sanitiseSvg } from "../../../src/engine/charts/svg.ts";
-import { elements } from "./svg-tree.ts";
+import { sanitiseSvg } from "../../../src/engine/svg/chart.ts";
+import { SvgRefusal } from "../../../src/engine/svg/refusal.ts";
+import { elements } from "../charts/svg-tree.ts";
 
 const wrap = (inner: string) => `<svg width="10" height="10" viewBox="0 0 10 10">${inner}</svg>`;
 const clean = (inner: string) => sanitiseSvg(wrap(inner), "c");
@@ -47,5 +49,23 @@ suite("svg sanitiser", () => {
     assert.equal(found.find((e) => e.tag === "clipPath")?.attrs.id, "c-c0");
     assert.equal(found.find((e) => e.tag === "g")?.attrs["clip-path"], "url(#c-c0)");
     assert.equal(found.at(-1)?.attrs.fill, "url(#c-g1)");
+  });
+});
+
+suite("svg sanitiser, refused", () => {
+  test("refuses what the parser and the cost are kept from, as for a drawing", () => {
+    for (const inner of [
+      "<g>".repeat(65) + "</g>".repeat(65),
+      "<rect></rect>".repeat(50_001),
+      // what stays is weighed: a gradient of many stops on many elements
+      `<defs><linearGradient id="zr0-g">${"<stop></stop>".repeat(2000)}</linearGradient></defs>` +
+        '<rect fill="url(#zr0-g)"></rect>'.repeat(300),
+    ]) {
+      assert.throws(() => clean(inner), SvgRefusal);
+    }
+    // what comes back beside the root counts with it
+    for (const inner of ["<g></g>".repeat(50_001)]) {
+      assert.throws(() => sanitiseSvg(`${wrap("")}<svg>${inner}</svg>`, "c"), SvgRefusal);
+    }
   });
 });
