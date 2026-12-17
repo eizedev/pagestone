@@ -1,5 +1,5 @@
-// The image bytes of the print budget: the files of all image blocks and the checked SVG of all
-// drawings, summed over the report, since the document carries each of them as text.
+// The image bytes of the print budget: the files of all image blocks, summed over the report, since
+// the document carries each of them as text. SVG blocks count their bytes against totalSvgBytes.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -8,7 +8,6 @@ import {
   resolveLocale,
   type Block,
 } from "../../src/engine/index.ts";
-import { checkDrawing } from "../../src/engine/svg/check.ts";
 import { PNG, pngHeader } from "./blocks/helpers.ts";
 
 const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
@@ -17,7 +16,7 @@ const report = (...blocks: Block[]) => ({
   report: { schemaVersion: 1 as const, sections: [{ blocks: [] }, { blocks }] },
 });
 
-test("the bytes of all pictures and drawings count, also in a column, up to the block over them", async () => {
+test("the bytes of all pictures count, also in a column, up to the block over them", async () => {
   const picture = (content: string): Block => ({
     type: "image",
     mediaType: "image/png",
@@ -29,11 +28,8 @@ test("the bytes of all pictures and drawings count, also in a column, up to the 
   const drawing: Block = { type: "svg", content: plan, alt: "Plan" };
   const inColumns = { type: "columns", columns: [{ blocks: [] }, { blocks: [picture(PNG)] }] };
   const blocks = [picture(pngHeader(4, 4)), drawing, inColumns as Block];
-  // the document carries a picture's file and a drawing's checked SVG
-  const total =
-    Buffer.from(pngHeader(4, 4), "base64").length +
-    Buffer.byteLength(checkDrawing(plan, "caller").xml) +
-    Buffer.from(PNG, "base64").length;
+  // the document carries each picture's file; the drawing between them adds nothing here
+  const total = Buffer.from(pngHeader(4, 4), "base64").length + Buffer.from(PNG, "base64").length;
   await renderDocument(report(...blocks), context, { budget: { totalImageBytes: total } });
   await assert.rejects(
     renderDocument(report(...blocks), context, { budget: { totalImageBytes: total - 1 } }),
@@ -54,15 +50,8 @@ test("the bytes of all pictures and drawings count, also in a column, up to the 
   );
 });
 
-test("a drawing alone counts its checked SVG, and the first block over the limit fails", async () => {
+test("a drawing counts against totalSvgBytes, not against the image bytes", async () => {
   const plan = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle r="4"/></svg>';
-  const bytes = Buffer.byteLength(checkDrawing(plan, "caller").xml);
   const drawing: Block = { type: "svg", content: plan, alt: "Plan" };
-  await assert.rejects(
-    renderDocument(report(drawing, drawing), context, { budget: { totalImageBytes: bytes } }),
-    (error: unknown) =>
-      error instanceof ReportTooLargeError &&
-      error.counted === 2 * bytes &&
-      error.path === "/sections/1/blocks/1",
-  );
+  await renderDocument(report(drawing, drawing), context, { budget: { totalImageBytes: 0 } });
 });

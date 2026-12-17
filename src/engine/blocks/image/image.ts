@@ -60,7 +60,10 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
 
 export function renderSvg(block: SvgBlock, context: BlockContext): Html {
   const limits = limitsOf(context);
-  if (utf8Bytes(block.content) > limits.svgBytes) throw tooLarge("drawing", limits.svgBytes);
+  const bytes = utf8Bytes(block.content);
+  if (bytes > limits.svgBytes) throw tooLarge("drawing", limits.svgBytes);
+  // the bytes of all drawings together, before the check, whose time grows with them
+  context.budget?.count("totalSvgBytes", bytes);
   let svg: CheckedSvg;
   try {
     svg = checkDrawing(block.content, "caller");
@@ -71,7 +74,5 @@ export function renderSvg(block: SvgBlock, context: BlockContext): Html {
     throw new BlockError("block-image", message, "/content");
   }
   context.budget?.count("drawingCost", svg.cost);
-  // the drawing as the document carries it
-  context.budget?.count("totalImageBytes", utf8Bytes(svg.xml));
   return placed(svgAddress(svg.xml), block.alt, block.width);
 }

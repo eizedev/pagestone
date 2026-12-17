@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
+  4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
+  the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
+  A report with more SVG than that now fails with `report-too-large`
+  ([#186](https://github.com/eizedev/pagestone/issues/186)).
 - The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
   of each template's example, the reference images the tests compare every print with
   ([#189](https://github.com/eizedev/pagestone/issues/189)).
@@ -34,7 +39,7 @@ All notable changes to Pagestone are listed here. The format follows
   blocks, and 100 pages. Image and SVG blocks count against 20 images, and diagram blocks will
   count against 20 once the report takes them. All PNG and JPEG images together count against 50
   million pixels, read from each file's header before anything decodes it
-  ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all image and SVG blocks
+  ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all PNG and JPEG images
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
@@ -105,22 +110,23 @@ All notable changes to Pagestone are listed here. The format follows
   Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
   A tag is at most 35 characters, a time zone at most 64
   ([#87](https://github.com/eizedev/pagestone/issues/87)).
-- One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
-  block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
-  an element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode
-  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws and the entries of
-  its dash array. One whose length the check cannot know is refused: dashed text, a shape CSS
-  sizes and a non-scaling stroke. A drawing over a cost of 50,000 is refused, and the costs of all
-  SVG blocks count
-  against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
-  filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
-  nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
-  `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
-  a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with a function
-  is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
+- One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg` block,
+  with the same bounds and a profile for each source. It weighs each drawing's cost to print: an
+  element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode more,
+  also from a `<style>` rule. So does each shadow or image on the root's box. A dashed stroke counts
+  the dashes it draws and the entries of its dash array. One whose length the check cannot know is
+  refused: dashed text, a shape CSS sizes and a non-scaling stroke. A drawing over a cost of 50,000
+  is refused, and the costs of all SVG blocks count against the new budget setting `drawingCost`,
+  100,000 by default. A report with many or large filtered drawings may now fail with
+  `report-too-large`. A drawing may now hold a reference to nothing, Unicode ids, Inkscape's path
+  effects and a font name with an `@`, and takes its size from `width` and `height` when it has no
+  `viewBox`. Newly refused are a quoted reference to an id with a space and a path or shape in CSS,
+  such as `clip-path: polygon()`. A dash array with a function, a box shadow from a custom
+  property, and `attr()` or `if()` in CSS are refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
   [#126](https://github.com/eizedev/pagestone/issues/126),
   [#184](https://github.com/eizedev/pagestone/issues/184),
-  [#200](https://github.com/eizedev/pagestone/issues/200)).
+  [#200](https://github.com/eizedev/pagestone/issues/200),
+  [#185](https://github.com/eizedev/pagestone/issues/185)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds
@@ -204,6 +210,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The SVG check of diagrams and of a caller's SVG images no longer makes a `jsdom` window for
+  each drawing. Each window cost about 1.3 MB outside the JavaScript heap, so a long-running
+  server grew with every drawing it checked; closing the window did not free it. One shared window
+  now parses every drawing into a document of its own
+  ([#196](https://github.com/eizedev/pagestone/issues/196)).
 - `renderPdf` and `renderDocument` check the block limits of their options as they check the
   print budget: a wrong value, such as `pivotCells: 0`, or an unknown name fails with a
   `RangeError` that names the setting, before any data is read. Before, the value reached pivotkit,
