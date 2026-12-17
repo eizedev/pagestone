@@ -188,10 +188,14 @@ suite("rates and numbers", () => {
         { ...item, taxRate: "20.00" },
       ]),
     );
-    assert.deepEqual(
-      rows(html).map((row) => row.split("|")[3] ?? row.split("|")[0]),
-      ["10%", "20%", "Net", "VAT 10%", "VAT 20%", "Total"],
-    );
+    assert.deepEqual(rows(html), [
+      "Fee|1|€100.00|10%|€100.00",
+      "Fee|1|€100.00|20%|€100.00",
+      "Net|€200.00",
+      "VAT 10%|€10.00",
+      "VAT 20%|€20.00",
+      "Total|€230.00",
+    ]);
   });
 
   test("amounts follow the locale of numbers", () => {

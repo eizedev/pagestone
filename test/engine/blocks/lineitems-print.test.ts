@@ -31,12 +31,13 @@ suite("columns", () => {
   });
 
   test("each column is as wide as its longest text, the heading included", () => {
-    const description = "A description of thirty chars";
-    const html = render(invoice([{ description, quantity: 1, unitPrice: "10" }], "EUR", PLAIN));
-    // the share of each column, as the table measures it: 29, "Quantity" 8, "Unit price" 10, and
-    // "Amount" or "€10.00", 6, characters
+    const description = "Consulting and travel, March.";
+    const html = render(invoice([{ description, quantity: 3, unitPrice: "1000" }], "EUR", PLAIN));
+    // the longest text of each column: the description (29), the heading "Quantity" (8) over "3",
+    // the heading "Unit price" (10) over "€1,000.00" (9), and "€3,000.00" (9) over "Amount" (6);
+    // the table prints each as its share of the whole width (table/print.ts)
     const widths = [...html.matchAll(/<col style="width: ([\d.]+)%">/g)].map(([, w]) => Number(w));
-    const characters = [description.length, 8, 10, 6];
+    const characters = [29, 8, 10, 9];
     const all = characters.reduce((sum, each) => sum + each, 0);
     assert.deepEqual(
       widths,
@@ -77,7 +78,9 @@ suite("the print budget", () => {
       ReportTooLargeError,
     );
   });
+});
 
+suite("long invoices", () => {
   test("a long invoice prints in chunks like a table, its sums after the last line", () => {
     const items = Array.from({ length: 1000 }, (_, i) => ({
       description: `Line ${String(i)}`,
