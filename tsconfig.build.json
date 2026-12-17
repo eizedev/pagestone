@@ -12,5 +12,8 @@
     "outDir": "dist",
     "declaration": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The design tokens' source is read only by scripts/tokens.ts, which writes generated/ from it;
+  // the engine imports generated/. A module of src/ that imports the source brings it back in.
+  "exclude": ["src/engine/tokens/default.ts"]
 }
