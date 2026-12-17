@@ -133,7 +133,8 @@ past the job's time limit of 60 seconds. In a container, about 44 MiB of such pi
 MiB. So the default of 16 MiB lies between the container's figure and the laptop's upper bound,
 about one slot. A measurement in a container with the same pictures is still open
 ([#181](https://github.com/eizedev/pagestone/issues/181)). The document also carries the SVG
-drawings, up to the 4 MiB of `totalSvgBytes`; the two limits are not added up.
+drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
+210 KB per drawing. The limits are not added up.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
