@@ -118,12 +118,13 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
   `stage-package.ts` build the npm package and install it in a clean folder.
-  `whole-change.ts` checks a pull request's whole-change section.
+  `whole-change.ts` checks a pull request's whole-change section. `mutation.ts` runs the mutation
+  testing on trial ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
 - `styles/` - Vale's project style and vocabulary.
-- `.github/` - the CI, release and docs workflows, issue forms, the pull request templates (the
-  default one and `release.md`), CODEOWNERS, Dependabot.
+- `.github/` - the CI, mutation testing, release and docs workflows, issue forms, the pull request
+  templates (the default one and `release.md`), CODEOWNERS, Dependabot.
 - `.claude/settings.json`, `.editorconfig`, `.gitattributes`, `.npmrc`, `.prettierignore`,
-  `knip.json`, `.jscpd.json` - settings for every contributor and tool.
+  `knip.json`, `.jscpd.json`, `stryker.config.js` - settings for every contributor and tool.
 
 ## Commands
 
@@ -230,7 +231,8 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
   This includes changes to rule files: this file, `PRODUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`,
   `RELEASING.md`, `docs/versioning.md`, the pull request templates, `.github/workflows/release.yml`,
   `.github/CODEOWNERS`, `.vale.ini` with `styles/`, `scripts/growth.ts` with
-  `scripts/growth-baseline.json`, and the decision records.
+  `scripts/growth-baseline.json`, `stryker.config.js` (its exclusions hide code from mutation
+  testing), and the decision records.
 - Release pull requests are merged by a maintainer only.
 
 ## Issues and pull requests
