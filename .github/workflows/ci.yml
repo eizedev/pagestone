@@ -139,6 +139,9 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+      # Playwright's installer rather than `pagestone install-browser`: after npm ci, npx runs the
+      # playwright-core the lock file pins, the installer the command starts too, so both install
+      # the same build into the same folder. test/cli/browser.test.ts tests the command.
       - name: Chromium
         if: matrix.check == 'test' || matrix.check == 'golden'
         run: npx playwright-core install chromium-headless-shell
