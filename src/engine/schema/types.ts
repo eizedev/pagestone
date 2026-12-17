@@ -60,12 +60,16 @@ export interface PivotBlock {
   };
 }
 
-/** An image block: a PNG or JPEG file as base64. */
-export interface ImageBlock {
-  type: "image";
+/** A picture in PNG or JPEG as base64: an image block's, or a cover's logo. */
+export interface Picture {
   mediaType: "image/png" | "image/jpeg";
   content: string;
   alt: string;
+}
+
+/** An image block: a picture, placed at a width of its own. */
+export interface ImageBlock extends Picture {
+  type: "image";
   width?: number;
 }
 
@@ -154,6 +158,7 @@ export interface CoverBlock {
   title: string;
   subtitle?: string;
   details?: KeyValuePair[];
+  logo?: Picture;
 }
 
 export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;

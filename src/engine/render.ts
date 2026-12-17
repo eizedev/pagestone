@@ -12,7 +12,7 @@ import { readDataSets } from "./data/sets.ts";
 import { JOB_LIMITS, runJob } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { RenderRequest } from "./schema/types.ts";
+import type { Picture, RenderRequest } from "./schema/types.ts";
 import { renderDocument } from "./templates/document.ts";
 
 export interface RenderOptions {
@@ -40,6 +40,11 @@ export interface RenderOptions {
    * its pdfProducer in its metadata.
    */
   readonly branding?: Branding;
+  /**
+   * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
+   * shows it.
+   */
+  readonly logo?: Picture;
 }
 
 /**
@@ -73,6 +78,7 @@ export async function renderPdf(
         locale,
         data: (name: string) => data.get(name),
         limits: blockLimits,
+        ...(options.logo === undefined ? {} : { logo: options.logo }),
       };
       const html = await renderDocument(request, context, { job, budget });
       const title = request.report.title;

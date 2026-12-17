@@ -80,7 +80,7 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
   report.sections.forEach(({ blocks }, index) => {
     blocks.forEach((block, at) => {
       inBlock(place(index, at), () => {
-        countBlock(block, budget);
+        countBlock(block, budget, context);
       });
     });
   });

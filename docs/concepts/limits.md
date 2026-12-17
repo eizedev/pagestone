@@ -21,7 +21,7 @@ There are two layers:
 | --- | --- | --- |
 | `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
 | `pages` | 100 | the pages of the PDF |
-| `images` | 20 | the image and SVG blocks of the report |
+| `images` | 20 | the image and SVG blocks of the report, and the logo of each cover |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
@@ -44,14 +44,15 @@ There are two layers:
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
-  draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
-  leave the budget out, and the blocks are counted before the first one renders.
-- **Image pixels.** Each `image` block counts its pixels, read from its file's header before
-  anything decodes it. Unlike the count of images, they are counted as each block renders, since
-  only the file says them; Chromium is still not touched. 50 million pixels are two images at the
-  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it counts as an
-  image, with its drawing cost and its bytes.
+  `image` and `svg` count as images, also in a column of a `columns` block. A cover with a logo,
+  its own or the operator's, counts as one image too. No block of a report draws a diagram yet.
+  Each block type names in one place what it counts, so a new type cannot leave the budget out,
+  and the blocks are counted before the first one renders.
+- **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its
+  file's header before anything decodes it. Unlike the count of images, they are counted as each
+  block renders, since only the file says them; Chromium is still not touched. 50 million pixels
+  are two images at the [limit of one image](../reference/blocks.md#image). An SVG drawing has no
+  pixels: it counts as an image, with its drawing cost and its bytes.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or

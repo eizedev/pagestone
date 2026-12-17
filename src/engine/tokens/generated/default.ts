@@ -44,4 +44,5 @@ export const tokens = {
     height: "297mm",
     margin: { top: "22mm", bottom: "20mm", inside: "20mm", outside: "20mm" },
   },
+  logo: { width: "60mm", height: "18mm" },
 } as const;

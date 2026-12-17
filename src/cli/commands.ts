@@ -2,12 +2,15 @@
 // the request the same way, from a file or standard input, bounded before it is parsed.
 import { dirname, resolve } from "node:path";
 import {
+  BLOCK_LIMITS,
+  brandingLogo,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
   REQUEST_DATA_LIMITS,
   validateRequest,
   type Branding,
+  type Picture,
   type RenderRequest,
 } from "../engine/index.ts";
 import {
@@ -126,7 +129,16 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s producer. */
+/** The operator's logo from the file the branding setting `logo` names, checked; none without one. */
+async function readLogo(branding: Branding): Promise<Picture | undefined> {
+  if (branding.logo === null) return undefined;
+  return brandingLogo(await readGivenFile(branding.logo, BLOCK_LIMITS.imageBytes), branding);
+}
+
+/**
+ * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
+ * producer and logo.
+ */
 export async function render(
   request: string,
   flags: RenderFlags,
@@ -141,13 +153,16 @@ export async function render(
     );
   }
   const files = dataFiles(flags);
+  // the operator's file first: a wrong one stops every render, whatever the request
+  const logo = await readLogo(branding);
   const parsed = await readRequest(request, io);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
   try {
-    pdf = await renderPdf(parsed, { engine, contents, branding });
+    const options = { engine, contents, branding };
+    pdf = await renderPdf(parsed, logo === undefined ? options : { ...options, logo });
   } finally {
     await engine.close();
   }

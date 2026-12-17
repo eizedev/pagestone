@@ -69,6 +69,7 @@ groups:
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
 | `page` | the sheet's width and height, and its margins |
+| `logo` | the width and height a cover's logo fits in |
 
 The [generated stylesheet](https://github.com/eizedev/pagestone/blob/main/src/engine/tokens/generated/default.css)
 lists every token with its value. Token names are public interface: a release may add one, and

@@ -21,7 +21,7 @@ import { renderKeyValue } from "./keyvalue.ts";
 import { renderKpi } from "./kpi.ts";
 import { renderLineItems } from "./lineitems/lineitems.ts";
 import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
-import { renderCover, renderPagebreak } from "./page.ts";
+import { coverLogo, renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
 
@@ -52,9 +52,10 @@ const RENDERERS: Renderers = {
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels of
  * an image in the image block, from its file's header. A columns block counts the blocks in its
- * columns. Every type is named, so a new block type cannot leave the budget out unseen.
+ * columns, and a cover one image when it shows a logo. Every type is named, so a new block type
+ * cannot leave the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | "inner" | "logo" | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -67,7 +68,7 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   lineitems: undefined,
   columns: "inner",
   pagebreak: undefined,
-  cover: undefined,
+  cover: "logo",
 };
 
 /**
@@ -91,12 +92,19 @@ export function inBlock<T>(place: string, work: () => T): T {
 /**
  * Counts what `block` places as a whole against the report's print budget, with the blocks in its
  * columns. renderDocument counts every block of a report this way before any block renders, so a
- * report with too many diagrams fails before the first is drawn.
+ * report with too many diagrams fails before the first is drawn. `context` holds the operator's
+ * logo, which a cover without a logo of its own shows.
  */
-export function countBlock(block: Block, budget: BudgetCounter): void {
+export function countBlock(
+  block: Block,
+  budget: BudgetCounter,
+  context: Pick<BlockContext, "logo"> = {},
+): void {
   // an own property only, as for the renderers
   const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-  if (counts === "inner" && block.type === "columns") {
+  if (counts === "logo" && block.type === "cover") {
+    if (coverLogo(block, context) !== undefined) budget.count("images", 1);
+  } else if (counts === "inner" && block.type === "columns") {
     block.columns.forEach((column, i) => {
       column.blocks.forEach((inner, j) => {
         inBlock(`/columns/${String(i)}/blocks/${String(j)}`, () => {
@@ -104,7 +112,9 @@ export function countBlock(block: Block, budget: BudgetCounter): void {
         });
       });
     });
-  } else if (counts !== undefined && counts !== "inner") budget.count(counts, 1);
+  } else if (counts !== undefined && counts !== "inner" && counts !== "logo") {
+    budget.count(counts, 1);
+  }
 }
 
 /**

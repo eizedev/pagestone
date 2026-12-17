@@ -8,6 +8,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
+  title: its own, in the new field `logo`, else the operator's, from the new
+  [branding setting](https://pagestone.dev/reference/branding/) `logo`
+  (`PAGESTONE_BRANDING_LOGO`), a PNG or JPEG file. The logo passes the checks of an image block
+  and counts as one image of the print budget. It fits in the frame of the new design tokens
+  `logo.width` and `logo.height`. A cover without either looks as before
+  ([#140](https://github.com/eizedev/pagestone/issues/140)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.

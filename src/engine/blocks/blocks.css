@@ -160,8 +160,8 @@ h3.ps-heading {
 
 /*
  * A cover on a page of its own: the CSS page ps-cover, which a template may style with
- * `@page ps-cover`. The title stands at the top, the details at the foot of the page. At least a
- * page high, not exactly: a cover with more details than fit goes on over the next page.
+ * `@page ps-cover`. The logo and the title stand at the top, the details at the foot of the page.
+ * At least a page high, not exactly: a cover with more details than fit goes on over the next page.
  */
 .ps-cover {
   page: ps-cover;
@@ -172,6 +172,13 @@ h3.ps-heading {
   box-sizing: border-box;
   padding: var(--ps-space-6) 0;
   break-after: page;
+}
+/* the cover's logo above the title, in its proportions within the frame of the logo tokens */
+.ps-cover-logo {
+  display: block;
+  max-width: var(--ps-logo-width);
+  max-height: var(--ps-logo-height);
+  margin: 0 0 var(--ps-space-6);
 }
 .ps-cover-title {
   font-size: var(--ps-font-size-cover);
