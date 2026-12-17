@@ -1,16 +1,14 @@
-// What CSS a drawing may not hold because the drawing cost cannot follow it: long dash arrays,
-// text shadows, custom properties that draw elsewhere, and a base address for its references.
+// What CSS a drawing may not hold because the drawing cost cannot follow it: functions in dash
+// arrays, text shadows, custom properties that draw elsewhere, and a base address for its references.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { cpuSince, reason, svg } from "./cases.ts";
 
 suite("what lists a drawing may hold", () => {
-  test("a dash array longer than drawings use, or a text shadow, is refused wherever it is", () => {
-    const refused = "a dash array longer than drawings use";
+  test("a function in a dash array, or a text shadow, is refused wherever it is", () => {
+    const refused = "a function in a dash array";
     const shadowed = "a text shadow: a filter does the same, and is weighed";
-    const dashes = "1 ".repeat(65);
-    assert.equal(reason(svg(`<style>.a{stroke-dasharray:${dashes}}</style>`)), refused);
-    assert.equal(reason(svg(`<g stroke-dasharray="${dashes}"/>`)), refused);
+    const dashes = "1 calc(2 * 3) ";
     assert.equal(reason(svg(`<text style="text-shadow:0 0 1em">a</text>`)), shadowed);
     assert.equal(reason(svg(`<style>g{text-shadow/**/:0 0 1em}</style>`)), shadowed);
     assert.equal(reason(svg(`<text style="text-shadow: none">a</text>`)), "accepted");
@@ -26,7 +24,8 @@ suite("what lists a drawing may hold", () => {
     assert.equal(reason(svg(`<style>${hidden}</style>`)), refused);
     const cut = `a:&quot;q&#10;;b:&quot;/*&quot;; stroke-dasharray:${dashes}; c:&quot;*/&quot;`;
     assert.notEqual(reason(svg(`<text style="${cut}">a</text>`)), "accepted");
-    assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
+    // a list of plain numbers is weighed, however long (strokes.test.ts)
+    assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(1_000)}"/>`)), "accepted");
     assert.equal(reason(svg(`<g stroke-dasharray="${"4.2e-05 ".repeat(64)}"/>`)), "accepted");
     const labels = `<text aria-label="Bob's shape(s)" font-family="Bob's Sans">a /* b</text>`;
     assert.equal(reason(svg(`<g id="it's">${labels}</g>`)), "accepted");

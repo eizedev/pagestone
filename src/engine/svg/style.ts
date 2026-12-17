@@ -2,7 +2,7 @@
 // rules. Escapes are refused before (check.ts), so a name is always spelt as written. Where the
 // reading could differ from Chromium's, it reads more, never less: what it cannot place counts for
 // every element (references.ts).
-import { dashDensity } from "./dashes.ts";
+import { dashDensity, dashEntries } from "./dashes.ts";
 import { SvgRefusal } from "./refusal.ts";
 
 /** References: `url(#id)` in any case, quoted or not; `#id` in an `href` is read separately. */
@@ -65,6 +65,8 @@ export interface Pictures {
   blends: number;
   /** The densest dash array, in dashes per unit of length (dashes.ts). */
   dashes: number;
+  /** The longest dash array, in entries: Chromium reads all of them for each dashed stroke. */
+  dashLength: number;
   /** Shapes set in CSS, such as a width: the check cannot know the length of such a stroke. */
   shapes: number;
   /** Vector effects, such as a non-scaling stroke, which dashes it at its size on the page. */
@@ -79,6 +81,7 @@ export function addPictures(total: Pictures, more: Pictures): void {
   total.masks += more.masks;
   total.blends += more.blends;
   total.dashes = Math.max(total.dashes, more.dashes);
+  total.dashLength = Math.max(total.dashLength, more.dashLength);
   total.shapes += more.shapes;
   total.unscaled += more.unscaled;
 }
@@ -88,6 +91,7 @@ export const noPictures = (): Pictures => ({
   masks: 0,
   blends: 0,
   dashes: 0,
+  dashLength: 0,
   shapes: 0,
   unscaled: 0,
 });
@@ -113,6 +117,7 @@ export function picturesOf(property: string, value: string): Pictures {
     masks: mask ? count(value, MASK_IMAGE) : 0,
     blends: BLEND_PROPERTY.test(property) && !NO_BLEND.test(value) ? 1 : 0,
     dashes: property === "stroke-dasharray" ? dashDensity(value) : 0,
+    dashLength: property === "stroke-dasharray" ? dashEntries(value).length : 0,
     shapes: SHAPE_PROPERTY.test(property) ? 1 : 0,
     unscaled: property === "vector-effect" && !NO_EFFECT.test(value) ? 1 : 0,
   };
@@ -175,6 +180,10 @@ export function picturesIn(css: string): Pictures {
     blends: count(text, /(?<![\w-])(?:-webkit-)?mix-blend-mode\s*:/gi),
     dashes: dashArrays.reduce(
       (densest, [, value = ""]) => Math.max(densest, dashDensity(value)),
+      0,
+    ),
+    dashLength: dashArrays.reduce(
+      (longest, [, value = ""]) => Math.max(longest, dashEntries(value).length),
       0,
     ),
     shapes: count(text, new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi")),
