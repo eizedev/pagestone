@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
-import type { Block, ContentBlock } from "../schema/types.ts";
+import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
@@ -29,6 +29,14 @@ type Renderers = {
   [T in Block["type"]]: (block: Extract<Block, { type: T }>, context: BlockContext) => Html;
 };
 
+/** A diagram block's image, drawn before the blocks render; a block nobody drew is a caller's mistake. */
+function renderDiagram(block: DiagramBlock, context: BlockContext): Html {
+  const image = context.diagram?.(block);
+  if (image === undefined) throw new TypeError("The diagram block was not drawn.");
+  // renderDiagramBlock made the <img> from the checked SVG, with every attribute escaped
+  return markup`<div class="ps-image">${trustedHtml(image)}</div>`;
+}
+
 const RENDERERS: Renderers = {
   heading: renderHeading,
   text: (block, { budget }) =>
@@ -41,6 +49,7 @@ const RENDERERS: Renderers = {
   address: renderAddress,
   keyvalue: renderKeyValue,
   lineitems: renderLineItems,
+  diagram: renderDiagram,
   columns: (block, context) =>
     renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
   pagebreak: renderPagebreak,
@@ -51,10 +60,10 @@ const RENDERERS: Renderers = {
  * What one block of each type counts against the report's print budget as a whole: an image or a
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks. A columns
- * block counts the blocks in its columns. Every type is named, so a new block type cannot leave
- * the budget out unseen.
+ * block counts nothing itself: countBlock counts the blocks in its columns. Every type is named,
+ * so a new block type cannot leave the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -65,7 +74,8 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   address: undefined,
   keyvalue: undefined,
   lineitems: undefined,
-  columns: "inner",
+  diagram: "diagrams",
+  columns: undefined,
   pagebreak: undefined,
   cover: undefined,
 };
@@ -91,23 +101,42 @@ export function inBlock<T>(place: string, work: () => T): T {
   }
 }
 
+/** Calls `visit` with `block`, then with each block in its columns, with its place under `block`. */
+function walk(block: Block, place: string, visit: (block: Block, place: string) => void): void {
+  visit(block, place);
+  if (block.type !== "columns") return;
+  block.columns.forEach((column, i) => {
+    column.blocks.forEach((inner, j) => {
+      walk(inner, `${place}/columns/${String(i)}/blocks/${String(j)}`, visit);
+    });
+  });
+}
+
+/**
+ * Calls `visit` with every block of the report, a columns block before the blocks in its columns,
+ * each with its place in the report as a JSON Pointer.
+ */
+export function eachBlock(report: Report, visit: (block: Block, place: string) => void): void {
+  report.sections.forEach(({ blocks }, index) => {
+    blocks.forEach((block, at) => {
+      walk(block, `/sections/${String(index)}/blocks/${String(at)}`, visit);
+    });
+  });
+}
+
 /**
  * Counts what `block` places as a whole against the report's print budget, with the blocks in its
  * columns. renderDocument counts every block of a report this way before any block renders, so a
  * report with too many diagrams fails before the first is drawn.
  */
 export function countBlock(block: Block, budget: BudgetCounter): void {
-  // an own property only, as for the renderers
-  const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-  if (counts === "inner" && block.type === "columns") {
-    block.columns.forEach((column, i) => {
-      column.blocks.forEach((inner, j) => {
-        inBlock(`/columns/${String(i)}/blocks/${String(j)}`, () => {
-          countBlock(inner, budget);
-        });
-      });
+  walk(block, "", (each, place) => {
+    inBlock(place, () => {
+      // an own property only, as for the renderers
+      const counts = Object.hasOwn(COUNTS, each.type) ? COUNTS[each.type] : undefined;
+      if (counts !== undefined) budget.count(counts, 1);
     });
-  } else if (counts !== undefined && counts !== "inner") budget.count(counts, 1);
+  });
 }
 
 /**

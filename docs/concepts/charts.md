@@ -26,8 +26,9 @@ with any field it does not know is refused.
 }
 ```
 
-The report schema's chart block ([#14](https://github.com/eizedev/pagestone/issues/14)) takes
-these fields and adds where the values come from in the data.
+The report schema has no chart block yet
+([#155](https://github.com/eizedev/pagestone/issues/155)): it will take these fields and add where
+the values come from in the data.
 
 ## Chart types
 
@@ -60,7 +61,7 @@ A chart shows numbers and dates in the request's [locale](locale.md), with the s
 [formats](locale.md#formats) as tables and KPIs. Every number, on an axis, on a bar, in a gauge or
 on the scale of a heatmap, takes one number format, such as a percentage or a currency. Categories
 that are dates take one date format. The chart block of the report schema will name both
-([#14](https://github.com/eizedev/pagestone/issues/14)). Neither ECharts' own formats nor the
+([#155](https://github.com/eizedev/pagestone/issues/155)). Neither ECharts' own formats nor the
 machine's locale or time zone ever show.
 
 ## Design

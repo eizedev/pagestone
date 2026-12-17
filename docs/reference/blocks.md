@@ -1,6 +1,6 @@
 ---
 title: Blocks
-description: The blocks a report is built from - heading, text, key figure, table, pivot, image, SVG drawing, address, key-value pairs and line items, and the layout blocks - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+description: The blocks a report is built from - heading, text, key figure, table, pivot, image, SVG drawing, diagram, address, key-value pairs and line items, and the layout blocks - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
 ---
 
 # Blocks
@@ -18,6 +18,7 @@ A report is a list of sections, and each section a list of blocks. A block is an
 | [`pivot`](#pivot) | a pivot table of a data set, from a pivotkit view |
 | [`image`](#image) | a picture in PNG or JPEG |
 | [`svg`](#svg-drawing) | a drawing in SVG |
+| [`diagram`](#diagram) | a Mermaid diagram, drawn from its source |
 | [`address`](#address) | a postal address, line by line |
 | [`keyvalue`](#key-value-pairs) | labels with their values, such as an invoice's number and date |
 | [`lineitems`](#line-items) | the lines of an invoice, with the net total, the tax of each rate and the total |
@@ -357,8 +358,30 @@ its `width` and `height`.
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
 no script and loads nothing. Text that names `font-family: Inter` prints in the bundled body font;
 text in another font prints in whatever font the server has
-([fonts](../concepts/svg.md#fonts)). Diagrams from [Mermaid](../concepts/diagrams.md) go through
-the same check.
+([fonts](../concepts/svg.md#fonts)). [Diagrams](#diagram) go through the same check.
+
+## Diagram
+
+A diagram you send as its [Mermaid](https://mermaid.js.org/) source, such as a flowchart or a
+sequence. Pagestone draws it and places it as an image.
+
+```json
+{
+  "type": "diagram",
+  "format": "mermaid",
+  "content": "flowchart LR\n  accTitle: Order flow\n  Order --> Invoice --> Payment"
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `format` | yes | how the source is written: `mermaid` |
+| `content` | yes | the diagram's source, at most 50 KiB |
+
+The image's alternative text is the diagram's `accTitle`, written in the source as above. The
+image takes its size from the diagram, at most the full width. A report draws at most 20 diagrams,
+as its [print budget](../concepts/limits.md#the-print-budget) says. What a diagram can do, how it
+is drawn safely, its limits and its errors are on the [diagrams page](../concepts/diagrams.md).
 
 ## Address
 
@@ -524,7 +547,8 @@ A `block-view` error names the first issue's place in the view, such as `/view/f
 every issue with pivotkit's code and place in `issues`. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
-A text block fails with the codes on the [text page](../concepts/text.md#limits).
+A text block fails with the codes on the [text page](../concepts/text.md#limits), a diagram with
+the codes on the [diagrams page](../concepts/diagrams.md#errors).
 
 ## Blocks in a template
 

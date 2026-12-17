@@ -40,8 +40,8 @@ There are two layers:
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
-  draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
+  `image` and `svg` count as images, `diagram` as a diagram, also in a column of a `columns` block.
+  Each block type names in one place what it counts, so a new type cannot
   leave the budget out, and the blocks are counted before the first one renders.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check

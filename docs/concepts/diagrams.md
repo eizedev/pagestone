@@ -18,8 +18,8 @@ the report as an image. Mermaid comes with Pagestone, so drawing needs no networ
 ```
 
 `format` is `mermaid`. Kroki's formats, such as PlantUML and Graphviz, come later
-([#51](https://github.com/eizedev/pagestone/issues/51)). The report schema takes the block with the
-other blocks ([#14](https://github.com/eizedev/pagestone/issues/14)).
+([#51](https://github.com/eizedev/pagestone/issues/51)). The diagram block stands in a section or
+in a column, as the [blocks page](../reference/blocks.md#diagram) shows.
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. Without
 one, the image has an empty alternative text.
@@ -74,9 +74,10 @@ A block over a limit fails the render, and nothing of the block is printed.
 | SVG | 2 MiB | the image goes into the document the print page loads |
 | Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
-Once the report schema takes the diagram block, a report draws at most 20 diagrams, counted before
-the first is drawn: that is part of its [print budget](limits.md). The server's settings will make these adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)). Each diagram is one job of the shared
+A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
+[print budget](limits.md). The server's settings will make these adjustable
+([#30](https://github.com/eizedev/pagestone/issues/30)). A report draws its diagrams one after the other, before
+its blocks render, within the time limit of the whole render. Each diagram is one job of the shared
 browser, like a print; the limit on parallel jobs
 ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once. Chromium
 bounds the memory of each page, and a page that runs out crashes and fails its block.

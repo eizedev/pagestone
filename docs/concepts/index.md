@@ -35,8 +35,9 @@ It is 60 seconds by default. The server's settings will make it adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
 
 When the time runs out, the render fails with `job-timeout`, and the error names the step that was
-running: `data`, `blocks`, `template` or `print`. What the render started stops at once: the
-template's worker ends, and the print's browser context closes with its page.
+running: `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
+once: the template's worker ends, and the browser context of the print or of a diagram closes with
+its page.
 The browser itself stays and serves the next render. Reading the data and rendering the blocks
 cannot be interrupted while they run; their own limits bound them, and the time is checked again
 when they end.

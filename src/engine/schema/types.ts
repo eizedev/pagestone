@@ -124,6 +124,13 @@ export interface LineItemsBlock {
   items: LineItem[];
 }
 
+/** A diagram block: Mermaid source, drawn and placed as an image. */
+export interface DiagramBlock {
+  type: "diagram";
+  format: "mermaid";
+  content: string;
+}
+
 /** A block that stands in a section or in a column of a columns block. */
 export type ContentBlock =
   | HeadingBlock
@@ -135,7 +142,8 @@ export type ContentBlock =
   | SvgBlock
   | AddressBlock
   | KeyValueBlock
-  | LineItemsBlock;
+  | LineItemsBlock
+  | DiagramBlock;
 
 /** A columns block: content blocks side by side. */
 export interface ColumnsBlock {

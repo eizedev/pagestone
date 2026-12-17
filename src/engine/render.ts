@@ -9,6 +9,7 @@ import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
+import type { MermaidRenderer } from "./diagram/renderer.ts";
 import { JOB_LIMITS, runJob } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
@@ -18,6 +19,11 @@ import { renderDocument } from "./templates/document.ts";
 export interface RenderOptions {
   /** The engine that prints, such as createChromiumEngine(). The caller starts and closes it. */
   readonly engine: PdfEngine;
+  /**
+   * What draws the report's diagram blocks: the Chromium engine is one, so a caller passes the
+   * engine here too. A report with a diagram block needs one.
+   */
+  readonly mermaid?: MermaidRenderer;
   /**
    * The content of the data sets the request names without content, by name: an upload, or a
    * file the command line was given.
@@ -74,7 +80,11 @@ export async function renderPdf(
         data: (name: string) => data.get(name),
         limits: blockLimits,
       };
-      const html = await renderDocument(request, context, { job, budget });
+      const html = await renderDocument(request, context, {
+        job,
+        budget,
+        mermaid: options.mermaid,
+      });
       const title = request.report.title;
       return job.step("print", (signal) => {
         const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;

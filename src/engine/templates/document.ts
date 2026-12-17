@@ -5,11 +5,13 @@
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
 import { checkBlockLimits } from "../blocks/limits.ts";
-import { blockStylesheet, countBlock, inBlock, renderBlock } from "../blocks/render.ts";
+import { blockStylesheet, countBlock, eachBlock, inBlock, renderBlock } from "../blocks/render.ts";
+import { renderDiagramBlock } from "../diagram/diagram-block.ts";
+import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
-import type { Report, TokenDocument } from "../schema/types.ts";
+import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
@@ -37,6 +39,11 @@ export interface DocumentOptions {
    * within its time limit, and the template's worker ends when the job's signal aborts.
    */
   readonly job?: Job;
+  /**
+   * What draws the report's diagram blocks, such as the Chromium engine. A report with a diagram
+   * block needs one.
+   */
+  readonly mermaid?: MermaidRenderer | undefined;
 }
 
 let defaultCss: string | undefined;
@@ -50,23 +57,45 @@ function stylesheet(tokens: TokenDocument | undefined): string {
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
 
-/**
- * The blocks of the report as HTML, section by section, counted against one print budget: first
- * what each places as a whole, before any renders, then what each prints as it renders.
- */
-function renderSections(report: Report, context: BlockContext, budget: BudgetCounter) {
-  const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
+/** What each block places as a whole, counted against the budget before any block renders. */
+function countSections(report: Report, budget: BudgetCounter): void {
   report.sections.forEach(({ blocks }, index) => {
     blocks.forEach((block, at) => {
-      inBlock(place(index, at), () => {
+      inBlock(`/sections/${String(index)}/blocks/${String(at)}`, () => {
         countBlock(block, budget);
       });
     });
   });
-  const counted = { ...context, budget };
+}
+
+/**
+ * The image of each diagram block of the report, drawn one after the other, so a report takes one
+ * page of the browser at a time. Throws a DiagramError with the block's place.
+ */
+async function drawDiagrams(
+  report: Report,
+  mermaid: MermaidRenderer | undefined,
+  signal: AbortSignal,
+): Promise<Map<DiagramBlock, string>> {
+  const diagrams: { block: DiagramBlock; place: string }[] = [];
+  eachBlock(report, (block, place) => {
+    if (block.type === "diagram") diagrams.push({ block, place });
+  });
+  const drawn = new Map<DiagramBlock, string>();
+  if (diagrams.length === 0) return drawn;
+  if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
+  for (const { block, place } of diagrams) {
+    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal }));
+  }
+  return drawn;
+}
+
+/** The blocks of the report as HTML, section by section, each counting what it prints. */
+function renderSections(report: Report, context: BlockContext) {
+  const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
   return report.sections.map(({ title, blocks }, index) => {
     const html = blocks.map((block, at) =>
-      inBlock(place(index, at), () => renderBlock(block, counted)),
+      inBlock(place(index, at), () => renderBlock(block, context)),
     );
     return title === undefined ? { blocks: html } : { title, blocks: html };
   });
@@ -97,9 +126,18 @@ export async function renderDocument(
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
   const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  const sections = await job.step("blocks", () =>
-    placesBlocks ? renderSections(input.report, { ...context, limits }, budget) : [],
-  );
+  let sections: ReturnType<typeof renderSections> = [];
+  if (placesBlocks) {
+    // what each block places is counted first, so a report with too many diagrams draws none
+    countSections(input.report, budget);
+    const drawn = await job.step("diagrams", (signal) =>
+      drawDiagrams(input.report, options.mermaid, signal),
+    );
+    const diagram = (block: DiagramBlock) => drawn.get(block);
+    sections = await job.step("blocks", () =>
+      renderSections(input.report, { ...context, limits, budget, diagram }),
+    );
+  }
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,
