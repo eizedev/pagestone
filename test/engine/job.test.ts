@@ -18,7 +18,6 @@ import {
   resolveLocale,
   validateRequest,
   type ChromiumEngine,
-  type JobStep,
   type RenderRequest,
   type Report,
 } from "../../src/engine/index.ts";
@@ -28,6 +27,7 @@ import { LAUNCH_TIMEOUT_MS } from "../../src/engine/pdf/chromium/launch.ts";
 import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
+import { timesOut } from "./job-timeout.ts";
 import { LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
 
 /** The template workers that run now, and how many ever started. */
@@ -40,18 +40,6 @@ subscribe("worker_threads", (message) => {
     workers.live -= 1;
   });
 });
-
-/** Expects a JobTimeoutError for `step`, and that the job ended within `limit` and a margin. */
-async function timesOut(job: Promise<unknown>, step: JobStep, limit: number): Promise<void> {
-  const started = performance.now();
-  await assert.rejects(job, (error: unknown) => {
-    assert.ok(error instanceof JobTimeoutError, String(error));
-    assert.deepEqual([error.code, error.step, error.limit], ["job-timeout", step, limit]);
-    return true;
-  });
-  // the margin covers ending the worker or closing the context, on a slow machine
-  assert.ok(performance.now() - started < limit + 2_000, "the job ended late");
-}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

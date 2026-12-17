@@ -37,6 +37,10 @@ It is 60 seconds by default. The server's settings will make it adjustable
 When the time runs out, the render fails with `job-timeout`, and the error names the step that was
 running: `data`, `blocks`, `template` or `print`. What the render started stops at once: the
 template's worker ends, and the print's browser context closes with its page.
-The browser itself stays and serves the next render. Reading the data and rendering the blocks
-cannot be interrupted while they run; their own limits bound them, and the time is checked again
-when they end.
+The browser itself stays and serves the next render.
+
+Reading the data and rendering one block run on the main thread and cannot be interrupted while
+they run. Their own limits bound them. On a laptop, reading the data at the request's limit of
+2 million cells took about 0.25 s. The slowest block measured, a pivot over 100,000 rows, took
+about the same. A render stops between blocks, so a report of many such blocks ends at the time limit
+too, and other work runs between its blocks.

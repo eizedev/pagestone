@@ -44,7 +44,9 @@ All notable changes to Pagestone are listed here. The format follows
   million pixels, read from each file's header before anything decodes it
   ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all PNG and JPEG images
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
-  A report over it fails with `report-too-large` before Chromium is touched, naming the
+  The HTML elements of all text blocks count against 20,000, since laying out text costs
+  Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  A report over the budget fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
   limit. The defaults come from measurements, mostly in a container, so that one job fits in a
   slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
@@ -213,6 +215,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A report of many blocks stops at the render's time limit. Before, each table, pivot or other
+  block rendered without a break, so a report of hundreds of tables over a large data set held the
+  thread far past the limit and failed only afterwards. Now the render stops at the next block,
+  also in a column, and other work runs between blocks
+  ([#114](https://github.com/eizedev/pagestone/issues/114)).
 - The SVG check of diagrams and of a caller's SVG images no longer makes a `jsdom` window for
   each drawing. Each window cost about 1.3 MB outside the JavaScript heap, so a long-running
   server grew with every drawing it checked; closing the window did not free it. One shared window
