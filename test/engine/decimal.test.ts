@@ -12,6 +12,7 @@ import {
   parseDecimal,
   roundDecimal,
   subtractDecimal,
+  trimDecimal,
   type Decimal,
 } from "../../src/engine/decimal/decimal.ts";
 import { numberFormat, resolveLocale } from "../../src/engine/index.ts";
@@ -100,6 +101,25 @@ suite("multiplying and rounding", () => {
       // what Intl shows of the value is what rounding gave
       const shown = numberFormat(swiss, { digits })(of(text));
       assert.equal(numberFormat(swiss, { digits })(value), shown, text);
+    }
+  });
+});
+
+suite("trimming", () => {
+  test("only zeros after the point go, never those of the whole number", () => {
+    const cases: [string, string][] = [
+      ["19.0", "19"],
+      ["1.500", "1.5"],
+      ["0.10", "0.1"],
+      ["10", "10"],
+      ["100.00", "100"],
+      ["-20.0", "-20"],
+      ["0.000", "0"],
+    ];
+    for (const [text, trimmed] of cases) {
+      const value = trimDecimal(of(text));
+      assert.equal(decimalText(value), trimmed, text);
+      assert.ok(value.scale >= 0, text);
     }
   });
 });
