@@ -101,8 +101,11 @@ export function ownOf(element: Element): Own {
     }
     close();
     const name = attribute.localName;
+    // an attribute such as width is the shape itself, which length.ts reads: only CSS sets it apart
     const pictures =
-      name === "style" ? picturesOfStyle(attribute.value) : picturesOf(name, attribute.value);
+      name === "style"
+        ? picturesOfStyle(attribute.value)
+        : { ...picturesOf(name, attribute.value), shapes: 0 };
     addPictures(own.pictures, pictures);
   }
   for (const [property, ids] of counts) {
