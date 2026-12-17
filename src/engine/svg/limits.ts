@@ -87,4 +87,10 @@ export const DRAWING_COST = Object.freeze({
    * most Chromium draws on one stroke, cost what one drawing may.
    */
   dashesPerElement: 20,
+  /**
+   * Each shadow or image on the root's CSS box, such as a `box-shadow` or a gradient in its
+   * `background`: a blurred shadow the size of the page took 27 ms and 55 KB of PDF, a radial
+   * gradient 6.5 ms and 30 KB, about what 500 plain elements take.
+   */
+  boxLayer: 500,
 });

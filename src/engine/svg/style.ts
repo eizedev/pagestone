@@ -39,7 +39,7 @@ const SHAPES = "x|y|width|height|r|rx|ry|cx|cy";
 const SHAPE_PROPERTY = new RegExp(`^(?:${SHAPES})$`);
 /** The same properties, a dash array, a vector effect and a blend mode, as declarations in CSS. */
 const STROKED = new RegExp(
-  `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode)\\s*:`,
+  `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode|(?:-webkit-)?box-shadow)\\s*:`,
   "i",
 );
 /** A vector effect that changes nothing; any other makes a stroke's dashes follow the page. */
@@ -71,9 +71,37 @@ export interface Pictures {
   shapes: number;
   /** Vector effects, such as a non-scaling stroke, which dashes it at its size on the page. */
   unscaled: number;
+  /**
+   * Shadows and images of a CSS box, such as `box-shadow` or a gradient in `background`: only the
+   * root of the drawing has a box Chromium paints them on.
+   */
+  boxLayers: number;
 }
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
+
+/** A property that paints shadows on a box, and one that paints images on it. */
+const BOX_SHADOW = /^(?:-webkit-)?box-shadow$/;
+const BOX_IMAGE =
+  /^(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image)$/;
+
+/** The layers of a shadow list: its commas outside brackets, as in `rgba(0, 0, 0, 0.2)`, split them. */
+function shadowLayers(value: string): number {
+  if (NO_EFFECT.test(value) || value.trim() === "") return 0;
+  let [depth, layers] = [0, 1];
+  for (const char of value) {
+    if (char === "(") depth += 1;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    else if (char === "," && depth === 0) layers += 1;
+  }
+  return layers;
+}
+
+/** The shadows and images a box property paints on the root's box. */
+function boxLayersOf(property: string, value: string): number {
+  if (BOX_SHADOW.test(property)) return shadowLayers(value);
+  return BOX_IMAGE.test(property) ? count(value, MASK_IMAGE) : 0;
+}
 
 /** `more` added to `total`. */
 export function addPictures(total: Pictures, more: Pictures): void {
@@ -84,6 +112,7 @@ export function addPictures(total: Pictures, more: Pictures): void {
   total.dashLength = Math.max(total.dashLength, more.dashLength);
   total.shapes += more.shapes;
   total.unscaled += more.unscaled;
+  total.boxLayers += more.boxLayers;
 }
 
 export const noPictures = (): Pictures => ({
@@ -94,6 +123,7 @@ export const noPictures = (): Pictures => ({
   dashLength: 0,
   shapes: 0,
   unscaled: 0,
+  boxLayers: 0,
 });
 
 /**
@@ -120,6 +150,7 @@ export function picturesOf(property: string, value: string): Pictures {
     dashLength: property === "stroke-dasharray" ? dashEntries(value).length : 0,
     shapes: SHAPE_PROPERTY.test(property) ? 1 : 0,
     unscaled: property === "vector-effect" && !NO_EFFECT.test(value) ? 1 : 0,
+    boxLayers: boxLayersOf(property, value),
   };
 }
 
@@ -189,6 +220,11 @@ export function picturesIn(css: string): Pictures {
     shapes: count(text, new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi")),
     // every vector effect named but none: the text is not read declaration by declaration
     unscaled: count(text, /(?<![\w-])vector-effect\s*:(?!\s*none\b)/gi),
+    boxLayers: [...text.matchAll(/(?<![\w-])([a-z-]+)\s*:([^;}]*)/gi)].reduce(
+      (layers, [, property = "", value = ""]) =>
+        layers + boxLayersOf(property.toLowerCase(), value),
+      0,
+    ),
   };
 }
 

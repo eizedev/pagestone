@@ -1,8 +1,9 @@
-// What CSS a drawing may not hold because the drawing cost cannot follow it: functions in dash
-// arrays, text shadows, custom properties that draw elsewhere, and a base address for its references.
+// What CSS a drawing may not hold because the drawing cost cannot follow it, and the CSS of the
+// root's box, which it weighs: functions in dash arrays, attr(), text shadows, custom properties that draw elsewhere, and a base address for its references.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { cpuSince, reason, svg } from "./cases.ts";
+import { DRAWING_COST } from "../../../src/engine/svg/limits.ts";
+import { costOf, cpuSince, reason, svg } from "./cases.ts";
 
 suite("what lists a drawing may hold", () => {
   test("a function in a dash array, or a text shadow, is refused wherever it is", () => {
@@ -70,5 +71,40 @@ suite("what a custom property or a base address cannot hide", () => {
   test("a base address is refused in a diagram and in a drawing", () => {
     const based = svg('<g xml:base="https://example.com/"><use href="#a"/></g><g id="a"/>');
     assert.equal(reason(based), "a link");
+  });
+});
+
+suite("what attr() and the root's box cannot hide", () => {
+  test("attr() is refused in a style and in an attribute, not in a label", () => {
+    // Chromium takes the filters and mask images from the attribute: 200 rects with eight blurs
+    // each took 3 s, with eight radial gradients as a mask 9 s and 46 MB of PDF
+    const blurs = 'data-f="blur(1em) blur(1em)"';
+    assert.equal(
+      reason(svg(`<rect ${blurs} style="filter: attr(data-f type(*))"/>`)),
+      "attr() in CSS",
+    );
+    assert.equal(reason(svg(`<rect ${blurs} filter="attr(data-f type(*))"/>`)), "attr() in CSS");
+    const sheet = "<style>rect { mask-image: ATTR(data-m type(*)) }</style>";
+    assert.equal(reason(svg(sheet)), "attr() in CSS");
+    assert.equal(reason(svg('<rect aria-label="see attr()" data-note="attr(x)"/>')), "accepted");
+  });
+
+  test("shadows and images on the root's box are weighed, each layer", () => {
+    const { boxLayer: LAYER } = DRAWING_COST;
+    const plain = costOf(svg("<style>svg { background-color: white }</style>"));
+    const root = (css: string) => costOf(svg(`<style>svg { ${css} }</style>`)) - plain;
+    // commas inside a colour separate no layers
+    assert.equal(root("box-shadow: 0 0 1em color-mix(in srgb, red, blue), 0 0 2em red"), 2 * LAYER);
+    assert.equal(
+      root("background: linear-gradient(red, blue), radial-gradient(red, blue)"),
+      2 * LAYER,
+    );
+    assert.equal(root("box-shadow: none"), 0);
+    // a rule for every element reaches the root too, a rule for rects does not paint a box
+    assert.equal(costOf(svg("<style>* { box-shadow: 0 0 1em red }</style>")) - plain, LAYER);
+    assert.equal(costOf(svg("<style>rect { box-shadow: 0 0 1em red }</style>")) - plain, 0);
+    // 100 blurred shadows are more than a drawing may cost
+    const many = Array.from({ length: 100 }, () => "0 0 3em red").join(", ");
+    assert.match(reason(svg(`<style>svg { box-shadow: ${many} }</style>`)), /draw too much/);
   });
 });

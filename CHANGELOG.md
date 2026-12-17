@@ -103,19 +103,19 @@ All notable changes to Pagestone are listed here. The format follows
 - One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
   block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
   an element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode
-  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws and the entries of
-  its dash array. One whose length the check cannot know is refused: dashed text, a shape CSS
-  sizes and a non-scaling stroke. A drawing over a cost of 50,000 is refused, and the costs of all
-  SVG blocks count
-  against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
+  more, also from a `<style>` rule. So does each shadow or image on the root's box. A dashed
+  stroke counts the dashes it draws and the entries of its dash array. One whose length the check
+  cannot know is refused: dashed text, a shape CSS sizes and a non-scaling stroke. A drawing over
+  a cost of 50,000 is refused, and the costs of all SVG blocks count against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
   filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
   nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
   `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
   a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with a function
-  is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
+  and `attr()` in CSS are refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
   [#126](https://github.com/eizedev/pagestone/issues/126),
   [#184](https://github.com/eizedev/pagestone/issues/184),
-  [#200](https://github.com/eizedev/pagestone/issues/200)).
+  [#200](https://github.com/eizedev/pagestone/issues/200),
+  [#185](https://github.com/eizedev/pagestone/issues/185)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds

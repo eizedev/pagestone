@@ -46,6 +46,28 @@ const SHAPE_ATTRIBUTES = new Set(["style", "clip-path", "offset-path", "shape-ou
  */
 const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
+/**
+ * `attr()`, which gives a property the value of an attribute: `filter: attr(data-f type(*))` takes
+ * filters, and a mask its images, from text the cost does not read as CSS. Chromium applies it in
+ * a style and in an attribute such as `filter`. A drawing does not need it.
+ */
+const ATTR = /\battr\s*\(/i;
+/** Attributes whose text is no CSS: a label may say "attr()". */
+const TEXT_ATTRIBUTE = /^(?:aria-|data-)/;
+
+/** Why an attribute is refused, or undefined when it may stay. */
+function attributeRefusal(attribute: Attr): string | undefined {
+  const name = attribute.localName.toLowerCase();
+  if (name.startsWith("on")) return "an event handler";
+  if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
+  // a base address would make even a reference to "#id" one to another document
+  if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
+  if (LOADS.test(attribute.value)) return "an attribute that loads something";
+  if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
+  if (!TEXT_ATTRIBUTE.test(name) && ATTR.test(attribute.value)) return "attr() in CSS";
+  return listRefusal(attribute.value, name);
+}
+
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
@@ -57,18 +79,12 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
+  if (ATTR.test(style)) return "attr() in CSS";
   const list = listRefusal(style);
   if (list !== undefined) return list;
   for (const attribute of element.attributes) {
-    const name = attribute.localName.toLowerCase();
-    if (name.startsWith("on")) return "an event handler";
-    if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
-    // a base address would make even a reference to "#id" one to another document
-    if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
-    if (LOADS.test(attribute.value)) return "an attribute that loads something";
-    if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
-    const inAttribute = listRefusal(attribute.value, name);
-    if (inAttribute !== undefined) return inAttribute;
+    const reason = attributeRefusal(attribute);
+    if (reason !== undefined) return reason;
   }
   return undefined;
 }
