@@ -35,10 +35,13 @@ const BLEND_PROPERTY = /^(?:-webkit-)?mix-blend-mode$/;
 /** A value of it that blends nothing. */
 const NO_BLEND = /^\s*(?:normal|initial|unset)\s*(?:!\s*important\s*)?$/i;
 /** The properties that set a shape in CSS, which the length of its stroke would follow. */
-const SHAPE_PROPERTY = /^(?:x|y|width|height|r|rx|ry|cx|cy)$/;
-/** The same properties, a dash array and a blend mode, as declarations in CSS text. */
-const STROKED =
-  /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode)\s*:/i;
+const SHAPES = "x|y|width|height|r|rx|ry|cx|cy";
+const SHAPE_PROPERTY = new RegExp(`^(?:${SHAPES})$`);
+/** The same properties, a dash array, a vector effect and a blend mode, as declarations in CSS. */
+const STROKED = new RegExp(
+  `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode)\\s*:`,
+  "i",
+);
 /** A vector effect that changes nothing; any other makes a stroke's dashes follow the page. */
 const NO_EFFECT = /^\s*(?:none|initial|unset)\s*(?:!\s*important\s*)?$/i;
 
@@ -156,7 +159,9 @@ const customDraws = (text: string) =>
  * The pictures of CSS that is not read declaration by declaration: every filter function in it,
  * and every image a mask could be made of when it names a mask.
  */
-export function picturesIn(text: string): Pictures {
+export function picturesIn(css: string): Pictures {
+  // a comment reads as a space, also between a property and its colon
+  const text = withoutComments(css);
   if (/\binherit\b/i.test(text) && /\b(?:filter|mask|all)\b/i.test(text)) {
     throw new SvgRefusal("a filter or mask that inherits");
   }
@@ -172,7 +177,7 @@ export function picturesIn(text: string): Pictures {
       (densest, [, value = ""]) => Math.max(densest, dashDensity(value)),
       0,
     ),
-    shapes: count(text, /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy)\s*:/gi),
+    shapes: count(text, new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi")),
     // every vector effect named but none: the text is not read declaration by declaration
     unscaled: count(text, /(?<![\w-])vector-effect\s*:(?!\s*none\b)/gi),
   };

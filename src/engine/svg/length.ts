@@ -1,15 +1,14 @@
 // How long the stroke of an element is, from its attributes, in its own user units, and in how
-// many pieces: a dash array draws its dashes along it, and starts again in each subpath
-// (dashes.ts). Where a curve's length is not exact, the bound is above it, never below: a Bézier
+// many pieces: a dash array draws its dashes along it, and starts again in each subpath, which
+// cost.ts counts. Where a curve's length is not exact, the bound is above it, never below: a Bézier
 // curve is at most as long as the lines through its control points, an arc at most as long as its
 // whole ellipse. A length the check cannot read is infinite.
-import { lengthInPixels } from "./units.ts";
+import { lengthInPixels, NUMBER } from "./units.ts";
 
 /** The elements whose own shape a stroke follows. Text strokes the outline of every glyph. */
 const SHAPES = new Set(["path", "line", "polyline", "polygon", "rect", "circle", "ellipse"]);
 const TEXT = new Set(["text", "tspan", "textPath"]);
 
-const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
 const NUMBER_AT = new RegExp(NUMBER.source, "iy");
 const COMMAND = /[mlhvcsqtaz]/i;
 /** The numbers each command of path data takes. */

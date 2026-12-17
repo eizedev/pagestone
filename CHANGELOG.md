@@ -95,7 +95,8 @@ All notable changes to Pagestone are listed here. The format follows
 - One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
   block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
   an element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode
-  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws. A drawing over a
+  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws, and one whose
+  length the check cannot know, such as dashed text, is refused. A drawing over a
   cost of 50,000 is refused, and the costs of all SVG blocks count
   against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
   filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to

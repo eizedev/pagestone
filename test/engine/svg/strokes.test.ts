@@ -101,11 +101,6 @@ suite("what dashes cost", () => {
     assert.equal(extra(`${pieces} stroke-dasharray="1"/>`) - plain, Math.ceil(2_001 / PER));
   });
 
-  test("a cost that is not a number refuses the drawing", () => {
-    const dashed = '<path d="M1e999 0 L1e999 5" stroke-dasharray="1"/>';
-    assert.match(reason(svg(dashed)), /draw too much/);
-  });
-
   test("a dash array counts wherever the stroke takes it from", () => {
     const line = '<line x2="1000"/>';
     // 500 dashes, and one where the line starts
@@ -122,7 +117,9 @@ suite("what dashes cost", () => {
     const defs = `<defs>${line.replace("<line", '<line id="l"')}</defs>`;
     assert.ok(extra('<use href="#l" stroke-dasharray="1"/>', defs) >= 2 + dashes);
   });
+});
 
+suite("the dashed strokes the check refuses", () => {
   test("dashed text, a shape CSS sets and a non-scaling stroke are refused", () => {
     assert.match(reason(svg('<g stroke-dasharray="4"><text>a</text></g>')), /draw too much/);
     const shaped = '<style>rect { width: 100000 }</style><rect stroke-dasharray="4"/>';
@@ -135,6 +132,23 @@ suite("what dashes cost", () => {
       /too much/,
     );
     assert.equal(extra(`${unscaled} vector-effect="none"/>`), 2);
+  });
+
+  test("a comment between a property and its colon hides nothing", () => {
+    // Chromium reads the comment as a space
+    const long = '<path d="M0 0 H100000" style="';
+    assert.match(reason(svg(`${long}stroke-dasharray/**/:0.01"/>`)), /draw too much/);
+    const unscaled =
+      '<line x2="8" stroke-dasharray="1" style="vector-effect/**/:non-scaling-stroke"/>';
+    assert.match(reason(svg(unscaled)), /draw too much/);
+    const shaped = '<rect stroke-dasharray="4" style="width/**/:100000"/>';
+    assert.match(reason(svg(shaped)), /draw too much/);
+    assert.equal(extra('<rect style="mix-blend-mode/**/:multiply"/>'), 1 + BLEND);
+  });
+
+  test("a cost that is not a number refuses the drawing", () => {
+    const dashed = '<path d="M1e999 0 L1e999 5" stroke-dasharray="1"/>';
+    assert.match(reason(svg(dashed)), /draw too much/);
   });
 });
 

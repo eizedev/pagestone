@@ -13,7 +13,9 @@ const PX_PER_UNIT: Readonly<Record<string, number>> = {
   q: 96 / 101.6,
 };
 
-const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i;
+/** A number as SVG and CSS write one, with a sign and an exponent: `-1.5e3`. */
+export const NUMBER = /[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/gi;
+const LENGTH = new RegExp(`^\\s*(${NUMBER.source})\\s*([a-z]*)\\s*$`, "i");
 
 /**
  * A length in CSS pixels, with its sign, or NaN for text that is not a length with a size of its
