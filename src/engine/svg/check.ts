@@ -36,6 +36,8 @@ export type Profile = keyof typeof PROFILES;
  * escape what the cost counts, and a drawing writes its paths as attributes.
  */
 const CSS_PATH = /\b(?:path|polygon|shape)\(/i;
+/** The attributes that take CSS with a shape: a label or an id may say "shape(s)". */
+const SHAPE_ATTRIBUTES = new Set(["style", "clip-path", "offset-path", "shape-outside"]);
 
 /**
  * CSS that could load something: a `url()` to anything but a fragment of the SVG itself, the other
@@ -60,8 +62,7 @@ function refusal(element: Element): string | undefined {
     if (name.startsWith("on")) return "an event handler";
     if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
     if (LOADS.test(attribute.value)) return "an attribute that loads something";
-    // as a style or a presentation attribute, such as clip-path
-    if (CSS_PATH.test(attribute.value)) return "a path in CSS";
+    if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
     if (longList(attribute.value, name))
       return "a dash array or shadow list longer than drawings use";
   }

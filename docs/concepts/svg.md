@@ -31,8 +31,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 - an event handler such as `onload`, or an `href` to anything but an element of the drawing
 - CSS that loads something, such as `@import`, `url()` to an address, `image-set()` or `src()`,
   and escapes in CSS, which could spell any of them
-- a dash array or a list of shadows with more than 64 entries, or one that takes a custom
-  property with `var()`: it is drawn again wherever its element is drawn or inherited
+- a dash array or a list of shadows with more than 64 entries, or one that takes `var()`,
+  `attr()` or `env()`: it is drawn again wherever its element is drawn or inherited
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not
@@ -43,8 +43,9 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   an `@` alone passes.
 - a custom property in a `style` attribute that holds a filter function, a gradient or a `url()`
 - a filter or mask that inherits, such as `filter: inherit` or `all: inherit`
-- CSS the check cannot read, in a `<style>` element or a `style` attribute, such as a bracket,
-  string or `url(` that never closes
+- CSS the check cannot read: a `<style>` element with a bracket, string, comment or `url(` that
+  never closes, or a `style` attribute with a comment or string that never closes, such as
+  `font-family: Bob's Sans`
 - a marker property other than `none` on an element that draws no line, such as a group, whose
   paths would inherit it past the count below
 - a marker whose content references, filters, masks or clips

@@ -318,7 +318,7 @@ suite("what lists a drawing may hold", () => {
     const cut = `a:&quot;q&#10;;b:&quot;/*&quot;; stroke-dasharray:${dashes}; c:&quot;*/&quot;`;
     assert.notEqual(reason(svg(`<text style="${cut}">a</text>`)), "accepted");
     assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
-    const labels = `<text aria-label="Bob's chart" font-family="Bob's Sans">a /* b</text>`;
+    const labels = `<text aria-label="Bob's shape(s)" font-family="Bob's Sans">a /* b</text>`;
     assert.equal(reason(svg(`<g id="it's">${labels}</g>`)), "accepted");
     const tinted = Array.from({ length: 30 }, () => "max(1em, 2em, 3em) 0 0").join(",");
     assert.equal(
