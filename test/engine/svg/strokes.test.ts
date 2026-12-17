@@ -9,7 +9,9 @@ import { strokeOf } from "../../../src/engine/svg/length.ts";
 import { DRAWING_COST } from "../../../src/engine/svg/limits.ts";
 import { costOf, reason, svg } from "./cases.ts";
 
-const { blend: BLEND, dashesPerElement: PER } = DRAWING_COST;
+const { blend: BLEND, dashesPerElement: PER, partsPerElement: PARTS } = DRAWING_COST;
+/** What reading a short dash array costs each stroke that takes it. */
+const LIST = Math.ceil(1 / PARTS);
 
 /** The cost of `inner` beyond that of the same SVG without it. */
 const extra = (inner: string, base = "") => costOf(svg(base + inner)) - costOf(svg(base));
@@ -92,19 +94,40 @@ suite("what dashes cost", () => {
     const path = '<path d="M0 0 H10000"';
     assert.equal(extra(`${path}/>`), 1);
     // 10,000 long with dashes of 1 and gaps of 1: 5,000 dashes, and one where the subpath starts
-    assert.equal(extra(`${path} stroke-dasharray="1"/>`), 1 + Math.ceil(5_001 / PER));
+    assert.equal(extra(`${path} stroke-dasharray="1"/>`), 1 + Math.ceil(5_001 / PER) + LIST);
     // a million dashes cost what a drawing may
     assert.match(reason(svg(`${path} style="stroke-dasharray: 0.005"/>`)), /draw too much/);
     // each tiny subpath draws a dash of its own
     const pieces = '<path d="' + "M0 0h.001".repeat(2_000) + '"';
     const plain = extra(`${pieces}/>`);
-    assert.equal(extra(`${pieces} stroke-dasharray="1"/>`) - plain, Math.ceil(2_001 / PER));
+    assert.equal(extra(`${pieces} stroke-dasharray="1"/>`) - plain, Math.ceil(2_001 / PER) + LIST);
+  });
+
+  test("a dash array of any length is read for each stroke it dashes", () => {
+    // Chromium reads every entry for each stroke: 5,000 strokes took 3.3 s more with a list of
+    // 100,000 entries than with one of 64
+    const list = "2 3 ".repeat(1_000);
+    const line = '<line x2="1"/>';
+    const one = extra(`<style>line { stroke-dasharray: ${list} }</style>${line}`);
+    const two = extra(`<style>line { stroke-dasharray: ${list} }</style>${line}${line}`);
+    assert.equal(two - one, 1 + Math.ceil(1 / PER) + Math.ceil(2_000 / PARTS));
+    // a group passes the list to each stroke in it, and a use to what it draws
+    const group = (inner: string) => `<g stroke-dasharray="${list}">${inner}</g>`;
+    assert.equal(extra(group(line + line)) - extra(group(line)), two - one);
+    const defs = `<defs><line id="l" x2="1"/></defs>`;
+    const used = extra(`<use href="#l" stroke-dasharray="${list}"/>`, defs);
+    assert.ok(used >= Math.ceil(2_000 / PARTS));
+    // text reads a list that dashes nothing too
+    const zeros = "0 ".repeat(1_000);
+    assert.equal(extra(`<text stroke-dasharray="${zeros}">a</text>`), 1 + 2 + 2);
+    // a list that dashes nothing is still read
+    assert.equal(extra(`<line x2="1" stroke-dasharray="${zeros}"/>`), 1 + 2 + 2);
   });
 
   test("a dash array counts wherever the stroke takes it from", () => {
     const line = '<line x2="1000"/>';
     // 500 dashes, and one where the line starts
-    const dashes = Math.ceil(501 / PER);
+    const dashes = Math.ceil(501 / PER) + LIST;
     // inherited from a group, from a rule that matches, from a rule for every element; the group
     // and the style element count one each
     assert.equal(extra(`<g stroke-dasharray="1">${line}</g>`), 2 + dashes);
@@ -124,7 +147,7 @@ suite("the dashed strokes the check refuses", () => {
     // a dashed path beside a label it does not dash costs its dashes alone
     const labelled = '<path d="M0 0 H1000" stroke-dasharray="1"/><text>label</text>';
     // the path and the text count one each
-    assert.equal(extra(labelled), 2 + Math.ceil(501 / PER));
+    assert.equal(extra(labelled), 2 + Math.ceil(501 / PER) + LIST);
     assert.match(
       reason(svg('<g stroke-dasharray="4"><text>a</text></g>')),
       /length it cannot know/,
@@ -141,7 +164,7 @@ suite("the dashed strokes the check refuses", () => {
       reason(svg(`${unscaled} style="vector-effect: non-scaling-stroke"/>`)),
       /length it cannot know/,
     );
-    assert.equal(extra(`${unscaled} vector-effect="none"/>`), 2);
+    assert.equal(extra(`${unscaled} vector-effect="none"/>`), 2 + LIST);
   });
 
   test("a comment between a property and its colon hides nothing", () => {
