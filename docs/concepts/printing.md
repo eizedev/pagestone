@@ -86,7 +86,7 @@ PDF, or one with an object of a later generation. So does a PDF over one of thes
 | Limit | Value | When it is checked |
 | --- | --- | --- |
 | Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it, and again before any engine's PDF is read |
-| Indirect objects, the numbered ones | 100,000 | while the PDF is read, also inside object streams: reading stops at the next object |
+| Indirect objects, the numbered ones | 100,000 | while the PDF is read: reading stops at the next object, and before an object stream that declares more objects than are left is unpacked |
 | Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
 
 Chromium writes an object for each link. So a report at the

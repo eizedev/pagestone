@@ -4,8 +4,8 @@
 // object as pdf-lib stores it: PDFContext.assign is the one step every object passes, whether it
 // stands in the file, in an object stream or is read as invalid. finish.ts works on the PDFContext
 // alone, since a PDFDocument can only be made from a context through its private constructor.
-import { ParseSpeeds, PDFParser } from "@cantoo/pdf-lib";
-import type { PDFContext } from "@cantoo/pdf-lib";
+import { ParseSpeeds, PDFName, PDFNumber, PDFParser, PDFRawStream } from "@cantoo/pdf-lib";
+import type { PDFContext, PDFObject, PDFRef } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../pdf-engine.ts";
 
 /** A PdfEngineError "unreadable" with `message`, and what pdf-lib threw as its cause. */
@@ -17,7 +17,9 @@ export function unreadable(message: string, cause?: unknown): PdfEngineError {
  * pdf-lib's parser, reading strictly as PDFDocument.load does with `throwOnInvalidObject`: an
  * object it cannot read fails the read instead of being skipped. It stops at the object after the
  * limit. pdf-lib catches what an object's reading throws and tries the object again as an invalid
- * one, which then fails as well, so `overLimit` tells the limit apart from a malformed PDF.
+ * one, which then fails as well, so `overLimit` tells the limit apart from a malformed PDF. An
+ * object stream that declares more objects than the limit leaves room for is refused before pdf-lib
+ * decodes it and reads its table of offsets.
  */
 class CountingParser extends PDFParser {
   overLimit = false;
@@ -30,15 +32,32 @@ class CountingParser extends PDFParser {
     this.objectLimit = objectLimit;
   }
 
+  /** Fails the read: pdf-lib's caller of the step that throws this ends the read. */
+  private refuse(): never {
+    this.overLimit = true;
+    throw new Error("The object limit is reached.");
+  }
+
+  override parseObject(ref?: PDFRef): PDFObject {
+    const object = super.parseObject(ref);
+    if (
+      object instanceof PDFRawStream &&
+      object.dict.lookup(PDFName.Type) === PDFName.of("ObjStm")
+    ) {
+      const declared = object.dict.lookup(PDFName.of("N"));
+      if (declared instanceof PDFNumber && declared.asNumber() > this.objectLimit - this.objects) {
+        this.refuse();
+      }
+    }
+    return object;
+  }
+
   override async parseDocument(): Promise<PDFContext> {
     const { context } = this;
     const assign = context.assign.bind(context);
     context.assign = (ref, object) => {
       this.objects += 1;
-      if (this.objects > this.objectLimit) {
-        this.overLimit = true;
-        throw new Error("The object limit is reached.");
-      }
+      if (this.objects > this.objectLimit) this.refuse();
       assign(ref, object);
     };
     try {

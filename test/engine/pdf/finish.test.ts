@@ -3,7 +3,14 @@
 // into an object stream, behind a reference or with an escaped name included.
 import assert from "node:assert/strict";
 import { mock, suite, test } from "node:test";
-import { PDFContext, PDFDocument, PDFHexString, PDFName, PDFString } from "@cantoo/pdf-lib";
+import {
+  PDFContext,
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFObjectStreamParser,
+  PDFString,
+} from "@cantoo/pdf-lib";
 import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { finished } from "../../../src/engine/pdf/finished-engine.ts";
@@ -137,7 +144,25 @@ suite("a PDF over a limit", () => {
     await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
   });
 
-  test("more objects than its limit, also packed into an object stream", async () => {
+  /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
+  const nested = (depth: number, inner = "") =>
+    buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
+
+  test("nesting deeper than its limit, also far deeper than pdf-lib reads", async () => {
+    await finishPdf(nested(32), METADATA);
+    await finishPdf(nested(32, "1"), METADATA);
+    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
+      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+    }
+    await assert.rejects(
+      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
+      failsWith("unreadable"),
+    );
+  });
+});
+
+suite("a PDF over the object limit", () => {
+  test("is refused, also with its objects packed into an object stream", async () => {
     const objects = basics().concat(Array<string>(50).fill("null"));
     for (const many of [buildPdf(objects), buildPdf(objects, { packed: [4, 5, 6, 7, 8, 9] })]) {
       await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), failsWith("unreadable"));
@@ -145,7 +170,7 @@ suite("a PDF over a limit", () => {
     await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
   });
 
-  test("reading stops at the object after the limit, also inside an object stream", async () => {
+  test("stops the reading at the object after the limit, also inside an object stream", async () => {
     // pdf-lib stores every object it reads through PDFContext.assign: its calls count what was read
     const assign = mock.method(PDFContext.prototype, "assign");
     try {
@@ -164,20 +189,19 @@ suite("a PDF over a limit", () => {
     }
   });
 
-  /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
-  const nested = (depth: number, inner = "") =>
-    buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
-
-  test("nesting deeper than its limit, also far deeper than pdf-lib reads", async () => {
-    await finishPdf(nested(32), METADATA);
-    await finishPdf(nested(32, "1"), METADATA);
-    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
-      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
+  test("leaves an object stream that declares more objects than the limit allows packed", async () => {
+    const unpack = mock.method(PDFObjectStreamParser, "forStream");
+    try {
+      const objects = basics().concat(Array<string>(100).fill("null"));
+      const packed = Array.from({ length: 100 }, (_, i) => i + 4);
+      await assert.rejects(
+        finishPdf(buildPdf(objects, { packed }), METADATA, { objectLimit: 52 }),
+        failsWith("unreadable"),
+      );
+      assert.equal(unpack.mock.callCount(), 0);
+    } finally {
+      unpack.mock.restore();
     }
-    await assert.rejects(
-      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
-      failsWith("unreadable"),
-    );
   });
 });
 
