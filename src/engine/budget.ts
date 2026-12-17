@@ -22,7 +22,7 @@ export interface PrintBudget {
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
    * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
    * Tables count towards it before printing (PageRoom): 20,000 rows of one column laid out 527
-   * pages before the cap refused them, where the rows alone make at least 500.
+   * pages before the cap refused them, where the rows alone fill at least 486.
    */
   readonly pages: number;
   /** The most images the report places. Not measured yet; each image has its size limits besides. */

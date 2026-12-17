@@ -87,7 +87,7 @@ print:
   the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
   first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
 - A table of 20,000 rows of one column, within the cell limit, laid out 527 pages before the page
-  limit refused it. Counted from its rows, it fills at least 500, and fails before Chromium.
+  limit refused it. Counted from its rows, it fills at least 486, and fails before Chromium.
 - When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
