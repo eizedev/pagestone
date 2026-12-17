@@ -90,7 +90,7 @@ the other tokens of its side.
 | Rule | Tokens | Code |
 | --- | --- | --- |
 | The margins across each side leave room on the page. | `page.margin.inside` and `page.margin.outside` within `page.width`; `page.margin.top` and `page.margin.bottom` within `page.height` | `pageMargins` |
-| The page and the type have a size. | `page.width`, `page.height`, the `font.size` and `font.line-height` tokens above zero | `tokenRange` |
+| The page, the type and the logo have a size. | `page.width`, `page.height`, the `font.size`, `font.line-height` and `logo` tokens above zero | `tokenRange` |
 | Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
 | These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
 

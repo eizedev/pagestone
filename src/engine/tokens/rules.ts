@@ -26,6 +26,7 @@ const ROLES: readonly Role[] = [
   { group: ["font", "line-height"], type: "number", least: "positive" },
   { group: ["space"], type: "dimension", least: "zero" },
   { group: ["border"], type: "dimension", least: "zero" },
+  { group: ["logo"], type: "dimension", least: "positive" },
 ];
 
 /** The two margins across each side of the page: together they must leave room on it. */

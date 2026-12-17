@@ -37,7 +37,8 @@ export interface RenderOptions {
   readonly blockLimits?: Partial<BlockLimits>;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
-   * its pdfProducer in its metadata.
+   * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
+   * the interface reads the file and gives it as `logo`.
    */
   readonly branding?: Branding;
   /**

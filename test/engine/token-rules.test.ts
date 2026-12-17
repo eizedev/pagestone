@@ -77,6 +77,7 @@ suite("lengths and line heights the templates read", () => {
       { font: { "line-height": { body: { $type: "number", $value: 0 } } } },
       { space: { "4": length(-1, "pt") } },
       { border: { radius: length(-0.5, "pt") } },
+      { logo: { width: length(0) } },
     ];
     for (const tree of refused) {
       const [entry = ""] = found(tree);
@@ -97,10 +98,12 @@ suite("lengths and line heights the templates read", () => {
     const tree = {
       page: { width: { $type: "number", $value: 210 }, margin: { inside: length(300) } },
       font: { "line-height": { body: length(1, "pt") } },
+      logo: { height: { $type: "number", $value: 18 } },
     };
     assert.deepEqual(found(tree), [
       "/tokens/page/width typeMismatch",
       "/tokens/font/line-height/body typeMismatch",
+      "/tokens/logo/height typeMismatch",
     ]);
   });
 

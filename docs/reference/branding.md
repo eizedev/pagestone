@@ -38,9 +38,10 @@ character left gives the `User-Agent` `report-engine`.
 `icon`, `schemaBaseUrl` and `webhookUserAgent` are checked when the command line starts, but only
 the server, MCP and webhooks use them. They come with the issues linked in the table.
 
-`render` reads the logo's file before the request. A file that cannot be read stops it with exit
-code 3. A file that is no PNG or JPEG, or is over the [limits of an image](blocks.md#image), stops
-it with the code `branding-invalid`, whether the request has a cover or not.
+`render` reads the logo's file before the request, whether the request has a cover or not. A file
+that cannot be read, or is larger than an [image](blocks.md#image) may be, stops it with exit code
+3. A file that is no PNG or JPEG, or has more pixels than an image may have, stops it with the code
+`branding-invalid`.
 
 ## Values
 

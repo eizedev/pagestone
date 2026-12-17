@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { DEFAULT_BRANDING } from "../../src/engine/index.ts";
+import { BLOCK_LIMITS, DEFAULT_BRANDING } from "../../src/engine/index.ts";
 import { PNG } from "../engine/blocks/helpers.ts";
 import {
   namesPagestone as named,
@@ -227,4 +227,13 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
   });
   assert.equal(missing.code, EXIT_CODES.file, missing.stderr);
   assert.match(missing.stderr, /no-logo\.png/);
+  // a file larger than an image may be is refused as it is read, before anything decodes it
+  const large = join(work.dir, "large.png");
+  writeFileSync(large, Buffer.alloc(BLOCK_LIMITS.imageBytes + 1));
+  const tooLarge = await pagestone(args, {
+    cwd: work.dir,
+    env: { PAGESTONE_BRANDING_LOGO: large },
+  });
+  assert.equal(tooLarge.code, EXIT_CODES.file, tooLarge.stderr);
+  assert.equal((problem(tooLarge.stderr) as { code: string }).code, "file-too-large");
 });
