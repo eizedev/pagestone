@@ -1,6 +1,12 @@
 // Values and formats of a block, turned into what the formatter module needs. A format error
 // becomes a BlockError that names the block's field.
-import { decimalOfNumber, parseDecimal, type Decimal } from "../decimal/decimal.ts";
+import {
+  DECIMAL_DIGITS,
+  decimalOfNumber,
+  fitsDecimalDigits,
+  parseDecimal,
+  type Decimal,
+} from "../decimal/decimal.ts";
 import {
   numberFormat,
   wallTimeFormat,
@@ -14,13 +20,20 @@ import type { WallTime } from "../data/table.ts";
 import { LocaleError } from "../locale/errors.ts";
 import { BlockError } from "./limits.ts";
 
-/** The exact decimal of a block's value: a number as JavaScript writes it, or a decimal text. */
+/**
+ * The exact decimal of a block's value: a decimal text, or a number as JavaScript writes it. A
+ * number holds no more digits than a text may (DECIMAL_DIGITS), so 1e300 or 5e-324 fails here.
+ */
 export function decimalValue(value: DecimalValue, path: string): Decimal {
   let decimal: Decimal | undefined;
   if (typeof value === "string") decimal = parseDecimal(value);
   else if (Number.isFinite(value)) decimal = decimalOfNumber(value);
-  if (decimal === undefined) {
-    throw new BlockError("block-value", "The value is not a decimal such as 1234.50.", path);
+  if (decimal === undefined || !fitsDecimalDigits(decimal)) {
+    throw new BlockError(
+      "block-value",
+      `The value is not a decimal such as 1234.50, with up to ${String(DECIMAL_DIGITS.whole)} digits before the point and ${String(DECIMAL_DIGITS.fraction)} after.`,
+      path,
+    );
   }
   return decimal;
 }

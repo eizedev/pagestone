@@ -1,0 +1,57 @@
+// Mutation testing with StrykerJS, report-only and on trial until a decision in #167. StrykerJS
+// changes the code in small ways, such as `<` for `<=`, and runs the tests that reach each change,
+// a mutant. A mutant no test notices "survived": a test stays green while the code is wrong.
+// `npm run mutation -- <files>` runs it on files of src/ (scripts/mutation.ts), and
+// .github/workflows/mutation.yml on the files a pull request changes.
+//
+// Reading the result: the terminal and the job summary list the mutants that survived, and
+// reports/mutation/mutation.html shows them in the code. The first test run takes a few minutes,
+// then each file adds minutes more. Not every survivor is a gap:
+// - A changed message text survives by design: tests check codes and values, not wording.
+// - Some mutants give the same result, such as `>=` for `>` where both sides are equal.
+// - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
+// - Coverage is read in the test's own thread: code that runs only in a worker or a child process,
+//   such as the template worker, reports "no coverage" even when a test reaches it. The summary
+//   names such a file once.
+//
+// StrykerJS has no runner for node:test. The TAP runner starts each test file in its own Node.js
+// process with Node's TAP reporter, so Node.js runs the TypeScript as it does in `npm test`.
+// Coverage is per test file: a mutant runs only the test files that reached its line in the first
+// run.
+//
+// The `overrides` in package.json give StrykerJS newer `minimatch` and `glob` releases, so
+// `npm audit` finds no advisory; drop them once StrykerJS requires those releases itself.
+//
+// An exclusion here hides code from the measurement, so it waits for a maintainer (AGENTS.md) and
+// says why it cannot change what people get.
+
+/** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
+const config = {
+  testRunner: "tap",
+  tap: {
+    // the test files of `npm test` but test/repository/: those check the repository's rules on the
+    // files git lists, and git lists none in StrykerJS's sandbox, a folder .gitignore names. The
+    // golden tests (test/golden/) are no part of `npm test` either: their references are drawn on
+    // Linux, so they fail on other systems before the first mutant runs.
+    testFiles: ["test/!(repository)/**/*.test.ts"],
+  },
+  coverageAnalysis: "perTest",
+  // StrykerJS adds no `// @ts-nocheck` line: Node.js strips the types without checking them, and
+  // the line would land in every file of the sandbox, also the generated token files, which
+  // test/engine/tokens.test.ts compares with what `npm run tokens` writes. So no checker
+  // removes a mutant that tsc would refuse, such as a string where a number is typed: it runs, and
+  // can survive although no caller could write it.
+  disableTypeChecks: false,
+  mutate: [
+    "src/**/*.ts",
+    // written by `npm run tokens` from default.ts; a test fails while they differ from it
+    "!src/engine/tokens/generated/**",
+  ],
+  reporters: ["clear-text", "progress", "html", "json"],
+  htmlReporter: { fileName: "reports/mutation/mutation.html" },
+  jsonReporter: { fileName: "reports/mutation/mutation.json" },
+  // report-only: no score fails the run
+  thresholds: { high: 80, low: 60, break: null },
+};
+
+export default config;

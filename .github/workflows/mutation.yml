@@ -1,0 +1,106 @@
+# Mutation testing, report-only and on trial until a decision in #167; stryker.config.js says how
+# to read the result. On a pull request it mutates the files of src/ the pull request changes, and
+# shows the score and the mutants the tests missed in the job summary, with the HTML report as an
+# artifact. It is no part of CI's required check "done" and never fails a pull request: a failed
+# run blocks nothing.
+name: Mutation testing
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push replaces the run of the one before. A label other than "run-ci" starts no job
+  # (below), so its run gets a group of its own and cancels nothing.
+  group: >-
+    mutation-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' &&
+    github.event.label.name != 'run-ci' && format('-label-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    # ci.yml's "gate": a Dependabot pull request runs only in the run started by the label "run-ci",
+    # after a maintainer read the update. Unlike ci.yml, no other label starts a run: a run takes up
+    # to an hour, and starting one cancels the one in progress.
+    if: >-
+      (github.event.action != 'labeled' && github.event.pull_request.user.login != 'dependabot[bot]') ||
+      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # the merge commit and its first parent, the base branch
+          fetch-depth: 2
+      - name: Changed files
+        id: changed
+        run: |
+          # the merge commit against the base branch: the files of src/ this pull request adds or changes
+          git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- ':(glob)src/**/*.ts' > "$RUNNER_TEMP/files.txt"
+          if [ -s "$RUNNER_TEMP/files.txt" ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No TypeScript file of src/ changed: nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changed.outputs.any == 'true'
+        with:
+          node-version-file: .node-version
+      - name: Install
+        if: steps.changed.outputs.any == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      # The tests print in Chromium. These three steps are ci.yml's, whose comments say why: change
+      # both together. A shared composite action would drop out of Dependabot's updates and of
+      # actionlint's shellcheck, which read only the workflows.
+      - name: Chromium cache
+        if: steps.changed.outputs.any == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
+      - name: Chromium
+        if: steps.changed.outputs.any == 'true'
+        run: npx playwright-core install chromium-headless-shell
+      - name: Chromium sandbox
+        if: steps.changed.outputs.any == 'true'
+        run: |
+          shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
+          sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile chrome-headless-shell $shell flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
+      - name: Mutation testing
+        id: mutation
+        if: steps.changed.outputs.any == 'true'
+        # Measured on this runner: about 5 minutes for the first test run, then about 10 per engine
+        # file of some 100 mutants, so more than four such files run out of time. The step's own
+        # limit leaves time for the next step to say so.
+        timeout-minutes: 50
+        run: |
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          npm run mutation -- "${files[@]}"
+      - name: No result
+        if: always() && steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'
+        run: |
+          {
+            echo "StrykerJS gave no result: it did not run, failed or ran out of time; the log says which."
+            echo "Run it locally on fewer files: \`npm run mutation -- <files>\` (stryker.config.js)."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Report
+        if: always() && steps.changed.outputs.any == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: ignore
+          retention-days: 14

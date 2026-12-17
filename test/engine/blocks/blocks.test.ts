@@ -88,6 +88,7 @@ suite("key figures", () => {
 suite("key figures that cannot be shown", () => {
   test("a value or format the schema lets through but the renderer cannot use names its field", () => {
     fails(() => render({ ...uptime, value: "1e3" }), "block-value", "/value");
+    fails(() => render({ ...uptime, value: 1e30 }), "block-value", "/value");
     fails(() => render({ ...uptime, format: { style: "currency" } }), "block-format", "/format");
     fails(
       () => render({ ...uptime, format: { style: "currency", currency: "XYZ" } }),

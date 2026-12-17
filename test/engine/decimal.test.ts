@@ -7,6 +7,7 @@ import {
   compareDecimal,
   decimalOfNumber,
   decimalText,
+  fitsDecimalDigits,
   multiplyDecimal,
   parseDecimal,
   roundDecimal,
@@ -43,6 +44,16 @@ suite("reading", () => {
     for (const value of [NaN, Infinity, -Infinity]) {
       assert.throws(() => decimalOfNumber(value), RangeError);
     }
+  });
+
+  test("a number fits when it has no more digits than decimal text may", () => {
+    for (const value of [0, -1e29, 1e-20, 99.95, -123456789012345.67]) {
+      assert.equal(fitsDecimalDigits(decimalOfNumber(value)), true, String(value));
+    }
+    for (const value of [1e30, -1e30, 1e-21, 5e-324, 1e300]) {
+      assert.equal(fitsDecimalDigits(decimalOfNumber(value)), false, String(value));
+    }
+    assert.equal(fitsDecimalDigits(of(`-${"9".repeat(30)}.${"9".repeat(20)}`)), true);
   });
 });
 

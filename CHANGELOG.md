@@ -78,8 +78,10 @@ All notable changes to Pagestone are listed here. The format follows
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
   chunks of 1,000 rows, so long tables print in seconds. Amounts can be sent as decimal text and
-  are never turned into floating point. Every block renders to escaped HTML for a template
-  ([#14](https://github.com/eizedev/pagestone/issues/14)).
+  are never turned into floating point. An exact value, as text or as a JSON number, holds at
+  most 30 digits before the point and 20 after; a number with more fails with `block-value`.
+  Every block renders to escaped HTML for a template
+  ([#14](https://github.com/eizedev/pagestone/issues/14), [#142](https://github.com/eizedev/pagestone/issues/142)).
 - The render request carries [locale settings](https://pagestone.dev/concepts/locale/) in
   `locale`: `tag`, `language`, `numbers`, `dates` and `timeZone`. They come before the operator's.
   Validation refuses an unknown tag or time zone at its path, such as `/locale/tag`, with a hint.
