@@ -43,14 +43,18 @@ let defaultCss: string | undefined;
 
 /**
  * The CSS a template places first: the fonts, the default and the request's design, the blocks.
- * The symbol font comes along only when `text`, what the document prints, needs it.
+ * The symbol font comes along only when `text`, what the document prints, or the template's own
+ * `files` need it.
  */
-function stylesheet(tokens: TokenDocument | undefined, text: string): string {
+function stylesheet(
+  tokens: TokenDocument | undefined,
+  text: string,
+  files: Readonly<Record<string, string>>,
+): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
   const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
-  return [fontStylesheet(), symbolStylesheet(text), defaultCss, design, blockStylesheet()].join(
-    "\n",
-  );
+  const symbols = symbolStylesheet(text, Object.values(files));
+  return [fontStylesheet(), symbols, defaultCss, design, blockStylesheet()].join("\n");
 }
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
@@ -61,20 +65,11 @@ interface Section {
   readonly blocks: readonly string[];
 }
 
-/**
- * What a document may print as text: its title, its sections with their markup, and the
- * template's own files, which may hold a symbol of their own.
- */
-const printedText = (
-  title: string | undefined,
-  sections: readonly Section[],
-  files: Readonly<Record<string, string>>,
-) =>
-  [
-    title ?? "",
-    ...sections.flatMap((section) => [section.title ?? "", ...section.blocks]),
-    ...Object.values(files),
-  ].join("\n");
+/** What a document prints as text: its title and its sections, their markup included. */
+const printedText = (title: string | undefined, sections: readonly Section[]) =>
+  [title ?? "", ...sections.flatMap((section) => [section.title ?? "", ...section.blocks])].join(
+    "\n",
+  );
 
 /**
  * The blocks of the report as HTML, section by section, counted against one print budget: first
@@ -130,7 +125,7 @@ export async function renderDocument(
     title: input.report.title,
     lang: context.locale.language,
     sections,
-    stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections, template.files)),
+    stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections), template.files),
   };
   // the template gets the fields of its contract and nothing else
   const data: Record<string, unknown> = {};

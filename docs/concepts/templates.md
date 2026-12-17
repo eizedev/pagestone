@@ -131,10 +131,12 @@ Arrows, check marks, shapes and maths operators such as `≥` are not in these s
 Greek, Cyrillic or Hebrew letters. They print in DejaVu Sans, regular and bold, which the default
 design names after Inter and after JetBrains Mono. In code they break the column grid: DejaVu Sans
 is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
-allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB of
-HTML, only when its text or its template's files have a character Inter has no glyph for. A design that names its own font
-families can name `DejaVu Sans` after them to keep it. A character none of these fonts has, such as
-`ⓘ` or `⏱`, prints in a font of the machine. A diagram's labels carry only the body font.
+allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB
+of HTML, only when it prints a character Inter has no glyph for. That character may be in the
+report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
+`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to keep it. A character
+none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine, and so does a symbol
+in a diagram's label: a diagram carries only the body font.
 
 ## Limits
 

@@ -78,18 +78,17 @@ function uses(text: string, covers: [number, number][]): boolean {
 }
 
 /**
- * Characters that print nothing, so no font needs them: controls, line and paragraph separators,
- * the narrow no-break space of number formats, and what Unicode calls default ignorable, such as
- * a soft hyphen, a joiner or a variation selector.
+ * Characters that print nothing, so no font needs them: controls, spaces and separators, and what
+ * Unicode calls default ignorable, such as a soft hyphen, a joiner or a variation selector.
  */
-const INVISIBLE = /^[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029\u202f]$/u;
+const INVISIBLE = /^[\p{Cc}\p{Z}\p{Default_Ignorable_Code_Point}]$/u;
 
 let printable: ReadonlySet<number> | undefined;
 
 /**
  * The characters the bundled body font prints: those Inter has a glyph for, within the range of
- * a bundled subset. A subset's range is wider than its glyphs: Latin names U+2000-206F, but Inter
- * has no `‰` or `‡` there.
+ * a bundled subset. The font has glyphs outside those ranges, which the browser never takes from
+ * it. And a range is wider than the glyphs in it: Latin names U+2000-206F, but Inter has no `‰`.
  */
 function bodyCharacters(): ReadonlySet<number> {
   printable ??= new Set(
@@ -102,24 +101,57 @@ function bodyCharacters(): ReadonlySet<number> {
   return printable;
 }
 
+/** Whether the text has a character the body font cannot print. */
+function lacksCharacter(text: string): boolean {
+  const body = bodyCharacters();
+  for (const character of text) {
+    if (!body.has(character.codePointAt(0) ?? 0) && !INVISIBLE.test(character)) return true;
+  }
+  return false;
+}
+
+// the named references every HTML author writes for text the body font has
+const PLAIN_NAMES = new Set(["amp", "lt", "gt", "quot", "apos", "nbsp"]);
+const NUMERIC_REFERENCE = /&#(?:x([0-9a-f]{1,6})|([0-9]{1,7}));?/giu;
+const CSS_ESCAPE = /\\([0-9a-f]{1,6})/giu;
+const NAMED_REFERENCE = /&([a-z][a-z0-9]*);/giu;
+
+/**
+ * Whether a file written by hand, such as a template's Liquid or CSS, writes a character the body
+ * font cannot print as a reference: `&#10003;`, `&#x2713;` or `\2713` in CSS. A named reference
+ * such as `&rarr;` counts unless it is one of the plain ones: the names are not resolved here,
+ * and a needless symbol font costs only bytes.
+ */
+function referencesCharacter(source: string): boolean {
+  const codes = [
+    ...[...source.matchAll(NUMERIC_REFERENCE)].map(([, hex, decimal]) =>
+      hex === undefined ? Number(decimal) : parseInt(hex, 16),
+    ),
+    ...[...source.matchAll(CSS_ESCAPE)].map(([, hex]) => parseInt(hex ?? "", 16)),
+  ].filter((code) => code <= 0x10ffff);
+  return (
+    lacksCharacter(String.fromCodePoint(...codes)) ||
+    [...source.matchAll(NAMED_REFERENCE)].some(
+      ([, name]) => !PLAIN_NAMES.has(name?.toLowerCase() ?? ""),
+    )
+  );
+}
+
 let symbolRules: string | undefined;
 
 /**
- * The @font-face rules of the symbol font when the text has a character the body font cannot
- * print, else nothing: most documents need no symbol, and its faces add about 950 KB of HTML.
+ * The @font-face rules of the symbol font when the text, or a file `written` by hand, has a
+ * character the body font cannot print, else nothing: most documents need no symbol, and its
+ * faces add about 950 KB of HTML.
  */
-export function symbolStylesheet(text: string): string {
-  const body = bodyCharacters();
-  for (const character of text) {
-    const code = character.codePointAt(0) ?? 0;
-    if (!body.has(code) && !INVISIBLE.test(character)) {
-      symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join(
-        "\n",
-      );
-      return symbolRules;
-    }
-  }
-  return "";
+export function symbolStylesheet(text: string, written: readonly string[] = []): string {
+  if (
+    !lacksCharacter(text) &&
+    !written.some((source) => lacksCharacter(source) || referencesCharacter(source))
+  )
+    return "";
+  symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join("\n");
+  return symbolRules;
 }
 
 /** The faces of the body font: what a diagram's text is measured and printed in. */
