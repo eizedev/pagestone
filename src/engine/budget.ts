@@ -16,10 +16,11 @@ export interface PrintBudget {
    */
   readonly printedCells: number;
   /**
-   * The most elements of all text blocks together, as the sanitiser parses each block's HTML before
-   * it cleans it. Chromium's memory to lay out text follows its elements, not its bytes: 16,000
-   * short paragraphs grew it by about 265 MiB on a laptop, the same bytes as a few long paragraphs
-   * by little (docs/concepts/limits.md). 100 pages hold about 3,800 short paragraphs.
+   * The most elements of all text blocks together, as the sanitiser parses each block's HTML
+   * before it cleans it; the rows and cells of their tables count as printed cells instead.
+   * Chromium's memory to lay out text follows its elements, not its bytes: 16,000 short paragraphs
+   * grew it by about 265 MiB on a laptop, the same bytes in long paragraphs by little, and a block
+   * of 3,840 short paragraphs already printed more than 100 pages (docs/concepts/limits.md).
    */
   readonly totalTextElements: number;
   /**
@@ -128,9 +129,9 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * its elements and the cells of its tables (text/text-block.ts), a block that places an image or a diagram one
- * of those (blocks/render.ts names each block type's count, so a new type cannot leave it out),
- * and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * its elements and the cells of its tables (text/text-block.ts), a block that places an image or
+ * a diagram one of those (blocks/render.ts names each block type's count, so a new type cannot
+ * leave it out), and an SVG block its drawing cost once the check has weighed it (blocks/image/image.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */

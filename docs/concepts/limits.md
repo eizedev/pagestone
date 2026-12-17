@@ -35,10 +35,12 @@ There are two layers:
   say, even where the table has fewer rows. A line items block counts as a table: its heading,
   lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
-  item, link and bold word, as the sanitiser parses the block before it cleans it. Laying out text
-  costs Chromium memory by its elements, not its bytes, so the limit counts elements. A text block
-  holds far more of them within its [own limits](text.md#limits) than the report may, and fails at
-  the block that goes over. The table cells of a text block also count as printed cells.
+  item, link and bold word. They are counted as the HTML arrives, so an element the sanitiser then
+  removes counts too. Laying out text costs Chromium memory by its elements, not its bytes, so the
+  limit counts elements. The rows and cells of a text block's tables count as printed cells
+  instead, so a text table keeps its reach of 20,000 cells. What a cell holds, such as a bold word,
+  counts as text elements. A text block holds far more elements within its
+  [own limits](text.md#limits) than the report may, and fails at the block that goes over.
 - **Pivots.** pivotkit's own limits on the groups it builds and the cells of its table are set to
   the cells the budget has left. So a pivot past the budget stops while pivotkit computes it, or
   before it builds its table.
@@ -106,21 +108,24 @@ has not confirmed that, so the default does not rely on it. The pixels do not bo
 the image files, which a report also carries several times on its way to Chromium.
 
 For text, the pages bound printing but not laying out: Chromium lays out the whole document before
-it knows the pages. A measurement on the same laptop, of text blocks in Markdown of 250 KiB source
-each, just under their limit, with all of Chromium's processes at about 280 MiB before:
+it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
+about 280 MiB before. Each text block is Markdown of 250 KiB source, just under its limit, unless
+the row says otherwise:
 
 | Text blocks | Elements | HTML | Peak of all Chromium processes |
 | --- | --- | --- | --- |
+| 1 of 3,840 short paragraphs, 60 KiB source | 3,840 | 0.08 MiB | about 350 MiB |
 | 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
 | 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
 | 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
 | 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
 
-Each of these failed on the page limit, but only after the layout. 100 pages hold fewer than 3,800
-short paragraphs: a block of that many already failed on it. Paragraphs with links or bold words
+Each of these failed on the page limit, but only after the layout. In the default template, even
+the block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
 have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
-text. Estimated from the first row, it costs Chromium about 330 MiB. A container has not confirmed
-these numbers.
+text. Estimated from the row of 16,000 elements, 20,000 grow Chromium by about 330 MiB over what it
+takes before. Like the other limits, it is not added up with them, and a report at several limits
+at once has not been measured. A container has not confirmed these numbers.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.

@@ -63,6 +63,12 @@ type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells"
 const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 
 /**
+ * Elements of a table's grid, which its cells already count against the budget: they are not text
+ * elements too, so a text table keeps the reach of `tableCells`.
+ */
+const GRID: ReadonlySet<string> = new Set(["tr", ...CELLS]);
+
+/**
  * The span of a cell's `colspan` or `rowspan` as the HTML table model reads it: a number at the
  * start of the value, 1 when there is none, capped at the model's own maximum. A `rowspan` of 0
  * reaches to the end of its row group, so it counts as the maximum.
@@ -85,8 +91,9 @@ const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
 /**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
  * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
- * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than `outputBytes` as HTML. A parser repeats
- * formatting elements left open, so the tree can be much larger than the source. It parses as
+ * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than
+ * `outputBytes` as HTML. A parser repeats formatting elements left open, so the tree can be much
+ * larger than the source. It parses as
  * DOMPurify's parser does: a whole document with scripting off, so `noscript` content counts as
  * elements. Returns the table cells and the elements it counted: at least as many as the sanitised
  * fragment has, since the sanitiser only removes.
@@ -104,7 +111,7 @@ function checkTree(html: string, limits: TreeLimits): Counted {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;
     // `head` and `body` are the parser's, not the fragment's
-    if (depth > 0) elements += 1;
+    if (depth > 0 && !GRID.has(node.tagName)) elements += 1;
     if (depth > limits.nestingDepth) {
       throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
     }
@@ -125,7 +132,7 @@ function checkTree(html: string, limits: TreeLimits): Counted {
 interface Counted {
   /** The table cells, each slot a spanning cell fills. */
   readonly tableCells: number;
-  /** The elements of the fragment, at every depth. */
+  /** The elements of the fragment at every depth, but for the rows and cells of its tables. */
   readonly elements: number;
 }
 

@@ -43,7 +43,7 @@ suite("text elements", () => {
     await edge([block], 5, "/sections/1/blocks/0");
   });
 
-  test("the elements of all text blocks add up, and the block that goes over is named", async () => {
+  test("the elements of all text blocks add up, and the block over is named", async () => {
     const html = (items: number): Block => ({
       type: "text",
       format: "html",
@@ -51,5 +51,15 @@ suite("text elements", () => {
     });
     // a list of 3 items is 4 elements, one of 5 items 6
     await edge([html(3), html(5)], 10, "/sections/1/blocks/1");
+  });
+
+  test("the rows and cells of a table count as printed cells, not as text elements", async () => {
+    // a table of 3 rows of 2 cells, one with a bold word: the table, its body and the strong
+    const block: Block = {
+      type: "text",
+      format: "html",
+      content: `<table>${"<tr><td>a</td><td>b</td></tr>".repeat(2)}<tr><td><b>c</b></td><td>d</td></tr></table>`,
+    };
+    await edge([block], 3, "/sections/1/blocks/0");
   });
 });
