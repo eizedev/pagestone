@@ -4,6 +4,7 @@
 // template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
+import { checkBlockLimits } from "../blocks/limits.ts";
 import { blockStylesheet, countBlock, inBlock, renderBlock } from "../blocks/render.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet } from "../fonts/embed.ts";
@@ -77,7 +78,8 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
  * render fails or meets a limit, the error of a block that cannot be rendered: a BlockError or a
  * TextLimitError with a path into the report, such as `/sections/0/blocks/2/limit`, and a
  * ReportTooLargeError when the blocks together are over the print budget (budget.ts), with the
- * place of the block that went over it.
+ * place of the block that went over it. Throws a RangeError for a budget limit or a block limit
+ * that printBudget or checkBlockLimits refuses.
  */
 export async function renderDocument(
   input: DocumentInput,
@@ -94,7 +96,7 @@ export async function renderDocument(
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
-  const limits = { ...template.blockLimits, ...context.limits };
+  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
   const sections = await job.step("blocks", () =>
     placesBlocks ? renderSections(input.report, { ...context, limits }, budget) : [],
   );
