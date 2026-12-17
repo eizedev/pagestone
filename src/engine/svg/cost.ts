@@ -190,6 +190,7 @@ class Drawing {
     let cost = 0;
     if (density > 0) {
       const { length, subpaths } = strokeOf(element, unknown);
+      if (length === Infinity) throw new SvgRefusal("a dashed stroke of a length it cannot know");
       // a dash array the check cannot read on a stroke of no length still draws nothing
       const dashes = (length === 0 ? 0 : length * density) + subpaths;
       cost = Math.ceil(dashes / DRAWING_COST.dashesPerElement);

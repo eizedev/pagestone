@@ -121,15 +121,25 @@ suite("what dashes cost", () => {
 
 suite("the dashed strokes the check refuses", () => {
   test("dashed text, a shape CSS sets and a non-scaling stroke are refused", () => {
-    assert.match(reason(svg('<g stroke-dasharray="4"><text>a</text></g>')), /draw too much/);
+    // a dashed path beside a label it does not dash costs its dashes alone
+    const labelled = '<path d="M0 0 H1000" stroke-dasharray="1"/><text>label</text>';
+    // the path and the text count one each
+    assert.equal(extra(labelled), 2 + Math.ceil(501 / PER));
+    assert.match(
+      reason(svg('<g stroke-dasharray="4"><text>a</text></g>')),
+      /length it cannot know/,
+    );
     const shaped = '<style>rect { width: 100000 }</style><rect stroke-dasharray="4"/>';
-    assert.match(reason(svg(shaped)), /draw too much/);
+    assert.match(reason(svg(shaped)), /length it cannot know/);
     // a non-scaling stroke dashes at its size on the page, which a transform makes any size
     const unscaled = '<line x2="8" stroke-dasharray="1" transform="scale(1000)"';
-    assert.match(reason(svg(`${unscaled} vector-effect="non-scaling-stroke"/>`)), /draw too much/);
+    assert.match(
+      reason(svg(`${unscaled} vector-effect="non-scaling-stroke"/>`)),
+      /length it cannot know/,
+    );
     assert.match(
       reason(svg(`${unscaled} style="vector-effect: non-scaling-stroke"/>`)),
-      /too much/,
+      /length it cannot know/,
     );
     assert.equal(extra(`${unscaled} vector-effect="none"/>`), 2);
   });
@@ -140,15 +150,15 @@ suite("the dashed strokes the check refuses", () => {
     assert.match(reason(svg(`${long}stroke-dasharray/**/:0.01"/>`)), /draw too much/);
     const unscaled =
       '<line x2="8" stroke-dasharray="1" style="vector-effect/**/:non-scaling-stroke"/>';
-    assert.match(reason(svg(unscaled)), /draw too much/);
+    assert.match(reason(svg(unscaled)), /length it cannot know/);
     const shaped = '<rect stroke-dasharray="4" style="width/**/:100000"/>';
-    assert.match(reason(svg(shaped)), /draw too much/);
+    assert.match(reason(svg(shaped)), /length it cannot know/);
     assert.equal(extra('<rect style="mix-blend-mode/**/:multiply"/>'), 1 + BLEND);
   });
 
-  test("a cost that is not a number refuses the drawing", () => {
+  test("a stroke whose length overflows is refused", () => {
     const dashed = '<path d="M1e999 0 L1e999 5" stroke-dasharray="1"/>';
-    assert.match(reason(svg(dashed)), /draw too much/);
+    assert.match(reason(svg(dashed)), /length it cannot know/);
   });
 });
 

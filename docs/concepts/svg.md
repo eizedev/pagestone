@@ -109,7 +109,8 @@ dashes: fifty dashed paths drew 19 million, 106 MB of PDF in 11 seconds. The che
 dashes as the length of the stroke over the period of its dash array, and one more for each
 subpath, where the dashes start again. A million dashes cost what one drawing may. The dash
 array may come from the element, a group it is in, a `use` that draws it, or a `<style>` rule;
-the densest counts. The length comes from the shape's attributes, and a curve counts its control
+the densest counts. A dash array on a `use` counts for every element of the drawing, so a dashed
+`use` in a drawing with text is refused: give the dash array to the elements it draws instead. The length comes from the shape's attributes, and a curve counts its control
 points, so never less than its own length. A dashed stroke whose length the check cannot know is
 refused: text, a dash array or a shape in a unit such as `%` or `em`, and a shape whose size CSS
 could set. So is a dashed stroke with a `vector-effect` such as `non-scaling-stroke`: it is dashed
