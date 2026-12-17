@@ -78,6 +78,11 @@ suite("key-value errors and the budget", () => {
       "/items/0/value",
     );
     fails(
+      () => render(pairs({ label: "x", value: 5e-324, number: {} })),
+      "block-value",
+      "/items/0/value",
+    );
+    fails(
       () => render(pairs({ label: "x", value: "31.12.2026", date: {} })),
       "block-value",
       "/items/0/value",
