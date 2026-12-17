@@ -150,5 +150,3 @@ export function renderLineItems(block: LineItemsBlock, context: BlockContext): H
   );
   return markup`<div class="ps-lineitems">${table}</div>`;
 }
-
-// temporary: lets the mutation workflow run on this file in its pull request; reverted before the merge
