@@ -94,8 +94,9 @@ All notable changes to Pagestone are listed here. The format follows
   against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
   filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
   nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
-  `width` and `height` when it has no `viewBox`. A quoted reference to an id with a space is
-  refused ([#95](https://github.com/eizedev/pagestone/issues/95),
+  `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
+  a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with more than
+  64 entries or with a function is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
   [#126](https://github.com/eizedev/pagestone/issues/126)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
