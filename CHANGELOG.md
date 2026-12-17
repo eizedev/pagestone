@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
+  of each template's example, the reference images the tests compare every print with
+  ([#189](https://github.com/eizedev/pagestone/issues/189)).
 - [Templates](https://pagestone.dev/reference/templates/) `report-landscape`, `sla`, `invoice` and
   `documentation` beside `report`, each with an example request in the `examples` folder. Every
   page names the report's title at the top and its number of all pages at the foot, as `3 / 12`;
