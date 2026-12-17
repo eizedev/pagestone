@@ -325,8 +325,8 @@ Pagestone checks the file before it places it:
 
 Chromium decodes each picture to four bytes per pixel. The limits above hold per picture. Over the
 whole report, its [print budget](../concepts/limits.md#the-print-budget) allows at most 20 images,
-its image and SVG blocks together, and 50 million pixels of all its pictures; the limits page has
-the measurement behind them.
+its image and SVG blocks together. It also allows 50 million pixels of all its pictures, and 16 MiB
+of their files. The limits page has the measurement behind them.
 
 ## SVG drawing
 

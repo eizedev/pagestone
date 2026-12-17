@@ -38,15 +38,17 @@ All notable changes to Pagestone are listed here. The format follows
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
   blocks, and 100 pages. Image and SVG blocks count against 20 images, and diagram blocks will
   count against 20 once the report takes them. All PNG and JPEG images together count against 50
-  million pixels, read from each file's header before anything decodes it ([#120](https://github.com/eizedev/pagestone/issues/120)).
+  million pixels, read from each file's header before anything decodes it
+  ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all PNG and JPEG images
+  count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted. The rows of tables and pivots count towards the pages
   first, each at least one line of the design's body text high. A report whose rows alone fill
   more pages than the limit fails before Chromium too. A template opts in with its `page` field
-  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page past the page limit. The defaults come
-  from a measurement in a container, so that one job fits in a slot of 512 MiB; an operator can
-  raise them. A table now prints at most 20,000 rows, and a text block at
-  most 20,000 table cells, in HTML as in Markdown
+  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page
+  past the page limit. The defaults come from measurements, mostly in a container, so that one job
+  fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows,
+  and a text block at most 20,000 table cells, in HTML as in Markdown
   ([#100](https://github.com/eizedev/pagestone/issues/100),
   [#129](https://github.com/eizedev/pagestone/issues/129)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
