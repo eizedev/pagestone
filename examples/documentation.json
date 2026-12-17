@@ -48,7 +48,7 @@
           {
             "type": "text",
             "format": "markdown",
-            "content": "Install the package and its one dependency:\n\n```\nnpm install example-service\n```\n\n## Configuration\n\nThe service reads its settings from `config.json` next to it:\n\n| Setting | Default | What it does |\n| --- | --- | --- |\n| `port` | `8080` | the port the service listens on |\n| `logLevel` | `info` | how much it writes to the log |"
+            "content": "Install the package and its one dependency:\n\n```\nnpm install example-service\n```\n\n## Configuration\n\nThe service reads its settings from `config.json` next to it:\n\n| Setting in `config.json` | Default | What it does |\n| --- | --- | --- |\n| `port` | `8080` | the port the service listens on |\n| `logLevel` | `info` | how much it writes to the log |"
           }
         ]
       },
