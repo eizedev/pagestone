@@ -1,5 +1,6 @@
-// What CSS a drawing may not hold because the drawing cost cannot follow it, and the CSS of the
-// root's box, which it weighs: functions in dash arrays, attr(), text shadows, custom properties that draw elsewhere, and a base address for its references.
+// What CSS a drawing may not hold because the drawing cost cannot follow it: functions in dash
+// arrays, attr(), text shadows, custom properties that draw elsewhere, and a base address for its
+// references. And the CSS of the root's box, which it weighs.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { DRAWING_COST } from "../../../src/engine/svg/limits.ts";
@@ -103,6 +104,16 @@ suite("what attr() and the root's box cannot hide", () => {
     // a rule for every element reaches the root too, a rule for rects does not paint a box
     assert.equal(costOf(svg("<style>* { box-shadow: 0 0 1em red }</style>")) - plain, LAYER);
     assert.equal(costOf(svg("<style>rect { box-shadow: 0 0 1em red }</style>")) - plain, 0);
+    // a condition or a selector with a colon hides no shadow behind it
+    const shadow = "box-shadow: 0 0 1em red";
+    const sheet = (css: string) => costOf(svg(`<style>${css}</style>`)) - plain;
+    assert.ok(sheet(`@media (min-width: 0) { svg { ${shadow} } }`) >= LAYER);
+    assert.ok(sheet(`@supports (display: block) { svg { ${shadow} } }`) >= LAYER);
+    assert.ok(sheet(`svg:not(.x) { ${shadow} }`) >= LAYER);
+    assert.ok(sheet(`svg:first-child { -webkit-${shadow} !important }`) >= LAYER);
+    // a custom property could hold any number of layers
+    const custom = "<style>svg { --s: 0 0 1em red; box-shadow: var(--s) }</style>";
+    assert.equal(reason(svg(custom)), "a shadow from a custom property");
     // 100 blurred shadows are more than a drawing may cost
     const many = Array.from({ length: 100 }, () => "0 0 3em red").join(", ");
     assert.match(reason(svg(`<style>svg { box-shadow: ${many} }</style>`)), /draw too much/);

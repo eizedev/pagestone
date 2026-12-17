@@ -36,10 +36,14 @@ const BLEND_PROPERTY = /^(?:-webkit-)?mix-blend-mode$/;
 const NO_BLEND = /^\s*(?:normal|initial|unset)\s*(?:!\s*important\s*)?$/i;
 /** The properties that set a shape in CSS, which the length of its stroke would follow. */
 const SHAPES = "x|y|width|height|r|rx|ry|cx|cy";
+/** The properties that paint shadows on a CSS box, and those that paint images on it. */
+const BOX_SHADOWS = "(?:-webkit-)?box-shadow";
+const BOX_IMAGES =
+  "(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image)";
 const SHAPE_PROPERTY = new RegExp(`^(?:${SHAPES})$`);
-/** The same properties, a dash array, a vector effect and a blend mode, as declarations in CSS. */
+/** The same properties, a dash array, a vector effect, a blend mode and a shadow, in CSS text. */
 const STROKED = new RegExp(
-  `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode|(?:-webkit-)?box-shadow)\\s*:`,
+  `(?<![\\w-])(?:${SHAPES}|stroke-dasharray|vector-effect|(?:-webkit-)?mix-blend-mode|${BOX_SHADOWS})\\s*:`,
   "i",
 );
 /** A vector effect that changes nothing; any other makes a stroke's dashes follow the page. */
@@ -80,14 +84,16 @@ export interface Pictures {
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
 
-/** A property that paints shadows on a box, and one that paints images on it. */
-const BOX_SHADOW = /^(?:-webkit-)?box-shadow$/;
-const BOX_IMAGE =
-  /^(?:background(?:-image)?|(?:-webkit-)?border-image(?:-source)?|-webkit-mask-box-image)$/;
+const BOX_SHADOW = new RegExp(`^${BOX_SHADOWS}$`);
+const BOX_IMAGE = new RegExp(`^${BOX_IMAGES}$`);
+/** A declaration of a box property in CSS text, with its value. */
+const BOX_DECLARATION = new RegExp(`(?<![\\w-])(${BOX_SHADOWS}|${BOX_IMAGES})\\s*:([^;}]*)`, "gi");
 
 /** The layers of a shadow list: its commas outside brackets, as in `rgba(0, 0, 0, 0.2)`, split them. */
 function shadowLayers(value: string): number {
   if (NO_EFFECT.test(value) || value.trim() === "") return 0;
+  // a custom property could hold any number of layers, and a shadow list in one draws nothing else
+  if (/\bvar\s*\(/i.test(value)) throw new SvgRefusal("a shadow from a custom property");
   let [depth, layers] = [0, 1];
   for (const char of value) {
     if (char === "(") depth += 1;
@@ -220,7 +226,7 @@ export function picturesIn(css: string): Pictures {
     shapes: count(text, new RegExp(`(?<![\\w-])(?:${SHAPES})\\s*:`, "gi")),
     // every vector effect named but none: the text is not read declaration by declaration
     unscaled: count(text, /(?<![\w-])vector-effect\s*:(?!\s*none\b)/gi),
-    boxLayers: [...text.matchAll(/(?<![\w-])([a-z-]+)\s*:([^;}]*)/gi)].reduce(
+    boxLayers: [...text.matchAll(BOX_DECLARATION)].reduce(
       (layers, [, property = "", value = ""]) =>
         layers + boxLayersOf(property.toLowerCase(), value),
       0,

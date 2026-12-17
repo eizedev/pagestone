@@ -37,6 +37,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   takes filters or mask images from an attribute the cost does not read as CSS
 - a text shadow other than `none` in a `style` element or attribute: it is drawn for each text
   that inherits it. A filter with `feDropShadow` does the same, and the cost weighs it
+- a box shadow from a custom property, such as `box-shadow: var(--s)`: it could hold any number
+  of shadows
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not
