@@ -31,13 +31,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     continue-on-error: true
+    # Every step continues on error: a failed step turns the job's check red despite the job's
+    # continue-on-error, and a red check holds up a merge. A failed set-up step makes the
+    # mutation step fail in turn, and "No result" says so.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        continue-on-error: true
         with:
           persist-credentials: false
           # the merge commit and its first parent, the base branch
           fetch-depth: 2
       - name: Changed files
+        continue-on-error: true
         id: changed
         run: |
           # the merge commit against the base branch: the files of src/ this pull request adds or changes
@@ -48,26 +53,31 @@ jobs:
             echo "No TypeScript file of src/ changed: nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        continue-on-error: true
         if: steps.changed.outputs.any == 'true'
         with:
           node-version-file: .node-version
       - name: Install
         if: steps.changed.outputs.any == 'true'
+        continue-on-error: true
         run: npm ci --ignore-scripts --no-audit --no-fund
       # The tests print in Chromium. These three steps are ci.yml's, whose comments say why: change
       # both together. A shared composite action would drop out of Dependabot's updates and of
       # actionlint's shellcheck, which read only the workflows.
       - name: Chromium cache
         if: steps.changed.outputs.any == 'true'
+        continue-on-error: true
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
       - name: Chromium
         if: steps.changed.outputs.any == 'true'
+        continue-on-error: true
         run: npx playwright-core install chromium-headless-shell
       - name: Chromium sandbox
         if: steps.changed.outputs.any == 'true'
+        continue-on-error: true
         run: |
           shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
           test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
@@ -83,20 +93,28 @@ jobs:
         id: mutation
         if: steps.changed.outputs.any == 'true'
         # Measured on this runner: about 5 minutes for the first test run, then about 10 per engine
-        # file of some 100 mutants, so more than four such files run out of time. The step's own
-        # limit leaves time for the next step to say so.
+        # file of some 100 mutants; a large pull request can bring thousands of mutants. So the run
+        # stops after MUTATION_MINUTES and reports the mutants tested by then (scripts/mutation.ts).
+        # The step's own limit, above it, catches a hang.
         timeout-minutes: 50
+        continue-on-error: true
+        env:
+          MUTATION_MINUTES: 40
         run: |
           mapfile -t files < "$RUNNER_TEMP/files.txt"
           npm run mutation -- "${files[@]}"
       - name: No result
-        if: always() && steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'
+        continue-on-error: true
+        if: >-
+          always() && (steps.changed.outcome != 'success' ||
+          (steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'))
         run: |
           {
-            echo "StrykerJS gave no result: it did not run, failed or ran out of time; the log says which."
+            echo "StrykerJS gave no result (step outcome: ${{ steps.mutation.outcome }}): a set-up step failed, or it failed, ran out of memory or ran past the step's limit; the log says which."
             echo "Run it locally on fewer files: \`npm run mutation -- <files>\` (stryker.config.js)."
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
+        continue-on-error: true
         if: always() && steps.changed.outputs.any == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
