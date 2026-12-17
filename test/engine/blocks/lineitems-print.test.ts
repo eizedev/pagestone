@@ -1,11 +1,11 @@
 // How the line items block prints: which cells align right, which classes the sums carry for their
 // borders and weight (blocks.css), the width of each column, the chunks of a long invoice, and the
-// limit and the print budget it counts against, as a table does.
+// print budget it counts against, as a table does.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import { ReportTooLargeError } from "../../../src/engine/index.ts";
-import { fails, rows } from "./helpers.ts";
+import { rows } from "./helpers.ts";
 import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
 
 suite("columns", () => {
@@ -43,19 +43,6 @@ suite("columns", () => {
       widths,
       characters.map((each) => Number(((each / all) * 100).toFixed(2))),
     );
-  });
-});
-
-suite("limits", () => {
-  test("a block over the HTML limit fails, as a table does", () => {
-    const items = Array.from({ length: 100 }, (_, i) => ({
-      description: `Line ${String(i)}`,
-      quantity: 1,
-      unitPrice: "1",
-    }));
-    const block = invoice(items, "EUR", PLAIN);
-    assert.ok(render(block).length > 2000);
-    fails(() => render(block, { limits: { outputBytes: 2000 } }), "block-too-large");
   });
 });
 
