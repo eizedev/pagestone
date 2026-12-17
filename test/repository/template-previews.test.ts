@@ -26,6 +26,8 @@ interface Preview {
   heading: string;
   alt: string;
   width: number;
+  height: number;
+  link: string;
 }
 
 /** Each preview on the page: the reference it shows, and the template heading it stands under. */
@@ -34,9 +36,18 @@ function previews(): Preview[] {
   let heading = "";
   for (const line of page.split("\n")) {
     heading = /^## `([^`]+)`$/u.exec(line)?.[1] ?? heading;
-    const image = /!\[([^\]]*)\]\(\.\.\/assets\/templates\/([^)]+)\)\{[^}]*width="(\d+)"/gu;
+    // [![alt](image){ attributes }](link): the link opens the page the preview shows
+    const image =
+      /\[!\[([^\]]*)\]\(\.\.\/assets\/templates\/([^)]+)\)\{[^}]*width="(\d+)" height="(\d+)"[^}]*\}\]\(\.\.\/assets\/templates\/([^)]+)\)/gu;
     for (const match of line.matchAll(image)) {
-      found.push({ alt: match[1] ?? "", file: match[2] ?? "", heading, width: Number(match[3]) });
+      found.push({
+        alt: match[1] ?? "",
+        file: match[2] ?? "",
+        heading,
+        width: Number(match[3]),
+        height: Number(match[4]),
+        link: match[5] ?? "",
+      });
     }
   }
   return found;
@@ -60,9 +71,12 @@ test("each page stands under its template, in page order, and says which page it
 });
 
 test("every preview has the same height, whether its page is portrait or landscape", () => {
-  for (const { file, width } of previews()) {
+  for (const { file, width, height, link } of previews()) {
     const size = sizeOf(file);
+    // the height is given too, so the page keeps its place while a preview loads
+    assert.equal(height, HEIGHT, file);
     assert.equal(width, Math.round((size.width * HEIGHT) / size.height), file);
+    assert.equal(link, file, `${file} opens another page`);
   }
 });
 
