@@ -50,9 +50,9 @@ const RENDERERS: Renderers = {
 /**
  * What one block of each type counts against the report's print budget as a whole: an image or a
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
- * pivots and line items), in the text block, and in the key-value and cover blocks. A columns
- * block counts the blocks in its columns. Every type is named, so a new block type cannot leave
- * the budget out unseen.
+ * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels of
+ * an image in the image block, from its file's header. A columns block counts the blocks in its
+ * columns. Every type is named, so a new block type cannot leave the budget out unseen.
  */
 const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   heading: undefined,
@@ -74,17 +74,14 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
  * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's is the
  * block's own; each leaves with the block's place in front, so a caller can name the field. The
- * same error goes on, so a subclass such as PivotViewError keeps its issues.
+ * same error goes on, so a PivotViewError's issues get the place too.
  */
 export function inBlock<T>(place: string, work: () => T): T {
   try {
     return work();
   } catch (error) {
-    if (
-      error instanceof BlockError ||
-      error instanceof TextLimitError ||
-      error instanceof ReportTooLargeError
-    ) {
+    if (error instanceof BlockError) error.placeIn(place);
+    else if (error instanceof TextLimitError || error instanceof ReportTooLargeError) {
       error.path = place + error.path;
     }
     throw error;

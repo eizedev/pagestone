@@ -111,9 +111,10 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   Never change them here; change them there and copy them in.
 - `docs/` - the pages of the documentation site (`pagestone.dev`), built with Zensical from
   `zensical.toml`. `overrides/` sets the page titles and adds the link preview tags, and
-  `scripts/docs-assets.sh` copies the brand images from `assets/` into `docs/assets/`, where they
-  are not committed. `docs/images/` holds the images of the README and the site, light and dark,
-  drawn by `scripts/doc-images.ts` (`npm run images`) and committed.
+  `scripts/docs-assets.sh` copies the brand images from `assets/` and the golden references'
+  pages (the templates reference shows them) into `docs/assets/`, where they are not committed.
+  `docs/images/` holds the images of the README and the site, light and dark, drawn by
+  `scripts/doc-images.ts` (`npm run images`) and committed.
 - `scripts/` - the growth guards (`growth.ts`, with their measuring in `growth/`), the generators of
   the design tokens (`tokens.ts`) and the published schemas (`schemas.ts`), the drawing of the doc
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and

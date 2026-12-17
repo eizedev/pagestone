@@ -41,6 +41,7 @@
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "@cfworker/json-schema": "4.1.8",
+    "@fontsource/dejavu-sans": "5.3.1",
     "@fontsource/inter": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
     "dompurify": "3.5.1",
@@ -62,7 +63,7 @@
     "eslint": "10.16.0",
     "jscpd": "5.4.3",
     "json-schema-to-ts": "3.1.1",
-    "knip": "6.54.0",
+    "knip": "6.55.0",
     "pdfjs-dist": "6.5.438",
     "pixelmatch": "8.0.0",
     "prettier": "3.10.2",

@@ -3,25 +3,12 @@
 // width and height, which then are in CSS pixels; a diagram always has one.
 import type { SvgLimits } from "./limits.ts";
 import { SvgRefusal } from "./refusal.ts";
+import { lengthInPixels } from "./units.ts";
 
-/** CSS pixels per unit of a length in SVG. Percentages and font-relative units have no size alone. */
-const PX_PER_UNIT: Readonly<Record<string, number>> = {
-  "": 1,
-  px: 1,
-  pt: 96 / 72,
-  pc: 16,
-  in: 96,
-  cm: 96 / 2.54,
-  mm: 96 / 25.4,
-};
-
-/** A width or height in CSS pixels, or NaN for one without a size of its own. */
+/** A width or height in CSS pixels, or NaN for one without a size of its own or below 0. */
 function pixels(length: string | null): number {
-  const match = /^\s*([+]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(length ?? "");
-  const unit = match?.[2]?.toLowerCase() ?? "%";
-  return Object.hasOwn(PX_PER_UNIT, unit)
-    ? Number(match?.[1]) * (PX_PER_UNIT[unit] ?? Number.NaN)
-    : Number.NaN;
+  const px = lengthInPixels(length ?? "");
+  return px >= 0 ? px : Number.NaN;
 }
 
 /**

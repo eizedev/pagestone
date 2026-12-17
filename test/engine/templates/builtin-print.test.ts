@@ -75,7 +75,10 @@ suite("the examples in print", () => {
       const { pages, landscape, fonts } = await facts(pdf);
       assert.equal(pages, PAGES[name], name);
       assert.equal(landscape, name === "report-landscape", name);
-      for (const font of fonts) assert.match(font, /^(Inter|JetBrainsMono)-/, `${name}: ${font}`);
+      // only the SLA example prints a symbol (`≥`), so only it may use the symbol font
+      const bundled =
+        name === "sla" ? /^(Inter-|JetBrainsMono-|DejaVuSans(-|$))/ : /^(Inter|JetBrainsMono)-/;
+      for (const font of fonts) assert.match(font, bundled, `${name}: ${font}`);
       const margins = (await marginsOf(pdf)).map(({ header, footer }) => ({ header, footer }));
       assert.deepEqual(margins, expectedMargins(request, pages), name);
     }
@@ -123,6 +126,31 @@ suite("code in print", () => {
       "Inter-Regular",
       "JetBrainsMono-Bold",
       "JetBrainsMono-Regular",
+    ]);
+  });
+});
+
+suite("symbols in print", () => {
+  test("arrows, check marks, shapes and maths print in the bundled symbol font", async () => {
+    // what reports use; the symbol font lacks only a few, such as ⓘ, ⌚ and ⏱, left out here
+    const symbols = "← → ↑ ↓ ⇒ ✓ ✔ ✗ ☐ ☑ • ◦ ▪ ▸ ● ○ ■ □ ▲ ▼ ◆ ★ ⚠ ≤ ≥ ≠ ≈ ∞ √ ∑ ‰ ‡ №";
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          {
+            blocks: [{ type: "text", format: "markdown", content: `${symbols}\n\n**${symbols}**` }],
+          },
+        ],
+      },
+    };
+    const { fonts } = await facts(await renderPdf(request, { engine }));
+    assert.deepEqual([...fonts].sort(), [
+      "DejaVuSans",
+      "DejaVuSans-Bold",
+      "Inter-Bold",
+      "Inter-Regular",
     ]);
   });
 });
