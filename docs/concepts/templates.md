@@ -117,10 +117,10 @@ for the renders wins over the template's ([limits](limits.md#setting-the-limits)
 
 ## Fonts
 
-Pagestone brings Inter for text, in its regular and bold faces, and JetBrains Mono for code, in its
-regular face. Each comes in its Latin and Latin Extended subsets, which cover the languages of
-Western, Central and Northern Europe. No italic face is bundled, so italic text prints in a slanted
-form of the regular face. They are installed with Pagestone from the
+Pagestone brings Inter for text and JetBrains Mono for code, each in its regular and bold faces.
+Each comes in its Latin and Latin Extended subsets, which cover the languages of Western, Central
+and Northern Europe. No italic face is bundled, so italic text prints in a slanted form of the
+regular face. They are installed with Pagestone from the
 [Fontsource](https://fontsource.org/) packages, under the SIL Open Font License, and the
 stylesheet embeds them as `data:` addresses: the print page loads nothing else. A diagram carries
 the subsets of the body font its text uses in its image, so its labels print as they were

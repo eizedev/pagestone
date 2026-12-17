@@ -52,6 +52,10 @@ const config = {
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
   // report-only: no score fails the run
   thresholds: { high: 80, low: 60, break: null },
+  // The first test run, all test files one after the other, took 4 min 51 s on GitHub's runner,
+  // and as tests were added it ran past StrykerJS's default limit of 5 minutes. 15 minutes leaves
+  // about three times the measured time.
+  dryRunTimeoutMinutes: 15,
 };
 
 export default config;

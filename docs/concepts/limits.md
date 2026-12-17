@@ -95,7 +95,7 @@ Chromium is touched. Only the pages are checked while printing. A report over a 
 | --- | --- |
 | `budget.setting` | the setting an operator raises |
 | `budget.limit` | its value |
-| `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block over the limit |
+| `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block or page over the limit |
 | `path` | the block that took the report over the limit; none for pages |
 
 Print less of the data, such as with a table's `limit`, or split the report into several.
@@ -123,7 +123,9 @@ The limits are the operator's. A request cannot change them. The settings of the
 configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
 command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
 `blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts. A template can raise the columns of a pivot for its page
+forbids what it counts. A block limit must be a whole number of at least 1. A wrong value or an
+unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
 ## Other limits

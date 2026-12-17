@@ -189,7 +189,8 @@ suite("fonts and design tokens as CSS", () => {
         assert.ok(html.includes(`url(data:font/woff;base64,${data})`), faceFile(face, subset));
       }
     }
-    assert.equal(fontStylesheet().match(/@font-face/g)?.length, 6);
+    // four faces, each in two subsets
+    assert.equal(fontStylesheet().match(/@font-face/g)?.length, 8);
     // the families are the ones the default design names
     assert.ok(tokens.font.family.body.startsWith(`"${FACES.regular.family}"`));
     assert.ok(tokens.font.family.mono.startsWith(`"${FACES.mono.family}"`));

@@ -68,10 +68,12 @@ All notable changes to Pagestone are listed here. The format follows
 - [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
-  from memory only. It places the blocks with the bundled fonts, Inter and JetBrains Mono, and the
-  design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
-  and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
-  image ([#19](https://github.com/eizedev/pagestone/issues/19)).
+  from memory only. It places the blocks with the bundled fonts and the design tokens as CSS: Inter
+  and JetBrains Mono, each in its regular and bold faces. It renders in a fresh worker with limits
+  on parse size, time, memory, heap and output size. Mermaid diagrams are measured in the
+  bundled body font and carry it in their image
+  ([#19](https://github.com/eizedev/pagestone/issues/19),
+  [#29](https://github.com/eizedev/pagestone/issues/29)).
 - A symbol font: arrows, check marks, shapes, maths operators such as `≥`, and Greek, Cyrillic and
   Hebrew letters print in DejaVu Sans instead of a font of the machine. A document embeds it only
   when it uses such a character
@@ -139,6 +141,11 @@ All notable changes to Pagestone are listed here. The format follows
   A length is at most 14400 pt either way, the largest page side in the limits of PDF. A `number`
   token is at most 1000 either way. So a page, a margin or a type size from a design stays
   printable ([#80](https://github.com/eizedev/pagestone/issues/80)).
+  A design is checked against the default design's tokens the templates read, as they print with the
+  default's tokens where it has none. Its margins must leave room on the page (`pageMargins`). The
+  page size, type sizes and line heights must be above zero, and margins, spaces and borders zero or
+  more (`tokenRange`). These tokens keep their type (`typeMismatch`)
+  ([#27](https://github.com/eizedev/pagestone/issues/27)).
 - [Printing](https://pagestone.dev/concepts/printing/) in Chromium with its sandbox on, on a
   page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
   a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own
@@ -167,11 +174,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- `renderPdf` and `renderDocument` check the block limits of their options as they check the
+  print budget: a wrong value, such as `pivotCells: 0`, or an unknown name fails with a
+  `RangeError` that names the setting, before any data is read. Before, the value reached pivotkit,
+  whose error named one of its own limits instead
+  ([#121](https://github.com/eizedev/pagestone/issues/121)).
 - The check of every finished PDF refuses a PDF with more than 100,000 indirect objects, or with
-  more than 32 arrays and dictionaries inside each other in one object. It fails with
-  `unreadable` before the PDF is written anew. The size limit of 256 MiB now holds while Chromium
-  hands over the PDF, before Pagestone holds all of it
-  ([#127](https://github.com/eizedev/pagestone/issues/127)).
+  more than 32 arrays and dictionaries inside each other in one object, with `unreadable`. It
+  stops reading at the object after the limit, also inside an object stream, and checks the
+  nesting before the PDF is written anew. Counting its pages stops at the first page over the
+  page limit, and a page tree with more kids than the PDF has objects is refused with
+  `unreadable`. The size limit of 256 MiB now holds while Chromium hands over the PDF, before
+  Pagestone holds all of it
+  ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164), [#177](https://github.com/eizedev/pagestone/pull/177)).
 - A renderer that ends while Chromium prints, for example at a container's memory limit, fails
   the job with `crash`, and the shared browser prints on. Before, Chromium's failed print could
   reach the caller without a code ([#128](https://github.com/eizedev/pagestone/issues/128)).

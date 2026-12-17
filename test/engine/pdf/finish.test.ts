@@ -4,17 +4,13 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { PDFDocument, PDFHexString, PDFName, PDFString } from "@cantoo/pdf-lib";
-import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
+import type { PdfEngine } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { finished } from "../../../src/engine/pdf/finished-engine.ts";
-import { allText, basics, buildPdf, utf16 } from "./fixtures.ts";
+import { allText, basics, buildPdf, failsWith, METADATA, utf16 } from "./fixtures.ts";
 import { HOSTILE, linkWith } from "./hostile.ts";
 
-const DATE = new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
-const METADATA = { title: "Quarterly report", producer: "Pagestone", date: DATE };
-
-const failsWith = (code: string) => (error: unknown) =>
-  error instanceof PdfEngineError && error.code === code;
+const DATE = METADATA.date;
 
 suite("the check refuses", () => {
   for (const [name, objects] of Object.entries(HOSTILE)) {
@@ -100,62 +96,6 @@ suite("the check lets a report through", () => {
     const text = Buffer.from(pdf).toString("latin1");
     assert.ok(!/\/ObjStm|\/XRef/.test(text));
     assert.match(text, /\/top \[\s*3 0 R \/Fit\s*\]/);
-  });
-});
-
-suite("a PDF the check cannot read", () => {
-  const pdf = buildPdf(basics());
-  const cases: Record<string, Uint8Array> = {
-    empty: new Uint8Array(),
-    "not a PDF": Buffer.from("hello, world"),
-    "cut off": pdf.subarray(0, pdf.length / 2),
-    "without a catalogue": buildPdf([]),
-    "with a page tree for a catalogue": buildPdf(["<< /Type /Pages /Kids [] /Count 0 >>"]),
-    "with an object that cannot be read": buildPdf(basics().concat("<< /A ) >>")),
-    encrypted: buildPdf(
-      basics().concat("<< /Filter /Standard /V 1 /R 2 /O <00> /U <00> /P -1 >>"),
-      {
-        trailer: "/Encrypt 4 0 R /ID [<00> <00>]",
-      },
-    ),
-    "encrypted with a missing dictionary": buildPdf(basics(), { trailer: "/Encrypt 9 0 R" }),
-  };
-  for (const [name, bytes] of Object.entries(cases)) {
-    test(name, async () => {
-      await assert.rejects(finishPdf(bytes, METADATA), failsWith("unreadable"));
-    });
-  }
-
-  test("over the size limit", async () => {
-    await assert.rejects(
-      finishPdf(pdf, METADATA, { sizeLimit: pdf.length - 1 }),
-      failsWith("unreadable"),
-    );
-    await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
-  });
-
-  test("with more objects than its limit, also packed into an object stream", async () => {
-    const objects = basics().concat(Array<string>(50).fill("null"));
-    for (const many of [buildPdf(objects), buildPdf(objects, { packed: [4, 5, 6, 7, 8, 9] })]) {
-      await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), failsWith("unreadable"));
-    }
-    await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
-  });
-
-  /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
-  const nested = (depth: number, inner = "") =>
-    buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
-
-  test("nested deeper than its limit, also far deeper than pdf-lib reads", async () => {
-    await finishPdf(nested(32), METADATA);
-    await finishPdf(nested(32, "1"), METADATA);
-    for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
-      await assert.rejects(finishPdf(pdf, METADATA), failsWith("unreadable"));
-    }
-    await assert.rejects(
-      finishPdf(nested(32), METADATA, { depthLimit: 31 }),
-      failsWith("unreadable"),
-    );
   });
 });
 

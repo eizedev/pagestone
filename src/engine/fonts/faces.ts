@@ -26,11 +26,15 @@ const mono = {
   prefix: "jetbrains-mono",
 } as const;
 
-/** The faces the default design uses. Bold monospace is not bundled yet (#29). */
+/**
+ * The faces the default design uses. Code is bold where its text is, such as in a table's heading
+ * or in bold Markdown: without its bold face, Chromium would draw a thickened regular face instead.
+ */
 export const FACES = {
   regular: { ...inter, weight: 400 },
   bold: { ...inter, weight: 700 },
   mono: { ...mono, weight: 400 },
+  monoBold: { ...mono, weight: 700 },
 } as const satisfies Record<string, FontFace>;
 
 const dejavu = {

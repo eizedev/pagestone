@@ -10,7 +10,7 @@ export const TOKEN_TYPES = ["color", "dimension", "fontFamily", "fontWeight", "n
 export type TokenType = (typeof TOKEN_TYPES)[number];
 
 /** DTCG allows px and rem; Pagestone adds pt and mm for print (decision 0003). */
-const DIMENSION_UNITS = ["px", "rem", "pt", "mm"] as const;
+export const DIMENSION_UNITS = ["px", "rem", "pt", "mm"] as const;
 
 /** A token or group name: letters, digits, `_` and `-`, so each is a valid part of a CSS name. */
 export const NAME_PATTERN = "^[A-Za-z0-9_-]+$";
@@ -80,6 +80,23 @@ const UNITS_PER_POINT: Readonly<Record<DimensionUnit, readonly [number, number]>
   px: [4, 3],
   rem: [1, 12],
 };
+
+/**
+ * A length in CSS pixels, 96 to the inch. `(72 * units) / inPoints` is the unit's count to the
+ * inch, such as 25.4 for mm or 72 for pt, and 96 divided by it is the factor a chart has always
+ * used, to the bit. `points() * 96 / 72` rounds differently, and a chart writes every digit of a
+ * font size into its SVG.
+ */
+export function cssPixels({ value, unit }: DimensionValue): number {
+  const [units, inPoints] = UNITS_PER_POINT[unit];
+  return value * (96 / ((72 * units) / inPoints));
+}
+
+/** A length in points, the unit a printed page is measured in. */
+export function points({ value, unit }: DimensionValue): number {
+  const [units, inPoints] = UNITS_PER_POINT[unit];
+  return (value * inPoints) / units;
+}
 
 /** LIMITS.dimension in one unit, rounded down, as the range of a length in that unit. */
 const lengthRange = (unit: DimensionUnit) => {

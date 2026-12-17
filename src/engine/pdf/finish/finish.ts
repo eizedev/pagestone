@@ -1,20 +1,20 @@
 // The last step of every job: the PDF an engine printed is read, gets its metadata, is written
 // anew and checked. Its limits hold at the earliest point pdf-lib leaves: the size before the PDF
-// is read, the objects and their nesting after it is read and before it is written anew. The check
-// reads the objects that were just written: no older revision and no object stream it did not see,
-// and one copy of each object, since it refuses a later generation.
+// is read, the objects while it is read (read.ts), and their nesting after it is read and before
+// it is written anew. The check reads the objects that were just written: no older revision and no
+// object stream it did not see, and one copy of each object, since it refuses a later generation.
 // finished-engine.ts runs it for every engine.
-import { PDFDocument, PDFStream } from "@cantoo/pdf-lib";
+import { PDFCatalog, PDFPageLeaf, PDFPageTree, PDFStream, PDFWriter } from "@cantoo/pdf-lib";
 import type { PDFContext } from "@cantoo/pdf-lib";
 import { ReportTooLargeError } from "../../budget.ts";
-import { PdfEngineError } from "../pdf-engine.ts";
 import { PDF_SIZE_LIMIT, pdfTooLarge } from "../pdf-size.ts";
 import { checkPdf } from "./check.ts";
 import { setMetadata, type PdfMetadata } from "./metadata.ts";
 import { nameOf, nestedDeeperThan } from "./objects.ts";
+import { readPdf, unreadable } from "./read.ts";
 
 /**
- * The most indirect objects the PDF may hold. Chromium writes one per link, so a report whose
+ * The most indirect objects the check reads. Chromium writes one per link, so a report whose
  * 20,000 printed cells are all links holds about 20,000. Writing anew and checking 100,000 took
  * about 10 seconds and 225 MiB in a measurement on a laptop; 200,000 took 33 seconds and 711 MiB.
  */
@@ -27,29 +27,11 @@ const OBJECT_LIMIT = 100_000;
 const DEPTH_LIMIT = 32;
 
 /**
- * pdf-lib reads strictly: an object it cannot read fails the job instead of being skipped. It
- * changes no metadata on its own, and keeps an XFA form so that the check sees and refuses it.
+ * How many objects pdf-lib's writer writes before it yields to the event loop, its default. It
+ * writes the whole file, never an update appended to the old bytes, and without object streams,
+ * so every dictionary stays readable in the file.
  */
-const LOAD_OPTIONS = Object.freeze({
-  throwOnInvalidObject: true,
-  updateMetadata: false,
-  preserveXFA: true,
-});
-
-/**
- * Written whole, never as an update appended to the old bytes, and without object streams, so
- * every dictionary stays readable in the file. No page or form appearance is added.
- */
-const SAVE_OPTIONS = Object.freeze({
-  rewrite: true,
-  useObjectStreams: false,
-  addDefaultPage: false,
-  updateFieldAppearances: false,
-});
-
-function unreadable(message: string, cause?: unknown): PdfEngineError {
-  return new PdfEngineError("unreadable", message, cause === undefined ? undefined : { cause });
-}
+const OBJECTS_PER_TICK = 50;
 
 /**
  * Deletes the object and cross-reference streams of the file read. pdf-lib keeps them as objects
@@ -62,24 +44,10 @@ function dropFileStreams(context: PDFContext): void {
   }
 }
 
-async function load(pdf: Uint8Array): Promise<PDFDocument> {
-  let document: PDFDocument;
-  try {
-    document = await PDFDocument.load(pdf, LOAD_OPTIONS);
-  } catch (error) {
-    throw unreadable("The finished PDF cannot be read: it is malformed or encrypted.", error);
-  }
-  // pdf-lib refuses an encrypted PDF only when its encryption dictionary exists
-  if (document.context.trailerInfo.Encrypt !== undefined) {
-    throw unreadable("The finished PDF is encrypted.");
-  }
-  return document;
-}
-
 export interface FinishLimits {
   /** The largest PDF in bytes the check reads. Default PDF_SIZE_LIMIT. */
   readonly sizeLimit?: number;
-  /** The most indirect objects. Default OBJECT_LIMIT. */
+  /** The most indirect objects read. Default OBJECT_LIMIT. */
   readonly objectLimit?: number;
   /** The deepest nesting inside one object. Default DEPTH_LIMIT. */
   readonly depthLimit?: number;
@@ -88,13 +56,10 @@ export interface FinishLimits {
 }
 
 /**
- * Refuses a PDF with more objects than `objectLimit` or nesting deeper than `depthLimit`, before
- * it costs the time and memory of being written anew.
+ * Refuses a PDF with nesting deeper than `depthLimit`, before it costs the time and memory of being
+ * written anew.
  */
-function checkShape(context: PDFContext, objectLimit: number, depthLimit: number): void {
-  if (context.enumerateIndirectObjects().length > objectLimit) {
-    throw unreadable(`The finished PDF holds more than ${String(objectLimit)} objects.`);
-  }
+function checkDepth(context: PDFContext, depthLimit: number): void {
   const deep = nestedDeeperThan(context, depthLimit);
   if (deep === false) return;
   const where = deep === undefined ? "in its trailer" : `in object ${String(deep)}`;
@@ -120,31 +85,51 @@ export async function finishPdf(
     maxPages,
   } = limits;
   if (pdf.byteLength > sizeLimit) throw pdfTooLarge(sizeLimit);
-  const document = await load(pdf);
-  checkShape(document.context, objectLimit, depthLimit);
-  dropFileStreams(document.context);
-  setMetadata(document, metadata);
+  const context = await readPdf(pdf, objectLimit);
+  checkDepth(context, depthLimit);
+  dropFileStreams(context);
+  setMetadata(context, metadata);
   let finished: Uint8Array;
   try {
-    finished = await document.save(SAVE_OPTIONS);
+    finished = await PDFWriter.forContext(context, OBJECTS_PER_TICK).serializeToBuffer();
   } catch (error) {
     throw unreadable("The finished PDF cannot be written anew.", error);
   }
-  checkPdf(document.context);
-  if (maxPages !== undefined) checkPages(document, maxPages);
+  checkPdf(context);
+  if (maxPages !== undefined) checkPages(context, maxPages);
   return finished;
 }
 
 /**
- * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`. It walks the page tree
- * only of a PDF that passed the check; a tree pdf-lib cannot walk makes the PDF unreadable.
+ * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`, at the first page past
+ * it. It walks the page tree only of a PDF that passed the check, with an explicit stack instead of
+ * pdf-lib's recursive `traverse`, and counts each kid before it reads it: a walk that meets more
+ * kids than the PDF has objects, or a tree pdf-lib cannot read, makes the PDF unreadable.
  */
-function checkPages(document: PDFDocument, maxPages: number): void {
-  let pages: number;
+function checkPages(context: PDFContext, maxPages: number): void {
+  const objects = context.enumerateIndirectObjects().length;
+  let visited = 0;
+  let pages = 0;
   try {
-    pages = document.getPageCount();
+    const catalog = context.lookup(context.trailerInfo.Root);
+    if (!(catalog instanceof PDFCatalog)) throw new TypeError("The root is no catalogue.");
+    const pending: PDFPageTree[] = [catalog.Pages()];
+    for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+      const kids = node.Kids();
+      for (let index = 0; index < kids.size(); index += 1) {
+        visited += 1;
+        // kids are indirect objects, so a tree has no more kids than the PDF has objects
+        if (visited > objects) throw new RangeError("The page tree has more kids than objects.");
+        const kid = kids.lookup(index);
+        if (kid instanceof PDFPageTree) pending.push(kid);
+        else if (kid instanceof PDFPageLeaf) {
+          pages += 1;
+          if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
+        }
+      }
+    }
   } catch (error) {
+    if (error instanceof ReportTooLargeError) throw error;
     throw unreadable("The pages of the finished PDF cannot be counted.", error);
   }
-  if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
 }
