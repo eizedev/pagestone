@@ -6,6 +6,15 @@ import { suite, test } from "node:test";
 import { DRAWING_COST, SVG_LIMITS } from "../../../src/engine/svg/limits.ts";
 import { costOf, reason, svg } from "./cases.ts";
 
+/**
+ * The milliseconds of CPU the process spent since `start`: unlike the time on the clock, it does
+ * not grow when other work shares the machine.
+ */
+function cpuSince(start: NodeJS.CpuUsage): number {
+  const { user, system } = process.cpuUsage(start);
+  return (user + system) / 1000;
+}
+
 const { filter: FILTER, mask: MASK, pattern: PATTERN } = DRAWING_COST;
 const BLUR = '<filter id="f"><feGaussianBlur stdDeviation="2"/></filter>';
 
@@ -171,7 +180,7 @@ suite("what a reference written twice may not hide", () => {
 
 suite("what keeps the check itself quick", () => {
   test("many rules for one element, and many for elements inside their own target", () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     const rules = "g{filter:url(#f)}".repeat(60_000);
     assert.equal(
       reason(svg(`<style>${rules}</style>${BLUR}<g/>`)),
@@ -181,7 +190,7 @@ suite("what keeps the check itself quick", () => {
     const loose = ":x{a:url(#t)}".repeat(2000);
     reason(svg(`<style>${loose}</style><g id="t">${"<g/>".repeat(48_000)}</g>`));
     // both took over ten seconds when each rule was kept as a copy of its own
-    assert.ok(performance.now() - start < 5000);
+    assert.ok(cpuSince(start) < 5000);
   });
 
   test("an attribute with more references than a call takes, a selector jsdom cannot read", () => {
@@ -211,12 +220,12 @@ suite("what else is weighed", () => {
   test("paints that each reference many others are refused before the count runs away", () => {
     const patterns = Array.from({ length: 8 }, (_, n) => `<pattern id="a${String(n)}"/>`);
     const list = patterns.map((_, n) => `url(#a${String(n)})`).join(" ");
-    const start = performance.now();
+    const start = process.cpuUsage();
     reason(
       svg(`<defs>${patterns.join("")}</defs><style>@media screen{g{fill:${list}}}</style><g/>`),
     );
     // took several seconds when every way through the patterns was counted
-    assert.ok(performance.now() - start < 2000);
+    assert.ok(cpuSince(start) < 2000);
   });
 
   test("a marker at the end of a path, written in its style as Inkscape does, counts once", () => {
@@ -235,13 +244,13 @@ suite("what else is weighed", () => {
 
 suite("what keeps the matching of many rules quick", () => {
   test("many rules that match nothing much still end quickly", () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     reason(svg(`<style>${"rect{x:(1)}".repeat(150_000)}</style><rect/>`));
-    assert.ok(performance.now() - start < 3000);
+    assert.ok(cpuSince(start) < 3000);
   });
 
   test("class rules past the matching budget, and repeated classes, cost no matching", () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     const groups = '<g class="a"/>'.repeat(40_000);
     reason(svg(`<style>${".a{filter:url(#f)}".repeat(4000)}</style>${BLUR}${groups}`));
     const repeated = `<g class="${"a ".repeat(100_000)}"/>`;
@@ -251,20 +260,20 @@ suite("what keeps the matching of many rules quick", () => {
     const list = Array.from({ length: 20_000 }, (_, n) => `g.c${String(n)}`).join(",");
     reason(svg(`<style>${list}{filter:url(#f)}</style>${BLUR}${groups}`));
     // each took seconds to minutes when every rule was matched before its budget was charged
-    assert.ok(performance.now() - start < 5000);
+    assert.ok(cpuSince(start) < 5000);
   });
 });
 
 suite("what keeps nested targets quick", () => {
   test("a heavy element inside many nested patterns is read once", () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     const ids = Array.from({ length: 60 }, (_, n) => `p${String(n)}`);
     const fill = ids.map((id) => `url(#${id})`).join(" ");
     const opened = ids.map((id) => `<pattern id="${id}">`).join("");
     const heavy = `<path d="M0 0" style="${";".repeat(1_000_000)}" filter="${"url(#gone) ".repeat(50_000)}"/>`;
     reason(svg(`<rect fill="${fill}"/>${opened}${heavy}${"</pattern>".repeat(60)}`));
     // took over ten seconds when each pass read the element again
-    assert.ok(performance.now() - start < 5000);
+    assert.ok(cpuSince(start) < 5000);
   });
 
   test("a rule that draws nothing more, such as of widths, takes nothing from the matching budget", () => {
@@ -328,11 +337,11 @@ suite("what lists a drawing may hold", () => {
   });
 
   test("lists are read in one pass, however the text is built", () => {
-    const start = performance.now();
+    const start = process.cpuUsage();
     for (const filler of ["-", "--x", "(", "(a,", "/*", "'"]) {
       reason(svg(`<style>a{text-shadow:${filler.repeat(500_000 / filler.length)}}</style>`));
     }
     // took minutes when a pattern restarted at every character
-    assert.ok(performance.now() - start < 5000);
+    assert.ok(cpuSince(start) < 5000);
   });
 });
