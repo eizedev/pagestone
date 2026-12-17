@@ -45,9 +45,11 @@ There are two layers:
   that goes over. The budget does not count the bytes of text: long paragraphs with few elements are
   bounded only by the limits of each block
   ([#205](https://github.com/eizedev/pagestone/issues/205)).
-- **Pivots.** pivotkit's own limits on the groups it builds and the cells of its table are set to
-  the cells the budget has left. So a pivot past the budget stops while pivotkit computes it, or
-  before it builds its table.
+- **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
+  of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
+  and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
+  times those levels. So a pivot past the budget stops while pivotkit computes it, or before it
+  builds its table. A view that collapses groups counts as if it showed them all.
 - **Pages.** Pagestone can only know the pages of a report once Chromium has laid it out. Chromium
   then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
   no memory for printing its pages. Laying it out still costs memory, which the other limits

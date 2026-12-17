@@ -285,8 +285,9 @@ that release can change what a pivot prints, and the changelog names it. The rul
   at its hyphen from 8 columns, 13 on landscape. Put a field with many values on the rows, or turn
   the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
-  most 20,000 cells, headers included. pivotkit counts the cells before it builds the table.
-  pivotkit's own limits on groups and work apply too.
+  most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
+  before it builds the table, so a pivot that cannot print stops early
+  ([limits](../concepts/limits.md)). pivotkit's own limit on its work applies too.
 - A pivot over a limit fails as a whole with `block-too-large`.
 - A pivot's cells count towards the report's [print budget](../concepts/limits.md), with those of
   the other blocks. A pivot that needs more cells than the budget has left fails before pivotkit
