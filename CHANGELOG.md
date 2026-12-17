@@ -68,10 +68,12 @@ All notable changes to Pagestone are listed here. The format follows
 - [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
-  from memory only. It places the blocks with the bundled fonts, Inter and JetBrains Mono, and the
-  design tokens as CSS, and renders in a fresh worker with limits on parse size, time, memory, heap
-  and output size. Mermaid diagrams are measured in the bundled body font and carry it in their
-  image ([#19](https://github.com/eizedev/pagestone/issues/19)).
+  from memory only. It places the blocks with the bundled fonts and the design tokens as CSS: Inter
+  and JetBrains Mono, each in its regular and bold faces. It renders in a fresh worker with limits
+  on parse size, time, memory, heap and output size. Mermaid diagrams are measured in the
+  bundled body font and carry it in their image
+  ([#19](https://github.com/eizedev/pagestone/issues/19),
+  [#29](https://github.com/eizedev/pagestone/issues/29)).
 - [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in

@@ -19,7 +19,11 @@ after(async () => {
   await engine.close();
 });
 
-/** The pages of a PDF, the size of its first in points, and its fonts without subset prefix. */
+/**
+ * The pages of a PDF, the size of its first in points, and its fonts without subset prefix. A
+ * Type 3 font has no name: Chromium writes one when it draws glyphs itself, such as a bold it
+ * thickens from a regular face (#29), so it counts as a font of its own.
+ */
 async function facts(pdf: Uint8Array) {
   const document = await PDFDocument.load(pdf);
   const fonts = new Set<string>();
@@ -27,6 +31,7 @@ async function facts(pdf: Uint8Array) {
     if (!(object instanceof PDFDict)) continue;
     const name = object.get(PDFName.of("BaseFont"));
     if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
+    if (object.get(PDFName.of("Subtype")) === PDFName.of("Type3")) fonts.add("Type 3");
   }
   const { width, height } = document.getPage(0).getSize();
   return { pages: document.getPageCount(), landscape: width > height, fonts };
@@ -87,5 +92,37 @@ suite("the examples in print", () => {
       assert.equal(page.header, lettersOf(`${title.slice(0, TITLE_LENGTH - 1)}…`));
       assert.ok(page.headerEnd <= page.width, `${String(page.headerEnd)} > ${String(page.width)}`);
     }
+  });
+});
+
+suite("code in print", () => {
+  test("bold code prints in the bold face of the monospace font, not a thickened regular one", async () => {
+    const markdown = [
+      "Plain `code` and **`bold code`** in a line.",
+      "## A heading with `code`",
+      "| `setting` | Value |\n| --- | --- |\n| `port` | **`8080`** |",
+      "```\nnpm start\n```",
+    ].join("\n\n");
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          {
+            blocks: [
+              { type: "text", format: "markdown", content: markdown },
+              { type: "text", format: "html", content: "<pre><code><b>npm</b> start</code></pre>" },
+            ],
+          },
+        ],
+      },
+    };
+    const { fonts } = await facts(await renderPdf(request, { engine }));
+    assert.deepEqual([...fonts].sort(), [
+      "Inter-Bold",
+      "Inter-Regular",
+      "JetBrainsMono-Bold",
+      "JetBrainsMono-Regular",
+    ]);
   });
 });
