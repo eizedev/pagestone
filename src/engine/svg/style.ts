@@ -182,6 +182,20 @@ function partAt(css: string, at: number): { end: number; text: string } {
 }
 
 /**
+ * CSS with each comment read as a space, as Chromium reads it, while strings and unquoted url()
+ * stay whole. Throws an SvgRefusal for an open comment, string or url().
+ */
+export function withoutComments(css: string): string {
+  let out = "";
+  for (let at = 0; at < css.length;) {
+    const { end, text } = partAt(css, at);
+    out += text;
+    at = end;
+  }
+  return out;
+}
+
+/**
  * The stylesheet of a <style> element, read as CSS reads it: comments go, strings and url() stay
  * whole, and brackets nest. A rule nested in another, a rule with a comment in its selector, or
  * any at-rule such as @keyframes, which can animate a filter, goes into `loose`. Throws an SvgRefusal for what is not well-formed CSS: an

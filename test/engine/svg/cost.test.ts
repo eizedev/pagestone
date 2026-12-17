@@ -313,6 +313,10 @@ suite("what lists a drawing may hold", () => {
       refused,
     );
     assert.equal(reason(svg(`<style>.a{stroke-dasharray/**/:1 /*;*/ ${dashes}}</style>`)), refused);
+    const hidden = `a{x:url(#/*);stroke-dasharray:${dashes};y:url(#*/)}`;
+    assert.equal(reason(svg(`<style>${hidden}</style>`)), refused);
+    const cut = `a:&quot;q&#10;;b:&quot;/*&quot;; stroke-dasharray:${dashes}; c:&quot;*/&quot;`;
+    assert.notEqual(reason(svg(`<text style="${cut}">a</text>`)), "accepted");
     assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
     const tinted = Array.from({ length: 30 }, () => "max(1em, 2em, 3em) 0 0").join(",");
     assert.equal(
