@@ -350,7 +350,7 @@ A drawing you send in the block as SVG text, such as a floor plan or a diagram f
 Pagestone never places your SVG in the page itself. The [SVG check](../concepts/svg.md) parses it
 as XML and refuses what a drawing in a report never needs, such as a script, a link to an address
 or animation. It also refuses a drawing that would cost Chromium too much to print. The error
-names the reason. Its drawing cost counts against the report's
+names the reason. Its bytes and its drawing cost count against the report's
 [print budget](../concepts/limits.md#the-print-budget), summed over all SVG blocks.
 
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a

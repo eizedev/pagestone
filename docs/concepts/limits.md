@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images, their pixels, diagrams and drawing cost over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, pages, images, their pixels, diagrams, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -25,6 +25,7 @@ There are two layers:
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
+| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks of the report, 4 MiB |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
@@ -57,6 +58,12 @@ There are two layers:
   pattern, as [its page](svg.md#drawing-cost) explains. One drawing may cost at most 50,000; the
   budget sums the costs of all SVG blocks, each counted once the check has weighed it. A drawing
   at 50,000 took Chromium about 0.2 GB to print on a laptop, so two such fit the memory of a job.
+- **SVG bytes.** The check of a drawing runs in Node.js and holds up every other job of the
+  server while it runs. Its time grows with the drawing's bytes, not with its cost: on a laptop,
+  the slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So
+  the bytes of all SVG blocks add up, each block counted before its check. 4 MiB are two drawings
+  at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. The count of images
+  bounds how many SVG blocks a report has.
 
 ## Where the defaults come from
 
