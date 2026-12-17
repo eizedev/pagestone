@@ -91,7 +91,7 @@ suite("what is never weighed less than Chromium draws", () => {
   });
 
   test("filter functions in a custom property of a style attribute are refused", () => {
-    const functions = Array.from({ length: 100 }, () => "blur(1em)").join(" ");
+    const functions = Array.from({ length: 50 }, () => "blur(1em)").join(" ");
     const drawing = `<g style="--f: ${functions}"><rect style="filter: var(--f)"/></g>`;
     assert.equal(reason(svg(drawing)), "a custom property that draws");
   });
@@ -297,7 +297,9 @@ suite("what keeps nested targets quick", () => {
       "references that draw too much",
     );
   });
+});
 
+suite("what lists a drawing may hold", () => {
   test("a dash array or shadow list longer than drawings use is refused wherever it is", () => {
     const refused = "a dash array or shadow list longer than drawings use";
     const dashes = "1 ".repeat(65);
@@ -305,6 +307,13 @@ suite("what keeps nested targets quick", () => {
     assert.equal(reason(svg(`<style>.a{stroke-dasharray:${dashes}}</style>`)), refused);
     assert.equal(reason(svg(`<g stroke-dasharray="${dashes}"/>`)), refused);
     assert.equal(reason(svg(`<text style="text-shadow:${shadows}">a</text>`)), refused);
+    assert.equal(reason(svg(`<style>svg{--a:${dashes}}</style>`)), refused);
+    assert.equal(reason(svg(`<style>.a{stroke-dasharray/**/:1 /*;*/ ${dashes}}</style>`)), refused);
     assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
+    const tinted = Array.from({ length: 30 }, () => "max(1em, 2em, 3em) 0 0").join(",");
+    assert.equal(
+      reason(svg(`<text style="text-shadow:${tinted} /* ${dashes} */">a</text>`)),
+      "accepted",
+    );
   });
 });
