@@ -7,7 +7,10 @@ import type { ResolvedToken } from "./dtcg.ts";
 import { tokens as defaults } from "./generated/default.ts";
 import { DIMENSION_UNITS, points, type DimensionUnit, type DimensionValue } from "./values.ts";
 
-/** What the templates read a group of tokens as, and the least each may be. */
+/**
+ * What the templates read the default design's tokens in a group as, and the least each may be. A
+ * token the default design does not have, such as a design's own `border.color`, is free.
+ */
 interface Role {
   group: readonly string[];
   type: "dimension" | "number";
@@ -38,7 +41,11 @@ const within = (path: readonly string[], group: readonly string[]) =>
 function roleIssue({ path, type, value }: ResolvedToken, role: Role): TokenIssue | undefined {
   if (type !== role.type) {
     const message = `The templates read this token as a ${role.type}`;
-    return { path, code: "typeMismatch", message, hint: `Give it the $type ${role.type}.` };
+    const hint =
+      role.type === "dimension"
+        ? 'Give it the $type dimension and a length, such as { "value": 20, "unit": "mm" }.'
+        : "Give it the $type number and a number as its value.";
+    return { path, code: "typeMismatch", message, hint };
   }
   const amount = type === "dimension" ? points(value as DimensionValue) : (value as number);
   if (role.least === "positive" && amount <= 0) {
@@ -57,11 +64,20 @@ const ROUNDING = 0.001;
 
 const LENGTH = new RegExp(`^(-?\\d+(?:\\.\\d+)?)(${DIMENSION_UNITS.join("|")})$`);
 
-/** A length of the default design, from the CSS text the generator wrote for it. */
-function defaultLength(name: string): number {
+/** The CSS text the generator wrote for a token of the default design, if it has the token. */
+function defaultText(path: readonly string[]): string | undefined {
   let node: unknown = defaults;
-  for (const key of name.split(".")) node = (node as Record<string, unknown>)[key];
-  const match = typeof node === "string" ? LENGTH.exec(node) : null;
+  for (const key of path) {
+    if (typeof node !== "object" || node === null || !Object.hasOwn(node, key)) return undefined;
+    node = (node as Record<string, unknown>)[key];
+  }
+  return typeof node === "string" ? node : undefined;
+}
+
+/** A length of the default design, in points. */
+function defaultLength(name: string): number {
+  const text = defaultText(name.split("."));
+  const match = text === undefined ? null : LENGTH.exec(text);
   if (match === null) throw new Error(`The default design has no length ${name}`);
   return points({ value: Number(match[1]), unit: match[2] as DimensionUnit });
 }
@@ -102,7 +118,7 @@ export function roleIssues(tokens: readonly ResolvedToken[]): TokenIssue[] {
   const failed = new Set<string>();
   for (const token of tokens) {
     const role = ROLES.find(({ group }) => within(token.path, group));
-    if (role === undefined) continue;
+    if (role === undefined || defaultText(token.path) === undefined) continue;
     const name = token.path.join(".");
     const issue = roleIssue(token, role);
     if (issue === undefined) {

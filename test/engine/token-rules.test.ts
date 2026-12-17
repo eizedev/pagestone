@@ -45,6 +45,18 @@ suite("the margins", () => {
     assert.equal(valid({ page: { width: length(9, "rem") } }), false);
   });
 
+  test("are held against the page upright: a landscape template turns it", () => {
+    // a label 30 mm wide with 20 mm at top and bottom has room upright, none turned
+    const label = {
+      page: {
+        width: length(30),
+        height: length(100),
+        margin: { top: length(20), bottom: length(20), inside: length(5), outside: length(5) },
+      },
+    };
+    assert.equal(valid(label), true);
+  });
+
   test("are read through an alias", () => {
     const tree = { sheet: { short: length(30) }, page: { height: { $value: "{sheet.short}" } } };
     assert.deepEqual(found(tree), ["/tokens/page/height pageMargins"]);
@@ -66,7 +78,7 @@ suite("lengths and line heights the templates read", () => {
       { page: { height: length(-1) } },
       { page: { margin: { top: length(-1) } } },
       { font: { size: { body: length(0, "pt") } } },
-      { font: { size: { huge: length(-2, "pt") } } },
+      { font: { size: { h1: length(-2, "pt") } } },
       { font: { "line-height": { body: { $type: "number", $value: 0 } } } },
       { space: { "4": length(-1, "pt") } },
       { border: { radius: length(-0.5, "pt") } },
@@ -97,7 +109,14 @@ suite("lengths and line heights the templates read", () => {
     ]);
   });
 
-  test("outside these groups are free", () => {
+  test("that the default design does not have are free, also inside its groups", () => {
     assert.equal(valid({ brand: { offset: length(-5) } }), true);
+    const tree = {
+      border: { color: { $type: "color", $value: "{brand.ink}" } },
+      brand: { ink: { $type: "color", $value: { colorSpace: "srgb", components: [0, 0, 0] } } },
+      space: { scale: { $type: "number", $value: -2 } },
+      font: { size: { huge: length(-2, "pt") } },
+    };
+    assert.equal(valid(tree), true);
   });
 });

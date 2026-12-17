@@ -1,8 +1,8 @@
 // The checks of a design from outside that a JSON Schema cannot make: the type a token gets from
 // its group or its alias target, aliases that point nowhere or in a circle, two names that become
 // one CSS property, the number of tokens, and the rules for the tokens the templates read
-// (rules.ts). They run after the token schema passed, so every
-// value already has one of the shapes of values.ts.
+// (rules.ts). They run after the token schema passed, so every value already has one of the shapes
+// of values.ts.
 import { cssName } from "./css.ts";
 import type { TokenGroup } from "./dtcg.ts";
 import { resolveEach, TokenProblem, type ResolvedToken } from "./dtcg.ts";
