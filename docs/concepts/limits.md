@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images, their pixels and bytes, diagrams, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements, pages, images, their pixels and bytes, diagrams, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -20,6 +20,7 @@ There are two layers:
 | Setting | Default | What it counts |
 | --- | --- | --- |
 | `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
+| `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
@@ -35,6 +36,17 @@ There are two layers:
   table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
   say, even where the table has fewer rows. A line items block counts as a table: its heading,
   lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
+- **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
+  item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
+  before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
+  Chromium memory by its elements, not its bytes, so the limit counts elements. The cells of a text
+  block's tables count as printed cells instead, and the rows that hold them count nowhere, so a
+  text table keeps its reach of 20,000 cells. The table itself, its body and what a cell holds, such
+  as a bold word, count as text elements, and so does a row without cells. A text block holds far
+  more elements within its [own limits](text.md#limits) than the report may, and fails at the block
+  that goes over. The budget does not count the bytes of text: long paragraphs with few elements are
+  bounded only by the limits of each block
+  ([#205](https://github.com/eizedev/pagestone/issues/205)).
 - **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
   of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
   and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
@@ -83,7 +95,7 @@ There are two layers:
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
 approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
-the pixels and bytes of images were measured on a laptop (below).
+the pixels and bytes of images and the elements of text were measured on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -143,6 +155,29 @@ about one slot. A measurement in a container with the same pictures is still ope
 drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
 210 KB per drawing. The limits are not added up.
 
+For text, the pages bound printing but not laying out: Chromium lays out the whole document before
+it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
+about 280 MiB before. Each text block is Markdown of 250 KiB source, just under its limit, unless
+the row says otherwise:
+
+| Text blocks | Elements | HTML | Peak of all Chromium processes |
+| --- | --- | --- | --- |
+| 1 of 3,840 short paragraphs, 60 KiB source | 3,840 | 0.08 MiB | about 350 MiB |
+| 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
+| 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
+| 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
+| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
+
+Each of these failed on the page limit, but only after the layout. In the default template, even the
+block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
+have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
+text. Plain short paragraphs reach the page limit first, which still fails after the layout, but at
+a cost the element limit bounds. Long paragraphs cost far less per byte, but not nothing, and the
+element limit does not bound them. Estimated from the row of 16,000 elements, 20,000 grow Chromium
+by about 330 MiB over what it takes before. The limits are not added up: a report near several of
+them at once may take more than the slot, and has not been measured. A container has not confirmed
+these numbers.
+
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
 
@@ -174,8 +209,8 @@ Print less of the data, such as with a table's `limit`, or split the report into
 ## The limits of each block
 
 Each block has limits of its own as well. They are set to fit the budget: by default, no single
-block prints more than the whole report may. An operator who raises the budget may need to raise
-these too.
+block prints more cells than the whole report may. A text block can hold more elements than the
+budget allows, and fails on it. An operator who raises the budget may need to raise these too.
 
 | Limit | Default | Why |
 | --- | --- | --- |

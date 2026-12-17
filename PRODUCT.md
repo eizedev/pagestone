@@ -68,7 +68,14 @@ Every decision is measured against these.
 7. **Any domain, any client, any model.** No domain is built into the engine: reports, SLA reports
    and invoices are templates. REST and MCP work the same for every AI client and model and for
    plain programs. Every input has a schema a model can write against.
-8. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
+8. **Common layouts are options, the rest is a template.** The request offers the most common
+   variants of a document's basic structure as named options, each built in and tested. Examples are
+   where the logo sits and how large it is, the size of a chart, or a document kind such as invoice
+   or delivery note that sets the header of the chosen template. An option names a variant, not a
+   domain of the engine. Each name is checked against a fixed list, and leaving it out keeps the
+   default look. Anything beyond that, such as a logo as a watermark, is made with an own template
+   ([#214](https://github.com/eizedev/pagestone/issues/214)).
+9. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
    it and docs that describe how it works now. Parts are swappable where Pagestone uses them (the
    PDF engine, the data readers, the charts, sign-in), each with one built-in implementation.
 

@@ -187,11 +187,12 @@ chunk starts in the middle of a page, the heading shows there once more.
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
 differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together. That is the report's print budget, and the [limits](../concepts/limits.md)
-page says where its defaults come from. In the container measurement there, a table of five
-columns reaches the page limit before the cell limit. A table also prints at most 20,000 rows, and
-its HTML may be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
-as if they were all. Set `limit` to show the first rows only.
+and text blocks together, and its text blocks at most 20,000 text elements. That is the report's
+print budget, and the [limits](../concepts/limits.md) page says where its defaults come from. In the
+container measurement there, a table of five columns reaches the page limit before the cell limit. A
+table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table over a limit
+fails as a whole: Pagestone never prints part of the rows as if they were all. Set `limit` to show
+the first rows only.
 
 ## Pivot
 

@@ -41,7 +41,9 @@ All notable changes to Pagestone are listed here. The format follows
   million pixels, read from each file's header before anything decodes it
   ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all PNG and JPEG images
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
-  A report over it fails with `report-too-large` before Chromium is touched, naming the
+  The HTML elements of all text blocks count against 20,000, since laying out text costs
+  Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  A report over the budget fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted. The rows of tables and pivots count towards the pages
   first, each at least one line of the design's body text high. A report whose rows alone fill
   more pages than the limit fails before Chromium too. A template opts in with its `page` field
