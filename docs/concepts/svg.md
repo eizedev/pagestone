@@ -43,7 +43,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 - a `style` attribute with a `{`, `}`, `@` or `/*` that also references, inherits or defines a
   custom property: a comment or a rule could hide a declaration from the check. A font name with
   an `@` alone passes.
-- a custom property in a `style` attribute that holds a filter function, a gradient or a `url()`
+- a custom property in a `style` attribute that holds a filter function, a gradient or a `url()`,
+  and one in a `<style>` element that takes another with `var()`
 - a filter or mask that inherits, such as `filter: inherit` or `all: inherit`
 - CSS the check cannot read: a `<style>` element with a bracket, string, comment or `url(` that
   never closes, or a `style` attribute with a comment or string that never closes, such as

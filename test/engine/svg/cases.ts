@@ -29,3 +29,12 @@ export const reason = (xml: string, profile: Profile = "diagram") => {
 /** The drawing cost of `xml`, which the check must accept. */
 export const costOf = (xml: string, profile: Profile = "diagram") =>
   checkDrawing(xml, profile).cost;
+
+/**
+ * The milliseconds of CPU the process spent since `start`: unlike the time on the clock, it does
+ * not grow when other work shares the machine.
+ */
+export function cpuSince(start: NodeJS.CpuUsage): number {
+  const { user, system } = process.cpuUsage(start);
+  return (user + system) / 1000;
+}
