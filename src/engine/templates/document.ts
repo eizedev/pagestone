@@ -61,11 +61,20 @@ interface Section {
   readonly blocks: readonly string[];
 }
 
-/** What a document prints as text: its title and its sections, their markup included. */
-const printedText = (title: string | undefined, sections: readonly Section[]) =>
-  [title ?? "", ...sections.flatMap((section) => [section.title ?? "", ...section.blocks])].join(
-    "\n",
-  );
+/**
+ * What a document may print as text: its title, its sections with their markup, and the
+ * template's own files, which may hold a symbol of their own.
+ */
+const printedText = (
+  title: string | undefined,
+  sections: readonly Section[],
+  files: Readonly<Record<string, string>>,
+) =>
+  [
+    title ?? "",
+    ...sections.flatMap((section) => [section.title ?? "", ...section.blocks]),
+    ...Object.values(files),
+  ].join("\n");
 
 /**
  * The blocks of the report as HTML, section by section, counted against one print budget: first
@@ -121,7 +130,7 @@ export async function renderDocument(
     title: input.report.title,
     lang: context.locale.language,
     sections,
-    stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections)),
+    stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections, template.files)),
   };
   // the template gets the fields of its contract and nothing else
   const data: Record<string, unknown> = {};

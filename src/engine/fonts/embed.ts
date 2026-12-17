@@ -78,22 +78,11 @@ function uses(text: string, covers: [number, number][]): boolean {
 }
 
 /**
- * Characters that print nothing, such as a line break, a soft hyphen or a variation selector: no
- * font needs them.
+ * Characters that print nothing, so no font needs them: controls, line and paragraph separators,
+ * the narrow no-break space of number formats, and what Unicode calls default ignorable, such as
+ * a soft hyphen, a joiner or a variation selector.
  */
-function invisible(code: number): boolean {
-  return (
-    code < 0x20 ||
-    (code >= 0x7f && code <= 0x9f) ||
-    (code >= 0x200b && code <= 0x200f) ||
-    (code >= 0x2028 && code <= 0x202f) ||
-    code === 0xad ||
-    code === 0x34f ||
-    (code >= 0x2060 && code <= 0x2069) ||
-    (code >= 0xfe00 && code <= 0xfe0f) ||
-    code === 0xfeff
-  );
-}
+const INVISIBLE = /^[\p{Cc}\p{Default_Ignorable_Code_Point}\u2028\u2029\u202f]$/u;
 
 let printable: ReadonlySet<number> | undefined;
 
@@ -123,7 +112,7 @@ export function symbolStylesheet(text: string): string {
   const body = bodyCharacters();
   for (const character of text) {
     const code = character.codePointAt(0) ?? 0;
-    if (!body.has(code) && !invisible(code)) {
+    if (!body.has(code) && !INVISIBLE.test(character)) {
       symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join(
         "\n",
       );

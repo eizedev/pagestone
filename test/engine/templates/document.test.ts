@@ -226,15 +226,21 @@ suite("the symbol font", () => {
       sections: [{ blocks: [text("Café – 5 €")] }],
     });
     assert.deepEqual(embeds(latin), [false, false]);
-    // a soft hyphen and a variation selector print nothing
+    // a soft hyphen and variation selectors, also one beyond the first plane, print nothing
     const invisible = await render({
-      sections: [{ blocks: [text("Kilo\u00admeter \u00a9\ufe0f")] }],
+      sections: [{ blocks: [text("Kilo\u00admeter \u00a9\ufe0f \u{e0100}")] }],
     });
     assert.deepEqual(embeds(invisible), [false, false]);
     const inText = await render({ sections: [{ blocks: [text("Target ≥ 99.9 %")] }] });
     assert.deepEqual(embeds(inText), [true, true]);
     const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
     assert.deepEqual(embeds(inTitle), [true, true]);
+    // a template's own text counts too
+    const catalogue = createCatalogue([
+      template({ sections: "required", stylesheet: "required" }, "{{ stylesheet }}<p>✓</p>"),
+    ]);
+    const inTemplate = await render({ template: "plain", sections: SECTIONS }, { catalogue });
+    assert.deepEqual(embeds(inTemplate), [true, true]);
     // within the range of Inter's Latin subset, but without a glyph in it
     for (const missing of ["‰", "\u2011"]) {
       const html = await render({ sections: [{ blocks: [text(`a${missing}b`)] }] });

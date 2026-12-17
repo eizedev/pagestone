@@ -132,7 +132,7 @@ Greek, Cyrillic or Hebrew letters. They print in DejaVu Sans, regular and bold, 
 design names after Inter and after JetBrains Mono. In code they break the column grid: DejaVu Sans
 is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
 allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB of
-HTML, only when its text has a character Inter has no glyph for. A design that names its own font
+HTML, only when its text or its template's files have a character Inter has no glyph for. A design that names its own font
 families can name `DejaVu Sans` after them to keep it. A character none of these fonts has, such as
 `ⓘ` or `⏱`, prints in a font of the machine. A diagram's labels carry only the body font.
 
