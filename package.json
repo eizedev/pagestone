@@ -41,6 +41,7 @@
   "dependencies": {
     "@cantoo/pdf-lib": "2.11.1",
     "@cfworker/json-schema": "4.1.8",
+    "@fontsource/dejavu-sans": "5.3.1",
     "@fontsource/inter": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
     "dompurify": "3.5.1",
