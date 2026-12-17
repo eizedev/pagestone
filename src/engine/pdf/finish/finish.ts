@@ -102,10 +102,9 @@ export async function finishPdf(
 
 /**
  * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`, at the first page past
- * it. It walks the page tree only of a PDF that passed the check, with a list of its own instead of
- * pdf-lib's recursive `traverse`, and counts each node before it reads the node's kids: a walk that
- * visits more nodes than the PDF has objects, or a tree pdf-lib cannot read, makes the PDF
- * unreadable.
+ * it. It walks the page tree only of a PDF that passed the check, with an explicit stack instead of
+ * pdf-lib's recursive `traverse`, and counts each kid before it reads it: a walk that meets more
+ * kids than the PDF has objects, or a tree pdf-lib cannot read, makes the PDF unreadable.
  */
 function checkPages(context: PDFContext, maxPages: number): void {
   const objects = context.enumerateIndirectObjects().length;
@@ -119,14 +118,14 @@ function checkPages(context: PDFContext, maxPages: number): void {
       const kids = node.Kids();
       for (let index = 0; index < kids.size(); index += 1) {
         visited += 1;
-        // a tree visits each of its nodes once
-        if (visited > objects)
-          throw new RangeError("The page tree visits more nodes than objects.");
+        // kids are indirect objects, so a tree has no more kids than the PDF has objects
+        if (visited > objects) throw new RangeError("The page tree has more kids than objects.");
         const kid = kids.lookup(index);
         if (kid instanceof PDFPageTree) pending.push(kid);
-        if (!(kid instanceof PDFPageLeaf)) continue;
-        pages += 1;
-        if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
+        else if (kid instanceof PDFPageLeaf) {
+          pages += 1;
+          if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
+        }
       }
     }
   } catch (error) {

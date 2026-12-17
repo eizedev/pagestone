@@ -89,7 +89,7 @@ suite("a PDF over the page limit, or with a page tree that is no tree", () => {
     await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10_000 }), failsWith("unreadable"));
   });
 
-  test("a page tree that lists itself among its kids, stopped by the count of its nodes", async () => {
+  test("a page tree that lists itself among its kids, stopped by the count of its kids", async () => {
     const pdf = buildPdf([
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [2 0 R 3 0 R] /Count 1 >>",
@@ -97,7 +97,7 @@ suite("a PDF over the page limit, or with a page tree that is no tree", () => {
     ]);
     await assert.rejects(finishPdf(pdf, METADATA, { maxPages: 10 }), (error: unknown) => {
       assert.ok(failsWith("unreadable")(error), String(error));
-      assert.match(String((error as Error).cause), /visits more nodes than objects/);
+      assert.match(String((error as Error).cause), /more kids than objects/);
       return true;
     });
   });
