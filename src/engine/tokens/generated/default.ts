@@ -19,7 +19,10 @@ export const tokens = {
     },
   },
   font: {
-    family: { body: '"Inter", sans-serif', mono: '"JetBrains Mono", monospace' },
+    family: {
+      body: '"Inter", "DejaVu Sans", sans-serif',
+      mono: '"JetBrains Mono", "DejaVu Sans", monospace',
+    },
     size: {
       tiny: "6.5pt",
       small: "7.5pt",

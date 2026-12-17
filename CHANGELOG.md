@@ -81,6 +81,10 @@ All notable changes to Pagestone are listed here. The format follows
   bundled body font and carry it in their image
   ([#19](https://github.com/eizedev/pagestone/issues/19),
   [#29](https://github.com/eizedev/pagestone/issues/29)).
+- A symbol font: arrows, check marks, shapes, maths operators such as `≥`, and Greek, Cyrillic and
+  Hebrew letters print in DejaVu Sans instead of a font of the machine. A document embeds it only
+  when it uses such a character
+  ([#26](https://github.com/eizedev/pagestone/issues/26)).
 - [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in

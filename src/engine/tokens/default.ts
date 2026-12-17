@@ -52,8 +52,8 @@ export const defaultTokens = {
   },
   font: {
     family: {
-      body: family("Inter", "sans-serif"),
-      mono: family("JetBrains Mono", "monospace"),
+      body: family("Inter", "DejaVu Sans", "sans-serif"),
+      mono: family("JetBrains Mono", "DejaVu Sans", "monospace"),
     },
     size: {
       tiny: pt(6.5),
