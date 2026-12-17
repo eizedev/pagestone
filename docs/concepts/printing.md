@@ -81,18 +81,27 @@ with the error `refused` when the PDF holds:
 - a base address for links, or a name tree other than the named places of the document
 
 A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
-PDF, or one with an object of a later generation. So does a PDF over one of these limits:
+PDF, or one with an object of a later generation. So does a PDF with an object or cross-reference
+stream in a filter other than `FlateDecode`, and a PDF over one of these limits:
 
 | Limit | Value | When it is checked |
 | --- | --- | --- |
 | Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it, and again before any engine's PDF is read |
 | Indirect objects, the numbered ones | 100,000 | while the PDF is read: reading stops at the next object, or at an object stream that declares more objects than the limit still has room for |
+| One object or cross-reference stream, inflated | 32 MiB | while the PDF is read, before the stream's objects are read: inflating stops at the limit |
+| All object and cross-reference streams, inflated together | 64 MiB | as for one stream |
 | Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
 
 Chromium writes an object for each link. So a report at the
 [print budget's](limits.md#the-print-budget) 20,000 printed cells holds about 20,000 objects
 when every cell is a link; it nests 3 deep. An object that a later revision of the file stores
 again counts again, since reading it costs again.
+
+Chromium packs no objects into compressed streams today, but another engine or a later release may.
+A small compressed stream can inflate to many times its size, so the PDF's size does not bound
+what reading it costs. The objects of a Chromium report took about 180 bytes each in a
+measurement, so 100,000 objects take about 17 MiB. One stream may hold about twice that, and all of
+them together about four times.
 
 Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
 objects as they are written: one copy of each, with no older revision and no object stream. Links,

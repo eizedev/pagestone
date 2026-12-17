@@ -7,6 +7,7 @@
 import { ParseSpeeds, PDFName, PDFNumber, PDFParser, PDFRawStream } from "@cantoo/pdf-lib";
 import type { PDFContext, PDFObject, PDFRef } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../pdf-engine.ts";
+import { InflateRefusal, StreamInflater, type InflateLimits } from "./inflate.ts";
 
 /** A PdfEngineError "unreadable" with `message`, and what pdf-lib threw as its cause. */
 export function unreadable(message: string, cause?: unknown): PdfEngineError {
@@ -18,18 +19,22 @@ export function unreadable(message: string, cause?: unknown): PdfEngineError {
  * object it cannot read fails the read instead of being skipped. It stops at the object after the
  * limit. pdf-lib catches what an object's reading throws and tries the object again as an invalid
  * one, which then fails as well, so `overLimit` tells the limit apart from a malformed PDF. An
- * object stream that declares more objects than the limit leaves room for is refused before pdf-lib
- * decodes it and reads its table of offsets.
+ * object stream that declares more objects than the limit leaves room for is refused before it is
+ * inflated. Every object and cross-reference stream is inflated within its limits (inflate.ts)
+ * before its objects are read; `refusal` says why one was not.
  */
 class CountingParser extends PDFParser {
   overLimit = false;
+  refusal: InflateRefusal | undefined;
   private objects = 0;
   private readonly objectLimit: number;
+  private readonly inflater: StreamInflater;
 
-  constructor(pdf: Uint8Array, objectLimit: number) {
+  constructor(pdf: Uint8Array, limits: ReadLimits) {
     // yields to the event loop every 100 objects, as PDFDocument.load does by default
     super(pdf, ParseSpeeds.Slow, true);
-    this.objectLimit = objectLimit;
+    this.objectLimit = limits.objects;
+    this.inflater = new StreamInflater(limits);
   }
 
   /**
@@ -43,17 +48,22 @@ class CountingParser extends PDFParser {
 
   override parseObject(ref?: PDFRef): PDFObject {
     const object = super.parseObject(ref);
-    if (
-      object instanceof PDFRawStream &&
-      object.dict.lookup(PDFName.Type) === PDFName.of("ObjStm")
-    ) {
+    if (!(object instanceof PDFRawStream)) return object;
+    const type = object.dict.lookup(PDFName.Type);
+    if (type === PDFName.of("ObjStm")) {
       const declared = object.dict.lookup(PDFName.of("N"));
       // the stream is stored after its objects, so it needs a place of its own
       if (declared instanceof PDFNumber && declared.asNumber() >= this.objectLimit - this.objects) {
         this.refuse();
       }
     }
-    return object;
+    if (type !== PDFName.of("ObjStm") && type !== PDFName.of("XRef")) return object;
+    try {
+      return this.inflater.inflate(object);
+    } catch (error) {
+      if (error instanceof InflateRefusal) this.refusal = error;
+      throw error;
+    }
   }
 
   override async parseDocument(): Promise<PDFContext> {
@@ -73,19 +83,27 @@ class CountingParser extends PDFParser {
   }
 }
 
+/** The limits of reading: the most objects, and the inflated size of the streams that hold them. */
+export interface ReadLimits extends InflateLimits {
+  readonly objects: number;
+}
+
 /**
- * The objects of `pdf`, read with at most `objectLimit` objects. An object stored again by a later
- * revision counts again, as reading it costs again. Throws "unreadable" for a PDF over the limit,
- * one pdf-lib cannot read and an encrypted one.
+ * The objects of `pdf`, read within `limits`. An object stored again by a later revision counts
+ * again, as reading it costs again. Throws "unreadable" for a PDF over a limit, one pdf-lib cannot
+ * read and an encrypted one.
  */
-export async function readPdf(pdf: Uint8Array, objectLimit: number): Promise<PDFContext> {
-  const parser = new CountingParser(pdf, objectLimit);
+export async function readPdf(pdf: Uint8Array, limits: ReadLimits): Promise<PDFContext> {
+  const parser = new CountingParser(pdf, limits);
   let context: PDFContext;
   try {
     context = await parser.parseDocument();
   } catch (error) {
     if (parser.overLimit) {
-      throw unreadable(`The finished PDF holds more than ${String(objectLimit)} objects.`);
+      throw unreadable(`The finished PDF holds more than ${String(limits.objects)} objects.`);
+    }
+    if (parser.refusal !== undefined) {
+      throw unreadable(`The finished PDF holds ${parser.refusal.message}.`);
     }
     throw unreadable("The finished PDF cannot be read: it is malformed or encrypted.", error);
   }
