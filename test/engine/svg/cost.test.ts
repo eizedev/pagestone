@@ -343,3 +343,19 @@ suite("what lists a drawing may hold", () => {
     assert.ok(cpuSince(start) < 5000);
   });
 });
+
+suite("what a custom property or a base address cannot hide", () => {
+  test("mask layers held in a stylesheet's custom property count for every element", () => {
+    const layers = Array.from({ length: 50 }, () => "linear-gradient(black, white)").join(",");
+    const rects = "<rect/>".repeat(200);
+    assert.equal(
+      reason(svg(`<style>svg{--m:${layers}}rect{mask-image:var(--m)}</style>${rects}`)),
+      "references that draw too much",
+    );
+  });
+
+  test("a base address is refused in a diagram and in a drawing", () => {
+    const based = svg('<g xml:base="https://example.com/"><use href="#a"/></g><g id="a"/>');
+    assert.equal(reason(based), "a link");
+  });
+});

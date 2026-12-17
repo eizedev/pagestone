@@ -8,6 +8,7 @@ import {
   mayDraw,
   noPictures,
   picturesIn,
+  picturesOfCustom,
   picturesOf,
   readStylesheet,
   referencedIds,
@@ -96,7 +97,7 @@ function addDeclaration(
     else if (placed && (property === "fill" || property === "stroke")) styled[property].add(id);
     else addLoose(every, id, targetOf);
   }
-  const pictures = placed ? picturesOf(property, value) : picturesIn(value);
+  const pictures = placed ? picturesOf(property, value) : picturesOfCustom(value);
   const into = placed ? styled : every;
   addPictures(into.pictures, pictures);
 }

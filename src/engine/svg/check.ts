@@ -20,6 +20,7 @@ import { scan } from "./scan.ts";
 import { setSize } from "./size.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
 
 /** Where a drawing comes from, and what differs between the sources. */
 const PROFILES = Object.freeze({
@@ -62,6 +63,8 @@ function refusal(element: Element): string | undefined {
     const name = attribute.localName.toLowerCase();
     if (name.startsWith("on")) return "an event handler";
     if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
+    // a base address would make even a reference to "#id" one to another document
+    if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
     if (LOADS.test(attribute.value)) return "an attribute that loads something";
     if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
     const inAttribute = listRefusal(attribute.value, name);

@@ -74,6 +74,14 @@ export function picturesOf(property: string, value: string): Pictures {
 }
 
 /**
+ * The pictures a custom property of a stylesheet could hold for whatever takes it with var(): every
+ * filter function and every image a mask could be made of, since the count does not follow var().
+ */
+export function picturesOfCustom(value: string): Pictures {
+  return { filters: count(value, FILTER_FUNCTION), masks: count(value, MASK_IMAGE) };
+}
+
+/**
  * The pictures of CSS that is not read declaration by declaration: every filter function in it,
  * and every image a mask could be made of when it names a mask.
  */
