@@ -3,8 +3,16 @@
 // data keeps its reader's types and time zone; limits on columns, rows and cells.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { jsonReader, renderBlock, resolveLocale, type Table } from "../../../src/engine/index.ts";
+import {
+  jsonReader,
+  renderBlock,
+  ReportTooLargeError,
+  resolveLocale,
+  type Table,
+} from "../../../src/engine/index.ts";
+import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
+import { aggregatedFor } from "../../../src/engine/blocks/pivot/pivot.ts";
 import { fails, rows } from "./helpers.ts";
 import { BY_MONTH, render, sales, SALES, viewError } from "./pivot-helpers.ts";
 
@@ -144,6 +152,86 @@ suite("limits", () => {
       () => render({ view }, undefined, sales, { limits: { pivotCells: 10 } }),
       "block-too-large",
       "/view",
+    );
+  });
+});
+
+// two regions of three products by two months, with subtotals and three values
+const products: Table = {
+  columns: ["region", "product", "month", "units", "price"],
+  rows: ["N", "S"].flatMap((region) =>
+    ["a", "b", "c"].flatMap((product) =>
+      ["M1", "M2"].map((month) => [region, region + product, month, 1, 2]),
+    ),
+  ),
+};
+
+/** 9 rows by 9 columns of items under one group. */
+const grid: Table = {
+  columns: ["group", "row", "column", "n"],
+  rows: Array.from({ length: 81 }, (_, i) => [
+    "G",
+    `R${String(Math.floor(i / 9))}`,
+    `C${String(i % 9)}`,
+    1,
+  ]),
+};
+
+/** The grid's items under their one group, collapsed. */
+const collapsedGrid = {
+  rows: ["group", "row"],
+  cols: ["column"],
+  values: [{ field: "n", agg: "sum" }],
+  collapsed: { rows: [["G"]] },
+};
+
+suite("pivotkit's aggregated cells", () => {
+  test("are bound no tighter than the grid: a pivot prints at the cells it has", () => {
+    const view = {
+      rows: ["region", "product"],
+      cols: ["month"],
+      values: [
+        { field: "units", agg: "sum" },
+        { field: "price", agg: "average" },
+        { field: "units", agg: "count" },
+      ],
+    };
+    const at = render({ view }, undefined, products, { limits: { pivotCells: 121 } });
+    assert.ok(rows(at).length > 6);
+    fails(
+      () => render({ view }, undefined, products, { limits: { pivotCells: 120 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
+  test("stop a pivot whose groups pair into more cells than it prints, also when collapsed", () => {
+    // 81 pairs, each a cell pivotkit aggregates, though the collapsed pivot prints a few
+    const view = collapsedGrid;
+    assert.ok(render({ view }, undefined, grid, { limits: { pivotCells: 81 } }).includes("<table"));
+    fails(
+      () => render({ view }, undefined, grid, { limits: { pivotCells: 80 } }),
+      "block-too-large",
+      "/view",
+    );
+  });
+
+  test("are read as cells up to pivotkit's own ceiling, that one included", () => {
+    // one field on the rows: two levels per pair; pivotkit's ceiling is 2,000,000
+    const view = { rows: ["r"], cols: [], values: [{ field: "n", agg: "sum" }] } as const;
+    assert.deepEqual(aggregatedFor(view, 1_000_000), { pivotCells: 2_000_000, byCells: true });
+    assert.deepEqual(aggregatedFor(view, 1_000_001), { pivotCells: 2_000_000, byCells: false });
+  });
+
+  test("count against the print budget when the budget's room set their bound", () => {
+    const budget = budgetCounter(printBudget({ printedCells: 80 }));
+    assert.throws(
+      () => render({ view: collapsedGrid }, undefined, grid, { budget }),
+      (error) => {
+        assert.ok(error instanceof ReportTooLargeError);
+        assert.equal(error.setting, "printedCells");
+        return true;
+      },
     );
   });
 });
