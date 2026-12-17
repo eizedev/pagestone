@@ -18,6 +18,7 @@ import { listRefusal } from "./lists.ts";
 import { SvgRefusal } from "./refusal.ts";
 import { scan } from "./scan.ts";
 import { setSize } from "./size.ts";
+import { withoutComments } from "./style.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
@@ -53,15 +54,18 @@ const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
  * 5.5 s. Chromium applies both in a style and in an attribute such as `filter`. A drawing needs
  * neither.
  */
-const HIDDEN_VALUE = /\b(attr|if)\s*\(/i;
+const HIDDEN_VALUE = /\b(attr|if)\(/i;
 
 /** Why CSS text takes a value from a function the cost does not read, or undefined. */
 function hiddenValue(css: string): string | undefined {
   const name = HIDDEN_VALUE.exec(css)?.[1];
   return name === undefined ? undefined : `${name.toLowerCase()}() in CSS`;
 }
-/** Attributes whose text is no CSS: a label may say "attr()" or "if(". */
-const TEXT_ATTRIBUTE = /^(?:aria-|data-)/;
+/**
+ * Attributes whose text is no CSS: a label, an id or a class may say "attr()" or "if(", and
+ * Mermaid writes a participant's name into `name`.
+ */
+const TEXT_ATTRIBUTE = /^(?:aria-.*|data-.*|id|class|name)$/;
 
 /** Why an attribute is refused, or undefined when it may stay. */
 function attributeRefusal(attribute: Attr): string | undefined {
@@ -87,7 +91,8 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
-  const list = hiddenValue(style) ?? listRefusal(style);
+  // a comment reads as a space: "if(" in one is no function
+  const list = hiddenValue(withoutComments(style)) ?? listRefusal(style);
   if (list !== undefined) return list;
   for (const attribute of element.attributes) {
     const reason = attributeRefusal(attribute);

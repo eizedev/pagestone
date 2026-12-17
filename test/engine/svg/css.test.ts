@@ -93,6 +93,9 @@ suite("what attr() and the root's box cannot hide", () => {
       "<style>svg { box-shadow: if(media(width > 0): 0 0 1em red; else: none) }</style>";
     assert.equal(reason(svg(hidden)), "if() in CSS");
     assert.equal(reason(svg('<rect style="fill: IF(style(--x): red)"/>')), "if() in CSS");
+    // a name, an id, a class or a comment may say it
+    const named = '<text name="if(x)" id="attr(1)" class="if(a)">a</text>';
+    assert.equal(reason(svg(`<style>/* if(a) */ rect { fill: red }</style>${named}`)), "accepted");
   });
 
   test("shadows and images on the root's box are weighed, each layer", () => {
