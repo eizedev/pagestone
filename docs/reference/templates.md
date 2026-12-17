@@ -41,7 +41,7 @@ values here instead of 12, so a year of months fits beside its row labels and to
 ## `sla`
 
 A service level report. Key figures are cards with their state as a bar along the top, green when
-the target is met and red when it is missed. Each section title stands over a line, and the
+the target is met and red when it is missed, beside the check or cross every template draws. Each section title stands over a line, and the
 headings of tables are small, in capitals and a muted colour.
 
 [![Page 1 of the printed example](../assets/templates/sla-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/sla-1.png)

@@ -1,6 +1,7 @@
 // Heading, text and key figure blocks as HTML, and the seam every block shares: escaped values,
 // errors with the block's field and the output limit.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { suite, test } from "node:test";
 import {
   renderBlock,
@@ -57,7 +58,7 @@ suite("key figures", () => {
   test("with a target: the target, the exact deviation with its sign, and whether it is met", () => {
     const html = render(uptime);
     assert.match(html, /^<div class="ps-kpi ps-kpi-met">/);
-    assert.match(html, /Target 99\.90% <span class="ps-kpi-deviation">\+0\.05%<\/span>/);
+    assert.match(html, /Target 99\.90% <span class="ps-kpi-deviation">\+0\.05%</);
     const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
     assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
     const equal = render({ ...uptime, value: "99.90" });
@@ -65,16 +66,6 @@ suite("key figures", () => {
     // a miss that rounds to zero keeps its minus, so the figure says what the mark says
     const close = render({ ...uptime, value: "99.8996" });
     assert.match(close, /ps-kpi-missed.*>-0\.00%</);
-  });
-
-  test("a met or missed target is also marked without colour, after the deviation", () => {
-    // blocks.css draws a check in a met and a cross in a missed key figure's mark
-    const mark =
-      /<span class="ps-kpi-deviation">[^<]*<\/span><span class="ps-kpi-mark"><\/span><\/div>/;
-    assert.match(render(uptime), mark);
-    const missed = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
-    assert.match(missed, /^<div class="ps-kpi ps-kpi-missed">/);
-    assert.match(missed, mark);
   });
 
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
@@ -92,6 +83,26 @@ suite("key figures", () => {
     assert.match(html, /CHF\u00a01&#39;234&#39;567&#39;890&#39;123&#39;456&#39;789\.05</);
     assert.match(html, /ps-kpi-missed/);
     assert.match(html, /CHF\+0\.05</);
+  });
+});
+
+suite("the mark of a key figure's target", () => {
+  test("a met or missed target is also marked without colour, after the deviation", () => {
+    // the mark sits inside the deviation, which does not wrap, so it never stands on a line alone
+    const mark =
+      /<span class="ps-kpi-deviation">[^<]*<span class="ps-kpi-mark"><\/span><\/span><\/div>/;
+    assert.match(render(uptime), mark);
+    const missed = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
+    assert.match(missed, /^<div class="ps-kpi ps-kpi-missed">/);
+    assert.match(missed, mark);
+    // the blocks' stylesheet draws a check in a met and a cross in a missed key figure's mark
+    const css = readFileSync(
+      new URL("../../../src/engine/blocks/blocks.css", import.meta.url),
+      "utf8",
+    );
+    assert.match(css, /\.ps-kpi-deviation \{\s*white-space: nowrap;/);
+    assert.match(css, /\.ps-kpi-met \.ps-kpi-mark::before \{[^}]*border-width: 0 /);
+    assert.match(css, /\.ps-kpi-missed \.ps-kpi-mark::after \{[^}]*rotate\(-45deg\)/);
   });
 });
 

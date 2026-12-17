@@ -34,6 +34,10 @@ h3.ps-heading {
 .ps-kpi-missed {
   border-left-color: var(--ps-color-status-bad);
 }
+/* the mark stays on the line of the number it follows */
+.ps-kpi-deviation {
+  white-space: nowrap;
+}
 /* a check for a met target, a cross for a missed one, drawn in the target's text colour, so the
    state reads without colour and needs no font */
 .ps-kpi-mark {
@@ -41,7 +45,7 @@ h3.ps-heading {
   position: relative;
   width: 0.8em;
   height: 0.8em;
-  margin-left: 0.4em;
+  margin-inline-start: 0.4em;
   vertical-align: -0.05em;
 }
 .ps-kpi-mark::before,

@@ -88,8 +88,9 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a 
 - A met target is marked twice: by a check after the deviation and by a bar in the colour
   `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
   cross are drawn in the target's text colour and need no font, so they read in black and white and
-  for readers who cannot tell the colours apart. The status colours are for graphics, not for text,
-  so the deviation stays in the text colour.
+  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
+  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
+  the deviation stays in the text colour.
 - The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
   cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
   reader.

@@ -28,6 +28,6 @@ export function renderKpi(block: KpiBlock, context: BlockContext): Html {
   // zero has none
   const exact = difference.units === 0n;
   const deviation = exact ? show(difference) : signed(difference);
-  const line = markup`<div class="ps-kpi-target">${block.target.label} ${show(target)} <span class="ps-kpi-deviation">${deviation}</span><span class="ps-kpi-mark"></span></div>`;
+  const line = markup`<div class="ps-kpi-target">${block.target.label} ${show(target)} <span class="ps-kpi-deviation">${deviation}<span class="ps-kpi-mark"></span></span></div>`;
   return markup`<div class="ps-kpi ps-kpi-${state}">${head}${line}</div>`;
 }
