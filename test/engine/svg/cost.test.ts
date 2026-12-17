@@ -288,13 +288,23 @@ suite("what keeps nested targets quick", () => {
     assert.equal(reason(svg(`<use style="href: ${hrefs}"/>`)), "accepted");
   });
 
-  test("a long dash array drawn many times costs by its size", () => {
-    const dashes = "1 ".repeat(10_000);
-    const path = `<path id="p" d="M0 0H99" stroke-dasharray="${dashes}"/>`;
+  test("a long list of transforms drawn many times costs by its size", () => {
+    const moves = "translate(1 1) ".repeat(5000);
+    const path = `<path id="p" d="M0 0H99" transform="${moves}"/>`;
     assert.equal(extra(`<defs>${path}</defs>`), 1 + 1 + Math.floor(10_003 / 500));
     assert.equal(
       reason(svg(`<defs>${path}</defs>${'<use href="#p"/>'.repeat(3000)}`)),
       "references that draw too much",
     );
+  });
+
+  test("a dash array or shadow list longer than drawings use is refused wherever it is", () => {
+    const refused = "a dash array or shadow list longer than drawings use";
+    const dashes = "1 ".repeat(65);
+    const shadows = Array.from({ length: 65 }, () => "0 0 1em gray").join(",");
+    assert.equal(reason(svg(`<style>.a{stroke-dasharray:${dashes}}</style>`)), refused);
+    assert.equal(reason(svg(`<g stroke-dasharray="${dashes}"/>`)), refused);
+    assert.equal(reason(svg(`<text style="text-shadow:${shadows}">a</text>`)), refused);
+    assert.equal(reason(svg(`<g stroke-dasharray="${"1 ".repeat(64)}"/>`)), "accepted");
   });
 });

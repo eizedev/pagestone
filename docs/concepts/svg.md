@@ -31,6 +31,8 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 - an event handler such as `onload`, or an `href` to anything but an element of the drawing
 - CSS that loads something, such as `@import`, `url()` to an address, `image-set()` or `src()`,
   and escapes in CSS, which could spell any of them
+- a dash array or a list of shadows with more than 64 entries: it is drawn again wherever its
+  element is drawn or inherited
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not

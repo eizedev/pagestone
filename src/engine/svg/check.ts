@@ -42,6 +42,28 @@ const CSS_PATH = /\b(?:path|polygon|shape)\(/i;
  */
 const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
+/**
+ * The most entries of a dash array or of a list of shadows. Such a list is drawn again wherever
+ * its element is drawn and inherited, which the cost does not follow for CSS; drawings use a few.
+ */
+const MOST_LIST_ENTRIES = 64;
+const LIST_PROPERTY = /(stroke-dasharray|text-shadow)\s*:([^;}]*)/gi;
+
+/** The entries of a dash array (its numbers) or of a list of shadows (separated by commas). */
+const entriesOf = (property: string, value: string) =>
+  property.toLowerCase() === "text-shadow"
+    ? value.split(",").length
+    : (value.match(/[+-]?(?:\d+\.?\d*|\.\d+)/g)?.length ?? 0);
+
+/** Whether CSS text, or a presentation attribute `name`, holds a list longer than drawings use. */
+function longList(text: string, name = ""): boolean {
+  if (name === "stroke-dasharray") return entriesOf(name, text) > MOST_LIST_ENTRIES;
+  for (const [, property = "", value = ""] of text.matchAll(LIST_PROPERTY)) {
+    if (entriesOf(property, value) > MOST_LIST_ENTRIES) return true;
+  }
+  return false;
+}
+
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
@@ -53,6 +75,7 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
+  if (longList(style)) return "a dash array or shadow list longer than drawings use";
   for (const attribute of element.attributes) {
     const name = attribute.localName.toLowerCase();
     if (name.startsWith("on")) return "an event handler";
@@ -60,6 +83,8 @@ function refusal(element: Element): string | undefined {
     if (LOADS.test(attribute.value)) return "an attribute that loads something";
     // as a style or a presentation attribute, such as clip-path
     if (CSS_PATH.test(attribute.value)) return "a path in CSS";
+    if (longList(attribute.value, name))
+      return "a dash array or shadow list longer than drawings use";
   }
   return undefined;
 }
