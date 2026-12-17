@@ -36,11 +36,14 @@ There are two layers:
   lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
-  before sanitising, so an element the sanitiser then removes counts too. Laying out text costs Chromium memory by its elements, not its bytes, so the
-  limit counts elements. The cells of a text block's tables, and the rows that hold them, count as
-  printed cells instead, so a text table keeps its reach of 20,000 cells. What a cell holds, such
-  as a bold word, counts as text elements, and so does a row without cells. A text block holds far more elements within its
-  [own limits](text.md#limits) than the report may, and fails at the block that goes over.
+  before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
+  Chromium memory by its elements, not its bytes, so the limit counts elements. The cells of a text
+  block's tables, and the rows that hold them, count as printed cells instead, so a text table keeps
+  its reach of 20,000 cells. What a cell holds, such as a bold word, counts as text elements, and so
+  does a row without cells. A text block holds far more elements within its
+  [own limits](text.md#limits) than the report may, and fails at the block that goes over. The
+  budget does not count the bytes of text: long paragraphs with few elements are bounded only by the
+  limits of each block ([#205](https://github.com/eizedev/pagestone/issues/205)).
 - **Pivots.** pivotkit's own limits on the groups it builds and the cells of its table are set to
   the cells the budget has left. So a pivot past the budget stops while pivotkit computes it, or
   before it builds its table.
@@ -120,13 +123,15 @@ the row says otherwise:
 | 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
 | 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
 
-Each of these failed on the page limit, but only after the layout. In the default template, even
-the block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
+Each of these failed on the page limit, but only after the layout. In the default template, even the
+block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
 have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
-text. Plain short paragraphs reach the page limit first, which still fails after the layout, but
-at a cost the element limit bounds. Estimated from the row of 16,000 elements, 20,000 grow Chromium by about 330 MiB over what it
-takes before. Like the other limits, it is not added up with them, and a report at several limits
-at once has not been measured. A container has not confirmed these numbers.
+text. Plain short paragraphs reach the page limit first, which still fails after the layout, but at
+a cost the element limit bounds. Long paragraphs cost far less per byte, but not nothing, and the
+element limit does not bound them. Estimated from the row of 16,000 elements, 20,000 grow Chromium
+by about 330 MiB over what it takes before. Like the other limits, it is not added up with them, and
+a report at several limits at once has not been measured. A container has not confirmed these
+numbers.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
@@ -159,8 +164,7 @@ Print less of the data, such as with a table's `limit`, or split the report into
 
 Each block has limits of its own as well. They are set to fit the budget: by default, no single
 block prints more cells than the whole report may. A text block can hold more elements than the
-budget allows, and fails on it. An operator who raises the budget may need to raise
-these too.
+budget allows, and fails on it. An operator who raises the budget may need to raise these too.
 
 | Limit | Default | Why |
 | --- | --- | --- |
