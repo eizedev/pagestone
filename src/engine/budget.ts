@@ -27,8 +27,9 @@ export interface PrintBudget {
   /**
    * The most pixels of all images the report places, width times height of each, read from each
    * file's header before anything decodes it (blocks/image/raster.ts). Chromium decodes an image to
-   * four bytes per pixel, so the count of images alone does not bound its memory; 50 million pixels
-   * hold 200 MB decoded, two photos at the limit of one image (BLOCK_LIMITS.imagePixels).
+   * four bytes per pixel, so the count of images alone does not bound its memory. 50 million
+   * pixels, two photos at the limit of one image (BLOCK_LIMITS.imagePixels), grew the renderer by
+   * about 250 MiB on a laptop (docs/concepts/limits.md).
    */
   readonly imagePixels: number;
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */

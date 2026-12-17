@@ -10,11 +10,7 @@ import {
   type ImageBlock,
   type SvgBlock,
 } from "../../../src/engine/index.ts";
-import { fails } from "./helpers.ts";
-
-/** A PNG of 2 by 1 pixels. */
-const PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC";
+import { fails, PNG, pngHeader } from "./helpers.ts";
 
 /** The header of a JPEG: start of image, an APP0 segment, then a frame of `width` by `height`. */
 function jpeg(width: number, height: number, frame = 0xc0): string {
@@ -22,14 +18,6 @@ function jpeg(width: number, height: number, frame = 0xc0): string {
   const sof = [0xff, frame, 0x00, 0x11, 8, height >> 8, height & 255, width >> 8, width & 255, 3];
   const components = [1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1];
   return Buffer.from([0xff, 0xd8, ...app0, ...sof, ...components, 0xff, 0xd9]).toString("base64");
-}
-
-/** A PNG header claiming `width` by `height` pixels, with no image data. */
-function pngHeader(width: number, height: number): string {
-  const header = Buffer.from(PNG, "base64").subarray(0, 33);
-  header.writeUInt32BE(width, 16);
-  header.writeUInt32BE(height, 20);
-  return header.toString("base64");
 }
 
 const context: BlockContext = { locale: resolveLocale(), data: () => undefined };

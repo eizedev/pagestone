@@ -44,7 +44,8 @@ There are two layers:
   draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
   leave the budget out, and the blocks are counted before the first one renders.
 - **Image pixels.** Each `image` block counts its pixels, read from its file's header before
-  anything decodes it. 50 million pixels are two images at the
+  anything decodes it. Unlike the count of images, they are counted as each block renders, since
+  only the file says them; Chromium is still not touched. 50 million pixels are two images at the
   [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels and counts only
   as an image.
 
@@ -75,18 +76,21 @@ print:
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
 For an image, the count alone does not bound the memory. Chromium decodes each image to four
-bytes per pixel, so a few large photos can take more than the slot. Measured on a laptop (macOS,
-arm64), with JPEG images of 25 million pixels, Chromium's renderer grew by:
+bytes per pixel, so a few large photos can take more than the slot. A measurement on a laptop
+(macOS, arm64), with different JPEG images of 25 million pixels each:
 
-| Images | Pixels | Renderer, above a report with no large image |
-| --- | --- | --- |
-| 1 | 25 million | about 145 MiB |
-| 2 | 50 million | about 250 MiB |
-| 4 | 100 million | about 255 MiB |
+| Images | Pixels | Growth of Chromium's renderer | Peak of all Chromium processes |
+| --- | --- | --- | --- |
+| none | | | about 420 MiB |
+| 1 | 25 million | about 145 MiB | about 580 MiB |
+| 2 | 50 million | about 250 MiB | about 680 MiB |
+| 4 | 100 million | about 255 MiB | about 690 MiB |
 
-So the default of 50 million pixels fits the slot beside the other limits. Past two such images,
-the renderer grew little more in this measurement. A container on Linux has not confirmed that
-yet, so the default does not rely on it.
+So the default of 50 million pixels costs Chromium's renderer about 250 MiB on its own. Like the
+other limits, it is not added up with them, and a report at several limits at once has not been
+measured. Past two such images, the renderer grew little more on the laptop; a container on Linux
+has not confirmed that, so the default does not rely on it. The pixels do not bound the bytes of
+the image files, which a report also carries several times on its way to Chromium.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.

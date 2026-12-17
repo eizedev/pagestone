@@ -7,6 +7,7 @@ import { BLOCK_LIMITS } from "../../src/engine/blocks/limits.ts";
 import { countBlock } from "../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
 import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
+import { pngHeader } from "./blocks/helpers.ts";
 import { read } from "./docs-pages.ts";
 import {
   createChromiumEngine,
@@ -177,6 +178,24 @@ test("an image block and an SVG block each count as an image", () => {
     },
     { code: "report-too-large", setting: "images", limit: 1, counted: 2 },
   );
+});
+
+test("the pixels of all images count, also in a column, with the place of the image over them", async () => {
+  const image = (width: number): Block => ({
+    type: "image",
+    mediaType: "image/png",
+    content: pngHeader(width, 100),
+    alt: "",
+  });
+  const inColumns = { type: "columns", columns: [{ blocks: [] }, { blocks: [image(40)] }] };
+  const blocks = [image(60), inColumns as Block];
+  await renderDocument(report(...blocks), context(), { budget: { imagePixels: 10_000 } });
+  await over(renderDocument(report(...blocks), context(), { budget: { imagePixels: 9_999 } }), {
+    setting: "imagePixels",
+    limit: 9_999,
+    counted: 10_000,
+    path: "/sections/1/blocks/1/columns/1/blocks/0",
+  });
 });
 
 suite("the budget's settings", () => {
