@@ -2,8 +2,8 @@
 // holds one thing a report never needs, and the check must refuse it wherever it stands, packed
 // into an object stream, behind a reference or with an escaped name included.
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
-import { PDFDocument, PDFHexString, PDFName, PDFString } from "@cantoo/pdf-lib";
+import { mock, suite, test } from "node:test";
+import { PDFContext, PDFDocument, PDFHexString, PDFName, PDFString } from "@cantoo/pdf-lib";
 import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { finished } from "../../../src/engine/pdf/finished-engine.ts";
@@ -125,8 +125,11 @@ suite("a PDF the check cannot read", () => {
       await assert.rejects(finishPdf(bytes, METADATA), failsWith("unreadable"));
     });
   }
+});
 
-  test("over the size limit", async () => {
+suite("a PDF over a limit", () => {
+  test("the size", async () => {
+    const pdf = buildPdf(basics());
     await assert.rejects(
       finishPdf(pdf, METADATA, { sizeLimit: pdf.length - 1 }),
       failsWith("unreadable"),
@@ -134,7 +137,7 @@ suite("a PDF the check cannot read", () => {
     await finishPdf(pdf, METADATA, { sizeLimit: pdf.length });
   });
 
-  test("with more objects than its limit, also packed into an object stream", async () => {
+  test("more objects than its limit, also packed into an object stream", async () => {
     const objects = basics().concat(Array<string>(50).fill("null"));
     for (const many of [buildPdf(objects), buildPdf(objects, { packed: [4, 5, 6, 7, 8, 9] })]) {
       await assert.rejects(finishPdf(many, METADATA, { objectLimit: 52 }), failsWith("unreadable"));
@@ -142,11 +145,30 @@ suite("a PDF the check cannot read", () => {
     await finishPdf(buildPdf(objects), METADATA, { objectLimit: 53 });
   });
 
+  test("reading stops at the object after the limit, also inside an object stream", async () => {
+    // pdf-lib stores every object it reads through PDFContext.assign: its calls count what was read
+    const assign = mock.method(PDFContext.prototype, "assign");
+    try {
+      const objects = basics().concat(Array<string>(1_000).fill("null"));
+      const packed = Array.from({ length: 1_000 }, (_, i) => i + 4);
+      for (const many of [buildPdf(objects), buildPdf(objects, { packed })]) {
+        assign.mock.resetCalls();
+        await assert.rejects(
+          finishPdf(many, METADATA, { objectLimit: 52 }),
+          failsWith("unreadable"),
+        );
+        assert.ok(assign.mock.callCount() <= 52, `${String(assign.mock.callCount())} objects read`);
+      }
+    } finally {
+      assign.mock.restore();
+    }
+  });
+
   /** A PDF whose fourth object is `depth` arrays inside each other, the innermost holding `inner`. */
   const nested = (depth: number, inner = "") =>
     buildPdf(basics().concat("[".repeat(depth) + inner + "]".repeat(depth)));
 
-  test("nested deeper than its limit, also far deeper than pdf-lib reads", async () => {
+  test("nesting deeper than its limit, also far deeper than pdf-lib reads", async () => {
     await finishPdf(nested(32), METADATA);
     await finishPdf(nested(32, "1"), METADATA);
     for (const pdf of [nested(33), nested(33, "/A"), nested(100_000)]) {
