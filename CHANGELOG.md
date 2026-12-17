@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
+  of each template's example, the reference images the tests compare every print with
+  ([#189](https://github.com/eizedev/pagestone/issues/189)).
 - [Templates](https://pagestone.dev/reference/templates/) `report-landscape`, `sla`, `invoice` and
   `documentation` beside `report`, each with an example request in the `examples` folder. Every
   page names the report's title at the top and its number of all pages at the foot, as `3 / 12`;
@@ -28,8 +31,10 @@ All notable changes to Pagestone are listed here. The format follows
   ([#25](https://github.com/eizedev/pagestone/issues/25), [#137](https://github.com/eizedev/pagestone/issues/137)).
 - A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
-  blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
-  them. A report over it fails with `report-too-large` before Chromium is touched, naming the
+  blocks, and 100 pages. Image and SVG blocks count against 20 images, and diagram blocks will
+  count against 20 once the report takes them. All PNG and JPEG images together count against 50
+  million pixels, read from each file's header before anything decodes it ([#120](https://github.com/eizedev/pagestone/issues/120)).
+  A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
   limit. The defaults come from a measurement in a container, so that one job fits in a slot of
   512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at

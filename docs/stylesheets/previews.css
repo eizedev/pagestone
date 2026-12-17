@@ -1,0 +1,11 @@
+/*
+ * The page previews of the templates reference (docs/reference/templates.md): each is a white
+ * page, so a thin line in the theme's own muted colour marks its edge on the light and the dark
+ * scheme alike. Their width is set on the page: the same height for portrait and landscape pages.
+ */
+.md-typeset img.page-preview {
+  outline: thin solid var(--md-default-fg-color--light);
+  vertical-align: top;
+  /* the rows of a template with more pages than fit side by side */
+  margin-block-end: 0.5em;
+}
