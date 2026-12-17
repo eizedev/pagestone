@@ -84,6 +84,17 @@ h3.ps-heading {
   font-weight: var(--ps-font-weight-bold);
 }
 
+/* a chart at the size it was drawn at, scaled down to the room it has, in a column too */
+.ps-chart {
+  margin: 0 0 var(--ps-space-4);
+  break-inside: avoid;
+}
+.ps-chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
 /* a picture or drawing at its own size, never wider than its room nor taller than a page */
 .ps-image {
   margin: 0 0 var(--ps-space-4);

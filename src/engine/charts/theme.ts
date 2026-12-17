@@ -4,7 +4,9 @@
 // attributes. Lengths become CSS pixels, the unit
 // ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
-import { srgb } from "../tokens/dtcg.ts";
+import { cssValues } from "../tokens/css.ts";
+import { srgb, type TokenGroup } from "../tokens/dtcg.ts";
+import { tokens } from "../tokens/generated/default.ts";
 import { cssPixels, type DimensionUnit } from "../tokens/values.ts";
 import { ChartError } from "./limits.ts";
 
@@ -28,6 +30,15 @@ export interface ChartDesign {
   };
   readonly space: { readonly "3": string; readonly "4": string };
   readonly border: { readonly width: string; readonly "width-strong": string };
+}
+
+/**
+ * The design a chart of a report is drawn with: the default design's tokens, with the request's in
+ * their place, as the stylesheet has them. chartTheme checks every value it reads.
+ */
+export function chartDesign(tree?: TokenGroup): ChartDesign {
+  if (tree === undefined) return tokens;
+  return cssValues(tree, tokens) as unknown as ChartDesign;
 }
 
 /** The values a chart is drawn with: colours as six-digit hex, lengths in CSS pixels. */

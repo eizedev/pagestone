@@ -15,6 +15,13 @@ import { rows } from "./helpers.ts";
 
 const PAGES = ["docs/reference/blocks.md", "docs/reference/layout-blocks.md"];
 
+/** The chart example prints a bar for each service, with its incidents on it. */
+function assertBars(chart: string): void {
+  for (const text of ["Web", "Mail", "Item 10", "1", "4", "0"]) {
+    assert.match(chart, new RegExp(`<text[^>]*>${text}</text>`));
+  }
+}
+
 test("every block type has an example on the blocks pages that validates and renders", async () => {
   const examples = (await Promise.all(PAGES.map(jsonBlocks))).flat();
   // the page's one data set is the one its table example names
@@ -60,6 +67,7 @@ test("every block type has an example on the blocks pages that validates and ren
   );
 
   assert.equal(shown.get("diagram"), `<div class="ps-image">${drawn}</div>`);
+  assertBars(shown.get("chart") ?? "");
 
   // the pairs, and the line items with their sums
   assert.match(
