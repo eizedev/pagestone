@@ -93,6 +93,8 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | a filter primitive Chromium computes pixel by pixel: convolution, morphology, turbulence, displacement and lighting | 10,000 |
 | a mask, or a mask image in CSS | 10 |
 | a fill or stroke with a pattern | 100 |
+| a blend mode, such as `mix-blend-mode: multiply` | 10 |
+| the dashes of a dashed stroke | 1 for each 20 dashes, at most 50,000 |
 
 Chromium keeps the pixels of a filtered element while it prints and writes them into the PDF. For
 a small one, that took about ten times what a plain element takes. A filter's time grows with the
@@ -101,6 +103,20 @@ the area before printing, so the [time limit of a render](index.md#the-time-limi
 bounds it, while Chromium's memory stayed level in the measurements. A primitive Chromium
 computes pixel by pixel took from 1 to over 6 seconds for a page, and a turbulence added up to
 30 MB to the PDF.
+
+A dash array draws its dashes along the whole stroke, so its few bytes can stand for millions of
+dashes: fifty dashed paths drew 19 million, 106 MB of PDF in 11 seconds. The check counts the
+dashes as the length of the stroke over the period of its dash array. The dash array may come
+from the element, a group it is in, a `use` that draws it, or a `<style>` rule; the densest counts.
+The length comes from the shape's attributes, and a curve counts at least its own length. Where
+the check cannot know the length, the stroke counts as many dashes as Chromium draws on one
+stroke, a million, which cost what one drawing may. That holds for text, for a dash array or a
+shape in a unit such as `%` or `em`, and for a shape whose size CSS could set.
+
+A blend mode makes Chromium draw the element as a picture of its own: a small blended element
+wrote about 90 times the PDF of a plain one. Two things are not weighed, as they cost nothing
+more in the measurements: `opacity`, which cost what a plain element costs, and the size of a
+pattern's tiles, since the PDF repeats a tile itself.
 
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
 `#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for

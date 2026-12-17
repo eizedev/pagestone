@@ -7,7 +7,9 @@
 //
 // The cost does not follow areas: each picture counts as if it covered the page. What a picture
 // costs by its parameters, such as a convolution's kernel, is bounded by the render's time limit.
+import { dashesOf, MOST_DASHES } from "./dashes.ts";
 import { COSTLY_PRIMITIVES, PRIMITIVES } from "./elements.ts";
+import { strokeLength } from "./length.ts";
 import { DRAWING_COST, type SvgLimits } from "./limits.ts";
 import { paintsOf, type Paints } from "./paints.ts";
 import { checkMarkers, ownOf, type Own } from "./references.ts";
@@ -56,6 +58,8 @@ class Drawing {
   readonly #sheets: SheetCosts;
   readonly #fill: Map<Element, Paints>;
   readonly #stroke: Map<Element, Paints>;
+  /** Each element's densest dash array, in dashes per unit of length. */
+  readonly #dashes: Map<Element, number>;
   readonly #costs = new Map<Element, Cost>();
   readonly #open = new Set<Element>();
   /** Costs that left out targets open while they were counted, by the target counted. */
@@ -88,6 +92,7 @@ class Drawing {
     this.#sheets = sheetCosts(root);
     this.#fill = paintsOf("fill", elements, this.#own, this.#sheets);
     this.#stroke = paintsOf("stroke", elements, this.#own, this.#sheets);
+    this.#dashes = dashesOf(elements, this.#own, this.#sheets);
   }
 
   #byId(id: string): Element | null {
@@ -157,11 +162,24 @@ class Drawing {
     const none = { own: [], given: [] };
     this.add(total, this.paint(this.#fill.get(element) ?? none), times);
     this.add(total, this.paint(this.#stroke.get(element) ?? none), times);
-    for (const { filters, masks } of [own.pictures, ...styled.map((more) => more.pictures)]) {
-      const drawn = filters * DRAWING_COST.filter + masks * DRAWING_COST.mask;
+    const pictures = [own.pictures, ...styled.map((more) => more.pictures)];
+    for (const { filters, masks, blends } of pictures) {
+      const drawn =
+        filters * DRAWING_COST.filter + masks * DRAWING_COST.mask + blends * DRAWING_COST.blend;
       this.add(total, { ...nothing(), drawn });
     }
+    const shapedByCss = pictures.some((more) => more.shapes > 0);
+    this.add(total, { ...nothing(), drawn: this.dashCost(element, shapedByCss) });
     return total;
+  }
+
+  /** What the dashes of an element's stroke cost, each time it is drawn. */
+  dashCost(element: Element, shapedByCss: boolean): number {
+    const density = this.#dashes.get(element) ?? 0;
+    if (density === 0) return 0;
+    const length = strokeLength(element, shapedByCss);
+    if (length === 0) return 0;
+    return Math.ceil(Math.min(MOST_DASHES, length * density) / DRAWING_COST.dashesPerElement);
   }
 
   /** What drawing a referenced element costs, with all it holds and references. */

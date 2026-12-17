@@ -57,9 +57,9 @@ export const DRAWING_COST = Object.freeze({
   stopsPerElement: 8,
   /**
    * How many numbers of an element's attributes, its path's data among them, or characters of
-   * its text count as one element more: a path drawn many times draws all its segments each time,
-   * and a dash array all its dashes. Not measured: chosen so that elements as drawings have them,
-   * with a few dozen numbers or characters, count as one.
+   * its text count as one element more: a path drawn many times draws all its segments each time.
+   * Not measured: chosen so that elements as drawings have them, with a few dozen numbers or
+   * characters, count as one. The dashes a dash array draws count apart (dashesPerElement).
    */
   partsPerElement: 500,
   /** Each filter primitive or CSS filter function, each time it applies. */
@@ -74,4 +74,15 @@ export const DRAWING_COST = Object.freeze({
   mask: 10,
   /** Each fill or stroke with a pattern: up to 100 KB of PDF for a large one. */
   pattern: 100,
+  /**
+   * Each blend mode, each time it applies: a small blended element wrote about 90 times the PDF of
+   * a plain one and took about four times the time, which a filter function's weight covers.
+   */
+  blend: 10,
+  /**
+   * How many dashes of a stroke count as one element: a dash took about the PDF of a plain element,
+   * and a million dashes took Chromium about 0.2 to 0.3 GB and 1 s. So the most dashes Chromium draws
+   * on one stroke (dashes.ts) cost what one drawing may.
+   */
+  dashesPerElement: 20,
 });

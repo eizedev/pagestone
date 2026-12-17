@@ -2,6 +2,7 @@
 // rules. Escapes are refused before (check.ts), so a name is always spelt as written. Where the
 // reading could differ from Chromium's, it reads more, never less: what it cannot place counts for
 // every element (references.ts).
+import { dashDensity } from "./dashes.ts";
 import { SvgRefusal } from "./refusal.ts";
 
 /** References: `url(#id)` in any case, quoted or not; `#id` in an `href` is read separately. */
@@ -29,16 +30,38 @@ const MASK_IMAGE =
   /\b(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(|-webkit-gradient\s*\(|\b(?:cross-fade|image|element|var)\s*\(/gi;
 /** What a value draws as a picture, or references, wherever it applies. */
 const DRAWS = new RegExp(`${FILTER_FUNCTION.source}|${MASK_IMAGE.source}|url\\(`, "i");
+/** A property that blends an element with what lies below it, drawn as a picture of its own. */
+const BLEND_PROPERTY = /^(?:-webkit-)?mix-blend-mode$/;
+/** A value of it that blends nothing. */
+const NO_BLEND = /^\s*(?:normal|initial|unset)\s*(?:!\s*important\s*)?$/i;
+/** The properties that set a shape in CSS, which the length of its stroke would follow. */
+const SHAPE_PROPERTY = /^(?:x|y|width|height|r|rx|ry|cx|cy)$/;
+/** The same properties, a dash array and a blend mode, as declarations in CSS text. */
+const STROKED =
+  /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy|stroke-dasharray|(?:-webkit-)?mix-blend-mode)\s*:/i;
 
-/** Whether CSS could draw more or take what its parent draws: a rule without any of it adds nothing. */
-export const mayDraw = (css: string) => DRAWS.test(css) || /\binherit\b/i.test(css);
+/**
+ * Whether CSS could draw more or take what its parent draws: a rule without any of it adds nothing.
+ * A dash array, a blend mode and a shape count too: they change what the stroke or the element costs.
+ */
+export const mayDraw = (css: string) =>
+  DRAWS.test(css) || STROKED.test(css) || /\binherit\b/i.test(css);
 const FILTER_PROPERTY = /^(?:-webkit-)?filter$/;
 const MASK_PROPERTY = /^(?:-webkit-)?mask(?:-|$)/;
 
-/** What a piece of CSS makes Chromium draw as a picture of its own, each time it applies. */
+/**
+ * What a piece of CSS makes Chromium draw as a picture of its own, each time it applies, and what
+ * changes the cost of its stroke.
+ */
 export interface Pictures {
   filters: number;
   masks: number;
+  /** Blend modes: Chromium draws a blended element as a picture, about as costly as a filter. */
+  blends: number;
+  /** The densest dash array, in dashes per unit of length (dashes.ts). */
+  dashes: number;
+  /** Shapes set in CSS, such as a width: the check cannot know the length of such a stroke. */
+  shapes: number;
 }
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0;
@@ -47,9 +70,18 @@ const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 
 export function addPictures(total: Pictures, more: Pictures): void {
   total.filters += more.filters;
   total.masks += more.masks;
+  total.blends += more.blends;
+  total.dashes = Math.max(total.dashes, more.dashes);
+  total.shapes += more.shapes;
 }
 
-export const noPictures = (): Pictures => ({ filters: 0, masks: 0 });
+export const noPictures = (): Pictures => ({
+  filters: 0,
+  masks: 0,
+  blends: 0,
+  dashes: 0,
+  shapes: 0,
+});
 
 /**
  * The pictures of one declaration: each filter function, and a `var()` as one more, since its
@@ -70,6 +102,9 @@ export function picturesOf(property: string, value: string): Pictures {
   return {
     filters: filter ? count(value, FILTER_FUNCTION) + count(value, /\bvar\s*\(/gi) : 0,
     masks: mask ? count(value, MASK_IMAGE) : 0,
+    blends: BLEND_PROPERTY.test(property) && !NO_BLEND.test(value) ? 1 : 0,
+    dashes: property === "stroke-dasharray" ? dashDensity(value) : 0,
+    shapes: SHAPE_PROPERTY.test(property) ? 1 : 0,
   };
 }
 
@@ -120,9 +155,17 @@ export function picturesIn(text: string): Pictures {
   }
   if (customDraws(text)) throw new SvgRefusal("a custom property that draws");
   const named = /\bfilter\b/i.test(text) ? count(text, /\bvar\s*\(/gi) : 0;
+  const dashArrays = [...text.matchAll(/(?<![\w-])stroke-dasharray\s*:([^;}]*)/gi)];
   return {
     filters: count(text, FILTER_FUNCTION) + named,
     masks: /mask/i.test(text) ? count(text, MASK_IMAGE) : 0,
+    // every blend mode named, whatever its value: the text is not read declaration by declaration
+    blends: count(text, /(?<![\w-])(?:-webkit-)?mix-blend-mode\s*:/gi),
+    dashes: dashArrays.reduce(
+      (densest, [, value = ""]) => Math.max(densest, dashDensity(value)),
+      0,
+    ),
+    shapes: count(text, /(?<![\w-])(?:x|y|width|height|r|rx|ry|cx|cy)\s*:/gi),
   };
 }
 
