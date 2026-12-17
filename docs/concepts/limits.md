@@ -19,7 +19,7 @@ There are two layers:
 
 | Setting | Default | What it counts |
 | --- | --- | --- |
-| `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two for each key-value pair and each detail of a cover |
+| `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two cells for each key-value pair and each cover detail |
 | `pages` | 100 | the pages of the PDF |
 | `images` | 20 | the image and SVG blocks of the report, also in a column of a `columns` block |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
@@ -29,7 +29,7 @@ There are two layers:
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
-  add up. A table's cells are its rows times its columns, with the header and the total row. A
+  add up, also in a column. A table's cells are its rows times its columns, with the header and the total row. A
   pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
   table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
   say, even where the table has fewer rows. A line items block's cells are its heading, lines and
