@@ -214,6 +214,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A report of many blocks stops at the render's time limit. Before, each table, pivot or other
+  block rendered without a break, so a report of hundreds of tables over a large data set held the
+  thread far past the limit and failed only afterwards. Now the render stops at the next block,
+  also in a column, and other work runs between blocks
+  ([#114](https://github.com/eizedev/pagestone/issues/114)).
 - The SVG check of diagrams and of a caller's SVG images no longer makes a `jsdom` window for
   each drawing. Each window cost about 1.3 MB outside the JavaScript heap, so a long-running
   server grew with every drawing it checked; closing the window did not free it. One shared window

@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
 import { checkBlockLimits } from "../blocks/limits.ts";
-import { blockStylesheet, countBlock, inBlock, renderBlock } from "../blocks/render.ts";
+import { blockStylesheet, countBlock, inBlock, renderBlockInTurns } from "../blocks/render.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
@@ -72,11 +72,22 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
     "\n",
   );
 
+/** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /**
  * The blocks of the report as HTML, section by section, counted against one print budget: first
- * what each places as a whole, before any renders, then what each prints as it renders.
+ * what each places as a whole, before any renders, then what each prints as it renders. A block
+ * renders on the main thread and cannot be stopped while it does; between blocks the event loop
+ * runs, so the job's deadline fires and `signal` stops the render at the next block, and a server
+ * serves other work meanwhile. docs/concepts/index.md gives the time one block takes.
  */
-function renderSections(report: Report, context: BlockContext, budget: BudgetCounter) {
+async function renderSections(
+  report: Report,
+  context: BlockContext,
+  budget: BudgetCounter,
+  signal: AbortSignal,
+) {
   const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
   report.sections.forEach(({ blocks }, index) => {
     blocks.forEach((block, at) => {
@@ -86,12 +97,19 @@ function renderSections(report: Report, context: BlockContext, budget: BudgetCou
     });
   });
   const counted = { ...context, budget };
-  return report.sections.map(({ title, blocks }, index) => {
-    const html = blocks.map((block, at) =>
-      inBlock(place(index, at), () => renderBlock(block, counted)),
-    );
-    return title === undefined ? { blocks: html } : { title, blocks: html };
-  });
+  const turn = async () => {
+    await nextTurn();
+    signal.throwIfAborted();
+  };
+  const sections: Section[] = [];
+  for (const [index, { title, blocks }] of report.sections.entries()) {
+    const html: string[] = [];
+    for (const [at, block] of blocks.entries()) {
+      html.push(await inBlock(place(index, at), () => renderBlockInTurns(block, counted, turn)));
+    }
+    sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
+  }
+  return sections;
 }
 
 /**
@@ -120,8 +138,8 @@ export async function renderDocument(
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
   const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  const sections = await job.step("blocks", () =>
-    placesBlocks ? renderSections(input.report, { ...context, limits }, budget) : [],
+  const sections = await job.step("blocks", (signal) =>
+    placesBlocks ? renderSections(input.report, { ...context, limits }, budget, signal) : [],
   );
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
