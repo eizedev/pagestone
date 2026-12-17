@@ -81,6 +81,15 @@ const UNITS_PER_POINT: Readonly<Record<DimensionUnit, readonly [number, number]>
   rem: [1, 12],
 };
 
+/**
+ * A length in CSS pixels, 96 to the inch. The factor divides by the unit's count to the inch, such
+ * as 25.4 for mm or 72 for pt: the same pixels as a table of 96 / 25.4 and 96 / 72 gives, to the bit.
+ */
+export function cssPixels({ value, unit }: DimensionValue): number {
+  const [units, inPoints] = UNITS_PER_POINT[unit];
+  return value * (96 / ((72 * units) / inPoints));
+}
+
 /** A length in points, the unit a printed page is measured in. */
 export function points({ value, unit }: DimensionValue): number {
   const [units, inPoints] = UNITS_PER_POINT[unit];
