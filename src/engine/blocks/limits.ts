@@ -128,4 +128,9 @@ export class BlockError extends Error {
     this.code = code;
     this.path = path;
   }
+
+  /** Puts `place`, a JSON Pointer to the block, in front of every path the error holds. */
+  placeIn(place: string): void {
+    this.path = place + this.path;
+  }
 }

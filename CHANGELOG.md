@@ -79,9 +79,14 @@ All notable changes to Pagestone are listed here. The format follows
 - The [pivot block](https://pagestone.dev/reference/blocks/#pivot): a pivotkit view over a
   data set, computed by pivotkit-core, so the numbers match what the reader saw in pivotkit. The
   view passes pivotkit's own check with its limits for a view from outside; every error issue fails
-  the block with its place in the view. The pivot prints through the table's styling and chunks, in
+  the block. The error lists each issue's code and place in the request in `issues`, and the
+  command line prints each on a line ([#113](https://github.com/eizedev/pagestone/issues/113)).
+  The pivot prints through the table's styling and chunks, in
   the report's locale, with at most 12 columns of values, 20,000 rows and 20,000 cells
   ([#15](https://github.com/eizedev/pagestone/issues/15), [#100](https://github.com/eizedev/pagestone/issues/100)).
+  A pivot that cannot print stops while pivotkit aggregates its cells, with a fifth to a half less
+  memory than before. A view that collapses groups counts as if it showed them all
+  ([#122](https://github.com/eizedev/pagestone/issues/122)).
 - [Templates](https://pagestone.dev/concepts/templates/): a request picks one of the
   operator's templates by name in the new optional field `template`, `report` by default. A
   template is Liquid, with a version and a contract of the fields it gets, and reads its partials
@@ -113,17 +118,19 @@ All notable changes to Pagestone are listed here. The format follows
 - One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
   block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
   an element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode
-  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws, and one whose
-  length the check cannot know is refused: dashed text, a shape CSS sizes and a non-scaling stroke. A drawing over a
-  cost of 50,000 is refused, and the costs of all SVG blocks count
+  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws and the entries of
+  its dash array. One whose length the check cannot know is refused: dashed text, a shape CSS
+  sizes and a non-scaling stroke. A drawing over a cost of 50,000 is refused, and the costs of all
+  SVG blocks count
   against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
   filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
   nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
   `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
-  a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with more than
-  64 entries or with a function is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
+  a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with a function
+  is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
   [#126](https://github.com/eizedev/pagestone/issues/126),
-  [#184](https://github.com/eizedev/pagestone/issues/184)).
+  [#184](https://github.com/eizedev/pagestone/issues/184),
+  [#200](https://github.com/eizedev/pagestone/issues/200)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds

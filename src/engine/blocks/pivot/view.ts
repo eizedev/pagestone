@@ -15,11 +15,13 @@ export interface ViewIssue {
 
 /**
  * A view pivotkit-core cannot compute as it is. `path` and `code` are those of the first issue;
- * `issues` lists every error issue, as pivotkit's code and a JSON Pointer into the block. Neither
- * holds pivotkit's message or its details, which name columns of the data.
+ * `issues` lists every error issue, as pivotkit's code and a JSON Pointer into the block, and into
+ * the report once the block's place is in front. Neither holds pivotkit's message or its details,
+ * which name columns of the data.
  */
 export class PivotViewError extends BlockError {
-  readonly issues: readonly ViewIssue[];
+  /** Relative to the block until placeIn() puts the block's place in front. */
+  issues: readonly ViewIssue[];
 
   constructor(issues: readonly ViewIssue[]) {
     const first = issues[0] ?? { code: "notView", path: "/view" };
@@ -31,6 +33,11 @@ export class PivotViewError extends BlockError {
     );
     this.name = "PivotViewError";
     this.issues = issues;
+  }
+
+  override placeIn(place: string): void {
+    super.placeIn(place);
+    this.issues = this.issues.map(({ code, path }) => ({ code, path: place + path }));
   }
 }
 
