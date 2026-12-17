@@ -45,7 +45,7 @@ export class StreamInflater {
 
   /**
    * The stream with its content inflated and its filter removed, so its objects are read from the
-   * bytes counted here. Throws an StreamRefusal for a stream over a limit, inflated up to the
+   * bytes counted here. Throws a StreamRefusal for a stream over a limit, inflated up to the
    * limit and no further, and for a filter other than FlateDecode.
    */
   inflate(stream: PDFRawStream): PDFRawStream {

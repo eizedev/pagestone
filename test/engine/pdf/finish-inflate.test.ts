@@ -3,10 +3,11 @@
 // and a PDF over either fails the job with `unreadable`.
 import assert from "node:assert/strict";
 import { mock, suite, test } from "node:test";
-import { PDFObjectStreamParser } from "@cantoo/pdf-lib";
+import { PDFObjectStreamParser, PDFRef } from "@cantoo/pdf-lib";
 import { PdfEngineError } from "../../../src/engine/index.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { INFLATE_LIMITS } from "../../../src/engine/pdf/finish/inflate.ts";
+import { readPdf } from "../../../src/engine/pdf/finish/read.ts";
 import { basics, buildPdf, METADATA } from "./fixtures.ts";
 
 /** A PDF whose object stream holds two null objects and inflates to `padding` bytes more. */
@@ -149,14 +150,21 @@ suite("an object stream", () => {
       ["/Type /XRef /Root 1 0 R /Size 6 /W [1 0 0]", "x".repeat(6)],
     );
 
-  test("whose objects are read, each from its own part", async () => {
-    await finishPdf(objectStreamPdf(2, "4 0 5 5 ", "null\n[1 2]"), METADATA);
+  test("whose objects are read, each from its own part, in any order of offsets", async () => {
+    const objects = "[1 2 0 R]\n(text)";
+    for (const table of ["7 0 8 10 ", "8 10\0\r\n7 0 extra words "]) {
+      const pdf = objectStreamPdf(2, table, objects);
+      const context = await readPdf(pdf, { ...INFLATE_LIMITS, objects: 100 });
+      assert.equal(context.lookup(PDFRef.of(7, 0))?.toString(), "[ 1 2 0 R ]", table);
+      assert.equal(context.lookup(PDFRef.of(8, 0))?.toString(), "(text)", table);
+    }
+    await finishPdf(objectStreamPdf(0, "", ""), METADATA);
   });
 
   test("whose table does not match its content is refused", async () => {
     const cases: Record<string, [number, string, string]> = {
       "an offset again": [2, "4 0 5 0 ", "[0 0 0 0]"],
-      "a falling offset": [2, "4 5 5 0 ", "null\n[1 2]"],
+      "a comment in the table": [1, "4 % one\n0 ", "null"],
       "an offset past the content": [1, "4 9 ", "null"],
       "fewer objects than declared": [3, "4 0 5 5 ", "null\n[1 2]"],
       "a word for a number": [1, "4 x ", "null"],

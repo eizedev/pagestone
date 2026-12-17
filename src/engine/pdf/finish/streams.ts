@@ -57,53 +57,62 @@ export function xrefEntries(stream: PDFRawStream, room: number): number {
 
 const MISMATCH = "an object stream whose table of objects does not match its content";
 
+/** An object stream's table: where its objects start, and their numbers with their offsets. */
+interface ObjectTable {
+  readonly first: number;
+  readonly entries: [number, number][];
+}
+
 /**
- * The numbers and offsets of an inflated object stream's objects, from its table. Throws a
- * StreamRefusal unless the table holds every object it declares, with offsets that rise and point
- * into the content.
+ * The table of an inflated object stream. Throws a StreamRefusal unless it holds every object it
+ * declares, as whole numbers apart by PDF white space, each offset once and inside the content.
  */
-function objectTable(stream: PDFRawStream): [number, number][] {
+function objectTable(stream: PDFRawStream): ObjectTable {
   const objects = count(stream.dict.lookup(PDFName.of("N")));
   const first = count(stream.dict.lookup(PDFName.of("First")));
   const bytes = stream.contents;
   if (objects === undefined || first === undefined || first > bytes.byteLength) {
     throw new StreamRefusal(MISMATCH);
   }
-  const words = /\S+/g;
+  const words = /[^\0\t\n\f\r ]+/g;
   const table = Buffer.from(bytes.buffer, bytes.byteOffset, first).toString("latin1");
   const entries: [number, number][] = [];
+  const offsets = new Set<number>();
   for (let at = 0; at < objects; at += 1) {
-    const [number, offset] = [words.exec(table)?.[0], words.exec(table)?.[0]];
-    const previous = entries.at(-1)?.[1] ?? -1;
-    if (!/^\d+$/.test(number ?? "") || !/^\d+$/.test(offset ?? ""))
-      throw new StreamRefusal(MISMATCH);
-    const entry: [number, number] = [Number(number), Number(offset)];
-    if (entry[1] <= previous || first + entry[1] >= bytes.byteLength) {
+    const pair = [words.exec(table)?.[0] ?? "", words.exec(table)?.[0] ?? ""];
+    if (!pair.every((word) => /^\d+$/.test(word))) throw new StreamRefusal(MISMATCH);
+    const [number, offset] = pair.map(Number) as [number, number];
+    if (offsets.has(offset) || first + offset >= bytes.byteLength) {
       throw new StreamRefusal(MISMATCH);
     }
-    entries.push(entry);
+    offsets.add(offset);
+    entries.push([number, offset]);
   }
-  return entries;
+  return { first, entries };
 }
 
 /**
  * Reads the objects of an inflated object stream, each from its own part of the content up to
- * the next object's offset, and stores them with `assign`. Returns the stream without objects, so
- * nothing reads them again.
+ * the next higher offset, and stores them with `assign` in the table's order. Returns the stream
+ * without objects, so nothing reads them again.
  */
 export function unpackObjects(
   stream: PDFRawStream,
   assign: (ref: PDFRef, object: PDFObject) => void,
 ): PDFRawStream {
-  const { dict } = stream;
-  const first = count(dict.lookup(PDFName.of("First"))) ?? 0;
-  const table = objectTable(stream);
-  table.forEach(([number, offset], at) => {
-    const end = at + 1 < table.length ? first + (table[at + 1]?.[1] ?? 0) : undefined;
-    const part = stream.contents.subarray(first + offset, end);
-    assign(PDFRef.of(number, 0), PDFObjectParser.forBytes(part, dict.context).parseObject());
-  });
-  const empty = dict.clone();
+  const { first, entries } = objectTable(stream);
+  const starts = entries.map(([, offset]) => offset).sort((a, b) => a - b);
+  const nextStart = new Map(starts.map((offset, at) => [offset, starts[at + 1]]));
+  for (const [number, offset] of entries) {
+    // the parts are apart, so the objects together read no byte twice
+    const next = nextStart.get(offset);
+    const part = stream.contents.subarray(
+      first + offset,
+      next === undefined ? undefined : first + next,
+    );
+    assign(PDFRef.of(number, 0), PDFObjectParser.forBytes(part, stream.dict.context).parseObject());
+  }
+  const empty = stream.dict.clone();
   empty.set(PDFName.of("N"), PDFNumber.of(0));
   empty.set(PDFName.of("First"), PDFNumber.of(0));
   return PDFRawStream.of(empty, new Uint8Array());

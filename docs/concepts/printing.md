@@ -99,13 +99,15 @@ Chromium writes an object for each link. So a report at the
 when every cell is a link; it nests 3 deep. An object that a later revision of the file stores
 again counts again, since reading it costs again.
 
-Chromium packs no objects into compressed streams, but the check also reads the output of other
+Chromium packs no objects into compressed streams (it writes a PDF 1.4 cross-reference table), but the check also reads the output of other
 engines. A small compressed stream can inflate to many times its size, so the PDF's size does not
 bound what reading it costs. The objects of a Chromium report full of links took about 180 bytes
 each, measured as pdf-lib writes them, so 100,000 objects take about 17 MiB. One stream may hold
 about twice that, and all of them together about four times. A cross-reference stream's entries
 are read one by one, so their number counts, not the stream's size. An object stream's objects are
-each read from their own part of the stream, so reading one costs no more than its inflated size.
+each read from their own part of the stream, so no byte is read twice. The memory it takes depends
+on the content: a stream full of numbers takes about 30 times its inflated size once read, as a
+PDF's own objects do.
 
 Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
 objects as they are written: one copy of each, with no older revision and no object stream. Links,
