@@ -137,6 +137,11 @@ All notable changes to Pagestone are listed here. The format follows
   A length is at most 14400 pt either way, the largest page side in the limits of PDF. A `number`
   token is at most 1000 either way. So a page, a margin or a type size from a design stays
   printable ([#80](https://github.com/eizedev/pagestone/issues/80)).
+  A design is checked against the tokens the templates read, as they print with the default
+  design's tokens where it has none. Its margins must leave room on the page (`pageMargins`). The
+  page size, type sizes and line heights must be above zero, and margins, spaces and borders zero
+  or more (`tokenRange`). These tokens keep their type (`typeMismatch`)
+  ([#27](https://github.com/eizedev/pagestone/issues/27)).
 - [Printing](https://pagestone.dev/concepts/printing/) in Chromium with its sandbox on, on a
   page that runs no script and loads nothing but `data:`. It refuses a meta refresh, a shadow root,
   a frame and SVG animation, and keeps only `https`, `mailto` and `#` links. Chromium's own

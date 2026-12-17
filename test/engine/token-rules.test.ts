@@ -1,0 +1,103 @@
+// The rules for the tokens the templates read (#27): the margins across each side leave room on
+// the page, lengths and line heights are not negative, and those tokens keep their type. A design
+// replaces the default tokens one by one, so a rule reads the default where the design is silent.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { validateRequest, validateTokens } from "../../src/engine/schema/validate.ts";
+import { defaultTokens } from "../../src/engine/tokens/default.ts";
+import { brief, errors, report, tokens } from "./documents.ts";
+
+const length = (value: number, unit = "mm") => ({ $type: "dimension", $value: { value, unit } });
+const valid = (tree: unknown) => validateTokens(tokens(tree)).valid;
+const found = (tree: unknown) => brief(errors(validateTokens(tokens(tree))));
+
+suite("the margins", () => {
+  test("of the default design leave room on its page", () => {
+    assert.equal(valid(defaultTokens), true);
+  });
+
+  test("that fill a side of the page are refused at the design's token, naming the others", () => {
+    // the default page is 297 mm high
+    const tree = { page: { margin: { top: length(150), bottom: length(147) } } };
+    const [error] = errors(validateTokens(tokens(tree)));
+    assert.equal(error?.path, "/tokens/page/margin/top");
+    assert.equal(error.code, "pageMargins");
+    for (const name of ["page.margin.top", "page.margin.bottom", "page.height"]) {
+      assert.ok(error.message.includes(name), name);
+    }
+    assert.equal(valid({ page: { margin: { top: length(150), bottom: length(146) } } }), true);
+  });
+
+  test("of the default design are held against a narrower page the design sets", () => {
+    // the default inside and outside margins are 20 mm each
+    assert.deepEqual(found({ page: { width: length(40) } }), ["/tokens/page/width pageMargins"]);
+    assert.equal(valid({ page: { width: length(41) } }), true);
+  });
+
+  test("are compared across units", () => {
+    // 40 mm are 151.18 px
+    assert.deepEqual(found({ page: { width: length(151, "px") } }), [
+      "/tokens/page/width pageMargins",
+    ]);
+    assert.equal(valid({ page: { width: length(152, "px") } }), true);
+    // a rem counts as 16 px: 10 rem are 42.3 mm
+    assert.equal(valid({ page: { width: length(10, "rem") } }), true);
+    assert.equal(valid({ page: { width: length(9, "rem") } }), false);
+  });
+
+  test("are read through an alias", () => {
+    const tree = { sheet: { short: length(30) }, page: { height: { $value: "{sheet.short}" } } };
+    assert.deepEqual(found(tree), ["/tokens/page/height pageMargins"]);
+  });
+
+  test("of a request's design are refused at their place in the request", () => {
+    const tree = { page: { margin: { inside: length(110), outside: length(100) } } };
+    const request = { schemaVersion: 1, report: report(), tokens: tokens(tree) };
+    assert.deepEqual(brief(errors(validateRequest(request))), [
+      "/tokens/tokens/page/margin/inside pageMargins",
+    ]);
+  });
+});
+
+suite("lengths and line heights the templates read", () => {
+  test("below zero, or at zero where a page or a type size needs more, are refused", () => {
+    const refused = [
+      { page: { width: length(0) } },
+      { page: { height: length(-1) } },
+      { page: { margin: { top: length(-1) } } },
+      { font: { size: { body: length(0, "pt") } } },
+      { font: { size: { huge: length(-2, "pt") } } },
+      { font: { "line-height": { body: { $type: "number", $value: 0 } } } },
+      { space: { "4": length(-1, "pt") } },
+      { border: { radius: length(-0.5, "pt") } },
+    ];
+    for (const tree of refused) {
+      const [entry = ""] = found(tree);
+      assert.match(entry, / tokenRange$/, JSON.stringify(tree));
+    }
+  });
+
+  test("at zero where the templates allow it pass", () => {
+    const tree = {
+      page: { margin: { top: length(0), bottom: length(0) } },
+      space: { "1": length(0, "pt") },
+      border: { width: length(0, "pt") },
+    };
+    assert.equal(valid(tree), true);
+  });
+
+  test("of another type are refused, and their side of the page waits for the fix", () => {
+    const tree = {
+      page: { width: { $type: "number", $value: 210 }, margin: { inside: length(300) } },
+      font: { "line-height": { body: length(1, "pt") } },
+    };
+    assert.deepEqual(found(tree), [
+      "/tokens/page/width typeMismatch",
+      "/tokens/font/line-height/body typeMismatch",
+    ]);
+  });
+
+  test("outside these groups are free", () => {
+    assert.equal(valid({ brand: { offset: length(-5) } }), true);
+  });
+});

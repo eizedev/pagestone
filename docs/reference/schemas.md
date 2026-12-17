@@ -210,7 +210,9 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 | `aliasMissing` | a token's alias points to a token that does not exist |
 | `aliasCycle` | aliases point to each other in a circle |
 | `typeMissing` | a token has no `$type`, and neither its group nor its alias target gives one |
-| `typeMismatch` | a token's value is not of the type it has from its group, or its alias points to a token of another type |
+| `typeMismatch` | a token's value is not of the type it has from its group, or its alias points to a token of another type. Also: a token the templates read has another type ([rules](../concepts/design-tokens.md#what-a-design-must-keep)) |
+| `tokenRange` | a length or line height the templates read is below zero, or at zero where a page or type size needs more |
+| `pageMargins` | the margins across one side of the page leave no room on it |
 | `cssNameClash` | two tokens become the same CSS property, such as `a.b-c` and `a-b.c` |
 | `maxTokens` | the design holds more tokens than the limit below |
 | `moreErrors` | the errors past the limit below, counted |
