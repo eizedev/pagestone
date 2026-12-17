@@ -71,9 +71,20 @@ test("a file no test reached is named once, not listed mutant by mutant", () => 
   assert.match(text, /^\| `src\/worker\.ts` \| 0\.0 % \| 0 \| 0 \| 0 \| 2 \|$/m);
 });
 
-test("a run the time limit stopped says so above the table", () => {
-  const text = summary({ files: { "src/a.ts": { mutants: [mutant("Killed", 1)] } } }, 40);
-  assert.match(text, /^Stopped at the time limit of 40 minutes: /m);
-  assert.match(text, /The partial JSON report is in the artifact/);
-  assert.doesNotMatch(summary({ files: {} }), /Stopped/);
+test("a run the time limit stopped says so, names the files not reached and blames no worker", () => {
+  const report = {
+    files: {
+      "src/a.ts": { mutants: [mutant("Killed", 1)] },
+      // StrykerJS finds no-coverage mutants before the first test: a file can show only those
+      "src/b.ts": { mutants: [mutant("NoCoverage", 1)] },
+    },
+  };
+  const stopped = { minutes: 40, given: ["src/a.ts", "src/b.ts", "src/c.ts"] };
+  const text = summary(report, stopped);
+  assert.match(text, /^Stopped at the time limit of 40 minutes\. /m);
+  assert.match(text, /^Not reached: `src\/c\.ts`\.$/m);
+  assert.doesNotMatch(text, /No test reached/);
+  assert.match(text, /^- `src\/b\.ts:1:3` EqualityOperator, no test reached it: /m);
+  assert.match(text, /The JSON \(incremental\.json\) report is in the artifact/);
+  assert.doesNotMatch(summary(report), /Stopped|Not reached/);
 });
