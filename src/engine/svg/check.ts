@@ -18,6 +18,7 @@ import { listRefusal } from "./lists.ts";
 import { SvgRefusal } from "./refusal.ts";
 import { scan } from "./scan.ts";
 import { setSize } from "./size.ts";
+import { withoutComments } from "./style.ts";
 
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace";
@@ -46,6 +47,39 @@ const SHAPE_ATTRIBUTES = new Set(["style", "clip-path", "offset-path", "shape-ou
  */
 const LOADS = /url\((?!\s*['"]?#)|image-set\(|\bsrc\(|@import|\\/i;
 
+/**
+ * Functions that give a property a value the cost does not read as CSS. `attr()` takes it from an
+ * attribute: `filter: attr(data-f type(*))` takes filters, and a mask its images. `if()` hides a
+ * list inside its brackets: 200 shadow layers in `box-shadow: if(media(width > 0): ...)` took
+ * 5.5 s. Chromium applies both in a style and in an attribute such as `filter`. A drawing needs
+ * neither.
+ */
+const HIDDEN_VALUE = /\b(attr|if)\(/i;
+
+/** Why CSS text takes a value from a function the cost does not read, or undefined. */
+function hiddenValue(css: string): string | undefined {
+  const name = HIDDEN_VALUE.exec(css)?.[1];
+  return name === undefined ? undefined : `${name.toLowerCase()}() in CSS`;
+}
+/**
+ * Attributes whose text is no CSS: a label, an id or a class may say "attr()" or "if(", and
+ * Mermaid writes a participant's name into `name`.
+ */
+const TEXT_ATTRIBUTE = /^(?:aria-.*|data-.*|id|class|name)$/;
+
+/** Why an attribute is refused, or undefined when it may stay. */
+function attributeRefusal(attribute: Attr): string | undefined {
+  const name = attribute.localName.toLowerCase();
+  if (name.startsWith("on")) return "an event handler";
+  if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
+  // a base address would make even a reference to "#id" one to another document
+  if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
+  if (LOADS.test(attribute.value)) return "an attribute that loads something";
+  if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
+  const hidden = TEXT_ATTRIBUTE.test(name) ? undefined : hiddenValue(attribute.value);
+  return hidden ?? listRefusal(attribute.value, name);
+}
+
 /** Why an element or one of its attributes is refused, or undefined when it may stay. */
 function refusal(element: Element): string | undefined {
   if (element.namespaceURI !== SVG_NAMESPACE) return "an element outside SVG";
@@ -57,18 +91,12 @@ function refusal(element: Element): string | undefined {
   const style = element.localName === "style" ? element.textContent : "";
   if (CSS_PATH.test(style)) return "a path in CSS";
   if (LOADS.test(style)) return "a style that loads something";
-  const list = listRefusal(style);
+  // a comment reads as a space: "if(" in one is no function
+  const list = hiddenValue(withoutComments(style)) ?? listRefusal(style);
   if (list !== undefined) return list;
   for (const attribute of element.attributes) {
-    const name = attribute.localName.toLowerCase();
-    if (name.startsWith("on")) return "an event handler";
-    if (name === "href" && !attribute.value.trimStart().startsWith("#")) return "a link";
-    // a base address would make even a reference to "#id" one to another document
-    if (name === "base" && attribute.namespaceURI === XML_NAMESPACE) return "a link";
-    if (LOADS.test(attribute.value)) return "an attribute that loads something";
-    if (SHAPE_ATTRIBUTES.has(name) && CSS_PATH.test(attribute.value)) return "a path in CSS";
-    const inAttribute = listRefusal(attribute.value, name);
-    if (inAttribute !== undefined) return inAttribute;
+    const reason = attributeRefusal(attribute);
+    if (reason !== undefined) return reason;
   }
   return undefined;
 }
@@ -82,20 +110,21 @@ export interface CheckedSvg {
   readonly cost: number;
 }
 
+// one window parses every drawing, each into a document of its own: a window costs about 1.3 MB
+const { window } = new JSDOM("");
+const parser = new window.DOMParser();
+// jsdom's root for XML that is not well-formed
+const PARSER_ERROR = "http://www.mozilla.org/newlayout/xml/parsererror.xml";
+
 /** The parsed root element of `xml`, which must be an SVG root. */
-function parse(xml: string): { root: Element; window: JSDOM["window"] } {
-  let window: JSDOM["window"];
-  try {
-    window = new JSDOM(xml, { contentType: "image/svg+xml" }).window;
-  } catch {
-    // the parser's message quotes the SVG; the reason is enough
-    throw new SvgRefusal("not well-formed XML");
-  }
-  const root = window.document.documentElement;
+function parse(xml: string): Element {
+  const root = parser.parseFromString(xml, "image/svg+xml").documentElement;
+  // the parser's message quotes the SVG; the reason is enough
+  if (root.namespaceURI === PARSER_ERROR) throw new SvgRefusal("not well-formed XML");
   if (root.namespaceURI !== SVG_NAMESPACE || root.localName !== "svg") {
     throw new SvgRefusal("no SVG");
   }
-  return { root, window };
+  return root;
 }
 
 /**
@@ -107,7 +136,7 @@ export function checkDrawing(source: string, profile: Profile, limits = SVG_LIMI
   const { editorParts, sizeFromAttributes } = PROFILES[profile];
   const xml = editorParts ? withoutEditorText(source) : source;
   scan(xml, limits);
-  const { root, window } = parse(xml);
+  const root = parse(xml);
   if (editorParts) removeEditorParts(root);
   for (const element of [root, ...root.querySelectorAll("*")]) {
     const refused = refusal(element);
