@@ -98,9 +98,8 @@ const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
  * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
  * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than
  * `outputBytes` as HTML. A parser repeats formatting elements left open, so the tree can be much
- * larger than the source. It parses as
- * DOMPurify's parser does: a whole document with scripting off, so `noscript` content counts as
- * elements. Returns the table cells and the elements it counted: at least as many as the sanitised
+ * larger than the source. It parses as DOMPurify's parser does: a whole document with scripting
+ * off, so `noscript` content counts as elements. Returns the table cells and the elements it counted: at least as many as the sanitised
  * fragment has, since the sanitiser only removes.
  */
 function checkTree(html: string, limits: TreeLimits): Counted {

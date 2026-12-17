@@ -35,12 +35,11 @@ All notable changes to Pagestone are listed here. The format follows
   count against 20 once the report takes them. All PNG and JPEG images together count against 50
   million pixels, read from each file's header before anything decodes it ([#120](https://github.com/eizedev/pagestone/issues/120)).
   The HTML elements of all text blocks count against 20,000, since laying out text costs
-  Chromium memory before the page limit can apply; this default comes from a measurement on a
-  laptop ([#123](https://github.com/eizedev/pagestone/issues/123)).
-  A report over it fails with `report-too-large` before Chromium is touched, naming the
+  Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  A report over the budget fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults come from a measurement in a container, so that one job fits in a slot of
-  512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
+  limit. The defaults come from a measurement in a container, the text elements from one on a
+  laptop, so that one job fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
   most 20,000 table cells, in HTML as in Markdown
   ([#100](https://github.com/eizedev/pagestone/issues/100)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
