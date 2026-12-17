@@ -4,7 +4,7 @@
 // it is written anew. The check reads the objects that were just written: no older revision and no
 // object stream it did not see, and one copy of each object, since it refuses a later generation.
 // finished-engine.ts runs it for every engine.
-import { PDFCatalog, PDFPageLeaf, PDFStream, PDFWriter } from "@cantoo/pdf-lib";
+import { PDFCatalog, PDFPageLeaf, PDFPageTree, PDFStream, PDFWriter } from "@cantoo/pdf-lib";
 import type { PDFContext } from "@cantoo/pdf-lib";
 import { ReportTooLargeError } from "../../budget.ts";
 import { PDF_SIZE_LIMIT, pdfTooLarge } from "../pdf-size.ts";
@@ -101,20 +101,35 @@ export async function finishPdf(
 }
 
 /**
- * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`. It walks the page tree
- * only of a PDF that passed the check; a tree pdf-lib cannot walk makes the PDF unreadable.
+ * Throws a ReportTooLargeError when the PDF has more pages than `maxPages`, at the first page past
+ * it. It walks the page tree only of a PDF that passed the check, with an explicit stack instead of
+ * pdf-lib's recursive `traverse`, and counts each kid before it reads it: a walk that meets more
+ * kids than the PDF has objects, or a tree pdf-lib cannot read, makes the PDF unreadable.
  */
 function checkPages(context: PDFContext, maxPages: number): void {
+  const objects = context.enumerateIndirectObjects().length;
+  let visited = 0;
   let pages = 0;
   try {
-    // the page leaves, counted on the walk pdf-lib's PDFDocument.getPageCount takes
     const catalog = context.lookup(context.trailerInfo.Root);
     if (!(catalog instanceof PDFCatalog)) throw new TypeError("The root is no catalogue.");
-    catalog.Pages().traverse((node) => {
-      if (node instanceof PDFPageLeaf) pages += 1;
-    });
+    const pending: PDFPageTree[] = [catalog.Pages()];
+    for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+      const kids = node.Kids();
+      for (let index = 0; index < kids.size(); index += 1) {
+        visited += 1;
+        // kids are indirect objects, so a tree has no more kids than the PDF has objects
+        if (visited > objects) throw new RangeError("The page tree has more kids than objects.");
+        const kid = kids.lookup(index);
+        if (kid instanceof PDFPageTree) pending.push(kid);
+        else if (kid instanceof PDFPageLeaf) {
+          pages += 1;
+          if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
+        }
+      }
+    }
   } catch (error) {
+    if (error instanceof ReportTooLargeError) throw error;
     throw unreadable("The pages of the finished PDF cannot be counted.", error);
   }
-  if (pages > maxPages) throw new ReportTooLargeError("pages", maxPages, pages);
 }

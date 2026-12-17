@@ -181,12 +181,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- `renderPdf` and `renderDocument` check the block limits of their options as they check the
+  print budget: a wrong value, such as `pivotCells: 0`, or an unknown name fails with a
+  `RangeError` that names the setting, before any data is read. Before, the value reached pivotkit,
+  whose error named one of its own limits instead
+  ([#121](https://github.com/eizedev/pagestone/issues/121)).
 - The check of every finished PDF refuses a PDF with more than 100,000 indirect objects, or with
   more than 32 arrays and dictionaries inside each other in one object, with `unreadable`. It
   stops reading at the object after the limit, also inside an object stream, and checks the
-  nesting before the PDF is written anew. The size limit of 256 MiB now holds while Chromium
-  hands over the PDF, before Pagestone holds all of it
-  ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164)).
+  nesting before the PDF is written anew. Counting its pages stops at the first page over the
+  page limit, and a page tree with more kids than the PDF has objects is refused with
+  `unreadable`. The size limit of 256 MiB now holds while Chromium hands over the PDF, before
+  Pagestone holds all of it
+  ([#127](https://github.com/eizedev/pagestone/issues/127), [#164](https://github.com/eizedev/pagestone/issues/164), [#177](https://github.com/eizedev/pagestone/pull/177)).
 - A renderer that ends while Chromium prints, for example at a container's memory limit, fails
   the job with `crash`, and the shared browser prints on. Before, Chromium's failed print could
   reach the caller without a code ([#128](https://github.com/eizedev/pagestone/issues/128)).

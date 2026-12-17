@@ -1,6 +1,7 @@
 // Hostile and harmless PDFs for the check, written byte by byte here rather than downloaded: each
 // holds exactly what its test names. Object 1 is the catalogue, object 2 the page tree and object
-// 3 the one page, unless a test replaces them.
+// 3 the one page, unless a test replaces them. The metadata of a finished test PDF and the check of
+// the check's error are here too, for the tests of the check.
 import { deflateSync, inflateSync } from "node:zlib";
 import {
   PDFArray,
@@ -12,6 +13,18 @@ import {
   PDFObject,
   PDFString,
 } from "@cantoo/pdf-lib";
+import { PdfEngineError } from "../../../src/engine/index.ts";
+
+/** The metadata the tests give a finished PDF. */
+export const METADATA = {
+  title: "Quarterly report",
+  producer: "Pagestone",
+  date: new Date(Date.UTC(2026, 0, 2, 3, 4, 5)),
+};
+
+/** For assert.rejects: whether an error is a PdfEngineError of `code`. */
+export const failsWith = (code: string) => (error: unknown) =>
+  error instanceof PdfEngineError && error.code === code;
 
 export interface FixtureOptions {
   /** Numbers of the objects to pack into one compressed object stream. */

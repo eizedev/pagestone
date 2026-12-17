@@ -5,7 +5,7 @@
 // as one job within one time limit (job.ts). The report's print budget (budget.ts) holds over all
 // of it: the blocks count against it before the engine is touched, and the engine prints no more
 // than its pages.
-import type { BlockLimits } from "./blocks/limits.ts";
+import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
@@ -48,7 +48,8 @@ export interface RenderOptions {
  * ReportTooLargeError or a PdfEngineError, and a JobTimeoutError naming the step that was running
  * when the time ran out; describeError (errors.ts) turns each into what a caller is told. The job's template worker and
  * browser context are ended before it rejects; the engine's shared browser stays. Throws a
- * RangeError for a budget limit that is no whole number of at least 0.
+ * RangeError, before it reads any data, for a budget limit that is no whole number of at least 0,
+ * a block limit that is no whole number of at least 1, or a setting that is neither.
  */
 export async function renderPdf(
   request: RenderRequest,
@@ -56,6 +57,7 @@ export async function renderPdf(
 ): Promise<Uint8Array> {
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
   const budget = printBudget(options.budget);
+  const blockLimits = checkBlockLimits(options.blockLimits);
   return runJob(
     async (job) => {
       const date = new Date();
@@ -70,7 +72,7 @@ export async function renderPdf(
       const context = {
         locale,
         data: (name: string) => data.get(name),
-        ...(options.blockLimits === undefined ? {} : { limits: options.blockLimits }),
+        limits: blockLimits,
       };
       const html = await renderDocument(request, context, { job, budget });
       const title = request.report.title;

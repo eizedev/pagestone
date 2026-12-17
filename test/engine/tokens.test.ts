@@ -1,5 +1,6 @@
-// The design tokens: the walk over a DTCG tree, the CSS it becomes, that the generated files match
-// their source, and that the default design's colour pairs have enough contrast.
+// The design tokens: the walk over a DTCG tree, the CSS it becomes, a length in other units, that
+// the generated files match their source, and that the default design's colour pairs have enough
+// contrast.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { suite, test } from "node:test";
@@ -12,7 +13,7 @@ import {
   withoutContrastPair,
 } from "../../src/engine/tokens/default.ts";
 import type { TokenGroup } from "../../src/engine/tokens/dtcg.ts";
-import type { ColorValue } from "../../src/engine/tokens/values.ts";
+import { cssPixels, points, type ColorValue } from "../../src/engine/tokens/values.ts";
 import { dimension, resolveTokens, srgb } from "../../src/engine/tokens/dtcg.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -101,6 +102,26 @@ suite("resolveTokens", () => {
       assert.throws(() => resolveTokens(tree), message);
     });
   }
+});
+
+suite("lengths in other units", () => {
+  test("are 72 pt, 25.4 mm or 96 px to the inch, and a rem is 16 px", () => {
+    assert.equal(points({ value: 25.4, unit: "mm" }), 72);
+    assert.equal(points({ value: 96, unit: "px" }), 72);
+    assert.equal(points({ value: 6, unit: "rem" }), 72);
+    assert.equal(cssPixels({ value: 72, unit: "pt" }), 96);
+    assert.equal(cssPixels({ value: 1, unit: "rem" }), 16);
+  });
+
+  test("in CSS pixels are bit for bit what the chart theme drew from 96 / 72 and 96 / 25.4", () => {
+    // a chart writes a font size with every digit, so a pixel one bit off changes its SVG
+    for (let i = 0; i <= 2000; i++) {
+      const value = i * 0.0731;
+      assert.equal(cssPixels({ value, unit: "px" }), value);
+      assert.equal(cssPixels({ value, unit: "pt" }), value * (96 / 72));
+      assert.equal(cssPixels({ value, unit: "mm" }), value * (96 / 25.4));
+    }
+  });
 });
 
 suite("CSS", () => {
