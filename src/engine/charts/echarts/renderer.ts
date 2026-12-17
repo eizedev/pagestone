@@ -12,6 +12,7 @@ import {
 import { init, use } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
 import { tokens } from "../../tokens/generated/default.ts";
+import { cssPixels } from "../../tokens/values.ts";
 import { checkChart } from "../check.ts";
 import type { DateFormatSpec, NumberFormatSpec } from "../../locale/format.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
@@ -53,12 +54,10 @@ export interface ChartRenderOptions {
   readonly limits?: Partial<ChartLimits>;
 }
 
-/** CSS pixels per point: ECharts lays out in pixels, a page is measured in points. */
-const PX_PER_PT = 96 / 72;
-
 function size(value: number, name: string): number {
   if (Number.isFinite(value) && value >= CHART_SIZE_PT.min && value <= CHART_SIZE_PT.max) {
-    return value * PX_PER_PT;
+    // ECharts lays out in CSS pixels, a page is measured in points
+    return cssPixels({ value, unit: "pt" });
   }
   throw new ChartError(
     "chart-option",

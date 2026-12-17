@@ -5,6 +5,7 @@
 // ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
 import { srgb } from "../tokens/dtcg.ts";
+import { cssPixels, type DimensionUnit } from "../tokens/values.ts";
 import { ChartError } from "./limits.ts";
 
 /** The design tokens a chart reads, as CSS text: the shape of the generated `tokens` constants. */
@@ -60,16 +61,15 @@ function colour(value: unknown, name: string): string {
   return design(`${name} must be a six-digit hex colour.`);
 }
 
-/** CSS pixels per unit: 96 per inch, 72 points and 25.4 millimetres to the inch. */
-const PX_PER = { px: 1, pt: 96 / 72, mm: 96 / 25.4 } as const;
-
 /** The largest length a chart takes from a token, in CSS pixels: far more than a page needs. */
 const MOST_PX = 1000;
 
 function pixels(value: unknown, name: string): number {
   const match =
     typeof value !== "string" ? null : /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
-  const px = match ? Number(match[1]) * PX_PER[match[2] as keyof typeof PX_PER] : Infinity;
+  const px = match
+    ? cssPixels({ value: Number(match[1]), unit: match[2] as DimensionUnit })
+    : Infinity;
   return px <= MOST_PX
     ? px
     : design(`${name} must be a length in px, pt or mm, up to ${String(MOST_PX)}px.`);
