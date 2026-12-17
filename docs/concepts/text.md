@@ -81,5 +81,6 @@ limit's code and points at the block's `content`, such as `/report/sections/0/bl
 | Nesting | 100 elements deep | `text-nesting-too-deep` | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
 
 The table cells of every text block also count towards the report's print budget, with those of
-its tables and pivots. The server's settings will make these limits adjustable
+its tables and pivots, and so do the elements of every text block
+([text elements](limits.md#the-print-budget)). The server's settings will make these limits adjustable
 ([#30](https://github.com/eizedev/pagestone/issues/30)).

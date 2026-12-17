@@ -1,0 +1,55 @@
+// The text elements of the print budget: what the text blocks of a report cost Chromium to lay
+// out, counted as the elements of each block's HTML and summed over the report.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import {
+  renderDocument,
+  ReportTooLargeError,
+  resolveLocale,
+  type Block,
+} from "../../src/engine/index.ts";
+
+const context = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
+
+const report = (...blocks: Block[]) => ({
+  report: { schemaVersion: 1 as const, sections: [{ blocks: [] }, { blocks }] },
+});
+
+/** Renders `blocks` within `limit` text elements, then fails them with one element less. */
+async function edge(blocks: Block[], limit: number, path: string): Promise<void> {
+  await renderDocument(report(...blocks), context, { budget: { totalTextElements: limit } });
+  await assert.rejects(
+    renderDocument(report(...blocks), context, { budget: { totalTextElements: limit - 1 } }),
+    (error: unknown) => {
+      assert.ok(error instanceof ReportTooLargeError, String(error));
+      const { setting, limit: over, counted } = error;
+      assert.deepEqual(
+        { setting, over, counted, path: error.path },
+        { setting: "totalTextElements", over: limit - 1, counted: limit, path },
+      );
+      return true;
+    },
+  );
+}
+
+suite("text elements", () => {
+  test("one block's elements count, inline ones included", async () => {
+    // three paragraphs, one with a strong and a link
+    const block: Block = {
+      type: "text",
+      format: "markdown",
+      content: "One\n\nTwo **bold** and [a link](https://example.com)\n\nThree",
+    };
+    await edge([block], 5, "/sections/1/blocks/0");
+  });
+
+  test("the elements of all text blocks add up, and the block that goes over is named", async () => {
+    const html = (items: number): Block => ({
+      type: "text",
+      format: "html",
+      content: `<ul>${"<li>item</li>".repeat(items)}</ul>`,
+    });
+    // a list of 3 items is 4 elements, one of 5 items 6
+    await edge([html(3), html(5)], 10, "/sections/1/blocks/1");
+  });
+});
