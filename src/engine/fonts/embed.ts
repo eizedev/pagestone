@@ -111,8 +111,9 @@ function lacksCharacter(text: string): boolean {
   return false;
 }
 
-// a character reference as HTML writes it: `&rarr;`, `&#8594;` or `&#x2192;`
-const REFERENCE = /&(?:#x[0-9a-f]+|#[0-9]+|[a-z][a-z0-9]*);/giu;
+// a character reference as HTML writes it: `&rarr;`, `&#8594;` or `&#x2192;`; the browser also
+// reads a numeric one without its `;`, and a named one only for Latin-1 letters
+const REFERENCE = /&(?:#x[0-9a-f]+;?|#[0-9]+;?|[a-z][a-z0-9]*;)/giu;
 // a character escape as CSS writes it: `\2192`
 const CSS_ESCAPE = /\\([0-9a-f]{1,6})/giu;
 
