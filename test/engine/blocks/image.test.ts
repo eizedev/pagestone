@@ -2,6 +2,7 @@
 // data: address, after its type, bytes and pixels are checked, and a drawing after the SVG check.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import {
   renderBlock,
   resolveLocale,
@@ -9,11 +10,7 @@ import {
   type ImageBlock,
   type SvgBlock,
 } from "../../../src/engine/index.ts";
-import { fails } from "./helpers.ts";
-
-/** A PNG of 2 by 1 pixels. */
-const PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC";
+import { fails, PNG, pngHeader } from "./helpers.ts";
 
 /** The header of a JPEG: start of image, an APP0 segment, then a frame of `width` by `height`. */
 function jpeg(width: number, height: number, frame = 0xc0): string {
@@ -21,14 +18,6 @@ function jpeg(width: number, height: number, frame = 0xc0): string {
   const sof = [0xff, frame, 0x00, 0x11, 8, height >> 8, height & 255, width >> 8, width & 255, 3];
   const components = [1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1];
   return Buffer.from([0xff, 0xd8, ...app0, ...sof, ...components, 0xff, 0xd9]).toString("base64");
-}
-
-/** A PNG header claiming `width` by `height` pixels, with no image data. */
-function pngHeader(width: number, height: number): string {
-  const header = Buffer.from(PNG, "base64").subarray(0, 33);
-  header.writeUInt32BE(width, 16);
-  header.writeUInt32BE(height, 20);
-  return header.toString("base64");
 }
 
 const context: BlockContext = { locale: resolveLocale(), data: () => undefined };
@@ -114,6 +103,33 @@ suite("image block, refused", () => {
   test("a media type that is no own reader is refused, not looked up on the prototype", () => {
     const mediaType = "constructor" as ImageBlock["mediaType"];
     fails(() => image({ mediaType }), "block-image", "/content");
+  });
+});
+
+suite("image block, in the print budget", () => {
+  test("the pixels of all images count, read from each header, and one more image fails", () => {
+    const budget = budgetCounter(printBudget({ totalImagePixels: 10_000 }));
+    const photo = { mediaType: "image/jpeg" as const, content: jpeg(80, 50) };
+    image(photo, { budget });
+    assert.equal(budget.room("totalImagePixels"), 6_000);
+    image({ content: pngHeader(100, 60) }, { budget });
+    assert.throws(() => image(photo, { budget }), {
+      code: "report-too-large",
+      setting: "totalImagePixels",
+      limit: 10_000,
+      counted: 14_000,
+    });
+  });
+
+  test("an image over its own pixel limit fails as a block and is not counted", () => {
+    const budget = budgetCounter(printBudget({ totalImagePixels: 10_000 }));
+    const large = { content: pngHeader(100, 100) };
+    fails(
+      () => image(large, { budget, limits: { imagePixels: 100 } }),
+      "block-too-large",
+      "/content",
+    );
+    assert.equal(budget.room("totalImagePixels"), 10_000);
   });
 });
 

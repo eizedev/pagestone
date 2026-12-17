@@ -31,8 +31,10 @@ All notable changes to Pagestone are listed here. The format follows
   ([#25](https://github.com/eizedev/pagestone/issues/25), [#137](https://github.com/eizedev/pagestone/issues/137)).
 - A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
-  blocks, and 100 pages. Image and diagram blocks will count against 20 each once the report takes
-  them. A report over it fails with `report-too-large` before Chromium is touched, naming the
+  blocks, and 100 pages. Image and SVG blocks count against 20 images, and diagram blocks will
+  count against 20 once the report takes them. All PNG and JPEG images together count against 50
+  million pixels, read from each file's header before anything decodes it ([#120](https://github.com/eizedev/pagestone/issues/120)).
+  A report over it fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
   limit. The defaults come from a measurement in a container, so that one job fits in a slot of
   512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
@@ -79,6 +81,12 @@ All notable changes to Pagestone are listed here. The format follows
   bundled body font and carry it in their image
   ([#19](https://github.com/eizedev/pagestone/issues/19),
   [#29](https://github.com/eizedev/pagestone/issues/29)).
+- A symbol font: arrows, check marks, shapes, maths operators such as `≥`, and Greek, Cyrillic and
+  Hebrew letters print in DejaVu Sans instead of a font of the machine. A document embeds it only
+  when it uses such a character. Diagrams and SVG drawings are images that carry only the body
+  font, so a symbol in their text still prints in a font of the machine; the docs pages say so
+  ([#26](https://github.com/eizedev/pagestone/issues/26),
+  [#172](https://github.com/eizedev/pagestone/issues/172)).
 - [Blocks](https://pagestone.dev/reference/blocks/) `kpi` and `table` beside `heading` and
   `text`. A key figure shows its target and the exact deviation from it. A table selects, sorts,
   limits and formats the rows of a data set, ends with an optional exact total row, and prints in
@@ -94,15 +102,18 @@ All notable changes to Pagestone are listed here. The format follows
   ([#87](https://github.com/eizedev/pagestone/issues/87)).
 - One [SVG check](https://pagestone.dev/concepts/svg/) for charts, diagrams and the `svg`
   block, with the same bounds and a profile for each source. It weighs each drawing's cost to print:
-  an element counts once for each time it is drawn, a filter, a mask or a pattern more, also from a
-  `<style>` rule. A drawing over a cost of 50,000 is refused, and the costs of all SVG blocks count
+  an element counts once for each time it is drawn, a filter, a mask, a pattern or a blend mode
+  more, also from a `<style>` rule. A dashed stroke counts the dashes it draws, and one whose
+  length the check cannot know is refused: dashed text, a shape CSS sizes and a non-scaling stroke. A drawing over a
+  cost of 50,000 is refused, and the costs of all SVG blocks count
   against the new budget setting `drawingCost`, 100,000 by default. A report with many or large
   filtered drawings may now fail with `report-too-large`. A drawing may now hold a reference to
   nothing, Unicode ids, Inkscape's path effects and a font name with an `@`, and takes its size from
   `width` and `height` when it has no `viewBox`. Newly refused are a quoted reference to an id with
   a space and a path or shape in CSS, such as `clip-path: polygon()`. A dash array with more than
   64 entries or with a function is refused too, and so is a text shadow ([#95](https://github.com/eizedev/pagestone/issues/95),
-  [#126](https://github.com/eizedev/pagestone/issues/126)).
+  [#126](https://github.com/eizedev/pagestone/issues/126),
+  [#184](https://github.com/eizedev/pagestone/issues/184)).
 - Blocks `image` and `svg`: a PNG or JPEG picture or an SVG drawing from the caller, placed only as
   an image with a `data:` address. A picture must be the type it declares, within 10 MiB and
   25 million pixels read from its header. A drawing is parsed as XML and refused if it holds

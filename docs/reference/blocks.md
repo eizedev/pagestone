@@ -275,10 +275,14 @@ that release can change what a pivot prints, and the changelog names it. The rul
   A row label stands in the first row of its group, and again at the top of each chunk.
 - A field on the columns can add a column for each of its values. A pivot prints at most 12
   columns of values for the items on its columns, such as 12 months. Its row labels and its
-  subtotal and grand total columns do not count. On an A4 page in the default template, from about
-  12 columns, five-digit numbers break over two lines. The template
+  subtotal and grand total columns do not count. The template
   [`report-landscape`](templates.md#report-landscape) prints up to 18.
-  Put a field with many values on the rows.
+- What fits on one line, measured on an A4 page in the default design with four row labels, one
+  value and totals: every number up to 8 columns, 13 on landscape. With more columns the totals break over two lines
+  first, as they are the longest numbers. Five-digit values break from 10 columns, 16 on
+  landscape; four-digit values from 12, 19 on landscape. A column header such as `2026-01` breaks
+  at its hyphen from 8 columns, 13 on landscape. Put a field with many values on the rows, or turn
+  the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells before it builds the table.
   pivotkit's own limits on groups and work apply too.
@@ -318,10 +322,10 @@ Pagestone checks the file before it places it:
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
-Chromium decodes each picture to four bytes per pixel. One picture at the limit of 25 million
-pixels took Chromium to about 0.6 GB in a measurement on a laptop, ten different ones to about
-1 GB. The limits hold per picture. A report places at most 20 images, its image and SVG blocks
-together, as its [print budget](../concepts/limits.md#the-print-budget) says.
+Chromium decodes each picture to four bytes per pixel. The limits above hold per picture. Over the
+whole report, its [print budget](../concepts/limits.md#the-print-budget) allows at most 20 images,
+its image and SVG blocks together, and 50 million pixels of all its pictures; the limits page has
+the measurement behind them.
 
 ## SVG drawing
 
