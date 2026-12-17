@@ -38,10 +38,15 @@ There are two layers:
   and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
   times those levels. So a pivot past the budget stops while pivotkit computes it, or before it
   builds its table. A view that collapses groups counts as if it showed them all.
-- **Pages.** Pagestone can only know the pages of a report once Chromium has laid it out. Chromium
-  then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
-  no memory for printing its pages. Laying it out still costs memory, which the other limits
-  bound.
+- **Pages.** Pagestone knows the pages of a report exactly only once Chromium has laid it out, and
+  laying them out takes the memory the limit protects. So the rows of tables and pivots count
+  first. Each row that prints text is at least one line of the design's body text high, with its
+  padding. So the rows together fill at least so many pages of the template's page. A report
+  whose rows alone fill more than the limit fails at the table that took it over, before Chromium
+  is touched. Rows without text and rows in a `columns` block do not count, nor does anything else
+  of the report, so the count never says more than the report prints. A report under it is
+  checked again while printing: Chromium prints at most one page past the limit, and the job
+  fails.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
   `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
   draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
@@ -81,6 +86,8 @@ print:
 - At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
   the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
   first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
+- A table of 20,000 rows of one column, within the cell limit, laid out 527 pages before the page
+  limit refused it. Counted from its rows, it fills at least 500, and fails before Chromium.
 - When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
@@ -107,7 +114,8 @@ reports.
 ## A report over its budget
 
 Pagestone checks the budget while it renders the blocks, before the template runs and before
-Chromium is touched. Only the pages are checked while printing. A report over a limit fails with
+Chromium is touched. The pages are checked then from the rows of tables, and again while
+printing. A report over a limit fails with
 `report-too-large`:
 
 ```json
@@ -124,7 +132,7 @@ Chromium is touched. Only the pages are checked while printing. A report over a 
 | `budget.setting` | the setting an operator raises |
 | `budget.limit` | its value |
 | `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block or page over the limit |
-| `path` | the block that took the report over the limit; none for pages |
+| `path` | the block that took the report over the limit; none for pages counted while printing |
 
 Print less of the data, such as with a table's `limit`, or split the report into several.
 

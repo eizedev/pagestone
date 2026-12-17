@@ -3,7 +3,8 @@
 // cells and pages of the whole report, not of one table, so a limit per block alone lets many
 // blocks add up past any memory. The limits of each block (blocks/limits.ts, text/limits.ts) stay
 // as a second guard. A report over its budget fails before Chromium is touched, with the one error
-// below; only the page count needs the browser, and its cap holds while printing (pdf/). Nothing is
+// below. Only the page count needs the browser: before it, the rows of tables count towards the
+// least pages they fill, and the cap holds again while printing (pdf/). Nothing is
 // cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
 // each limit with its source. The server's configuration (#30) will make them settings; until then
 // renderPdf takes them in its options.
@@ -20,6 +21,8 @@ export interface PrintBudget {
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
    * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
+   * Tables count towards it before printing (PageRoom): 20,000 rows of one column laid out 527
+   * pages before the cap refused them, where the rows alone make at least 500.
    */
   readonly pages: number;
   /** The most images the report places. Not measured yet; each image has its size limits besides. */
@@ -55,7 +58,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
 /** A limit of the budget, by its name: the setting an operator raises. */
 export type BudgetSetting = keyof PrintBudget;
 
-/** The limits counted before printing; `pages` is known only from the print itself. */
+/** The limits counted before printing; `pages` is known only from the print itself, and estimated. */
 export type CountedSetting = Exclude<BudgetSetting, "pages">;
 
 /** What each limit counts, for the message. */
@@ -130,10 +133,38 @@ export interface BudgetCounter {
   room(setting: CountedSetting): number;
   /** Throws the ReportTooLargeError of a block that needs more than `room` gave it. */
   over(setting: CountedSetting): never;
+  /**
+   * Counts table rows that print text towards the least pages the report fills, with the page room
+   * the counter was made with; throws ReportTooLargeError for `pages` once those are over the limit.
+   */
+  rows(count: number): void;
 }
 
-/** A fresh counter for one report. */
-export function budgetCounter(budget: PrintBudget): BudgetCounter {
+/**
+ * The room a page gives the rows of a table, in points: the height inside its margins, and the
+ * least height of a row that prints a line of text. A template sets it when its CSS prints a row
+ * no lower than the design says (templates/page-room.ts). Rows never share the height of a page,
+ * so their heights together fill at least that many pages, whatever else the report prints.
+ */
+export interface PageRoom {
+  readonly height: number;
+  readonly row: number;
+}
+
+/**
+ * A counter for a block beside others, in a column: its rows share their height with the blocks
+ * in the other columns, so they count towards no pages.
+ */
+export const besideOthers = (counter: BudgetCounter): BudgetCounter => ({
+  ...counter,
+  rows: () => undefined,
+});
+
+/**
+ * A fresh counter for one report. Without a page room, rows count towards no pages, and only the
+ * print counts them.
+ */
+export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCounter {
   const counted: Record<CountedSetting, number> = {
     printedCells: 0,
     images: 0,
@@ -142,6 +173,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     drawingCost: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
+  let height = 0;
   return {
     count(setting, amount) {
       counted[setting] += amount;
@@ -152,6 +184,13 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     room,
     over(setting) {
       throw new ReportTooLargeError(setting, budget[setting], budget[setting] + 1);
+    },
+    rows(count) {
+      if (page === undefined) return;
+      height += count * page.row;
+      // rounded down: what is left of the last page may be filled by rows it does not know
+      const pages = Math.floor(height / page.height);
+      if (pages > budget.pages) throw new ReportTooLargeError("pages", budget.pages, pages);
     },
   };
 }

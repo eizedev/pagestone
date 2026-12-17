@@ -5,7 +5,8 @@
 // rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
 // that starts in the middle of a page shows the header there once more. A cell never spans rows,
 // so no cell crosses from one chunk into the next. Before the first chunk is made, the table's
-// cells count against the report's print budget (budget.ts).
+// cells count against the report's print budget (budget.ts), and each chunk's rows towards its
+// pages.
 import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
@@ -46,6 +47,9 @@ export interface PrintedTable {
   readonly end?: readonly Html[] | undefined;
 }
 
+/** Whether a row prints text, and so a line: a character other than a space after a tag. */
+const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
+
 function head(widths: readonly number[], header: readonly Html[]): Html {
   const sum = widths.reduce((all, width) => all + width, 0);
   const cols = widths.map(
@@ -81,6 +85,7 @@ export function printTable(
     const stop = Math.min(start + TABLE_CHUNK_ROWS, table.rowCount);
     const body = table.rows(start, stop);
     if (stop === table.rowCount) body.push(...(table.end ?? []));
+    budget?.rows(body.filter(printsText).length);
     const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
     // checked as the chunks are made, so a table over the limit stops early
     bytes += Buffer.byteLength(printed.text);

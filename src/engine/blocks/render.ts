@@ -6,7 +6,12 @@
 // (LiquidJS's outputEscape would write the markup as text). The strings are plain data, so they
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
-import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
+import {
+  besideOthers,
+  ReportTooLargeError,
+  type BudgetCounter,
+  type CountedSetting,
+} from "../budget.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block, ContentBlock } from "../schema/types.ts";
@@ -41,8 +46,11 @@ const RENDERERS: Renderers = {
   address: renderAddress,
   keyvalue: renderKeyValue,
   lineitems: renderLineItems,
-  columns: (block, context) =>
-    renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
+  columns: (block, context) => {
+    const { budget } = context;
+    const beside = budget === undefined ? context : { ...context, budget: besideOthers(budget) };
+    return renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, beside)));
+  },
   pagebreak: renderPagebreak,
   cover: renderCover,
 };
