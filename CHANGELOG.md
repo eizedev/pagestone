@@ -43,6 +43,8 @@ All notable changes to Pagestone are listed here. The format follows
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   The HTML elements of all text blocks count against 20,000, since laying out text costs
   Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  The sanitised HTML of all text blocks counts against 2 MiB, since long paragraphs cost memory
+  by their bytes with few elements ([#205](https://github.com/eizedev/pagestone/issues/205)).
   A report over the budget fails with `report-too-large` before Chromium is touched, naming the
   setting, its limit and what was counted; Chromium prints no more than one page past the page
   limit. The defaults come from measurements, mostly in a container, so that one job fits in a

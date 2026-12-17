@@ -24,6 +24,14 @@ export interface PrintBudget {
    */
   readonly totalTextElements: number;
   /**
+   * The most UTF-8 bytes of the sanitised HTML of all text blocks together, the text Chromium lays
+   * out. Long paragraphs have few elements but still cost memory by their bytes: on a laptop,
+   * Chromium grew by about 70 MiB per MiB of such text, and 64 blocks of a single paragraph each
+   * took it to about 1.3 GiB. 100 pages of dense prose hold less than 1 MiB of HTML, so 2 MiB leave
+   * room for twice that, at about 140 MiB (docs/concepts/limits.md).
+   */
+  readonly totalTextBytes: number;
+  /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
@@ -71,6 +79,7 @@ export interface PrintBudget {
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   totalTextElements: 20_000,
+  totalTextBytes: 2 * 1024 * 1024,
   pages: 100,
   images: 20,
   totalImagePixels: 50_000_000,
@@ -90,6 +99,7 @@ export type CountedSetting = Exclude<BudgetSetting, "pages">;
 const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   totalTextElements: "text elements",
+  totalTextBytes: "bytes of text",
   pages: "pages",
   images: "images",
   totalImagePixels: "image pixels",
@@ -150,10 +160,10 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * its elements and the cells of its tables (text/text-block.ts), a block that places an image or
- * a diagram one of those (blocks/render.ts names each block type's count, so a new type cannot
- * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
- * and its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * its elements, bytes and the cells of its tables (text/text-block.ts), a block that places an
+ * image or a diagram one of those (blocks/render.ts names each block type's count, so a new type
+ * cannot leave it out), and an image block its pixels and bytes, an SVG block its bytes before the
+ * check and its drawing cost once the check has weighed it (blocks/image/image.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -169,6 +179,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
   const counted: Record<CountedSetting, number> = {
     printedCells: 0,
     totalTextElements: 0,
+    totalTextBytes: 0,
     images: 0,
     totalImagePixels: 0,
     totalImageBytes: 0,
