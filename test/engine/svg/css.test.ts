@@ -47,27 +47,23 @@ suite("what lists a drawing may hold", () => {
 });
 
 suite("what a custom property or a base address cannot hide", () => {
-  test("mask layers held in a stylesheet's custom property count for every element", () => {
-    const layers = Array.from({ length: 50 }, () => "linear-gradient(black, white)").join(",");
-    const rects = "<rect/>".repeat(200);
+  test("a custom property that draws is refused in a stylesheet, wherever it is defined", () => {
+    const refused = "a custom property that draws";
+    const blurs = "blur(1em) ".repeat(100);
+    const taken = "var(--f) ".repeat(100);
+    // taken many times in one value, each var() would count as one
     assert.equal(
-      reason(svg(`<style>svg{--m:${layers}}rect{mask-image:var(--m)}</style>${rects}`)),
-      "references that draw too much",
+      reason(svg(`<style>svg{--f:${blurs}}rect{filter:${taken}}</style><rect/>`)),
+      refused,
     );
-  });
-
-  test("mask layers in an at-rule's custom property, and chains of custom properties, are caught", () => {
-    const layers = Array.from({ length: 50 }, () => "linear-gradient(black, white)").join(",");
-    const rects = "<rect/>".repeat(200);
-    const media = `<style>@media all{svg{--m:${layers}}}rect{mask-image:var(--m)}</style>`;
-    assert.equal(reason(svg(media + rects)), "references that draw too much");
-    const chain = "--f:blur(1em) blur(1em);--g:var(--f) var(--f)";
-    const drawing = "custom property that draws";
-    assert.equal(
-      reason(svg(`<style>svg{${chain}}rect{filter:var(--g)}</style><rect/>`)),
-      `a ${drawing}`,
-    );
-    assert.equal(reason(svg(`<style>@media all{svg{${chain}}}</style><rect/>`)), `a ${drawing}`);
+    const layers = "linear-gradient(black, white),".repeat(50);
+    assert.equal(reason(svg(`<style>@media all{svg{--m:${layers}}}</style>`)), refused);
+    assert.equal(reason(svg("<style>svg{--g:var(--f) var(--f)}</style>")), refused);
+    const registered = `@property --f{syntax:'*';inherits:true;initial-value:${blurs}}`;
+    assert.equal(reason(svg(`<style>${registered}</style>`)), refused);
+    // a font, as Mermaid writes it, draws nothing
+    const font = ":root{--font:Inter,sans-serif}text{font-family:var(--font)}";
+    assert.equal(reason(svg(`<style>${font}</style><text>a</text>`)), "accepted");
   });
 
   test("a base address is refused in a diagram and in a drawing", () => {

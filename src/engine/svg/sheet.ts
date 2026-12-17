@@ -5,10 +5,10 @@
 import { DRAWING_ELEMENTS } from "./elements.ts";
 import {
   addPictures,
+  checkCustom,
   mayDraw,
   noPictures,
   picturesIn,
-  picturesOfCustom,
   picturesOf,
   readStylesheet,
   referencedIds,
@@ -97,9 +97,8 @@ function addDeclaration(
     else if (placed && (property === "fill" || property === "stroke")) styled[property].add(id);
     else addLoose(every, id, targetOf);
   }
-  const pictures = placed ? picturesOf(property, value) : picturesOfCustom(value);
-  const into = placed ? styled : every;
-  addPictures(into.pictures, pictures);
+  if (placed) addPictures(styled.pictures, picturesOf(property, value));
+  else checkCustom(value);
 }
 
 /** Adds a reference whose property is unknown to `every`, by what its target is. */

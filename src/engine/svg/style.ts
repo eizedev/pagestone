@@ -74,18 +74,19 @@ export function picturesOf(property: string, value: string): Pictures {
 }
 
 /**
- * The pictures a custom property of a stylesheet could hold for whatever takes it with var(): every
- * filter function and every image a mask could be made of, since the count does not follow var().
- * One that takes another with var() is refused: a chain of them doubles at each step.
+ * A custom property of a stylesheet, which draws nothing itself: one that holds what draws (a filter
+ * function, a mask image, a url(), or var() of another) is refused, as in a style attribute, since
+ * whatever takes it with var(), once or many times, is counted as one.
  */
-export function picturesOfCustom(value: string): Pictures {
-  if (/\bvar\s*\(/i.test(value)) throw new SvgRefusal("a custom property that draws");
-  return { filters: count(value, FILTER_FUNCTION), masks: count(value, MASK_IMAGE) };
+export function checkCustom(value: string): void {
+  if (DRAWS.test(value)) throw new SvgRefusal("a custom property that draws");
 }
 
-/** Whether CSS text defines a custom property that takes another: read piece by piece, in one pass. */
-const chainsCustom = (text: string) =>
-  text.split(/[;{}]/).some((piece) => /^\s*--/.test(piece) && /\bvar\s*\(/i.test(piece));
+/** Whether CSS text defines a custom property, or a registered one's initial value, that draws. */
+const customDraws = (text: string) =>
+  text
+    .split(/[;{}]/)
+    .some((piece) => /^\s*(?:--|initial-value\b)/i.test(piece) && DRAWS.test(piece));
 
 /**
  * The pictures of CSS that is not read declaration by declaration: every filter function in it,
@@ -95,12 +96,11 @@ export function picturesIn(text: string): Pictures {
   if (/\binherit\b/i.test(text) && /\b(?:filter|mask|all)\b/i.test(text)) {
     throw new SvgRefusal("a filter or mask that inherits");
   }
-  if (chainsCustom(text)) throw new SvgRefusal("a custom property that draws");
+  if (customDraws(text)) throw new SvgRefusal("a custom property that draws");
   const named = /\bfilter\b/i.test(text) ? count(text, /\bvar\s*\(/gi) : 0;
   return {
     filters: count(text, FILTER_FUNCTION) + named,
-    // a custom property could hold mask images for a rule elsewhere
-    masks: /mask|--/i.test(text) ? count(text, MASK_IMAGE) : 0,
+    masks: /mask/i.test(text) ? count(text, MASK_IMAGE) : 0,
   };
 }
 
