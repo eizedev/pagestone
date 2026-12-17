@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES, type FontFace } from "./faces.ts";
+import { interCharacters } from "./metrics.ts";
 
 const require = createRequire(import.meta.url);
 
@@ -76,29 +77,54 @@ function uses(text: string, covers: [number, number][]): boolean {
   return false;
 }
 
-/** Every interval the bundled faces' subsets cover. */
-const bundledCover = (): [number, number][] =>
-  Object.values(FACES).flatMap((face) => SUBSETS.flatMap((subset) => rule(face, subset).covers));
+/** Characters that print nothing, such as a line break or a zero-width space: no font needs them. */
+function invisible(code: number): boolean {
+  return (
+    code < 0x20 ||
+    (code >= 0x7f && code <= 0x9f) ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x2028 && code <= 0x202f) ||
+    (code >= 0x2060 && code <= 0x2064) ||
+    code === 0xfeff
+  );
+}
+
+let printable: ReadonlySet<number> | undefined;
+
+/**
+ * The characters the bundled body font prints: those Inter has a glyph for, within the range of
+ * a bundled subset. A subset's range is wider than its glyphs: Latin names U+2000-206F, but Inter
+ * has no `‰` or `‡` there.
+ */
+function bodyCharacters(): ReadonlySet<number> {
+  printable ??= new Set(
+    [...interCharacters()].filter((code) =>
+      SUBSETS.some((subset) =>
+        rule(FACES.regular, subset).covers.some(([first, last]) => code >= first && code <= last),
+      ),
+    ),
+  );
+  return printable;
+}
 
 let symbolRules: string | undefined;
 
 /**
- * The @font-face rules of the symbol font when the text has a character the bundled subsets do not
- * cover, else nothing: most documents need no symbol, and its faces add about 950 KB of HTML.
+ * The @font-face rules of the symbol font when the text has a character the body font cannot
+ * print, else nothing: most documents need no symbol, and its faces add about 950 KB of HTML.
  */
 export function symbolStylesheet(text: string): string {
-  const cover = bundledCover();
-  let outside = false;
+  const body = bodyCharacters();
   for (const character of text) {
     const code = character.codePointAt(0) ?? 0;
-    if (!cover.some(([first, last]) => code >= first && code <= last)) {
-      outside = true;
-      break;
+    if (!body.has(code) && !invisible(code)) {
+      symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join(
+        "\n",
+      );
+      return symbolRules;
     }
   }
-  if (!outside) return "";
-  symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join("\n");
-  return symbolRules;
+  return "";
 }
 
 /** The faces of the body font: what a diagram's text is measured and printed in. */

@@ -70,8 +70,10 @@ suite("the examples in print", () => {
       const { pages, landscape, fonts } = await facts(pdf);
       assert.equal(pages, PAGES[name], name);
       assert.equal(landscape, name === "report-landscape", name);
-      for (const font of fonts)
-        assert.match(font, /^(Inter-|JetBrainsMono-|DejaVuSans(-|$))/, `${name}: ${font}`);
+      // only the SLA example prints a symbol (`≥`), so only it may use the symbol font
+      const bundled =
+        name === "sla" ? /^(Inter-|JetBrainsMono-|DejaVuSans(-|$))/ : /^(Inter|JetBrainsMono)-/;
+      for (const font of fonts) assert.match(font, bundled, `${name}: ${font}`);
       const margins = (await marginsOf(pdf)).map(({ header, footer }) => ({ header, footer }));
       assert.deepEqual(margins, expectedMargins(request, pages), name);
     }

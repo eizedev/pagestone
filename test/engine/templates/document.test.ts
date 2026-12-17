@@ -195,6 +195,24 @@ suite("fonts and design tokens as CSS", () => {
     assert.ok(tokens.font.family.mono.startsWith(`"${FACES.mono.family}"`));
   });
 
+  test("the default design comes first, the request's design after it", async () => {
+    const design: TokenDocument = {
+      schemaVersion: 1,
+      tokens: {
+        color: {
+          accent: { $type: "color", $value: { colorSpace: "srgb", components: [1, 0, 0] } },
+        },
+      },
+    };
+    const html = await render({ sections: SECTIONS, tokens: design });
+    const values = [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].map(([, value]) => value);
+    assert.equal(values.length, 2);
+    assert.equal(values[0], tokens.color.accent);
+    assert.notEqual(values[1], tokens.color.accent);
+  });
+});
+
+suite("the symbol font", () => {
   test("the symbol font comes along only when the document prints a character the faces lack", async () => {
     const require = createRequire(import.meta.url);
     const embeds = (html: string) =>
@@ -211,26 +229,15 @@ suite("fonts and design tokens as CSS", () => {
     assert.deepEqual(embeds(inText), [true, true]);
     const inTitle = await render({ title: "Q3 → Q4", sections: SECTIONS });
     assert.deepEqual(embeds(inTitle), [true, true]);
+    // within the range of Inter's Latin subset, but without a glyph in it
+    for (const missing of ["‰", "\u2011"]) {
+      const html = await render({ sections: [{ blocks: [text(`a${missing}b`)] }] });
+      assert.deepEqual(embeds(html), [true, true], missing);
+    }
     // the default design names it after the bundled faces, so it stands in only for what they lack
     for (const family of [tokens.font.family.body, tokens.font.family.mono]) {
-      assert.match(family, /^"[^"]+", "DejaVu Sans", /);
+      assert.ok(family.includes(`", "${SYMBOL_FACES[0].family}", `), family);
     }
-  });
-
-  test("the default design comes first, the request's design after it", async () => {
-    const design: TokenDocument = {
-      schemaVersion: 1,
-      tokens: {
-        color: {
-          accent: { $type: "color", $value: { colorSpace: "srgb", components: [1, 0, 0] } },
-        },
-      },
-    };
-    const html = await render({ sections: SECTIONS, tokens: design });
-    const values = [...html.matchAll(/--ps-color-accent: ([^;]+);/g)].map(([, value]) => value);
-    assert.equal(values.length, 2);
-    assert.equal(values[0], tokens.color.accent);
-    assert.notEqual(values[1], tokens.color.accent);
   });
 });
 

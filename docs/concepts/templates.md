@@ -127,11 +127,12 @@ the subsets of the body font its text uses in its image, so its labels print as 
 measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
 also uses Latin Extended.
 
-Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets. They print in
-DejaVu Sans, regular and bold, which the default design names after Inter and JetBrains Mono. Its
-[licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) allows commercial use
-and redistribution, as the SIL Open Font License does. A document gets it, about 950 KB of HTML,
-only when its text has a character the bundled subsets lack. A design that names its own font
+Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are
+Greek, Cyrillic or Hebrew letters. They print in DejaVu Sans, regular and bold, which the default
+design names after Inter and after JetBrains Mono. In code they break the column grid: DejaVu Sans
+is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
+allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB of
+HTML, only when its text has a character Inter has no glyph for. A design that names its own font
 families can name `DejaVu Sans` after them to keep it. A character none of these fonts has, such as
 `ⓘ` or `⏱`, prints in a font of the machine. A diagram's labels carry only the body font.
 
