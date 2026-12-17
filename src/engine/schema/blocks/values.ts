@@ -9,7 +9,10 @@ export function decimal<const D extends string>(description: D) {
   return {
     description,
     anyOf: [
-      { type: "number", description: "A number, such as 99.95." },
+      {
+        type: "number",
+        description: `A number, such as 99.95, with up to ${String(DECIMAL_DIGITS.whole)} digits before the point and ${String(DECIMAL_DIGITS.fraction)} after.`,
+      },
       {
         type: "string",
         description: `An exact decimal as text: an optional minus, up to ${String(DECIMAL_DIGITS.whole)} digits, and up to ${String(DECIMAL_DIGITS.fraction)} after a point, such as "1234.50". Use it for amounts.`,

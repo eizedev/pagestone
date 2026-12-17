@@ -231,6 +231,23 @@ suite("errors", () => {
     );
   });
 
+  test("a number holds no more digits than decimal text: 30 before the point, 20 after", () => {
+    const item = { description: "x", quantity: 1e29, unitPrice: 1e-20 };
+    assert.match(render(invoice([item], "EUR", PLAIN)), /1,000,000,000\.00/);
+    for (const [field, value] of [
+      ["quantity", 1e30],
+      ["quantity", 1e300],
+      ["unitPrice", 1e-21],
+      ["unitPrice", 5e-324],
+    ] as const) {
+      fails(
+        () => render(invoice([{ ...item, [field]: value }], "EUR", PLAIN)),
+        "block-value",
+        `/items/0/${field}`,
+      );
+    }
+  });
+
   test("a currency code that names no currency fails at the currency", () => {
     fails(
       () => render(invoice([{ description: "x", quantity: 1, unitPrice: "1" }], "XYZ")),
