@@ -10,8 +10,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
-  with the request's design and stands in a section or a column. A chart error now carries the
-  block's place as its `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+  with the request's design and stands in a section or a column. The print budget's new setting
+  `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
+  `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
