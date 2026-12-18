@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, text elements, pages, images, their pixels and bytes, diagrams, charts, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
 ---
 
 # Limits
@@ -95,9 +95,9 @@ There are two layers:
   each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. On a
   laptop, a bar chart and a heatmap at the limit of one chart, 10,000 values with their labels,
   each became about 4 MiB of SVG. Each took about 0.3 to 0.75 seconds to draw and 1.7 to 2.4
-  seconds to check, about 0.4 to 0.6 seconds per MiB. So 10,000 values take about 3 seconds, as
-  long as the 4 MiB of SVG bytes allow for drawings. They are also far more values than a page
-  shows readably.
+  seconds to check, about 0.4 to 0.6 seconds per MiB. So the budget allows about one such chart, or
+  the same values spread over several, in about 3 seconds. 10,000 values are also far more than a
+  page shows readably.
 
 ## Where the defaults come from
 

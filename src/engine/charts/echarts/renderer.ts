@@ -147,7 +147,8 @@ function checkedSvg(svg: string, id: string): string {
 }
 
 /**
- * The SVG of a chart, or a ChartError for a chart or option it refuses. ECharts draws on the
+ * The SVG of a chart, or a ChartError for a chart or option it refuses, and a ReportTooLargeError
+ * when its values take the report over `chartValues` in `options.budget`. ECharts draws on the
  * server in one synchronous call, so a chart block renders with the other blocks; echartsRenderer
  * gives the same behind the Renderer interface.
  */
