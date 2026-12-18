@@ -77,8 +77,17 @@ function launchOptions(): LaunchOptions {
     timeout: LAUNCH_TIMEOUT_MS,
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
-    // --enable-automation lets the check below read the browser's command line over CDP
-    args: [...BACKGROUND_SERVICES_OFF, ...WAYS_OUT_CLOSED, "--enable-automation"],
+    args: [
+      ...BACKGROUND_SERVICES_OFF,
+      ...WAYS_OUT_CLOSED,
+      // shared memory in the temporary folder rather than /dev/shm, which a container limits to
+      // 64 MiB unless the operator sets a size, and Chromium fails when it runs out; the image's
+      // /tmp is a memory file system with a size of its own (docs/getting-started/container.md).
+      // Playwright passes it too; stated here so that a Playwright update cannot drop it unseen
+      "--disable-dev-shm-usage",
+      // lets the check below read the browser's command line over CDP
+      "--enable-automation",
+    ],
   };
 }
 

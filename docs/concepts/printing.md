@@ -35,7 +35,9 @@ On Linux, the sandbox needs user namespaces. Ubuntu 23.10 and later keep program
 an AppArmor profile lets them in, so Chromium does not start there. Give the headless shell such a
 profile, as
 [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
-describe. Running Chromium without its sandbox is not an option.
+describe. In a container, the sandbox needs a seccomp profile that lets Chromium create namespaces:
+the [container image](../getting-started/container.md#what-the-host-needs) brings one. Running
+Chromium without its sandbox is not an option.
 
 ## The print page
 

@@ -7,8 +7,9 @@
 //   duplication  copied code (jscpd, .jscpd.json)
 //   docs         lines per docs page, by kind of page
 //   package      the size of what npm would pack
+//   image        the size of the container image, as Docker reports it (only when named)
 //
-//   node scripts/growth.ts [guard...]                    check (every guard without a name)
+//   node scripts/growth.ts [guard...]                    check (every guard but image without a name)
 //   node scripts/growth.ts --update                      lower the baseline to what is measured now
 //   node scripts/growth.ts --update --accept-growth      write the baseline even where it grew
 //
@@ -27,8 +28,9 @@
 // file are not reported either. An export that a test or a script needs on purpose says so with
 // `@internal` in its JSDoc (CONTRIBUTING.md).
 //
-// duplication and package have no baseline: any copy of at least jscpd's default size (5 lines,
-// 50 tokens) in src/ and scripts/ fails, and the package has a budget here. Tests are left out of
+// duplication, package and image have no baseline: any copy of at least jscpd's default size (5 lines,
+// 50 tokens) in src/ and scripts/ fails, and the package and the image have a budget here. The
+// image guard needs Docker and a built image, which only CI has, so it runs only when named. Tests are left out of
 // duplication: they repeat their setup on purpose, so each case reads alone. jscpd 5 is a native
 // program, installed as a pinned package per platform. CONTRIBUTING.md says what to do when a
 // guard fails, and AGENTS.md how far a pull request may raise a limit on its own.
@@ -39,6 +41,7 @@ import {
   measureCode,
   measureDocs,
   measureDuplication,
+  measureImage,
   measurePackage,
   measureUnused,
 } from "./growth/measure.ts";
@@ -94,10 +97,21 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * The most bytes npm may pack, unpacked, in KiB. The package holds the release build of the source
  * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
  * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
- * copied in. So it has room for the code to come. The container image gets its budget with #37.
+ * copied in. So it has room for the code to come.
  * It is wide until the release; #43 sets the final value from the measured package.
  */
 export const PACKAGE_BUDGET_KIB = 812;
+
+/**
+ * The most the container image (docker/Dockerfile) may take, unpacked, in MiB, as
+ * `docker image inspect` reports it for the tag IMAGE_TAG. Most of it is the base image, the print
+ * browser and the dependencies; the budget catches a build tool, a cache or a second browser that
+ * should not be in it. Measured on CI when the image was added: IMAGE_MEASURED.
+ */
+const IMAGE_BUDGET_MIB = 1536;
+
+/** The image's name in docker/compose.yaml, which CI builds and checks (ci.yml, job "image"). */
+const IMAGE_TAG = "pagestone";
 
 const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
   .map(([kind, lines]) => `${kind === "." ? "root" : kind}/ ${String(lines)}`)
@@ -115,12 +129,15 @@ const ADVICE: Record<string, string> = {
   duplication:
     'Move the copied code into one function or module that both places import (AGENTS.md, "One place per fact"). If jscpd is wrong, a maintainer decides on an ignore in .jscpd.json.',
   docs: `The page grew. ${STOP} Then reshape it: move detail to a page of its own and link it, write a list or a table instead of prose, or move a section to the page that owns its topic. ${OR_RAISE} Lines per page: ${DOCS_LIMIT_TEXT}.`,
+  image: `The container image is over its budget of ${String(IMAGE_BUDGET_MIB)} MiB. Look for what should not be in it, such as a build tool, a package cache or a second browser: \`docker history ${IMAGE_TAG}\` lists the size of each step. If all of it belongs, propose a raise of IMAGE_BUDGET_MIB in scripts/growth.ts with the measurement in the pull request; a maintainer decides (AGENTS.md, "Growth tolerance").`,
   package: `The package is over its budget of ${String(PACKAGE_BUDGET_KIB)} KiB. Check the list above for files that should not ship, and the "files" list in package.json. If all of it belongs, raise PACKAGE_BUDGET_KIB in scripts/growth.ts within the growth tolerance in AGENTS.md, with the measurement in the pull request.`,
 };
 
 interface Guard {
   /** No baseline: --accept-growth does not let it pass. */
   fixed?: true;
+  /** Runs only when named on the command line, since it needs something only CI has. */
+  named?: true;
   /** Measures, and compares with the baseline. `measured` is what --update writes. */
   run: (baseline: Baseline) => Promise<{ measured?: Partial<Baseline>; result: Comparison }>;
 }
@@ -140,6 +157,14 @@ function checkPackage(): Comparison {
     grew: [size, ...largest.map((f) => `  ${f.path}: ${String(kib(f.size))} KiB`)],
     stale: [],
   };
+}
+
+/** The container image's size against its budget. */
+function checkImage(): Comparison {
+  const bytes = measureImage(IMAGE_TAG);
+  const mib = Math.round((bytes / 1024 / 1024) * 10) / 10;
+  console.log(`image: ${String(mib)} MiB, budget ${String(IMAGE_BUDGET_MIB)} MiB`);
+  return { grew: bytes <= IMAGE_BUDGET_MIB * 1024 * 1024 ? [] : [`${String(mib)} MiB`], stale: [] };
 }
 
 const GUARDS: Record<string, Guard> = {
@@ -175,10 +200,18 @@ const GUARDS: Record<string, Guard> = {
     fixed: true,
     run: () => Promise.resolve({ result: checkPackage() }),
   },
+  image: {
+    fixed: true,
+    named: true,
+    run: () => Promise.resolve({ result: checkImage() }),
+  },
 };
 
 /** The guards' names, as the command line takes them. */
 export const GUARD_NAMES = Object.freeze(Object.keys(GUARDS));
+
+/** The guards that run when none is named. */
+const DEFAULT_GUARDS = Object.freeze(GUARD_NAMES.filter((name) => !GUARDS[name]?.named));
 
 /** The baseline --update writes: what was measured, the guards not run kept as they were. */
 export function nextBaseline(baseline: Baseline, measured: Partial<Baseline>): Baseline {
@@ -205,7 +238,7 @@ export function parseArguments(argv: string[]) {
   return {
     update,
     acceptGrowth: update && argv.includes("--accept-growth"),
-    names: names.length > 0 ? names : [...GUARD_NAMES],
+    names: names.length > 0 ? names : [...DEFAULT_GUARDS],
   };
 }
 

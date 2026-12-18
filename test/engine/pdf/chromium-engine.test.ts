@@ -155,3 +155,21 @@ suite("the check at start", () => {
     await engine.close();
   });
 });
+
+test("the engine itself asks for shared memory in /tmp, not in a container's small /dev/shm", async () => {
+  // asked for by the engine, not only by Playwright's defaults (launch.ts)
+  const asked: LaunchOptions[] = [];
+  const engine = createChromiumEngine({
+    launch: (options) => {
+      asked.push(options);
+      return launchInto(trap)(options);
+    },
+  });
+  try {
+    await engine.start();
+    assert.ok(asked.length > 0);
+    for (const options of asked) assert.ok(options.args?.includes("--disable-dev-shm-usage"));
+  } finally {
+    await engine.close();
+  }
+});

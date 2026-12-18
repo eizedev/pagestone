@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [container image](https://pagestone.dev/getting-started/container/), built from the
+  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
+  seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
+  builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting

@@ -138,7 +138,9 @@ and an unapproved version never goes live. After the approval,
 
 ## The container image
 
-[#37](https://github.com/eizedev/pagestone/issues/37) adds the image on ghcr.io. Its workflow starts
+CI builds and checks the image on every pull request (`docker/`,
+[container image](docs/getting-started/container.md)). Publishing it on ghcr.io, signed and with an
+SBOM, is still open in [#37](https://github.com/eizedev/pagestone/issues/37): its workflow will start
 from the same `v*` tag, and its steps join this page then.
 
 ## One-time setup

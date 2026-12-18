@@ -99,8 +99,6 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-Heavy checks, such as the container image, will run in CI only.
-
 ### When a growth guard fails
 
 `npm run growth` runs the guards of [`scripts/growth.ts`](scripts/growth.ts); its header says what each
@@ -113,8 +111,8 @@ runs one guard. When one fails:
   you found in the pull request's whole-change check. Never squeeze lines or cut words only to pass
   the number.
 - **Reshaping makes it worse:** say why in the whole-change check, and accept the growth with
-  `node scripts/growth.ts --update --accept-growth`; for the package, raise `PACKAGE_BUDGET_KIB`
-  instead. Copied code cannot be accepted: if `jscpd` is wrong, a maintainer decides on an `ignore`
+  `node scripts/growth.ts --update --accept-growth`; for the package or the image, raise
+  `PACKAGE_BUDGET_KIB` or `IMAGE_BUDGET_MIB` instead. Copied code cannot be accepted: if `jscpd` is wrong, a maintainer decides on an `ignore`
   in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands) says what a pull request may
   raise on its own; the rest waits for a maintainer's decision.
 - **Something shrank** (`smaller than the baseline`): run `node scripts/growth.ts --update` and
@@ -199,6 +197,9 @@ touches none of them, look at what changed on the runner, such as its Ubuntu ima
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.
   It also fails when the installed commands do not run, or the installed engine cannot render a
   small report's HTML with its bundled fonts. Its header names what else it checks.
+- `image`: builds the [container image](docs/getting-started/container.md) on an amd64 and an arm64
+  runner and runs it under `docker/compose.yaml`; the job's comment lists its checks. The image
+  needs Docker, so it is checked in CI only: a change to `docker/` gets its first run here.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of

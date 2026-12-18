@@ -1,5 +1,5 @@
 // What the growth guards measure: ESLint's size and complexity rules, knip's unused exports, jscpd's
-// copied code, the lines of the docs pages and what npm would pack. Each function takes its limits
+// copied code, the lines of the docs pages, what npm would pack and the container image's size. Each function takes its limits
 // from scripts/growth.ts, the one place for them, so the tests can measure with small ones.
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -261,4 +261,20 @@ export function measurePackage(cwd: string): PackReport {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`growth: npm pack failed:\n${result.stderr}`);
   return parsePackReport(result.stdout);
+}
+
+/** The size of a local container image in bytes, as `docker image inspect` reports it. */
+export function measureImage(tag: string): number {
+  const result = spawnSync("docker", ["image", "inspect", "--format", "{{.Size}}", tag], {
+    encoding: "utf8",
+  });
+  if (result.error) throw new Error(`growth: Docker did not run: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(`growth: no image ${tag}; build it first:\n${result.stderr}`);
+  }
+  const bytes = Number(result.stdout.trim());
+  if (!Number.isSafeInteger(bytes) || bytes <= 0) {
+    throw new Error(`growth: docker image inspect reported ${result.stdout.trim()} for ${tag}`);
+  }
+  return bytes;
 }
