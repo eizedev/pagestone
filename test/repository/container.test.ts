@@ -1,0 +1,74 @@
+// The container image's hardening as files hold it (docker/, docs/getting-started/container.md).
+// CI's job "image" runs the image under it; these tests keep a change from loosening it unseen.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+
+interface Rule {
+  names: string[];
+  action: string;
+  args?: unknown[];
+  includes?: unknown;
+  excludes?: unknown;
+}
+const profile = JSON.parse(read("docker/seccomp.json")) as {
+  defaultAction: string;
+  syscalls: Rule[];
+};
+
+/** The system calls a rule allows without a condition on arguments, capabilities or architecture. */
+const unconditional = profile.syscalls
+  .filter((rule) => rule.action === "SCMP_ACT_ALLOW")
+  .filter((rule) => !rule.args && !rule.includes && !rule.excludes)
+  .flatMap((rule) => rule.names);
+
+/**
+ * Docker's default profile as moby/profiles publishes it in seccomp/v0.3.0, read as JSON: the
+ * SHA-256 of its JSON.stringify. A new release of it replaces the whole profile and this value.
+ */
+const DOCKER_DEFAULT_SHA256 = "3e30a4b18c1cab37399d130ba2abfbaa15827f1db45c451253314c635f57907d";
+
+test("the seccomp profile is Docker's default with one entry added at its end", () => {
+  const docker = { ...profile, syscalls: profile.syscalls.slice(0, -1) };
+  const hash = createHash("sha256").update(JSON.stringify(docker)).digest("hex");
+  assert.equal(hash, DOCKER_DEFAULT_SHA256);
+  assert.deepEqual(profile.syscalls.at(-1)?.names, ["chroot", "clone", "unshare"]);
+});
+
+test("the seccomp profile refuses every system call it does not name", () => {
+  assert.equal(profile.defaultAction, "SCMP_ACT_ERRNO");
+});
+
+test("the seccomp profile lets Chromium's sandbox create namespaces and change its root", () => {
+  for (const name of ["clone", "unshare", "chroot"]) assert.ok(unconditional.includes(name), name);
+});
+
+test("the seccomp profile keeps the other calls of CAP_SYS_ADMIN behind the capability", () => {
+  for (const name of ["mount", "setns", "bpf", "clone3", "perf_event_open", "umount2"]) {
+    assert.ok(!unconditional.includes(name), name);
+  }
+});
+
+test("the Compose file runs the image hardened, with the seccomp profile", () => {
+  const compose = read("docker/compose.yaml");
+  for (const setting of [
+    'user: "10001:10001"',
+    "read_only: true",
+    "cap_drop: [ALL]",
+    "- no-new-privileges:true",
+    "- seccomp=./seccomp.json",
+  ]) {
+    assert.ok(compose.includes(setting), setting);
+  }
+  const memory = /^\s+mem_limit: (\S+)$/m.exec(compose)?.[1];
+  assert.ok(memory, "mem_limit");
+  assert.match(compose, new RegExp(`^\\s+memswap_limit: ${memory}$`, "m"), "no swap");
+});
+
+test("the image runs as its own user, not as root", () => {
+  const users = [...read("docker/Dockerfile").matchAll(/^USER (\S+)$/gm)].map(([, user]) => user);
+  assert.deepEqual(users, ["pagestone:pagestone"]);
+});

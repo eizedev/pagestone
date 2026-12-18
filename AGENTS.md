@@ -142,10 +142,11 @@ that named it.
 [CONTRIBUTING.md](CONTRIBUTING.md#when-a-growth-guard-fails) says what to do when a guard fails.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
-cut words only to pass a number. A pull request may raise the package's size budget
-(`PACKAGE_BUDGET_KIB` in `scripts/growth.ts`) by up to 10 % of its value on main, after measuring,
-and names the raise with its measurement in the whole-change check. A new or raised entry in the
-baseline, a changed limit or a larger raise waits for a maintainer's decision.
+cut words only to pass a number. A pull request may raise a size budget in `scripts/growth.ts`, the
+package's (`PACKAGE_BUDGET_KIB`) or the container image's (`IMAGE_BUDGET_MIB`), by up to 10 % of
+its value on main, after measuring. It names the raise with its measurement in the whole-change
+check. A new or raised entry in the baseline, a changed limit or a larger raise waits for a
+maintainer's decision.
 
 ## Hard rules
 

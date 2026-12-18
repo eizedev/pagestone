@@ -1,5 +1,5 @@
 // What the growth guards measure: ESLint's size and complexity rules, knip's unused exports, jscpd's
-// copied code, the lines of the docs pages and what npm would pack. Each function takes its limits
+// copied code, the lines of the docs pages, what npm would pack and the container image's size. Each function takes its limits
 // from scripts/growth.ts, the one place for them, so the tests can measure with small ones.
 import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
@@ -261,4 +261,44 @@ export function measurePackage(cwd: string): PackReport {
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`growth: npm pack failed:\n${result.stderr}`);
   return parsePackReport(result.stdout);
+}
+
+/**
+ * The size of a local container image in bytes: its files, as `du` counts them inside it. Docker's
+ * own numbers depend on its image store: `docker image inspect` and `docker image save` give the
+ * packed layers under the containerd store and the unpacked ones under the older store, so the
+ * same image measured 377 and 1120 MiB on two runners. As root, since the image's user cannot read
+ * every folder.
+ */
+export function measureImage(tag: string): number {
+  const result = spawnSync(
+    "docker",
+    [
+      "run",
+      "--rm",
+      "--pull",
+      "never",
+      "--network",
+      "none",
+      "--user",
+      "0",
+      "--entrypoint",
+      "du",
+      tag,
+      "-sxb",
+      "/",
+    ],
+    { encoding: "utf8" },
+  );
+  if (result.error) throw new Error(`growth: Docker did not run: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(
+      `growth: could not measure the image ${tag}, or it is not built:\n${result.stderr}`,
+    );
+  }
+  const bytes = Number(/^(\d+)\s/.exec(result.stdout)?.[1]);
+  if (!Number.isSafeInteger(bytes) || bytes <= 0) {
+    throw new Error(`growth: du reported ${result.stdout.trim()} in ${tag}`);
+  }
+  return bytes;
 }

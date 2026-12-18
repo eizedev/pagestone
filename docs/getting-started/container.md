@@ -1,0 +1,109 @@
+---
+title: Container image
+description: Build and run the Pagestone container image - hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
+---
+
+# Container image
+
+The container image holds everything Pagestone needs to print: Node.js 24 on Debian 13 (trixie)
+slim, the npm package `pagestone` with the dependencies of its lock file, and the print browser,
+Chrome Headless Shell. It downloads nothing when it runs. It runs the
+[command line](../reference/cli.md); the REST service joins it with
+[#31](https://github.com/eizedev/pagestone/issues/31), and with it a port and a health check.
+
+Pagestone has no release yet, so no image is published. Build it from the repository:
+
+```bash
+git clone https://github.com/eizedev/pagestone.git
+cd pagestone
+export PAGESTONE_TEMPLATES=../examples
+docker compose --file docker/compose.yaml build
+docker compose --file docker/compose.yaml run --rm -T pagestone render /templates/report.json > report.pdf
+```
+
+`PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
+`docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
+too. The files must be readable by the user 10001, such as with mode 0644. The container's root
+is read-only, so send the PDF to standard output, as above, rather than to a file with `--output`. The container sees it, read-only, as `/templates`. The example above prints
+the repository's examples.
+
+## What the Compose file sets
+
+[`docker/compose.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.yaml) runs the
+image hardened. Keep these settings when you write your own:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
+| `read_only` | `true` | Nothing in the image can change while it runs. |
+| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. |
+| `cap_drop` | `ALL` | The container holds no capabilities. |
+| `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
+| `pids_limit` | 512 | Bounds the processes Chromium may start. |
+| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
+
+What you set:
+
+- `PAGESTONE_TEMPLATES`, the folder above.
+- The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
+- The [branding](../reference/branding.md), with an `environment:` entry per variable, such as
+  `PAGESTONE_BRANDING_NAME: Acme Reports`.
+
+Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
+`shm_size`.
+
+Without Compose, `docker run` takes the same settings, with the image built above:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
+  --memory 2g --memory-swap 2g --pids-limit 512 \
+  --volume "$PWD/examples:/templates:ro" \
+  pagestone render /templates/report.json > report.pdf
+```
+
+## What the host needs
+
+Chromium always prints with its sandbox on ([printing](../concepts/printing.md#the-sandbox)). In
+a container, the sandbox needs:
+
+- **User namespaces for unprivileged users.** The Linux kernel must allow them. Most distributions
+  do by default.
+- **The seccomp profile** of the Compose file. Under Docker's default profile, Chromium cannot
+  set up its sandbox.
+
+Ubuntu 23.10 and later keep programs on the host out of user namespaces
+([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
+profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
+tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
+their own settings, untested.
+
+Check a host once, before the first report:
+
+```bash
+docker compose --file docker/compose.yaml run --rm pagestone install-browser --check
+```
+
+The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
+when the host does not let Chromium set up its sandbox. Pagestone never prints without the sandbox,
+so the fix is on the host, never a switch that turns the sandbox off.
+
+## The seccomp profile
+
+[`docker/seccomp.json`](https://github.com/eizedev/pagestone/blob/main/docker/seccomp.json) is
+Docker's default profile, as
+[moby/profiles](https://github.com/moby/profiles/blob/seccomp/v0.3.0/seccomp/default.json)
+publishes it in `seccomp/v0.3.0`, with one entry added at its end. That entry allows three system
+calls Docker's default allows only with a capability the container does not have:
+
+| System call | What Chromium's sandbox does with it |
+| --- | --- |
+| `clone`, with any flags | starts each renderer in new user, PID and network namespaces |
+| `unshare` | moves a process into new namespaces |
+| `chroot` | changes the root of a sandboxed process to an empty folder |
+
+These calls let any process in the container create namespaces, which opens more of the kernel to
+it than Docker's default does. That is the price of Chromium's own sandbox. Every other call stays
+as in Docker's default profile.

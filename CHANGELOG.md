@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [container image](https://pagestone.dev/getting-started/container/), built from the
+  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
+  seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
+  builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
