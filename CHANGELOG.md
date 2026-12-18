@@ -12,13 +12,12 @@ All notable changes to Pagestone are listed here. The format follows
   PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
   link. The first codes are `chart-data-empty`, `chart-labels-ambiguous`, `chart-labels-skipped`,
   `gauge-above-max`, `gauge-below-min`, `pie-all-zero`, `pie-many-slices`, `pie-percent-sum` and
-  `pie-slice-unlabelled`. Each hint says in one sentence what the author can do. The command line writes them to standard error,
-  `/v1/render` names them in the headers `Report-Warnings` and `Report-Warnings-Count`,
-  `/v1/validate`, a job's status and its webhook list them in `warnings`, and the log line names
-  their codes. The
-  operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`) set to `warning` makes such a render
-  fail with `render-warnings`; a request's `failOn` and `--fail-on` may only make it stricter
-  ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  `pie-slice-unlabelled`. Each hint says in one sentence what the author can do. The command line
+  writes them to standard error, `/v1/render` names them in the headers `Report-Warnings` and
+  `Report-Warnings-Count`, `/v1/validate`, a job's status and its webhook list them in `warnings`,
+  and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
+  set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
+  `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
