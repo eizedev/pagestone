@@ -55,6 +55,8 @@ interface Measured {
   peakMib: number;
   oomKills: number;
   throttledMs: number;
+  /** The longest GET /healthz took while the scenario ran, asked every 100 ms. */
+  healthMs: number;
   requests: Seen[];
   ms: number;
 }
@@ -201,6 +203,26 @@ function startedLine(id: string): Record<string, unknown> {
   return {};
 }
 
+/**
+ * Asks GET /healthz every 100 ms until `done` settles, and gives the longest answer in ms: the
+ * health check of the image must keep answering while a render holds the server's thread.
+ */
+async function slowestHealth(url: string, done: Promise<unknown>): Promise<number> {
+  const state = { finished: false };
+  void done.finally(() => (state.finished = true));
+  let slowest = 0;
+  while (!state.finished) {
+    const begun = performance.now();
+    await fetch(`${url}/healthz`).then(
+      (response) => response.arrayBuffer(),
+      () => undefined,
+    );
+    slowest = Math.max(slowest, performance.now() - begun);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return Math.round(slowest);
+}
+
 /** Runs one scenario in a fresh container, after one small render to warm it up. */
 async function measure(scenario: string): Promise<Measured> {
   const { env, send: requests } = SCENARIOS[scenario] ?? { env: [], send: () => [] };
@@ -211,7 +233,7 @@ async function measure(scenario: string): Promise<Measured> {
     const baseMib = Math.round(Number(cgroup(id, "memory.current")) / MIB);
     const begun = performance.now();
     // a request whose connection broke, such as one to a container that was killed, is status 0
-    const seen = await Promise.all(
+    const all = Promise.all(
       requests(url).map((sent) =>
         sent.catch((error: unknown): Seen => ({
           status: 0,
@@ -223,6 +245,7 @@ async function measure(scenario: string): Promise<Measured> {
         })),
       ),
     );
+    const [seen, healthMs] = await Promise.all([all, slowestHealth(url, all)]);
     const ms = Math.round(performance.now() - begun);
     const started = startedLine(id);
     return {
@@ -233,6 +256,7 @@ async function measure(scenario: string): Promise<Measured> {
       peakMib: Math.round(Number(cgroup(id, "memory.peak")) / MIB),
       oomKills: field(cgroup(id, "memory.events"), "oom_kill"),
       throttledMs: Math.round(field(cgroup(id, "cpu.stat"), "throttled_usec") / 1000),
+      healthMs,
       requests: seen,
       ms,
     };
@@ -266,6 +290,7 @@ function summaryLine(scenario: string, runs: Measured[]): string {
     spread(runs.map((run) => run.ms)),
     retry.join(", ") || "-",
     spread(runs.map((run) => run.throttledMs)),
+    spread(runs.map((run) => run.healthMs)),
     String(runs.reduce((sum, run) => sum + run.oomKills, 0)),
     ok[0]?.bytes ? String(Math.round(ok[0].bytes / 1024)) : "-",
   ].join(" | ");
@@ -286,8 +311,8 @@ const summary = [
   "",
   "Median (range) over the runs. Requests per run by status; times of the requests answered 200, in ms.",
   "",
-  "| Scenario | Slots | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | OOM kills | PDF KiB |",
-  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+  "| Scenario | Slots | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | Health ms | OOM kills | PDF KiB |",
+  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
   ...Object.keys(SCENARIOS).map(
     (scenario) =>
       `| ${summaryLine(
