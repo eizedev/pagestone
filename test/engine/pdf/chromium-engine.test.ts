@@ -17,6 +17,14 @@ import { jobContexts, launchInto, rejectsWith, startTrap, type Trap } from "./tr
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
 
+/**
+ * How long a browser of the check at start may take to start. npm test runs the test files in
+ * parallel, and many of them start browsers; on a loaded machine a start has taken longer than the
+ * engine's default of 30 s, and the start then fails with launch instead of the code a test checks.
+ * It stays below the test runner's 60 s per test.
+ */
+const LOADED_START_MS = 50_000;
+
 const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
 
 let trap: Trap;
@@ -109,6 +117,7 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
   const engine = createChromiumEngine({
     launch: (profile, options) => launchInto(trap, launched)(profile, change(options)),
     now: () => now,
+    startTimeoutMs: LOADED_START_MS,
   });
   await rejectsWith(engine.start(), "unsafe");
   for (let job = 0; job < 10; job += 1) {
@@ -123,7 +132,10 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
 suite("the check at start", () => {
   test("the running browser has its sandbox on and every background service off", async () => {
     const launched: Browser[] = [];
-    const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+    const engine = createChromiumEngine({
+      launch: launchInto(trap, launched),
+      startTimeoutMs: LOADED_START_MS,
+    });
     try {
       await engine.start();
       const [browser] = launched;
