@@ -77,8 +77,8 @@ can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
 names it in the links it returns, in its [start page](mcp.md#the-start-page), in a
 [webhook](webhooks.md#the-message) and as its
-[sign-in resource](mcp.md#signing-in-from-an-mcp-client). Its path also comes first in every path
-the server sends a caller to: a new job's `Location`, and the redirects of `/mcp` and of the docs.
+[sign-in resource](mcp.md#signing-in-from-an-mcp-client). Its path also comes first in a new job's
+`Location` and in the redirects of `/mcp` and of the docs.
 The MCP endpoint [needs it](mcp.md#over-http) there.
 
 ## Routes

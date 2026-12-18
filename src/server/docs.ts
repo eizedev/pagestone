@@ -124,8 +124,8 @@ function redirect(response: ServerResponse, location: string): void {
 
 /**
  * Answers the request for `after`, the part of the path after `/docs`, from `site`: a folder by
- * its `index.html`, a folder without its slash by a redirect under `prefix`, the path a proxy
- * serves the server at (publicPathOf), and anything else with 404.
+ * its `index.html`, a folder without its slash by a redirect, and anything else with 404. `prefix`
+ * is the path a proxy serves the server under (publicPathOf), put in front of the redirects.
  */
 export async function answerDocs(
   response: ServerResponse,
