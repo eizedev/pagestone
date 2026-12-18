@@ -48,6 +48,8 @@ async function endedProcess(): Promise<number> {
 /**
  * Waits until no process of the process group `group` runs. Playwright starts Chromium in a group
  * of its own, which Chromium's processes share, so the group's id is the browser's process id.
+ * An ended process counts until it is reaped: in a container without an init that reaps orphans,
+ * this waits until its deadline.
  */
 async function groupEnded(group: number): Promise<void> {
   const deadline = Date.now() + 30_000;
