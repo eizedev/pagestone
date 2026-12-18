@@ -4,7 +4,7 @@
 // page's HTML parser reads it.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { plainNames } from "../../../src/engine/charts/echarts/library.ts";
+import { plainNames } from "../../../src/engine/charts/echarts/plain-names.ts";
 import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
 import { charts, OBJECT_NAMES, render } from "./fixtures.ts";
 import { elements, texts } from "./svg-tree.ts";
