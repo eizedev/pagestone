@@ -267,12 +267,13 @@ export function measurePackage(cwd: string): PackReport {
  * The size of a local container image in bytes: its files, as `du` counts them inside it. Docker's
  * own numbers depend on its image store: `docker image inspect` and `docker image save` give the
  * packed layers under the containerd store and the unpacked ones under the older store, so the
- * same image measured 377 and 1120 MiB on two runners.
+ * same image measured 377 and 1120 MiB on two runners. As root, since the image's user cannot read
+ * every folder.
  */
 export function measureImage(tag: string): number {
   const result = spawnSync(
     "docker",
-    ["run", "--rm", "--network", "none", "--entrypoint", "du", tag, "-sxb", "/"],
+    ["run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "du", tag, "-sxb", "/"],
     { encoding: "utf8" },
   );
   if (result.error) throw new Error(`growth: Docker did not run: ${result.error.message}`);
