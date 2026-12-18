@@ -186,6 +186,8 @@ export class Jobs {
         release();
       }
     } catch (error) {
+      // a job cancelled while it waited leaves no request behind, before it shows its end
+      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
       finished = await this.#finish(
         record.id,
         signal.aborted && signal.reason instanceof JobCancelled
@@ -194,8 +196,6 @@ export class Jobs {
       );
     } finally {
       this.#running.delete(record.id);
-      // a job cancelled while it waited leaves no request behind
-      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
     }
     this.#onFinished(finished);
   }
@@ -222,17 +222,14 @@ export class Jobs {
   }
 
   async #update(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
-    const record = await this.#store.get(id);
-    if (record === undefined) throw new JobCancelled();
-    const updated = { ...record, ...change };
-    await this.#store.put(updated);
+    const updated = await this.#store.update(id, change);
+    if (updated === undefined) throw new JobCancelled();
     return updated;
   }
 
   /** Records how the webhook of job `id` went; a job removed meanwhile keeps nothing. */
   async recordWebhook(id: string, webhook: JobWebhook): Promise<void> {
-    const record = await this.#store.get(id);
-    if (record !== undefined) await this.#store.put({ ...record, webhook });
+    await this.#store.update(id, { webhook });
   }
 
   /** The job `id` of `owner`, or 404. */

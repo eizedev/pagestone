@@ -77,6 +77,11 @@ export interface StoredResult {
 export interface JobStore {
   /** Adds a job, or replaces the one with its id. */
   put(record: JobRecord): Promise<void>;
+  /**
+   * Changes the job `id` by `change` in one step, so two changes never undo each other and none
+   * brings back a job removed meanwhile; undefined when there is no such job.
+   */
+  update(id: string, change: Partial<JobRecord>): Promise<JobRecord | undefined>;
   get(id: string): Promise<JobRecord | undefined>;
   /** Every job, for the limits and the removal of expired ones. */
   all(): Promise<readonly JobRecord[]>;
@@ -187,6 +192,14 @@ export class FolderStore implements JobStore {
 
   get(id: string): Promise<JobRecord | undefined> {
     return Promise.resolve(this.#records.get(id));
+  }
+
+  update(id: string, change: Partial<JobRecord>): Promise<JobRecord | undefined> {
+    const record = this.#records.get(id);
+    if (record === undefined) return Promise.resolve(undefined);
+    const updated = { ...record, ...change, id };
+    this.#records.set(id, updated);
+    return Promise.resolve(updated);
   }
 
   all(): Promise<readonly JobRecord[]> {
