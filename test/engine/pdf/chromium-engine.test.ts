@@ -2,6 +2,7 @@
 // that refuses a browser without its sandbox or with a background service on, and close.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
@@ -157,24 +158,38 @@ suite("the check at start", () => {
 });
 
 suite("a host that does not allow the sandbox", () => {
-  // Playwright's launch error carries the browser's log, with Chromium's line on Linux when it
-  // cannot create a user namespace (the line's shape around Chromium's words is abridged)
-  const NO_SANDBOX_LOG = [
-    "browserType.launchPersistentContext: Target page, context or browser has been closed",
-    "Browser logs:",
-    "[pid=4242][err] [FATAL:zygote_host_impl_linux.cc(132)] No usable sandbox! If you are running on Ubuntu 23.10+ ...",
-  ].join("\n");
+  let folder: string;
+  before(() => {
+    folder = mkdtempSync(join(tmpdir(), "pagestone-no-sandbox-"));
+  });
+  after(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
 
-  const failingWith = (message: string) =>
-    createChromiumEngine({ launch: () => Promise.reject(new Error(message)) });
+  /**
+   * An engine whose browser is a script that writes `log` to standard error and ends, as Chromium
+   * does without its sandbox, so the error comes from Playwright's own launch.
+   */
+  function engineWithLog(log: string) {
+    const executablePath = join(folder, `chromium-${String(Math.random()).slice(2)}`);
+    writeFileSync(executablePath, `#!/bin/sh\necho ${JSON.stringify(log)} >&2\nexit 1\n`);
+    chmodSync(executablePath, 0o755);
+    return createChromiumEngine({
+      launch: (options) => chromium.launch({ ...options, executablePath }),
+    });
+  }
 
   test("fails with sandbox, links the sandbox section and gives no install hint", async () => {
-    const engine = failingWith(NO_SANDBOX_LOG);
+    const engine = engineWithLog(
+      "[FATAL:zygote_host_impl_linux.cc(132)] No usable sandbox! See the sandbox notes.",
+    );
     const error = await engine.start().then(
       () => assert.fail("the browser started"),
       (reason: unknown) => reason,
     );
     await engine.close();
+    // the control: Playwright replaced Chromium's log with its own words
+    assert.match(String((error as Error).cause), /Chromium sandboxing failed!/);
     const problem = describeError(error);
     assert.equal(problem?.code, "sandbox");
     assert.equal(problem.cause, "engine");
@@ -184,7 +199,7 @@ suite("a host that does not allow the sandbox", () => {
   });
 
   test("any other failure to start stays launch", async () => {
-    const engine = failingWith("browserType.launch: Executable doesn't exist");
+    const engine = engineWithLog("[FATAL:gpu_init.cc(1)] Something else went wrong.");
     await rejectsWith(engine.start(), "launch");
     await engine.close();
   });

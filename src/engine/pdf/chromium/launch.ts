@@ -106,21 +106,23 @@ export async function startChromium(
 }
 
 /**
- * What Chromium on Linux reports when it cannot create the user namespace its sandbox needs: the
- * kernel has none, or a container's seccomp profile or AppArmor keeps it out. Playwright's error
- * carries the browser's log.
+ * A browser that did not start for want of its sandbox. Chromium on Linux logs "No usable
+ * sandbox!" when it cannot create the user namespace its sandbox needs: the kernel has none, or a
+ * container's seccomp profile or AppArmor keeps it out. Playwright replaces such a log, and two
+ * other sandbox failures, with its own "Chromium sandboxing failed!"; Chromium's words are matched
+ * too, for a launcher that passes the log on as it is.
  */
-const NO_SANDBOX = "No usable sandbox!";
+const NO_SANDBOX = /Chromium sandboxing failed!|No usable sandbox!/;
 
 /**
  * The error of a browser that did not start. A missing sandbox gets its own code: installing the
  * browser again does not help there, only the host can.
  */
 function launchError(error: unknown): PdfEngineError {
-  if (error instanceof Error && error.message.includes(NO_SANDBOX)) {
+  if (error instanceof Error && NO_SANDBOX.test(error.message)) {
     return new PdfEngineError(
       "sandbox",
-      "Chromium could not set up its sandbox: the host does not let it create user namespaces. The kernel, a container's seccomp profile or AppArmor must allow them.",
+      "Chromium could not set up its sandbox, most likely because the host does not let it create user namespaces. The kernel, a container's seccomp profile or AppArmor must allow them.",
       { cause: error },
     );
   }
