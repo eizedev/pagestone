@@ -74,7 +74,8 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a check, as met.
+This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05%" with a
+check, as met, and "Target 99.90%".
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -88,14 +89,16 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a 
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
-- A met target is marked twice: by a check after the deviation and by a bar in the colour
-  `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
-  cross are drawn in the target's text colour and need no font, so they read in black and white and
-  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
-  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
-  the deviation stays in the text colour.
-- The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
-  cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
+- A met target is marked twice: by a check after the deviation and by the triangle before it, in
+  the colour `status.ok` of the design. A missed one gets a cross and a triangle in `status.bad`.
+  The triangle points up for a value above the target and down for one below it; an exact zero
+  has none. The check and the cross are drawn in the target's text colour and need no font, so
+  they read in black and white and for readers who cannot tell the colours apart. They are
+  drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
+  colours are for graphics, not for text, so the deviation stays in the text colour.
+- The block has a thin border in `line.default` and no fill.
+- The deviation's sign and the triangle give the direction only: with `better: lower`, a plus and
+  a triangle up are a miss, which the cross and the red show. A `label` that says which way is better, such as `Target (at most)`, still helps the
   reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 

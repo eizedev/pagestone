@@ -24,19 +24,37 @@ h3.ps-heading {
   min-width: 25%;
   margin: 0 var(--ps-space-4) var(--ps-space-4) 0;
   padding: var(--ps-space-3) var(--ps-space-4);
-  border-left: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
-  background: var(--ps-color-surface-subtle);
+  border: var(--ps-border-width) solid var(--ps-color-line-default);
+  border-radius: var(--ps-border-radius);
   break-inside: avoid;
 }
+/* the direction of the deviation as a triangle in the colour of the state: a graphic, which the
+   status colours have contrast enough for, unlike small text */
+.ps-kpi-arrow {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-inline-end: 0.3em;
+  border-inline: 0.36em solid transparent;
+  vertical-align: 0.05em;
+}
+.ps-kpi-arrow.ps-kpi-up {
+  border-bottom: 0.62em solid var(--ps-kpi-state);
+}
+.ps-kpi-arrow.ps-kpi-down {
+  border-top: 0.62em solid var(--ps-kpi-state);
+}
 .ps-kpi-met {
-  border-left-color: var(--ps-color-status-ok);
+  --ps-kpi-state: var(--ps-color-status-ok);
 }
 .ps-kpi-missed {
-  border-left-color: var(--ps-color-status-bad);
+  --ps-kpi-state: var(--ps-color-status-bad);
 }
-/* the mark stays on the line of the number it follows */
+/* the arrow and the mark stay on the line of the number; the deviation in the text colour */
 .ps-kpi-deviation {
+  margin-inline-end: 0.5em;
   white-space: nowrap;
+  color: var(--ps-color-text-default);
 }
 /* a check for a met target, a cross for a missed one, drawn in the target's text colour, so the
    state reads without colour and needs no font */
@@ -74,7 +92,7 @@ h3.ps-heading {
   transform: rotate(-45deg);
 }
 .ps-kpi-label,
-.ps-kpi-target {
+.ps-kpi-status {
   font-size: var(--ps-font-size-small);
   color: var(--ps-color-text-muted);
 }
