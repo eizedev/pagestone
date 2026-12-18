@@ -16,3 +16,18 @@ This section will hold one path per way in, each ending with a first PDF:
 - the MCP server, for AI clients
 
 The [milestones](https://github.com/eizedev/pagestone/milestones) show when each one arrives.
+
+## What it takes on disk
+
+Measured with the package built from the main branch, on macOS arm64. The sizes on other systems
+differ a little.
+
+| Part | About |
+| --- | --- |
+| the npm package, packed | 1.8 MiB |
+| the package installed with its dependencies | 163 MiB, in 57 packages |
+| Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
+
+Mermaid's browser build comes inside the package, so installing it pulls in no Mermaid package.
+The container image's size comes with the image
+([#37](https://github.com/eizedev/pagestone/issues/37)).

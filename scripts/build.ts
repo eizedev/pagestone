@@ -2,10 +2,12 @@
 // compiles the TypeScript (tsconfig.build.json, which leaves out the design tokens' source, read
 // only by scripts/tokens.ts); every other file of src/, such as the generated token stylesheet,
 // is copied beside it, since tsc copies nothing. dist/ starts empty: tsc leaves the output of
-// deleted sources behind. scripts/stage-package.ts and the growth guard's package
-// budget build through here.
+// deleted sources behind. The files of a dependency the package carries itself (VENDORED) are
+// copied into dist/vendor/. scripts/stage-package.ts and the growth guard's package budget build
+// through here.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { cpSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -29,6 +31,19 @@ export function releaseTsc(
   });
 }
 
+/**
+ * The files of dependencies the package carries itself, from node_modules/ into the package, with
+ * their licences. Mermaid's browser build is one self-contained file, and the engine reads only
+ * that (pdf/chromium/mermaid-page.ts); the whole dependency would add about 200 MB and 117 packages
+ * to every installation (#101). Mermaid stays a devDependency, so updates and advisories still
+ * reach the repository. The growth guard counts these files apart from the package's own.
+ */
+export const VENDORED: readonly { readonly from: string; readonly to: string }[] = [
+  { from: "mermaid/dist/mermaid.min.js", to: "dist/vendor/mermaid/mermaid.min.js" },
+  { from: "mermaid/LICENSE", to: "dist/vendor/mermaid/LICENSE" },
+  { from: "mermaid/THIRD_PARTY_NOTICES", to: "dist/vendor/mermaid/THIRD_PARTY_NOTICES" },
+];
+
 export function buildPackage(): void {
   rmSync(dist, { recursive: true, force: true });
   const tsc = releaseTsc([], "inherit");
@@ -37,6 +52,10 @@ export function buildPackage(): void {
     recursive: true,
     filter: (path) => !path.endsWith(".ts"),
   });
+  for (const { from, to } of VENDORED) {
+    mkdirSync(dirname(join(root, to)), { recursive: true });
+    cpSync(join(root, "node_modules", from), join(root, to));
+  }
 }
 
 // Run as a script, not when another script imports it (scripts/doc-images.ts says why not
