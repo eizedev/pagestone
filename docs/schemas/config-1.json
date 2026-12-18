@@ -245,7 +245,7 @@
           "type": "integer",
           "description": "The setting jobs.maxStoredBytes; the environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over it.",
           "minimum": 1,
-          "default": 1073741824
+          "default": 268435456
         },
         "maxPerOwner": {
           "type": "integer",

@@ -292,18 +292,20 @@ export function isHost(value: string): boolean {
 }
 
 /**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"). A job is for a
- * report too slow for a waiting connection, so it gets five times the 60 s of a synchronous render,
- * a first value until #33 measures one. A result is kept one hour (#32). The counts bound what
- * grows with the jobs: a waiting job holds its request in memory, up to limits.requestBytes, and a
- * stored PDF its disk, up to 256 MiB, the limit of the PDF check.
+ * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
+ * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
+ * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
+ * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
+ * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
+ * at the limit of the PDF check. In the container image they are in its temporary folder, which
+ * is memory, so they count against the container's memory limit.
  */
 const JOB_DEFAULTS: JobSettings = {
   timeoutMs: 5 * JOB_LIMITS.timeoutMs,
   ttlMs: 60 * 60 * 1000,
   dir: "",
   maxQueued: 20,
-  maxStoredBytes: 1024 * 1024 * 1024,
+  maxStoredBytes: 256 * 1024 * 1024,
   maxPerOwner: 10,
 };
 

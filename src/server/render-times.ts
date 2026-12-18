@@ -9,10 +9,11 @@
 const KEPT = 20;
 
 /**
- * The time of a render before the server has finished one, in milliseconds: a typical render on a
- * slot of the measurement (docs/reference/operations.md#capacity).
+ * The time of a render before the server has finished one, in milliseconds: a report at the print
+ * budget's defaults took 1.2 to 1.4 s on one CPU in the measurement
+ * (docs/reference/operations.md#capacity), rounded up.
  */
-const TYPICAL_RENDER_MS = 2000;
+const TYPICAL_RENDER_MS = 1500;
 
 export class RenderTimes {
   readonly #last: number[] = [];

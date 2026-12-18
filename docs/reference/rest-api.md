@@ -243,7 +243,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
   expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. A job takes its turn
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
+  measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
   with the other renders, as its caller, but the wait list's own limits do not count it.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
