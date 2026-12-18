@@ -1,6 +1,6 @@
 // zrender's LRU cache, which ECharts uses for the width of each text it measures, keys a plain
 // object with the text, so a label such as `__proto__` or `toString` meets the names every object
-// inherits. zrender changed the cache after its 6.1.0 release
+// inherits. zrender changed the cache after its 6.1.0 release, so not in ECharts 6.1.0
 // (https://github.com/ecomfe/zrender/commit/06d2d88f). Until an ECharts release brings that
 // change, ECharts' build gets an object without a prototype there, in which every text is a plain
 // key: scripts/build.ts writes the package's copy with it, and library.ts applies it to the

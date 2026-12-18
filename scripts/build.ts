@@ -3,9 +3,9 @@
 // only by scripts/tokens.ts); every other file of src/, such as the generated token stylesheet,
 // is copied beside it, since tsc copies nothing. dist/ starts empty: tsc leaves the output of
 // deleted sources behind. The files of a dependency the package carries itself (VENDORED) are
-// copied into dist/vendor/, ECharts' build with plainNames (src/engine/charts/echarts/plain-names.ts).
-// scripts/stage-package.ts and the growth guard's package budget build
-// through here.
+// copied into dist/vendor/; ECharts' build gets plainNames on the way
+// (src/engine/charts/echarts/plain-names.ts). scripts/stage-package.ts and the growth guard's
+// package budget build through here.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

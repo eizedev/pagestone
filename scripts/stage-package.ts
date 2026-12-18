@@ -115,7 +115,7 @@ async function renderInstalled(installed: string, request: object): Promise<void
   if (builtins() !== before) throw new Error("drawing the chart changed Object.prototype");
 }
 
-/** The own fields of Object.prototype and of its functions, to see a change in them. */
+/** The own field names of Object.prototype and of its functions, to see a field added to them. */
 function builtins(): string {
   const prototype = Object.prototype as Record<string, unknown>;
   const names = Object.getOwnPropertyNames(prototype);
