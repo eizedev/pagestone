@@ -45,6 +45,13 @@ suite("a pie's labels", () => {
     assert.ok(shown.includes(`24,5${NBSP}%`), shown.join(" | "));
   });
 
+  test("keep every category of a crowded pie, with the share after the value", async () => {
+    const values = Array.from({ length: 14 }, (_, i) => i + 1);
+    const shown = texts(await render(pie(values, true), { width: 300, height: 200 }));
+    assert.equal(shown.filter((text) => /^s\d+$/.test(text)).length, 14, shown.join(" | "));
+    assert.ok(shown.includes(`1 (1,0${NBSP}%)`), shown.join(" | "));
+  });
+
   test("leave out a slice of 0, which has no area to point at", async () => {
     const shown = texts(await render(pie([2, 0, 2], true)));
     assert.deepEqual(shown, ["s0", "2", `50,0${NBSP}%`, "s2", "2", `50,0${NBSP}%`]);

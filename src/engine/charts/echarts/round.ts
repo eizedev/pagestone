@@ -3,6 +3,7 @@ import type { NumberFormatSpec } from "../../locale/format.ts";
 import { ChartError } from "../limits.ts";
 import type { GaugeChart, PieChart } from "../spec.ts";
 import { outline, seriesColour } from "../theme.ts";
+import { lineHeight } from "./labels.ts";
 import { base, top, valueText, type Context, type EChartsOption } from "./options.ts";
 
 /** The pie's place: centred below the title, its labels outside the slices. */
@@ -49,12 +50,25 @@ function shareText(ctx: Context, percent: number): string {
   return ctx.formats.share(percent);
 }
 
-/** A slice's label: its label and value, and with `share` its share of `whole` on a line of its own. */
+/**
+ * Whether a share has room on a line of its own: ECharts hides a label that would overlap another,
+ * and a pie has no legend, so a crowded pie keeps two lines a label, the share after the value.
+ */
+function shareLine(ctx: Context, chart: PieChart): boolean {
+  const labelled = chart.slices.filter((slice) => slice.value > 0).length;
+  // small slices side by side put their labels in one column, so each label counts in full
+  const tall = labelled * 3 * lineHeight(ctx.theme.size.label);
+  return tall <= ctx.height - top(ctx, chart.title);
+}
+
+/** A slice's label: its label and value, and with `share` its share of `whole`. */
 function sliceText(ctx: Context, chart: PieChart, whole: number) {
+  const apart = shareLine(ctx, chart) ? "\n" : " ";
   return ({ name, value }: { name: string; value: unknown }): string => {
     const shown = `${name}\n${valueText(ctx, value)}`;
     if (chart.share !== true || typeof value !== "number") return shown;
-    return `${shown}\n${shareText(ctx, (value / whole) * 100)}`;
+    const share = shareText(ctx, (value / whole) * 100);
+    return apart === "\n" ? `${shown}\n${share}` : `${shown} (${share})`;
   };
 }
 
