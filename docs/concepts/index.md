@@ -49,7 +49,8 @@ and closes once its other renders ended, and the next render starts a fresh brow
 usually ends as its browser closes. The REST server's `/readyz` answers 503 while it does not:
 the process then holds work it cannot end, and a restart frees it.
 Starting the browser has a limit of its own, `limits.browserStartMs`, 30 seconds by default. A
-start that takes longer fails with `launch`, and a later render starts a fresh browser.
+start that takes longer fails with `launch`, and a later render starts a fresh browser. `/readyz`
+answers 503 too while such a start goes on.
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
 they run. Their own limits bound them. On a laptop, reading the data at the request's limit of

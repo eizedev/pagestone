@@ -150,7 +150,10 @@ class Engine implements ChromiumEngine {
       throw error;
     } finally {
       generation.running -= 1;
-      if (generation.retired && generation.running === 0) void this.#end(generation);
+      // one that close() or a crash ended already has left #all
+      if (generation.retired && generation.running === 0 && this.#all.has(generation)) {
+        void this.#end(generation);
+      }
     }
   }
 

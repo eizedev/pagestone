@@ -40,8 +40,8 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
 `/readyz` answers 503 until the browser passed its check, while the browser has work that ran past
 its time limit ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and
-again once the server shuts down. A
-browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+again once the server shuts down. A browser that does not start stops the server with exit code 1
+([printing](../concepts/printing.md)).
 The server logs to standard error: a line when it starts, is ready and stops, one per request but
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 

@@ -94,6 +94,38 @@ test("a job ends after the grace time; its browser closes once its other jobs en
   }
 });
 
+test("a stuck job alone in its browser closes that browser when it gives up", async () => {
+  const held = Promise.withResolvers<undefined>();
+  const launched: Browser[] = [];
+  let waiting = false;
+  const real = launchInto(undefined, launched);
+  const launch: Launch = async (profile, options) => {
+    const context = await real(profile, options);
+    const browser = launched.at(-1) as Browser;
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (contextOptions) => {
+      waiting = true;
+      await held.promise;
+      return newContext(contextOptions);
+    };
+    return context;
+  };
+  const engine = createChromiumEngine({ launch, graceMs: 100 });
+  try {
+    const controller = new AbortController();
+    const job = engine.print(DOCUMENT, { signal: controller.signal });
+    await until(() => waiting || undefined, "the job's work waiting for its context");
+    controller.abort(new JobTimeoutError("print", 1));
+    await assert.rejects(job, JobTimeoutError);
+    await until(() => launched[0]?.isConnected() === false || undefined, "the browser closed");
+    assert.equal(engine.stuck(), true);
+    held.resolve(undefined);
+    await until(() => !engine.stuck() || undefined, "not stuck once the work ended");
+  } finally {
+    await engine.close();
+  }
+});
+
 test("close returns after the grace time when a browser does not close", async () => {
   const launched: Browser[] = [];
   const engine = createChromiumEngine({ launch: launchInto(undefined, launched), graceMs: 100 });
