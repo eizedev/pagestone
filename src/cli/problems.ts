@@ -13,6 +13,7 @@ import {
   type Code,
   type Branding,
   type BudgetProblem,
+  type JobStep,
   type RenderWarning,
   type SchemaError,
   type SettingsProblem,
@@ -52,6 +53,8 @@ export interface Problem {
   readonly docs?: string;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly ViewIssue[];
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
   /** For `settings-invalid`: every wrong setting, with where it was set. */
   readonly settings?: readonly SettingsProblem[];
   /** For `render-warnings`: the warnings the render stopped on. */

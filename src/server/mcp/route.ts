@@ -13,6 +13,7 @@ import { warningCodes } from "../warnings.ts";
 import { createMcpHttp, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
 import { COMMON_HEADERS, json } from "../answer.ts";
 import { readBody } from "../body.ts";
+import { noteProblem } from "../requests.ts";
 import { busy, HttpProblem } from "../problem.ts";
 import { retryAfter } from "../render-times.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
@@ -210,8 +211,8 @@ const post: Handler = async (message, response, routes, { said }) => {
     caller: routes.callerOf(address, said),
     origin,
     signal: gone.signal,
-    failed: (code) => {
-      said.code = code;
+    failed: (problem) => {
+      noteProblem(said, problem);
     },
     reached: (jobId) => {
       said.jobId = jobId;

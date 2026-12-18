@@ -12,7 +12,7 @@ export type Status = {
   finishedAt?: string;
   expiresAt?: string;
   result?: { bytes: number };
-  problem?: { code: string; status: number };
+  problem?: { code: string; status: number; step?: string };
 };
 
 /** What holdPrints gives a test: the print that waits, and whether a job's signal stopped it. */

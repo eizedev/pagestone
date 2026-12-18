@@ -74,7 +74,7 @@ export interface GaugeChart extends Titled {
   readonly label?: string;
 }
 
-/** Values in a grid of two category axes, as shades of the accent colour. */
+/** Values in a grid of two category axes, as steps of shades from the subtle surface. */
 export interface HeatmapChart extends Titled {
   readonly type: "heatmap";
   /** The columns, left to right. */
