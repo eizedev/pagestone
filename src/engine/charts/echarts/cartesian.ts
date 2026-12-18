@@ -4,7 +4,7 @@ import { categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, textOn } from "../theme.ts";
-import { distinctLabels, fitLabel, labelWidth, lineHeight } from "./labels.ts";
+import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import {
   base,
   categoryAxis,
@@ -163,29 +163,28 @@ function valueLabelWidth(ctx: Context, { min, max }: Extent, fitted: boolean, di
 }
 
 /**
- * The categories as their axis prints them: below the plot each in its share of the plot's width,
- * beside horizontal bars in a quarter of the chart's width, as many lines as a bar's height holds;
- * at most two lines.
+ * The categories as their axis prints them (axisLabels): below the plot each with its share of the
+ * plot's width, beside horizontal bars with its share of the plot's height and a quarter of the
+ * chart's width.
  */
 function categoryLabels(
   ctx: Context,
   chart: LineChart | BarChart,
   rows: number,
   valueWidth: number,
-): readonly string[] {
-  const { size, gap } = ctx.theme;
+): AxisLabels {
   const names = chart.categories.map((c) => categoryText(c, ctx.formats));
   const count = Math.max(names.length, 1);
-  const horizontal = chart.type === "bar" && chart.horizontal === true;
-  const width = horizontal
-    ? ctx.width / 4
-    : (ctx.width - gap.medium - valueWidth - LABEL_MARGIN) / count;
-  const band = plotHeight(ctx, chart.title, rows) / count;
-  const lines = horizontal
-    ? Math.min(2, Math.max(1, Math.floor(band / lineHeight(size.label))))
-    : 2;
-  const shown = names.map((name) => fitLabel(name, width, size.label, lines));
-  return distinctLabels(names, shown, "/categories");
+  const stacked = chart.type === "bar" && chart.horizontal === true;
+  const band = stacked
+    ? plotHeight(ctx, chart.title, rows) / count
+    : (ctx.width - ctx.theme.gap.medium - valueWidth - LABEL_MARGIN) / count;
+  return axisLabels(
+    names,
+    { band, stacked, side: ctx.width / 4 },
+    ctx.theme.size.label,
+    "/categories",
+  );
 }
 
 /** The option of a line or a bar chart. A single series needs no legend. */

@@ -19,7 +19,7 @@ import type {
 import { textWidth } from "../../fonts/metrics.ts";
 import type { ChartFormats } from "../formats.ts";
 import type { ChartTheme } from "../theme.ts";
-import { distinctLabels, fitLabel, lineHeight } from "./labels.ts";
+import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.ts";
 
 /** An ECharts option with the parts Pagestone registers. */
 export type EChartsOption = ComposeOption<
@@ -131,10 +131,10 @@ function legendRoom(ctx: Context, rows: number): number {
 export const LABEL_MARGIN = 8;
 
 /**
- * An axis of categories with every label, as `labels` print: fitted to their room by fitLabel,
- * so ECharts neither shortens nor leaves out any.
+ * An axis of categories with its labels as axisLabels fitted them, at their interval, so ECharts
+ * neither shortens nor leaves out any.
  */
-export function categoryAxis(ctx: Context, labels: readonly string[]) {
+export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
   const { theme } = ctx;
   return {
     type: "category" as const,
@@ -145,7 +145,7 @@ export function categoryAxis(ctx: Context, labels: readonly string[]) {
       color: theme.muted,
       fontSize: theme.size.label,
       margin: LABEL_MARGIN,
-      interval: 0,
+      interval,
     },
   };
 }

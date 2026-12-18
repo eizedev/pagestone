@@ -391,7 +391,8 @@ All notable changes to Pagestone are listed here. The format follows
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
-  label fail the chart with the new code `chart-labels-ambiguous` at their field
+  label fail the chart with the new code `chart-labels-ambiguous` at their field. An axis too
+  dense for that prints every k-th label in full, at a fixed interval
   ([#281](https://github.com/eizedev/pagestone/issues/281)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values

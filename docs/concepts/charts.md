@@ -185,20 +185,20 @@ Titles, categories, series names and slice labels are printed as written. Markup
 `{name}` in a label shows as those characters and is never read as HTML or as an ECharts template.
 Control characters are dropped, a tab too; a line break starts a new line.
 
-Every category prints, and so does every row and column of a heatmap and every series in the
-legend. A label wraps at spaces to at most two lines in its room, and the second line ends with an
-ellipsis when more would follow:
+Every category, every row and column of a heatmap, and every series in the legend prints:
 
-- Below the plot, a category's room is its share of the plot's width.
-- Beside horizontal bars and heatmap rows, it is a quarter of the chart's width, and one line
-  where a bar or row is too low for two.
-- In the legend, a series name has one line in a third of the chart's width.
+| Where | A label's room | Lines |
+| --- | --- | --- |
+| Below the plot | the category's share of the plot's width | two |
+| Beside horizontal bars and heatmap rows | a quarter of the chart's width | two, one where a bar or row is too low |
+| In the legend | a third of the chart's width | one |
+| A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them apart, as for a line over 365 days | one, in full up to a quarter of the chart's width |
 
-The room is measured with the widths of the body font, Inter, as the PDF prints it; see
-[fonts](#fonts). Two different names that print as the same label fail the chart with
-`chart-labels-ambiguous` at the field that holds them, such as `category`, `x`, `y` or `series`:
-shorten them so they differ early on. At 480 points wide, six categories have room for about 16
-characters on each of their two lines.
+A label wraps at spaces, and its last line ends with an ellipsis when more would follow. The room
+is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
+Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
+the field that holds them, such as `category`, `x`, `y` or `series`: shorten them so they differ
+early on. At 480 points wide, six categories have room for about 16 characters on each line.
 
 ## Numbers and dates
 

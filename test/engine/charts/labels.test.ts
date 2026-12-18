@@ -1,5 +1,6 @@
 // Every category, heatmap row and column, and legend entry prints, wrapped to its room at most two
-// lines; names that would print as the same label are refused (#281).
+// lines; names that would print as the same label are refused. An axis too dense for that prints
+// every k-th label in full at a fixed interval (#281).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { fitLabel } from "../../../src/engine/charts/echarts/labels.ts";
@@ -83,5 +84,41 @@ suite("category labels", () => {
       series: [long("1"), long("2")].map((name) => ({ name, values: [1, 2] })),
     });
     await assert.rejects(legend, { code: "chart-labels-ambiguous", path: "/series" });
+  });
+});
+
+suite("a dense axis", () => {
+  /** The printed labels among `names`, by their place, of `chart`. */
+  async function printed(chart: unknown, names: string[]): Promise<number[]> {
+    const shown = texts(await render(chart));
+    return names.flatMap((name, i) => (shown.includes(name) ? [i] : []));
+  }
+
+  /** Asserts that `places` are 0, k, 2k and so on, for a k above 1, and returns k. */
+  function everyKth(places: number[]): number {
+    const every = places[1] ?? 0;
+    assert.ok(every > 1, places.join(", "));
+    assert.deepEqual(
+      places,
+      places.map((_, i) => i * every),
+    );
+    return every;
+  }
+
+  test("of a line over 50 weeks prints every k-th week in full", async () => {
+    const weeks = Array.from({ length: 50 }, (_, i) => `W${String(i + 1).padStart(2, "0")}`);
+    const values = weeks.map((_, i) => i);
+    everyKth(
+      await printed({ type: "line", categories: weeks, series: [{ name: "s", values }] }, weeks),
+    );
+  });
+
+  test("of a heatmap with 100 columns and rows prints every k-th of each", async () => {
+    const names = (prefix: string) =>
+      Array.from({ length: 100 }, (_, i) => `${prefix}${String(i)}`);
+    const [x, y] = [names("x"), names("y")];
+    const chart = { type: "heatmap", x, y, values: y.map(() => x.map(() => 1)) };
+    everyKth(await printed(chart, x));
+    everyKth(await printed(chart, y));
   });
 });
