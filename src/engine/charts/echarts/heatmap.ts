@@ -6,6 +6,7 @@ import { categoryKey, categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
 import { axisLabels, labelWidth } from "./labels.ts";
+import { valueLabelsFit } from "./value-labels.ts";
 import {
   base,
   categoryAxis,
@@ -189,7 +190,7 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
     ctx.warn,
     chart.x.map(categoryKey),
   );
-  return { x, y };
+  return { x, y, cell: { across: band, up: rowBand } };
 }
 
 /**
@@ -240,7 +241,12 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
     silent: true,
     data: cells(theme, chart, steps),
     itemStyle: { borderColor: theme.page, borderWidth: theme.stroke.thin },
-    label: { show: chart.labels ?? false, formatter: ({ value }) => valueText(ctx, value) },
+    label: {
+      show:
+        chart.labels === true &&
+        valueLabelsFit(ctx, chart.values.flat(), labels.cell.across, labels.cell.up),
+      formatter: ({ value }) => valueText(ctx, value),
+    },
   };
   const gaps: HeatmapSeriesOption = {
     type: "heatmap",

@@ -58,14 +58,19 @@ suite("key figures", () => {
   test("with a target: the target, the exact deviation with its sign, and whether it is met", () => {
     const html = render(uptime);
     assert.match(html, /^<div class="ps-kpi ps-kpi-met">/);
-    assert.match(html, /Target 99\.90% <span class="ps-kpi-deviation">\+0\.05%</);
+    assert.match(
+      html,
+      /<span class="ps-kpi-deviation"><span class="ps-kpi-arrow ps-kpi-up"><\/span>\+0\.05%<span class="ps-kpi-mark"><\/span><\/span> <span class="ps-kpi-target">Target 99\.90%<\/span>/,
+    );
     const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
     assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
+    // above a target where lower is better: the triangle points up, in the colour of a miss
+    assert.match(lower, /"ps-kpi-arrow ps-kpi-up"/);
     const equal = render({ ...uptime, value: "99.90" });
-    assert.match(equal, /ps-kpi-met.*>0\.00%</);
+    assert.match(equal, /ps-kpi-met.*"ps-kpi-deviation">0\.00%</);
     // a miss that rounds to zero keeps its minus, so the figure says what the mark says
     const close = render({ ...uptime, value: "99.8996" });
-    assert.match(close, /ps-kpi-missed.*>-0\.00%</);
+    assert.match(close, /ps-kpi-missed.*ps-kpi-down"><\/span>-0\.00%</);
   });
 
   test("amounts as decimal text stay exact, in the locale of numbers", () => {
@@ -90,7 +95,7 @@ suite("the mark of a key figure's target", () => {
   test("a met or missed target is also marked without colour, after the deviation", () => {
     // the mark sits inside the deviation, which does not wrap, so it never stands on a line alone
     const mark =
-      /<span class="ps-kpi-deviation">[^<]*<span class="ps-kpi-mark"><\/span><\/span><\/div>/;
+      /<span class="ps-kpi-deviation">(<span class="ps-kpi-arrow [^"]+"><\/span>)?[^<]*<span class="ps-kpi-mark"><\/span><\/span>/;
     assert.match(render(uptime), mark);
     const missed = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
     assert.match(missed, /^<div class="ps-kpi ps-kpi-missed">/);
@@ -100,9 +105,36 @@ suite("the mark of a key figure's target", () => {
       new URL("../../../src/engine/blocks/blocks.css", import.meta.url),
       "utf8",
     );
-    assert.match(css, /\.ps-kpi-deviation \{\s*white-space: nowrap;/);
+    assert.match(css, /\.ps-kpi-deviation \{[^}]*white-space: nowrap;/);
     assert.match(css, /\.ps-kpi-met \.ps-kpi-mark::before \{[^}]*border-width: 0 /);
     assert.match(css, /\.ps-kpi-missed \.ps-kpi-mark::after \{[^}]*rotate\(-45deg\)/);
+  });
+});
+
+suite("the state of a key figure", () => {
+  test("shows at the value, as a triangle in the status colour, not as a coloured edge", () => {
+    const css = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+    const blocks = css("../../../src/engine/blocks/blocks.css");
+    assert.match(blocks, /\.ps-kpi-met \{\s*--ps-kpi-state: var\(--ps-color-status-ok\);/);
+    assert.match(blocks, /\.ps-kpi-missed \{\s*--ps-kpi-state: var\(--ps-color-status-bad\);/);
+    assert.match(
+      blocks,
+      /\.ps-kpi-arrow\.ps-kpi-up \{\s*border-bottom: [^;]+ var\(--ps-kpi-state\);/,
+    );
+    assert.match(
+      blocks,
+      /\.ps-kpi-arrow\.ps-kpi-down \{\s*border-top: [^;]+ var\(--ps-kpi-state\);/,
+    );
+    // the deviation stays in the text colour: the status colours are too light for small text
+    assert.match(blocks, /\.ps-kpi-deviation \{[^}]*color: var\(--ps-color-text-default\);/);
+    // the block has one thin border all round, in the default line colour, and no fill
+    assert.match(
+      blocks,
+      /\.ps-kpi \{[^}]*border: var\(--ps-border-width\) solid var\(--ps-color-line-default\);/,
+    );
+    for (const sheet of [blocks, css("../../../src/engine/templates/builtin/sla.css")]) {
+      assert.doesNotMatch(sheet, /\.ps-kpi(-met|-missed)? \{[^}]*(border-(left|top)|background)/);
+    }
   });
 });
 

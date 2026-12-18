@@ -1,9 +1,9 @@
 // A pie's labels: each slice's value, its share of the whole with `share`, no label for a slice of
-// 0, and the warnings of a pie that may mislead: slices of 0, percentages that do not add up, or
-// more slices than it labels.
+// 0, its names again in the legend below, and the warnings of a pie that may mislead: slices of
+// 0, percentages that do not add up, or more slices than it labels.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { PIE_SLICES_LABELLED } from "../../../src/engine/charts/echarts/round.ts";
+import { PIE_SLICES_LABELLED } from "../../../src/engine/charts/echarts/pie.ts";
 import { CODES } from "../../../src/engine/index.ts";
 import type { ChartRenderOptions } from "../../../src/engine/charts/echarts/renderer.ts";
 import type { RenderWarning } from "../../../src/engine/warnings.ts";
@@ -28,9 +28,10 @@ const NBSP = "\u00a0";
 suite("a pie's labels", () => {
   test("show the value, and with share its share of the whole on a line of its own", async () => {
     // the fixtures' numbers locale is de-DE
-    assert.deepEqual(texts(await render(pie([1, 3]))), ["s0", "1", "s1", "3"]);
+    // the labels outside, then the legend below
+    assert.deepEqual(texts(await render(pie([1, 3]))), ["s0", "1", "s1", "3", "s0", "s1"]);
     const shown = texts(await render(pie([1, 3], true)));
-    assert.deepEqual(shown, ["s0", "1", `25,0${NBSP}%`, "s1", "3", `75,0${NBSP}%`]);
+    assert.deepEqual(shown, ["s0", "1", `25,0${NBSP}%`, "s1", "3", `75,0${NBSP}%`, "s0", "s1"]);
   });
 
   test("never show a slice with a value as 0.0 % or, beside others, as 100.0 %", async () => {
@@ -50,13 +51,25 @@ suite("a pie's labels", () => {
   test("keep every category of a crowded pie, with the share after the value", async () => {
     const values = Array.from({ length: 14 }, (_, i) => i + 1);
     const shown = texts(await render(pie(values, true), { width: 300, height: 200 }));
-    assert.equal(shown.filter((text) => /^s\d+$/.test(text)).length, 14, shown.join(" | "));
+    // each name outside its slice and in the legend
+    assert.equal(shown.filter((text) => /^s\d+$/.test(text)).length, 28, shown.join(" | "));
     assert.ok(shown.includes(`1 (1,0${NBSP}%)`), shown.join(" | "));
   });
 
   test("leave out a slice of 0, which has no area to point at, and warn", async () => {
     const shown = texts(await render(pie([2, 0, 2], true)));
-    assert.deepEqual(shown, ["s0", "2", `50,0${NBSP}%`, "s2", "2", `50,0${NBSP}%`]);
+    // the legend names it with its value, which no label shows
+    assert.deepEqual(shown, [
+      "s0",
+      "2",
+      `50,0${NBSP}%`,
+      "s2",
+      "2",
+      `50,0${NBSP}%`,
+      "s0",
+      "s1 0",
+      "s2",
+    ]);
     assert.deepEqual(await warned(pie([2, 0, 2])), ["pie-slice-unlabelled /slices"]);
     assert.deepEqual(await warned(pie([2, 2])), []);
   });
