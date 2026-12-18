@@ -3,7 +3,7 @@ import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
-import { outline, seriesColour, textOn } from "../theme.ts";
+import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import {
   base,
@@ -23,19 +23,62 @@ import {
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
 
+/**
+ * The dash of series `index`, one per round of colours (seriesMark): solid, then dashed, then dotted,
+ * then solid again. The lengths are those ECharts gives "dashed" and "dotted" at the width of a line,
+ * written out so that a line's wider casing keeps them and its gaps stay gaps.
+ */
+function dash(theme: Context["theme"], index: number): "solid" | number[] {
+  const width = theme.stroke.strong;
+  const dashes = ["solid", [4 * width, 2 * width], [width, width]] as const;
+  const kind = dashes[seriesMark(theme, index).round % dashes.length] ?? "solid";
+  return kind === "solid" ? kind : [...kind];
+}
+
+/**
+ * Under each line whose colour lacks contrast against the page, a wider line in color.line.strong,
+ * so it stands out from the page by 3:1 like the outline of a bar (WCAG 2.2, 1.4.11). It has no
+ * name, so the legend leaves it out, and all of them lie under every line. It takes the line's dash.
+ */
+function casings(ctx: Context, chart: LineChart): LineSeriesOption[] {
+  const { theme } = ctx;
+  return chart.series.flatMap((series, i) =>
+    outline(theme, seriesColour(theme, i)).borderWidth === 0
+      ? []
+      : [
+          {
+            type: "line",
+            data: [...series.values],
+            silent: true,
+            symbol: "none",
+            lineStyle: {
+              color: theme.lineStrong,
+              width: theme.stroke.strong + 2 * theme.stroke.thin,
+              type: dash(theme, i),
+            },
+          },
+        ],
+  );
+}
+
 function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): LineSeriesOption[] {
   const { theme } = ctx;
-  return chart.series.map((series, i) => {
+  const lines = chart.series.map((series, i): LineSeriesOption => {
     const colour = seriesColour(theme, i);
+    const { symbol } = seriesMark(theme, i);
     return {
       type: "line",
       name: names[i] ?? series.name,
       data: [...series.values],
       silent: true,
-      symbol: "circle",
+      symbol,
       symbolSize: theme.gap.small * 1.5,
       showSymbol: chart.categories.length <= MOST_POINTS_SHOWN,
-      lineStyle: { color: colour, width: theme.stroke.strong },
+      lineStyle: {
+        color: colour,
+        width: theme.stroke.strong,
+        type: dash(theme, i),
+      },
       itemStyle: { color: colour, ...outline(theme, colour) },
       ...(chart.area ? { areaStyle: { color: colour, opacity: 0.15 } } : {}),
       label: {
@@ -46,6 +89,7 @@ function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): L
       },
     };
   });
+  return [...casings(ctx, chart), ...lines];
 }
 
 function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): BarSeriesOption[] {
@@ -187,6 +231,16 @@ function categoryLabels(
   );
 }
 
+/**
+ * The legend's items: for a line chart each with the marker of its points, whose shape tells apart
+ * series that share a colour; for bars the legend's swatch.
+ */
+function legendItems(ctx: Context, chart: LineChart | BarChart, names: readonly string[]) {
+  return names.map((name, i) =>
+    chart.type === "line" ? { name, icon: seriesMark(ctx.theme, i).symbol } : { name },
+  );
+}
+
 /** The option of a line or a bar chart. A single series needs no legend. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = legendNames(
@@ -206,7 +260,8 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows),
-    ...(rows > 0 ? { legend: legend(ctx) } : {}),
+    // the legend names the series with their markers; a line's casing has no name and stays out of it
+    ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? values : categories,
     yAxis: horizontal ? { ...categories, inverse: true } : values,

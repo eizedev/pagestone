@@ -327,6 +327,10 @@ An installation from npm has no docs to serve.
   set it to the server's address and `/docs/`, such as `https://reports.example/docs/`.
 - **Only the server's own origin**: every page carries a content security policy that lets it
   load nothing from another host. The pages' links to other sites, such as GitHub, stay links.
+- **For agents**: `/docs/llms.txt` lists the pages, `/docs/llms-full.txt` holds them all in one
+  file, and each page has its Markdown beside it, such as `/docs/reference/rest-api/index.md`. Their
+  links are relative, so they also hold behind a proxy that serves the server under a path. The
+  copy names no address as its home: its pages have no canonical link, and it has no sitemap.
 
 ## The OpenAPI document
 

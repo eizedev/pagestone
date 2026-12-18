@@ -7,7 +7,8 @@ description: How Pagestone draws line, bar, pie, gauge and heatmap charts of a d
 
 A chart shows numbers from the report as lines, bars, a pie, a gauge or a heatmap. Pagestone draws
 it on the server with [ECharts](https://echarts.apache.org/) and places the finished SVG in the
-page. The print page runs no script, so nothing is drawn there.
+page. The print page runs no script, so nothing is drawn there. The SVG passes the chart's profile
+of the [SVG check](svg.md#a-charts-profile) on its way.
 
 A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
@@ -33,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
@@ -225,7 +226,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 
 | What | Token |
 | --- | --- |
-| Series, in order; after the last, the first again | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
+| Series, in order; after the last, the first again ([telling series apart](#telling-series-apart)) | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
@@ -233,14 +234,29 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
-whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
-which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline: on a line chart,
-the points carry the outline, and they show while a series has 60 points or fewer.
+Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
+contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
+line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
+`color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.
+
+### Telling series apart
+
+The default colours have different hues and lightness, so that neighbouring series stay apart for
+readers with a colour vision deficiency (protanopia, deuteranopia, tritanopia) too. A test measures
+each pair. In black-and-white print only the lightness is left, and eight colours cannot all differ
+clearly in it, so a line chart does not rely on colour alone:
+
+- Each line marks its points with a shape, in turn a circle, a square, a triangle and a diamond.
+  The legend shows each series with its colour and shape. Over 60 points a line shows no points,
+  and lines of one colour differ in their dash.
+- After the last colour, the colours start again. A line of the second round is dashed, of the
+  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
+  share colour and shape, in a design with six chart colours or more.
+- Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
+  before it, unless the design adds `color.chart.9` and up.
 
 ## Fonts
 
@@ -256,22 +272,6 @@ default design names DejaVu Sans after Inter, so a symbol in a label, such as `�
 the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
 after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
 drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
-
-## Safe by more than one layer
-
-Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
-ECharts returns then passes the chart's profile of the [SVG check](svg.md), with an allowlist:
-shapes, text, gradients and clip paths, with each attribute checked for its form. A `style`
-attribute keeps only font declarations. Anything else is dropped, such as links, images, scripts,
-style elements, event handlers and foreign content. What stays keeps within the bounds and the
-drawing cost every SVG of a report keeps within. Every id in the SVG starts with an id the template
-gives, so two charts on one page never share one, and the same chart always gives the same SVG.
-
-The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
-standalone SVG file.
-
-The print page is the other layer: it runs without JavaScript and loads nothing but `data:` URLs
-([network requests](../network-requests.md)). ECharts makes no request of its own.
 
 ## Limits
 
