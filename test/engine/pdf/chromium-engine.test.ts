@@ -217,13 +217,15 @@ suite("a host that does not allow the sandbox", () => {
   });
 });
 
-/** An engine whose launcher always fails, how often it was called, and its clock. */
-function brokenEngine() {
+/**
+ * An engine whose launcher always fails with `message`, how often it was called, and its clock.
+ */
+function brokenEngine(message = "no browser here") {
   const state = { launches: 0, now: 0 };
   const engine = createChromiumEngine({
     launch: () => {
       state.launches += 1;
-      return Promise.reject(new Error("no browser here"));
+      return Promise.reject(new Error(message));
     },
     now: () => state.now,
   });
@@ -284,6 +286,18 @@ suite("the wait after a failed start", () => {
     }
     assert.equal(state.launches, 9);
     assert.equal(waits.at(-1), LONGEST_WAIT_MS);
+    await engine.close();
+  });
+
+  test("a missing sandbox waits as long, and is not refused for good", async () => {
+    const { engine, state } = brokenEngine("Chromium sandboxing failed!");
+    await rejectsWith(engine.print(DOCUMENT), "sandbox");
+    await rejectsWith(engine.print(DOCUMENT), "sandbox");
+    assert.equal(state.launches, 1);
+    // unlike unsafe, the next start comes once the wait is over
+    state.now = FIRST_WAIT_MS;
+    await rejectsWith(engine.print(DOCUMENT), "sandbox");
+    assert.equal(state.launches, 2);
     await engine.close();
   });
 
