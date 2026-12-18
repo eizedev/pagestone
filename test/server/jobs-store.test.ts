@@ -149,7 +149,8 @@ test("a job removed or expired is told, so its webhook stops with it", async () 
     await jobs.cancel("alice", deleted.id);
     assert.deepEqual(removed, [deleted.id]);
     now += 200;
-    await jobs.sweep();
+    // two sweeps at once, as the sweeper's timer and a new job's own sweep can meet
+    await Promise.all([jobs.sweep(), jobs.sweep()]);
     assert.deepEqual(removed, [deleted.id, expiring.id]);
   } finally {
     await close();
