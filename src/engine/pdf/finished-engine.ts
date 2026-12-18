@@ -1,13 +1,12 @@
 // The one path every PDF leaves an engine by: the check and the metadata of finish/ wrapped around
 // the engine that prints. Each engine's factory returns its engine wrapped in this, so the command
 // line, the server and MCP get the check without calling it themselves. A wrapped engine carries a
-// mark that copying its properties keeps, and a test fails for an engine factory exported from
-// index.ts whose engine lacks it (test/engine/pdf/factories.test.ts).
+// mark that copying its properties keeps; pdf-engine.ts names the test that checks it.
 import { DEFAULT_BRANDING } from "../branding.ts";
 import { finishPdf } from "./finish/finish.ts";
 import type { PdfEngine, PdfJob } from "./pdf-engine.ts";
 
-/** The mark of a wrapped engine: a symbol no other module has, so nothing else can set it. */
+/** The mark of a wrapped engine: no other module can name it, so only finished() or a copy of its result carries it. */
 const CHECKED = Symbol("checked");
 
 /**

@@ -66,8 +66,7 @@ external fonts, scripts and a meta refresh. None of them reaches the network or 
 
 ## The finished PDF
 
-Every PDF is checked before it leaves Pagestone, whichever interface asked for it and whichever
-engine printed it: a test fails for an engine that would return its PDFs without the check. A future Chromium
+Every PDF is checked before it leaves Pagestone, whichever interface asked for it. A future Chromium
 may write things into a PDF that the print page cannot see. The check reads every object of the
 PDF, also objects inside compressed object streams and objects nothing refers to. The job fails
 with the error `refused` when the PDF holds:
