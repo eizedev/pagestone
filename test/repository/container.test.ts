@@ -95,6 +95,19 @@ test("the Compose file publishes the server without sign-in on the host's loopba
   assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
 });
 
+test("the Compose file keeps the jobs in a volume, in the folder the image makes for its user", () => {
+  const dockerfile = read("docker/Dockerfile");
+  const compose = read("docker/compose.yaml");
+  // the server takes jobs.dir only as its user's with mode 0700; an empty volume takes both
+  const folder = /--owner 10001 --group 10001 --mode 0700 (\S+)$/m.exec(dockerfile)?.[1];
+  assert.equal(folder, "/var/lib/pagestone/jobs");
+  assert.match(compose, new RegExp(`^\\s+- jobs:${folder}$`, "m"));
+  assert.match(compose, new RegExp(`^\\s+PAGESTONE_JOBS_DIR: ${folder}$`, "m"));
+  assert.match(compose, /^volumes:\n {2}jobs:$/m);
+  // without the volume, the image's root is read-only: the operator sets jobs.dir with one
+  assert.ok(!dockerfile.includes("PAGESTONE_JOBS_DIR"), "the image does not set jobs.dir itself");
+});
+
 test("the image builds its docs with the commit of the shared design the docs site uses", () => {
   const image = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(read("docker/Dockerfile"))?.[1];
   const site = /eizedev\/brand\/docs-site@([0-9a-f]{40})/.exec(

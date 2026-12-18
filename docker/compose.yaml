@@ -33,6 +33,8 @@ services:
     volumes:
       # the requests and data files the command line reads
       - ${PAGESTONE_TEMPLATES:?the folder of the requests and data files, relative to this file}:/templates:ro
+      # the PDFs of jobs and the requests that wait, on disk rather than in /tmp's memory
+      - jobs:/var/lib/pagestone/jobs
     # the server's port, published on the host's loopback only
     ports:
       - "127.0.0.1:8080:8080"
@@ -46,3 +48,8 @@ services:
       # the name other containers on this network call it by, which the Host check lets through
       # (docs/reference/rest-api.md#host-and-origin)
       PAGESTONE_SERVER_ALLOWED_HOSTS: pagestone
+      # the folder of the volume above (docs/getting-started/container.md#the-jobs-folder)
+      PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs
+
+volumes:
+  jobs:

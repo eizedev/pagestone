@@ -79,6 +79,7 @@ docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
+  --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
   --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
   pagestone
 ```
@@ -162,15 +163,16 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`, and the requests of the jobs that wait: give them a volume of their own. |
+| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
-| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
+| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
 | `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"` | Lets the server start without sign-in ([above](#the-server-in-the-image)). |
+| | `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | The [jobs' folder](#the-jobs-folder), `jobs.dir`. |
 
 What you set:
 
@@ -183,6 +185,34 @@ What you set:
 
 Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
 `shm_size`.
+
+### The jobs' folder
+
+The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
+files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
+`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file sets
+`PAGESTONE_JOBS_DIR` to it. The server takes only a folder its user owns with mode 0700, and
+refuses to start on any other. Where the folder lives is your choice:
+
+- **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
+  folder.
+- **A folder on the host.** Create it for the user 10001, and mount it in place of the volume:
+
+    ```bash
+    sudo install --directory --owner 10001 --group 10001 --mode 0700 /srv/pagestone/jobs
+    ```
+
+    ```yaml
+        volumes:
+          - /srv/pagestone/jobs:/var/lib/pagestone/jobs
+    ```
+
+- **A persistent volume on Kubernetes.** It needs the same owner and mode; an init container can
+  set them ([storage](../reference/rest-api.md#jobs)).
+
+The server removes the job files it finds there when it starts, so the folder holds nothing worth a
+backup. Remote storage such as S3 is not supported yet
+([#54](https://github.com/eizedev/pagestone/issues/54)).
 
 Without Compose, `docker run` takes the same settings, with the image built above:
 

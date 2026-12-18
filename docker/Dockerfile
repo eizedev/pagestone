@@ -112,7 +112,10 @@ RUN apt-get update \
   # the user Pagestone runs as; its home is the temporary folder, the one place it may write
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
-    --shell /usr/sbin/nologin pagestone
+    --shell /usr/sbin/nologin pagestone \
+  # the folder for jobs.dir, which the server takes only with mode 0700 and as its user's: an empty
+  # volume mounted there takes both (docs/getting-started/container.md#the-jobs-folder)
+  && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
 COPY --from=docs /src/site /opt/pagestone/site
 COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs
