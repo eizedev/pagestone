@@ -122,27 +122,27 @@ the command line, in Problem Details.
 | <span id="text-output-too-large"></span>`text-output-too-large` | critical | A text block's HTML is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
 | <span id="text-table-too-large"></span>`text-table-too-large` | critical | A table in a text block is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
 | <span id="text-nesting-too-deep"></span>`text-nesting-too-deep` | critical | A text block nests its elements deeper than its limit. | Nest lists and quotes less deeply. [more](../concepts/text.md#limits) |
-| <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-timeout"></span>`diagram-timeout` | critical | Drawing a diagram took longer than its limit. | Draw a smaller diagram, or split it in two. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-syntax"></span>`diagram-syntax` | critical | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-content"></span>`diagram-content` | critical | A diagram's SVG holds something a report does not take, such as a link. | Leave out links and clicks from the diagram. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-aborted"></span>`diagram-aborted` | critical | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#errors) |
+| <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-timeout"></span>`diagram-timeout` | critical | Drawing a diagram took longer than its limit. | Draw a smaller diagram, or split it in two. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-syntax"></span>`diagram-syntax` | critical | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md) |
+| <span id="diagram-content"></span>`diagram-content` | critical | A diagram's SVG holds something a report does not take, such as a link. | Leave out links and clicks from the diagram. [more](../concepts/diagrams.md#what-a-diagram-can-and-cannot-do) |
+| <span id="diagram-aborted"></span>`diagram-aborted` | critical | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#limits) |
 
 ## Templates
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="template-unknown"></span>`template-unknown` | critical | The request names a template the operator does not offer. | Name one of the operator's templates, such as report. [more](../concepts/templates.md#errors) |
-| <span id="template-contract"></span>`template-contract` | critical | The template requires a field the render does not have. | Ask the operator to check the template's fields. [more](../concepts/templates.md#errors) |
-| <span id="template-syntax"></span>`template-syntax` | critical | The template is no valid Liquid, or names a filter that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#errors) |
-| <span id="template-render"></span>`template-render` | critical | Rendering the template failed, for example on a variable or a partial that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#errors) |
+| <span id="template-unknown"></span>`template-unknown` | critical | The request names a template the operator does not offer. | Name one of the operator's templates, such as report. [more](../concepts/templates.md#choosing-a-template) |
+| <span id="template-contract"></span>`template-contract` | critical | The template requires a field the render does not have. | Ask the operator to check the template's fields. [more](../concepts/templates.md#what-a-template-gets) |
+| <span id="template-syntax"></span>`template-syntax` | critical | The template is no valid Liquid, or names a filter that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
+| <span id="template-render"></span>`template-render` | critical | Rendering the template failed, for example on a variable or a partial that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
 | <span id="template-limit"></span>`template-limit` | critical | The template's source, its render time or what it allocates is over a limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-memory"></span>`template-memory` | critical | The template's worker ran out of its heap. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-timeout"></span>`template-timeout` | critical | The template's render took longer than its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-output"></span>`template-output` | critical | The template's HTML grew past its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
-| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#errors) |
+| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#limits) |
 
 ## Printing
 
