@@ -3,11 +3,12 @@
 // A route or a status the document leaves out fails here, and so does a field of a problem that
 // its schema does not name. A path the document does not list answers 404, which no path can list.
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { Validator, type Schema } from "@cfworker/json-schema";
-import { JobTimeoutError, PdfEngineError } from "../../src/engine/index.ts";
+import { JobTimeoutError, newToken, PdfEngineError, tokenHash } from "../../src/engine/index.ts";
 import {
   docsSite,
   FAKE_PDF,
@@ -44,26 +45,31 @@ after(async () => {
   rmSync(dirname(site), { recursive: true, force: true });
 });
 
-/** `schema` with its references into the document's components put in place, at any depth. */
-function resolved(schema: Schema): Schema {
+/** `schema` with its references into the components of `within` put in place, at any depth. */
+function resolved(schema: Schema, within: Document = document): Schema {
   const ref = schema.$ref;
   if (typeof ref === "string" && ref.startsWith("#/components/schemas/")) {
-    const found = document.components.schemas[ref.slice("#/components/schemas/".length)];
+    const found = within.components.schemas[ref.slice("#/components/schemas/".length)];
     assert.ok(found !== undefined, ref);
-    return resolved(found);
+    return resolved(found, within);
   }
   const walk = (value: unknown): unknown =>
     Array.isArray(value)
       ? value.map(walk)
       : typeof value === "object" && value !== null
-        ? resolved(value)
+        ? resolved(value, within)
         : value;
   return Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, walk(value)]));
 }
 
-/** Checks `response` of `method` on `path` against the document. */
-async function conforms(method: string, path: string, response: Response): Promise<void> {
-  const operation = document.paths[path]?.[method];
+/** Checks `response` of `method` on `path` against the document, or the one `within`. */
+async function conforms(
+  method: string,
+  path: string,
+  response: Response,
+  within = document,
+): Promise<void> {
+  const operation = within.paths[path]?.[method];
   assert.ok(operation !== undefined, `${method} ${path} is not in the document`);
   const documented = operation.responses[String(response.status)];
   assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
@@ -79,7 +85,7 @@ async function conforms(method: string, path: string, response: Response): Promi
   assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
   if (type.endsWith("json") && content.schema !== undefined) {
     const body: unknown = await response.json();
-    const result = new Validator(resolved(content.schema), "2020-12").validate(body);
+    const result = new Validator(resolved(content.schema, within), "2020-12").validate(body);
     assert.ok(result.valid, `${method} ${path}: ${JSON.stringify(result.errors)}`);
     if (type === "application/problem+json") {
       assert.equal((body as { status: number }).status, response.status);
@@ -183,6 +189,11 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     "/v1/openapi.json",
     await fetch(new URL("/v1/openapi.json", running.server.url)),
   ],
+  "a token in the address": async () => [
+    "get",
+    "/healthz",
+    await fetch(new URL("/healthz?access_token=x", running.server.url)),
+  ],
   "the list of schemas": async () => [
     "get",
     "/v1/schemas/",
@@ -260,6 +271,30 @@ test("answers a server that is not ready as the OpenAPI document says", async ()
   } finally {
     await server.close();
   }
+});
+
+test("answers 401 and 403 of a server with tokens as its OpenAPI document says", async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "pagestone-contract-"));
+  t.after(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const config = join(folder, "config.json");
+  const scopeless = newToken();
+  const sha256 = tokenHash(scopeless).toString("base64url");
+  writeFileSync(config, JSON.stringify({ auth: { tokens: [{ name: "a", sha256, scopes: [] }] } }));
+  const signed = await started({ PAGESTONE_CONFIG: config });
+  t.after(() => signed.server.close());
+  const own = (await (
+    await fetch(new URL("/v1/openapi.json", signed.server.url))
+  ).json()) as Document;
+  const render = (headers: Record<string, string>) =>
+    fetch(new URL("/v1/render", signed.server.url), {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify(invoice()),
+    });
+  await conforms("post", "/v1/render", await render({}), own);
+  await conforms("post", "/v1/render", await render({ authorization: `Bearer ${scopeless}` }), own);
 });
 
 test("answers a job past a limit and a job that runs as the OpenAPI document says", async () => {

@@ -179,6 +179,19 @@ export {
   type SettingsProblem,
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+// static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
+export {
+  expiresProblem,
+  hashBytes,
+  isExpired,
+  nameProblem,
+  newToken,
+  SCOPES,
+  TOKEN_NAME_LENGTH,
+  tokenHash,
+  type Scope,
+  type TokenEntry,
+} from "./auth/tokens.ts";
 // the version every interface reports
 export { packageVersion } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";

@@ -69,6 +69,9 @@ function allowed(setting: Setting): string {
       return setting.values.map((value) => `\`${value}\``).join(", ");
     case "folder":
       return "the absolute path of a folder";
+    case "tokens":
+      // the tokens have no table: their page describes the list
+      return "a list of tokens";
   }
 }
 
@@ -84,7 +87,7 @@ export function settingsTable(group: keyof typeof STARTS): string {
   const settings = SETTINGS.filter((setting) => setting.key.startsWith(`${group}.`));
   const cells = (setting: Setting) => [
     `\`${setting.key}\``,
-    `\`${setting.variable}\``,
+    `\`${setting.variable ?? "none"}\``,
     shownDefault(setting),
     allowed(setting),
     // a ceiling is the most a limit can take; the server's settings are no limits

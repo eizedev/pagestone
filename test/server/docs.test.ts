@@ -158,3 +158,25 @@ test("answers a file gone since the start as no page", async () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("keeps the docs open on a server with sign-in", async () => {
+  // an empty list of tokens: sign-in that no token passes, so only the open routes answer
+  const config = join(dirname(site), "config.json");
+  writeFileSync(config, JSON.stringify({ auth: { tokens: [] } }));
+  const running = await started({ PAGESTONE_CONFIG: config }, undefined, site);
+  try {
+    const page = await get(running, "/docs/");
+    assert.equal(page.status, 200);
+    await page.arrayBuffer();
+    const validate = await fetch(new URL("/v1/validate", running.server.url), { method: "POST" });
+    assert.equal(validate.status, 401);
+    await validate.arrayBuffer();
+    const document = (await (await get(running, "/v1/openapi.json")).json()) as {
+      paths: Record<string, { get?: { security?: unknown } }>;
+    };
+    assert.ok(document.paths["/docs/{page}"]?.get !== undefined);
+    assert.equal(document.paths["/docs/{page}"]?.get?.security, undefined);
+  } finally {
+    await running.server.close();
+  }
+});
