@@ -206,7 +206,8 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
 /**
  * The template the input names, and every block rendered in `context`, for a template that places
  * them, after the warnings of the request's design (tokens/small-text.ts). `draw` false leaves each
- * diagram empty instead of drawing it in the browser: a check that prints nothing. Throws what renderDocument throws for the template and the blocks.
+ * diagram empty instead of drawing it in the browser: a check that prints nothing. Throws what
+ * renderDocument throws for the template and the blocks.
  */
 async function sectionsOf(
   input: DocumentInput,

@@ -74,7 +74,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   ),
   "text-too-small": entry(
     "warning",
-    "The design sets font.size.small or font.size.chart below 7 pt. Captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend print too small to read well on paper.",
+    "The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
     "Give the token a size of at least 7 pt, such as the default design's 7.5 pt.",
     {
       example: "A design whose font.size.chart is 6 pt.",
