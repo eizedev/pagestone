@@ -7,9 +7,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { retryAfter } from "../../src/server/render-times.ts";
-import { FAKE_PDF, problemOf, started, TYPICAL_RENDER_MS } from "./helpers.ts";
+import { FAKE_PDF, linesOf, problemOf, started, TYPICAL_RENDER_MS } from "./helpers.ts";
 import { conformsTo, type Document } from "./contract-helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
 
 test("a caller past jobs.maxPerOwner gets 429 with Retry-After", async () => {
   const running = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
@@ -76,7 +77,7 @@ test("a PDF that would pass jobs.maxStoredBytes is not kept, and its job fails",
 });
 
 test(
-  "a PDF that cannot be written to jobs.dir is not kept, and its job fails",
+  "a PDF that cannot be written to jobs.dir is not kept, its job fails, and its line names why",
   // root writes into a folder without write permission, so the folder could not refuse it
   { skip: process.platform === "win32" || process.getuid?.() === 0 },
   async () => {
@@ -94,6 +95,13 @@ test(
       const failed = await until(running, id, "failed");
       assert.equal(failed.problem?.code, "jobs-store-full");
       assert.equal(failed.problem.status, 503);
+      assert.equal(Object.hasOwn(failed, "systemError"), false, "the caller gets no system code");
+      // the operator's line names the system's code, and no path
+      const line = await waitFor("the job's line", () =>
+        linesOf(running).find((entry) => entry.event === "job"),
+      );
+      assert.equal(line["error"], "EACCES");
+      assert.equal(running.stderr.includes(parent), false, "no line names the folder");
     } finally {
       // writable again first, so that the stop can remove what the server wrote there
       chmodSync(dir, 0o700);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
@@ -173,6 +174,20 @@ test("a jobs.dir the server cannot use stops the start with exit code 1", async 
     assert.deepEqual([line.level, line.event], ["error", "error"]);
     assert.match(line.msg, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.$/);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a PDF that fails to reach its place leaves no part of it behind", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const store = await FolderStore.open(dir);
+  try {
+    // a folder where the PDF belongs: the part is written whole, but cannot be renamed into place
+    mkdirSync(join(dir, "AAAAAAAAAAAAAAAAAAAAAA.pdf"));
+    await assert.rejects(store.putResult("AAAAAAAAAAAAAAAAAAAAAA", new Uint8Array(1024)));
+    assert.deepEqual(readdirSync(dir), ["AAAAAAAAAAAAAAAAAAAAAA.pdf"]);
+  } finally {
+    await store.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });

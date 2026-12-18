@@ -14,7 +14,7 @@ import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError } from "../problem.ts";
-import { JobCancelled, notFound, pdfNotWritten, REMOVE_HINT, storeFull } from "./problems.ts";
+import { JobCancelled, notFound, pdfNotKept, REMOVE_HINT, storeFull } from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
@@ -277,9 +277,9 @@ export class Jobs {
     }
     try {
       await this.#store.putResult(id, pdf);
-    } catch {
-      // a folder that takes no more files, such as on a full disk; the job's removal clears a part
-      return this.#finish(id, { state: "failed", problem: pdfNotWritten() }, ttlMs);
+    } catch (error) {
+      // a folder that takes no more files, such as on a full disk
+      return this.#finish(id, pdfNotKept(error), ttlMs);
     }
     const bytes = pdf.byteLength;
     return this.#finish(
