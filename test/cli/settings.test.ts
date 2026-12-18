@@ -45,7 +45,9 @@ test("render prints with the settings: the time limit of the file stops it", asy
 
 test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {
   const env = { PAGESTONE_LIMITS_REQUEST_BYTES: String(stdin.length) };
-  const result = await pagestone(["validate", "--config", config], { stdin, env });
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  const args = ["validate", "--config", config, "--data", "services=services.csv"];
+  const result = await pagestone(args, { stdin, env, cwd: work.dir });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
 });
 

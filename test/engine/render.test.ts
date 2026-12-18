@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import {
   BlockError,
+  checkRender,
   createChromiumEngine,
   DataError,
   describeError,
@@ -82,6 +83,28 @@ suite("renderPdf", () => {
       });
       return true;
     });
+  });
+});
+
+suite("checkRender", () => {
+  test("reads the data and renders the blocks as renderPdf does, and draws no diagram", async () => {
+    const contents = new Map([["services", CSV]]);
+    const diagram = { type: "diagram", format: "mermaid", content: "flowchart LR\n  A --> B" };
+    const checked = validateRequest({
+      ...request(),
+      report: {
+        schemaVersion: 1,
+        sections: [{ blocks: [diagram, { type: "table", data: "services" }] }],
+      },
+    });
+    assert.ok(checked.valid, JSON.stringify(checked));
+    // no engine and no Mermaid renderer: nothing is printed or drawn
+    await checkRender(checked.value, { contents });
+    await assert.rejects(checkRender(request(), {}), (error) => error instanceof DataError);
+    await assert.rejects(
+      checkRender(request({ sort: [{ column: "missing" }] }), { contents }),
+      (error) => error instanceof BlockError && error.code === "block-column-missing",
+    );
   });
 });
 

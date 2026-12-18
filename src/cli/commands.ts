@@ -1,8 +1,10 @@
-// The two commands: `validate` checks a request against the schemas, `render` prints it. Both read
-// the request the same way, from a file or standard input, bounded before it is parsed.
+// The two commands: `validate` checks a request as a render reads it, `render` prints it. Both read
+// the request the same way, from a file or standard input, bounded before it is parsed, and its
+// data sets from files under one root.
 import { dirname, resolve } from "node:path";
 import {
   BLOCK_LIMITS,
+  checkRender,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
@@ -62,22 +64,19 @@ async function readRequest(request: string, io: Io, limit: number): Promise<Rend
   );
 }
 
-/** Checks the request, and says so when it is valid. */
-export async function validate(request: string, io: Io, settings: Settings): Promise<ExitCode> {
-  await readRequest(request, io, settings.requestBytes);
-  io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
-  return EXIT_CODES.ok;
-}
-
-export interface RenderFlags {
-  readonly output: string | undefined;
+/** Where the data sets of a request come from: `validate` and `render` take both. */
+export interface DataFlags {
   readonly root: string | undefined;
   /** `<name>=<file>` for each data set whose content is a file. */
   readonly data: readonly string[] | undefined;
 }
 
+export interface RenderFlags extends DataFlags {
+  readonly output: string | undefined;
+}
+
 /** The data set name and the file of each --data, each name once. */
-function dataFiles(flags: RenderFlags): Map<string, string> {
+function dataFiles(flags: DataFlags): Map<string, string> {
   const files = new Map<string, string>();
   const hint = `Write --data <name>=<file>, once per data set. Run "${COMMAND} render --help" for the usage.`;
   for (const given of flags.data ?? []) {
@@ -114,8 +113,26 @@ async function readData(files: Map<string, string>, root: Root): Promise<Map<str
 }
 
 /** The root folder: the one given, else the request file's folder, else the current folder. */
-function rootOf(request: string, flags: RenderFlags): Promise<Root> {
+function rootOf(request: string, flags: DataFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
+}
+
+/**
+ * Checks the request against the schemas, then reads its data sets and renders its blocks as
+ * `render` does, without printing, and says so when it is valid.
+ */
+export async function validate(
+  request: string,
+  flags: DataFlags,
+  io: Io,
+  settings: Settings,
+): Promise<ExitCode> {
+  const files = dataFiles(flags);
+  const parsed = await readRequest(request, io, settings.requestBytes);
+  const contents = await readData(files, await rootOf(request, flags));
+  await checkRender(parsed, { ...renderOptionsOf(settings), contents });
+  io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
+  return EXIT_CODES.ok;
 }
 
 /**

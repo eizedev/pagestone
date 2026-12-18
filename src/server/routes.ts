@@ -15,7 +15,7 @@ import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { admit, render, type Renderer } from "./render.ts";
+import { admit, check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
@@ -82,23 +82,36 @@ export interface Route {
 /** The health probes, which write no log line. */
 const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
 
+/**
+ * What `work` makes of the request in the body, a render or a check, in the caller's turn. A
+ * request the server has no room for is refused before its body is read, and past the time limit
+ * the answer is `job-timeout`.
+ */
+async function inTurn<T>(
+  message: IncomingMessage,
+  response: ServerResponse,
+  routes: Routes,
+  said: Said,
+  work: (sent: Sent, routes: Routes, gone: AbortSignal, caller: string) => Promise<T>,
+): Promise<T> {
+  // made before the body is read, so a caller that leaves between its last byte and its turn is
+  // noticed too
+  const gone = goneSignal(response);
+  const caller = routes.callerOf(message.socket.remoteAddress, said);
+  // a request the server has no room for is refused before its body is read
+  admit(routes, caller);
+  return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
+    throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
+  });
+}
+
 /** Each route without a part of its own, by its path, with its methods. */
 const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        // made before the body is read, so a caller that leaves between its last byte and its turn
-        // is noticed too
-        const gone = goneSignal(response);
-        const caller = routes.callerOf(message.socket.remoteAddress, said);
-        // a request the server has no room for is refused before its body is read
-        admit(routes, caller);
-        const pdf = await render(await sent(message, routes), routes, gone, caller).catch(
-          (error: unknown) => {
-            throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
-          },
-        );
+        const pdf = await inTurn(message, response, routes, said, render);
         response.writeHead(200, {
           ...COMMON_HEADERS,
           "content-type": "application/pdf",
@@ -111,8 +124,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/validate": {
     scope: "render",
     methods: {
-      POST: async (message, response, routes) => {
-        await sent(message, routes);
+      POST: async (message, response, routes, { said }) => {
+        await inTurn(message, response, routes, said, check);
         json(response, 200, { valid: true });
       },
     },
