@@ -168,3 +168,17 @@ test("steps of equal amounts on both sides of 0 look equally strong, also with l
   const [t1, t2] = [along(below ?? "", theme.negative), along(above ?? "", theme.accent)];
   assert.ok(Math.abs(t1 - t2) < 0.02, `${String(below)} ${String(above)}`);
 });
+
+test("the first step starts at the lowest value's bound, also where the division is not exact", async () => {
+  // 0.3 / 0.05 is 5.999999999999999, which would add a step 0.25 to 0.3 below the lowest value
+  const values = [0.3, 0.5, 0.7];
+  const texts = elements(
+    await render({ type: "heatmap", x: ["a", "b", "c"], y: ["row"], values: [values] }),
+  )
+    .map(({ text }) => text)
+    .filter((t) => / \u2013 /.test(t));
+  assert.ok(
+    texts[0]?.startsWith("0.3 \u2013") || texts[0]?.startsWith("0,3 \u2013"),
+    texts.join(" | "),
+  );
+});

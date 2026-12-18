@@ -87,8 +87,10 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   const reach = Math.max(-min, max);
   const [low, high] = min < 0 && max >= 0 ? [-reach, reach] : [min, max];
   const steps: Step[] = [];
-  const first = Math.floor(min / size);
-  const last = Math.max(first + 1, Math.ceil(max / size));
+  // the steps' count of the bounds, rounded first, as 0.3 / 0.05 is 5.999999999999999
+  const index = (value: number) => Number((value / size).toFixed(9));
+  const first = Math.floor(index(min));
+  const last = Math.max(first + 1, Math.ceil(index(max)));
   for (let k = first; k < last; k += 1) {
     // rounded to the step's digits, so that 3 * 0.1 is the bound 0.3 the legend prints
     const [from, to] = [k, k + 1].map((n) => Number((n * size).toFixed(digits))) as [
