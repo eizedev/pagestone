@@ -4,6 +4,7 @@
 // template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
+import type { ChartPlacement } from "../blocks/chart.ts";
 import { checkBlockLimits } from "../blocks/limits.ts";
 import {
   blockPlace,
@@ -13,6 +14,7 @@ import {
   inBlock,
   renderBlockInTurns,
 } from "../blocks/render.ts";
+import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
@@ -21,7 +23,7 @@ import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
-import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
+import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
 
@@ -113,6 +115,40 @@ async function drawDiagrams(
 }
 
 /**
+ * The fields of the template's contract, and nothing else, from what the render offers. Throws a
+ * TemplateError "template-contract" for a required field the render does not offer.
+ */
+function contractData(
+  fields: Template["fields"],
+  offered: Record<TemplateField, unknown>,
+): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const [field, need] of Object.entries(fields)) {
+    // a catalogue built by hand may name any field: only the offered ones count
+    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
+    if (value === undefined && need === "required") throw templateError("template-contract");
+    if (value !== undefined) data[field] = value;
+  }
+  return data;
+}
+
+/**
+ * Every chart of the document takes the request's design, built once the first chart needs it,
+ * and an id in the order charts render.
+ */
+function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
+  let charts = 0;
+  let design: ChartDesign | undefined;
+  return {
+    get design() {
+      design ??= chartDesign(tokens?.tokens);
+      return design;
+    },
+    nextId: () => `chart-${String((charts += 1))}`,
+  };
+}
+
+/**
  * The blocks of the report as HTML, section by section, each counting what it prints; countReport
  * has counted what each places as a whole. A block renders on the main thread and cannot be
  * stopped while it does; between blocks the event loop runs, so the job's deadline fires and
@@ -170,8 +206,9 @@ export async function renderDocument(
       drawDiagrams(input.report, options.mermaid, signal),
     );
     const diagram = (block: DiagramBlock) => drawn.get(block);
+    const charts = chartPlacement(input.tokens);
     sections = await job.step("blocks", (signal) =>
-      renderSections(input.report, { ...context, limits, budget, diagram }, signal),
+      renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
     );
   }
   const offered: Record<TemplateField, unknown> = {
@@ -180,14 +217,7 @@ export async function renderDocument(
     sections,
     stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections), template.files),
   };
-  // the template gets the fields of its contract and nothing else
-  const data: Record<string, unknown> = {};
-  for (const [field, need] of Object.entries(template.fields)) {
-    // a catalogue built by hand may name any field: only the offered ones count
-    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
-    if (value === undefined && need === "required") throw templateError("template-contract");
-    if (value !== undefined) data[field] = value;
-  }
+  const data = contractData(template.fields, offered);
   // a template places the fragments it gets: when they alone are past the cap, no worker starts
   const given = sections.reduce(
     (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),

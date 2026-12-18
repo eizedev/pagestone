@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
+  heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
+  with the request's design and stands in a section or a column. The print budget's new setting
+  `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
+  `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may

@@ -4,6 +4,7 @@
 // would grow with the number of block types. Content blocks stand in a section or in a column of a
 // columns block; the layout blocks, which stand only in a section, are in index.ts.
 import { address } from "./address.ts";
+import { chart } from "./chart.ts";
 import { diagram } from "./diagram.ts";
 import { heading } from "./heading.ts";
 import { image, svg } from "./image.ts";
@@ -53,6 +54,7 @@ export const CONTENT_RULES: ContentRules = [
   rule(keyvalue),
   rule(lineitems),
   rule(diagram),
+  rule(chart),
 ];
 
 export type ContentRules = readonly [
@@ -67,6 +69,7 @@ export type ContentRules = readonly [
   Rule<typeof keyvalue>,
   Rule<typeof lineitems>,
   Rule<typeof diagram>,
+  Rule<typeof chart>,
 ];
 
 /** The `type` of every content block. */

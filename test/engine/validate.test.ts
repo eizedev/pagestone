@@ -38,7 +38,7 @@ suite("errors", () => {
   });
 
   test("give one error for an unknown block type, on its type", () => {
-    const found = errors(validateReport(report({ type: "chart", series: [] })));
+    const found = errors(validateReport(report({ type: "map", layers: [] })));
     assert.deepEqual(brief(found), ["/sections/0/blocks/0/type enum"]);
     assert.match(found[0]?.hint ?? "", /heading, text/);
   });
