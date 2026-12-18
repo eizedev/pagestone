@@ -21,7 +21,9 @@ suite("every kind of diagram", () => {
   test("a gantt chart draws its line at today's date only where it asks for it", async () => {
     assert.doesNotMatch(svgOf(await draw(GANTT_TODAY)), /class="today"/);
     for (const statement of ["todayMarker opacity:1", "TODAYMARKER opacity:1"]) {
-      const asked = GANTT_TODAY.replace("\n", `\n  ${statement}\n`);
+      // the statement on the line after `gantt`
+      const [kind, ...lines] = GANTT_TODAY.split("\n");
+      const asked = [kind, `  ${statement}`, ...lines].join("\n");
       assert.match(svgOf(await draw(asked)), /class="today"/);
     }
   });
