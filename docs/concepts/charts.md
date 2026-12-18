@@ -66,7 +66,8 @@ starts:
 ### Pie
 
 One slice per row, labelled with its category. A slice has no negative value. A pie labels each
-slice instead of a legend.
+slice instead of a legend, so a slice whose colour comes again after the last one is still told
+apart.
 
 ### Gauge
 
@@ -249,14 +250,13 @@ each pair. In black-and-white print only the lightness is left, and eight colour
 clearly in it, so a line chart does not rely on colour alone:
 
 - Each line marks its points with a shape, in turn a circle, a square, a triangle and a diamond.
-  The legend shows each series with its colour and shape.
+  The legend shows each series with its colour and shape. Over 60 points a line shows no points,
+  and lines of one colour differ in their dash.
 - After the last colour, the colours start again. A line of the second round is dashed, of the
   third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
   share colour and shape, in a design with six chart colours or more.
 - Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
   before it. A bar chart that needs more series apart takes a design with more chart colours.
-- A pie's slices take the colours in turn too. Each slice is labelled with its name, so a colour
-  that comes again is still told apart.
 
 ## Fonts
 

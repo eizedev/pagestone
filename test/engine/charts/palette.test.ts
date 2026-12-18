@@ -54,7 +54,9 @@ suite("default chart colours", () => {
     ];
     for (const [a, b, expected] of pairs) assert.ok(Math.abs(ciede2000(a, b) - expected) < 1e-4);
   });
+});
 
+suite("series past their colour", () => {
   test("series that share a colour differ in marker, up to the most series, with six colours or more", () => {
     for (let count = 6; count <= CHART_LIMITS.series; count += 1) {
       const design = { ...theme, series: theme.series.slice(0, 1).concat(colours(count - 1)) };
@@ -64,6 +66,27 @@ suite("default chart colours", () => {
       });
       assert.equal(new Set(looks).size, looks.length, `${String(count)} colours`);
     }
+  });
+
+  test("the legend shows each line's marker, and each bar's swatch", async () => {
+    const series = Array.from({ length: 4 }, (_, i) => ({ name: `s${String(i)}`, values: [i, i] }));
+    /** The path commands of every shape filled with `colour`: points and legend icon alike. */
+    const shapes = (svg: string, colour: string) =>
+      elements(svg)
+        .filter(({ attrs }) => attrs.fill === colour)
+        .map(({ attrs }) => (attrs.d ?? "").replace(/[^a-zA-Z]/g, ""));
+    const lines = await render({ type: "line", categories: ["a", "b"], series });
+    const bars = await render({ type: "bar", categories: ["a", "b"], series });
+    const marks = theme.series.slice(0, 4).map((colour) => {
+      const drawn = shapes(lines, colour);
+      // two points and the legend icon, all of one shape
+      assert.equal(drawn.length, 3, colour);
+      assert.equal(new Set(drawn).size, 1, colour);
+      // two bars and the legend swatch, all rectangles
+      assert.equal(new Set(shapes(bars, colour)).size, 1, colour);
+      return drawn[0];
+    });
+    assert.equal(new Set(marks).size, 4, marks.join(" | "));
   });
 
   test("a line of a later round of colours is dashed, then dotted", async () => {
