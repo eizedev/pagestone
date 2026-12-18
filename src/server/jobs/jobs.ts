@@ -3,8 +3,8 @@
 // every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
 // jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
 // that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
-// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
-// `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
+// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Its webhook (#36) starts
+// through `onFinished`, and its delivery comes back through recordWebhook. A job takes its turn in the wait list that is fair per caller, as its owner, but
 // counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
@@ -12,7 +12,7 @@ import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
-import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
+import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
 class JobCancelled extends Error {
@@ -42,7 +42,7 @@ export interface JobsOptions {
   readonly settings: JobSettings;
   readonly renderer: Renderer;
   readonly now?: () => number;
-  /** Called once a job has finished, with its record: where the webhooks of #36 will start. */
+  /** Called once a job has finished, with its record: where its log line and webhook start. */
   readonly onFinished?: (record: JobRecord) => void;
 }
 
@@ -77,15 +77,18 @@ export class Jobs {
     this.#sweeper.unref();
   }
 
-  /** Creates a job of `owner` for a checked request and starts it; refuses one past a limit. */
-  create(owner: string, sent: Sent): Promise<JobRecord> {
+  /**
+   * Creates a job of `owner` for a checked request and starts it, with the webhook its caller gave;
+   * refuses one past a limit.
+   */
+  create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     // one at a time: the check of the limits and the new job's record must see each other's jobs
-    const created = this.#creating.then(() => this.#create(owner, sent));
+    const created = this.#creating.then(() => this.#create(owner, sent, webhook));
     this.#creating = created.catch(() => undefined);
     return created;
   }
 
-  async #create(owner: string, sent: Sent): Promise<JobRecord> {
+  async #create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     if (this.#closed) {
       throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
     }
@@ -97,6 +100,7 @@ export class Jobs {
       owner,
       state: "queued",
       createdAt: this.#now(),
+      ...(webhook === undefined ? {} : { webhook }),
     };
     await this.#store.put(record);
     const controller = new AbortController();
@@ -198,6 +202,12 @@ export class Jobs {
     const updated = { ...record, ...change };
     await this.#store.put(updated);
     return updated;
+  }
+
+  /** Records how the webhook of job `id` went; a job removed meanwhile keeps nothing. */
+  async recordWebhook(id: string, webhook: JobWebhook): Promise<void> {
+    const record = await this.#store.get(id);
+    if (record !== undefined) await this.#store.put({ ...record, webhook });
   }
 
   /** The job `id` of `owner`, or 404. */

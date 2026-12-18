@@ -7,7 +7,7 @@
 // jobs' part is in jobs/openapi.ts, the pieces all parts use in openapi-answers.ts. The contract
 // test (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
-import { JOB, jobPaths } from "./jobs/openapi.ts";
+import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
   jsonAnswer,
@@ -135,13 +135,14 @@ const SIGNED_IN = {
 
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
- * when the server has sign-in, and the routes of the docs where they are served. A path it does
+ * when the server has sign-in, the routes of the docs where they are served, and the webhooks' keys
+ * where webhooks are on. A path it does
  * not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,
   signIn: boolean,
-  { docs = false }: { docs?: boolean } = {},
+  { docs = false, webhooks = false }: { docs?: boolean; webhooks?: boolean } = {},
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
@@ -166,6 +167,7 @@ export function openApiDocument(
         ...GET_PATHS,
         ...schemaPaths(Object.keys(schemas)),
         ...(docs ? DOCS_PATHS : {}),
+        ...(webhooks ? WEBHOOK_KEY_PATHS : {}),
       },
       // every route answers a token in the address with 400, a method it does not take with 405
       (operation) => ({

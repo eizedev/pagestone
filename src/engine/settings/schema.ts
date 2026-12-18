@@ -20,6 +20,8 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   log: "What the REST server logs on standard error, and how.",
   auth: "How the REST server signs callers in.",
   docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
+  webhooks:
+    "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -66,6 +68,18 @@ export function ceilingOf({ maxReason }: IntegerSetting, link?: string): string 
 
 type Node = { type: string; description: string; [key: string]: unknown };
 
+/** A list setting as a property, empty by default. */
+function listLeaf(setting: Extract<Setting, { kind: "list" }>, description: string): Node {
+  const path = setting.of === "path";
+  return {
+    type: "array",
+    description: `${description} The variable separates them ${path ? "as PATH does" : "by commas"}.`,
+    maxItems: setting.max,
+    items: { type: "string", description: path ? "An absolute path." : "A host name." },
+    default: [],
+  };
+}
+
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
   if (setting.kind === "tokens") {
@@ -105,6 +119,14 @@ function leaf(setting: Setting): Node {
       };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
+    case "list":
+      return listLeaf(setting, description);
+    case "url":
+      return {
+        type: "string",
+        description: `${description} An http or https address without a query; empty for none.`,
+        default: "",
+      };
   }
 }
 
@@ -144,6 +166,7 @@ export function configSchema(): object {
       log: group("log"),
       auth: group("auth"),
       docs: group("docs"),
+      webhooks: group("webhooks"),
     },
   };
 }

@@ -36,9 +36,12 @@ import type { ReadyState } from "./readiness.ts";
 import type { Said } from "./requests.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
+import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
+import type { SigningKey } from "./webhooks/keys.ts";
+import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
@@ -128,6 +131,8 @@ interface Configured {
   readonly docs: DocsSite | undefined;
   /** What the `started` line says of them: `served`, `off`, or `none` where the site is missing. */
   readonly docsState: "served" | "off" | "none";
+  /** The keys that sign the webhooks; undefined while they are off. */
+  readonly webhookKeys: readonly SigningKey[] | undefined;
 }
 
 /**
@@ -162,7 +167,9 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
       false,
     );
   }
-  return { settings, log, ...branded, signIn, ...(await docsOf(options, settings)) };
+  const webhookKeys = await webhookKeysOf(settings);
+  if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
+  return { settings, log, ...branded, signIn, webhookKeys, ...(await docsOf(options, settings)) };
 }
 
 /**
@@ -178,53 +185,6 @@ async function docsOf(
   if (!docsWanted(settings.docs, nameSet)) return { docs: undefined, docsState: "off" };
   const docs = await readDocsSite(options.docsDir ?? DOCS_DIR);
   return { docs, docsState: docs === undefined ? "none" : "served" };
-}
-
-/** How long past the time limit a stop waits for a connection before it ends it. */
-const STOP_GRACE_MS = 5000;
-
-/**
- * The stop of a listening server: once, however often it is called. It takes no new connection
- * and waits for the requests that run or wait, each at most the time limit; a connection still
- * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
- * The `stopped` line says how long it took, or an `error` line why the browser did not close.
- */
-function stopper(
-  server: Server,
-  { engine, jobs, log }: Pick<Routes, "engine" | "jobs" | "log">,
-  limit: number,
-): () => Promise<void> {
-  let closing: Promise<void> | undefined;
-  const stop = async () => {
-    const closed = new Promise<void>((resolve) => {
-      server.close(() => {
-        resolve();
-      });
-    });
-    server.closeIdleConnections();
-    const deadline = setTimeout(() => {
-      server.closeAllConnections();
-    }, limit + STOP_GRACE_MS);
-    await closed;
-    clearTimeout(deadline);
-    try {
-      await jobs.close();
-    } finally {
-      await engine.close();
-    }
-  };
-  return () =>
-    (closing ??= (async () => {
-      const start = performance.now();
-      try {
-        await stop();
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        log.write("error", "error", `The server did not stop cleanly: ${reason}`, {}, true);
-        throw error;
-      }
-      log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
-    })());
 }
 
 /** The store of the jobs in jobs.dir, or the exit code after it logged why it cannot use it. */
@@ -251,7 +211,7 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo, signIn, docs }: Configured,
+  { settings, log, branding, logo, signIn, docs, webhookKeys }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
@@ -265,18 +225,27 @@ function routesOf(
     slots: new Slots(slots),
     times: new RenderTimes(),
   };
+  const webhooks = webhooksOf(webhookKeys, { settings, branding, log }, (id, webhook) => {
+    jobs.recordWebhook(id, webhook).catch(() => undefined);
+  });
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
+    webhooks?.enqueue(record);
   };
+  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished });
   return {
     ...renderer,
-    jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
+    jobs,
+    webhooks,
     ownerOf,
     // without sign-in, callers take their turns by address
     callerOf: (message, said) =>
       said.caller === undefined ? (message.socket.remoteAddress ?? ANYONE) : ownerOf(said),
     ready,
-    openapi: openApiDocument(branding, signIn !== undefined, { docs: docs !== undefined }),
+    openapi: openApiDocument(branding, signIn !== undefined, {
+      docs: docs !== undefined,
+      webhooks: webhooks !== undefined,
+    }),
     schemas: servedSchemas(branding.schemaBaseUrl),
     docs,
     log,
@@ -366,6 +335,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logFormat: log.format,
     logAddress: address,
     docs: config.docsState,
+    webhooks: settings.webhooks.enabled ? "on" : "off",
     ...slotFields(capacity),
   };
   log.write("info", "info", "started", fields, true);

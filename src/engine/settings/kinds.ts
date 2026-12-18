@@ -1,0 +1,104 @@
+// The kinds of the operator's settings: what each kind holds, its default and its environment
+// variable. The table of every setting is settings.ts, which checks nothing; check.ts checks a value
+// of each kind.
+import type { TokenEntry } from "../auth/tokens.ts";
+
+/** What every setting has, whatever its kind. */
+interface SettingBase {
+  /** The key in the configuration, such as `limits.budget.pages`. */
+  readonly key: string;
+  /**
+   * The environment variable that sets it, made from the key by variableOf; null for a setting
+   * set only in the configuration file.
+   */
+  readonly variable: string | null;
+  /** The docs page and section with the setting's reason, relative to docs/. */
+  readonly docs: string;
+}
+
+/** A setting that is a whole number in a range, such as every limit. */
+export interface IntegerSetting extends SettingBase {
+  readonly kind: "integer";
+  readonly variable: string;
+  readonly default: number;
+  readonly min: number;
+  /**
+   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
+   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
+   */
+  readonly max: number;
+  /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */
+  readonly maxReason: string | null;
+}
+
+/** A setting that is true or false. */
+interface BooleanSetting extends SettingBase {
+  readonly kind: "boolean";
+  readonly variable: string;
+  readonly default: boolean;
+}
+
+/** A setting that names a host to listen on: an IP address or a host name. */
+interface HostSetting extends SettingBase {
+  readonly kind: "host";
+  readonly variable: string;
+  readonly default: string;
+}
+
+/** The list of static API tokens: only in the file, and without a default, which means no sign-in. */
+interface TokensSetting extends SettingBase {
+  readonly kind: "tokens";
+  readonly variable: null;
+  readonly default: null;
+}
+
+/**
+ * A setting that names a folder by its absolute path. Its default is empty: the server then makes
+ * a new folder under the system's temporary folder at each start.
+ */
+interface FolderSetting extends SettingBase {
+  readonly kind: "folder";
+  readonly variable: string;
+  readonly default: "";
+}
+
+/** A setting that is one of a few words, such as the log's level. */
+export interface ChoiceSetting extends SettingBase {
+  readonly kind: "choice";
+  readonly variable: string;
+  readonly default: string;
+  readonly values: readonly string[];
+}
+
+/**
+ * A setting that is a list of absolute paths or of host names. A variable separates them: paths by
+ * the system's path delimiter, as PATH does, host names by commas.
+ */
+export interface ListSetting extends SettingBase {
+  readonly kind: "list";
+  readonly variable: string;
+  readonly default: readonly string[];
+  readonly of: "path" | "host";
+  /** The most entries it may hold. */
+  readonly max: number;
+}
+
+/** A setting that is the address callers reach the server at (isPublicUrl); empty for none. */
+interface UrlSetting extends SettingBase {
+  readonly kind: "url";
+  readonly variable: string;
+  readonly default: "";
+}
+
+export type Setting =
+  | IntegerSetting
+  | BooleanSetting
+  | HostSetting
+  | FolderSetting
+  | ChoiceSetting
+  | TokensSetting
+  | ListSetting
+  | UrlSetting;
+
+/** The value of a setting, of its kind. */
+export type SettingValue = number | boolean | string | readonly string[] | readonly TokenEntry[];

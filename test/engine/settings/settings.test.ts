@@ -149,20 +149,21 @@ suite("the order of the sources", () => {
   });
 });
 
+test("an empty list of tokens is sign-in without a token, not the default", () => {
+  assert.deepEqual(settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file")).auth, {
+    tokens: [],
+  });
+});
+
 suite("the server's settings", () => {
   test("listen on loopback at port 8080 without sign-in by default", () => {
     assert.deepEqual(settingsWith().server, {
       port: 8080,
       host: "127.0.0.1",
       allowUnauthenticated: false,
+      publicUrl: "",
     });
     assert.equal(settingsWith().auth.tokens, null);
-  });
-
-  test("an empty list of tokens is sign-in without a token, not the default", () => {
-    assert.deepEqual(settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file")).auth, {
-      tokens: [],
-    });
   });
 
   test("take a port, a host and true or false, from a variable or the file", () => {
@@ -175,6 +176,7 @@ suite("the server's settings", () => {
       port: 9000,
       host: "::",
       allowUnauthenticated: true,
+      publicUrl: "",
     });
     const file = settingsFromObject(
       { server: { host: "reports.internal", allowUnauthenticated: false } },

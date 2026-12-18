@@ -22,9 +22,10 @@ A scope says what a token allows. A token without a scope reaches only the open 
 | --- | --- |
 | `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the token that created it: any other token gets 404 for it |
 
-The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json` and the
-[JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/`. The OpenAPI document and the schemas
-hold no customer data, and a client reads them before it has a token.
+The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, the
+[JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/` and the
+[webhooks' public keys](webhooks.md#verifying-a-webhook) at `/v1/webhook-keys`. They hold no
+customer data, and a client or a webhook receiver reads them before it has a token.
 
 ## Making a token
 

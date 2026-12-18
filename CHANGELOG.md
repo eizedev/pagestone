@@ -8,6 +8,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Webhooks: a job created with a `Webhook-Url` header gets one signed `POST` there when it
+  succeeds or fails, in the shape of Standard Webhooks, signed with Ed25519 (`v2a`). A receiver
+  verifies it with the public keys at `GET /v1/webhook-keys` and the job's `webhook.endpointId`,
+  using the official libraries for JavaScript, Python, Go or C#. Up to 5 attempts in about
+  15 minutes; the job's status shows the delivery. A webhook reaches public addresses only and
+  follows no redirect. Webhooks are off by default: `webhooks.enabled`, `webhooks.keyFiles` and
+  `webhooks.allowedHosts` set them up, and `server.publicUrl` gives the status address in the
+  message. The [webhooks](https://pagestone.dev/reference/webhooks/) page describes them
+  ([#36](https://github.com/eizedev/pagestone/issues/36)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows

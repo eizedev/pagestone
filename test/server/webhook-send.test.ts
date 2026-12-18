@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { request } from "node:http";
+import { after, before, test } from "node:test";
+import { send, type SendMeans } from "../../src/server/webhooks/send.ts";
+import { receiver, type Receiver } from "./webhook-helpers.ts";
+
+let hooks: Receiver;
+
+before(async () => {
+  hooks = await receiver();
+});
+
+after(() => {
+  hooks.close();
+});
+
+const means = (addresses?: string[], strict?: boolean) => hooks.means(addresses, strict);
+
+const URL_OF = new URL("https://receiver.test/hooks/pdf");
+const HEADERS = { "content-type": "application/json", "webhook-id": "msg_1" };
+
+test("a 2xx answer delivers the body with the headers given", async () => {
+  hooks.answer = { status: 204 };
+  hooks.received.length = 0;
+  const attempt = await send(URL_OF, HEADERS, '{"a":1}', means());
+  assert.deepEqual(attempt, { outcome: "delivered", status: 204 });
+  const [got] = hooks.received;
+  assert.ok(got !== undefined);
+  assert.equal(got.body, '{"a":1}');
+  assert.equal(got.path, "/hooks/pdf");
+  assert.equal(got.headers["webhook-id"], "msg_1");
+  assert.equal(got.headers["content-length"], "7");
+});
+
+test("429 and 5xx are tried again, a redirect and another 4xx are final", async () => {
+  const cases: [number, string, string][] = [
+    [429, "retry", "the receiver answered 429"],
+    [503, "retry", "the receiver answered 503"],
+    [302, "failed", "the receiver answered 302; a webhook follows no redirect"],
+    [404, "failed", "the receiver answered 404"],
+  ];
+  for (const [status, outcome, reason] of cases) {
+    hooks.answer = { status };
+    hooks.received.length = 0;
+    assert.deepEqual(await send(URL_OF, HEADERS, "{}", means()), { outcome, status, reason });
+    // the redirect is not followed: one request, to the receiver
+    assert.equal(hooks.received.length, 1);
+  }
+});
+
+test("reads no more of a long answer than its start", async () => {
+  hooks.answer = { status: 200, body: "x".repeat(1024 * 1024) };
+  const attempt = await send(URL_OF, HEADERS, "{}", means());
+  assert.equal(attempt.outcome, "delivered");
+});
+
+test("a receiver that does not answer in time is tried again", async () => {
+  hooks.answer = { status: 200, never: true };
+  const attempt = await send(URL_OF, HEADERS, "{}", means());
+  assert.deepEqual(attempt, {
+    outcome: "retry",
+    reason: "the receiver did not answer in time",
+    code: "ETIMEDOUT",
+  });
+});
+
+test("a name with an address a webhook never reaches is refused before it connects", async () => {
+  for (const addresses of [["10.0.0.7"], ["8.8.8.8", "169.254.169.254"], ["::ffff:127.0.0.1"]]) {
+    const before = hooks.connections();
+    const attempt = await send(URL_OF, HEADERS, "{}", means(addresses, true));
+    assert.equal(attempt.outcome, "failed", addresses.join());
+    assert.equal(
+      attempt.reason,
+      "the address is one a webhook never reaches (private, loopback, link-local or metadata)",
+    );
+    // the reason names no address the host resolved to
+    assert.ok(!addresses.some((address) => attempt.reason?.includes(address)));
+    assert.equal(hooks.connections(), before, addresses.join());
+  }
+});
+
+test("an IP address in the address is checked before the request", async () => {
+  const before = hooks.connections();
+  for (const url of ["https://127.0.0.1/", "https://[::1]/", "https://169.254.169.254/latest"]) {
+    const attempt = await send(new URL(url), HEADERS, "{}", means(["127.0.0.1"], true));
+    assert.equal(attempt.outcome, "failed", url);
+  }
+  assert.equal(hooks.connections(), before);
+});
+
+test("the socket's address is checked once more after it connects", async () => {
+  // a lookup that lets the name through, and a rule that refuses what the socket reached
+  const lax = means();
+  const attempt = await send(URL_OF, HEADERS, "{}", {
+    ...lax,
+    allowed: (address) => address !== "127.0.0.1",
+    lookup: means(["8.8.8.8"]).lookup as NonNullable<SendMeans["lookup"]>,
+    request: (url, options, callback) =>
+      // the stand-in connects to the receiver on loopback, whatever the lookup said
+      request(
+        { ...options, lookup: undefined, host: "127.0.0.1", port: hooks.port, path: url.pathname },
+        callback,
+      ),
+  });
+  assert.equal(attempt.outcome, "failed");
+  assert.match(attempt.reason ?? "", /never reaches/);
+});
+
+test("a stop ends an attempt that runs", async () => {
+  hooks.answer = { status: 200, never: true };
+  const stop = new AbortController();
+  const sent = send(URL_OF, HEADERS, "{}", { ...means(), totalMs: 10_000 }, stop.signal);
+  setTimeout(() => {
+    stop.abort();
+  }, 20);
+  assert.deepEqual(await sent, { outcome: "failed", reason: "the server stopped" });
+});

@@ -24,29 +24,42 @@ function nodeOf(key: string): Record<string, unknown> {
   return node;
 }
 
+/** The schema node a setting must have, without its description. */
+function expectedOf(setting: (typeof SETTINGS)[number]): object {
+  switch (setting.kind) {
+    case "integer":
+      return {
+        type: "integer",
+        minimum: setting.min,
+        ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
+        default: setting.default,
+      };
+    case "folder":
+      return { type: "string" };
+    case "choice":
+      return { type: "string", enum: setting.values, default: setting.default };
+    case "list":
+      return {
+        type: "array",
+        maxItems: setting.max,
+        items: {
+          type: "string",
+          description: setting.of === "path" ? "An absolute path." : "A host name.",
+        },
+        default: [],
+      };
+    default:
+      return { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
+  }
+}
+
 test("holds every setting with its kind, range and default, nested as its key", () => {
   for (const setting of SETTINGS) {
     // the list of tokens has a test of its own, below
     if (setting.kind === "tokens") continue;
-    const expected =
-      setting.kind === "integer"
-        ? {
-            type: "integer",
-            minimum: setting.min,
-            ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
-            default: setting.default,
-          }
-        : setting.kind === "folder"
-          ? { type: "string" }
-          : setting.kind === "choice"
-            ? { type: "string", enum: setting.values, default: setting.default }
-            : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
     assert.deepEqual(
       { ...nodeOf(setting.key), description: undefined },
-      {
-        ...expected,
-        description: undefined,
-      },
+      { ...expectedOf(setting), description: undefined },
       setting.key,
     );
   }

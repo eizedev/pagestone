@@ -109,6 +109,7 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
+| `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | none | an `http:` or `https:` address without a query | [why](../reference/webhooks.md#settings) |
 
 <!-- End of the written table. -->
 
@@ -157,6 +158,23 @@ serves them while the [branding](branding.md) keeps the name Pagestone, and not 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `docs.serve` | `PAGESTONE_DOCS_SERVE` | `auto` | `auto`, `on`, `off` | [why](../reference/rest-api.md#the-docs) |
+
+<!-- End of the written table. -->
+
+## The webhooks' settings
+
+Whether a caller may give a [job](rest-api.md#jobs) a webhook, the keys that sign it, and the hosts
+it may reach. Webhooks are off by default. With `webhooks.enabled` on and no key in
+`webhooks.keyFiles`, the server does not start. The [webhooks](webhooks.md#settings) page explains
+each setting, and `server.publicUrl` above.
+
+<!-- The webhooks' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `webhooks.enabled` | `PAGESTONE_WEBHOOKS_ENABLED` | `false` | `true` or `false` | [why](../reference/webhooks.md#settings) |
+| `webhooks.keyFiles` | `PAGESTONE_WEBHOOKS_KEY_FILES` | none | absolute paths, in a variable separated as in `PATH` | [why](../reference/webhooks.md#settings) |
+| `webhooks.allowedHosts` | `PAGESTONE_WEBHOOKS_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/webhooks.md#settings) |
 
 <!-- End of the written table. -->
 

@@ -171,6 +171,7 @@ export {
   type SettingValues,
 } from "./settings/settings.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
+export type { WebhookSettings } from "./settings/webhooks.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,
