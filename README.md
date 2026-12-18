@@ -11,7 +11,7 @@ Self-hosted report engine: send your content (data, text and pictures), a descri
 report and, if you like, your design, and get back a branded multi-page PDF. It runs on your
 server, and you call it by REST, the command line or MCP. MIT.
 
-Pagestone works offline (the container image needs no download), sends nothing to anyone, and the
+Pagestone works offline (the container image needs no download), [connects only where its operator says](docs/network-requests.md), and the
 service and its PDFs take your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
 

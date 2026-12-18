@@ -39,7 +39,7 @@
 <rect x="154" y="400" width="84.8" height="24" rx="12" fill="#4b5568"/>
 <text x="196.4" y="417" font-size="13.5" font-weight="600" text-anchor="middle" fill="#e6e9ef">optional</text>
 <text x="44" y="440" font-size="13.5" fill="#9aa3b2">your colours and layout;</text>
-<text x="44" y="459" font-size="13.5" fill="#9aa3b2">else a built-in design, or your operator's</text>
+<text x="44" y="459" font-size="13.5" fill="#9aa3b2">without them, the built-in look</text>
 <path d="M344 111 C368 111 368 180 384 180" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
 <path d="M344 286.5 C368 286.5 368 180 384 180" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
 <path d="M344 432 C368 432 368 180 384 180" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>

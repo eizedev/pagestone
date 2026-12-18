@@ -37,7 +37,7 @@
 <rect x="154" y="398" width="84.8" height="24" rx="12" fill="#4b5568"/>
 <text x="196.4" y="415" font-size="13.5" font-weight="600" text-anchor="middle" fill="#e6e9ef">optional</text>
 <text x="44" y="438" font-size="13.5" fill="#9aa3b2">your colours and layout;</text>
-<text x="44" y="457" font-size="13.5" fill="#9aa3b2">else a built-in design, or your operator's</text>
+<text x="44" y="457" font-size="13.5" fill="#9aa3b2">without them, the built-in look</text>
 <path d="M180 483 V509" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
 <path d="M180 513 L174 503 L186 503 Z" fill="#9aa3b2"/>
 <text x="14" y="525" font-size="13" font-weight="600" fill="#9aa3b2">On your server</text>

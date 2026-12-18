@@ -11,10 +11,10 @@ The pages of this section explain each one as it is built.
 | Part | What it is |
 | --- | --- |
 | Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the operator's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
-| A description | the [report schema](../reference/schemas.md#the-report): which blocks go where: headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
-| Your design | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
+| A description | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
+| Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
-The template lays out the blocks with the design tokens and the bundled fonts. The
+The chosen template lays out the blocks with the design tokens and the bundled fonts. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF, on a page that loads nothing and runs no script:
@@ -37,8 +37,8 @@ A render takes these steps:
 ## The time limit of a render
 
 Each step of [one render](#one-render) has limits of its own, such as the template's 10 seconds.
-One time limit covers all of them together, on the [REST server](../reference/rest-api.md#the-time-limit)
-with the wait for its turn before them, so a render of many slow steps still ends.
+One time limit covers all of them together, so a render of many slow steps still ends. On the
+[REST server](../reference/rest-api.md#the-time-limit) it also covers the wait for a render's turn.
 It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
 ([configuration](../reference/configuration.md)). A [job](../reference/rest-api.md#jobs) of the
 REST server has a limit of its own, `jobs.timeoutMs`, and its wait does not count against it.

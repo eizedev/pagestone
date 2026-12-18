@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline, sends nothing to anyone, and the service and its PDFs take your name and design instead of its own.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline, connects only where its operator says, and the service and its PDFs take your name and design instead of its own.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
@@ -24,7 +24,7 @@ hide:
 <div class="cards" markdown>
 
 - [**Getting started**](getting-started/index.md)<br>Nothing to install yet: what the first release brings.
-- [**Concepts**](concepts/index.md)<br>Report schema, design tokens, templates and the three interfaces.
+- [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render and the three interfaces.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and none it makes on its own.
 - [**Versioning**](versioning.md)<br>What counts as a break, and how a deprecation works.

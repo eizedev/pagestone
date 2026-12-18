@@ -44,9 +44,8 @@ const POINT = 28;
 /** The SVG title of both layouts and the alt text where they are shown. */
 export const FLOW_TITLE =
   `You send your content (data in ${either(DATA)}, text in ${either(TEXT)}, pictures in ` +
-  `${either(PICTURES)}), a description of the report in JSON and, if you like, your design (design tokens for colours ` +
-  "and layout, and one of the operator's templates, picked by name). " +
-  `` +
+  `${either(PICTURES)}), a description of the report in JSON and, if you like, your design ` +
+  "(design tokens for colours and layout, and one of the operator's templates, picked by name). " +
   `On your server (${POINTS.join("; ")}), Pagestone takes the call by ${either(CALLS)}, lays ` +
   "out the pages, draws the charts and diagrams and prints a branded PDF.";
 
@@ -88,7 +87,7 @@ export function inputs(area: Area, c: Palette): { svg: string[]; middles: number
       ...card({ x, y: design, width, height: DESIGN }, c.yellow, c, true),
       text("Your design", { x: x + 30, y: design + 30, size: TITLE, weight: 600, fill: c.text }),
       ...pills(["optional"], x + 140, design + 13, c),
-      ...["your colours and layout;", "else a built-in design, or your operator's"].map((row, i) =>
+      ...["your colours and layout;", "without them, the built-in look"].map((row, i) =>
         text(row, { x: x + 30, y: design + 53 + i * LINE, size: SUB, fill: c.sub }),
       ),
     ],
