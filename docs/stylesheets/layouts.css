@@ -1,0 +1,19 @@
+/*
+ * The doc images of the start page (docs/index.md) and the concepts page each come in two
+ * layouts: wide, and narrow for phones (scripts/doc-images/). Below the width where the wide ones'
+ * second lines would shrink under 12 px (53.75em, 860 px), the narrow ones show; the README
+ * picks the same way with its <picture> sources. Each rule only hides, so the theme's own
+ * rules that hide the other colour scheme's image keep working. The second query is the first one
+ * negated: no width, also a fractional one under zoom, shows both layouts or neither.
+ */
+@media (max-width: 53.75em) {
+  .md-typeset img.layout-wide {
+    display: none;
+  }
+}
+
+@media not all and (max-width: 53.75em) {
+  .md-typeset img.layout-narrow {
+    display: none;
+  }
+}

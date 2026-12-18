@@ -2,7 +2,7 @@
 // values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { renderBlock, type Block, type Table } from "../../../src/engine/index.ts";
+import { renderBlock, type Block, type Cell, type Table } from "../../../src/engine/index.ts";
 import type { ChartBlock } from "../../../src/engine/schema/types.ts";
 import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
 import { fails } from "./helpers.ts";
@@ -161,6 +161,39 @@ suite("the values of the columns", () => {
       () => render(bar({ series: [{ column: "opened" }, { column: "nope" }] })),
       "block-column-missing",
       "/series/1/column",
+    );
+  });
+
+  test("a value that is no number names its row, and text names the types", () => {
+    const message = (cell: Cell) => {
+      try {
+        renderBlock(bar({ category: "m", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => ({
+            columns: ["m", "v"],
+            rows: [
+              ["Jan", 10],
+              ["Feb", cell],
+            ],
+          }),
+        });
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return assert.fail("the chart rendered");
+    };
+    const types = "Give the column the type number in the data set's types";
+    // a CSV column, or JSON numbers written as text, hold text until types says number
+    assert.equal(message("10.5"), `Row 2 holds text, not a number. ${types}.`);
+    assert.equal(
+      message(""),
+      `Row 2 holds empty text, not a number. ${types}: an empty cell is then a gap.`,
+    );
+    assert.equal(message(true), "Row 2 holds true or false, not a number.");
+    assert.equal(message({ kind: "date", ms: 0 }), "Row 2 holds a date, not a number.");
+    assert.equal(
+      message({ kind: "datetime", ms: 0 }),
+      "Row 2 holds a date and time, not a number.",
     );
   });
 
