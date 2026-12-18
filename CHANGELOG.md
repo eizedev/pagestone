@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
+  and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
+  report with a diagram, with the new code `diagram-design`. With the default design, diagrams
+  look as before ([#364](https://github.com/eizedev/pagestone/issues/364)).
 - The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
   default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
@@ -216,11 +220,12 @@ All notable changes to Pagestone are listed here. The format follows
   and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- The values all charts of a report draw count against the new budget setting `chartValues`,
-  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
-  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
-  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
-  ([#231](https://github.com/eizedev/pagestone/issues/231)).
+- The values all charts of a report draw count against the new budget setting `chartValues`, 10,000
+  by default, each chart's after its own limits and before ECharts draws it. Drawing a chart and
+  checking its SVG take time that grows with its values: a render of one chart at its limit takes
+  about 4 seconds on 1 CPU. A report whose charts draw more fails with `report-too-large` at the
+  chart that went over ([#231](https://github.com/eizedev/pagestone/issues/231),
+  [#299](https://github.com/eizedev/pagestone/issues/299)).
 - A key figure with a target shows its state at the value. A triangle in `status.ok` or
   `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
   target met or missed. The check and the cross are drawn in the text colour, so the state reads
@@ -489,6 +494,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A section's title no longer stands alone at the foot of a page. When the section's first block,
+  such as a chart or columns, does not fit below it, the title moves to the next page with it
+  ([#407](https://github.com/eizedev/pagestone/issues/407)).
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
   only where all of them fit. A pie has a legend below; in a narrow column its slices carry only

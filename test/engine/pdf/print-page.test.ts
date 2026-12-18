@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
-import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
+import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
   launchInto,
@@ -19,6 +19,7 @@ import {
   rejectsWith,
   startTrap,
   tempFiles,
+  testEngine,
   type Trap,
 } from "./trap.ts";
 
@@ -34,7 +35,7 @@ let canary: (name: string) => string;
 
 before(async () => {
   trap = await startTrap();
-  engine = createChromiumEngine({ launch: launchInto(trap) });
+  engine = testEngine({ launch: launchInto(trap) });
   files = tempFiles({
     "canary.png": PNG,
     "canary.html": `<img alt="" src="${DATA_PNG}">`,
