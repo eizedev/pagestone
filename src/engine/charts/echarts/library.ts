@@ -26,8 +26,8 @@ function echartsFile(): string {
 
 /**
  * zrender's LRU cache, which ECharts uses for the width of each text it measures, keys a plain
- * object with the text. A label such as `__proto__` or `toString` then reads and changes
- * Object.prototype. zrender fixed this after its 6.1.0 release
+ * object with the text. A label such as `__proto__` or `toString` then meets the names every
+ * object inherits. zrender fixed this after its 6.1.0 release
  * (https://github.com/ecomfe/zrender/commit/06d2d88f): until ECharts ships that release, the
  * loader gives the cache an object without a prototype, in which every text is a plain key.
  */
