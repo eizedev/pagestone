@@ -1,4 +1,6 @@
 // Pie and gauge charts: shares of a whole, and one value on a scale.
+import type { NumberFormatSpec } from "../../locale/format.ts";
+import { ChartError } from "../limits.ts";
 import type { GaugeChart, PieChart } from "../spec.ts";
 import { outline, seriesColour } from "../theme.ts";
 import { base, top, valueText, type Context, type EChartsOption } from "./options.ts";
@@ -11,9 +13,41 @@ function pieLayout(ctx: Context, chart: PieChart) {
   return { center: [ctx.width / 2, centre], radius: chart.donut ? [outer * 0.6, outer] : outer };
 }
 
-/** The option of a pie: each slice labelled with its label and value, so it needs no legend. */
+/** How far, in percentage points, the slices of a pie in percent may add up from 100. */
+const PERCENT_SLACK = 1;
+
+/**
+ * A ChartError for a pie in the percent format whose slices do not add up to 100: each label would
+ * show a percentage its slice does not have, such as 10 % for seven tenths of the pie.
+ */
+export function checkPercentPie(chart: PieChart, format: NumberFormatSpec | undefined): void {
+  if (format?.style !== "percent") return;
+  const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
+  if (Math.abs(whole - 100) > PERCENT_SLACK) {
+    throw new ChartError(
+      "chart-value",
+      "A pie in the percent format needs slices that add up to 100. For shares of other values, use share.",
+    );
+  }
+}
+
+/** A slice's label: its label and value, and its share of `whole` with `share`. */
+function sliceText(ctx: Context, chart: PieChart, whole: number) {
+  return ({ name, value }: { name: string; value: unknown }): string => {
+    const shown = valueText(ctx, value);
+    if (chart.share !== true || typeof value !== "number") return `${name}\n${shown}`;
+    return `${name}\n${shown} (${ctx.formats.share((value / whole) * 100)})`;
+  };
+}
+
+/**
+ * The option of a pie: each slice labelled with its label and value, so it needs no legend. A slice
+ * of 0 has no area, so it gets no label and no line pointing at nothing.
+ */
 export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { theme } = ctx;
+  const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
+  const hidden = { label: { show: false }, labelLine: { show: false } };
   return {
     ...base(ctx, chart.title),
     series: [
@@ -27,13 +61,14 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
             name: slice.label,
             value: slice.value,
             itemStyle: { color: colour, ...outline(theme, colour) },
+            ...(slice.value === 0 ? hidden : {}),
           };
         }),
         label: {
           color: theme.text,
           width: ctx.width / 4,
           overflow: "truncate",
-          formatter: ({ name, value }) => `${name}\n${valueText(ctx, value)}`,
+          formatter: sliceText(ctx, chart, whole),
         },
         labelLine: { lineStyle: { color: theme.lineStrong, width: theme.stroke.thin } },
       },

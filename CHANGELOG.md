@@ -8,6 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A pie block's `share` prints each slice's share of the whole after its value, such as
+  £1,200.00 (20.0%) ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
@@ -392,6 +394,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
+  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
+  no longer gets a label with a line to nothing
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
