@@ -10,7 +10,7 @@ import type { RenderRequest } from "../../../src/engine/schema/types.ts";
 const engine = createChromiumEngine({});
 after(() => engine.close());
 
-/** Each text of the PDF with the size it prints at, in points. */
+/** Each text of the PDF, without its spaces, with the size it prints at, in points. */
 async function sizes(pdf: Uint8Array): Promise<{ text: string; size: number }[]> {
   const task = getDocument({ data: pdf.slice(), useSystemFonts: false });
   const document = await task.promise;
@@ -20,7 +20,8 @@ async function sizes(pdf: Uint8Array): Promise<{ text: string; size: number }[]>
     for (const item of (await page.getTextContent()).items) {
       if (!("str" in item) || item.str.trim() === "") continue;
       const [, , c = 0, d = 0] = item.transform as number[];
-      found.push({ text: item.str.trim(), size: Math.hypot(c, d) });
+      // without spaces: on Linux, pdf.js splits a kerned word, such as "O pe n e d"
+      found.push({ text: item.str.replace(/\s+/g, ""), size: Math.hypot(c, d) });
     }
   }
   await task.destroy();
@@ -88,7 +89,7 @@ test("the smallest text prints at 7.5 pt: a chart's labels in a column, a KPI's 
   // the header of the second page, beside the title on the first, and the page numbers
   assert.deepEqual(sizeOf("Sizes").sort(), ["20.0", "7.5"]);
   const numbers = printed
-    .filter(({ text }) => /^\d\s*\/\s*\d$/.test(text))
+    .filter(({ text }) => /^\d\/\d$/.test(text))
     .map(({ size }) => size.toFixed(1));
   assert.deepEqual(numbers, ["7.5", "7.5"]);
   const smallest = Math.min(...printed.map(({ size }) => size));
