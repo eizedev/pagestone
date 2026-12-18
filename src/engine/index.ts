@@ -161,6 +161,7 @@ export {
   UNBOUNDED,
   VARIABLE_PREFIXES,
   variableOf,
+  type DocsSettings,
   type IntegerSetting,
   type JobSettings,
   type LogSettings,

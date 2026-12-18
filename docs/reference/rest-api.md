@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas it serves and the OpenAPI document.
+description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
 ---
 
 # REST API
@@ -83,6 +83,7 @@ too.
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
+| `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started, no issuer's keys are read on a server without static tokens, or the server shuts down; `detail` names which, in fixed words. |
 
@@ -266,6 +267,29 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
   optional fields, so a file is never immutable.
 - **Validation** reads the copies Pagestone comes with and never fetches these
   ([network requests](../network-requests.md)).
+
+## The docs
+
+The container image holds these docs, built from the same commit as the image, and its server
+serves them under `/docs/`: `http://127.0.0.1:8080/docs/`. A page has the path it has on the
+[docs site](https://pagestone.dev/), such as `/docs/reference/rest-api/`, and the docs work without
+a network.
+An installation from npm has no docs to serve.
+
+- **When**: the setting `docs.serve` ([configuration](configuration.md#the-docs-settings)) is
+  `auto` by default, which serves the docs while the [branding](branding.md) keeps the name
+  Pagestone. Once `branding.name` is set, they are off: the pages name Pagestone throughout, and an
+  operator who removed the name gets no page that shows it again. `on` serves them anyway, `off`
+  never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
+  list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
+  where the installation has no docs.
+- **Open**: the docs need no token, also with sign-in. Like the schemas, they hold nothing of the
+  installation.
+- **Links**: every docs link of the server and the command line, in errors, in the help and in the
+  OpenAPI document, starts with the branding setting `docsUrl`. For links to the copy in the image,
+  set it to the server's address and `/docs/`, such as `https://reports.example/docs/`.
+- **Only the server's own origin**: every page carries a content security policy that lets it
+  load nothing from another host. The pages' links to other sites, such as GitHub, stay links.
 
 ## The OpenAPI document
 

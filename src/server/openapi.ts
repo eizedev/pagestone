@@ -17,6 +17,7 @@ import {
   type Operation,
   type Paths,
 } from "./openapi-answers.ts";
+import { DOCS_PATHS } from "./docs.ts";
 import { schemaPaths } from "./schemas.ts";
 
 /** A status answer of a health route. */
@@ -155,13 +156,14 @@ function withIssuers(responses: object): object {
 }
 
 /**
- * The OpenAPI document for the operator's `branding`, and with the token on the routes that need
- * one when the server has sign-in: `issuers` when OpenID Connect issuers sign in too. A path it
- * does not list answers 404.
+ * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
+ * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), and the routes
+ * of the docs where they are served. A path it does not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,
   signIn: { readonly issuers: boolean } | undefined,
+  { docs = false }: { docs?: boolean } = {},
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
@@ -188,6 +190,7 @@ export function openApiDocument(
           : scoped),
         ...GET_PATHS,
         ...schemaPaths(Object.keys(schemas)),
+        ...(docs ? DOCS_PATHS : {}),
       },
       // every route answers a token in the address with 400, a method it does not take with 405
       (operation) => ({

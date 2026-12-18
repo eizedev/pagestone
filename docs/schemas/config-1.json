@@ -350,6 +350,19 @@
           "default": false
         }
       }
+    },
+    "docs": {
+      "type": "object",
+      "description": "Whether the REST server serves the docs that come with the container image under /docs/.",
+      "additionalProperties": false,
+      "properties": {
+        "serve": {
+          "type": "string",
+          "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
+          "enum": ["auto", "on", "off"],
+          "default": "auto"
+        }
+      }
     }
   }
 }

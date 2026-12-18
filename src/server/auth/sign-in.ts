@@ -12,11 +12,14 @@ import {
   isExpired,
   tokenHash,
   type Scope,
+  type Settings,
   type TokenEntry,
 } from "../../engine/index.ts";
+import type { Log } from "../log.ts";
 import { HttpProblem } from "../problem.ts";
 import type { Said } from "../requests.ts";
-import { isJwt, type Issuers } from "./issuers.ts";
+import { addressProblem } from "./discovery.ts";
+import { isJwt, issuersOf, type Issuers } from "./issuers.ts";
 
 /** One configured token, ready to compare: its entry, the bytes of its hash and its scopes. */
 interface Key {
@@ -32,16 +35,27 @@ export interface SignIn {
 }
 
 /**
- * The sign-in of the configured `tokens` and `issuers`, or undefined when neither is set: no
- * sign-in.
+ * The sign-in of the configured `auth` settings, undefined when neither tokens nor issuers are set
+ * (no sign-in), or why the server does not start: an issuer address it does not request.
  */
 export function signInOf(
-  tokens: readonly TokenEntry[] | null,
-  issuers: Issuers | undefined,
-): SignIn | undefined {
-  if (tokens === null && issuers === undefined) return undefined;
+  { tokens, issuers, allowInsecureIssuers }: Settings["auth"],
+  log: Pick<Log, "write">,
+): SignIn | undefined | { readonly problem: string } {
+  for (const { issuer } of issuers ?? []) {
+    const problem = addressProblem(issuer, allowInsecureIssuers);
+    if (problem !== undefined) {
+      return {
+        problem: `the issuer ${issuer} ${problem}; see auth.allowInsecureIssuers for a test issuer.`,
+      };
+    }
+  }
+  if (tokens === null && issuers === null) return undefined;
   return {
-    issuers,
+    issuers:
+      issuers === null
+        ? undefined
+        : issuersOf(issuers, { insecureLoopback: allowInsecureIssuers, log }),
     keys: (tokens ?? []).map((entry) => {
       const hash = hashBytes(entry.sha256);
       // the check of the settings lets only a hash of 32 bytes through

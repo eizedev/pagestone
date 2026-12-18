@@ -142,6 +142,21 @@ what the settings do are on [operations and logs](operations.md).
 
 <!-- End of the written table. -->
 
+## The docs' settings
+
+Whether the REST server serves the docs that come with the container image under `/docs/`. `auto`
+serves them while the [branding](branding.md) keeps the name Pagestone, and not once
+`branding.name` is set, since the pages name Pagestone throughout. The
+[REST API](rest-api.md#the-docs) describes the route.
+
+<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `docs.serve` | `PAGESTONE_DOCS_SERVE` | `auto` | `auto`, `on`, `off` | [why](../reference/rest-api.md#the-docs) |
+
+<!-- End of the written table. -->
+
 ## The server's sign-in
 
 `auth.tokens` is the list of static tokens the REST server signs callers in with, and

@@ -5,7 +5,8 @@
 // first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
 // its check. A browser that does not start ends the
 // server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
-// closes the browser. From the moment its settings are read, everything it says goes through its
+// closes the browser. It serves the docs of the image under /docs/ while the operator wants them
+// (docs.ts). From the moment its settings are read, everything it says goes through its
 // log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
@@ -23,9 +24,8 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
-import { addressProblem } from "./auth/discovery.ts";
-import { issuersOf } from "./auth/issuers.ts";
 import { expiredTokens, signInOf, type SignIn } from "./auth/sign-in.ts";
+import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
@@ -65,6 +65,8 @@ export interface StartOptions {
   readonly stderr: LogStream;
   /** The print engine; by default a Chromium engine of its own. */
   readonly engine?: ChromiumEngine;
+  /** The folder of the docs site; by default DOCS_DIR, where the image puts it. */
+  readonly docsDir?: string;
 }
 
 /** A server that listens. */
@@ -131,6 +133,10 @@ interface Configured {
   readonly branding: Branding;
   readonly logo: Picture | undefined;
   readonly signIn: SignIn | undefined;
+  /** The docs to serve, if the operator wants them and the installation has them. */
+  readonly docs: DocsSite | undefined;
+  /** What the `started` line says of them: `served`, `off`, or `none` where the site is missing. */
+  readonly docsState: "served" | "off" | "none";
 }
 
 /**
@@ -148,22 +154,9 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const { tokens, issuers, allowInsecureIssuers } = settings.auth;
-  for (const { issuer } of issuers ?? []) {
-    const problem = addressProblem(issuer, allowInsecureIssuers);
-    if (problem !== undefined) {
-      return refuse(
-        `the issuer ${issuer} ${problem}; see auth.allowInsecureIssuers for a test issuer.`,
-        "settings-invalid",
-      );
-    }
-  }
-  const signIn = signInOf(
-    tokens,
-    issuers === null
-      ? undefined
-      : issuersOf(issuers, { insecureLoopback: allowInsecureIssuers, log }),
-  );
+  const signIn = signInOf(settings.auth, log);
+  if (signIn !== undefined && "problem" in signIn)
+    return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
   if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     return refuse(
@@ -180,7 +173,22 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
       false,
     );
   }
-  return { settings, log, ...branded, signIn };
+  return { settings, log, ...branded, signIn, ...(await docsOf(options, settings)) };
+}
+
+/**
+ * The docs to serve: none while the operator does not want them, and none in an installation
+ * without a site, such as one from npm.
+ */
+async function docsOf(
+  options: StartOptions,
+  settings: Settings,
+): Promise<Pick<Configured, "docs" | "docsState">> {
+  // the name as the operator set it: the resolved branding holds the default in its place
+  const nameSet = brandingFromEnvironment(options.env).name !== undefined;
+  if (!docsWanted(settings.docs, nameSet)) return { docs: undefined, docsState: "off" };
+  const docs = await readDocsSite(options.docsDir ?? DOCS_DIR);
+  return { docs, docsState: docs === undefined ? "none" : "served" };
 }
 
 /** How long past the time limit a stop waits for a connection before it ends it. */
@@ -255,7 +263,7 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo, signIn }: Configured,
+  { settings, log, branding, logo, signIn, docs }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
@@ -269,8 +277,11 @@ function routesOf(
     jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
     ownerOf,
     ready,
-    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }),
+    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
+      docs: docs !== undefined,
+    }),
     schemas: servedSchemas(branding.schemaBaseUrl),
+    docs,
     log,
     signIn,
   };
@@ -358,7 +369,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   config.signIn?.issuers?.start();
   const url = urlOf(server);
   const { level, address } = settings.log;
-  const fields = { url, logLevel: level, logFormat: log.format, logAddress: address };
+  const fields = {
+    url,
+    logLevel: level,
+    logFormat: log.format,
+    logAddress: address,
+    docs: config.docsState,
+  };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };
 }
