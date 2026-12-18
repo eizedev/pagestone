@@ -72,6 +72,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
     { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
   ),
+  "text-too-small": entry(
+    "warning",
+    "The design sets font.size.small or font.size.chart below 7 pt. Captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend print too small to read well on paper.",
+    "Give the token a size of at least 7 pt, such as the default design's 7.5 pt.",
+    {
+      example: "A design whose font.size.chart is 6 pt.",
+      see: "concepts/design-tokens.md#what-a-design-must-keep",
+    },
+  ),
 });
 
 export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {

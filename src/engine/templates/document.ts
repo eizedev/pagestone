@@ -24,7 +24,8 @@ import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
-import { warning } from "../warnings.ts";
+import { smallTextWarnings } from "../tokens/small-text.ts";
+import { warnAt, warning } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
@@ -204,8 +205,8 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
 
 /**
  * The template the input names, and every block rendered in `context`, for a template that places
- * them. `draw` false leaves each diagram empty instead of drawing it in the browser: a check that
- * prints nothing. Throws what renderDocument throws for the template and the blocks.
+ * them, after the warnings of the request's design (tokens/small-text.ts). `draw` false leaves each
+ * diagram empty instead of drawing it in the browser: a check that prints nothing. Throws what renderDocument throws for the template and the blocks.
  */
 async function sectionsOf(
   input: DocumentInput,
@@ -218,6 +219,9 @@ async function sectionsOf(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
+  // a request's design is its `tokens` document, whose tree is that document's `tokens`
+  const warnDesign = warnAt(context.warn, "/tokens/tokens");
+  for (const small of smallTextWarnings(input.tokens)) warnDesign?.(small);
   const page = template.page && pageRoom(input.tokens, template.page);
   const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
