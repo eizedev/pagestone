@@ -39,8 +39,11 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it,
 and reads the keys of its [issuers](tokens.md#the-issuers-keys). `/readyz` answers 503 until the
-browser passed its check and, with issuers but no static token, the keys of one of them are read,
-and again once the server shuts down. A browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+browser passed its check and, with issuers but no static token, the keys of one of them are read.
+It also answers 503 while the browser has work that ran past its time limit
+([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and once the
+server shuts down. A browser that does not start stops the server with exit code 1
+([printing](../concepts/printing.md)).
 The server logs to standard error: a line when it starts, is ready and stops, one per request but
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
@@ -93,7 +96,7 @@ can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
 | `GET /` | open | The [start page](mcp.md#the-start-page), unless `server.startPage` is `off`. |
 | `GET /.well-known/oauth-protected-resource/mcp` | open | With issuers, the [resource's metadata](mcp.md#signing-in-from-an-mcp-client) (RFC 9728). |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started, no issuer's keys are read on a server without static tokens, or the server shuts down; `detail` names which, in fixed words. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started or has work that ran past its time limit. It also does so while no issuer's keys are read on a server without static tokens, and once the server shuts down. `detail` names which, in fixed words. |
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.

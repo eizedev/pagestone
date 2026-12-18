@@ -11,8 +11,10 @@
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
+import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
@@ -26,6 +28,8 @@ export interface Settings {
   readonly requestBytes: number;
   /** The most milliseconds one render may take. */
   readonly jobTimeoutMs: number;
+  /** The most milliseconds the browser may take to start and pass its check. */
+  readonly browserStartMs: number;
   readonly budget: PrintBudget;
   /**
    * Only the block limits the operator set. A template's own block limits apply where the operator
@@ -58,22 +62,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
-export interface JobSettings {
-  /** The most milliseconds one job may render, from the moment it starts. */
-  readonly timeoutMs: number;
-  /** How long a finished job and its PDF are kept, from the moment it finished. */
-  readonly ttlMs: number;
-  /** The folder of the PDFs, absolute; empty for one under the system's temporary folder. */
-  readonly dir: string;
-  /** Jobs that wait for a place to render. */
-  readonly maxQueued: number;
-  /** The bytes of all stored PDFs together. */
-  readonly maxStoredBytes: number;
-  /** Jobs one owner holds at a time, whatever their state. */
-  readonly maxPerOwner: number;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -234,27 +222,6 @@ const choice = (
 const list = (kind: ListSetting["kind"], docs: string): ListSetting =>
   Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
-/**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
- * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
- * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
- * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
- * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
- * at the limit of the PDF check. In the container image they are in its temporary folder, which
- * is memory, so they count against the container's memory limit.
- */
-const JOB_DEFAULTS: JobSettings = {
-  timeoutMs: 5 * JOB_LIMITS.timeoutMs,
-  ttlMs: 60 * 60 * 1000,
-  dir: "",
-  maxQueued: 20,
-  maxStoredBytes: 256 * 1024 * 1024,
-  maxPerOwner: 10,
-};
-
-/** Where the jobs' settings are explained. */
-const JOBS_DOCS = "reference/rest-api.md#jobs";
-
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imageBytes: "reference/blocks.md#image",
@@ -273,6 +240,13 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting(
     `${GROUP}.jobTimeoutMs`,
     JOB_LIMITS.timeoutMs,
+    1,
+    "concepts/index.md#the-time-limit-of-a-render",
+    TIMEOUT_BOUND,
+  ),
+  setting(
+    `${GROUP}.browserStartMs`,
+    BROWSER_START_TIMEOUT_MS,
     1,
     "concepts/index.md#the-time-limit-of-a-render",
     TIMEOUT_BOUND,
@@ -378,7 +352,11 @@ export function settingsWith(values: SettingValues = {}): Settings {
       Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
     ) as { readonly [K in keyof T]: T[K] };
   return Object.freeze({
-    ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
+    ...group("limits", {
+      requestBytes: REQUEST_BYTES,
+      jobTimeoutMs: JOB_LIMITS.timeoutMs,
+      browserStartMs: BROWSER_START_TIMEOUT_MS,
+    }),
     budget: group("limits.budget", PRINT_BUDGET),
     blockLimits: Object.freeze(
       Object.fromEntries(

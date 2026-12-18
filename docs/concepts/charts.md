@@ -190,6 +190,12 @@ on the scale of a heatmap, takes one number format, such as a percentage or a cu
 that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats
 nor the machine's locale or time zone ever show.
 
+A value axis whose steps need more fraction digits than the format shows gets them, so values
+between one and two thousandths get labels 0.0005 apart. A format with a fixed number of digits,
+such as `digits` or a currency's own, then shows that many on every label of that axis, such as
+0.0005 and 0.0010 on it. A large currency amount prints in full on the axis: `compact` shortens
+it.
+
 ## Design
 
 A chart takes its look from the [design tokens](design-tokens.md):

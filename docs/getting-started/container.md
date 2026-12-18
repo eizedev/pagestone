@@ -87,12 +87,13 @@ code 2 and says why. With tokens, replace the `--env` with
 `--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
-started, and unhealthy while the server shuts down. A server with
-[OpenID Connect issuers](../reference/tokens.md#the-issuers-keys) and no static token is healthy
-only once it read an issuer's keys, so start the provider first, or also set a static token. The check asks `127.0.0.1` on the port
-`PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
-configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
-address that includes loopback.
+started, and unhealthy while the browser has work that ran past its time limit or the server
+shuts down. An orchestrator that restarts unhealthy containers frees such work that way. A server
+with [OpenID Connect issuers](../reference/tokens.md#the-issuers-keys) and no static token is
+healthy only once it read an issuer's keys, so start the provider first, or also set a static
+token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, else 8080, so set the
+port with that variable rather than in the configuration file, change the published port with it,
+and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
 The server serves these docs under `/docs/`, built from the same commit as the image:
 `http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
@@ -105,20 +106,22 @@ by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file'
 
 ## Published images
 
-Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64, under
-three tags:
+Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64. Take
+the tag of the minor version, such as `0.1`: it gets the patch releases of that line and Debian's
+fixes between releases.
 
 | Tag | What it names |
 | --- | --- |
+| `0.1` | The latest image of 0.1: its latest release, or the latest rebuild of it. |
+| `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
 | `0.1.0` | The image of that release, built from its tag after its checks. It never moves. |
-| `0.1` | The latest release of 0.1. |
-| `latest` | The latest release. |
+| `0.1.0-r1` | The first rebuild of 0.1.0. It never moves. |
 
-The latest release is rebuilt every week with Debian's fixes, and its `0.1` and `latest` move to
-the rebuild. Take `0.1.0`, or a digest, for the image that was released, and `latest` or the tag
-of the latest minor version for Debian's fixes between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
-critical or high one with a fix leads to a rebuild, or to a patch release when a rebuild does not
-fix it.
+The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets
+the next number, such as `0.1.0-r2`, and `0.1` and `latest` move to it. Take a tag that never
+moves, or a digest, to pin one image. CI scans each image for known vulnerabilities before and
+after it is pushed. A critical or high one with a fix leads to a rebuild, or to a patch release
+when a rebuild does not fix it.
 
 Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
 digest with cosign, without a key. Check the signature and read the SBOM:

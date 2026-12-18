@@ -1,5 +1,5 @@
-// The operator's settings: the table holds every limit renderPdf takes with the engine's
-// defaults, whatever the check lets through the engine accepts, and a later source wins. Each
+// The operator's settings: the table holds every limit renderPdf and the Chromium engine take with
+// their defaults, whatever the check lets through the engine accepts, and a later source wins. Each
 // source has its own file: environment, file and load (the configuration file on disk).
 import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
@@ -13,6 +13,8 @@ import {
   REQUEST_BYTES,
 } from "../../../src/engine/index.ts";
 import { checkTimeout, MAX_TIMEOUT_MS } from "../../../src/engine/job.ts";
+import { createChromiumEngine } from "../../../src/engine/pdf/chromium/engine.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../../../src/engine/pdf/chromium/start-limit.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
@@ -40,6 +42,7 @@ function engineAccepts(key: string, value: number): boolean {
     if (group === "budget") printBudget({ [name]: value });
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
+    else if (group === "browserStartMs") createChromiumEngine({ startTimeoutMs: value });
     // the server's own: 0 slots for as many as fit in the container, a wait list of 0 for none,
     // and a caller whose share of the wait list is at least one
     else if (group === "concurrency") return value >= (name === "waitPerCaller" ? 1 : 0);
@@ -53,13 +56,14 @@ function engineAccepts(key: string, value: number): boolean {
   }
 }
 
-/** Each limit's key with its default: the engine's, and the server's concurrency. */
+/** Each limit's key with its default: the engine's, the Chromium engine's start, and the server's concurrency. */
 function everyLimit(): Record<string, number> {
   const under = (prefix: string, values: object) =>
     Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}.${k}`, v as number]));
   return {
     "limits.requestBytes": REQUEST_BYTES,
     "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
+    "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
     ...under("limits.budget", PRINT_BUDGET),
     ...under("limits.block", BLOCK_LIMITS),
     ...under("limits.concurrency", settingsWith().concurrency),
@@ -86,11 +90,14 @@ suite("the table", () => {
     assert.equal(new Set(SETTINGS.map((s) => s.variable ?? s.key)).size, SETTINGS.length);
   });
 
-  test("bounds only the time limit, where the engine refuses more; no ceiling is measured", () => {
+  test("bounds only the time limits, where the engine refuses more; no ceiling is measured", () => {
     const bounded = LIMITS.filter(({ max }) => max !== UNBOUNDED);
     assert.deepEqual(
       bounded.map(({ key, max }) => [key, max]),
-      [["limits.jobTimeoutMs", MAX_TIMEOUT_MS]],
+      [
+        ["limits.jobTimeoutMs", MAX_TIMEOUT_MS],
+        ["limits.browserStartMs", MAX_TIMEOUT_MS],
+      ],
     );
     for (const setting of LIMITS) assert.ok(setting.default <= setting.max, setting.key);
     assert.doesNotMatch(LIMITS.map((setting) => ceilingOf(setting)).join("\n"), /\d/);

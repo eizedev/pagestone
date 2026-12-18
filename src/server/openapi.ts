@@ -63,7 +63,7 @@ const GET_PATHS = {
           },
         }),
         "503": problem(
-          "The server does not take renders: its browser has not started, it shuts down, or no issuer's keys have been read yet. not-ready.",
+          "The server does not take renders: its browser has not started or has work that ran past its time limit, it shuts down, or no issuer's keys have been read yet. not-ready.",
         ),
       },
     },

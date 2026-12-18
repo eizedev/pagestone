@@ -1,11 +1,12 @@
 # Builds the container image of a release tag for linux/amd64 and linux/arm64, pushes it to GHCR
 # with a provenance and an SBOM attestation, signs its digest with cosign (keyless, this workflow's
-# OIDC identity), and scans what it pushed. The push waits for a reviewer of the GitHub environment
-# "ghcr", as the npm release waits for its approval: no tag alone puts an image on GHCR. Called by
-# release.yml for a new release (tags <version>, <major>.<minor>, latest) and by image.yml for the
-# weekly rebuild of the latest release (<major>.<minor> and latest only; <version> stays the image
-# that was released). The caller checked the image first (image-check.yml). RELEASING.md describes
-# the one-time setup.
+# OIDC identity), and scans what it pushed. Called by release.yml for a new release (tags
+# <version>, <major>.<minor>, latest), whose push waits for a reviewer of the GitHub environment
+# "ghcr" as the npm release waits for its approval: no tag alone puts an image on GHCR. Called by
+# image.yml for the weekly rebuild of the latest release (tags <version>-r<n>, <major>.<minor>,
+# latest; <version> stays the image that was released), in the environment "ghcr-rebuild", which
+# deploys from main only and has no reviewers. The caller checked the image first
+# (image-check.yml). RELEASING.md describes the one-time setup.
 name: Image publish
 
 on:
@@ -19,6 +20,10 @@ on:
         description: true for a new release, which pushes <version> too and must not exist yet
         type: boolean
         required: true
+      revision:
+        description: For a rebuild, its number n; it pushes <version>-r<n>, which must not exist yet
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -31,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     # the arm64 image builds under QEMU
     timeout-minutes: 60
-    environment: ghcr
+    environment: ${{ inputs.release && 'ghcr' || 'ghcr-rebuild' }}
     permissions:
       contents: read
       # to push the image and its attestations to GHCR
@@ -52,11 +57,15 @@ jobs:
         env:
           TAG: ${{ inputs.ref }}
           RELEASE: ${{ inputs.release }}
+          REVISION: ${{ inputs.revision }}
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           version="${TAG#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::$TAG is no release tag v<major>.<minor>.<patch>"; exit 1; }
           minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          if [ "$RELEASE" != "true" ] && ! [[ "$REVISION" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::A rebuild needs its number, not '$REVISION'"; exit 1
+          fi
           # `latest` and the rebuild belong to the highest release only: a patch of an older line
           # never moves `latest`, and a rebuild approved after a newer release pushes nothing
           highest="$(scripts/latest-release-tag.sh)"
@@ -69,8 +78,9 @@ jobs:
           test -n "$base_digest" || { echo "::error::No pinned base image in docker/Dockerfile"; exit 1; }
           {
             echo "version=$version"
-            echo "tags<<END"
-            if [ "$RELEASE" = "true" ]; then echo "$IMAGE:$version"; fi
+            if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
+            # the tags that move follow once the pushed image runs and is signed
+            echo "moving<<END"
             echo "$IMAGE:$minor"
             if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
             echo "END"
@@ -94,15 +104,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      - name: The version is not published yet
-        # a release is never replaced: only "not found" means not published, any other answer of
-        # the registry stops the job rather than move the tags
-        if: inputs.release
+      - name: The tag that never moves is not published yet
+        # <version> of a release and <version>-r<n> of a rebuild are never replaced: only "not
+        # found" means not published, any other answer of the registry stops the job rather than
+        # move the tags
         env:
-          VERSION: ${{ steps.meta.outputs.version }}
+          PINNED: ${{ steps.meta.outputs.pinned }}
         run: |
-          if out="$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1)"; then echo "::error::$IMAGE:$VERSION exists already"; exit 1; fi
-          grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$VERSION exists: $out"; exit 1; }
+          if out="$(docker buildx imagetools inspect "$IMAGE:$PINNED" 2>&1)"; then echo "::error::$IMAGE:$PINNED exists already"; exit 1; fi
+          grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$PINNED exists: $out"; exit 1; }
       - name: The release is published
         # a rebuild moves the tags of a release that was approved and pushed, never of one that was not
         if: ${{ !inputs.release }}
@@ -118,7 +128,7 @@ jobs:
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.pinned }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
@@ -137,6 +147,30 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Move the tags to the signed image
+        # the same index, with its attestations and signature; a failed step above leaves them where
+        # they were. A release tagged while the rebuild ran owns the tags now: the rebuild stops
+        # before it moves them back.
+        env:
+          TAG: ${{ inputs.ref }}
+          RELEASE: ${{ inputs.release }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          MOVING: ${{ steps.meta.outputs.moving }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE" != "true" ]; then
+            git fetch --quiet --tags --force origin
+            highest="$(scripts/latest-release-tag.sh)"
+            if [ "$TAG" != "$highest" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+          fi
+          args=()
+          while read -r tag; do args+=(--tag "$tag"); done <<< "$MOVING"
+          docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
+          # the moved tags name the signed index itself, not a copy of it
+          while read -r tag; do
+            moved="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            [ "$moved" = "$DIGEST" ] || { echo "::error::$tag names $moved, not $DIGEST"; exit 1; }
+          done <<< "$MOVING"
 
   scan:
     needs: publish
