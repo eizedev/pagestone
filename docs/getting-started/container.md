@@ -39,8 +39,8 @@ the repository's examples.
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
-  depends on. An image built `FROM` this one that runs `apt-get install` gets Mesa back, or has to
-  pass `--fix-broken`.
+  depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
+  stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
 
 ## What the Compose file sets
 
