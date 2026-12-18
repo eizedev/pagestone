@@ -18,6 +18,14 @@ export const METADATA_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
 const trimmed = (publicUrl: string) => publicUrl.replace(/\/+$/, "");
 
 /**
+ * The path a proxy serves the server under: server.publicUrl's, without its trailing slash, or
+ * empty. For links that keep the visitor's scheme and host; one slash at its start, so it never
+ * reads as an address of another host.
+ */
+export const publicPathOf = ({ publicUrl }: ServerSettings): string =>
+  publicUrl === "" ? "" : new URL(publicUrl).pathname.replace(/\/+$/, "").replace(/^\/+/, "/");
+
+/**
  * The address callers reach the server at, for the links in its answers: server.publicUrl, else
  * the Host the request named. A Host that is more than a name and a port, such as one with a user
  * or a path, names nothing: the loopback name with the port the request came in on stands for it.
