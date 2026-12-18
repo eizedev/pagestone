@@ -64,12 +64,11 @@ for (const [page, names] of Object.entries(pages)) {
 // fit the width, or the page shows both, one above the other.
 test("the docs site's stylesheet hides the flow layout that does not fit the width", () => {
   const css = readFileSync(new URL("docs/stylesheets/flow.css", root), "utf8");
-  for (const layout of ["flow-wide", "flow-narrow"]) {
-    assert.match(
-      css,
-      new RegExp(`@media[^{]*\\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`),
-    );
-  }
+  // one boundary for both: the wide layout up to it, the narrow one above it
+  const hides = (query: string, layout: string) =>
+    new RegExp(`@media \\(${query}\\) \\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`);
+  assert.match(css, hides("width <= 53\\.75em", "flow-wide"));
+  assert.match(css, hides("width > 53\\.75em", "flow-narrow"));
   const toml = readFileSync(new URL("zensical.toml", root), "utf8");
   assert.match(toml, /extra_css = \[[^\]]*"stylesheets\/flow\.css"/);
 });
