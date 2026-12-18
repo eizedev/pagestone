@@ -121,7 +121,8 @@ export const jobPaths = (schema: string): Paths => ({
   "/v1/jobs": {
     post: {
       operationId: "createJob",
-      summary: "Check a request and render it as a job, without waiting for the PDF.",
+      summary:
+        "Check a request against the schemas and render it as a job, without waiting for the PDF.",
       parameters: [
         {
           name: "Webhook-Url",
@@ -146,7 +147,7 @@ export const jobPaths = (schema: string): Paths => ({
         },
         ...BODY_PROBLEMS,
         "422": problem(
-          "The request does not match the schemas (request-invalid), or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed. Its data and blocks are checked when the job runs: a problem there ends the job failed.",
+          "The request does not match the schemas (request-invalid), or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed. What else /v1/render would refuse (data, blocks, template, limits) shows when the job runs: the job ends failed with that problem.",
         ),
         "503": problem(
           "The server is stopping (stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
