@@ -13,7 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   sent as `Authorization: Bearer`. The one scope so far, `render`, allows `/v1/render` and
   `/v1/validate`. A missing, unknown or expired token gets 401 `unauthenticated`, a token without
   the scope 403 `insufficient-scope`, a token in the address 400. With tokens, the server may
-  listen beyond loopback. `pagestone token new` makes a token and prints its entry. The
+  listen beyond loopback. The log line of a request names its token's name in `token`, and an
+  expired entry is a `token_expired` line at the start. `pagestone token new` makes a token and
+  prints its entry. The
   [tokens](https://pagestone.dev/reference/tokens/) page describes them
   ([#34](https://github.com/eizedev/pagestone/issues/34)).
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,

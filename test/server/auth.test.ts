@@ -37,6 +37,20 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
+/**
+ * The log line of the request `response` answered, found by its X-Request-Id once written: the
+ * line comes when the answer's connection closes.
+ */
+async function lineOf(started: Started, response: Response): Promise<Record<string, unknown>> {
+  const id = response.headers.get("x-request-id");
+  for (let tries = 0; tries < 100; tries += 1) {
+    const line = linesOf(started).find((each) => each.requestId === id);
+    if (line !== undefined) return line;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`no line for the request ${String(id)}`);
+}
+
 /** The JSON lines a started server wrote, each parsed. */
 const linesOf = (started: Started) =>
   started.stderr
@@ -98,13 +112,20 @@ suite("a server with tokens tells", () => {
     assert.match(String(expired[0]?.msg), /The token "old" expired after 2000-01-31; it gets 401/);
   });
 
-  test("names the token of each request by its name, and never the token or its hash", async () => {
-    const response = await post(running, "/v1/validate", bearer(TOKENS.render));
-    await response.arrayBuffer();
-    // the line is written once the answer's connection closed
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    const line = linesOf(running).findLast((each) => each.event === "request");
-    assert.deepEqual([line?.route, line?.token], ["POST /v1/validate", "reports"]);
+  test("names the token of each request by its name, a 403's too, never the token or its hash", async () => {
+    const lines = [];
+    for (const token of [TOKENS.render, TOKENS.none]) {
+      const response = await post(running, "/v1/validate", bearer(token));
+      await response.arrayBuffer();
+      lines.push(await lineOf(running, response));
+    }
+    assert.deepEqual(
+      lines.map(({ route, status, token, level }) => [route, status, token, level]),
+      [
+        ["POST /v1/validate", 200, "reports", "info"],
+        ["POST /v1/validate", 403, "no-scope", "warn"],
+      ],
+    );
     for (const secret of Object.values(TOKENS).flatMap((token) => [token, sha256(token)])) {
       assert.ok(!running.stderr.includes(secret));
     }
@@ -175,7 +196,7 @@ suite("a token in the address", () => {
       "query.json",
     );
     for (const env of [{}, { PAGESTONE_CONFIG: config }]) {
-      const running = await started(env);
+      const running = await started({ ...env, PAGESTONE_LOG_FORMAT: "json" });
       try {
         for (const path of ["/healthz", `/v1/render`]) {
           const response = await fetch(
@@ -186,6 +207,13 @@ suite("a token in the address", () => {
           );
           assert.equal(response.headers.get("www-authenticate"), 'Bearer error="invalid_request"');
           assert.deepEqual(await problemOf(response), [400, "request-syntax"], path);
+          // refused before a route: no route on the line, and nothing of the address
+          const line = await lineOf(running, response);
+          assert.deepEqual(
+            [line.event, line.level, line.route, line.reason],
+            ["refused", "warn", undefined, "bad_request"],
+          );
+          assert.ok(!running.stderr.includes(TOKENS.render));
         }
       } finally {
         await running.server.close();

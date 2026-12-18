@@ -120,7 +120,7 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 
 An expired token gets the same answer as an unknown one, so the answer does not tell whether a
-guessed token once existed. Neither the answer nor the server's log names the token or its hash.
+guessed token once existed. Neither the answer nor the server's log ever holds the token or its hash.
 The line of each request names the token's `name` in its field `token`
 ([operations and logs](operations.md)).
 

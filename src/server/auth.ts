@@ -7,6 +7,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { hashBytes, isExpired, tokenHash, type Scope, type TokenEntry } from "../engine/index.ts";
 import { HttpProblem } from "./problem.ts";
+import type { Said } from "./requests.ts";
 
 /** One configured token, ready to compare: its entry, the bytes of its hash and its scopes. */
 interface Key {
@@ -77,18 +78,20 @@ function keyOf(message: IncomingMessage, signIn: SignIn): Key {
 }
 
 /**
- * Lets `message` through to a route that needs `scope` and returns the name of its token, or
- * throws its problem: 401 without a known, valid token, 403 with one that lacks the scope.
- * Without sign-in, every caller is let through, without a name.
+ * Lets `message` through to a route that needs `scope`, or throws its problem: 401 without a
+ * known, valid token, 403 with one that lacks the scope. A known token's name goes into `said`
+ * for the request's log line, a 403's too. Without sign-in, every caller is let through.
  */
 export function authorize(
   message: IncomingMessage,
   signIn: SignIn | undefined,
   scope: Scope,
-): string | undefined {
-  if (signIn === undefined) return undefined;
+  said: Said,
+): void {
+  if (signIn === undefined) return;
   const key = keyOf(message, signIn);
-  if (key.scopes.has(scope)) return key.entry.name;
+  said.caller = key.entry.name;
+  if (key.scopes.has(scope)) return;
   throw new HttpProblem(
     403,
     {

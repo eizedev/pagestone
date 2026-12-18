@@ -33,8 +33,8 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
   `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)).
-- **An expired token** does not stop the start: the server writes one line per expired entry
-  ([tokens](tokens.md#expiry-rotation-and-removal)).
+- **An expired token** does not stop the start: the server logs a `token_expired` line at `warn`
+  per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use** stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.

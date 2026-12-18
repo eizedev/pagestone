@@ -205,7 +205,7 @@ export async function handle(
   try {
     const route = routeOf(message, said);
     probe = route.probe === true;
-    if (route.scope !== "open") said.caller = authorize(message, routes.signIn, route.scope);
+    if (route.scope !== "open") authorize(message, routes.signIn, route.scope, said);
     await route.handle(message, response, routes);
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and
