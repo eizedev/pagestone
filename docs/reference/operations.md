@@ -122,7 +122,9 @@ print budget's defaults. All requests come from one address, so ten callers are 
 A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in
 1 GiB: the kernel ended a process of its render, the job failed, and the server went on.
-Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
+The workflow also renders pictures at and past the image budgets; the limits page has those numbers
+([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
+hand, or add the label `capacity` to a pull request, to measure again.
 
 ### The defaults and their reasons
 

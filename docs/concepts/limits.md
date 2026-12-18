@@ -110,8 +110,9 @@ There are two layers:
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
-the pixels and bytes of images and the elements of text were measured on a laptop (below).
+approximate, and your server's numbers differ. The default of 20 images is not measured yet, the
+pixels and bytes of images come from the capacity measurement, and the elements of text were
+measured on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -134,42 +135,30 @@ print:
 - When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
-For an image, the count alone does not bound the memory. Chromium decodes each image to four
-bytes per pixel, so a few large photos can take more than the slot. A measurement on a laptop
-(macOS, arm64), with different JPEG images of 25 million pixels each:
+For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
+per pixel, so a few large photos can take more than the slot. The [capacity
+measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures. Pictures of 25
+million pixels each are at the limit of one image. Pictures of noise of about 2 MiB each do not
+compress and have few pixels, so only their bytes cost memory. Each scenario runs three times in a
+fresh container. The table gives the medians of what the container's memory grew by. With nothing to
+print it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
 
-| Images | Pixels | Growth of Chromium's renderer | Peak of all Chromium processes |
-| --- | --- | --- | --- |
-| none | | | about 420 MiB |
-| 1 | 25 million | about 145 MiB | about 580 MiB |
-| 2 | 50 million | about 250 MiB | about 680 MiB |
-| 4 | 100 million | about 255 MiB | about 690 MiB |
-
-So the default of 50 million pixels costs Chromium's renderer about 250 MiB on its own. Like the
-other limits, it is not added up with them, and a report at several limits at once has not been
-measured. Past two such images, the renderer grew little more on the laptop; a container on Linux
-has not confirmed that, so the default does not rely on it.
-
-The bytes of images were measured on the same laptop, with pictures of 2 MiB each that do not
-compress and have few pixels, so only their bytes cost memory. The peaks of Node.js and of all
-Chromium processes:
-
-| Image bytes | Node.js | Chromium |
+| Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
 | --- | --- | --- |
-| none | about 300 MiB | about 420 MiB |
-| 8 MiB | about 420 MiB | about 565 MiB |
-| 16 MiB | about 520 MiB | about 755 MiB |
+| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
+| 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
+| 4 of 25 million pixels, the budget raised | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
+| 4 of 2 MiB, 8 MiB | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
+| 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
+| 16 of 2 MiB, the budget raised | killed out of memory | about 1,085 MiB, 7.3 s |
 
-Each MiB of image bytes took Node.js about 14 MiB and Chromium about 20 MiB. These are the sums of
-each process's resident memory, which count shared memory more than once, so they are upper bounds.
-At 16 MiB they add up to about 560 MiB, more than a job's slot of 512 MiB. At 32 MiB, the print ran
-past the job's time limit of 60 seconds. In a container, about 44 MiB of such pictures filled about
-1 GB, about 700 MiB above the container with nothing to print. That scales to about 255 MiB at 16
-MiB. So the default of 16 MiB lies between the container's figure and the laptop's upper bound,
-about one slot. A measurement in a container with the same pictures is still open
-([#181](https://github.com/eizedev/pagestone/issues/181)). The document also carries the SVG
-drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
-210 KB per drawing. The limits are not added up.
+So the pixels cost little past the first picture: the default of 50 million pixels stays within the
+slot, and so do 100 million. The bytes cost about 30 MiB of memory for each MiB past 8 MiB. At the
+default of 16 MiB a job takes about 630 MiB, more than the slot of 512 MiB, but one such job fits a
+container of 1 GiB. At 32 MiB the kernel ended a process of the render in 1 GiB, and the server went
+on. Whether the defaults change is open ([#237](https://github.com/eizedev/pagestone/issues/237)).
+The document also carries the SVG drawings: up to the 4 MiB of `totalSvgBytes`, plus the font
+subsets the check embeds, about 80 to 210 KB per drawing. The limits are not added up.
 
 For text, the pages bound printing but not laying out: Chromium lays out the whole document before
 it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
