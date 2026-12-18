@@ -15,8 +15,11 @@ const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ance
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */
 function pageOf(message: IncomingMessage, routes: Routes): string {
   const { name } = routes.branding;
+  const { publicUrl } = routes.settings.server;
   const base = baseOf(message, routes.settings.server);
   const endpoint = `${base}${MCP_PATH}`;
+  // the links keep the visitor's scheme and host, under the path a proxy serves the server at
+  const path = publicUrl === "" ? "" : new URL(publicUrl).pathname.replace(/\/+$/, "");
   // with sign-in, the token goes into the Authorization header: the client asks its owner for it
   const signIn =
     routes.signIn === undefined ? {} : { headers: { Authorization: "Bearer <token>" } };
@@ -26,7 +29,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
     2,
   );
   const docs =
-    routes.docs === undefined ? markup`` : markup`<li><a href="/docs/">The docs</a></li>`;
+    routes.docs === undefined ? markup`` : markup`<li><a href="${path}/docs/">The docs</a></li>`;
   // the full address, as for the endpoint: an assistant is given it to read
   const llms =
     routes.docs === undefined
@@ -41,7 +44,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
 <p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, here as Claude Code reads it:</p>
 <pre>${config}</pre>${llms}
 <h2>For a program</h2>
-<ul><li><a href="/v1/openapi.json">The OpenAPI document</a> of its REST API</li>${docs}</ul>
+<ul><li><a href="${path}/v1/openapi.json">The OpenAPI document</a> of its REST API</li>${docs}</ul>
 </body></html>
 `.text;
 }

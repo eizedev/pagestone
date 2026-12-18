@@ -62,6 +62,24 @@ test("shows the operator's name in place of Pagestone, and no docs link without 
   }
 });
 
+test("links under the path of server.publicUrl, as a proxy serves the server there", async () => {
+  const site = docsSite();
+  const running = await started(
+    { PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example/pagestone/" },
+    undefined,
+    site,
+  );
+  try {
+    const page = await (await fetch(new URL("/", running.server.url))).text();
+    assert.match(page, /href="\/pagestone\/v1\/openapi.json"/);
+    assert.match(page, /href="\/pagestone\/docs\/"/);
+    assert.ok(page.includes("<code>https://reports.example/pagestone/docs/llms.txt</code>"), page);
+  } finally {
+    await running.server.close();
+    rmSync(dirname(site), { recursive: true, force: true });
+  }
+});
+
 test("names the loopback address for a Host with a user, a path or a quote", async () => {
   const running = await started();
   const { port } = new URL(running.server.url);
