@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import ts from "typescript";
 import { fileURLToPath } from "node:url";
 import { type Report, readMutate, selectFiles, summary } from "../../scripts/mutation.ts";
 
@@ -91,26 +92,48 @@ test("a run the time limit stopped says so, names the files not reached and blam
   assert.doesNotMatch(summary(report), /Stopped|Not in the report/);
 });
 
+/** Playwright's calls that run a function they are given in the browser page. */
+const IN_PAGE = new Set(["evaluate", "evaluateHandle", "waitForFunction", "addInitScript"]);
+
 /**
- * The lines of a file StrykerJS leaves alone: between `// Stryker disable all` and
- * `// Stryker restore all`, and the line after `// Stryker disable next-line all`.
+ * The parts of a file StrykerJS leaves alone: from a `// Stryker disable all` to the next
+ * `// Stryker restore all`, as [start, end) offsets. StrykerJS reads such a comment only where it
+ * leads a statement or a declaration, not before a closing brace, so only those count here; any
+ * other directive comment is returned in `unread`.
  */
-function disabledLines(text: string): Set<number> {
-  const disabled = new Set<number>();
-  let on = false;
-  let next = false;
-  text.split("\n").forEach((line, index) => {
-    if (on || next) disabled.add(index);
-    next = /\/\/ Stryker disable next-line all\b/.test(line);
-    if (/\/\/ Stryker disable all\b/.test(line)) on = true;
-    if (/\/\/ Stryker restore all\b/.test(line)) on = false;
-  });
-  return disabled;
+function leftAlone(source: ts.SourceFile) {
+  const text = source.text;
+  const read = new Set<number>();
+  const visit = (node: ts.Node) => {
+    if (ts.isStatement(node) || ts.isClassElement(node)) {
+      for (const range of ts.getLeadingCommentRanges(text, node.getFullStart()) ?? []) {
+        read.add(range.pos);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  const ranges: [number, number][] = [];
+  const unread: number[] = [];
+  let from: number | undefined;
+  for (const match of text.matchAll(/\/\/ Stryker (disable|restore)\b[^\n]*/g)) {
+    if (!read.has(match.index)) {
+      unread.push(match.index);
+      continue;
+    }
+    const kind = match[0].startsWith("// Stryker disable all") ? "disable" : match[1];
+    if (kind === "disable" && from === undefined) from = match.index;
+    if (kind === "restore" && from !== undefined) {
+      ranges.push([from, match.index]);
+      from = undefined;
+    }
+  }
+  if (from !== undefined) ranges.push([from, text.length]);
+  return { ranges, unread };
 }
 
 test("code that runs in the browser page is left alone by StrykerJS", () => {
-  // A mutant calls a counter StrykerJS defines in Node.js, which the page lacks: every print would
-  // fail, and the run stops before the first mutant (stryker.config.js).
+  // stryker.config.js says why: the page has no StrykerJS counters
   const root = new URL("../../src/", import.meta.url);
   const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) =>
     file.endsWith(".ts"),
@@ -118,24 +141,38 @@ test("code that runs in the browser page is left alone by StrykerJS", () => {
   let calls = 0;
   for (const file of files) {
     const text = readFileSync(fileURLToPath(new URL(file, root)), "utf8");
-    const lines = text.split("\n");
-    const disabled = disabledLines(text);
-    lines.forEach((line, index) => {
-      const call = /\.evaluate\(\s*(\w+)?/.exec(line);
-      if (!call) return;
-      calls += 1;
-      // a function passed by name: its declaration is left alone; else the call itself
-      const name = call[1];
-      const named =
-        name === undefined
-          ? -1
-          : lines.findIndex((each) => new RegExp(`function ${name}\\b`).test(each));
-      const where = named >= 0 ? named : index;
-      assert.ok(
-        disabled.has(where),
-        `${file}:${String(where + 1)}: wrap it in // Stryker disable all`,
-      );
-    });
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    const { ranges, unread } = leftAlone(source);
+    const line = (offset: number) => source.getLineAndCharacterOfPosition(offset).line + 1;
+    for (const offset of unread) {
+      assert.fail(`${file}:${String(line(offset))}: StrykerJS does not read this comment here`);
+    }
+    const covered = (node: ts.Node) =>
+      ranges.some(([start, end]) => start <= node.getStart() && node.getEnd() <= end);
+    const functions = new Map<string, ts.Node>();
+    const check = (node: ts.Node) => {
+      if (ts.isFunctionDeclaration(node) && node.name) functions.set(node.name.text, node);
+      ts.forEachChild(node, check);
+    };
+    check(source);
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        IN_PAGE.has(node.expression.name.text)
+      ) {
+        calls += 1;
+        const [given] = node.arguments;
+        // a function passed by name: its declaration in the same file is what runs in the page
+        const runs = given && ts.isIdentifier(given) ? functions.get(given.text) : given;
+        assert.ok(
+          runs !== undefined && covered(runs),
+          `${file}:${String(line(node.getStart()))}: wrap what runs in the page in // Stryker disable all and // Stryker restore all`,
+        );
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
   }
-  assert.ok(calls > 0, "no page.evaluate found: the check reads nothing");
+  assert.ok(calls > 0, "no call into the page found: the check reads nothing");
 });

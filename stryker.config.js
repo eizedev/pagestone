@@ -12,7 +12,9 @@
 // - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
 // - Code that runs in the browser page (passed to Playwright's page.evaluate) is wrapped in
 //   `// Stryker disable all` and `// Stryker restore all`: the page has no StrykerJS counters, so a
-//   mutant there would fail every print, and no coverage could be read from it anyway.
+//   mutant there would fail every print, and no coverage could be read from it anyway. StrykerJS
+//   reads such a comment only before a statement, not before a closing brace;
+//   test/repository/mutation.test.ts checks both.
 // - Coverage is read in the test's own thread: code that runs only in a worker or a child process,
 //   such as the template worker, reports "no coverage" even when a test reaches it. The summary
 //   names such a file once.
@@ -43,7 +45,8 @@ const config = {
     nodeArgs: [
       "--test-reporter=tap",
       // a time limit of 5 s of CPU on a loop of millions of characters: 0.5 s as written, and over
-      // 5 s with StrykerJS's counters on every expression
+      // 5 s with StrykerJS's counters on every expression. A mutant only this test would catch,
+      // such as a pattern that backtracks, survives here.
       "--test-skip-pattern=lists are read in one pass, however the text is built",
       // reads the codes out of the source text of src/cli/, which StrykerJS has rewritten
       "--test-skip-pattern=the page lists every code the command line gives itself",

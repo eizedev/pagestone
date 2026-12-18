@@ -177,8 +177,8 @@ export async function limitLinks(page: Page): Promise<void> {
       }
     }
   }, MAILTO_FIELDS);
-  // Stryker restore all
 }
+// Stryker restore all
 
 /**
  * The largest page limit printed as a range: past it, the range would be no number Chromium reads

@@ -98,8 +98,9 @@ async function openDrawingPage(page: Page): Promise<void> {
   await page.setContent(
     `<!doctype html><html><head>${policyTag(hash)}${fonts}</head><body></body></html>`,
   );
-  // Stryker disable next-line all: runs in the page
+  // Stryker disable all: runs in the page (stryker.config.js)
   await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
+  // Stryker restore all
   await page.addScriptTag({ content: source });
 }
 
