@@ -12,7 +12,7 @@ tokens, as JSON.
 
 Commands:
   render [request]    Print a render request to a PDF.
-  validate [request]  Check a render request against the schemas, without printing.
+  validate [request]  Check a render request and its data as render does, without printing.
   install-browser     Install the print browser once, or check it.
   token new           Make an API token for the REST server.
 
@@ -32,6 +32,12 @@ const CONFIG_OPTION = `  --config <file>     The configuration file with the ope
                       file PAGESTONE_CONFIG names, if any. A variable such as
                       PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
 
+const DATA_OPTIONS = `  --data <name>=<file>
+                      The content of the data set <name> that the request names
+                      without content. Once per data set.
+  --root <folder>     The folder every --data file must lie in. Default: the request
+                      file's folder; for standard input, the current folder.`;
+
 const RENDER = `Usage: {name} render [request] [options]
 
 Prints a render request to a PDF. ${REQUEST}
@@ -39,21 +45,20 @@ Prints a render request to a PDF. ${REQUEST}
 Options:
   -o, --output <file> Write the PDF to this file. Without it, or with "-", the PDF goes
                       to standard output, unless that is a terminal.
-  --data <name>=<file>
-                      The content of the data set <name> that the request names
-                      without content. Once per data set.
-  --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input, the current folder.
+${DATA_OPTIONS}
 ${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
 const VALIDATE = `Usage: {name} validate [request] [options]
 
-Checks a render request against the schemas and lists every error, without printing.
-${REQUEST}
+Checks a render request against the schemas and lists every error. Then reads its data
+sets and renders its blocks as render does, charts included, and stops at the first error.
+It prints nothing. Diagrams, which it does not draw or measure, and the template are left
+to render. ${REQUEST}
 
 Options:
+${DATA_OPTIONS}
 ${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
