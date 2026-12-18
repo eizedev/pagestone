@@ -13,12 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { DEFAULT_BRANDING, settingsWith } from "../../src/engine/index.ts";
+import { settingsWith } from "../../src/engine/index.ts";
 import { Jobs } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
-import { Slots } from "../../src/server/slots.ts";
 import { startServer } from "../../src/server/index.ts";
-import { fakeEngine, freePort, invoice, started } from "./helpers.ts";
+import { fakeEngine, freePort, invoice, rendererOf, started } from "./helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
 
 test("the PDFs are readable by the server's user only, and an operator's folder keeps its other files", async () => {
@@ -71,12 +70,11 @@ async function ownJobs(
   values: Record<string, number> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
-  const engine = fakeEngine();
   const settings = settingsWith(values);
   const jobs = new Jobs({
     store: await FolderStore.open(dir),
     settings: settings.jobs,
-    renderer: { engine, settings, branding: DEFAULT_BRANDING, slots: new Slots(1) },
+    renderer: rendererOf(settings),
     ...(onFinished === undefined ? {} : { onFinished }),
   });
   const close = async () => {

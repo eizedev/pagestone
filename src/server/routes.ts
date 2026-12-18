@@ -15,7 +15,7 @@ import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { render, type Renderer } from "./render.ts";
+import { admit, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 
@@ -39,6 +39,8 @@ export interface Routes extends Renderer {
    * and the only one who sees them. Without sign-in every caller is the same one.
    */
   readonly ownerOf: (said: Said) => string;
+  /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
+  readonly callerOf: (address: string | undefined, said: Said) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -82,11 +84,14 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
     scope: "render",
     methods: {
-      POST: async (message, response, routes) => {
+      POST: async (message, response, routes, { said }) => {
         // made before the body is read, so a caller that leaves between its last byte and its turn
         // is noticed too
         const gone = goneSignal(response);
-        const pdf = await render(await sent(message, routes), routes, gone).catch(
+        const caller = routes.callerOf(message.socket.remoteAddress, said);
+        // a request the server has no room for is refused before its body is read
+        admit(routes, caller);
+        const pdf = await render(await sent(message, routes), routes, gone, caller).catch(
           (error: unknown) => {
             throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
           },

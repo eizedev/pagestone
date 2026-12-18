@@ -10,8 +10,6 @@ import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
   FILE_ONLY_PREFIXES,
-  isFolder,
-  isHost,
   SETTINGS,
   settingsWith,
   UNBOUNDED,
@@ -21,6 +19,7 @@ import {
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+import { isFolder, isHost } from "./values.ts";
 
 /** One wrong setting: where it was set, and what is wrong with it. */
 export interface SettingsProblem {

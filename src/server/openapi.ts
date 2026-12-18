@@ -83,6 +83,9 @@ function postPaths(schema: string) {
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
+          "429": problem(
+            "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
+          ),
           "503": problem("The print engine failed on its own; try again later."),
         },
       },

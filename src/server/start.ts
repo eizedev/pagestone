@@ -24,7 +24,14 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
-import { expiredTokens, signInOf, type SignIn } from "./auth/sign-in.ts";
+import {
+  type SignIn,
+  callerOf,
+  expiredTokens,
+  ownerOf,
+  readyOf,
+  signInOf,
+} from "./auth/sign-in.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
@@ -33,30 +40,14 @@ import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
 import type { ReadyState } from "./readiness.ts";
-import type { Said } from "./requests.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
-import { Slots } from "./slots.ts";
+import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
+import { RenderTimes } from "./render-times.ts";
+import { Slots, type SlotLimits } from "./slots.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
-
-/** How many renders run at once, until #33 sets it from the server's memory. */
-const SLOTS = 1;
-
-/** The owner of every job on a server without sign-in: the job id is the secret. */
-const ANYONE = "anyone";
-
-/**
- * The owner of a request's jobs: the name of the static token it signed in with, the issuer and
- * subject of an issuer's token, or without sign-in ANYONE. The prefixes keep the three apart.
- */
-function ownerOf({ caller, issuer, subject }: Said): string {
-  if (caller !== undefined) return `token:${caller}`;
-  if (issuer !== undefined && subject !== undefined)
-    return `oidc:${JSON.stringify([issuer, subject])}`;
-  return ANYONE;
-}
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -267,8 +258,16 @@ function routesOf(
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
+  slots: SlotLimits,
 ): Routes {
-  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  const renderer = {
+    engine,
+    settings,
+    branding,
+    logo,
+    slots: new Slots(slots),
+    times: new RenderTimes(),
+  };
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
   };
@@ -276,6 +275,7 @@ function routesOf(
     ...renderer,
     jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
     ownerOf,
+    callerOf,
     ready,
     openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
@@ -334,13 +334,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = {
-    browserStarted: false,
-    stopping: false,
-    issuers: config.signIn?.issuers,
-    staticTokens: (config.signIn?.keys.length ?? 0) > 0,
-  };
-  const routes = routesOf(config, store, engine, ready);
+  const ready: ReadyState = { browserStarted: false, stopping: false, ...readyOf(config.signIn) };
+  const capacity = await slotLimitsOf(settings.concurrency);
+  const routes = routesOf(config, store, engine, ready, capacity.limits);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
@@ -375,7 +371,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logFormat: log.format,
     logAddress: address,
     docs: config.docsState,
+    ...slotFields(capacity),
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };
+}
+
+/** The start line's fields on the slots: how many, where the number came from, the wait list. */
+function slotFields({ limits, source }: { limits: SlotLimits; source: SlotsSource }) {
+  return { slots: limits.count, slotsFrom: source, waitList: limits.waitList };
 }

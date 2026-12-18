@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../../src/engine/index.ts";
+import { callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
 import { startServer } from "../../../src/server/index.ts";
 import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
 import { startIssuer, type LocalIssuer } from "./issuer.ts";
@@ -160,6 +161,16 @@ suite("what a server with an issuer keeps and tells", () => {
       document.paths["/v1/render"]?.post?.responses["503"]?.description ?? "",
       /print engine.*sign-in-unavailable/,
     );
+  });
+});
+
+suite("who an issuer's caller is", () => {
+  test("takes its turns and owns its jobs as its issuer and subject, not by its address", () => {
+    const said = { issuer: up.issuer, subject: "alice" };
+    const owner = `oidc:${JSON.stringify([up.issuer, "alice"])}`;
+    assert.equal(ownerOf(said), owner);
+    assert.equal(callerOf("127.0.0.1", said), owner);
+    assert.equal(callerOf("127.0.0.1", {}), "127.0.0.1");
   });
 });
 

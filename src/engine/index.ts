@@ -170,6 +170,7 @@ export {
   type Settings,
   type SettingValues,
 } from "./settings/settings.ts";
+export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,

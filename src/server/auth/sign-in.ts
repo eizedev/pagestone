@@ -17,6 +17,7 @@ import {
 } from "../../engine/index.ts";
 import type { Log } from "../log.ts";
 import { HttpProblem } from "../problem.ts";
+import type { ReadyState } from "../readiness.ts";
 import type { Said } from "../requests.ts";
 import { addressProblem } from "./discovery.ts";
 import { isJwt, issuersOf, type Issuers } from "./issuers.ts";
@@ -63,6 +64,32 @@ export function signInOf(
       return { entry, hash, scopes: new Set(entry.scopes) };
     }),
   };
+}
+
+/** The owner of every job on a server without sign-in: the job id is the secret. */
+const ANYONE = "anyone";
+
+/**
+ * The owner of a request's jobs: the name of the static token it signed in with, the issuer and
+ * subject of an issuer's token, or without sign-in ANYONE. The prefixes keep the three apart.
+ */
+export function ownerOf({ caller, issuer, subject }: Said): string {
+  if (caller !== undefined) return `token:${caller}`;
+  if (issuer !== undefined && subject !== undefined) {
+    return `oidc:${JSON.stringify([issuer, subject])}`;
+  }
+  return ANYONE;
+}
+
+/** Who takes a turn in the wait list: the owner when signed in, else the caller's `address`. */
+export function callerOf(address: string | undefined, said: Said): string {
+  const owner = ownerOf(said);
+  return owner === ANYONE ? (address ?? ANYONE) : owner;
+}
+
+/** What readiness needs of the sign-in: its issuers, and whether a static token signs in. */
+export function readyOf(signIn: SignIn | undefined): Pick<ReadyState, "issuers" | "staticTokens"> {
+  return { issuers: signIn?.issuers, staticTokens: (signIn?.keys.length ?? 0) > 0 };
 }
 
 /** The entries whose token has expired at `now`, for the start's warnings. */

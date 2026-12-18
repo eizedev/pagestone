@@ -91,6 +91,9 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#svg-drawing) |
+| `limits.concurrency.slots` | `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` | 0 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitList` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST` | 4 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitPerCaller` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER` | 2 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
 
 <!-- End of the written table. -->
 
@@ -122,7 +125,7 @@ jobs the server holds at once.
 | `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
 | `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
 
 <!-- End of the written table. -->

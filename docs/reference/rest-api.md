@@ -166,22 +166,33 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
-| 429 | a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
+| 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 
-The server renders one request at a time; the others wait in the order they came. A request
-waits and renders within `limits.jobTimeoutMs`, 60 s by default
+The server runs a few renders at once, as many as fit in its container
+([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
+caller who sends many requests holds up no one else. A request waits and renders within
+`limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
 at most that long for its answer, counted from when its body has been read. Past it, the answer
 is 422 with the code `job-timeout`; its `detail` says whether the request was still waiting for its
 turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
-How many renders run at once, how many may wait, and the answer for a full wait list come with
-[#33](https://github.com/eizedev/pagestone/issues/33).
+A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
+right after it if the wait list filled meanwhile:
+
+- when `limits.concurrency.waitList` requests wait already, or `limits.concurrency.waitPerCaller`
+  of its own caller;
+- when its wait, estimated from the renders that start before it and the last renders' times,
+  plus one render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders.
+
+Its `Retry-After` estimates the seconds until its turn would come
+([capacity](operations.md#capacity)). Send the request
+again after that, or send it as a [job](#jobs), which waits without a connection.
 
 ## Jobs
 
@@ -235,7 +246,9 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
   expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
+  measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
+  with the other renders, as its caller, but the wait list's own limits do not count it.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
 their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
