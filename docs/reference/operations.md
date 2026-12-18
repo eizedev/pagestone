@@ -56,7 +56,8 @@ one per problem. As text, they are plain lines.
 ## Capacity { #capacity }
 
 The server runs a few renders at once, in slots. A slot is one render: its template worker and its
-browser page. The slots together must fit in the container's memory. Under Kubernetes with cgroup
+browser page. A check of `/v1/validate` takes a slot and a place in the wait list too, without a
+browser page, since it reads the data and draws the charts. The slots together must fit in the container's memory. Under Kubernetes with cgroup
 v2, an out-of-memory kill may end the whole container and every render in it
 (`memory.oom.group`), which is not checked yet.
 
@@ -94,10 +95,10 @@ request past the wait list, or one that could not finish within `limits.jobTimeo
 
 Those refused learn at once when to come back, and none waits in a long line only to time out.
 `Retry-After` estimates when the request's turn would come: the renders that start before it, in
-rounds of one render per slot, each as long as the mean of the last 20 finished renders, jobs
-included. For
-a caller past its own share, the wait is that of a new request, an upper bound. A few large jobs
-raise the mean, so for a while more synchronous requests are refused when all slots are busy.
+rounds of one render per slot, each as long as the mean of the last 20 renders. That mean
+includes jobs, and a render that hit the time limit counts as at least a mean one. For a caller
+past its own share, the wait is that of a new request, an upper bound. A few large jobs raise the
+mean, so for a while more synchronous requests are refused when all slots are busy.
 
 ### The measurement
 

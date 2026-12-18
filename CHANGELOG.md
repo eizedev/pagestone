@@ -25,6 +25,13 @@ All notable changes to Pagestone are listed here. The format follows
   `echarts` and `mermaid`. The package carries their builds in `dist/vendor/`, now each with a
   `package.json` that names its version and licence, so Grype and the container image's SBOM find
   them ([#297](https://github.com/eizedev/pagestone/issues/297)).
+- `pagestone validate` and `POST /v1/validate` read the data sets and render the blocks as a
+  render does, charts included, without printing. A column the data set does not have, a CSV value
+  column without `types` or a data set without content now fails validation, as it fails a render.
+  `validate` takes `--data` and `--root` as `render` does, and `/v1/validate` reads inline content
+  and multipart parts. `/v1/validate` takes its turn and keeps to the time limit as a render does,
+  and may answer 429 `server-busy`. Diagrams, which it does not draw or measure, and the template's own run
+  are left to the render ([#289](https://github.com/eizedev/pagestone/issues/289)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
@@ -396,6 +403,10 @@ All notable changes to Pagestone are listed here. The format follows
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series
   colours on a white page and dark ones on a dark page no longer fade into it
   ([#285](https://github.com/eizedev/pagestone/issues/285)).
+- A render that hits its time limit now counts in the mean render time, as long as it ran and at
+  least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
+  short and requests that could not finish in time were let in
+  ([#314](https://github.com/eizedev/pagestone/issues/314)).
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
@@ -410,6 +421,9 @@ All notable changes to Pagestone are listed here. The format follows
   say `number`, fails with an error that names the row and points to `types`. The charts page and
   the chart block's reference say when a column needs the type
   ([#287](https://github.com/eizedev/pagestone/issues/287)).
+- A table's total over a column that holds text fails with an error that names the row in the data
+  set and points to `types`, as a chart's does. A CSV column holds text until `types` say `number`
+  ([#331](https://github.com/eizedev/pagestone/issues/331)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype

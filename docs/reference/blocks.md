@@ -176,7 +176,9 @@ the request does not have fails validation with `block-data-missing` at the bloc
 
 The total row adds up the rows the table shows, after `limit`. The values are added as exact
 decimals, so 0.1 and 0.2 add up to 0.3. Each column in `total.columns` must be shown and hold only
-numbers or empty values. The sum shows in the column's number format. If every column is added up,
+numbers or empty values. A CSV column, or numbers written as JSON strings, hold text until the data
+set's `types` give the type `number`; then an empty cell is left out. A total over text fails with
+the first row shown that holds text, numbered as in the data set. The sum shows in the column's number format. If every column is added up,
 the row has no room for its label.
 
 ### Long tables
