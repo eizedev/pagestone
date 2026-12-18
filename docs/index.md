@@ -34,25 +34,21 @@ hide:
 
 ## How it works
 
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-light.svg#only-light){ .layout-wide }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-dark.svg#only-dark){ .layout-wide }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
+You send your content and a short description of the report; Pagestone prints a branded PDF on your server.
+
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-light.svg#only-light){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-dark.svg#only-dark){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
 
 A page of the PDF, and where each part comes from: the content is made of [blocks](reference/blocks.md) of your report, the look comes from your design.
 
-![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-light.svg#only-light){ .layout-wide }
-![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-dark.svg#only-dark){ .layout-wide }
-![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-light.svg#only-light){ .layout-narrow }
-![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-dark.svg#only-dark){ .layout-narrow }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template, are on every page, and your logo on the cover. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-light.svg#only-light){ .layout-wide }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template, are on every page, and your logo on the cover. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-dark.svg#only-dark){ .layout-wide }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template, are on every page, and your logo on the cover. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-light.svg#only-light){ .layout-narrow }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template, are on every page, and your logo on the cover. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-dark.svg#only-dark){ .layout-narrow }
 
-How a report is made, step by step:
-
-1. A script, an application or an AI client over MCP makes one call.
-2. The call carries the data, the text, a report schema that says which blocks go where, and design
-   tokens that say how it looks.
-3. The engine lays out the blocks with a template and draws the charts and diagrams.
-4. A sandboxed headless Chromium prints the result, and the PDF comes back.
+[Concepts](concepts/index.md) shows the steps of one render inside Pagestone.
 
 Pagestone is for reports, SLA reports, invoices, documentation and any other document that starts
 as data. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)

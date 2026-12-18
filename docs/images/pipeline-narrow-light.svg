@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="622" viewBox="0 0 360 622" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>One render inside Pagestone: it checks the request against the JSON Schemas, reads the data within its limits, draws the charts with ECharts and the diagrams with Mermaid as checked SVG, lays out the blocks in the template with LiquidJS in a worker, and prints in a sandboxed headless Chromium, then checks the PDF.</title>
+<rect x="14" y="14" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="38" font-size="14" font-weight="600" fill="#1f2430">Checks</text>
+<text x="26" y="58" font-size="12.5" fill="#5c6370">the request against</text>
+<text x="26" y="76" font-size="12.5" fill="#5c6370">the JSON Schemas</text>
+<path d="M180 114 V132" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 136 L174 126 L186 126 Z" fill="#5c6370"/>
+<rect x="14" y="138" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="162" font-size="14" font-weight="600" fill="#1f2430">Reads the data</text>
+<text x="26" y="182" font-size="12.5" fill="#5c6370">JSON or CSV,</text>
+<text x="26" y="200" font-size="12.5" fill="#5c6370">within its limits</text>
+<path d="M180 238 V256" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 260 L174 250 L186 250 Z" fill="#5c6370"/>
+<rect x="14" y="262" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="286" font-size="14" font-weight="600" fill="#1f2430">Draws</text>
+<text x="26" y="306" font-size="12.5" fill="#5c6370">charts (ECharts) and</text>
+<text x="26" y="324" font-size="12.5" fill="#5c6370">diagrams (Mermaid)</text>
+<text x="26" y="342" font-size="12.5" fill="#5c6370">as checked SVG</text>
+<path d="M180 362 V380" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 384 L174 374 L186 374 Z" fill="#5c6370"/>
+<rect x="14" y="386" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="410" font-size="14" font-weight="600" fill="#1f2430">Lays out</text>
+<text x="26" y="430" font-size="12.5" fill="#5c6370">the blocks in the</text>
+<text x="26" y="448" font-size="12.5" fill="#5c6370">template: LiquidJS</text>
+<text x="26" y="466" font-size="12.5" fill="#5c6370">in a worker</text>
+<path d="M180 486 V504" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 508 L174 498 L186 498 Z" fill="#5c6370"/>
+<rect x="14" y="510" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="534" font-size="14" font-weight="600" fill="#1f2430">Prints</text>
+<text x="26" y="554" font-size="12.5" fill="#5c6370">in a sandboxed</text>
+<text x="26" y="572" font-size="12.5" fill="#5c6370">headless Chromium,</text>
+<text x="26" y="590" font-size="12.5" fill="#5c6370">then checks the PDF</text>
+</svg>

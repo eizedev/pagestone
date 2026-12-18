@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DIRECTORY, IMAGES, render } from "../../scripts/doc-images.ts";
+import { SNIPPET } from "../../scripts/doc-images/flow-parts.ts";
 import { CALLOUTS, EXCERPT } from "../../scripts/doc-images/page-callouts.ts";
+import { validateReport } from "../../src/engine/schema/validate.ts";
 import { BLOCK_TYPES } from "../../src/engine/schema/blocks/index.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -38,6 +40,7 @@ test("each image comes light and dark in one fixed size", () => {
 const pages: Record<string, string[]> = {
   "README.md": ["flow", "flow-narrow", "page", "page-narrow"],
   "docs/index.md": ["flow", "flow-narrow", "page", "page-narrow"],
+  "docs/concepts/index.md": ["pipeline", "pipeline-narrow"],
 };
 
 for (const [page, names] of Object.entries(pages)) {
@@ -90,4 +93,10 @@ test("the page image names only block types of the report schema", () => {
   for (const type of named) {
     assert.ok((BLOCK_TYPES as readonly unknown[]).includes(type), String(type));
   }
+});
+
+// The flow diagram shows a whole report; it must pass the report schema as it is shown.
+test("the flow diagram's report is valid against the report schema", () => {
+  const result = validateReport(JSON.parse(SNIPPET.join("\n")));
+  assert.ok(result.valid, JSON.stringify(result.valid ? [] : result.errors));
 });

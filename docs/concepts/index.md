@@ -22,6 +22,13 @@ Chromium prints the result to PDF, on a page that loads nothing and runs no scri
 [printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
 that a job fits the memory an operator gives it.
 
+One render takes these steps:
+
+![One render inside Pagestone: it checks the request against the JSON Schemas, reads the data within its limits, draws the charts with ECharts and the diagrams with Mermaid as checked SVG, lays out the blocks in the template with LiquidJS in a worker, and prints in a sandboxed headless Chromium, then checks the PDF.](../images/pipeline-light.svg#only-light){ .layout-wide }
+![One render inside Pagestone: it checks the request against the JSON Schemas, reads the data within its limits, draws the charts with ECharts and the diagrams with Mermaid as checked SVG, lays out the blocks in the template with LiquidJS in a worker, and prints in a sandboxed headless Chromium, then checks the PDF.](../images/pipeline-dark.svg#only-dark){ .layout-wide }
+![One render inside Pagestone: it checks the request against the JSON Schemas, reads the data within its limits, draws the charts with ECharts and the diagrams with Mermaid as checked SVG, lays out the blocks in the template with LiquidJS in a worker, and prints in a sandboxed headless Chromium, then checks the PDF.](../images/pipeline-narrow-light.svg#only-light){ .layout-narrow }
+![One render inside Pagestone: it checks the request against the JSON Schemas, reads the data within its limits, draws the charts with ECharts and the diagrams with Mermaid as checked SVG, lays out the blocks in the template with LiquidJS in a worker, and prints in a sandboxed headless Chromium, then checks the PDF.](../images/pipeline-narrow-dark.svg#only-dark){ .layout-narrow }
+
 The same request gives the same PDF on every interface: REST, the command line and MCP.
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
 whole picture.

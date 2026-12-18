@@ -1,148 +1,174 @@
-// The parts both flow diagrams draw: the wide one, with columns from left to right, and the narrow
-// one for phones, from top to bottom. Each part is drawn at the position it is given, so the two
-// layouts differ only in where the parts go and how the arrows run between them.
+// The parts of the flow diagram, which both its layouts draw: the wide one (flow.ts), from left to
+// right, and the narrow one for phones (flow-narrow.ts), from top to bottom. What you send, the
+// operator's server with Pagestone in it, and the branded PDF, which is the page of the page image
+// (page-parts.ts) drawn small.
+import { DATA, either, PICTURES, TEXT } from "./formats.ts";
+import { page, PAGE } from "./page-parts.ts";
 import type { Palette } from "./palette.ts";
-import { closed, head, path, polygon, rect, stroke, text } from "./svg.ts";
+import {
+  card,
+  code,
+  codeHeight,
+  engineBox,
+  frame,
+  LINE,
+  lines,
+  logo,
+  pills,
+  SUB,
+  TITLE,
+  type Area,
+} from "./parts.ts";
+import { circle, path, stroke, text } from "./svg.ts";
 
-/** The text sizes: a box's title and its quieter second line. */
-export const TITLE = 16;
-export const SUB = 13.5;
-
-/** One sentence for both diagrams: their SVG title and the alt text where they are shown. */
-export const FLOW_TITLE =
-  "Scripts, applications and AI clients send data, text, a report schema and design tokens in " +
-  "one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.";
-
-export interface Area {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/** A box: a sender or the one call. */
-export function box(area: Area, c: Palette): string {
-  return rect({ ...area, radius: 10, fill: c.bg, stroke: c.line });
-}
-
-/** The arrows of the way back from a rail at `rail` into the boxes whose left edge is `left`. */
-export function intoSenders(rail: number, left: number, middles: number[], c: Palette): string[] {
-  return middles.flatMap((middle) => [
-    stroke(path`M${rail} ${middle} H${left - 6}`, c.sub),
-    head(left - 2, middle, "right", c.sub),
-  ]);
-}
-
-/** A part's heading above its boxes. */
-export function heading(s: string, x: number, y: number, c: Palette): string {
-  return text(s, { x, y, size: 13, weight: 600, fill: c.sub });
-}
-
-/** A box's two lines: a title and a quieter line below it; `anchor` aligns both. */
-export function lines(
-  title: string,
-  sub: string,
-  x: number,
-  y: number,
-  c: Palette,
-  anchor?: "start" | "middle" | "end",
-): string {
-  const align = anchor === undefined ? {} : { anchor };
-  return (
-    text(title, { x, y, size: TITLE, weight: 600, fill: c.text, ...align }) +
-    text(sub, { x, y: y + 21, size: SUB, fill: c.sub, ...align })
-  );
-}
-
-/** The senders: title and how they call. */
-export const SENDER_LIST: readonly (readonly [string, string])[] = [
-  ["Scripts", "command line or REST"],
-  ["Applications", "REST"],
-  ["AI clients", "an LLM over MCP"],
+/** A whole report in JSON, valid against the report schema (a test checks it). */
+export const SNIPPET = [
+  '{ "schemaVersion": 1,',
+  '  "sections": [{ "blocks": [',
+  '    { "type": "table",',
+  '      "data": "sales" }',
+  "  ] }] }",
 ];
 
-/** The four rows of the one call inside its box: data and text, the schema and the tokens. */
-export function callRows(box: Area, c: Palette): string[] {
-  const rows: [string, string, string][] = [
-    ["Data", "JSON or CSV", c.green],
-    ["Text", "Markdown or HTML", c.green],
-    ["Report schema", "which blocks go where", c.blue],
-    ["Design tokens", "how it looks", c.yellow],
-  ];
-  const pad = 10;
-  const gap = 8;
-  const height = (box.height - 2 * pad - 3 * gap) / 4;
-  return rows.flatMap(([title, sub, colour], i) => {
-    const y = box.y + pad + i * (height + gap);
-    return [
-      rect({ x: box.x + pad, y, width: 6, height, radius: 3, fill: colour }),
-      lines(title, sub, box.x + pad + 18, y + 23, c),
-    ];
-  });
-}
+/** What the operator's server promises, below the engine. */
+const POINTS = [
+  "container image or npm package",
+  "no telemetry, no download at run time",
+  "open source, MIT licence",
+];
+const POINT = 28;
 
-/**
- * The engine: its box, its three lines from the baseline `top`, and the arrow down into the
- * sandbox with the Chromium that prints in it.
- */
-export function engineWithSandbox(engine: Area, top: number, sandbox: Area, c: Palette): string[] {
-  const x = engine.x + 16;
-  const middle = sandbox.x + sandbox.width / 2;
-  return [
-    rect({ ...engine, radius: 12, fill: c.bg, stroke: c.blue, strokeWidth: 2 }),
-    text("Engine", { x, y: top, size: TITLE, weight: 600, fill: c.text }),
-    text("lays out the blocks", { x, y: top + 21, size: SUB, fill: c.sub }),
-    text("draws charts and diagrams", { x, y: top + 41, size: SUB, fill: c.sub }),
-    stroke(path`M${middle} ${top + 53} V${sandbox.y - 4}`, c.sub),
-    head(middle, sandbox.y - 2, "down", c.sub),
-    rect({ ...sandbox, radius: 8, stroke: c.sub, dash: "5 4" }),
-    lines("Chromium", "headless, sandboxed", sandbox.x + 16, sandbox.y + 34, c),
-    text("prints the PDF", { x: sandbox.x + 16, y: sandbox.y + 75, size: SUB, fill: c.sub }),
-  ];
-}
+/** The SVG title of both layouts and the alt text where they are shown. */
+export const FLOW_TITLE =
+  `You send your content (data in ${either(DATA)}, text in ${either(TEXT)}, pictures in ` +
+  `${either(PICTURES)}), a description of the report in JSON and, if you like, your design. ` +
+  "Pagestone runs on your server, from a container image or an npm package, with no telemetry " +
+  "and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the " +
+  "pages, draws the charts and diagrams and prints a branded PDF.";
 
-type Point = [number, number];
+const CONTENT = 150;
+const DESCRIPTION = 62 + codeHeight(SNIPPET.length) + 14;
+const DESIGN = 90;
+const GAP = 14;
 
-/** A sheet of paper with its top right corner folded: its outline and the folded corner. */
-export function sheet(box: Area & { fold: number }): { outline: Point[]; corner: Point[] } {
-  const { x, y, width: w, height: h, fold } = box;
+/** The height of the three cards of what you send, one above the other. */
+export const INPUTS_HEIGHT = CONTENT + DESCRIPTION + DESIGN + 2 * GAP;
+
+/** The three cards of what you send, from (x, y); returns them and the middle of each card. */
+export function inputs(area: Area, c: Palette): { svg: string[]; middles: number[] } {
+  const { x, y, width } = area;
+  const rows = [
+    ["Data", DATA],
+    ["Text", TEXT],
+    ["Pictures", PICTURES],
+  ] as const;
+  const description = y + CONTENT + GAP;
+  const design = description + DESCRIPTION + GAP;
+  const codeArea = {
+    x: x + 30,
+    y: description + 62,
+    width: width - 44,
+    height: codeHeight(SNIPPET.length),
+  };
   return {
-    outline: [
-      [x, y],
-      [x + w - fold, y],
-      [x + w, y + fold],
-      [x + w, y + h],
-      [x, y + h],
+    svg: [
+      ...card({ x, y, width, height: CONTENT }, c.green, c),
+      text("Your content", { x: x + 30, y: y + 30, size: TITLE, weight: 600, fill: c.text }),
+      ...rows.flatMap(([name, words], i) => [
+        text(name, { x: x + 30, y: y + 63 + i * 32, size: SUB, fill: c.sub }),
+        ...pills(words, x + 106, y + 46 + i * 32, c, c.green),
+      ]),
+      ...card({ x, y: description, width, height: DESCRIPTION }, c.blue, c),
+      ...lines(
+        "A description",
+        ["the report in JSON: which block goes where"],
+        x + 30,
+        description + 30,
+        c,
+      ),
+      ...code(SNIPPET, codeArea, c),
+      ...card({ x, y: design, width, height: DESIGN }, c.yellow, c, true),
+      text("Your design", { x: x + 30, y: design + 30, size: TITLE, weight: 600, fill: c.text }),
+      ...pills(["optional"], x + 140, design + 13, c),
+      ...["a template, by default report", "design tokens: colours, layout"].map((row, i) =>
+        text(row, { x: x + 30, y: design + 53 + i * LINE, size: SUB, fill: c.sub }),
+      ),
     ],
-    corner: [
-      [x + w - fold, y],
-      [x + w - fold, y + fold],
-      [x + w, y + fold],
-    ],
+    middles: [y + CONTENT / 2, description + DESCRIPTION / 2, design + DESIGN / 2],
   };
 }
 
-/** The finished PDF in the style of the Pagestone icon. */
-export function pdfIcon(box: Area & { fold: number }, c: Palette): string[] {
-  const { x, y, width: w, height: h } = box;
-  const light = c.name === "light";
-  const { outline, corner } = sheet(box);
-  const bars = [0.45, 0.75, 0.55, 0.95].map((v, i) =>
-    rect({
-      x: x + 14 + i * 16,
-      y: y + 76 - 38 * v,
-      width: 10,
-      height: 38 * v,
-      radius: 2,
-      fill: c.green,
-    }),
-  );
+const ENGINE = 200;
+
+/** The height of the server's frame: its label, the engine and the room for its points. */
+export const SERVER_HEIGHT = 44 + ENGINE + POINTS.length * POINT + 10;
+
+/** The operator's server: a frame with how calls come in, Pagestone, and what it promises. */
+export function server(area: Area, c: Palette): { svg: string[]; middle: number; right: number } {
+  const engine = { x: area.x + 20, y: area.y + 44, width: area.width - 40, height: ENGINE };
+  const centre = engine.x + engine.width / 2;
+  return {
+    svg: [
+      frame(area, c),
+      text("by REST, command line or MCP", {
+        x: area.x + 14,
+        y: area.y + 26,
+        size: 12.5,
+        fill: c.sub,
+      }),
+      engineBox(engine, c),
+      logo({ x: centre - 32, y: engine.y + 20, width: 64, height: 64 }),
+      ...lines(
+        "Pagestone",
+        ["lays out the pages,", "draws charts and diagrams,", "prints the PDF"],
+        centre,
+        engine.y + 110,
+        c,
+        "middle",
+      ),
+      ...POINTS.flatMap((point, i) => {
+        const y = engine.y + engine.height + POINT + i * POINT;
+        return [
+          circle(engine.x + 8, y - 5, 4, c.green),
+          text(point, { x: engine.x + 22, y, size: SUB, fill: c.text }),
+        ];
+      }),
+    ],
+    middle: engine.y + engine.height / 2,
+    right: engine.x + engine.width,
+  };
+}
+
+/** The width of the PDF and its height, in the page's proportions. */
+export const PDF = { width: 110, height: (110 * PAGE.height) / PAGE.width };
+
+/** The branded PDF from (x, y), with its label below it or, `beside`, to its right. */
+export function output(x: number, y: number, c: Palette, beside = false): string[] {
+  const label = beside
+    ? { x: x + PDF.width + 16, y: y + PDF.height / 2 - 10, anchor: undefined }
+    : { x: x + PDF.width / 2, y: y + PDF.height + 26, anchor: "middle" as const };
   return [
-    polygon(outline, light ? c.bg : c.text),
-    light ? stroke(closed(outline), c.text) : "",
-    polygon(corner, light ? c.text : c.sub),
-    rect({ x: x + 14, y: y + 16, width: 36, height: 7, radius: 2, fill: c.blue }),
-    ...bars,
-    rect({ x: x + 14, y: y + h - 24, width: w - 28, height: 10, radius: 3, fill: c.yellow }),
+    ...page({ x, y, ...PDF }, c),
+    ...lines(
+      "Branded PDF",
+      ["in your colours,", "one page or many"],
+      label.x,
+      label.y,
+      c,
+      label.anchor,
+    ),
   ];
+}
+
+/** Curves from the right edges of the cards at `from` into one point at (to, y). */
+export function join(
+  from: number,
+  middles: readonly number[],
+  to: number,
+  y: number,
+  c: Palette,
+): string[] {
+  return middles.map((m) =>
+    stroke(path`M${from} ${m} C${from + 24} ${m} ${to - 16} ${y} ${to} ${y}`, c.sub),
+  );
 }

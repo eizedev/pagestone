@@ -66,14 +66,10 @@ const EXCEPTIONS: readonly Exception[] = [
     reason: "the doc images' light and dark brand palette; the default design has no dark variant",
   },
   {
-    file: "scripts/doc-images/flow-parts.ts",
-    count: 7,
-    reason: "the flow diagrams' geometry in SVG user units, not measures of a printed page",
-  },
-  {
-    file: "scripts/doc-images/flow.ts",
-    count: 1,
-    reason: "the wide flow diagram's geometry in SVG user units, not measures of a printed page",
+    file: "scripts/doc-images/parts.ts",
+    count: 6,
+    reason:
+      "the corner radii of the doc images' boxes in SVG user units, not measures of a printed page",
   },
   {
     file: "test/engine/svg/exports.test.ts",
@@ -82,7 +78,7 @@ const EXCEPTIONS: readonly Exception[] = [
       "drawings as drawing programs export them, with their colours and units, as the check's input",
   },
 ];
-const MOST_EXCEPTIONS = 56;
+const MOST_EXCEPTIONS = 54;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;

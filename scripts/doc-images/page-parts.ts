@@ -2,8 +2,16 @@
 // labels of its callouts and the box with the excerpt of a report. The page is laid out in units of
 // a page 240 wide and 320 high and scaled to the area it is given, so both layouts show the same
 // page. Each part has one box in PARTS: its drawing fills it, and its callout touches its edge.
-import { box as frame, sheet, SUB, TITLE, type Area } from "./flow-parts.ts";
-import { EXCERPT, EXCERPT_LABEL, type Callout, type Part } from "./page-callouts.ts";
+import { box, lines, LINE, sheet, SUB, type Area } from "./parts.ts";
+import type { DocImage } from "../doc-images.ts";
+import {
+  DESIGN,
+  EXCERPT,
+  EXCERPT_LABEL,
+  PAGE_TITLE,
+  type Callout,
+  type Part,
+} from "./page-callouts.ts";
 import type { Palette } from "./palette.ts";
 import { circle, closed, path, polygon, rect, stroke, text } from "./svg.ts";
 
@@ -59,7 +67,7 @@ function paper(area: Area, c: Palette): string[] {
 }
 
 /** The heading in the design's colour, the colour of the design tokens in the flow diagram. */
-function design(area: Area, c: Palette): string[] {
+function headingBar(area: Area, c: Palette): string[] {
   const { box } = scale(area, PARTS.design);
   return [shape(box(0, 0, PARTS.design.width, PARTS.design.height), { fill: c.yellow })];
 }
@@ -149,7 +157,7 @@ export function page(area: Area, c: Palette): string[] {
   const [nx, ny] = scale(full).at(120, 314);
   return [
     ...paper(full, c),
-    ...design(full, c),
+    ...headingBar(full, c),
     ...textLines(full, c),
     ...picture(full, c),
     ...figures(full, c),
@@ -166,11 +174,8 @@ export function page(area: Area, c: Palette): string[] {
   ];
 }
 
-/** The distance from a label's title to its first quieter line, and between those lines. */
-const LINE = 20;
-
 /** How far a callout's label reaches below the baseline of its title. */
-export const labelDepth = (callout: Callout): number => callout.sub.length * LINE;
+export const labelDepth = (callout: Callout): number => 21 + (callout.sub.length - 1) * LINE;
 
 /** A callout's label: its title and below it where the part comes from; `anchor` aligns them. */
 export function label(
@@ -180,26 +185,70 @@ export function label(
   c: Palette,
   anchor?: "end",
 ): string[] {
-  const align = anchor === undefined ? {} : { anchor };
+  return lines(callout.title, callout.sub, x, y, c, anchor);
+}
+
+/** How much room the design's label and bracket take above the page. */
+const DESIGN_HEIGHT = 64;
+
+/**
+ * The design's label above the page, with a bracket over the page's whole width: the colours and
+ * the layout belong to every part of every page, not to one part.
+ */
+function design(sheetArea: Area, c: Palette): string[] {
+  const { x, width } = sheetArea;
+  const top = sheetArea.y - DESIGN_HEIGHT;
+  const middle = x + width / 2;
+  const bracket = top + 50;
   return [
-    text(callout.title, { x, y, size: TITLE, weight: 600, fill: c.text, ...align }),
-    ...callout.sub.map((row, i) =>
-      text(row, { x, y: y + (i + 1) * LINE, size: SUB, fill: c.sub, ...align }),
-    ),
+    ...lines(DESIGN.title, [DESIGN.sub], middle, top + 16, c, "middle"),
+    stroke(path`M${x} ${bracket + 8} V${bracket} H${x + width} V${bracket + 8}`, c.sub, 1.5),
   ];
 }
 
 /** The height of the excerpt's box. */
-export const EXCERPT_HEIGHT = 40 + EXCERPT.length * 17;
+const EXCERPT_HEIGHT = 40 + EXCERPT.length * 17;
 
 /** The excerpt of the report in its box: a quiet label, then the blocks as code. */
-export function excerpt(area: Area, c: Palette): string[] {
+function excerpt(area: Area, c: Palette): string[] {
   const x = area.x + 14;
   return [
-    frame({ ...area, height: EXCERPT_HEIGHT }, c),
+    box({ ...area, height: EXCERPT_HEIGHT }, c),
     text(EXCERPT_LABEL, { x, y: area.y + 24, size: SUB, fill: c.sub }),
     ...EXCERPT.map((row, i) =>
       text(row, { x, y: area.y + 48 + i * 17, size: 12.5, fill: c.text, mono: true }),
     ),
   ];
+}
+
+/** The top of the page in a page image: below the design's label. */
+export const PAGE_TOP = DESIGN_HEIGHT + 8;
+
+/** How a layout of the page image places its parts around the page. */
+interface PageLayout {
+  name: string;
+  width: number;
+  /** Where the page goes; its top is PAGE_TOP. */
+  sheet: Area;
+  /** The excerpt's box: left edge, top and width. */
+  note: Area;
+  /** The callouts, drawn around the page. */
+  callouts: (c: Palette) => string[];
+}
+
+/** A page image: the design's label, the page, the layout's callouts and the excerpt. */
+export function pageImage(layout: PageLayout): DocImage {
+  return {
+    name: layout.name,
+    width: layout.width,
+    height: Math.ceil(layout.note.y + EXCERPT_HEIGHT + 4),
+    title: PAGE_TITLE,
+    draw: (c) =>
+      [
+        ...design(layout.sheet, c),
+        ...page(layout.sheet, c),
+        ...layout.callouts(c),
+        ...excerpt(layout.note, c),
+      ].join("\n"),
+  };
 }
