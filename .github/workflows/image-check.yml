@@ -170,6 +170,35 @@ jobs:
           test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
       - name: Image size
         run: node scripts/growth.ts image
+      - name: The scan sees the libraries the package carries
+        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifest
+        # the build writes beside it (scripts/build.ts), so Syft must list each at its version
+        env:
+          SYFT_VERSION: 1.58.0
+          SYFT_SHA256_AMD64: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+          SYFT_SHA256_ARM64: 3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2
+          SYFT_CHECK_FOR_APP_UPDATE: "false"
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) arch=amd64; sha256="$SYFT_SHA256_AMD64" ;;
+            ARM64) arch=arm64; sha256="$SYFT_SHA256_ARM64" ;;
+            *) echo "::error::No Syft for $RUNNER_ARCH"; exit 1 ;;
+          esac
+          archive="syft_${SYFT_VERSION}_linux_${arch}.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/$archive"
+          echo "$sha256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/syft"
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/syft" syft
+          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --select-catalogers javascript --output "json=$RUNNER_TEMP/sbom.json"
+          for library in echarts mermaid; do
+            version=$(node -p "require('./node_modules/$library/package.json').version")
+            found=$(jq --arg name "$library" --arg version "$version" '[.artifacts[]
+              | select(.name == $name and .version == $version)
+              | select(any(.locations[]; .path | contains("/dist/vendor/")))] | length' "$RUNNER_TEMP/sbom.json")
+            test "$found" -ge 1 || { echo "::error::The SBOM lacks $library $version in dist/vendor"; exit 1; }
+            echo "The SBOM lists $library $version"
+          done
       - name: Vulnerability scan
         uses: ./.github/actions/scan-image
         with:
