@@ -132,8 +132,9 @@ All notable changes to Pagestone are listed here. The format follows
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
-  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
-  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
+  Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
+  and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
@@ -327,8 +328,13 @@ All notable changes to Pagestone are listed here. The format follows
   follows the data set name pattern ([#91](https://github.com/eizedev/pagestone/issues/91)).
 - The [documentation site](https://pagestone.dev), built on every pull
   request and published from main ([#7](https://github.com/eizedev/pagestone/issues/7)).
-- A diagram of how a report is made, from the sender's call to the PDF, in the README and on the
-  docs start page, light and dark ([#8](https://github.com/eizedev/pagestone/issues/8)).
+- A diagram of how a report is made, in the README and on the docs start page, light and dark:
+  what you send, Pagestone on your server, and the PDF
+  ([#8](https://github.com/eizedev/pagestone/issues/8), [#303](https://github.com/eizedev/pagestone/pull/303)).
+  The concepts page shows the steps of one render inside Pagestone.
+- An image of a printed page in the README and on the docs start page that shows where each part
+  comes from: design, text, tables, charts, key figures, pictures and diagrams. Light and dark,
+  with a layout for phones ([#303](https://github.com/eizedev/pagestone/pull/303)).
 - [Charts](https://pagestone.dev/concepts/charts/): line, bar, pie, gauge and heatmap,
   drawn by ECharts on the server as SVG in the colours and font of the design tokens. A caller
   sends labels and numbers, never ECharts options; labels stay text, numbers and dates take the
@@ -391,6 +397,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's value axis shows the fraction digits its steps need where the number format shows
+  fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
+  from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before
+  ([#282](https://github.com/eizedev/pagestone/issues/282)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype
