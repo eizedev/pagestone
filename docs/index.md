@@ -46,7 +46,7 @@ A page of the PDF, and where each part comes from: the content is made of [block
 ![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-light.svg#only-light){ .layout-narrow }
 ![A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.](images/page-narrow-dark.svg#only-dark){ .layout-narrow }
 
-Step by step, as the first diagram shows:
+How a report is made, step by step:
 
 1. A script, an application or an AI client over MCP makes one call.
 2. The call carries the data, the text, a report schema that says which blocks go where, and design
