@@ -1,82 +1,131 @@
-# Mutation testing, report-only and on trial until a decision in #167; stryker.config.js says how
-# to read the result. On a pull request it mutates the files of src/ the pull request changes, and
-# shows the score and the mutants the tests missed in the job summary, with the HTML report as an
-# artifact. It is no part of CI's required check "done" and never fails a pull request: a failed
-# run blocks nothing.
+# Mutation testing, report-only (#167); stryker.config.js says how to read the result. It never runs
+# by itself on a pull request and is no part of CI's required check "done", so it holds up no merge.
+#
+# - Weekly on main, and by hand (workflow_dispatch, on the branch chosen there): all of src/, in the
+#   parts the job "plan" names, each in a job of its own. On main, the job "issue" then opens or
+#   updates one issue with the mutants the tests missed, marking those the previous run did not have
+#   (scripts/mutation-issue.ts).
+# - On a pull request, when someone adds the label "mutation": the files of src/ it changes. The
+#   score and the missed mutants are in the job summary. A later push starts no run; add the label
+#   again for one.
+#
+# Each part's HTML and JSON report is an artifact of the run.
 name: Mutation testing
 
 on:
+  schedule:
+    # Mondays, 03:00 UTC
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [labeled]
 
 permissions:
   contents: read
 
 concurrency:
-  # A newer push replaces the run of the one before. A label other than "run-ci" starts no job
-  # (below), so its run gets a group of its own and cancels nothing.
-  group: >-
-    mutation-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' &&
-    github.event.label.name != 'run-ci' && format('-label-{0}', github.run_id) || '' }}
+  # one run per pull request, one per branch for the weekly and manual runs; a newer one replaces it
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  mutation:
-    # ci.yml's "gate": a Dependabot pull request runs only in the run started by the label "run-ci",
-    # after a maintainer read the update. Unlike ci.yml, no other label starts a run: a run takes up
-    # to an hour, and starting one cancels the one in progress.
-    if: >-
-      (github.event.action != 'labeled' && github.event.pull_request.user.login != 'dependabot[bot]') ||
-      (github.event.action == 'labeled' && github.event.label.name == 'run-ci')
+  # What to mutate: a pull request's changed files, or every part of src/. The parts split src/ by
+  # folder so each fits a job; tests that print in Chromium are slow, so the folders that need it
+  # most stand alone. A file of src/ outside every part is mutated in the part "rest".
+  plan:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'mutation'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # on a pull request, the merge commit and its first parent, the base branch
+          fetch-depth: 2
+      - name: Parts
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # a part: its name, its files one per line, and its time limit in minutes; the step that
+          # mutates gets 10 minutes more, to catch a hang
+          part() {
+            jq -nc --arg name "$1" --arg files "$2" --argjson minutes "$3" \
+              '{name: $name, files: $files, minutes: $minutes, stepMinutes: ($minutes + 10)}'
+          }
+          if [ "$EVENT" = "pull_request" ]; then
+            # the files of src/ this pull request adds or changes
+            files=$(git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- ':(glob)src/**/*.ts')
+            parts=$(part pull-request "$files" 40 | jq -sc '[.[] | select(.files != "")]')
+          else
+            # a part per entry: its name, then the folders of src/ it takes
+            groups=(
+              "engine-schema src/engine/schema"
+              "engine-blocks src/engine/blocks"
+              "engine-pdf src/engine/pdf"
+              "engine-svg src/engine/svg"
+              "engine-data src/engine/data src/engine/decimal src/engine/locale src/engine/text src/engine/util src/engine/fonts src/engine/html"
+              "engine-design src/engine/charts src/engine/diagram src/engine/templates src/engine/tokens"
+            )
+            : > "$RUNNER_TEMP/parts.jsonl"
+            : > "$RUNNER_TEMP/taken.txt"
+            for group in "${groups[@]}"; do
+              read -r name folders <<< "$group"
+              # shellcheck disable=SC2086 # one argument per folder is the intent
+              files=$(git ls-files -- $folders | grep '\.ts$' || true)
+              echo "$files" >> "$RUNNER_TEMP/taken.txt"
+              part "$name" "$files" 300 >> "$RUNNER_TEMP/parts.jsonl"
+            done
+            rest=$(comm -23 <(git ls-files -- src | grep '\.ts$' | sort) <(grep . "$RUNNER_TEMP/taken.txt" | sort))
+            part rest "$rest" 300 >> "$RUNNER_TEMP/parts.jsonl"
+            parts=$(jq -sc '[.[] | select(.files != "")]' "$RUNNER_TEMP/parts.jsonl")
+          fi
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+          if [ "$parts" = "[]" ]; then
+            echo "No TypeScript file of src/ changed: nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  mutate:
+    needs: plan
+    if: needs.plan.outputs.parts != '[]' && needs.plan.outputs.parts != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    name: mutate (${{ matrix.part.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
     continue-on-error: true
     # Every step continues on error: a failed step turns the job's check red despite the job's
-    # continue-on-error, and a red check holds up a merge. A failed set-up step makes the
-    # mutation step fail in turn, and "No result" says so.
+    # continue-on-error, and a red check holds up a pull request that asked for a run. A failed
+    # set-up step makes the mutation step fail in turn, and "No result" says so.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         continue-on-error: true
         with:
           persist-credentials: false
-          # the merge commit and its first parent, the base branch
-          fetch-depth: 2
-      - name: Changed files
-        continue-on-error: true
-        id: changed
-        run: |
-          # the merge commit against the base branch: the files of src/ this pull request adds or changes
-          git diff --name-only --diff-filter=AMR HEAD^1 HEAD -- ':(glob)src/**/*.ts' > "$RUNNER_TEMP/files.txt"
-          if [ -s "$RUNNER_TEMP/files.txt" ]; then
-            echo "any=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "No TypeScript file of src/ changed: nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         continue-on-error: true
-        if: steps.changed.outputs.any == 'true'
         with:
           node-version-file: .node-version
       - name: Install
-        if: steps.changed.outputs.any == 'true'
         continue-on-error: true
         run: npm ci --ignore-scripts --no-audit --no-fund
       # The tests print in Chromium. These three steps are ci.yml's, whose comments say why: change
       # both together. A shared composite action would drop out of Dependabot's updates and of
       # actionlint's shellcheck, which read only the workflows.
       - name: Chromium cache
-        if: steps.changed.outputs.any == 'true'
         continue-on-error: true
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
       - name: Chromium
-        if: steps.changed.outputs.any == 'true'
         continue-on-error: true
         run: npx playwright-core install chromium-headless-shell
       - name: Chromium sandbox
-        if: steps.changed.outputs.any == 'true'
         continue-on-error: true
         run: |
           shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
@@ -91,23 +140,21 @@ jobs:
           sudo apparmor_parser --replace /etc/apparmor.d/chrome-headless-shell
       - name: Mutation testing
         id: mutation
-        if: steps.changed.outputs.any == 'true'
         # Measured on this runner: about 5 minutes for the first test run, then about 10 per engine
-        # file of some 100 mutants; a large pull request can bring thousands of mutants. So the run
-        # stops after MUTATION_MINUTES and reports the mutants tested by then (scripts/mutation.ts).
-        # The step's own limit, above it, catches a hang.
-        timeout-minutes: 50
+        # file of some 100 mutants. A pull request's run stops after 40 minutes, a part of the
+        # weekly run after 300, and reports the mutants tested by then (scripts/mutation.ts). The
+        # step's own limit, above it, catches a hang.
+        timeout-minutes: ${{ matrix.part.stepMinutes }}
         continue-on-error: true
         env:
-          MUTATION_MINUTES: 40
+          FILES: ${{ matrix.part.files }}
+          MUTATION_MINUTES: ${{ matrix.part.minutes }}
         run: |
-          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          mapfile -t files <<< "$FILES"
           npm run mutation -- "${files[@]}"
       - name: No result
         continue-on-error: true
-        if: >-
-          always() && (steps.changed.outcome != 'success' ||
-          (steps.changed.outputs.any == 'true' && steps.mutation.outcome != 'success'))
+        if: always() && steps.mutation.outcome != 'success'
         run: |
           {
             echo "StrykerJS gave no result (step outcome: ${{ steps.mutation.outcome }}): a set-up step failed, or it failed, ran out of memory or ran past the step's limit; the log says which."
@@ -115,10 +162,82 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Report
         continue-on-error: true
-        if: always() && steps.changed.outputs.any == 'true'
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.part.name }}
           path: reports/mutation/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 30
+
+  # The weekly run's issue, on main only: one open issue with the label "mutation", opened or updated.
+  # Its body lists the missed mutants the previous run on main did not have; the list it compares
+  # with is an artifact of that run, kept 90 days.
+  issue:
+    needs: mutate
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # to read the previous run's list of missed mutants
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-report-*
+          path: ${{ runner.temp }}/reports
+      - name: The previous run's missed mutants
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the latest earlier run on main that left the list; none on the first run or after 90 days
+          for run in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow mutation.yml --branch main \
+            --status completed --limit 20 --json databaseId --jq '.[].databaseId'); do
+            test "$run" = "$GITHUB_RUN_ID" && continue
+            if gh run download "$run" --repo "$GITHUB_REPOSITORY" --name mutation-missed --dir "$RUNNER_TEMP/previous" 2> /dev/null; then
+              echo "Compared with run $run."
+              break
+            fi
+          done
+      - name: Write the issue
+        id: body
+        run: |
+          # a folder per part, named after it; none when every part failed
+          mkdir -p "$RUNNER_TEMP/reports"
+          for dir in "$RUNNER_TEMP"/reports/mutation-report-*; do
+            if [ -d "$dir" ]; then mv "$dir" "$RUNNER_TEMP/reports/${dir##*/mutation-report-}"; fi
+          done
+          fresh=$(node scripts/mutation-issue.ts "$RUNNER_TEMP/reports" "$RUNNER_TEMP/previous/missed.json" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/missed.json")
+          echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-missed
+          path: ${{ runner.temp }}/missed.json
+          retention-days: 90
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FRESH: ${{ steps.body.outputs.fresh }}
+          TITLE: "Mutation testing: missed mutants on main"
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --label mutation --state open \
+            --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --label mutation --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
+            # an edited body notifies nobody: a comment does, when there is something new
+            if [ "$FRESH" != "0" ]; then
+              gh issue comment "$number" --repo "$GITHUB_REPOSITORY" \
+                --body "$FRESH new missed mutants in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID: the list is above."
+            fi
+          fi

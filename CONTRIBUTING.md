@@ -229,11 +229,12 @@ so no update is merged before its checks ran on what was read.
 - The [hard rules](AGENTS.md#hard-rules) on tests apply.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
-- Mutation testing is on trial until [#167](https://github.com/eizedev/pagestone/issues/167), and
-  reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the code in small ways
-  and lists each change no test noticed. [`mutation.yml`](.github/workflows/mutation.yml) does it for
-  a pull request's files of `src/`, outside `done`. [`stryker.config.js`](stryker.config.js) says how
-  to read the result.
+- Mutation testing reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the
+  code in small ways and lists each change no test noticed. [`stryker.config.js`](stryker.config.js)
+  says how to read the result. [`mutation.yml`](.github/workflows/mutation.yml) runs it weekly on
+  all of `src/` on main, and keeps the open issue "Mutation testing: missed mutants on main" up to
+  date: turn a real gap there into a test. It runs on a pull request only when someone adds the label
+  `mutation`, and never holds up a merge.
 
 ## Changelog and commits
 
