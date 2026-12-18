@@ -11,8 +11,14 @@ All notable changes to Pagestone are listed here. The format follows
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
   each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
   OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server
-  lives and takes renders. The server has no command name yet: `node` runs its program
-  `dist/server/bin.js`. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  lives and takes renders. The command `pagestone-server` starts it. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The container image runs the REST server, `pagestone-server`, on port 8080 of every address of
+  the container, with a health check on `/readyz`. The command line runs in it with
+  `--entrypoint pagestone`. Without sign-in, the server in the image starts only when
+  `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose file sets it and publishes the
+  port on the host's loopback only ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- `/readyz` answers 503 while the server shuts down
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
   that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).

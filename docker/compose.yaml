@@ -1,12 +1,11 @@
-# Runs the container image hardened. docs/getting-started/container.md explains each setting and
-# what the host needs. From the repository root:
+# Runs the container image hardened: the REST server, or the command line in its place.
+# docs/getting-started/container.md explains each setting and what the host needs. From the
+# repository root:
 #
 #   export PAGESTONE_TEMPLATES=../examples
 #   docker compose --file docker/compose.yaml build
-#   docker compose --file docker/compose.yaml run --rm -T pagestone render /templates/report.json > report.pdf
-#
-# Until the REST service arrives (#31) the image runs the command line; the service brings its
-# port, its listen address and a health check here.
+#   docker compose --file docker/compose.yaml up --detach
+#   docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone render /templates/report.json > report.pdf
 name: pagestone
 
 services:
@@ -35,4 +34,12 @@ services:
       # the requests and data files the command line reads; the REST service will read templates
       # from here
       - ${PAGESTONE_TEMPLATES:?the folder of the requests and data files, relative to this file}:/templates:ro
-    # ports, listen address and health check: #31
+    # the server's port, published on the host's loopback only
+    ports:
+      - "127.0.0.1:8080:8080"
+    # a stop lets the renders that run finish: the time limit of 60 s and the server's 5 s
+    stop_grace_period: 70s
+    environment:
+      # the server has no sign-in here, so only callers on the host reach it; set auth.tokens
+      # before it is published further (docs/reference/rest-api.md#where-it-listens)
+      PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"

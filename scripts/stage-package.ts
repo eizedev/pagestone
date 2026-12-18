@@ -106,6 +106,22 @@ async function renderInstalled(installed: string, request: object): Promise<void
 }
 
 /**
+ * Runs the command pagestone-server through npm's link with a wrong setting: it loads the whole
+ * server, then stops with exit code 2 before it listens or starts a browser.
+ */
+function checkServerCommand(clean: string): void {
+  const result = spawnSync("npx", ["--no", "pagestone-server"], {
+    cwd: clean,
+    encoding: "utf8",
+    env: { ...process.env, PAGESTONE_SERVER_PORT: "staged" },
+    shell: process.platform === "win32",
+  });
+  if (result.status !== 2 || !result.stderr.includes("PAGESTONE_SERVER_PORT")) {
+    throw new Error(`pagestone-server did not refuse a wrong setting: ${result.stderr}`);
+  }
+}
+
+/**
  * Runs each command of the installed package as people run it, through npm's link, imports the
  * entry of each part (ENTRY) and renders a report's HTML with the installed engine.
  */
@@ -130,6 +146,7 @@ async function checkInstalled(
   run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
   run("npx", ["--no", "pagestone", "install-browser", "--dry-run"], clean);
+  checkServerCommand(clean);
   for (const path of paths.filter((p) => ENTRY.test(p) && !programs.includes(p))) {
     await import(pathToFileURL(join(installed, path)).href);
   }

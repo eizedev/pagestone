@@ -104,3 +104,21 @@ test(
     socket.destroy();
   },
 );
+
+test("a server that stops answers /readyz with 503 on a request it still has", async () => {
+  const running = await started();
+  const socket = connect(Number(new URL(running.server.url).port), "127.0.0.1");
+  await new Promise((resolve) => socket.once("connect", resolve));
+  let answer = "";
+  socket.on("data", (chunk: Buffer) => (answer += chunk.toString()));
+  const ended = new Promise((resolve) => socket.once("close", resolve));
+  // the request has begun before the stop, so the stop waits for it
+  socket.write("GET /readyz HTTP/1.1\r\nHost: test\r\n");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const stop = running.server.close();
+  socket.end("\r\n");
+  await ended;
+  await stop;
+  assert.match(answer, /^HTTP\/1\.1 503 /);
+  assert.match(answer, /"code":"not-ready","detail":"The server is shutting down\."/);
+});
