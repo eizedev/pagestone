@@ -29,7 +29,7 @@ function sectionPatterns(): string[] {
   });
 }
 
-/** fnmatch as the plugin uses it: "*" matches any characters, "/" included. */
+/** fnmatch as the plugin uses it on the path under docs/: "*" matches any characters, "/" included. */
 const matcher = (pattern: string) =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
 

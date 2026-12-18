@@ -109,7 +109,6 @@ export function docsSite(): string {
     "reference/rest-api/index.html": "<!doctype html><title>REST API</title>",
     "assets/site.css": "body { color: black }",
     "search.json": "{}",
-    "llms.txt": "# Home",
     "reference/rest-api/index.md": "# REST API",
   };
   for (const [name, text] of Object.entries(files)) {

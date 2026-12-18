@@ -329,7 +329,7 @@ An installation from npm has no docs to serve.
 - **For agents**: `/docs/llms.txt` lists the pages, `/docs/llms-full.txt` holds them all in one
   file, and each page has its Markdown beside it, such as `/docs/reference/rest-api/index.md`. Their
   links are relative, so they also hold behind a proxy that serves the server under a path. The
-  copy names no address of its own: its pages have no canonical link, and it has no sitemap.
+  copy names no address as its home: its pages have no canonical link, and it has no sitemap.
 
 ## The OpenAPI document
 

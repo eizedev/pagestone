@@ -3,8 +3,8 @@
 // page, a reference page and the search in the image's own browser, and fails on any request to
 // another origin and on any report of the pages' content security policy. A page that loads a
 // script, a font or an image from elsewhere, such as a theme feature fetched from a CDN, fails
-// here, not only offline at an operator's. It also reads llms.txt and the Markdown file it links
-// first. It reads the server's address from its first argument, and finds playwright-core where
+// here, not only offline at an operator's. It also checks that every link of llms.txt is relative,
+// and reads the Markdown file it links first. It reads the server's address from its first argument, and finds playwright-core where
 // the image installs it, or where PLAYWRIGHT_CORE says.
 //
 //   docker compose exec -T pagestone node --input-type=module - http://127.0.0.1:8080 < docker/docs-check.mjs
@@ -53,10 +53,12 @@ try {
   // llms.txt for agents, with relative links to the pages' Markdown files (docker/Dockerfile)
   const llms = await fetch(new URL("/docs/llms.txt", base));
   const index = llms.ok ? await llms.text() : "";
-  const first = /\]\(<([^>]+)>\)/.exec(index)?.[1];
-  if (first === undefined || /^[a-z]+:|^\//i.test(first)) {
+  const links = [...index.matchAll(/\]\(<?([^)>\s]+)>?\)/g)].map((match) => match[1]);
+  const absolute = links.filter((link) => /^[a-z]+:|^\//i.test(link));
+  const first = links[0];
+  if (first === undefined || absolute.length > 0) {
     failures.push(
-      `/docs/llms.txt: ${String(llms.status)}, its first link ${String(first)} is not relative`,
+      `/docs/llms.txt: ${String(llms.status)}, links not relative: ${absolute.join(" ")}`,
     );
   } else {
     const markdown = await fetch(new URL(first, llms.url));
