@@ -12,6 +12,7 @@ import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
+import { DownloadKeys } from "./downloads.ts";
 import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
@@ -55,6 +56,8 @@ export class Jobs {
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
+  /** The keys of the links to PDFs the MCP tools return. */
+  readonly downloads: DownloadKeys;
   /** Whether close() was called: a request still open then creates no job. */
   #closed = false;
   /** The creation that runs, so the next waits for it. */
@@ -68,6 +71,7 @@ export class Jobs {
     this.#renderer = options.renderer;
     this.#now = options.now ?? Date.now;
     this.#onFinished = options.onFinished ?? (() => undefined);
+    this.downloads = new DownloadKeys(this.#now);
     this.#sweeper = setInterval(
       () => {
         this.sweep().catch(() => undefined);
@@ -171,6 +175,27 @@ export class Jobs {
     this.#onFinished(finished);
   }
 
+  /**
+   * Keeps the PDF of a render that finished elsewhere, such as the MCP tool render_report, as a
+   * finished job of `owner`, so it is fetched, counted and removed as every job's PDF; refuses it
+   * past a limit, as a new job.
+   */
+  keep(owner: string, pdf: Uint8Array): Promise<JobRecord> {
+    const kept = this.#creating.then(async () => {
+      if (this.#closed) {
+        throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+      }
+      await this.sweep();
+      this.#checkLimits(owner, await this.#store.all());
+      const now = this.#now();
+      const id = randomBytes(16).toString("base64url");
+      await this.#store.put({ id, owner, state: "running", createdAt: now, startedAt: now });
+      return this.#keep(id, pdf);
+    });
+    this.#creating = kept.catch(() => undefined);
+    return kept;
+  }
+
   /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
   async #keep(id: string, pdf: Uint8Array): Promise<JobRecord> {
     const all = await this.#store.all();
@@ -221,10 +246,19 @@ export class Jobs {
     });
   }
 
+  /** The PDF a download key opens, or 404 for a key that is not valid, as for a job of another. */
+  async download(key: string): Promise<{ id: string; result: StoredResult }> {
+    const id = this.downloads.resolve(key);
+    const record = id === undefined ? undefined : await this.#store.get(id);
+    if (record === undefined) throw notFound();
+    return { id: record.id, result: await this.result(record.owner, record.id) };
+  }
+
   /** Cancels a job that waits or runs, or removes a finished one with its PDF. */
   async cancel(owner: string, id: string): Promise<void> {
     const record = await this.get(owner, id);
     if (FINISHED.has(record.state)) {
+      this.downloads.forget(id);
       await this.#store.remove(id);
       return;
     }
@@ -239,7 +273,12 @@ export class Jobs {
   async sweep(): Promise<void> {
     const all = await this.#store.all();
     await Promise.all(
-      all.filter((job) => this.#expired(job)).map((job) => this.#store.remove(job.id)),
+      all
+        .filter((job) => this.#expired(job))
+        .map((job) => {
+          this.downloads.forget(job.id);
+          return this.#store.remove(job.id);
+        }),
     );
   }
 

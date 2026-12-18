@@ -1,7 +1,7 @@
 // A real MCP client for the tests of both hosts, as a model's host connects. ERAS names the two
 // protocol generations every test runs with: the 2025 one a client negotiates at initialize, and
 // 2026-07-28 with its per-request envelope.
-import { Client } from "@modelcontextprotocol/client";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 export const ERAS = { legacy: undefined, modern: { mode: { pin: "2026-07-28" } } } as const;
 
@@ -24,4 +24,12 @@ export async function call(client: Client, name: string, args: Record<string, un
     data: result.structuredContent as Record<string, unknown> | undefined,
     isError: result.isError === true,
   };
+}
+
+/** A client of the MCP endpoint at `url`, with `headers` on every request, such as a token. */
+export async function httpClient(url: URL, era: Era, headers: Record<string, string> = {}) {
+  const transport = new StreamableHTTPClientTransport(url, { requestInit: { headers } });
+  const client = clientOf(era);
+  await client.connect(transport);
+  return client;
 }

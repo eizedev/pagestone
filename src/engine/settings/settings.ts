@@ -17,81 +17,8 @@ import type { RenderOptions } from "../render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
-/** What every setting has, whatever its kind. */
-interface SettingBase {
-  /** The key in the configuration, such as `limits.budget.pages`. */
-  readonly key: string;
-  /**
-   * The environment variable that sets it, made from the key by variableOf; null for a setting
-   * set only in the configuration file.
-   */
-  readonly variable: string | null;
-  /** The docs page and section with the setting's reason, relative to docs/. */
-  readonly docs: string;
-}
-
-/** A setting that is a whole number in a range, such as every limit. */
-export interface IntegerSetting extends SettingBase {
-  readonly kind: "integer";
-  readonly variable: string;
-  readonly default: number;
-  readonly min: number;
-  /**
-   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
-   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
-   */
-  readonly max: number;
-  /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */
-  readonly maxReason: string | null;
-}
-
-/** A setting that is true or false; one of auth, set only in the file, has no variable. */
-interface BooleanSetting extends SettingBase {
-  readonly kind: "boolean";
-  readonly default: boolean;
-}
-
-/** A setting that names a host to listen on: an IP address or a host name. */
-interface HostSetting extends SettingBase {
-  readonly kind: "host";
-  readonly variable: string;
-  readonly default: string;
-}
-
-/**
- * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
- * and without a default: without both, the server has no sign-in.
- */
-interface ListSetting extends SettingBase {
-  readonly kind: "tokens" | "issuers";
-  readonly variable: null;
-  readonly default: null;
-}
-
-/**
- * A setting that names a folder by its absolute path. Its default is empty: the server then makes
- * a new folder under the system's temporary folder at each start.
- */
-interface FolderSetting extends SettingBase {
-  readonly kind: "folder";
-  readonly variable: string;
-  readonly default: "";
-}
-
-/** A setting that is one of a few words, such as the log's level. */
-interface ChoiceSetting extends SettingBase {
-  readonly kind: "choice";
-  readonly variable: string;
-  readonly default: string;
-  readonly values: readonly string[];
-}
-
-export type Setting =
-  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | ListSetting;
-
-/** The value of a setting, of its kind. */
-export type SettingValue =
-  number | boolean | string | readonly TokenEntry[] | readonly IssuerEntry[];
+export type { IntegerSetting, ListSetting, Setting, SettingValue } from "./kinds.ts";
+import type { ChoiceSetting, ListSetting, IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -158,6 +85,14 @@ export interface ServerSettings {
    * reaches the address can then render reports with the server's time and memory.
    */
   readonly allowUnauthenticated: boolean;
+  /**
+   * The address callers reach the server at, such as https://reports.example.com behind a proxy:
+   * the links in its answers, the resource of its OpenID Connect sign-in and a Host its MCP
+   * endpoint takes. Empty: the Host a request names.
+   */
+  readonly publicUrl: string;
+  /** Whether `/` shows the start page, or answers 404. */
+  readonly startPage: "on" | "off";
 }
 
 /** The levels of `log.level`, least to most severe; `off` writes nothing. */
@@ -264,6 +199,8 @@ const SERVER_DEFAULTS: ServerSettings = {
   port: 8080,
   host: "127.0.0.1",
   allowUnauthenticated: false,
+  publicUrl: "",
+  startPage: "on",
 };
 
 /** The highest TCP port. */
@@ -379,6 +316,19 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
+  Object.freeze({
+    kind: "url",
+    key: "server.publicUrl",
+    variable: variableOf("server.publicUrl"),
+    default: "",
+    docs: SERVER_DOCS,
+  }),
+  choice(
+    "server.startPage",
+    ["on", "off"],
+    SERVER_DEFAULTS.startPage,
+    "reference/rest-api.md#the-start-page",
+  ),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({

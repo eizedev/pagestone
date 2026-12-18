@@ -52,6 +52,7 @@ const range = ({ key, min, max }: IntegerSetting) =>
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
   if (setting.kind === "folder") return "a new folder under the system's temporary folder";
+  if (setting.kind === "url") return "the Host a request names";
   return `\`${String(setting.default)}\``;
 }
 
@@ -68,6 +69,8 @@ function allowed(setting: Setting): string {
       return setting.values.map((value) => `\`${value}\``).join(", ");
     case "folder":
       return "the absolute path of a folder";
+    case "url":
+      return "an http or https address";
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";

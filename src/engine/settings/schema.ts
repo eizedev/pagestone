@@ -151,6 +151,13 @@ function leaf(setting: Setting): Node {
         type: "string",
         description: `${description} The absolute path of a folder; without it, a new folder under the system's temporary folder at each start.`,
       };
+    // no default: without it, the address is the Host a request names
+    case "url":
+      return {
+        type: "string",
+        description: `${description} The http or https address callers reach the server at; without it, the Host a request names.`,
+        format: "uri",
+      };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
   }

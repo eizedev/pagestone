@@ -1,5 +1,5 @@
-// What a host and a folder are as the values of a setting: the checks check.ts applies to
-// server.host and jobs.dir.
+// What a host, a folder and a public address are as the values of a setting: the checks check.ts
+// applies to server.host, jobs.dir and server.publicUrl.
 import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
 
@@ -22,4 +22,25 @@ const PATH_LENGTH = 4096;
 export function isFolder(value: string): boolean {
   // eslint-disable-next-line no-control-regex -- a control character is what is refused
   return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+/** The longest public address of the server. */
+const URL_LENGTH = 2048;
+
+/**
+ * Whether `value` is the address callers reach the server at: an absolute http or https address,
+ * with a path when a proxy serves it under one, without a user, a password, a query or a fragment.
+ */
+export function isPublicUrl(value: string): boolean {
+  if (value.length > URL_LENGTH || !URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === "https:" || url.protocol === "http:") &&
+    url.username === "" &&
+    url.password === "" &&
+    url.search === "" &&
+    url.hash === "" &&
+    !value.includes("?") &&
+    !value.includes("#")
+  );
 }

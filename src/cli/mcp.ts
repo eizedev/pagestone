@@ -18,12 +18,15 @@ import {
   type ChromiumEngine,
   type Settings,
 } from "../engine/index.ts";
-import { checkRequest, mcpServerOf, type McpService, type ToolProblem } from "../mcp/index.ts";
+import {
+  checkRequest,
+  ENVELOPE_BYTES,
+  mcpServerOf,
+  type McpService,
+  type ToolProblem,
+} from "../mcp/index.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
-
-/** Room for the JSON-RPC envelope around a request of limits.requestBytes. */
-const ENVELOPE_BYTES = 64 * 1024;
 
 /** The problem of a failed render as a tool result shows it; a time limit names its setting. */
 function toolProblem(error: unknown, branding: Branding): ToolProblem {

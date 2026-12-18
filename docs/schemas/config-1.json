@@ -209,6 +209,17 @@
           "type": "boolean",
           "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
           "default": false
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at; without it, the Host a request names.",
+          "format": "uri"
+        },
+        "startPage": {
+          "type": "string",
+          "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
+          "enum": ["on", "off"],
+          "default": "on"
         }
       }
     },

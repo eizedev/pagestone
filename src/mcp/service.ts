@@ -47,7 +47,10 @@ export interface JobStatus {
 export interface McpJobs {
   start(request: unknown): Promise<Outcome<JobStatus>>;
   get(id: string): Promise<Outcome<JobStatus>>;
-  cancel(id: string): Promise<Outcome<JobStatus>>;
+  /** Cancels a job that waits or renders, or removes a finished one with its PDF. */
+  cancel(
+    id: string,
+  ): Promise<Outcome<{ readonly id: string; readonly done: "cancelled" | "removed" }>>;
 }
 
 /** What the tools of one caller do, bound to that caller by the host. */

@@ -126,9 +126,13 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   },
   cancel_job: {
     title: "Cancel a job",
-    description: "Cancels a job that waits or renders, or removes a finished job with its PDF.",
+    description:
+      "Cancels a job that waits or renders, or removes a finished job with its PDF. Returns which of the two it did.",
     input: object({ jobId: JOB_ID }, ["jobId"]),
-    output: JOB,
+    output: object({ id: { type: "string" }, done: { enum: ["cancelled", "removed"] } }, [
+      "id",
+      "done",
+    ]),
     readOnly: false,
     destructive: true,
     idempotent: true,

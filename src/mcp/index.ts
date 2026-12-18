@@ -1,5 +1,6 @@
 // The MCP server as a library: the tools over a service the host passes in, for cli (stdio) and
 // server (HTTP). It imports only the engine and the SDK (eslint.config.js checks it).
+export { createMcpHttp, ENVELOPE_BYTES, refusedHeaders } from "./http.ts";
 export { checkRequest } from "./request.ts";
 export { mcpServerOf, toolsFor, TOOL_SCOPE, TOOLS } from "./tools.ts";
 export type {

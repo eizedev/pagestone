@@ -156,6 +156,8 @@ suite("the server's settings", () => {
       port: 8080,
       host: "127.0.0.1",
       allowUnauthenticated: false,
+      publicUrl: "",
+      startPage: "on",
     });
     assert.equal(settingsWith().auth.tokens, null);
   });
@@ -175,12 +177,35 @@ suite("the server's settings", () => {
       port: 9000,
       host: "::",
       allowUnauthenticated: true,
+      publicUrl: "",
+      startPage: "on",
     });
     const file = settingsFromObject(
       { server: { host: "reports.internal", allowUnauthenticated: false } },
       "config.json",
     );
     assert.deepEqual(settingsOf(file).server.host, "reports.internal");
+  });
+
+  test("take the public address with a path, and refuse one with a query, a user or another scheme", () => {
+    const given = (publicUrl: string) =>
+      settingsFromEnvironment({ PAGESTONE_SERVER_PUBLIC_URL: publicUrl });
+    for (const url of ["https://reports.example.com", "http://10.0.0.5:8080/pagestone/"]) {
+      assert.deepEqual(given(url).problems, [], url);
+      assert.equal(settingsOf(given(url)).server.publicUrl, url);
+    }
+    for (const url of [
+      "https://a.example/?x=1",
+      "https://user@a.example",
+      "ftp://a.example",
+      "a.example",
+    ]) {
+      assert.deepEqual(
+        given(url).problems.map(({ message }) => message),
+        [`"${url}" is not an http or https address without a user, query or fragment.`],
+        url,
+      );
+    }
   });
 
   test("refuse a port out of range, a host that is none, and a yes or no in other words", () => {
