@@ -7,9 +7,10 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
-import { createChromiumEngine, renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
+import { renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
+import { testEngine } from "../pdf/trap.ts";
 
-const engine = createChromiumEngine({});
+const engine = testEngine({});
 after(() => engine.close());
 
 const ROWS = 20;
