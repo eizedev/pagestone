@@ -153,6 +153,14 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { checkRender, renderPdf, type CheckOptions, type RenderOptions } from "./render.ts";
+export {
+  failOnOf,
+  FAIL_ON,
+  RenderWarningsError,
+  type FailOn,
+  type RenderWarning,
+  type WarningCode,
+} from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,

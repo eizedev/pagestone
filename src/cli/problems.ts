@@ -11,6 +11,7 @@ import {
   describeError,
   type Branding,
   type BudgetProblem,
+  type RenderWarning,
   type SchemaError,
   type SettingsProblem,
   type ViewIssue,
@@ -51,6 +52,8 @@ export interface Problem {
   readonly issues?: readonly ViewIssue[];
   /** For `settings-invalid`: every wrong setting, with where it was set. */
   readonly settings?: readonly SettingsProblem[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
 }
 
 /** A failure of the command line itself, with its exit code. */

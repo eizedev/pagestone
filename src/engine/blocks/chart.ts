@@ -16,6 +16,7 @@ import { dataOf, type BlockContext } from "./context.ts";
 import { BlockError } from "./limits.ts";
 import { columnIndex } from "./table/rows.ts";
 import { dateFormatOf, formatOf, noNumber } from "./values.ts";
+import { warnMoved } from "../warnings.ts";
 
 /**
  * The size a chart is drawn at, in points: the text width of an A4 page with the default margins,
@@ -235,14 +236,16 @@ const BLOCK_FIELDS: Readonly<Record<string, string>> = {
   "/y": "/y",
 };
 
+/** The block's field of a chart's part, or the path as it is for a part the block has no field of. */
+const fieldOf = (path: string): string =>
+  Object.hasOwn(BLOCK_FIELDS, path) ? (BLOCK_FIELDS[path] ?? "") : path;
+
 /** `draw`'s chart, or its ChartError at the block's field rather than the chart's part. */
 function atField(draw: () => string): string {
   try {
     return draw();
   } catch (error) {
-    if (error instanceof ChartError && Object.hasOwn(BLOCK_FIELDS, error.path)) {
-      error.path = BLOCK_FIELDS[error.path] ?? "";
-    }
+    if (error instanceof ChartError) error.path = fieldOf(error.path);
     throw error;
   }
 }
@@ -264,6 +267,8 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
       locale: context.locale,
       design: placement.design,
       budget: context.budget,
+      // a warning at the block's field rather than the chart's part, as an error
+      warn: warnMoved(context.warn, fieldOf),
       ...defined({ valueFormat: block.number, dateFormat: block.date }),
     }),
   );

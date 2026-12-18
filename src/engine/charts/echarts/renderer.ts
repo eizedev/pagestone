@@ -14,6 +14,7 @@ import { chartValues, type ChartSpec } from "../spec.ts";
 import type { BudgetCounter } from "../../budget.ts";
 import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
+import type { Warn } from "../../warnings.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
@@ -45,6 +46,8 @@ export interface ChartRenderOptions {
   readonly limits?: Partial<ChartLimits>;
   /** The report's print budget, which counts the chart's values against `chartValues`. */
   readonly budget?: BudgetCounter | undefined;
+  /** What takes the chart's warnings, each at a part of the chart such as `/categories`. */
+  readonly warn?: Warn | undefined;
 }
 
 function size(value: number, name: string): number {
@@ -152,7 +155,8 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   // the values of all charts together, after the chart's own limits and before ECharts draws
   options.budget?.count("chartValues", chartValues(chart));
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
-  const svg = checkedSvg(drawChart({ theme, formats, width, height }, chart), options.id);
+  const warn = options.warn ?? (() => undefined);
+  const svg = checkedSvg(drawChart({ theme, formats, width, height, warn }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(
       "chart-output-too-large",

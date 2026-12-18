@@ -26,7 +26,8 @@ started, 5 an unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
-const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
+const JSON_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
+                      error.`;
 
 const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
                       file PAGESTONE_CONFIG names, if any. A variable such as
@@ -36,7 +37,9 @@ const DATA_OPTIONS = `  --data <name>=<file>
                       The content of the data set <name> that the request names
                       without content. Once per data set.
   --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input, the current folder.`;
+                      file's folder; for standard input, the current folder.
+  --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
+                      warnings. Only stricter than the operator's render.failOn.`;
 
 const RENDER = `Usage: {name} render [request] [options]
 
@@ -54,7 +57,8 @@ const VALIDATE = `Usage: {name} validate [request] [options]
 
 Checks a render request against the schemas and lists every error. Then reads its data
 sets and renders its blocks as render does, charts included, and stops at the first error.
-It prints nothing. Diagrams, which it does not draw or measure, and the template are left
+It prints nothing, but lists the warnings. Diagrams, which it does not draw or measure,
+and the template are left
 to render. ${REQUEST}
 
 Options:

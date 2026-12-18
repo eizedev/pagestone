@@ -7,6 +7,7 @@ import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
+import type { FailOn } from "../warnings.ts";
 
 /** A heading block. */
 export interface HeadingBlock {
@@ -235,4 +236,5 @@ export interface RenderRequest {
   tokens?: TokenDocument;
   data?: DataSet[];
   locale?: LocaleSettings;
+  failOn?: FailOn;
 }

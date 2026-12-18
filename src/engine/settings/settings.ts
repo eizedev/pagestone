@@ -17,6 +17,7 @@ import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
+import { FAIL_ON, type FailOn } from "../warnings.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 import type {
@@ -65,7 +66,17 @@ export interface Settings {
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** How every render answers what it prints (#330). */
+  readonly render: RenderSettings;
 }
+
+/** How every render answers what it prints: from which level it fails (warnings.ts). */
+interface RenderSettings {
+  readonly failOn: FailOn;
+}
+
+/** A render prints with warnings until the operator says otherwise. */
+const RENDER_DEFAULTS: RenderSettings = { failOn: "critical" };
 
 /**
  * How the REST server signs callers in (docs/reference/tokens.md). It has sign-in once tokens or
@@ -134,6 +145,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   log: "PAGESTONE_LOG_",
   docs: "PAGESTONE_DOCS_",
   webhooks: "PAGESTONE_WEBHOOKS_",
+  render: "PAGESTONE_RENDER_",
 });
 
 /**
@@ -335,6 +347,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, "reference/warnings.md#failing-on-warnings"),
   Object.freeze({
     kind: "boolean",
     key: "webhooks.enabled",
@@ -396,6 +409,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
+    render: group("render", RENDER_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
@@ -407,9 +421,10 @@ export function settingsWith(values: SettingValues = {}): Settings {
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn"> {
   return {
     timeoutMs: settings.jobTimeoutMs,
+    failOn: settings.render.failOn,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

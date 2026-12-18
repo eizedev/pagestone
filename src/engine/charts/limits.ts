@@ -68,7 +68,6 @@ export type ChartErrorCode =
    * Two different categories, heatmap rows or columns, or series names that print as the same
    * label once shortened to their room.
    */
-  | "chart-labels-ambiguous"
   /** More series than `series`. */
   | "chart-too-many-series"
   /** More categories or slices than `categories`. */

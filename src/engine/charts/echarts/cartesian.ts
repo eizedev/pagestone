@@ -184,6 +184,7 @@ function categoryLabels(
     { band, stacked, side: ctx.width / 4 },
     ctx.theme.size.label,
     "/categories",
+    ctx.warn,
   );
 }
 

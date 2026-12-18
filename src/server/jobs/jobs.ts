@@ -12,7 +12,7 @@ import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
-import { renderNow, type Renderer } from "../render.ts";
+import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
 
@@ -178,10 +178,10 @@ export class Jobs {
         sent = await this.#store.takeRequest(record.id);
         if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
-        const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
+        const rendered = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
         // a cancel that came as the render ended still wins
         signal.throwIfAborted();
-        finished = await this.#keep(record.id, pdf);
+        finished = await this.#keep(record.id, rendered);
       } finally {
         release();
       }
@@ -200,15 +200,22 @@ export class Jobs {
     this.#onFinished(finished);
   }
 
-  /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
-  async #keep(id: string, pdf: Uint8Array): Promise<JobRecord> {
+  /**
+   * Keeps the PDF of a job that succeeded, with its warnings, unless the stored PDFs would pass
+   * their limit.
+   */
+  async #keep(id: string, { pdf, warnings }: Rendered): Promise<JobRecord> {
     const all = await this.#store.all();
     const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
     if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
       return this.#finish(id, { state: "failed", problem: storeFull() });
     }
     await this.#store.putResult(id, pdf);
-    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength });
+    const bytes = pdf.byteLength;
+    return this.#finish(
+      id,
+      warnings.length === 0 ? { state: "succeeded", bytes } : { state: "succeeded", bytes, warnings },
+    );
   }
 
   /** Marks a job finished with `change`, and when it expires. */

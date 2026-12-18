@@ -76,6 +76,8 @@ export interface Outcome {
    * path that names no job of the caller is the caller's text and stays off the line.
    */
   readonly jobId?: string | undefined;
+  /** The codes of the report's warnings, comma-separated, for a render or a check that had any. */
+  readonly warnings?: string | undefined;
 }
 
 /** What a request's handler notes for its line while it runs. */
@@ -97,7 +99,7 @@ export function logOnClose(
   response.once("close", () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, reason, caller, issuer, subject, jobId } = said;
+    const { route, code, reason, caller, issuer, subject, jobId, warnings } = said;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
     const failed = status === undefined || status >= 400;
@@ -124,6 +126,7 @@ export function logOnClose(
       status,
       outcome: failed ? "error" : "ok",
       code: failed ? code : undefined,
+      warnings,
       reason: finished ? reason : (reason ?? "gone"),
       ms: Math.round(performance.now() - scope.start),
     });

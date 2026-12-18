@@ -7,15 +7,18 @@ import {
   checkRender,
   createChromiumEngine,
   DATA_LIMITS,
+  failOnOf,
   renderPdf,
   REQUEST_DATA_LIMITS,
   parseRequest,
   readBrandingLogo,
   renderOptionsOf,
   type Branding,
+  type FailOn,
   type Picture,
-  type Settings,
   type RenderRequest,
+  type RenderWarning,
+  type Settings,
 } from "../engine/index.ts";
 import {
   openRoot,
@@ -64,11 +67,26 @@ async function readRequest(request: string, io: Io, limit: number): Promise<Rend
   );
 }
 
-/** Where the data sets of a request come from: `validate` and `render` take both. */
+/**
+ * Where the data sets of a request come from, and what is done with its warnings: `validate` and
+ * `render` take both.
+ */
 export interface DataFlags {
   readonly root: string | undefined;
   /** `<name>=<file>` for each data set whose content is a file. */
   readonly data: readonly string[] | undefined;
+  /** --fail-on: stricter than the operator's render.failOn, never looser. */
+  readonly failOn: FailOn | undefined;
+  /** Says the report's warnings, once there are any. */
+  readonly onWarnings: (warnings: readonly RenderWarning[]) => void;
+}
+
+/** The options of a render or a check by the operator's settings and the command's flags. */
+function optionsOf(settings: Settings, flags: DataFlags) {
+  return {
+    ...renderOptionsOf(settings),
+    failOn: failOnOf(settings.render.failOn, flags.failOn),
+  };
 }
 
 export interface RenderFlags extends DataFlags {
@@ -119,7 +137,7 @@ function rootOf(request: string, flags: DataFlags): Promise<Root> {
 
 /**
  * Checks the request against the schemas, then reads its data sets and renders its blocks as
- * `render` does, without printing, and says so when it is valid.
+ * `render` does, without printing, and says so when it is valid, after its warnings.
  */
 export async function validate(
   request: string,
@@ -130,7 +148,8 @@ export async function validate(
   const files = dataFiles(flags);
   const parsed = await readRequest(request, io, settings.requestBytes);
   const contents = await readData(files, await rootOf(request, flags));
-  await checkRender(parsed, { ...renderOptionsOf(settings), contents });
+  const warnings = await checkRender(parsed, { ...optionsOf(settings, flags), contents });
+  if (warnings.length > 0) flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
   return EXIT_CODES.ok;
 }
@@ -145,7 +164,7 @@ function readLogo(branding: Branding, settings: Settings): Promise<Picture | und
 
 /**
  * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
- * producer and logo.
+ * producer and logo, then says its warnings.
  */
 export async function render(
   request: string,
@@ -168,9 +187,13 @@ export async function render(
   const contents = await readData(files, root);
   const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   let pdf: Uint8Array;
+  let warnings: readonly RenderWarning[] = [];
   try {
     pdf = await renderPdf(parsed, {
-      ...renderOptionsOf(settings),
+      ...optionsOf(settings, flags),
+      onWarnings: (found) => {
+        warnings = found;
+      },
       engine,
       mermaid: engine,
       contents,
@@ -181,5 +204,6 @@ export async function render(
     await engine.close();
   }
   await (output === undefined ? writeStream(io.stdout, pdf) : writeOutput(output, pdf));
+  if (warnings.length > 0) flags.onWarnings(warnings);
   return EXIT_CODES.ok;
 }

@@ -7,6 +7,7 @@ import {
   describeError,
   type Branding,
   type BudgetProblem,
+  type RenderWarning,
   type SchemaError,
 } from "../engine/index.ts";
 
@@ -26,6 +27,8 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
   /** The request's id, as its X-Request-Id and its log line give it. */
   readonly requestId?: string;
   /** For `insufficient-scope`: the scope the route needs. */

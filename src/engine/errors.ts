@@ -16,6 +16,7 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
+import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
 
 /** An engine error as a caller sees it. */
 export interface EngineProblem {
@@ -38,6 +39,8 @@ export interface EngineProblem {
    * request. pivotkit's messages are left out: they name columns of the data.
    */
   readonly issues?: readonly ViewIssue[];
+  /** For `render-warnings`: the warnings the render stopped on (warnings.ts). */
+  readonly warnings?: readonly RenderWarning[];
 }
 
 /** Which limit of the print budget a report is over, and by how much. */
@@ -115,6 +118,10 @@ export function describeError(
     return path === ""
       ? { code, message, cause: "input" }
       : { code, message, path, cause: "input" };
+  }
+  if (error instanceof RenderWarningsError) {
+    const { code, message, warnings } = error;
+    return { code, message, cause: "input", warnings };
   }
   if (CODED.some((type) => error instanceof type)) {
     const { code, message } = error as InstanceType<(typeof CODED)[number]>;

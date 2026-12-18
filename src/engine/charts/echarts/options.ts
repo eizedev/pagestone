@@ -17,6 +17,7 @@ import type {
   VisualMapComponentOption,
 } from "echarts/components";
 import { textWidth } from "../../fonts/metrics.ts";
+import type { Warn } from "../../warnings.ts";
 import type { ChartFormats } from "../formats.ts";
 import type { ChartTheme } from "../theme.ts";
 import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.ts";
@@ -34,12 +35,16 @@ export type EChartsOption = ComposeOption<
   | VisualMapComponentOption
 >;
 
-/** What every option builder needs: the theme, the formats and the size in CSS pixels. */
+/**
+ * What every option builder needs: the theme, the formats, the size in CSS pixels, and what takes
+ * a warning at a part of the chart, such as `/categories`.
+ */
 export interface Context {
   readonly theme: ChartTheme;
   readonly formats: ChartFormats;
   readonly width: number;
   readonly height: number;
+  readonly warn: Warn;
 }
 
 /** A value as the number format shows it; ECharts hands values over as numbers or lists of them. */
@@ -87,7 +92,7 @@ export function base(ctx: Context, title: string | undefined): EChartsOption {
 /** The series names as the legend prints them: one line in a third of the width, all distinct. */
 export function legendNames(ctx: Context, names: readonly string[]): readonly string[] {
   const shown = names.map((name) => fitLabel(name, ctx.width / 3, ctx.theme.size.label, 1));
-  return distinctLabels(names, shown, "/series");
+  return distinctLabels(names, shown, "/series", ctx.warn);
 }
 
 /** A legend below the plot, one line per row of series, of the names legendNames fitted. */

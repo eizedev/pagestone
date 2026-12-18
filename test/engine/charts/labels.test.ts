@@ -1,14 +1,22 @@
 // Every category, heatmap row and column, and legend entry prints, wrapped to its room at most two
-// lines; names that would print as the same label are refused. An axis too dense for that prints
-// every k-th label in full at a fixed interval (#281).
+// lines; names that would print as the same label warn. An axis too dense for that prints every
+// k-th label in full at a fixed interval, and warns that it skipped labels (#281, #330).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { fitLabel } from "../../../src/engine/charts/echarts/labels.ts";
 import { textWidth } from "../../../src/engine/fonts/metrics.ts";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { render } from "./fixtures.ts";
 import { texts } from "./svg-tree.ts";
 
 const SIZE = 10;
+
+/** The warnings of `chart`, as code and path, once it rendered. */
+async function warningsOf(chart: unknown): Promise<{ code: string; path?: string }[]> {
+  const warnings: RenderWarning[] = [];
+  await render(chart, { warn: (warning) => warnings.push(warning) });
+  return warnings.map(({ code, path }) => ({ code, path }));
+}
 
 /** The bar chart of `categories`, one series, as text pieces of its SVG. */
 async function barTexts(categories: string[], horizontal = false): Promise<string[]> {
@@ -68,27 +76,44 @@ suite("category labels", () => {
     assert.equal(lines.length, 2, shown.join(" | "));
   });
 
-  test("that print as the same text are refused with the field", async () => {
+  test("that print as the same text print with a warning at the field", async () => {
     const prefix = "Customer self-service portal reporting ";
     const names = ["one", "two", "three", "four", "five", "six"].map((n) => prefix + n);
-    await assert.rejects(barTexts(names), { code: "chart-labels-ambiguous", path: "/categories" });
-    // the same names, once they differ early on, print
-    const shown = await barTexts(names.map((name) => name.split(" ").at(-1) ?? ""));
-    assert.ok(shown.includes("six"));
+    const bar = (categories: string[]) => ({
+      type: "bar",
+      categories,
+      series: [{ name: "s", values: categories.map((_, i) => i + 1) }],
+    });
+    assert.deepEqual(await warningsOf(bar(names)), [
+      { code: "chart-labels-ambiguous", path: "/categories" },
+    ]);
+    assert.equal((await barTexts(names)).filter((text) => text.startsWith("Customer")).length, 6);
+    // the same names, once they differ early on, print without one
+    const short = names.map((name) => name.split(" ").at(-1) ?? "");
+    assert.deepEqual(await warningsOf(bar(short)), []);
+    assert.ok((await barTexts(short)).includes("six"));
   });
 
-  test("of a heatmap's rows and columns, and of a legend, are refused the same way", async () => {
+  test("of a heatmap's rows and columns, and of a legend, warn the same way", async () => {
     const long = (n: string) => `${"Long row name of a heatmap ".repeat(3)}${n}`;
-    const heatmap = (x: string[], y: string[]) =>
-      render({ type: "heatmap", x, y, values: y.map(() => x.map(() => 1)) });
-    await assert.rejects(heatmap(["a"], [long("1"), long("2")]), { path: "/y" });
-    await assert.rejects(heatmap([long("1"), long("2"), "b", "c"], ["a"]), { path: "/x" });
-    const legend = render({
+    const heatmap = (x: string[], y: string[]) => ({
+      type: "heatmap",
+      x,
+      y,
+      values: y.map(() => x.map(() => 1)),
+    });
+    const ambiguous = (path: string) => [{ code: "chart-labels-ambiguous", path }];
+    assert.deepEqual(await warningsOf(heatmap(["a"], [long("1"), long("2")])), ambiguous("/y"));
+    assert.deepEqual(
+      await warningsOf(heatmap([long("1"), long("2"), "b", "c"], ["a"])),
+      ambiguous("/x"),
+    );
+    const legend = {
       type: "line",
       categories: ["a", "b"],
       series: [long("1"), long("2")].map((name) => ({ name, values: [1, 2] })),
-    });
-    await assert.rejects(legend, { code: "chart-labels-ambiguous", path: "/series" });
+    };
+    assert.deepEqual(await warningsOf(legend), ambiguous("/series"));
   });
 });
 
@@ -110,12 +135,22 @@ suite("a dense axis", () => {
     return every;
   }
 
-  test("of a line over 50 weeks prints every k-th week in full", async () => {
+  test("of a line over 50 weeks prints every k-th week in full, with a warning", async () => {
     const weeks = Array.from({ length: 50 }, (_, i) => `W${String(i + 1).padStart(2, "0")}`);
     const values = weeks.map((_, i) => i);
-    everyKth(
-      await printed({ type: "line", categories: weeks, series: [{ name: "s", values }] }, weeks),
-    );
+    const chart = { type: "line", categories: weeks, series: [{ name: "s", values }] };
+    everyKth(await printed(chart, weeks));
+    assert.deepEqual(await warningsOf(chart), [
+      { code: "chart-labels-skipped", path: "/categories" },
+    ]);
+  });
+
+  test("warns only where labels are skipped", async () => {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+    const values = months.map((_, i) => i);
+    const chart = { type: "line", categories: months, series: [{ name: "s", values }] };
+    assert.deepEqual(await printed(chart, months), [0, 1, 2, 3, 4, 5]);
+    assert.deepEqual(await warningsOf(chart), []);
   });
 
   test("of wide labels prints the first, then every k-th", async () => {
@@ -137,5 +172,7 @@ suite("a dense axis", () => {
     const chart = { type: "heatmap", x, y, values: y.map(() => x.map(() => 1)) };
     everyKth(await printed(chart, x));
     everyKth(await printed(chart, y));
+    const skipped = (path: string) => ({ code: "chart-labels-skipped", path });
+    assert.deepEqual(await warningsOf(chart), [skipped("/y"), skipped("/x")]);
   });
 });

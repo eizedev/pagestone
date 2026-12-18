@@ -14,11 +14,13 @@ import {
   problem,
   PROBLEM,
   requestBody,
+  WARNINGS,
   type Operation,
   type Paths,
 } from "./openapi-answers.ts";
 import { DOCS_PATHS } from "./docs.ts";
 import { schemaPaths } from "./schemas.ts";
+import { HEADER_ENTRIES } from "./warnings.ts";
 
 /** A status answer of a health route. */
 const STATUS = {
@@ -74,6 +76,18 @@ const BUSY = problem(
   "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
 );
 
+/** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
+const WARNING_HEADERS = {
+  "Report-Warnings": {
+    description: `When the report has warnings: an RFC 9651 List of the first ${String(HEADER_ENTRIES)} codes, each with its place as the parameter path.`,
+    schema: { type: "string" },
+  },
+  "Report-Warnings-Count": {
+    description: "When the report has warnings: how many, also past those Report-Warnings names.",
+    schema: { type: "string" },
+  },
+};
+
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
   return {
@@ -85,6 +99,7 @@ function postPaths(schema: string) {
         responses: {
           "200": {
             description: "The PDF, finished and checked.",
+            headers: WARNING_HEADERS,
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
@@ -103,7 +118,10 @@ function postPaths(schema: string) {
           "200": jsonAnswer("The request is valid.", {
             type: "object",
             required: ["valid"],
-            properties: { valid: { const: true } },
+            properties: {
+              valid: { const: true },
+              warnings: { ...WARNINGS, description: "The report's warnings, when it has any." },
+            },
           }),
           ...BODY_PROBLEMS,
           "429": BUSY,
