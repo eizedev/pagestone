@@ -410,6 +410,9 @@ All notable changes to Pagestone are listed here. The format follows
   say `number`, fails with an error that names the row and points to `types`. The charts page and
   the chart block's reference say when a column needs the type
   ([#287](https://github.com/eizedev/pagestone/issues/287)).
+- A table's total over a column that holds text fails with an error that names the row in the data
+  set and points to `types`, as a chart's does. A CSV column holds text until `types` say `number`
+  ([#331](https://github.com/eizedev/pagestone/issues/331)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype
