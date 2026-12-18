@@ -25,8 +25,9 @@ the file and a `PAGESTONE_LOG_` variable:
 ```
 
 - **`log.level`**: a line is written when its level reaches the setting.
-    - `info`, the default, writes a line for every request but the health probes.
-    - `warn` keeps every failure and drops the requests that went well. Where you only look at
+    - `info`, the default, writes a line for every request but the health probes, and one for
+      every finished [job](rest-api.md#jobs).
+    - `warn` keeps every failure, failed jobs too, and drops the requests and jobs that went well. Where you only look at
       what went wrong, or pay for a log by its volume, run with `warn`.
     - `error` keeps only server errors (5xx) and unexpected errors.
     - `debug` adds a line for a path or method nobody serves, and the message of an unexpected
@@ -74,7 +75,8 @@ The line of a request adds:
 | `requestId` | 11 random characters: the answer's `X-Request-Id` header and the `requestId` of its problem ([correlation](#correlation)) |
 | `traceId` | 32 hex characters: the trace id of a valid W3C `traceparent` header, else a new one |
 | `address` | The socket's peer, unless `log.address` is `off` |
-| `route` | The route it reached, such as `POST /v1/render`. A request that reached none has no `route` |
+| `route` | The route it reached, such as `POST /v1/render` or `GET /v1/jobs/{id}`. A request that reached none has no `route` |
+| `jobId` | The [job](rest-api.md#jobs) the request created or reached, once it is the caller's: an id that names no job of the caller is not logged |
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
 | `outcome` | `ok` below 400, else `error` |
 | `code` | The [problem's code](rest-api.md#answers), on a failure |
@@ -94,6 +96,7 @@ characters.
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `request` | A request that reached a route |
+| `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code` on a failure, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId` |
 | `refused` | A request that reached no route: a target that is no path (`warn`), or, at `debug` only, a path or method nobody serves |
 | `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
@@ -128,6 +131,10 @@ A line never holds what a caller sent:
 
 The one exception is `debug`: the message of an unexpected error may quote a request. The caller's
 address is on a line unless `log.address` is `off`.
+
+A line of a job holds its `jobId`. Until the server signs callers in, the id is all a caller needs
+to fetch the job's PDF ([jobs](rest-api.md#jobs)), so whoever reads the log can fetch it too, until
+the job expires. Give the log the same care as the PDFs.
 
 ## OpenTelemetry { #opentelemetry }
 

@@ -1,0 +1,69 @@
+// The limits of the jobs (#32): each answers a new job past it with 429 and Retry-After, and a
+// PDF that finds no room fails its job.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { FAKE_PDF, problemOf, started } from "./helpers.ts";
+import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
+
+test("a caller past jobs.maxPerOwner gets 429 with Retry-After", async () => {
+  const running = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
+  holdPrints(running.engine);
+  try {
+    assert.equal((await create(running)).status, 202);
+    const refused = await create(running);
+    assert.ok(Number(refused.headers.get("retry-after")) >= 1);
+    assert.deepEqual(await problemOf(refused), [429, "server-busy"]);
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("a job past jobs.maxQueued gets 429 with Retry-After", async () => {
+  const running = await started({ PAGESTONE_JOBS_MAX_QUEUED: "1" });
+  holdPrints(running.engine);
+  try {
+    const first = (await (await create(running)).json()) as Status;
+    await until(running, first.id, "running");
+    assert.equal((await create(running)).status, 202);
+    const refused = await create(running);
+    assert.ok(Number(refused.headers.get("retry-after")) >= 1);
+    assert.deepEqual(await problemOf(refused), [429, "server-busy"]);
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("a new job past jobs.maxStoredBytes gets 429 with Retry-After", async () => {
+  const running = await started({ PAGESTONE_JOBS_MAX_STORED_BYTES: String(FAKE_PDF.byteLength) });
+  try {
+    const first = (await (await create(running)).json()) as Status;
+    await until(running, first.id, "succeeded");
+    const refused = await create(running);
+    assert.ok(Number(refused.headers.get("retry-after")) >= 1);
+    assert.deepEqual(await problemOf(refused), [429, "server-busy"]);
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("a PDF that would pass jobs.maxStoredBytes is not kept, and its job fails", async () => {
+  const running = await started({
+    PAGESTONE_JOBS_MAX_STORED_BYTES: String(FAKE_PDF.byteLength + 1),
+  });
+  const held = holdPrints(running.engine);
+  try {
+    const first = (await (await create(running)).json()) as Status;
+    await held.printing();
+    // created while the first runs: there is room for one PDF yet
+    const second = (await (await create(running)).json()) as Status;
+    held.finish();
+    await until(running, first.id, "succeeded");
+    await held.printing();
+    held.finish();
+    const failed = await until(running, second.id, "failed");
+    assert.equal(failed.problem?.code, "jobs-store-full");
+    assert.equal(failed.problem.status, 503);
+  } finally {
+    await running.server.close();
+  }
+});
