@@ -21,6 +21,10 @@ All notable changes to Pagestone are listed here. The format follows
 - The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
   check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
   starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
+- The server's `started` log line names the versions of ECharts and Mermaid, in the fields
+  `echarts` and `mermaid`. The package carries their builds in `dist/vendor/`, now each with a
+  `package.json` that names its version and licence, so Grype and the container image's SBOM find
+  them ([#297](https://github.com/eizedev/pagestone/issues/297)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
@@ -392,6 +396,12 @@ All notable changes to Pagestone are listed here. The format follows
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series
   colours on a white page and dark ones on a dark page no longer fade into it
   ([#285](https://github.com/eizedev/pagestone/issues/285)).
+- A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
+  most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
+  left out labels that would overlap, without a sign. Two different names that print as the same
+  label fail the chart with the new code `chart-labels-ambiguous` at their field. An axis too
+  dense for that prints every k-th label in full, at a fixed interval
+  ([#281](https://github.com/eizedev/pagestone/issues/281)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

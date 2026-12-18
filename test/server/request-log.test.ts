@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, suite, test } from "node:test";
+import { readFileSync } from "node:fs";
 import { problemOf, postJson, started, invoice, type Started } from "./helpers.ts";
 
 type Line = Record<string, unknown>;
@@ -26,6 +27,13 @@ function eventsSince(running: Started, from: number, event?: string): Line[] {
 /** Waits until the answer's connection closed and its line is written. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
+/** The manifest of an installed library. */
+const manifest = (name: string) =>
+  JSON.parse(readFileSync(new URL(import.meta.resolve(`${name}/package.json`)), "utf8")) as {
+    version: string;
+  };
+const [ECHARTS, MERMAID] = [manifest("echarts"), manifest("mermaid")];
+
 suite("the lines of requests", () => {
   let running: Started;
   before(async () => {
@@ -39,6 +47,8 @@ suite("the lines of requests", () => {
     assert.equal(first.event, "info");
     assert.equal(first.url, running.server.url);
     assert.deepEqual([first.logLevel, first.logFormat, first.logAddress], ["info", "json", "on"]);
+    // the versions of the carried libraries, as their installed manifests give them
+    assert.deepEqual([first.echarts, first.mermaid], [ECHARTS.version, MERMAID.version]);
     assert.equal(second?.event, "info");
     assert.match(String(second.msg), /^ready/);
   });

@@ -4,7 +4,7 @@
 // can reach an SVG attribute.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
+import { chartDesign, chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../../../src/engine/tokens/contrast.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
@@ -124,33 +124,52 @@ suite("chart contrast", () => {
   });
 });
 
+/** A dark page, laid over the default design as a request's tokens: its colours swapped round. */
+const DARK = {
+  color: {
+    surface: { page: { $type: "color", $value: srgb(tokens.color.text.default) } },
+    line: { strong: { $type: "color", $value: srgb(tokens.color.line.default) } },
+    text: { default: { $type: "color", $value: srgb(tokens.color.surface.page) } },
+  },
+} as const;
+
 suite("line contrast", () => {
-  test("lays a casing in the strong line colour under every line that lacks contrast against the page", async () => {
-    // one series per colour of the default design, light and dark ones
-    const series = theme.series.map((_, i) => ({
-      name: `series ${String(i + 1)}`,
-      values: [i, i + 1, i],
-    }));
-    const svg = await render({ type: "line", categories: ["a", "b", "c"], series });
-    const lines = elements(svg).filter(
-      ({ attrs }) => attrs.fill === "none" && attrs.d !== undefined,
-    );
-    const casing = String(theme.stroke.strong + 2 * theme.stroke.thin);
-    const casings = lines.filter(
-      (l) => l.attrs.stroke === theme.lineStrong && l.attrs["stroke-width"] === casing,
-    );
-    const faint = theme.series.filter(
-      (colour) => contrastRatio(srgb(colour), srgb(theme.page)) < MIN_CONTRAST.graphic,
-    );
-    assert.ok(faint.length > 0, "the default design has light series colours");
-    assert.equal(casings.length, faint.length);
-    // each casing lies under the line it serves: the same path, drawn earlier
-    for (const colour of faint) {
-      const line = lines.findIndex((l) => l.attrs.stroke === colour);
-      const under = casings.find((c) => c.attrs.d === lines[line]?.attrs.d);
-      assert.ok(under && lines.indexOf(under) < line, `casing under ${colour}`);
-    }
-    // the legend names the series only, not their casings
-    for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
-  });
+  for (const [page, tree] of [
+    ["a white page", undefined],
+    ["a dark page", DARK],
+  ] as const) {
+    test(`lays a casing under every line that lacks contrast against ${page}`, async () => {
+      const design = chartDesign(tree);
+      const look = chartTheme(design);
+      // one series per colour of the default design, light and dark ones, the middle value a gap
+      const series = look.series.map((_, i) => ({
+        name: `series ${String(i + 1)}`,
+        values: [i, null, i + 1, i],
+      }));
+      const svg = await render(
+        { type: "line", categories: ["a", "b", "c", "d"], series, area: true },
+        { design },
+      );
+      const lines = elements(svg).filter(({ attrs }) => attrs.fill === "none" && attrs.d);
+      const width = String(look.stroke.strong + 2 * look.stroke.thin);
+      const faint = look.series.filter(
+        (colour) => contrastRatio(srgb(colour), srgb(look.page)) < MIN_CONTRAST.graphic,
+      );
+      assert.ok(faint.length > 0, `the default colours have faint ones on ${page}`);
+      // each faint line lies on a casing: the same path in the strong line colour, drawn earlier
+      for (const colour of look.series) {
+        const line = lines.findLastIndex((l) => l.attrs.stroke === colour);
+        const under = lines.findIndex(
+          (l, k) =>
+            k < line &&
+            l.attrs.stroke === look.lineStrong &&
+            l.attrs["stroke-width"] === width &&
+            l.attrs.d === lines[line]?.attrs.d,
+        );
+        assert.equal(under >= 0, faint.includes(colour), `casing under ${colour}`);
+      }
+      // the legend names the series only, not their casings
+      for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
+    });
+  }
 });
