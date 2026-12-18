@@ -177,7 +177,7 @@ do about it:
     "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
     "message": "Is not one of the allowed values.",
-    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover."
+    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram."
   }
 ]
 ```
@@ -263,6 +263,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `image` | 13981016 | characters of an image block's base64, which decodes to the image limit on the [blocks page](blocks.md#image) |
 | `svg` | 2097152 | characters of an SVG block; the [blocks page](blocks.md#svg-drawing) limits its bytes |
+| `diagram` | 51200 | characters of a diagram block's source; the [diagrams page](../concepts/diagrams.md#limits) limits its bytes |
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |

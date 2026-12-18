@@ -1,5 +1,6 @@
 // The built-in template printed by the real engine: the page has the size of the design tokens,
-// the text prints in the bundled fonts, and a diagram's labels print in the body font too. The
+// the text prints in the bundled fonts, and a diagram block is drawn, with its labels in the body
+// font too. The
 // layout blocks break the pages where they say.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
@@ -13,7 +14,7 @@ import {
 } from "../../../src/engine/index.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
-import type { Report, TokenDocument } from "../../../src/engine/schema/types.ts";
+import type { DiagramBlock, Report, TokenDocument } from "../../../src/engine/schema/types.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 
@@ -87,6 +88,23 @@ suite("the built-in template in print", () => {
       [...fonts].some((name) => name.startsWith("Inter")),
       [...fonts].join(", "),
     );
+  });
+});
+
+suite("a diagram block in print", () => {
+  test("a report's diagram block, also in a column, is drawn and printed as an image", async () => {
+    const diagram: DiagramBlock = {
+      type: "diagram",
+      format: "mermaid",
+      content: "flowchart LR\n  accTitle: Order flow\n  Order --> Invoice",
+    };
+    const inColumn: Report = {
+      schemaVersion: 1,
+      sections: [{ blocks: [{ type: "columns", columns: [{ blocks: [diagram] }] }] }],
+    };
+    const html = await renderDocument({ report: inColumn }, CONTEXT, { mermaid: engine });
+    assert.match(html, /<img src="data:image\/svg\+xml;base64,[^"]+" alt="Order flow">/);
+    assert.equal((await PDFDocument.load(await engine.print(html))).getPageCount(), 1);
   });
 });
 

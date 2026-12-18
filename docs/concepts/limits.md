@@ -57,8 +57,8 @@ There are two layers:
   no memory for printing its pages. Laying it out still costs memory, which the other limits
   bound.
 - **Images and diagrams.** These limits count the blocks that place an image or draw a diagram:
-  `image` and `svg` count as images, also in a column of a `columns` block. No block of a report
-  draws a diagram yet. Each block type names in one place what it counts, so a new type cannot
+  `image` and `svg` count as images, `diagram` as a diagram, also in a column of a `columns` block.
+  Each block type names in one place what it counts, so a new type cannot
   leave the budget out, and the blocks are counted before the first one renders.
 - **Image pixels.** Each `image` block counts its pixels, read from its file's header before
   anything decodes it. Unlike the count of images, they are counted as each block renders, since

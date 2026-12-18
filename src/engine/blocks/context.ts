@@ -3,6 +3,7 @@
 import type { BudgetCounter } from "../budget.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
+import type { DiagramBlock } from "../schema/types.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
 export interface BlockContext {
@@ -20,6 +21,11 @@ export interface BlockContext {
    * renderDocument always gives one; a block rendered on its own without it counts nothing.
    */
   readonly budget?: BudgetCounter;
+  /**
+   * The image of a diagram block, drawn before the blocks render (templates/document.ts): drawing
+   * takes a browser and time, rendering a block neither. Undefined for a block that was not drawn.
+   */
+  readonly diagram?: (block: DiagramBlock) => string | undefined;
 }
 
 /** The data set a block names in its `data` field, or a BlockError at that field. */

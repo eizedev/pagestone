@@ -4,6 +4,7 @@
 // would grow with the number of block types. Content blocks stand in a section or in a column of a
 // columns block; the layout blocks, which stand only in a section, are in index.ts.
 import { address } from "./address.ts";
+import { diagram } from "./diagram.ts";
 import { heading } from "./heading.ts";
 import { image, svg } from "./image.ts";
 import { keyvalue } from "./keyvalue.ts";
@@ -35,8 +36,8 @@ export function rule<const S extends Typed>(schema: S): Rule<S> {
 }
 
 /**
- * The rules of the content blocks, in the order the docs list the blocks. A new block type goes at
- * the end of the report's rules (index.ts): an error's `schemaPath` names a rule by its place, so
+ * The rules of the content blocks, in the order they came. A new content block goes at the end,
+ * here and in the report's rules (index.ts): an error's `schemaPath` names a rule by its place, so
  * reordering the rules changes the paths callers see. The type names each schema instead of
  * spelling it out, so the package's type declarations hold each block's schema once.
  */
@@ -51,6 +52,7 @@ export const CONTENT_RULES: ContentRules = [
   rule(address),
   rule(keyvalue),
   rule(lineitems),
+  rule(diagram),
 ];
 
 export type ContentRules = readonly [
@@ -64,6 +66,7 @@ export type ContentRules = readonly [
   Rule<typeof address>,
   Rule<typeof keyvalue>,
   Rule<typeof lineitems>,
+  Rule<typeof diagram>,
 ];
 
 /** The `type` of every content block. */

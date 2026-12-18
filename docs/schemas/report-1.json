@@ -5,10 +5,10 @@
   "$defs": {
     "contentBlock": {
       "type": "object",
-      "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+      "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, diagram.",
       "properties": {
         "type": {
-          "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+          "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, diagram.",
           "enum": [
             "heading",
             "text",
@@ -19,7 +19,8 @@
             "svg",
             "address",
             "keyvalue",
-            "lineitems"
+            "lineitems",
+            "diagram"
           ]
         }
       },
@@ -686,6 +687,27 @@
             },
             "required": ["type", "currency", "labels", "items"]
           }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "diagram" } } },
+          "then": {
+            "type": "object",
+            "description": "A diagram from its source, drawn on the server and placed as an image. Its alternative text is the source's accTitle.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "diagram" },
+              "format": {
+                "description": "How the source is written: `mermaid`.",
+                "enum": ["mermaid"]
+              },
+              "content": {
+                "type": "string",
+                "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
+                "maxLength": 51200
+              }
+            },
+            "required": ["type", "format", "content"]
+          }
         }
       ]
     }
@@ -721,10 +743,10 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
+              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram.",
               "properties": {
                 "type": {
-                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
+                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram.",
                   "enum": [
                     "heading",
                     "text",
@@ -738,7 +760,8 @@
                     "lineitems",
                     "columns",
                     "pagebreak",
-                    "cover"
+                    "cover",
+                    "diagram"
                   ]
                 }
               },
@@ -1559,6 +1582,27 @@
                       }
                     },
                     "required": ["type", "title"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "diagram" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A diagram from its source, drawn on the server and placed as an image. Its alternative text is the source's accTitle.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "diagram" },
+                      "format": {
+                        "description": "How the source is written: `mermaid`.",
+                        "enum": ["mermaid"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
+                        "maxLength": 51200
+                      }
+                    },
+                    "required": ["type", "format", "content"]
                   }
                 }
               ]

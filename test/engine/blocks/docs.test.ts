@@ -20,9 +20,12 @@ test("every block type has an example on the blocks pages that validates and ren
   // the page's one data set is the one its table example names
   const data = examples.find(Array.isArray);
   const services = jsonReader.read(JSON.stringify(data), { types: { checked: "date" } });
+  // a diagram is drawn in a browser before the blocks render; the Mermaid tests draw the real one
+  const drawn = '<img src="data:image/svg+xml;base64,PHN2Zy8+" alt="Order flow">';
   const context = {
     locale: resolveLocale(),
     data: (name: string) => new Map([["services", services]]).get(name),
+    diagram: () => drawn,
   };
   const blocks = examples.filter((example): example is Block => !Array.isArray(example));
   const report = { schemaVersion: 1, sections: [{ blocks }] };
@@ -55,6 +58,8 @@ test("every block type has an example on the blocks pages that validates and ren
     shown.get("svg") ?? "",
     /<img src="data:image\/svg\+xml;base64,[^"]+" alt="Blue bar" style="width: 50%">/,
   );
+
+  assert.equal(shown.get("diagram"), `<div class="ps-image">${drawn}</div>`);
 
   // the pairs, and the line items with their sums
   assert.match(
