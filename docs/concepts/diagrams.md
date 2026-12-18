@@ -53,10 +53,12 @@ as the page's are, so it matches the tables and charts beside it:
 | lines, arrows and the borders of nodes | `color.line.strong` |
 | the font and its size | `font.family.body`, `font.size.body` |
 
-Every part of a diagram prints in the body font. The actors, messages and notes of a sequence
-diagram take the body size too. Some kinds of diagram keep Mermaid's own sizes for parts of their
-text, such as the title of a quadrant chart. Parts the table does not name, such as notes, keep
-Mermaid's own colours.
+Mermaid draws every part of a diagram in the body font, except a few marks it fixes itself, such as
+the step numbers of a sequence diagram (`autonumber`). A `style` or `classDef` statement in the
+diagram can still give a node another font, as it can give it another colour. The actors, messages
+and notes of a sequence diagram take the body size too. Some kinds of diagram keep Mermaid's own
+sizes for parts of their text, such as the title of a quadrant chart. Parts the table does not name,
+such as the notes of a sequence diagram, keep Mermaid's own colours.
 
 A colour with alpha, or a font name with other characters than letters, digits, spaces, `_` and
 `-`, fails the request with `diagram-design` at the token, as a chart refuses it with

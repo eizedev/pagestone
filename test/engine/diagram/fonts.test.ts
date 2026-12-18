@@ -13,38 +13,56 @@ import {
 import { mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
 import { launchInto, startTrap, type Trap } from "../pdf/trap.ts";
 
+/** A font family setting in Mermaid's config type, with the key of the section that holds it. */
+interface FontFamilySetting {
+  section: string | undefined;
+  key: string;
+}
+
 /** Every font family setting in Mermaid's config type, at any depth. */
-function mermaidFontFamilies(): string[] {
+function mermaidFontFamilies(): FontFamilySetting[] {
   const types = new URL("config.type.d.ts", import.meta.resolve("mermaid"));
-  const keys = readFileSync(types, "utf8").matchAll(/^\s+['"]?(\w*FontFamily)['"]?\??:/gm);
-  return [...new Set([...keys].map(([, key]) => key ?? ""))].sort();
+  const lines = readFileSync(types, "utf8").split("\n");
+  // the key each section's type has in MermaidConfig, such as `c4` for C4DiagramConfig
+  const sections = new Map<string, string>();
+  for (const line of lines) {
+    const [, key, type] = /^\s+(\w+)\?: (\w+Config);/.exec(line) ?? [];
+    if (key !== undefined && type !== undefined && !sections.has(type)) sections.set(type, key);
+  }
+  const settings: FontFamilySetting[] = [];
+  let type: string | undefined;
+  for (const line of lines) {
+    type = /^export interface (\w+)/.exec(line)?.[1] ?? type;
+    const key = /^\s+['"]?(\w*[Ff]ontFamily)['"]?\??:/.exec(line)?.[1];
+    if (key !== undefined) settings.push({ section: type && sections.get(type), key });
+  }
+  return settings;
 }
 
 suite("the font family settings", () => {
   test("each takes the design's font, and no diagram can change one", () => {
-    // every one Mermaid has but the two top-level ones, which the design sets on their own
-    const families = mermaidFontFamilies().filter(
-      (key) => key !== "fontFamily" && key !== "altFontFamily",
-    );
+    const settings = mermaidFontFamilies();
     // the type is read as expected: sequence and C4 diagrams have such settings
-    assert.ok(families.includes("actorFontFamily") && families.includes("personFontFamily"));
+    for (const [section, key] of [
+      ["sequence", "actorFontFamily"],
+      ["c4", "personFontFamily"],
+    ]) {
+      assert.ok(settings.some((setting) => setting.section === section && setting.key === key));
+    }
     const config = mermaidConfig(DIAGRAM_LIMITS, { ...diagramTheme(), fontFamily: "Probe Sans" });
-    const designed = new Set(
-      Object.values(config).flatMap((section: unknown) =>
-        typeof section === "object" && section !== null
-          ? Object.entries(section)
-              .filter(([, value]) => value === "Probe Sans")
-              .map(([key]) => key)
-          : [],
-      ),
-    );
-    assert.deepEqual(
-      families.filter((key) => !designed.has(key)),
-      [],
-    );
     const secure = new Set(config.secure);
     assert.deepEqual(
-      families.filter((key) => !secure.has(key)),
+      settings.filter(({ key }) => !secure.has(key)),
+      [],
+    );
+    // the sections' own settings; `fontFamily` and `altFontFamily`, at the top or in a section
+    // such as `railroad`, are dropped from a diagram's settings at any depth
+    const sectionValue = ({ section, key }: FontFamilySetting): unknown =>
+      (config as Record<string, Record<string, unknown> | undefined>)[section ?? ""]?.[key];
+    assert.deepEqual(
+      settings
+        .filter(({ key }) => key !== "fontFamily" && key !== "altFontFamily")
+        .filter((setting) => sectionValue(setting) !== "Probe Sans"),
       [],
     );
   });
