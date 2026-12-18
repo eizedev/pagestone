@@ -54,8 +54,11 @@ an optional field, a route or a flag, is not breaking.
 - **Error codes**, on every interface: the `code` of each error and the names of the fields an
   error carries. A code keeps the exit code it leads to on the command line, and the `status` of
   the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside
-  the `errors` of `request-invalid`. Match on `code`, not on the text. A new code for a new kind
-  of failure is no break. Renaming or removing a code, or changing its exit code or status, is one.
+  the `errors` of `request-invalid`. Match on `code` and `path`, not on the text or on
+  `schemaPath`, which points into a schema file and changes when a schema is rearranged. A new code
+  for a new kind of failure is no break. Renaming or removing a code, changing its exit code or
+  status, or giving a failure a new code in place of its old one, such as `maxSize` for
+  `maxLength`, is one.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
   design tokens and the data formats Pagestone reads.
   [Versions of a schema](#versions-of-a-schema) says what a change means.
