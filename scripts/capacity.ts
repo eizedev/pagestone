@@ -198,7 +198,19 @@ async function measure(scenario: string): Promise<Measured> {
     await send(url, "/v1/render", INVOICE);
     const baseMib = Math.round(Number(cgroup(id, "memory.current")) / MIB);
     const begun = performance.now();
-    const seen = await Promise.all(requests(url));
+    // a request whose connection broke, such as one to a container that was killed, is status 0
+    const seen = await Promise.all(
+      requests(url).map((sent) =>
+        sent.catch((error: unknown): Seen => ({
+          status: 0,
+          firstByteMs: 0,
+          totalMs: 0,
+          bytes: 0,
+          retryAfter: null,
+          code: error instanceof Error ? error.message : "failed",
+        })),
+      ),
+    );
     const ms = Math.round(performance.now() - begun);
     const started = startedLine(id);
     return {
@@ -248,12 +260,15 @@ function summaryLine(scenario: string, runs: Measured[]): string {
 }
 
 const results: Measured[] = [];
-for (let run = 0; run < Number(options.runs); run += 1) {
-  for (const scenario of Object.keys(SCENARIOS)) results.push(await measure(scenario));
-}
 mkdirSync(options.out, { recursive: true });
 const name = `${options.cpus}cpu-${options.memory}`;
-writeFileSync(join(options.out, `${name}.json`), JSON.stringify(results, null, 2));
+for (let run = 0; run < Number(options.runs); run += 1) {
+  for (const scenario of Object.keys(SCENARIOS)) {
+    results.push(await measure(scenario));
+    // written after each scenario, so a run that breaks off keeps what it measured
+    writeFileSync(join(options.out, `${name}.json`), JSON.stringify(results, null, 2));
+  }
+}
 const summary = [
   `### ${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
   "",

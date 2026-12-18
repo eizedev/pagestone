@@ -56,14 +56,15 @@ one per problem. As text, they are plain lines.
 ## Capacity { #capacity }
 
 The server runs a few renders at once, in slots. A slot is one render: its template worker and its
-browser page. The slots together must fit in the container's memory: under Kubernetes with cgroup
-v2, one out-of-memory kill may end the whole container and every render in it.
+browser page. The slots together must fit in the container's memory. Under Kubernetes with cgroup
+v2, an out-of-memory kill may end the whole container and every render in it
+(`memory.oom.group`), which is not checked yet.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `limits.concurrency.slots` | 0 | Renders at the same time. 0 works it out at the start, below. |
-| `limits.concurrency.waitList` | 4 | Requests that may wait for a slot. |
-| `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller. |
+| `limits.concurrency.waitList` | 4 | Requests that may wait for a slot. 0 lets none wait. |
+| `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller, at most `waitList`. |
 
 With `limits.concurrency.slots` at 0, the server reads the container's memory limit and CPUs from
 its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and 450 MiB for each slot,
@@ -92,7 +93,8 @@ request past the wait list, or one that could not finish within `limits.jobTimeo
 Those refused learn at once when to come back, and none waits in a long line only to time out.
 `Retry-After` estimates when the request's turn would come: the renders that start before it, in
 rounds of one render per slot, each as long as the mean of the last 20 renders, jobs included. For
-a caller past its own share, the wait is that of a new request, an upper bound.
+a caller past its own share, the wait is that of a new request, an upper bound. A few large jobs
+raise the mean, so for a while more synchronous requests are refused when all slots are busy.
 
 ### The measurement
 
@@ -134,8 +136,7 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
   `jobs.dir` has a volume ([container](../getting-started/container.md)).
 
 A server whose print budget is raised needs fewer slots than its memory suggests: set
-`limits.concurrency.slots`. What Kubernetes does when one render runs out of memory is not
-checked yet.
+`limits.concurrency.slots`.
 
 ## Lines { #lines }
 

@@ -35,10 +35,10 @@ export interface Renderer {
 /**
  * Throws a 429 problem when a synchronous request of `caller` asked for now would find no room in
  * the wait list, or could not finish in time: its wait, estimated from the renders that start
- * before it, and a mean render would pass limits.jobTimeoutMs. Returns that wait, in milliseconds.
+ * before it, and a mean render would pass limits.jobTimeoutMs.
  * The route asks before it reads the body, so a refused request is not read; render asks again.
  */
-export function admit({ settings, slots, times }: Renderer, caller: string): number {
+export function admit({ settings, slots, times }: Renderer, caller: string): void {
   const wait = times.waitMs(slots.ahead(caller), slots.count, slots.full);
   try {
     slots.admit(caller);
@@ -53,7 +53,6 @@ export function admit({ settings, slots, times }: Renderer, caller: string): num
       retryAfter(wait),
     );
   }
-  return wait;
 }
 
 /**
@@ -71,7 +70,7 @@ export async function render(
 ): Promise<Uint8Array> {
   const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
-  const wait = admit(renderer, caller);
+  admit(renderer, caller);
   const asked = performance.now();
   const timer = new AbortController();
   const timeout = setTimeout(() => {
@@ -79,10 +78,8 @@ export async function render(
   }, limit);
   let release: () => void;
   try {
+    // admit just checked the bounds, so take finds room for it
     release = await slots.take(AbortSignal.any([timer.signal, signal]), { caller, bounded: true });
-  } catch (error) {
-    if (error instanceof WaitListFull) throw busy(error.message, retryAfter(wait));
-    throw error;
   } finally {
     clearTimeout(timeout);
   }
