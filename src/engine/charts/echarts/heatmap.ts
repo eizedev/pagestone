@@ -82,6 +82,10 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   const size = niceStep((max - min) / count || Math.abs(max) || 1);
   const digits = Math.max(0, Math.ceil(-Math.log10(size) - 1e-9));
   const format = ctx.formats.axis(digits);
+  // the shades reach as far as the values do: on both sides of 0 as far as the larger side, so
+  // that steps of equal amounts below and above 0 take equally strong shades
+  const reach = Math.max(-min, max);
+  const [low, high] = min < 0 && max >= 0 ? [-reach, reach] : [min, max];
   const steps: Step[] = [];
   const first = Math.floor(min / size);
   const last = Math.max(first + 1, Math.ceil(max / size));
@@ -91,7 +95,7 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
       number,
       number,
     ];
-    const middle = Math.min(max, Math.max(min, (from + to) / 2));
+    const middle = Math.min(high, Math.max(low, (from + to) / 2));
     const label = `${format(from)} \u2013 ${format(to)}`;
     steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
   }

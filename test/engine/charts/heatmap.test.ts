@@ -157,3 +157,14 @@ test("on a dark page a missing cell takes that page's colour and strong line", a
   );
   assert.equal(gaps.length, 1);
 });
+
+test("steps of equal amounts on both sides of 0 look equally strong, also with lopsided values", async () => {
+  const [below, above] = await fills({
+    type: "heatmap",
+    x: ["a", "b", "c"],
+    y: ["row"],
+    values: [[-0.5, 0.5, 100]],
+  });
+  const [t1, t2] = [along(below ?? "", theme.negative), along(above ?? "", theme.accent)];
+  assert.ok(Math.abs(t1 - t2) < 0.02, `${String(below)} ${String(above)}`);
+});
