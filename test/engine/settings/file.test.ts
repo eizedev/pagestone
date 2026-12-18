@@ -85,3 +85,21 @@ test("suggests a name of the same group, as the file writes it", () => {
     "the configuration file, limits.block.tableRow: There is no such setting. Did you mean tableRows?",
   ]);
 });
+
+test("takes the API tokens, a list set only in the file, and names a wrong entry by its place", () => {
+  const sha256 = Buffer.alloc(32, 1).toString("base64url");
+  const tokens = [{ name: "reports", sha256, scopes: ["render"] }];
+  assert.deepEqual(settingsFromObject({ auth: { tokens } }, "the configuration file"), {
+    values: { "auth.tokens": tokens },
+    problems: [],
+  });
+  assert.deepEqual(
+    linesOf(
+      settingsFromObject(
+        { auth: { tokens: [{ ...tokens[0], scopes: ["admin"] }] } },
+        "the configuration file",
+      ),
+    ),
+    ["the configuration file, auth.tokens: Token 1 has a scope that is not one of render."],
+  );
+});

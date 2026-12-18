@@ -1,7 +1,7 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
-// refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
-// server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
+// refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
+// set server.allowUnauthenticated; it warns of each configured token that has expired. It listens first, so /healthz answers at once, then starts the
 // browser; /readyz says ready once that passed its check. A browser that does not start ends the
 // server. Stopping lets the renders that run finish, then closes the browser.
 import { createServer, type Server } from "node:http";
@@ -20,6 +20,7 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
+import { expiredTokens, signInOf, type SignIn } from "./auth.ts";
 import { openApiDocument } from "./openapi.ts";
 import type { ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
@@ -101,10 +102,14 @@ function urlOf(server: Server): string {
  * The settings and branding to serve with, or the exit code 2 after writing why the server does
  * not start: a wrong setting, a wrong branding variable, or an address it refuses.
  */
-async function configured(
-  options: StartOptions,
-): Promise<
-  { settings: Settings; branding: Branding; logo: Picture | undefined } | typeof SETTINGS_EXIT_CODE
+async function configured(options: StartOptions): Promise<
+  | {
+      settings: Settings;
+      branding: Branding;
+      logo: Picture | undefined;
+      signIn: SignIn | undefined;
+    }
+  | typeof SETTINGS_EXIT_CODE
 > {
   const settings = settingsOrExit(await readSettings(options.env), options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
@@ -113,15 +118,17 @@ async function configured(
     options.stderr.write(`The server does not start: ${branded}\n`);
     return SETTINGS_EXIT_CODE;
   }
+  const signIn = signInOf(settings.auth.tokens);
   const { host, allowUnauthenticated } = settings.server;
-  if (!isLoopback(host) && !allowUnauthenticated) {
+  if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     options.stderr.write(
-      `The server does not start: it has no sign-in yet, and ${host} may be reached from other machines.\n` +
-        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.\n",
+      `The server does not start: it has no sign-in, and ${host} may be reached from other machines.\n` +
+        "Set auth.tokens, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.\n",
     );
     return SETTINGS_EXIT_CODE;
   }
-  return { settings, ...branded };
+  for (const warning of expiredTokens(signIn, new Date())) options.stderr.write(warning);
+  return { settings, ...branded, signIn };
 }
 
 /** How long past the time limit a stop waits for a connection before it ends it. */
@@ -158,7 +165,7 @@ function stopper(server: Server, engine: ChromiumEngine, limit: number): () => P
 export async function startServer(options: StartOptions): Promise<RunningServer | number> {
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const { settings, branding, logo } = config;
+  const { settings, branding, logo, signIn } = config;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false };
   const routes: Routes = {
@@ -168,7 +175,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logo,
     slots: new Slots(SLOTS),
     ready,
-    openapi: openApiDocument(branding),
+    openapi: openApiDocument(branding, signIn !== undefined),
+    signIn,
   };
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends

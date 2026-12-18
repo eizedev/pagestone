@@ -2,6 +2,7 @@
 // the file with the same keys, ranges and defaults the check applies (check.ts). scripts/schemas.ts
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
+import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
 import { SETTINGS, UNBOUNDED, type IntegerSetting, type Setting } from "./settings.ts";
 
@@ -15,7 +16,39 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
   server:
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
+  auth: "How the REST server signs callers in.",
 };
+
+/** One entry of auth.tokens, as tokens.ts checks it. */
+const TOKEN_ENTRY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "sha256", "scopes"],
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: TOKEN_NAME_LENGTH,
+      description: "Unique. It names the caller in the log and owns its jobs.",
+    },
+    sha256: {
+      type: "string",
+      pattern: "^[A-Za-z0-9_-]{43}$",
+      description: "The SHA-256 of the token in base64url, as the command token new prints it.",
+    },
+    scopes: {
+      type: "array",
+      uniqueItems: true,
+      items: { enum: [...SCOPES] },
+      description: "What the token allows. A token without a scope reaches only the open routes.",
+    },
+    expires: {
+      type: "string",
+      format: "date",
+      description: "The last day the token is valid, in UTC. Without it, the token has no end.",
+    },
+  },
+} as const;
 
 /**
  * What is known of a setting's ceiling, as the reference page and the schema state it; `link`,
@@ -30,6 +63,13 @@ type Node = { type: string; description: string; [key: string]: unknown };
 
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
+  if (setting.kind === "tokens") {
+    return {
+      type: "array",
+      description: `The setting ${setting.key}, set only in this file. Without it, the server has no sign-in.`,
+      items: TOKEN_ENTRY,
+    };
+  }
   const description = `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
   switch (setting.kind) {
     case "integer":
@@ -87,6 +127,7 @@ export function configSchema(): object {
       },
       limits: group("limits"),
       server: group("server"),
+      auth: group("auth"),
     },
   };
 }

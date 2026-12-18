@@ -1,7 +1,8 @@
 // The operator's settings: one table of every key with its default, the values it allows, its
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
-// sign-in) are a number, a host and a yes or no. The check of what an operator set
+// sign-in) are a number, a host and a yes or no; the API tokens (#34) are a list, set only in the
+// configuration file, since a list does not fit a variable. The check of what an operator set
 // (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
 // default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
@@ -11,13 +12,17 @@ import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import type { RenderOptions } from "../render.ts";
+import type { TokenEntry } from "../auth/tokens.ts";
 
 /** What every setting has, whatever its kind. */
 interface SettingBase {
   /** The key in the configuration, such as `limits.budget.pages`. */
   readonly key: string;
-  /** The environment variable that sets it, made from the key by variableOf. */
-  readonly variable: string;
+  /**
+   * The environment variable that sets it, made from the key by variableOf; null for a setting
+   * set only in the configuration file.
+   */
+  readonly variable: string | null;
   /** The docs page and section with the setting's reason, relative to docs/. */
   readonly docs: string;
 }
@@ -25,6 +30,7 @@ interface SettingBase {
 /** A setting that is a whole number in a range, such as every limit. */
 export interface IntegerSetting extends SettingBase {
   readonly kind: "integer";
+  readonly variable: string;
   readonly default: number;
   readonly min: number;
   /**
@@ -39,19 +45,28 @@ export interface IntegerSetting extends SettingBase {
 /** A setting that is true or false. */
 interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
+  readonly variable: string;
   readonly default: boolean;
 }
 
 /** A setting that names a host to listen on: an IP address or a host name. */
 interface HostSetting extends SettingBase {
   readonly kind: "host";
+  readonly variable: string;
   readonly default: string;
 }
 
-export type Setting = IntegerSetting | BooleanSetting | HostSetting;
+/** The list of static API tokens: only in the file, and without a default, which means no sign-in. */
+interface TokensSetting extends SettingBase {
+  readonly kind: "tokens";
+  readonly variable: null;
+  readonly default: null;
+}
+
+export type Setting = IntegerSetting | BooleanSetting | HostSetting | TokensSetting;
 
 /** The value of a setting, of its kind. */
-export type SettingValue = number | boolean | string;
+export type SettingValue = number | boolean | string | readonly TokenEntry[];
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -68,6 +83,17 @@ export interface Settings {
   readonly blockLimits: Partial<BlockLimits>;
   /** How the REST server listens. */
   readonly server: ServerSettings;
+  /** How the REST server signs callers in. */
+  readonly auth: AuthSettings;
+}
+
+/** How the REST server signs callers in (docs/reference/tokens.md). */
+export interface AuthSettings {
+  /**
+   * The static API tokens, or null when none are set: the server then has no sign-in. An empty
+   * list is sign-in without a token, so every route but the open ones answers 401.
+   */
+  readonly tokens: readonly TokenEntry[] | null;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -92,6 +118,12 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   limits: "PAGESTONE_LIMITS_",
   server: "PAGESTONE_SERVER_",
 });
+
+/**
+ * The start of a variable of a group set only in the file: such a variable is a problem that
+ * says so, rather than a setting that is quietly not read.
+ */
+export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
 
 /** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
 export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
@@ -222,13 +254,22 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
+  Object.freeze({
+    kind: "tokens",
+    key: "auth.tokens",
+    variable: null,
+    default: null,
+    docs: "reference/tokens.md",
+  }),
 ]);
 
 /** Values by key, such as the checked settings of one source; a key left out takes its default. */
 export type SettingValues = Readonly<Record<string, SettingValue>>;
 
 const DEFAULTS: SettingValues = Object.freeze(
-  Object.fromEntries(SETTINGS.map(({ key, default: value }) => [key, value])),
+  Object.fromEntries(
+    SETTINGS.flatMap(({ key, default: value }) => (value === null ? [] : [[key, value]])),
+  ),
 );
 
 /**
@@ -254,6 +295,9 @@ export function settingsWith(values: SettingValues = {}): Settings {
       ),
     ),
     server: group("server", SERVER_DEFAULTS),
+    auth: Object.freeze({
+      tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
+    }),
   });
 }
 

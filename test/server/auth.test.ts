@@ -1,0 +1,201 @@
+// Sign-in with static API tokens, as a caller meets it: which routes need a token and which
+// scope, the answers 401 and 403 with their WWW-Authenticate, an expired token, a token in the
+// address, and what the start says. The print engine is a fake (helpers.ts).
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, suite, test } from "node:test";
+import { newToken, tokenHash } from "../../src/engine/index.ts";
+import { invoice, problemOf, started, type Started } from "./helpers.ts";
+
+const folder = mkdtempSync(join(tmpdir(), "pagestone-auth-"));
+after(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+/** A configuration file with `tokens` as auth.tokens, and its path. */
+function configWith(tokens: unknown, file = "config.json"): string {
+  const path = join(folder, file);
+  writeFileSync(path, JSON.stringify({ auth: { tokens } }));
+  return path;
+}
+
+const sha256 = (token: string) => tokenHash(token).toString("base64url");
+
+/** The tokens the server knows: one for each case a caller can be in. */
+const TOKENS = { render: newToken(), none: newToken(), old: newToken() };
+
+/** Sends the invoice to `path` with `headers`. */
+function post(running: Started, path: string, headers: Record<string, string> = {}) {
+  return fetch(new URL(path, running.server.url), {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(invoice()),
+  });
+}
+
+const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+suite("a server with tokens", () => {
+  let running: Started;
+  before(async () => {
+    const config = configWith([
+      { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
+      { name: "no-scope", sha256: sha256(TOKENS.none), scopes: [] },
+      { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
+    ]);
+    running = await started({ PAGESTONE_CONFIG: config });
+  });
+  after(() => running.server.close());
+
+  test("warns of the expired token at the start, by its name and never its hash", () => {
+    assert.match(running.stderr, /The token "old" expired after 2000-01-31; it gets 401/);
+    assert.ok(!running.stderr.includes(sha256(TOKENS.old)));
+  });
+
+  test("renders and validates with a token that has the scope render", async () => {
+    for (const path of ["/v1/render", "/v1/validate"]) {
+      const response = await post(running, path, bearer(TOKENS.render));
+      assert.equal(response.status, 200, path);
+      await response.arrayBuffer();
+    }
+  });
+
+  test("takes the scheme in any case", async () => {
+    const response = await post(running, "/v1/validate", {
+      authorization: `bearer ${TOKENS.render}`,
+    });
+    assert.equal(response.status, 200);
+  });
+
+  test("answers 401 without a token, with WWW-Authenticate Bearer", async () => {
+    for (const path of ["/v1/render", "/v1/validate"]) {
+      const response = await post(running, path);
+      assert.equal(response.headers.get("www-authenticate"), "Bearer", path);
+      assert.deepEqual(await problemOf(response), [401, "unauthenticated"], path);
+    }
+  });
+
+  test("answers an expired token as it answers an unknown one", async () => {
+    const answers = [];
+    for (const authorization of [
+      bearer(TOKENS.old),
+      bearer(newToken()),
+      { authorization: "Basic eDp5" },
+    ]) {
+      const response = await post(running, "/v1/render", authorization);
+      assert.equal(response.headers.get("www-authenticate"), 'Bearer error="invalid_token"');
+      answers.push([response.status, await response.json()]);
+    }
+    assert.deepEqual(answers[0], answers[1]);
+    assert.deepEqual(answers[1], answers[2]);
+    assert.equal((answers[0]?.[1] as { code: string }).code, "unauthenticated");
+  });
+
+  test("answers 403 to a token without the scope, and names the scope", async () => {
+    for (const path of ["/v1/render", "/v1/validate"]) {
+      const response = await post(running, path, bearer(TOKENS.none));
+      assert.equal(
+        response.headers.get("www-authenticate"),
+        'Bearer error="insufficient_scope", scope="render"',
+      );
+      const body = (await response.json()) as { status: number; code: string; scope: string };
+      assert.deepEqual([body.status, body.code, body.scope], [403, "insufficient-scope", "render"]);
+    }
+  });
+
+  test("keeps the health routes and the OpenAPI document open", async () => {
+    for (const path of ["/healthz", "/readyz", "/v1/openapi.json"]) {
+      const response = await fetch(new URL(path, running.server.url));
+      assert.equal(response.status, 200, path);
+      await response.arrayBuffer();
+    }
+  });
+
+  test("lists the token in its OpenAPI document", async () => {
+    const response = await fetch(new URL("/v1/openapi.json", running.server.url));
+    const document = (await response.json()) as {
+      paths: Record<string, Record<string, { security?: unknown }>>;
+      components: { securitySchemes?: unknown };
+    };
+    assert.deepEqual(document.components.securitySchemes, {
+      bearer: { type: "http", scheme: "bearer" },
+    });
+    assert.deepEqual(document.paths["/v1/render"]?.post?.security, [{ bearer: ["render"] }]);
+    assert.equal(document.paths["/healthz"]?.get?.security, undefined);
+  });
+});
+
+suite("a token in the address", () => {
+  test("is refused on every route, with or without sign-in", async () => {
+    const config = configWith(
+      [{ name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] }],
+      "query.json",
+    );
+    for (const env of [{}, { PAGESTONE_CONFIG: config }]) {
+      const running = await started(env);
+      try {
+        for (const path of ["/healthz", `/v1/render`]) {
+          const response = await fetch(
+            new URL(`${path}?access_token=${TOKENS.render}`, running.server.url),
+            {
+              method: path === "/healthz" ? "GET" : "POST",
+            },
+          );
+          assert.equal(response.headers.get("www-authenticate"), 'Bearer error="invalid_request"');
+          assert.deepEqual(await problemOf(response), [400, "request-syntax"], path);
+        }
+      } finally {
+        await running.server.close();
+      }
+    }
+  });
+});
+
+suite("the start with tokens", () => {
+  test("an empty list of tokens lets no caller render", async () => {
+    const running = await started({ PAGESTONE_CONFIG: configWith([], "empty.json") });
+    try {
+      assert.deepEqual(await problemOf(await post(running, "/v1/render")), [
+        401,
+        "unauthenticated",
+      ]);
+    } finally {
+      await running.server.close();
+    }
+  });
+
+  test("listens beyond loopback once tokens are set, and still asks for one", async () => {
+    const config = configWith(
+      [{ name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] }],
+      "open.json",
+    );
+    const running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_SERVER_HOST: "0.0.0.0" });
+    try {
+      assert.equal(running.stderr, "");
+      assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
+        401,
+        "unauthenticated",
+      ]);
+    } finally {
+      await running.server.close();
+    }
+  });
+
+  test("tokens win over server.allowUnauthenticated", async () => {
+    const config = configWith([], "allow.json");
+    const running = await started({
+      PAGESTONE_CONFIG: config,
+      PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
+    });
+    try {
+      assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
+        401,
+        "unauthenticated",
+      ]);
+    } finally {
+      await running.server.close();
+    }
+  });
+});

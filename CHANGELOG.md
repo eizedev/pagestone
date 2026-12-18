@@ -8,6 +8,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
+  the REST server but `/healthz`, `/readyz` and `/v1/openapi.json` needs a token with its scope,
+  sent as `Authorization: Bearer`. The one scope so far, `render`, allows `/v1/render` and
+  `/v1/validate`. A missing, unknown or expired token gets 401 `unauthenticated`, a token without
+  the scope 403 `insufficient-scope`, a token in the address 400. With tokens, the server may
+  listen beyond loopback. `pagestone token new` makes a token and prints its entry. The
+  [tokens](https://pagestone.dev/reference/tokens/) page describes them
+  ([#34](https://github.com/eizedev/pagestone/issues/34)).
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
   each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
   OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server

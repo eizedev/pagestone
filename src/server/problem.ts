@@ -26,6 +26,8 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** For `insufficient-scope`: the scope the route needs. */
+  readonly scope?: string;
 }
 
 /** The fields of a problem besides those its status gives. */
@@ -51,6 +53,8 @@ export class HttpProblem extends Error {
  */
 const TITLES: Readonly<Record<number, string>> = {
   400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   405: "Method Not Allowed",
   413: "Content Too Large",

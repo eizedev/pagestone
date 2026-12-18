@@ -71,3 +71,9 @@ test("a whole number above what a setting can hold says so", () => {
     'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648" is more than 2147483647, the most it can be.',
   ]);
 });
+
+test("a variable of the API tokens is a problem: they are set only in the file", () => {
+  assert.deepEqual(linesOf(settingsFromEnvironment({ PAGESTONE_AUTH_TOKENS: "[]" })), [
+    "PAGESTONE_AUTH_TOKENS: This is set only in the configuration file, never in a variable.",
+  ]);
+});

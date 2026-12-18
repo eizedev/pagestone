@@ -26,6 +26,8 @@ function nodeOf(key: string): Record<string, unknown> {
 
 test("holds every setting with its kind, range and default, nested as its key", () => {
   for (const setting of SETTINGS) {
+    // the list of tokens has a test of its own, below
+    if (setting.kind === "tokens") continue;
     const expected =
       setting.kind === "integer"
         ? {
@@ -55,5 +57,31 @@ test("refuses what the check refuses: an unknown name, a dotted name, a fraction
   ]) {
     assert.equal(valid(document), false, JSON.stringify(document));
     assert.notDeepEqual(settingsFromObject(document, "config.json").problems, []);
+  }
+});
+
+test("takes the token entries the check takes, and refuses those it refuses", () => {
+  const entry = {
+    name: "reports",
+    sha256: Buffer.alloc(32, 1).toString("base64url"),
+    scopes: ["render"],
+  };
+  const file = (tokens: unknown) => ({ auth: { tokens } });
+  for (const tokens of [[], [entry], [{ ...entry, scopes: [], expires: "2027-06-30" }]]) {
+    assert.ok(valid(file(tokens)), JSON.stringify(tokens));
+    assert.deepEqual(settingsFromObject(file(tokens), "config.json").problems, []);
+  }
+  for (const tokens of [
+    [{ ...entry, scopes: ["admin"] }],
+    [{ ...entry, scopes: ["render", "render"] }],
+    [{ ...entry, token: "a token" }],
+    [{ ...entry, sha256: "short" }],
+    [{ ...entry, name: "" }],
+    [{ ...entry, name: "a".repeat(65) }],
+    [{ ...entry, expires: "30.06.2027" }],
+    [{ name: "reports", sha256: entry.sha256 }],
+  ]) {
+    assert.equal(valid(file(tokens)), false, JSON.stringify(tokens));
+    assert.notDeepEqual(settingsFromObject(file(tokens), "config.json").problems, []);
   }
 });

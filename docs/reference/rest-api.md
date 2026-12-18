@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status, the time limit, the health routes and the OpenAPI document.
+description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status, the time limit, the health routes and the OpenAPI document.
 ---
 
 # REST API
@@ -28,8 +28,10 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
   `PAGESTONE_SERVER_` must be a setting. On Kubernetes, a Service named `pagestone-server` makes
   Kubernetes set such variables in every pod of its namespace: give it another name, or set
   `enableServiceLinks: false`.
-- **An address beyond loopback** stops the start with exit code 2 too
+- **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)).
+- **An expired token** does not stop the start: the server writes one line per expired entry
+  ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use** stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
@@ -49,10 +51,14 @@ The [server's settings](configuration.md#the-servers-settings) set the port and 
 port 8080, the usual port of a web service besides 80, on `127.0.0.1` by default. The server
 speaks plain HTTP; put a proxy in front of it for TLS.
 
-It has no sign-in yet ([#34](https://github.com/eizedev/pagestone/issues/34),
-[#35](https://github.com/eizedev/pagestone/issues/35)), so anyone who reaches it can render with
-its time and memory. It listens on loopback by default, and refuses to start on any other address
-unless `server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
+**With sign-in**, the server may listen on any address. Sign-in is on once the configuration
+sets `auth.tokens` ([tokens](tokens.md)): every route but the open ones then needs a token, on
+loopback too, and `server.allowUnauthenticated` changes nothing.
+Sign-in with OpenID Connect comes with [#35](https://github.com/eizedev/pagestone/issues/35).
+
+**Without sign-in**, anyone who reaches the server can render with its time and memory. So it
+listens on loopback by default, and refuses to start on any other address unless
+`server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
 to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
 that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
@@ -62,13 +68,16 @@ too.
 
 ## Routes
 
-| Method and path | What it does |
-| --- | --- |
-| `POST /v1/render` | Renders the request and answers with the PDF. |
-| `POST /v1/validate` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
-| `GET /v1/openapi.json` | The [OpenAPI document](#the-openapi-document) of these routes. |
-| `GET /healthz` | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready`. |
+| Method and path | Scope | What it does |
+| --- | --- | --- |
+| `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
+| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
+| `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
+| `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready`. |
+
+With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
+needs none.
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to
@@ -130,11 +139,13 @@ with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 `code` is what a program matches on: it is the same on every installation, and `type` is always
 `about:blank`. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
 fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget` and
-`issues`.
+`issues`. `insufficient-scope` adds `scope`, the scope the route needs.
 
 | Status | When |
 | --- | --- |
-| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax` |
+| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8, or the address holds a token: `request-syntax` |
+| 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
+| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope` |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
@@ -157,7 +168,8 @@ How many renders run at once, how many may wait, and the answer for a full wait 
 ## The OpenAPI document
 
 `GET /v1/openapi.json` answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
-document of these routes, their bodies and every status they answer with. Its title is the
+document of these routes, their bodies and every status they answer with. With sign-in, it names
+the token each route needs and the answers 401 and 403. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
 branding setting `schemaBaseUrl`. The server does not serve the schemas yet
 ([#39](https://github.com/eizedev/pagestone/issues/39)); they are published with the

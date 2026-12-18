@@ -1,7 +1,8 @@
 // The OpenAPI document of the REST API, as GET /v1/openapi.json serves it: titled with the
 // operator's name (branding), so an installation that removes the name Pagestone removes it here
 // too (decisions 0002 and 0005). The render request is referred to by its schema's `$id` under the
-// operator's schemaBaseUrl; the server serves those schemas with #39. The contract test
+// operator's schemaBaseUrl; the server serves those schemas with #39. A server with sign-in
+// (auth.tokens) lists the token each operation needs, and the answers 401 and 403. The contract test
 // (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
 
@@ -58,6 +59,7 @@ const PROBLEM = {
         properties: { code: { type: "string" }, path: { type: "string" } },
       },
     },
+    scope: { type: "string", description: "For insufficient-scope: the scope the route needs." },
   },
 } as const;
 
@@ -70,7 +72,7 @@ const problem = (description: string) => ({
 /** The answers every route that reads a request body can give. */
 const BODY_PROBLEMS = {
   "400": problem(
-    "The body is not JSON in UTF-8, its multipart cannot be read, or a part sent as text is not UTF-8: request-syntax.",
+    "The body is not JSON in UTF-8, its multipart cannot be read, a part sent as text is not UTF-8, or the address holds a token: request-syntax.",
   ),
   "413": problem("The body is over limits.requestBytes: request-too-large."),
   "415": problem("The body is neither JSON nor multipart: request-media-type."),
@@ -177,23 +179,48 @@ function postPaths(schema: string) {
 /** The answer of a route asked with a method it does not take. */
 const WRONG_METHOD = problem("The route takes another method: method-not-allowed, with Allow.");
 
-/** `paths` with the answer 405 added to the one operation of each. */
-function withWrongMethod(paths: Record<string, Record<string, { responses: object }>>) {
+/** The answer of a request with a token in its address, on a route that reads no body. */
+const TOKEN_IN_ADDRESS = problem(
+  "The address holds a token (access_token): request-syntax. A token goes in the Authorization header.",
+);
+
+type Operation = { responses: object };
+type Paths = Record<string, Record<string, Operation>>;
+
+/** `paths` with every operation changed by `change`. */
+function eachOperation(paths: Paths, change: (operation: Operation) => Operation): Paths {
   return Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
       path,
       Object.fromEntries(
-        Object.entries(operations).map(([method, operation]) => [
-          method,
-          { ...operation, responses: { ...operation.responses, "405": WRONG_METHOD } },
-        ]),
+        Object.entries(operations).map(([method, operation]) => [method, change(operation)]),
       ),
     ]),
   );
 }
 
-/** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
-export function openApiDocument(branding: Branding): object {
+/** The name of the token's security scheme. */
+const BEARER = "bearer";
+
+/** What an operation that needs the scope `render` adds on a server with sign-in. */
+const SIGNED_IN = {
+  security: [{ [BEARER]: ["render"] }],
+  responses: {
+    "401": problem(
+      "No token, or an unknown or expired one: unauthenticated, with WWW-Authenticate.",
+    ),
+    "403": problem(
+      "The token does not have the scope the route needs: insufficient-scope, with scope.",
+    ),
+  },
+};
+
+/**
+ * The OpenAPI document for the operator's `branding`, and with the token on the routes that need
+ * one when the server has sign-in. A path it does not list answers 404.
+ */
+export function openApiDocument(branding: Branding, signIn: boolean): object {
+  const posts = postPaths(buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id);
   return {
     openapi: "3.1.0",
     info: {
@@ -202,10 +229,26 @@ export function openApiDocument(branding: Branding): object {
       description:
         "Turns a render request into a PDF. A path this document does not list answers 404 with the code not-found.",
     },
-    paths: withWrongMethod({
-      ...postPaths(buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id),
-      ...GET_PATHS,
-    }),
-    components: { schemas: { Problem: PROBLEM } },
+    paths: eachOperation(
+      {
+        ...(signIn
+          ? eachOperation(posts, (operation) => ({
+              ...operation,
+              security: SIGNED_IN.security,
+              responses: { ...operation.responses, ...SIGNED_IN.responses },
+            }))
+          : posts),
+        ...GET_PATHS,
+      },
+      // every route answers a token in the address with 400, a method it does not take with 405
+      (operation) => ({
+        ...operation,
+        responses: { "400": TOKEN_IN_ADDRESS, ...operation.responses, "405": WRONG_METHOD },
+      }),
+    ),
+    components: {
+      schemas: { Problem: PROBLEM },
+      ...(signIn ? { securitySchemes: { [BEARER]: { type: "http", scheme: "bearer" } } } : {}),
+    },
   };
 }
