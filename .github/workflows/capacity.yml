@@ -1,6 +1,7 @@
-# The capacity measurement (#33, #277): the REST server in its container image, limited by cgroups
-# to 1 CPU / 1 GiB and to 2 CPUs / 2 GiB, with one render at the print budget's defaults and ten
-# requests at once (scripts/capacity.ts). The results are in the job summary and an artifact of the
+# The capacity measurement (#33, #277, #299): the REST server in its container image, limited by
+# cgroups to 1 CPU / 1 GiB and to 2 CPUs / 2 GiB, with one render at the print budget's defaults,
+# ten requests at once and charts at their limit, its health answer timed meanwhile
+# (scripts/capacity.ts). The results are in the job summary and an artifact of the
 # run; docs/reference/operations.md#capacity has those the defaults were taken from. It never runs
 # by itself and is no part of CI's required check "done": start it by hand (workflow_dispatch), or
 # on a pull request by adding the label "capacity". A later push starts no run; remove the label

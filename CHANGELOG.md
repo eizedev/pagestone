@@ -220,11 +220,12 @@ All notable changes to Pagestone are listed here. The format follows
   and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- The values all charts of a report draw count against the new budget setting `chartValues`,
-  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
-  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
-  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
-  ([#231](https://github.com/eizedev/pagestone/issues/231)).
+- The values all charts of a report draw count against the new budget setting `chartValues`, 10,000
+  by default, each chart's after its own limits and before ECharts draws it. Drawing a chart and
+  checking its SVG take time that grows with its values: a render of one chart at its limit takes
+  about 4 seconds on 1 CPU. A report whose charts draw more fails with `report-too-large` at the
+  chart that went over ([#231](https://github.com/eizedev/pagestone/issues/231),
+  [#299](https://github.com/eizedev/pagestone/issues/299)).
 - A key figure with a target shows its state at the value. A triangle in `status.ok` or
   `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
   target met or missed. The check and the cross are drawn in the text colour, so the state reads
