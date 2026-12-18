@@ -94,7 +94,7 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. |
+| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`: give them a volume of their own. |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
