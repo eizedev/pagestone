@@ -169,11 +169,13 @@ release. Grype is a pinned download in `.github/actions/scan-image/action.yml`: 
 and checksums there by hand. Syft, which `image-check.yml` uses to check that the scan sees the
 libraries the package carries, is pinned the same way in that workflow.
 
-The package carries the builds of ECharts and Mermaid in `dist/vendor/`, each with a
-`package.json` the build writes, so npm and `npm audit` do not see them, but Grype, the image's
-SBOM and the server's `started` line do. Both are `devDependencies`, so Dependabot and `npm audit` in
+The package carries the builds of ECharts and Mermaid in `dist/vendor/`, which npm and
+`npm audit` do not see. Each has a `package.json` the build writes, so Grype, the image's SBOM and
+the server's `started` line do. Both are `devDependencies`, so Dependabot and `npm audit` in
 the repository report their advisories. An advisory for either needs the `devDependency` raised and
-a patch release; the build copies the new version.
+a patch release; the build copies the new version. The code of other libraries in a build, such
+as `zrender` in ECharts or `dompurify` in Mermaid, has no manifest. Its version follows the
+library's, so an advisory for it needs a check of the library's release notes.
 
 Before a release, compare `docker/seccomp.json` with the latest `seccomp/` tag of
 [moby/profiles](https://github.com/moby/profiles): the profile is Docker's default with one entry

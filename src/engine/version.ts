@@ -19,13 +19,19 @@ export function packageVersion(): string {
   return versionIn(new URL("../../package.json", import.meta.url));
 }
 
+/** Whether this file runs from the repository's src/, which has no copies of the libraries. */
+const inRepository = import.meta.url.endsWith("/src/engine/version.ts");
+
 /**
  * The manifest of a carried library: the one the build writes beside its files in dist/vendor/,
- * or, in the repository, which has no copy beside src/, the devDependency's.
+ * or, in the repository, the devDependency's. An installed package never reads another copy of the
+ * library, such as one the installing project has.
  */
 function bundledManifest(name: string): URL {
   const carried = new URL(`../vendor/${name}/package.json`, import.meta.url);
-  return existsSync(carried) ? carried : new URL(import.meta.resolve(`${name}/package.json`));
+  if (existsSync(carried)) return carried;
+  if (inRepository) return new URL(import.meta.resolve(`${name}/package.json`));
+  throw new Error(`The package lacks the manifest of ${name}, dist/vendor/${name}/package.json.`);
 }
 
 /** The version of each library the package carries. */

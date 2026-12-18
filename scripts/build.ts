@@ -63,9 +63,12 @@ function writeManifests(): void {
   for (const name of BUNDLED_LIBRARIES) {
     const installed = join(root, "node_modules", name, "package.json");
     const { version, license } = JSON.parse(readFileSync(installed, "utf8")) as {
-      version: string;
-      license: string;
+      version: unknown;
+      license: unknown;
     };
+    if (typeof version !== "string" || typeof license !== "string") {
+      throw new Error(`${installed} names no version or no licence as text`);
+    }
     const description = `The build of ${name} that Pagestone carries; no package of its own.`;
     const manifest = { name, version, license, description };
     writeFileSync(

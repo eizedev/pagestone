@@ -190,7 +190,7 @@ jobs:
           echo "$sha256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
           mkdir -p "$RUNNER_TEMP/syft"
           tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/syft" syft
-          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --output "json=$RUNNER_TEMP/sbom.json"
+          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --select-catalogers javascript --output "json=$RUNNER_TEMP/sbom.json"
           for library in echarts mermaid; do
             version=$(node -p "require('./node_modules/$library/package.json').version")
             found=$(jq --arg name "$library" --arg version "$version" '[.artifacts[]

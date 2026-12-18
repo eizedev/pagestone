@@ -319,6 +319,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, log } = config;
+  // read before the server listens: a package without its manifests fails here, as it would without the builds
+  const bundled = bundledVersions();
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
@@ -357,7 +359,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logAddress: address,
     docs: config.docsState,
     // the libraries the package carries, which npm ls and npm audit cannot see
-    ...bundledVersions(),
+    ...bundled,
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };
