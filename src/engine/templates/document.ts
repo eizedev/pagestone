@@ -26,6 +26,7 @@ import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -196,7 +197,8 @@ export async function renderDocument(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  const budget = budgetCounter(printBudget(options.budget));
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins

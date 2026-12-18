@@ -151,6 +151,9 @@ that switch too.
 - When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
   crashed page costs only its job, and the shared browser prints on; after a crashed browser, the
   next job gets a fresh one.
-- Chromium keeps its profile in the system's temporary folder. It is removed when the browser
-  closes or crashes. Only if the whole process is killed does it stay, until the system clears the
-  folder.
+- Each browser keeps its profile in a folder of its own in the system's temporary folder (`TMPDIR`),
+  `print-browser-<host>-<process id>-<random>`. It is removed when the browser closes or
+  crashes. When the process itself is killed, the folder stays until a browser starts again: each
+  start removes the folders of this host's processes that no longer run. A folder of a process
+  that still runs stays, so the command line and the service can print side by side. Containers
+  that share a temporary folder need distinct host names.

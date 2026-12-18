@@ -9,14 +9,14 @@ import {
   StepFailed,
   watch,
 } from "../../../src/engine/pdf/chromium/isolated-page.ts";
-import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { rejectsWith, startTrap, trappedBrowser, type Trap } from "./trap.ts";
 
 let trap: Trap;
 let browser: Browser;
 
 before(async () => {
   trap = await startTrap();
-  browser = await launchInto(trap)({});
+  browser = await trappedBrowser(trap);
 });
 after(async () => {
   await browser.close();
