@@ -80,7 +80,9 @@ There are two layers:
   pixels do not bound: a small picture that does not compress has few pixels and many bytes. Each
   `image` block and each cover's logo counts the bytes of its file as it renders. 16 MiB hold one
   picture at the [limit of one image](../reference/blocks.md#image) of 10 MiB. The bytes of SVG
-  drawings count against `totalSvgBytes` instead.
+  drawings count against `totalSvgBytes` instead. A render at 16 MiB takes more memory than one at
+  the other defaults, so the server sizes its slots for this setting: raising it gives fewer
+  renders at once ([capacity](../reference/operations.md#capacity)).
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
