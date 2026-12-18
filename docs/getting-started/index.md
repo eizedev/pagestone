@@ -10,7 +10,8 @@ the npm package `pagestone` and a container image, on Node.js 24.15 or later.
 
 This section will hold one path per way in, each ending with a first PDF:
 
-- the [container image](container.md), for operators, built from the repository until the release
+- the [container image](container.md), for operators, built from the repository until the release,
+  and an untested [Kubernetes](kubernetes.md) example
 - the command line, for scripts and CI
 - the REST service, for applications: started with `pagestone-server`
   ([REST API](../reference/rest-api.md#starting-the-server))

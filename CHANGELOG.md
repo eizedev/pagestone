@@ -47,7 +47,8 @@ All notable changes to Pagestone are listed here. The format follows
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
   instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
-  [#392](https://github.com/eizedev/pagestone/issues/392)).
+  [#392](https://github.com/eizedev/pagestone/issues/392)). Each entry's link leads to the section
+  about its cause, such as a limit ([#417](https://github.com/eizedev/pagestone/issues/417)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -222,6 +223,11 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+- An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
+  `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
+  restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
+  jobs' folder are `emptyDir` volumes; a Service, an Ingress and NetworkPolicies complete it. No
+  cluster has run it yet ([#402](https://github.com/eizedev/pagestone/issues/402)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
@@ -509,6 +515,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
+  `jobs-store-full`, as the problems page says, instead of an internal error
+  ([#410](https://github.com/eizedev/pagestone/issues/410)).
 - Every label of a chart's value axis shows the same fraction digits, such as 99.90 % beside
   100.00 %, instead of 100 % beside 99.95 %. So does the scale of a heatmap
   ([#291](https://github.com/eizedev/pagestone/issues/291)).
