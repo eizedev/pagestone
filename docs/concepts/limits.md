@@ -110,9 +110,9 @@ There are two layers:
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet, the
-pixels and bytes of images come from the capacity measurement, and the elements of text were
-measured on a laptop (below).
+approximate, and your server's numbers differ. The default of 20 images is not measured yet. What the
+defaults of image pixels and bytes cost was measured later, on GitHub's runners, and the elements
+of text on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -137,20 +137,20 @@ print:
 
 For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
 per pixel, so a few large photos can take more than the slot. The [capacity
-measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures. Pictures of 25
-million pixels each are at the limit of one image. Pictures of noise of about 2 MiB each do not
-compress and have few pixels, so only their bytes cost memory. Each scenario runs three times in a
-fresh container. The table gives the medians of what the container's memory grew by. With nothing to
-print it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
+measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures, each scenario
+in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
+noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
+The table gives the medians of three runs: how much the container's memory grew, and the time. After
+one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
 
 | Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
 | --- | --- | --- |
 | 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
 | 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
-| 4 of 25 million pixels, the budget raised | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
+| 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
 | 4 of 2 MiB, 8 MiB | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
 | 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
-| 16 of 2 MiB, the budget raised | killed out of memory | about 1,085 MiB, 7.3 s |
+| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
 
 So the pixels cost little past the first picture: the default of 50 million pixels stays within the
 slot, and so do 100 million. The bytes cost about 30 MiB of memory for each MiB past 8 MiB. At the

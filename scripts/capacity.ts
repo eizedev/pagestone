@@ -2,8 +2,9 @@
 // with nothing to do, one render at the print budget's defaults, ten requests at once, synchronous
 // and as jobs, and pictures at and past the image budgets, in a container limited by cgroups. The
 // workflow capacity.yml runs it on GitHub's runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB;
-// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
-// peak is its own; each runs `--runs` times, and the summary gives the median and the range.
+// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each
+// scenario runs in a fresh container, so its memory peak is its own; each runs `--runs` times, and
+// the summary gives the median and the range.
 //
 //   docker build --file docker/Dockerfile --tag pagestone .
 //   node scripts/capacity.ts --image pagestone --cpus 1 --memory 1g --runs 3 --out capacity
@@ -32,7 +33,8 @@ const FIVEFOLD = JSON.stringify(budgetRequest(5));
 /**
  * Pictures of 25 million pixels each, the limit of one image: one, two (the pixel budget's default
  * of 50 million) and four. Pictures of noise of about 2 MiB each: 8 MiB, 16 MiB (the byte budget's
- * default) and 32 MiB (#181).
+ * default) and 32 MiB (#181). Those past a default go as jobs, which may run past the time limit of
+ * a synchronous render.
  */
 const PIXELS_25M = JSON.stringify(pixelsRequest(1));
 const PIXELS_50M = JSON.stringify(pixelsRequest(2));
