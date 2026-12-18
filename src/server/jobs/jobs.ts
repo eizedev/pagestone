@@ -1,11 +1,12 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
 // every render (slots.ts) with its request in the store, not in memory (#315), renders within
-// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
-// that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
-// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
-// `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
-// counts only against the jobs' limits, not against the wait list's (slots.ts).
+// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. Only its owner
+// sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
+// has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one gets 429
+// with Retry-After. Webhooks (#36) plug in through `onFinished`. A job takes its turn in the wait
+// list that is fair per caller, as its owner, but counts only against the jobs' limits, not against
+// the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";

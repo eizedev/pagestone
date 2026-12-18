@@ -240,21 +240,22 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
   from its end. After that, every route of the job answers 404.
 - **Storage.** The PDFs, and the request of each job that waits, are files in `jobs.dir`, readable
-  by the server's user only. A request's file is removed once its job starts to render or ends;
-  the waiting requests take up to `jobs.maxQueued` times `limits.requestBytes`, beside the PDFs'
+  by the server's user only. A request's file is removed once its job starts to render or ends; the
+  waiting requests take up to `jobs.maxQueued` times `limits.requestBytes`, beside the PDFs'
   `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
-  folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to
-  one server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
-  temporary folder at each start and removes it when it stops; a server that is killed leaves it
-  behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
-  server's user; on Kubernetes, an init container can run `chmod 700` on it.
+  folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
+  server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
+  makes a new folder under the system's temporary folder at each start and removes it when it stops;
+  a server that is killed leaves it behind, with the requests of the jobs that waited. In a
+  container, give `jobs.dir` a volume of its own with mode 0700, owned by the server's user; on
+  Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
-  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
-  expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request
-  cannot be written to `jobs.dir`, such as on a full disk. The defaults and the
-  measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
-  with the other renders, as its caller, but the wait list's own limits do not count it.
+  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it expires
+  or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
+  A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request cannot
+  be written to `jobs.dir`, such as on a full disk. The defaults and the measurement behind them are
+  on [capacity](operations.md#capacity). A job takes its turn with the other renders, as its caller,
+  but the wait list's own limits do not count it.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
 their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
