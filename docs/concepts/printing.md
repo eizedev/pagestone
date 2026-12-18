@@ -32,17 +32,15 @@ and refuses to work if it finds a switch that turns the sandbox off, in whole or
 Chromium itself refuses to start when it cannot set up its sandbox.
 
 On Linux, the sandbox needs unprivileged user namespaces; the headless shell has no `setuid` helper
-to fall back on. Where it cannot create one, Chromium reports "No usable sandbox!" and does not
-start, and the engine fails with the code `sandbox`. The host must allow user namespaces in each of
+to fall back on. Where it cannot create one, Chromium does not start ("No usable sandbox!", which
+Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code `sandbox`. The host must allow user namespaces in each of
 these places:
 
 - **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
   NAS appliances, cannot run the print browser at all.
 - **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
   so Chromium does not start in a container with that profile, even on a recent kernel. Give the
-  container a profile that allows it; the Compose file will ship one
-  ([#37](https://github.com/eizedev/pagestone/issues/37)). A profile that switches seccomp off is
-  not needed.
+  container a profile that allows it; a profile that switches seccomp off is not needed.
 - **AppArmor** on Ubuntu 23.10 and later keeps programs out of user namespaces unless a profile lets
   them in. Give the headless shell such a profile, as
   [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
