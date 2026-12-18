@@ -19,8 +19,8 @@ read, as `validate` and a render read it.
 
 A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
 string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
-`number`, as the [example](#example) does. Without it, the chart fails with `block-value` at the
-field that names the column, a series' `column` or `value`, and names the first row that holds
+`number`, as the [chart example](chart-example.md) does. Without it, the chart fails with `block-value` at
+the field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
 ## Fields
@@ -34,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾. Both warn: `gauge-above-max`, `gauge-below-min` |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
@@ -46,11 +46,19 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 
 ## Chart types
 
-A category is text, a date, or a whole number such as a year, shown as its digits.
+A category is text, a date, or a whole number such as a year, shown as its digits. Categories stand
+at equal distances in the order of the data, which a chart does not sort, and so do dates and times.
+A gap in time is not drawn: a month without a row looks like any other step, and so does the hour a
+clock change skips. On a line or bar chart, a row for the missing month with an empty value in a
+column of type `number` shows the gap. When the clock goes back, a line, a bar or a pie prints the
+times of the repeated hour twice, and a heatmap fails with `block-value`, as two of its cells would
+share one place. The time zone `UTC`, the default unless the request or the operator sets another in
+the [locale](locale.md#resolution-order), avoids both: a `datetime` with an offset or `Z` then shows
+its time in UTC rather than local time.
 
 ### Line and bar
 
-One category per row of the data set, in the order of the data, and one series per value column.
+One category per row of the data set, and one series per value column.
 Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty value is a gap: no
 bar, a break in the line. A chart with more than one series has a legend. Where the value axis
 starts:
@@ -64,12 +72,14 @@ starts:
 ### Pie
 
 One slice per row, labelled with its category and value instead of a legend, and with its share
-with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+with [`share`](#fields). A slice of 0 has no area, so it gets no label, and the render
+[warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing.
 
-A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
-that are all 0, which share no whole. So do slices in the `percent` number format that do not add
-up to 100, give or take one point: each label would show a percentage its slice does not have. For
-shares of other values, use `share`.
+A negative slice, which has no size, fails with `chart-value`. A pie that prints but may mislead
+warns. Slices that are all 0 share no whole, so they draw no pie (`pie-all-zero`). Slices in the
+`percent` number format that do not add up to 100, give or take one point, show percentages their
+slices do not have (`pie-percent-sum`). For shares of other values, use `share`. More than 12
+slices crowd their labels away from the slices (`pie-many-slices`): a bar chart shows them better.
 
 ### Gauge
 
@@ -80,108 +90,6 @@ less than `max`.
 
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
 the order they first appear; a cell nobody gives stays empty.
-
-## Example
-
-This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set.
-It renders as written, such as with `pagestone render charts.json -o charts.pdf`.
-
-```json
-{
-  "schemaVersion": 1,
-  "data": [
-    {
-      "name": "uptime",
-      "format": "csv",
-      "types": [{ "column": "availability", "type": "number" }],
-      "content": "month,availability\nJul,99.95\nAug,99.71\nSep,99.98\nOct,99.9\n"
-    },
-    {
-      "name": "tickets",
-      "format": "csv",
-      "types": [
-        { "column": "opened", "type": "number" },
-        { "column": "closed", "type": "number" }
-      ],
-      "content": "quarter,opened,closed\nQ1,120,110\nQ2,98,102\nQ3,143,131\n"
-    },
-    {
-      "name": "channels",
-      "format": "csv",
-      "types": [{ "column": "tickets", "type": "number" }],
-      "content": "channel,tickets\nEmail,120\nPhone,45\nChat,80\n"
-    },
-    {
-      "name": "current",
-      "format": "csv",
-      "types": [{ "column": "availability", "type": "number" }],
-      "content": "availability\n99.95\n"
-    },
-    {
-      "name": "incidents",
-      "format": "csv",
-      "types": [{ "column": "count", "type": "number" }],
-      "content": "day,team,count\nMon,Web,3\nTue,Web,1\nMon,Mail,2\nTue,Mail,4\n"
-    }
-  ],
-  "report": {
-    "schemaVersion": 1,
-    "sections": [
-      {
-        "blocks": [
-          {
-            "type": "chart",
-            "chart": "line",
-            "data": "uptime",
-            "category": "month",
-            "series": [{ "column": "availability", "label": "Availability" }],
-            "number": { "style": "percent", "digits": 2 }
-          },
-          {
-            "type": "chart",
-            "chart": "bar",
-            "data": "tickets",
-            "title": "Tickets per quarter",
-            "category": "quarter",
-            "series": [
-              { "column": "opened", "label": "Opened" },
-              { "column": "closed", "label": "Closed" }
-            ],
-            "labels": true
-          },
-          {
-            "type": "chart",
-            "chart": "pie",
-            "data": "channels",
-            "category": "channel",
-            "value": "tickets",
-            "donut": true
-          },
-          {
-            "type": "chart",
-            "chart": "gauge",
-            "data": "current",
-            "value": "availability",
-            "min": 99,
-            "max": 100,
-            "label": "Availability",
-            "number": { "style": "percent", "digits": 2 }
-          },
-          {
-            "type": "chart",
-            "chart": "heatmap",
-            "data": "incidents",
-            "x": "day",
-            "y": "team",
-            "value": "count",
-            "labels": true
-          }
-        ]
-      }
-    ]
-  }
-}
-```
 
 ## Labels are text
 
@@ -201,10 +109,10 @@ Every category, every row and column of a heatmap, and every series in the legen
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
-label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
-`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
-room for about 15 characters on each line, fewer beside wide value labels.
+font, Inter, as the PDF prints it; see [fonts](#fonts). At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels. Two names or dates that
+print alike, shortened or formatted, warn with `chart-labels-ambiguous` at their field, such as
+`category`; a dense axis warns with `chart-labels-skipped` ([problems](../reference/problems.md)).
 
 ## Numbers and dates
 
@@ -293,8 +201,6 @@ together, each chart's counted before it is drawn. Both are part of its
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error names the block's field and, for a value from the data, its row, counted from 1:
-`Row 3: The value must be a number from ...` at `/series/1/column`. It never names a label, a value
-or a column from the data. Beside the codes above, `chart-labels-ambiguous` is for labels that look
-the same, `chart-design` for a token, and `chart-shape` and `chart-option` for a chart the engine
-cannot build. What the block itself names fails with a [block error](../reference/blocks.md#errors)
-at its field, such as a value that is no number or a missing column.
+`Row 3: The value must be a number from ...` at `/series/1/column`, never a label, a value or a
+column from the data. A value that is no number or a missing column is a
+[block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).

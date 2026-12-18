@@ -16,11 +16,13 @@ import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
+import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
+import { withCodeDocs, type Code } from "./codes/index.ts";
 
 /** An engine error as a caller sees it. */
 export interface EngineProblem {
   /** The error's code, as the engine's error classes and the docs pages name it. */
-  readonly code: string;
+  readonly code: Code;
   readonly message: string;
   /** Where in the request, as a JSON Pointer (RFC 6901), when the error knows it. */
   readonly path?: string;
@@ -31,13 +33,18 @@ export interface EngineProblem {
   readonly cause: "input" | "engine";
   /** For `report-too-large`: the limit of the print budget the report is over (budget.ts). */
   readonly budget?: BudgetProblem;
-  /** The docs page that says what to do, when there is one and docs links are on. */
+  /**
+   * The docs page that says what to do, when docs links are on: the page of the fix for the
+   * print engine's launch, sandbox and unsafe, else the code's entry on the reference page.
+   */
   readonly docs?: string;
   /**
    * For `block-view`: every issue pivotkit found in the view, as its code and its place in the
    * request. pivotkit's messages are left out: they name columns of the data.
    */
   readonly issues?: readonly ViewIssue[];
+  /** For `render-warnings`: the warnings the render stopped on (warnings.ts). */
+  readonly warnings?: readonly RenderWarning[];
 }
 
 /** Which limit of the print budget a report is over, and by how much. */
@@ -69,7 +76,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
 const CODED = [JobTimeoutError, LocaleError, TemplateError] as const;
 
 /** An input problem at `path` in the request, or without a path where it is "". */
-function atPath(code: string, message: string, path: string) {
+function atPath(code: Code, message: string, path: string) {
   return path === ""
     ? ({ code, message, cause: "input" } as const)
     : ({ code, message, path, cause: "input" } as const);
@@ -81,13 +88,19 @@ const inReport = (path: string) => (path === "" ? "" : `/report${path}`);
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
  * the data set, a design token, or the place of a block in the report, prefixed with `/report`.
- * Undefined for any other error. A problem of the PDF engine links its docs page under
- * `branding`'s docs base.
+ * Undefined for any other error. Every problem links a docs page under `branding`'s docs base: the
+ * page of the fix for a problem of the PDF engine that has one, else its code's entry (codes/).
  */
 export function describeError(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
 ): EngineProblem | undefined {
+  const described = describeCoded(error, branding);
+  return described && withCodeDocs(described, branding);
+}
+
+/** The problem of an engine error, as describeError says, without the link to its code's entry. */
+function describeCoded(error: unknown, branding: Branding): EngineProblem | undefined {
   // the data set in the request, or "" for data read without a request; a design error's token
   if (error instanceof DataError || error instanceof ChartDesignError) {
     return atPath(error.code, error.message, error.path);
@@ -116,6 +129,10 @@ export function describeError(
     const docs = page === undefined ? undefined : docsLink(branding, page);
     const problem = { code: error.code, message: error.message, cause } as const;
     return docs === undefined ? problem : { ...problem, docs };
+  }
+  if (error instanceof RenderWarningsError) {
+    const { code, message, warnings } = error;
+    return { code, message, cause: "input", warnings };
   }
   if (CODED.some((type) => error instanceof type)) {
     const { code, message } = error as InstanceType<(typeof CODED)[number]>;

@@ -3,7 +3,7 @@
 // A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
 // finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
 // own, as a user's client has no token.
-import { JobTimeoutError } from "../../engine/index.ts";
+import { JobTimeoutError, type RenderWarning } from "../../engine/index.ts";
 import {
   checkRequest,
   validated,
@@ -34,6 +34,8 @@ export interface McpCaller {
   readonly failed: (code: string) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
   readonly reached: (jobId: string) => void;
+  /** Notes the report's warnings, for the log line's codes. */
+  readonly warned: (warnings: readonly RenderWarning[]) => void;
 }
 
 /** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
@@ -62,6 +64,7 @@ async function outcome<T>(
   } catch (error) {
     const problem = toolProblem(error, routes);
     at.failed(problem.code);
+    if (problem.warnings !== undefined) at.warned(problem.warnings);
     return { problem };
   }
 }
@@ -116,6 +119,7 @@ async function renderKept(
   }
   // a kept job always has its PDF (Jobs.keep)
   const { result } = jobStatus(record, at.origin, routes);
+  if (record.warnings !== undefined) at.warned(record.warnings);
   return { ...(result as StoredPdf), jobId: record.id };
 }
 

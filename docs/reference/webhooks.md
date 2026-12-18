@@ -59,7 +59,10 @@ The message has the shape of [Standard Webhooks](https://www.standardwebhooks.co
 - `type` is `job.succeeded` or `job.failed`, and `timestamp` is when the job finished.
 - `status` is the job's status address. It starts with `server.publicUrl`; without it, it is the
   path alone, `/v1/jobs/<job id>`. A failed job's problem and the PDF are only there, behind the
-  caller's sign-in: the message holds neither. On a server without sign-in, the job's ID is all it
+  caller's sign-in: the message holds neither.
+- `warnings` lists the report's [warnings](problems.md#how-warnings-arrive), for a job that printed
+  with them or failed on them (`render-warnings`); left out without warnings. They hold codes,
+  places and hints, never a value of the data. On a server without sign-in, the job's ID is all it
   takes to fetch the PDF, so give such a job a webhook only to a receiver you trust.
 - `User-Agent` is the [branding](branding.md) setting `webhookUserAgent`.
 
@@ -112,6 +115,11 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
 - At most 4 attempts run at once, beside the renders, and take no render slot. With sign-in, the
   callers take turns, so one whose receivers are slow holds up no other caller. Without sign-in,
   all callers are one, as for the jobs' limits.
+- At most 2 host names are looked up at once, through the system's resolver, which reads
+  `/etc/hosts`. A lookup holds one of the threads the server's file access uses until the resolver
+  answers, also past the attempt's time limit. Further attempts wait their turn within their own
+  5 s to connect; an attempt still waiting then is tried again like any other timeout.
+  These 2 of the 4 threads Node.js has by default (`UV_THREADPOOL_SIZE`) leave the rest free.
 - A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
   `jobs.ttlMs`, drops the attempts still to come; one already under way ends on its own. With a
   `jobs.ttlMs` under about 16 minutes, the job can expire before its last attempt.

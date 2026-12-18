@@ -1,6 +1,7 @@
 // The contract of the answers of a busy server: a job past a limit, a job that runs, and a render
-// the wait list has no room for are answered as the OpenAPI document says (contract.test.ts has
-// the rest).
+// or a check the wait list has no room for are answered as the OpenAPI document says, with
+// Retry-After (contract.test.ts has the rest). A render's 429 points to /v1/jobs (#313).
+import assert from "node:assert/strict";
 import { test } from "node:test";
 import { conformsTo, type Document } from "./contract-helpers.ts";
 import { invoice, postJson, started, type Started } from "./helpers.ts";
@@ -31,21 +32,48 @@ test("answers a job past a limit and a job that runs as the OpenAPI document say
   }
 });
 
-test("answers a render the wait list has no room for as the OpenAPI document says", async () => {
+test("answers a render and a check the wait list has no room for as the OpenAPI document says", async () => {
   const busy = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
   const held = holdPrints(busy.engine);
   try {
     const first = postJson(busy.server, "/v1/render", invoice());
     await held.printing();
-    await conforms(
-      busy,
-      "post",
-      "/v1/render",
-      await postJson(busy.server, "/v1/render", invoice()),
-    );
+    const hintOf = async (response: Response) =>
+      ((await response.clone().json()) as { hint?: string }).hint;
+    const render = await postJson(busy.server, "/v1/render", invoice());
+    assert.match((await hintOf(render)) ?? "", /^Send the request to \/v1\/jobs:/);
+    await conforms(busy, "post", "/v1/render", render);
+    // a job renders, so a check is not pointed to one
+    const check = await postJson(busy.server, "/v1/validate", invoice());
+    assert.equal(check.status, 429);
+    assert.equal(await hintOf(check), undefined);
+    await conforms(busy, "post", "/v1/validate", check);
     held.finish();
     await conforms(busy, "post", "/v1/render", await first);
   } finally {
     await busy.server.close();
+  }
+});
+
+test("every 429 of the OpenAPI document declares Retry-After in whole seconds", async () => {
+  const running = await started();
+  try {
+    const answer = await fetch(new URL("/v1/openapi.json", running.server.url));
+    const { paths } = (await answer.json()) as Document;
+    const busy = Object.entries(paths).flatMap(([path, operations]) =>
+      Object.entries(operations).flatMap(([method, { responses }]) =>
+        responses["429"] === undefined ? [] : [[`${method} ${path}`, responses["429"]] as const],
+      ),
+    );
+    assert.ok(busy.length >= 4, "render, validate, jobs and the MCP endpoint");
+    for (const [where, documented] of busy) {
+      const header = (
+        documented as { headers?: Record<string, { required?: boolean; schema?: object }> }
+      ).headers?.["Retry-After"];
+      assert.deepEqual(header?.schema, { type: "integer", minimum: 1 }, where);
+      assert.equal(header.required, true, where);
+    }
+  } finally {
+    await running.server.close();
   }
 });

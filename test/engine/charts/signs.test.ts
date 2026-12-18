@@ -2,10 +2,18 @@
 // arrow after a gauge's value outside its scale, whose arc is then full or empty.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { render } from "./fixtures.ts";
 import { texts } from "./svg-tree.ts";
 
 const DASH = "\u2013";
+
+/** The warnings of `chart`, as code and path. */
+async function warned(chart: object): Promise<[string, string | undefined][]> {
+  const warnings: RenderWarning[] = [];
+  await render(chart, { warn: (warning) => warnings.push(warning) });
+  return warnings.map(({ code, path }) => [code, path]);
+}
 
 suite("a chart with no values", () => {
   test("draws its frame with a dash in the middle", async () => {
@@ -60,5 +68,24 @@ suite("a gauge outside its scale", () => {
       const shown = texts(await render({ type: "gauge", ...ends }));
       assert.ok(!shown.some((text) => /[\u25b4\u25be]/.test(text)), shown.join(" | "));
     }
+  });
+});
+
+suite("the warnings of the signs", () => {
+  test("a chart of no values warns at its data set, and one with values does not", async () => {
+    const empty = { type: "line", categories: [], series: [{ name: "s", values: [] }] };
+    assert.deepEqual(await warned(empty), [["chart-data-empty", "/data"]]);
+    assert.deepEqual(await warned({ type: "heatmap", x: [], y: [], values: [] }), [
+      ["chart-data-empty", "/data"],
+    ]);
+    const full = { type: "bar", categories: ["a"], series: [{ name: "s", values: [1] }] };
+    assert.deepEqual(await warned(full), []);
+  });
+
+  test("a gauge warns exactly where it prints an arrow", async () => {
+    const gauge = (value: number) => ({ type: "gauge", min: 0, max: 100, value });
+    assert.deepEqual(await warned(gauge(120)), [["gauge-above-max", ""]]);
+    assert.deepEqual(await warned(gauge(-12.5)), [["gauge-below-min", ""]]);
+    for (const value of [0, 50, 100, 100.0004]) assert.deepEqual(await warned(gauge(value)), []);
   });
 });

@@ -111,6 +111,7 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
 
 <!-- End of the written table. -->
@@ -178,6 +179,20 @@ each setting, and `server.publicUrl` above.
 | `webhooks.enabled` | `PAGESTONE_WEBHOOKS_ENABLED` | `false` | `true` or `false` | [why](../reference/webhooks.md#settings) |
 | `webhooks.keyFiles` | `PAGESTONE_WEBHOOKS_KEY_FILES` | none | absolute paths, in a variable separated as in `PATH` | [why](../reference/webhooks.md#settings) |
 | `webhooks.allowedHosts` | `PAGESTONE_WEBHOOKS_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/webhooks.md#settings) |
+
+<!-- End of the written table. -->
+
+## The render's settings
+
+From which level every render fails instead of printing: `critical`, the default, prints with
+warnings; `warning` fails on any warning. A request's `failOn` and the command line's `--fail-on`
+can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
+
+<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `render.failOn` | `PAGESTONE_RENDER_FAIL_ON` | `critical` | `critical`, `warning` | [why](../reference/problems.md#failing-on-warnings) |
 
 <!-- End of the written table. -->
 

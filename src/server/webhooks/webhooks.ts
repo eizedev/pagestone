@@ -95,13 +95,18 @@ export class Webhooks {
     this.#pump();
   }
 
-  /** The message of a finished job: its type, when it finished, and where its status is. */
+  /**
+   * The message of a finished job: its type, when it finished, where its status is, and the
+   * report's warnings, of a job that printed with them or stopped on them.
+   */
   #bodyOf(record: JobRecord): string {
     const status = `${this.#options.publicUrl}/v1/jobs/${record.id}`;
+    const warnings = record.warnings ?? record.problem?.warnings;
+    const data = { id: record.id, state: record.state, status };
     return JSON.stringify({
       type: `job.${record.state}`,
       timestamp: new Date(record.finishedAt ?? this.#now()).toISOString(),
-      data: { id: record.id, state: record.state, status },
+      data: warnings === undefined ? data : { ...data, warnings },
     });
   }
 
