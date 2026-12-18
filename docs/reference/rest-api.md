@@ -300,9 +300,9 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
   server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
   makes a new folder under the system's temporary folder at each start and removes it when it stops.
-  A server that is killed leaves it behind, with the requests of the jobs that waited. The
-  Compose file gives `jobs.dir` a volume of its own ([container](../getting-started/container.md#the-jobs-folder));
-  on Kubernetes, an init container can run `chmod 700` and `chown 10001:10001` on it.
+  A server that is killed leaves it behind, with the requests of the jobs that waited. In a
+  container, `jobs.dir` gets a volume of its own; [the jobs' folder](../getting-started/container.md#the-jobs-folder)
+  says where it may live.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is

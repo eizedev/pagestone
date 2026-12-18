@@ -101,6 +101,9 @@ test("the Compose file keeps the jobs in a volume, in the folder the image makes
   // the server takes jobs.dir only as its user's with mode 0700; an empty volume takes both
   const folder = /--owner 10001 --group 10001 --mode 0700 (\S+)$/m.exec(dockerfile)?.[1];
   assert.equal(folder, "/var/lib/pagestone/jobs");
+  // owned by the user the image and the Compose file run as
+  assert.match(dockerfile, /useradd --uid 10001 /);
+  assert.match(compose, /^\s+user: "10001:10001"$/m);
   assert.match(compose, new RegExp(`^\\s+- jobs:${folder}$`, "m"));
   assert.match(compose, new RegExp(`^\\s+PAGESTONE_JOBS_DIR: ${folder}$`, "m"));
   assert.match(compose, /^volumes:\n {2}jobs:$/m);

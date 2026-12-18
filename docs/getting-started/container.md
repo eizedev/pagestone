@@ -87,6 +87,7 @@ docker run --rm --user 10001:10001 --read-only \
 Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
 code 2 and says why. With tokens, replace the `--env` with
 `--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
+The volume `pagestone-jobs` holds the [jobs' folder](#the-jobs-folder).
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
 started, and unhealthy while the browser has work that ran past its time limit or the server
@@ -186,13 +187,28 @@ What you set:
 Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
 `shm_size`.
 
-### The jobs' folder
+Without Compose, `docker run` takes the same settings, with the image built above:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
+  --memory 2g --memory-swap 2g --pids-limit 512 \
+  --volume "$PWD/examples:/templates:ro" \
+  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
+```
+
+## The jobs' folder
 
 The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
 files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
-`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file sets
-`PAGESTONE_JOBS_DIR` to it. The server takes only a folder its user owns with mode 0700, and
-refuses to start on any other. Where the folder lives is your choice:
+`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the
+`docker run` example above set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder
+others may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How
+much room the folder needs follows from the jobs' limits
+([storage](../reference/rest-api.md#jobs)).
+
+Where the folder lives is your choice:
 
 - **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
   folder.
@@ -207,23 +223,16 @@ refuses to start on any other. Where the folder lives is your choice:
           - /srv/pagestone/jobs:/var/lib/pagestone/jobs
     ```
 
-- **A persistent volume on Kubernetes.** It needs the same owner and mode; an init container can
-  set them ([storage](../reference/rest-api.md#jobs)).
+    This holds for Docker run as root. With rootless Docker or Podman, the user 10001 of the
+    container is another user on the host; on a host with SELinux, the mount needs `:z`.
+
+- **A persistent volume on Kubernetes.** Run the container as the user 10001 (`runAsUser`), and let
+  an init container run `chown 10001:10001` and `chmod 700` on the volume. Leave out `fsGroup`: it
+  gives the folder group permissions, and the server refuses to start on it.
 
 The server removes the job files it finds there when it starts, so the folder holds nothing worth a
 backup. Remote storage such as S3 is not supported yet
 ([#54](https://github.com/eizedev/pagestone/issues/54)).
-
-Without Compose, `docker run` takes the same settings, with the image built above:
-
-```bash
-docker run --rm --user 10001:10001 --read-only \
-  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
-  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
-  --memory 2g --memory-swap 2g --pids-limit 512 \
-  --volume "$PWD/examples:/templates:ro" \
-  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
-```
 
 ## What the host needs
 
