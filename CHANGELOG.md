@@ -365,8 +365,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A render fails at its time limit also when a step does not stop: 10 seconds after the time ran
   out, it is no longer waited for. A browser that still runs such work takes no new render and
-  closes, the next render starts a fresh one, and `/readyz` answers 503 until the work ends. Closing
-  the engine waits at most 10 seconds, so the command line and a stopping server always end
+  closes once its other renders ended, the next render starts a fresh one, and `/readyz` answers
+  503 until the work ends. Closing the engine waits at most 10 seconds for its browsers
   ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Validation refuses a chart block that lacks a field its chart type needs or has one it does not
   take, such as a pie with `series`. The error names that field. This holds for

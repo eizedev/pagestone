@@ -45,8 +45,9 @@ The browser itself stays and serves the next render. A job its caller cancels st
 
 A step that has not stopped 10 seconds after the time ran out is no longer waited for: the render
 fails then. A browser page left running that way counts as stuck. Its browser takes no new render
-and closes, and the next render starts a fresh browser. The REST server's `/readyz` answers 503
-until the stuck work ends.
+and closes once its other renders ended, and the next render starts a fresh browser. Such work
+usually ends as its browser closes. The REST server's `/readyz` answers 503 while it does not:
+the process then holds work it cannot end, and a restart frees it.
 Starting the browser has a limit of its own, `limits.browserStartMs`, 30 seconds by default. A
 start that takes longer fails with `launch`, and a later render starts a fresh browser.
 

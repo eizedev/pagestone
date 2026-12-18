@@ -1,7 +1,7 @@
 // Work of the Chromium engine that runs past its time: a browser start past startTimeoutMs fails
-// with launch, and a job whose work goes on past the grace time after its signal makes the engine stuck and
-// closes its browser. The engine takes the next job in a fresh browser, stuck() says so until the
-// work ends, and close() returns.
+// with launch, and a job whose work goes on past the grace time after its signal makes the engine
+// stuck and retires its browser, which closes once its other jobs ended. The engine takes the next
+// job in a fresh browser, stuck() says so until the work ends, and close() returns.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Browser } from "playwright-core";
@@ -42,8 +42,10 @@ test("a start past its limit fails with launch, and the next job starts a fresh 
   }
 });
 
-test("a job ends after the grace time, and work that goes on then closes its browser", async () => {
+test("a job ends after the grace time; its browser closes once its other jobs ended", async () => {
   const held = Promise.withResolvers<undefined>();
+  // a second job in the same browser, which waits for its context until the first one gave up
+  const other = Promise.withResolvers<undefined>();
   const launched: Browser[] = [];
   const real = launchInto(undefined, launched);
   // the first browser's contexts open only once the test lets them: the job's work goes on
@@ -53,9 +55,12 @@ test("a job ends after the grace time, and work that goes on then closes its bro
     const browser = launched.at(-1);
     if (launched.length === 1 && browser !== undefined) {
       const newContext = browser.newContext.bind(browser);
+      let calls = 0;
       browser.newContext = async (contextOptions) => {
+        calls += 1;
         waiting = true;
-        await held.promise;
+        if (calls === 1) await held.promise;
+        else await other.promise;
         return newContext(contextOptions);
       };
     }
@@ -68,10 +73,15 @@ test("a job ends after the grace time, and work that goes on then closes its bro
     const reason = new JobTimeoutError("print", 1);
     const job = engine.print(DOCUMENT, { signal: controller.signal });
     await until(() => waiting || undefined, "the job's work waiting for its context");
+    const second = engine.print(DOCUMENT);
     controller.abort(reason);
     assert.equal(engine.stuck(), false, "within the grace time");
     await assert.rejects(job, (error) => error === reason);
     assert.equal(engine.stuck(), true, "stuck once the job gave up after the grace time");
+    // the other job prints in the retired browser, which closes after it
+    assert.equal(launched[0]?.isConnected(), true);
+    other.resolve(undefined);
+    assert.ok(isPdf(await second));
     await until(() => launched[0]?.isConnected() === false || undefined, "the browser closed");
     // the next job goes to a fresh browser while the stuck work goes on
     assert.ok(isPdf(await engine.print(DOCUMENT)));

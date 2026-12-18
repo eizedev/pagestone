@@ -88,8 +88,8 @@ code 2 and says why. With tokens, replace the `--env` with
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
 started, and unhealthy while the browser has work that ran past its time limit or the server
-shuts down. The check asks `127.0.0.1` on the port
-`PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
+shuts down. An orchestrator that restarts unhealthy containers frees such work that way. The
+check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
 configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
 address that includes loopback.
 

@@ -1,9 +1,9 @@
 // The Chromium PDF engine: one shared browser, a fresh context for each job, and a fresh browser
 // after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
 // a few; a browser that lives for ever collects whatever its jobs left behind. A job prints a
-// document or draws a Mermaid diagram; both count the same. A start past its limit, or a job's work
-// that goes on past the grace time after its signal, leaves its browser to new jobs no more, and
-// the engine says it is stuck until that work ends.
+// document or draws a Mermaid diagram; both count the same. A start past its limit fails, and a
+// job's work that goes on past the grace time after its signal retires its browser; the engine says
+// it is stuck until that work ends.
 import type { Browser } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/renderer.ts";
@@ -123,7 +123,8 @@ class Engine implements ChromiumEngine {
   /**
    * Runs one job in the current browser, counted against it, so it is not closed under the job.
    * When `signal` aborts, the job ends with its reason once its work stopped, or after the grace
-   * time: work still running then counts as stuck, and its browser takes no new job and closes.
+   * time: work still running then counts as stuck, and its browser takes no new job and closes
+   * when its other jobs have ended.
    */
   async #job<T>(work: (browser: Browser) => Promise<T>, signal?: AbortSignal): Promise<T> {
     // a job ended already starts no browser and counts against none
@@ -134,10 +135,11 @@ class Engine implements ChromiumEngine {
     if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
     try {
       const running = untilAborted(generation.browser, signal).then(work);
-      // work still running after the grace time holds its browser: no new job goes there
+      // work still running after the grace time holds its browser: no new job goes there, and it
+      // closes once the jobs it still has ended, this one now (finally below)
       return await endsWithin(running, signal, this.#graceMs, () => {
         this.#overdueUntil(running);
-        void this.#end(generation);
+        this.#retire(generation);
       });
     } catch (error) {
       // a job that was ended from outside fails with its signal's reason, whatever the page said
