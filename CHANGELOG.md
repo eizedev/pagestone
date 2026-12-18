@@ -31,9 +31,17 @@ All notable changes to Pagestone are listed here. The format follows
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
   that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).
-- The REST server renders one request at a time. Waiting for its turn counts against
-  `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
-  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The REST server runs as many renders at once as fit in its container's memory limit, no more
+  than its CPUs, or as many as the new setting `limits.concurrency.slots` says. Its start line
+  names the number and where it came from. Callers take turns in the wait list. Waiting for a turn
+  counts against `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`. A
+  request past `limits.concurrency.waitList` or its caller's share,
+  `limits.concurrency.waitPerCaller`, or one that could not finish in time, gets 429
+  `server-busy` at once, with `Retry-After` from the last renders' times. The
+  [operations page](https://pagestone.dev/reference/operations/#capacity) has the measurement
+  behind the defaults ([#31](https://github.com/eizedev/pagestone/issues/31),
+  [#33](https://github.com/eizedev/pagestone/issues/33),
+  [#277](https://github.com/eizedev/pagestone/issues/277)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
@@ -44,7 +52,8 @@ All notable changes to Pagestone are listed here. The format follows
   sees it; without, its id is the secret. The
   new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
   `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
-  and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
+  and how many jobs there may be; past a limit the answer is 429 `server-busy` with
+  `Retry-After`, for `jobs.maxQueued` from the renders' times. A `job-timeout`
   of `/v1/render` points to the jobs. The log names a job by its `jobId` on the lines of its
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes

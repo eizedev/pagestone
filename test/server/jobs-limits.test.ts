@@ -2,7 +2,8 @@
 // PDF that finds no room fails its job.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAKE_PDF, problemOf, started } from "./helpers.ts";
+import { retryAfter } from "../../src/server/render-times.ts";
+import { FAKE_PDF, problemOf, started, TYPICAL_RENDER_MS } from "./helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
 
 test("a caller past jobs.maxPerOwner gets 429 with Retry-After", async () => {
@@ -26,7 +27,8 @@ test("a job past jobs.maxQueued gets 429 with Retry-After", async () => {
     await until(running, first.id, "running");
     assert.equal((await create(running)).status, 202);
     const refused = await create(running);
-    assert.ok(Number(refused.headers.get("retry-after")) >= 1);
+    // the waiting job starts once the one that runs is done: a render's time, not jobs.timeoutMs
+    assert.equal(refused.headers.get("retry-after"), retryAfter(TYPICAL_RENDER_MS));
     assert.deepEqual(await problemOf(refused), [429, "server-busy"]);
   } finally {
     await running.server.close();
