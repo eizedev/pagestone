@@ -5,6 +5,7 @@ import type { ChartPlacement } from "./chart.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
 import type { DiagramBlock, Picture } from "../schema/types.ts";
+import type { Warn } from "../warnings.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
 export interface BlockContext {
@@ -37,6 +38,11 @@ export interface BlockContext {
    * takes the default design and an id that is unique only on a page of one chart.
    */
   readonly charts?: ChartPlacement;
+  /**
+   * What takes the block's warnings, each with its path into the block: what prints, but looks
+   * poor (warnings.ts). Without it, a block warns nobody.
+   */
+  readonly warn?: Warn;
 }
 
 /** The data set a block names in its `data` field, or a BlockError at that field. */

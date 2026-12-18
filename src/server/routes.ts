@@ -9,6 +9,7 @@ import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
+import { guardHeaders } from "./guard.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
@@ -22,11 +23,19 @@ import {
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
-import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
-import { notReadyBecause, type ReadyState } from "./readiness.ts";
+import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
+import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
-import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
+import {
+  logOnClose,
+  noteProblem,
+  scopeFields,
+  scopeOf,
+  type RequestScope,
+  type Said,
+} from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
+import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 
 /**
@@ -87,13 +96,8 @@ export interface Route {
   readonly scope: Scope | "open";
   /** Methods that need no sign-in on a route with a scope, such as a redirect. */
   readonly open?: readonly string[];
-  /** A check of the request that runs before the sign-in and the body, such as its Host. */
-  readonly guard?: (message: IncomingMessage, routes: Routes) => void;
   readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
 }
-
-/** The health probes, which write no log line. */
-const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
 
 /**
  * What `work` makes of the request in the body, a render or a check, in the caller's turn. A
@@ -124,9 +128,13 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const pdf = await inTurn(message, response, routes, said, render);
+        const { pdf, warnings } = await inTurn(message, response, routes, said, render).catch(
+          busyRender,
+        );
+        said.warnings = warningCodes(warnings);
         response.writeHead(200, {
           ...COMMON_HEADERS,
+          ...warningHeaders(warnings),
           "content-type": "application/pdf",
           "content-length": pdf.byteLength,
         });
@@ -138,8 +146,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        await inTurn(message, response, routes, said, check);
-        json(response, 200, { valid: true });
+        const warnings = await inTurn(message, response, routes, said, check);
+        said.warnings = warningCodes(warnings);
+        json(response, 200, warnings.length === 0 ? { valid: true } : { valid: true, warnings });
       },
     },
   },
@@ -174,14 +183,30 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
 };
 
-/** The problem of a render past its limit, with the way to render it anyway: a job. */
-function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
-  const problem = problemOfError(error, routes.branding);
+/** `problem` with the way to render the request anyway: a job (decision on #313). */
+function toJobs(problem: Problem, headers?: Readonly<Record<string, string>>): HttpProblem {
   // every field of the problem, its type, title and status the same again
-  return new HttpProblem(problem.status, {
-    ...problem,
-    hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
-  });
+  return new HttpProblem(
+    problem.status,
+    {
+      ...problem,
+      hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
+    },
+    headers,
+  );
+}
+
+/** The problem of a render past its limit, with the way to render it anyway. */
+function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
+  return toJobs(problemOfError(error, routes.branding));
+}
+
+/** A render the server has no room or no time for, with the way to render it anyway. */
+function busyRender(error: unknown): never {
+  if (error instanceof HttpProblem && error.problem.code === "server-busy") {
+    throw toJobs(error.problem, error.headers);
+  }
+  throw error;
 }
 
 /**
@@ -333,7 +358,8 @@ export async function handle(
   try {
     const { handler, id, probe: isProbe, route, open } = routeOf(message, routes, said);
     probe = isProbe;
-    route.guard?.(message, routes);
+    // a probe names the server as its platform reaches it, often by an address no setting knows
+    if (!isProbe) guardHeaders(message, routes);
     if (!open && route.scope !== "open") {
       const metadata = metadataUrlOf(message, routes);
       await authorize(message, routes.signIn, route.scope, said, metadata);
@@ -353,7 +379,8 @@ export async function handle(
     const headers: Record<string, string> =
       error instanceof HttpProblem ? { ...error.headers } : {};
     const problem = problemOfError(error, routes.branding);
-    said.code = problem.code;
+    noteProblem(said, problem);
+    said.warnings = warningCodes(problem.warnings);
     // a target that is no path reached no route and named none
     if (said.route === undefined) said.reason ??= "bad_request";
     if (problem.code === "internal") logUnexpected(routes, scope, said.route, error);

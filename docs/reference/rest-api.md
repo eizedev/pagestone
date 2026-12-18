@@ -68,18 +68,44 @@ listens on loopback by default, and refuses to start on any other address unless
 `server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
 to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
-that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
-open in a browser on the same machine can send it requests and make it render. The server does
-not check the `Host` header on its REST routes, so a page whose own name resolves to `127.0.0.1`
-can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
+that signs callers in, or on a network only trusted callers reach. Even on loopback, every
+program on the same machine can send it requests and make it render; a web page open in a browser
+there cannot ([Host and Origin](#host-and-origin)).
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
 names it in the links it returns, in its [start page](mcp.md#the-start-page), in a
 [webhook](webhooks.md#the-message) and as its
 [sign-in resource](mcp.md#signing-in-from-an-mcp-client). Its path also comes first in a new job's
-`Location` and in the redirects of `/mcp` and of the docs.
-The MCP endpoint [needs it](mcp.md#over-http) there.
+`Location` and in the redirects of `/mcp` and of the docs. Its host passes the
+[Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
+with `proxy_set_header Host $host`, not its own name for the server.
+
+### Host and Origin
+
+Every route but the health probes `/healthz` and `/readyz` checks two headers, before the sign-in
+and the body, and the checks cannot be turned off:
+
+- The `Host` must name the server: `localhost`, `127.0.0.1`, `[::1]`, the address it listens on
+  unless that is all addresses (`0.0.0.0`), the host of `server.publicUrl`, or one of
+  `server.allowedHosts`, written as there: without a trailing dot. Ports are not compared.
+- A request with an `Origin` header, which a browser sends with a page's request, is refused.
+
+Both get 403 (`host-refused`, `origin-refused`); only a path the server does not have, or a
+method a route does not take, is answered first, with 404 or 405. So a web page's request is
+refused before it renders, and a page whose own name resolves to the server's address cannot read
+the answers. The checks keep browsers out, not programs: a program sets the `Host` it likes, and
+only [sign-in](tokens.md) tells callers apart.
+
+**`server.allowedHosts`** lists more host names callers may use (up to 256; in
+`PAGESTONE_SERVER_ALLOWED_HOSTS` separated by commas). A caller needs it when it names the server
+by anything but a loopback name or `server.publicUrl`. Examples are the server's service name on a
+Compose network, as in `http://pagestone:8080`, a Kubernetes service name such as
+`pagestone.reports.svc`, and a second name besides the public one. Each entry is one exact name or
+address, with no wildcard; an international name is written in its `xn--` form, and an address
+that means all addresses, such as `0.0.0.0`, lets nothing through. The probes are left out because
+a platform's health check names the server by an address no setting knows, such as the address of
+a Kubernetes pod.
 
 ## Routes
 
@@ -92,7 +118,7 @@ The MCP endpoint [needs it](mcp.md#over-http) there.
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
 | `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
 | `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
-| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
+| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }` with its `warnings`, if any, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
@@ -148,7 +174,16 @@ flow on unread for at most 2 s, then ends the connection. A body of another type
 
 ## Answers
 
-A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. Every error of a
+A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. A PDF that printed
+with [warnings](problems.md#how-warnings-arrive) says so in two headers: `Report-Warnings-Count`,
+how many, and `Report-Warnings`, an RFC 9651 list of the first 20 codes, each with its path:
+
+```text
+Report-Warnings-Count: 1
+Report-Warnings: chart-labels-skipped;path="/report/sections/0/blocks/1/category"
+```
+
+`/v1/validate` lists the same warnings in full, with their messages and hints. Every error of a
 route answers
 with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 `Content-Type: application/problem+json`:
@@ -166,22 +201,23 @@ with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 ```
 
 `code` is what a program matches on: it is the same on every installation, and `type` is always
-`about:blank`. `requestId` is the id of the request, also in the `X-Request-Id` header of every
+`about:blank`. The [problems](problems.md) page lists every code with what to do, and `docs` links
+its entry. `requestId` is the id of the request, also in the `X-Request-Id` header of every
 answer and on the server's [log line](operations.md#correlation): quote it when you report a
 problem. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
-fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget` and
-`issues`. `insufficient-scope` adds `scope`, the scope the route needs.
+fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget`,
+`issues`, `step` and `warnings`. `insufficient-scope` adds `scope`, the scope the route needs.
 
 | Status | When |
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax`. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
-| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on `/mcp`, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` |
+| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on every route but the health probes, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` ([Host and Origin](#host-and-origin)) |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
-| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
+| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
@@ -194,8 +230,9 @@ caller who sends many requests holds up no one else. A request waits and renders
 `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
 at most that long for its answer, counted from when its body has been read. Past it, the answer
-is 422 with the code `job-timeout`; its `detail` says whether the request was still waiting for its
-turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
+is 422 with the code `job-timeout`. Its `step` says whether the request was still waiting for its
+turn (`queue`) or which step was running: `data`, `diagrams`, `blocks`, `template` or `print`.
+Its `detail` says the same in words, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
 A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
@@ -208,7 +245,8 @@ right after it if the wait list filled meanwhile:
 
 Its `Retry-After` estimates the seconds until its turn would come
 ([capacity](operations.md#capacity)). Send the request
-again after that, or send it as a [job](#jobs), which waits without a connection.
+again after that, or send it as a [job](#jobs), which waits without a connection; the `hint` of a
+render's answer says so.
 
 ## Jobs
 

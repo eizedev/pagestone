@@ -50,6 +50,9 @@ export const defaultTokens = {
       "6": color("#2dd4bf"),
       "7": color("#115e59"),
       "8": color("#fb923c"),
+      // a heatmap's values below 0, when they cross it; far from the accent for the common colour
+      // vision deficiencies (src/engine/charts/echarts/heatmap.ts)
+      negative: color("#ea580c"),
     },
   },
   font: {
@@ -125,6 +128,7 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.status.warn", back: "color.surface.page", use: "graphic" },
   { fore: "color.status.bad", back: "color.surface.page", use: "graphic" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
+  { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },
 ];
 
 /**

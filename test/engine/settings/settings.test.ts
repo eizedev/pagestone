@@ -126,6 +126,7 @@ suite("what renderPdf gets", () => {
       timeoutMs: JOB_LIMITS.timeoutMs,
       budget: PRINT_BUDGET,
       blockLimits: {},
+      failOn: "critical",
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });
@@ -169,6 +170,7 @@ suite("the server's settings", () => {
       host: "127.0.0.1",
       allowUnauthenticated: false,
       publicUrl: "",
+      allowedHosts: [],
       startPage: "on",
     });
     assert.equal(settingsWith().auth.tokens, null);

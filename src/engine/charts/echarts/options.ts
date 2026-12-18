@@ -17,6 +17,7 @@ import type {
   VisualMapComponentOption,
 } from "echarts/components";
 import { textWidth } from "../../fonts/metrics.ts";
+import type { Warn } from "../../warnings.ts";
 import type { ChartFormats } from "../formats.ts";
 import type { ChartTheme } from "../theme.ts";
 import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.ts";
@@ -34,12 +35,16 @@ export type EChartsOption = ComposeOption<
   | VisualMapComponentOption
 >;
 
-/** What every option builder needs: the theme, the formats and the size in CSS pixels. */
+/**
+ * What every option builder needs: the theme, the formats, the size in CSS pixels, and what takes
+ * a warning at a part of the chart, such as `/categories`.
+ */
 export interface Context {
   readonly theme: ChartTheme;
   readonly formats: ChartFormats;
   readonly width: number;
   readonly height: number;
+  readonly warn: Warn;
 }
 
 /** A value as the number format shows it; ECharts hands values over as numbers or lists of them. */
@@ -106,7 +111,7 @@ export function base(ctx: Context, title: string | undefined): EChartsOption {
 /** The series names as the legend prints them: one line in a third of the width, all distinct. */
 export function legendNames(ctx: Context, names: readonly string[]): readonly string[] {
   const shown = names.map((name) => fitLabel(name, ctx.width / 3, ctx.theme.size.label, 1));
-  return distinctLabels(names, shown, "/series");
+  return distinctLabels(names, shown, "/series", ctx.warn);
 }
 
 /** A legend below the plot, one line per row of series, of the names legendNames fitted. */
@@ -171,6 +176,25 @@ export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
       ...(interval === 0 ? { showMaxLabel: true } : {}),
     },
   };
+}
+
+/** The lowest and the highest value a chart shows. */
+export interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
+/**
+ * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
+ * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
+ * to its decimals; the labels, rounded by the format, do not show that last digit.
+ */
+export function niceStep(rough: number): number {
+  let power = 10 ** Math.floor(Math.log10(rough));
+  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
+  if (rough / power >= 10) power *= 10;
+  const f = rough / power;
+  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
 }
 
 /**

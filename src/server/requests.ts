@@ -1,11 +1,14 @@
 // The log line of each request (docs/reference/operations.md#lines): its own id, which the answer
 // carries as X-Request-Id and every problem as `requestId`, the trace id of a W3C traceparent, the
-// route, the status, the outcome, the problem's code and the time it took. A line never holds the
-// path, the query, a header's value other than traceparent's trace id, or anything of the body:
-// a caller types those, and they may hold a report's data. The health probes write no line.
+// route, the status, the outcome, the problem's code, place in the request (log-path.ts) and step,
+// and the time it took. A line never holds the address's path or query, a header's value other than
+// traceparent's trace id, or anything of the body: a caller types those, and they may hold a
+// report's data. The health probes write no line.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
+import { problemFields } from "./log-path.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -64,6 +67,10 @@ export interface Outcome {
   readonly route?: string | undefined;
   /** The code of the problem it answered with. */
   readonly code?: string | undefined;
+  /** Its place, with the caller's names as `*` (log-path.ts). */
+  readonly path?: string | undefined;
+  /** For `job-timeout`: the step that ran out of time. */
+  readonly step?: JobStep | undefined;
   /** For a request that reached no route: why, such as `not_found`. */
   readonly reason?: string | undefined;
   /** The name of the static token it signed in with; never the token or its hash. */
@@ -76,12 +83,19 @@ export interface Outcome {
    * path that names no job of the caller is the caller's text and stays off the line.
    */
   readonly jobId?: string | undefined;
+  /** The codes of the report's warnings, comma-separated, for a render or a check that had any. */
+  readonly warnings?: string | undefined;
   /** The MCP tool a call to /mcp named, one of the tools' fixed names; its problem is in `code`. */
   readonly tool?: string | undefined;
 }
 
 /** What a request's handler notes for its line while it runs. */
 export type Said = { -readonly [K in keyof Outcome]: Outcome[K] };
+
+/** Notes the problem a request answered with for its line: its code, place and step. */
+export function noteProblem(said: Said, problem: Parameters<typeof problemFields>[0]): void {
+  Object.assign(said, problemFields(problem));
+}
 
 /**
  * Writes the line of a request once its answer is written or its connection closed: `request` for
@@ -99,7 +113,8 @@ export function logOnClose(
   response.once("close", () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, reason, caller, issuer, subject, jobId, tool } = said;
+    const { route, code, path, step, reason, caller, issuer, subject, jobId, tool, warnings } =
+      said;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
     // a tool call that failed answers 200 with its problem in the result
@@ -128,7 +143,8 @@ export function logOnClose(
       tool,
       status,
       outcome: failed ? "error" : "ok",
-      code: failed ? code : undefined,
+      ...(failed ? { code, path, step } : {}),
+      warnings,
       reason: finished ? reason : (reason ?? "gone"),
       ms: Math.round(performance.now() - scope.start),
     });

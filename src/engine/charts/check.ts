@@ -204,14 +204,6 @@ function pie(input: Fields, limits: ChartLimits): ChartSpec {
       throw partError("chart-value", `${at}/value`, `The value of ${what}`, "is negative.");
     return { label: text(label, `The label of ${what}`, `${at}/label`, limits), value: size };
   });
-  if (slices.every((slice) => slice.value === 0)) {
-    const error = new ChartError(
-      "chart-value",
-      "A pie needs a slice above zero: all of them are 0.",
-    );
-    error.path = "/slices";
-    throw error;
-  }
   const options = { donut: flag(input.donut, "donut"), share: flag(input.share, "share") };
   return { type: "pie", slices, ...defined(options) };
 }

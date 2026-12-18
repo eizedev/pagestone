@@ -5,27 +5,23 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, suite, test } from "node:test";
 import { readFileSync } from "node:fs";
-import { problemOf, postJson, started, invoice, type Started } from "./helpers.ts";
-
-type Line = Record<string, unknown>;
-
-/** The JSON lines a started server wrote, each parsed; a line that is no JSON fails. */
-function linesOf(running: Pick<Started, "stderr">): Line[] {
-  return running.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Line);
-}
+import {
+  invoice,
+  linesOf,
+  postJson,
+  problemOf,
+  settle,
+  started,
+  type LogLine,
+  type Started,
+} from "./helpers.ts";
 
 /** The lines of `event` since the line count `from`. */
-function eventsSince(running: Started, from: number, event?: string): Line[] {
+function eventsSince(running: Started, from: number, event?: string): LogLine[] {
   return linesOf(running)
     .slice(from)
     .filter((line) => event === undefined || line.event === event);
 }
-
-/** Waits until the answer's connection closed and its line is written. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** The manifest of an installed library. */
 const manifest = (name: string) =>

@@ -2,14 +2,9 @@
 // values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import {
-  ChartError,
-  renderBlock,
-  type Block,
-  type Cell,
-  type Table,
-} from "../../../src/engine/index.ts";
+import { renderBlock, type Block, type Cell, type Table } from "../../../src/engine/index.ts";
 import type { ChartBlock } from "../../../src/engine/schema/types.ts";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
 import { fails } from "./helpers.ts";
 
@@ -216,23 +211,21 @@ suite("the values of the columns", () => {
 });
 
 suite("labels that look the same", () => {
-  test("fail at the block's field", () => {
+  test("warn at the block's field", () => {
     const long = (n: number) =>
       `${"Customer self-service portal reporting ".repeat(4)}${String(n)}`;
     const table: Table = {
       columns: ["c", "x", "v"],
       rows: [1, 2].map((n) => [long(n), long(n), n]),
     };
-    const at = (block: Block) => {
-      try {
-        renderBlock(block, { ...context, data: () => table });
-      } catch (error) {
-        assert.ok(error instanceof ChartError && error.code === "chart-labels-ambiguous");
-        return error.path;
-      }
-      return assert.fail("the chart rendered");
+    const at = (block: Block, data = table) => {
+      const warnings: RenderWarning[] = [];
+      renderBlock(block, { ...context, data: () => data, warn: (w) => warnings.push(w) });
+      return warnings.map((warning) => `${warning.code} ${warning.path ?? ""}`);
     };
-    assert.equal(at(bar({ category: "c", series: [{ column: "v" }] })), "/category");
+    assert.deepEqual(at(bar({ category: "c", series: [{ column: "v" }] })), [
+      "chart-labels-ambiguous /category",
+    ]);
     const heatmap: Block = {
       type: "chart",
       chart: "heatmap",
@@ -241,18 +234,24 @@ suite("labels that look the same", () => {
       y: "c",
       value: "v",
     };
-    assert.equal(at({ ...heatmap, x: "v" }), "/y");
+    assert.deepEqual(at({ ...heatmap, x: "v" }), ["chart-labels-ambiguous /y"]);
     const legend: Table = { columns: [long(1), long(2), "c"], rows: [[1, 2, "a"]] };
-    try {
-      renderBlock(bar({ category: "c", series: [{ column: long(1) }, { column: long(2) }] }), {
-        ...context,
-        data: () => legend,
-      });
-      assert.fail("the chart rendered");
-    } catch (error) {
-      assert.ok(error instanceof ChartError);
-      assert.equal(error.path, "/series");
-    }
+    const twoSeries = bar({ category: "c", series: [{ column: long(1) }, { column: long(2) }] });
+    assert.deepEqual(at(twoSeries, legend), ["chart-labels-ambiguous /series"]);
+  });
+
+  test("warn at the data set of an empty chart, and at the block of a gauge off its scale", () => {
+    const at = (block: Block, data: Table) => {
+      const warnings: RenderWarning[] = [];
+      renderBlock(block, { ...context, data: () => data, warn: (w) => warnings.push(w) });
+      return warnings.map((warning) => `${warning.code} ${warning.path ?? ""}`);
+    };
+    const none: Table = { columns: ["c", "v"], rows: [] };
+    assert.deepEqual(at(bar({ category: "c", series: [{ column: "v" }] }), none), [
+      "chart-data-empty /data",
+    ]);
+    const gauge: Block = { type: "chart", chart: "gauge", data: "d", value: "v" };
+    assert.deepEqual(at(gauge, { columns: ["v"], rows: [[120]] }), ["gauge-above-max "]);
   });
 });
 

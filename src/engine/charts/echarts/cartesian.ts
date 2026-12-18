@@ -1,6 +1,6 @@
 // Line and bar charts: series of values over a category axis.
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
-import { categoryText } from "../formats.ts";
+import { categoryKey, categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
@@ -13,6 +13,8 @@ import {
   legend,
   legendNames,
   legendRows,
+  niceStep,
+  type Extent,
   plotHeight,
   valueAxis,
   valueText,
@@ -118,24 +120,6 @@ function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): Bar
 const AXIS_SPLITS = 5;
 
 /**
- * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
- * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
- * to its decimals; the labels, rounded by the format, do not show that last digit.
- */
-function niceStep(rough: number): number {
-  let power = 10 ** Math.floor(Math.log10(rough));
-  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
-  if (rough / power >= 10) power *= 10;
-  const f = rough / power;
-  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
-}
-
-interface Extent {
-  readonly min: number;
-  readonly max: number;
-}
-
-/**
  * The smallest and the largest value the value axis spans: of a stacked bar chart the sums per
  * category, positive and negative ones apart, as ECharts stacks them.
  */
@@ -228,6 +212,8 @@ function categoryLabels(
     { band, stacked, side: ctx.width / 4 },
     ctx.theme.size.label,
     "/categories",
+    ctx.warn,
+    chart.categories.map(categoryKey),
   );
 }
 

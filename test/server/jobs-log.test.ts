@@ -4,20 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
-import { invoice, started, type Started } from "./helpers.ts";
+import { invoice, linesOf, settle, started } from "./helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
-
-type Line = Record<string, unknown>;
-
-/** The JSON lines a started server wrote, each parsed. */
-const linesOf = (running: Started): Line[] =>
-  running.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Line);
-
-/** Waits until the answer's connection closed and its line is written. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 test("a job's requests and its end are logged with its id and nothing of the request", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
@@ -48,6 +36,27 @@ test("a job's requests and its end are logged with its id and nothing of the req
     const text = running.stderr;
     assert.ok(!text.includes(unknown), "an id that names no job stays off the log");
     assert.ok(!text.includes(String(invoice().report.title)), "nothing of the request");
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("a job past its time limit is logged with the step that ran out of time", async () => {
+  // time for the steps before the print, also on a busy machine: the time runs out in the print
+  const running = await started({
+    PAGESTONE_LOG_FORMAT: "json",
+    PAGESTONE_JOBS_TIMEOUT_MS: "2000",
+  });
+  try {
+    const held = holdPrints(running.engine);
+    const { id } = (await (await create(running)).json()) as Status;
+    await held.printing();
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const status = await until(running, id, "failed");
+    assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
+    await settle();
+    const job = linesOf(running).find((line) => line.event === "job");
+    assert.deepEqual([job?.code, job?.step, job?.path], ["job-timeout", "print", undefined]);
   } finally {
     await running.server.close();
   }

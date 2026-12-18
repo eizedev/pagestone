@@ -3,9 +3,9 @@
 // An axis too dense for that shows every k-th label instead, in full on one line, at a fixed
 // interval. Pagestone breaks the labels itself, with the widths ECharts measures (measure.ts), so
 // it knows the printed text: two different names that print as the same text cannot be told
-// apart, and the chart is refused.
+// apart, and the chart warns, as it does when it skips labels (warnings.ts).
 import { textWidth } from "../../fonts/metrics.ts";
-import { ChartError } from "../limits.ts";
+import { warning, type Warn } from "../../warnings.ts";
 
 /** The height of a line of text at `size`, as ECharts takes it: the width of a wide character. */
 export function lineHeight(size: number): number {
@@ -75,7 +75,7 @@ export function fitLabel(text: string, width: number, size: number, most: number
 }
 
 /**
- * `shown`, the printed labels of `names` in order, or a ChartError at `path` when two different
+ * `shown`, the printed labels of `names` in order, with a warning at `path` when two different
  * names print as the same text: a reader could not tell which bar, row or line each is. With
  * `every`, only every that many labels print, from the first, and only those count.
  */
@@ -83,23 +83,26 @@ export function distinctLabels(
   names: readonly string[],
   shown: readonly string[],
   path: string,
+  warn: Warn,
   every = 1,
 ): readonly string[] {
   const first = new Map<string, string>();
-  shown.forEach((label, i) => {
-    if (i % every !== 0) return;
+  const same = shown.some((label, i) => {
+    if (i % every !== 0) return false;
     const name = names[i] ?? "";
     const earlier = first.get(label);
     if (earlier === undefined) first.set(label, name);
-    else if (earlier !== name) {
-      const error = new ChartError(
-        "chart-labels-ambiguous",
-        "Two different names print as the same label. Shorten them so they differ early on.",
-      );
-      error.path = path;
-      throw error;
-    }
+    return earlier !== undefined && earlier !== name;
   });
+  if (same) {
+    warn(
+      warning(
+        "chart-labels-ambiguous",
+        "Two different names print as the same label, so a reader cannot tell them apart.",
+        path,
+      ),
+    );
+  }
   return shown;
 }
 
@@ -143,13 +146,16 @@ function spacing(room: AxisRoom, count: number, need: number): number {
  * Where each label has room for its least, each prints, wrapped to at most two lines, one beside a
  * bar too low for two. Where it has not, the axis is dense: every k-th label prints from the first,
  * on one line, in full where its k categories hold it and at least `side` wide, k as small as keeps
- * them a line apart. A ChartError at `path` when two printed labels look the same.
+ * them a line apart. `warn` gets a warning at `path` when labels are skipped, and when two printed
+ * labels look the same.
  */
 export function axisLabels(
   names: readonly string[],
   room: AxisRoom,
   size: number,
   path: string,
+  warn: Warn,
+  keys: readonly string[] = names,
 ): AxisLabels {
   const line = lineHeight(size);
   const room1 = room.band - size / 2;
@@ -158,7 +164,7 @@ export function axisLabels(
     const width = room.stacked ? room.side : room1;
     const lines = room.stacked ? Math.min(2, Math.floor(room1 / line)) : 2;
     const shown = names.map((name) => fitLabel(name, width, size, lines));
-    return { labels: distinctLabels(names, shown, path), interval: 0 };
+    return { labels: distinctLabels(keys, shown, path, warn), interval: 0 };
   }
   const count = Math.max(names.length, 1);
   const first = names.map((name) => fitLabel(name, room.side, size, 1));
@@ -169,5 +175,9 @@ export function axisLabels(
   const wide = room.stacked ? room.side : every * each - size;
   const fits = wide > room.side && every * spacing(room, count, wide) - size >= wide;
   const shown = fits ? names.map((name) => fitLabel(name, wide, size, 1)) : first;
-  return { labels: distinctLabels(names, shown, path, every), interval: every - 1 };
+  if (every > 1) {
+    const message = `The axis has no room for all ${String(names.length)} labels: one in every ${String(every)} prints.`;
+    warn(warning("chart-labels-skipped", message, path));
+  }
+  return { labels: distinctLabels(keys, shown, path, warn, every), interval: every - 1 };
 }
