@@ -1,6 +1,6 @@
 // The MCP endpoint of the REST server (docs/reference/mcp.md#over-http): POST /mcp, Streamable
 // HTTP without sessions, with the same sign-in, limits, wait list and jobs as REST. The Host and
-// Origin are checked before the sign-in and the body (guard.ts); the body is read within
+// Origin are checked before the sign-in and the body, as on every route (../guard.ts); the body is read within
 // limits.requestBytes and the JSON-RPC envelope before the SDK sees it. A browser that opens
 // /mcp is sent to the start page; any other GET, and DELETE, get 405, as a server without
 // sessions answers. A call ends when its caller goes away or cancels it with
@@ -16,7 +16,6 @@ import { busy, HttpProblem } from "../problem.ts";
 import { retryAfter } from "../render-times.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { baseOf, MCP_PATH } from "../auth/resource.ts";
-import { guardHeaders } from "./guard.ts";
 import { httpService } from "./service.ts";
 
 /** What a server's endpoint keeps: the SDK's handler, the calls that run, and how many requests. */
@@ -255,7 +254,6 @@ const get: Handler = (message, response, routes) => {
 export const MCP_ROUTE: Route = {
   scope: TOOL_SCOPE,
   open: ["GET", "DELETE"],
-  guard: guardHeaders,
   methods: {
     POST: post,
     GET: get,

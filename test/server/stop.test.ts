@@ -94,7 +94,7 @@ test(
     socket.on("error", () => undefined);
     // a body that never ends
     socket.write(
-      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
+      "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
     );
     await new Promise((resolve) => setTimeout(resolve, 200));
     const begun = performance.now();

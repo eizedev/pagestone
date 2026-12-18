@@ -1,11 +1,11 @@
-// The checks against DNS rebinding (docs/reference/mcp.md#over-http): a request's Host must name
-// this server, a loopback name, the host of server.publicUrl or the address it listens on, and an
-// Origin, which only a browser sends, is refused. Both run before the sign-in and the body. The
-// REST routes can take the same guard (#326).
+// The checks against DNS rebinding and cross-origin posts (docs/reference/rest-api.md#host-and-origin):
+// a request's Host must name this server, a loopback name, the host of server.publicUrl or the
+// address it listens on, and an Origin, which only a browser sends, is refused. Both run on every
+// route but the health probes, before the sign-in and the body (routes.ts).
 import type { IncomingMessage } from "node:http";
-import { refusedHeaders } from "../../mcp/index.ts";
-import { HttpProblem } from "../problem.ts";
-import type { Routes } from "../routes.ts";
+import { refusedHeaders } from "../mcp/index.ts";
+import { HttpProblem } from "./problem.ts";
+import type { Routes } from "./routes.ts";
 
 /** The addresses that mean every interface: no host a caller can name. */
 const WILDCARDS: ReadonlySet<string> = new Set(["0.0.0.0", "::", "[::]"]);
@@ -32,6 +32,6 @@ export function guardHeaders(message: IncomingMessage, routes: Routes): void {
     hint:
       refused === "host"
         ? "Set server.publicUrl to the address callers reach the server at; behind a proxy, let it pass on the Host the caller sent."
-        : "Call the endpoint from an MCP client, not from a web page.",
+        : "Call the server from a program, such as an MCP client, not from a web page.",
   });
 }
