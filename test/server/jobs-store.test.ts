@@ -128,21 +128,16 @@ test("each finished job is told once, where its webhook starts", async () => {
 test("a job removed or expired is told, so its webhook stops with it", async () => {
   const finished: string[] = [];
   const removed: string[] = [];
-  const told = {
-    onFinished: (record: JobRecord) => finished.push(record.id),
-    onRemoved: (id: string) => removed.push(id),
-  };
+  const bothFinished = Promise.withResolvers<undefined>();
   // the jobs' clock moves only where the test says, so no job expires while the other renders
   let now = Date.now();
-  let bothFinished: () => void = () => undefined;
-  const finishing = new Promise<void>((resolve) => (bothFinished = resolve));
   const { jobs, close } = await ownJobs(
     {
-      ...told,
       onFinished: (record) => {
-        told.onFinished(record);
-        if (finished.length === 2) bothFinished();
+        finished.push(record.id);
+        if (finished.length === 2) bothFinished.resolve(undefined);
       },
+      onRemoved: (id) => removed.push(id),
       now: () => now,
     },
     { "jobs.ttlMs": 200 },
@@ -150,7 +145,7 @@ test("a job removed or expired is told, so its webhook stops with it", async () 
   try {
     const deleted = await jobs.create("alice", sent());
     const expiring = await jobs.create("alice", sent());
-    await finishing;
+    await bothFinished.promise;
     await jobs.cancel("alice", deleted.id);
     assert.deepEqual(removed, [deleted.id]);
     now += 200;
