@@ -45,9 +45,9 @@ the client does not show, the folder is best given as an absolute path, and sett
 ```
 
 Over stdio there are no jobs: a render runs while the call waits, within
-[`limits.jobTimeoutMs`](configuration.md), one at a time. The server's instructions tell the model
-so, as a call of a job tool gets only the protocol's error `Tool start_job not found`. A request names its data inline, since
-the tools read no file.
+[`limits.jobTimeoutMs`](configuration.md), one at a time. The server's instructions say so, as a
+call of a job tool gets only the protocol's error `Tool start_job not found`. A request names its
+data inline, since the tools read no file.
 
 ## Over HTTP
 
