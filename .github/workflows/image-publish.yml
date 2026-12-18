@@ -79,8 +79,8 @@ jobs:
           {
             echo "version=$version"
             if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
-            echo "tags<<END"
-            if [ "$RELEASE" = "true" ]; then echo "$IMAGE:$version"; else echo "$IMAGE:$version-r$REVISION"; fi
+            # the tags that move follow once the pushed image runs and is signed
+            echo "moving<<END"
             echo "$IMAGE:$minor"
             if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
             echo "END"
@@ -128,7 +128,7 @@ jobs:
           file: docker/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.pinned }}
           labels: ${{ steps.meta.outputs.labels }}
           provenance: mode=max
           sbom: true
@@ -147,6 +147,17 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Move the tags to the signed image
+        # the same index, with its attestations and signature; a failed step above leaves them where
+        # they were
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          MOVING: ${{ steps.meta.outputs.moving }}
+        run: |
+          set -euo pipefail
+          args=()
+          while read -r tag; do args+=(--tag "$tag"); done <<< "$MOVING"
+          docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
 
   scan:
     needs: publish

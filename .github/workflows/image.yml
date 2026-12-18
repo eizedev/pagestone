@@ -1,9 +1,10 @@
 # Rebuilds the container image of the latest release every week, so Debian's fixes reach operators
 # between releases: it builds the release's tag with that tag's Dockerfile, whose `apt-get upgrade`
-# fetches the fixes. A rebuild that installs the same Debian packages as the published image
-# pushes nothing. Otherwise it checks the rebuild as CI does (image-check.yml), then pushes it as
-# <version>-r<n>, which never moves, and moves <major>.<minor> and latest to it, signed, with
-# provenance and SBOM, and scans it (image-publish.yml). <version> stays the image that was
+# fetches the fixes. A rebuild that installs the same Debian packages as the published image on
+# amd64, or of a release whose image is not published, pushes nothing. Otherwise it checks the
+# rebuild as CI does (image-check.yml), then pushes it as <version>-r<n>, which never moves, signs
+# it, with provenance and SBOM, moves <major>.<minor> and latest to it, and scans it
+# (image-publish.yml). <version> stays the image that was
 # released. Runs from main only, in the environment "ghcr-rebuild", which has no reviewers, and
 # only while the repository variable IMAGE_RELEASE_ENABLED is "true" (RELEASING.md). A failed
 # rebuild opens an issue, or comments on the open one.
@@ -61,7 +62,22 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
+      - name: The release is published
+        id: published
+        # a newer tag waits for its approval, or a release did not push its image: nothing to rebuild
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if out="$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1)"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            # only "not found" means not published; any other answer of the registry fails the run
+            grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$VERSION exists: $out"; exit 1; }
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:$VERSION is not published: no rebuild." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Build the tag's image for amd64
+        if: steps.published.outputs.published == 'true'
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
@@ -69,14 +85,21 @@ jobs:
           docker build --pull --file "$RUNNER_TEMP/release/docker/Dockerfile" --tag rebuild "$RUNNER_TEMP/release"
       - name: Whether the Debian packages changed
         id: compare
-        # the packages, with their versions, of the rebuild and of the published <major>.<minor>;
-        # npm packages and the browser come from the tag's lock file and do not change
+        if: steps.published.outputs.published == 'true'
+        # the packages, with their versions, of the rebuild and of the published <major>.<minor>, on
+        # amd64; npm packages and the browser come from the tag's lock file and do not change
         env:
           MINOR: ${{ steps.tag.outputs.minor }}
         run: |
-          packages() { docker run --rm --entrypoint dpkg-query "$1" --show --showformat '${Package} ${Version}\n' | sort; }
+          set -euo pipefail
+          packages() {
+            docker run --rm --entrypoint dpkg-query "$1" --show --showformat '${Package} ${Version}\n' | sort > "$2"
+            test -s "$2" || { echo "::error::$1 lists no Debian packages"; exit 1; }
+          }
           docker pull --platform linux/amd64 "$IMAGE:$MINOR"
-          if diff <(packages "$IMAGE:$MINOR") <(packages rebuild) > "$RUNNER_TEMP/packages.diff"; then
+          packages "$IMAGE:$MINOR" "$RUNNER_TEMP/published.txt"
+          packages rebuild "$RUNNER_TEMP/rebuild.txt"
+          if diff "$RUNNER_TEMP/published.txt" "$RUNNER_TEMP/rebuild.txt" > "$RUNNER_TEMP/packages.diff"; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "The rebuild installs the same Debian packages as $IMAGE:$MINOR: nothing to push." >> "$GITHUB_STEP_SUMMARY"
           else
@@ -90,10 +113,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          # GHCR's registry API takes the workflow's token, base64-encoded, as a bearer token
-          tags="$(curl --fail --silent --show-error \
+          set -euo pipefail
+          # GHCR's registry API takes the workflow's token, base64-encoded, as a bearer token; a
+          # Link header means more tags than one page holds, and a number from part of them could
+          # be taken
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/tags.json" \
             --header "Authorization: Bearer $(printf '%s' "$GH_TOKEN" | base64 --wrap=0)" \
-            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/tags/list?n=10000" | jq --raw-output '.tags[]')"
+            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/tags/list?n=10000"
+          if grep -qi '^link:' "$RUNNER_TEMP/headers"; then echo "::error::GHCR listed the tags on more than one page"; exit 1; fi
+          tags="$(jq --raw-output '.tags[]' "$RUNNER_TEMP/tags.json")"
           revision="$(printf '%s\n' "$tags" | scripts/next-image-revision.sh "$VERSION")"
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "The rebuild is $VERSION-r$revision." >> "$GITHUB_STEP_SUMMARY"

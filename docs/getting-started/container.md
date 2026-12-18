@@ -110,7 +110,7 @@ fixes between releases.
 | Tag | What it names |
 | --- | --- |
 | `0.1` | The latest image of 0.1: its latest release, or the latest rebuild of it. |
-| `latest` | The latest image of the latest release. |
+| `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
 | `0.1.0` | The image of that release, built from its tag after its checks. It never moves. |
 | `0.1.0-r1` | The first rebuild of 0.1.0. It never moves. |
 
