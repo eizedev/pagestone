@@ -252,6 +252,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A table, a pivot or line items no longer start at the foot of a page with their heading, header
+  and one row, nor leave their total row alone on a new page. A table starts and ends with at least
+  three rows on a page, its total among the last. A table of more than 1,000 rows prints in
+  chunks. A chunk's repeated header no longer stands alone at the foot of a page: each chunk starts
+  with at least three rows under it ([#234](https://github.com/eizedev/pagestone/issues/234),
+  [#236](https://github.com/eizedev/pagestone/issues/236)).
 - A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
   start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
   drops an id that starts so. Before, a text with an id such as
