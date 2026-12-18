@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { postJson, problemOf, started } from "./helpers.ts";
 import { until } from "./jobs-helpers.ts";
 import { call, httpClient } from "../mcp/client.ts";
+import { waitFor } from "../wait.ts";
 
 /** A request whose pie has only slices of 0: it prints, with the warning pie-all-zero. */
 const ZERO_PIE = {
@@ -146,11 +147,10 @@ test("over HTTP, validate_report leads with the warnings, and a job that stopped
       request: { ...ZERO_PIE, failOn: "warning" },
     });
     const jobId = String(started.data?.["id"]);
-    let job = await call(client, "get_job", { jobId });
-    for (let tries = 0; tries < 200 && job.data?.["state"] !== "failed"; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      job = await call(client, "get_job", { jobId });
-    }
+    const job = await waitFor("the job failed", async () => {
+      const answer = await call(client, "get_job", { jobId });
+      return answer.data?.["state"] === "failed" && answer;
+    });
     assert.equal(job.isError, false);
     assert.match(
       job.text,

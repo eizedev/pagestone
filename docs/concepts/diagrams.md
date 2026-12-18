@@ -27,7 +27,7 @@ one, the image has an empty alternative text.
 
 ## What a diagram can and cannot do
 
-A diagram takes the default design and holds no way out. So:
+A diagram takes the report's design and holds no way out. So:
 
 - Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
   runs.
@@ -39,10 +39,31 @@ A diagram takes the default design and holds no way out. So:
   a style, which could spell an address.
 - The same source gives the same image: ids are counted, not random.
 
-The colours and the font come from the default [design tokens](design-tokens.md). The diagram is
-measured and drawn in the bundled body font, Inter, at the size of `font.size.body`, and the image
-carries the font with it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only: a symbol in a label, such as `→` or `≥`,
-prints in a font of the machine ([SVG](svg.md#fonts)).
+## The design
+
+A diagram is drawn in the request's [design tokens](design-tokens.md), laid over the default design
+as the page's are, so it matches the tables and charts beside it:
+
+| Part of the diagram | Token |
+| --- | --- |
+| the page behind it | `color.surface.page` |
+| the fill of a node, such as a box, and the background of an edge label | `color.surface.subtle` |
+| labels | `color.text.default` |
+| lines, arrows and the borders of nodes | `color.line.strong` |
+| the font and its size | `font.family.body`, `font.size.body` |
+
+Some kinds of diagram keep Mermaid's own sizes for parts of their text, such as the actors and
+messages of a sequence diagram. Parts the table does not name, such as notes, keep Mermaid's own
+colours.
+
+A colour with alpha, or a font name with other characters than letters, digits, spaces, `_` and
+`-`, fails the request with `diagram-design` at the token, as a chart refuses it with
+`chart-design`. A check fails it as well, without drawing.
+
+The diagram is measured and drawn in the body font, and the image carries the bundled Inter with
+it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only:
+a design with another body font, and a symbol in a label such as `→` or `≥`, print in a font of the
+machine ([SVG](svg.md#fonts)).
 
 ## How it is drawn
 
@@ -95,12 +116,7 @@ A diagram that cannot be drawn fails with a `DiagramError`. It names the block's
 report as a JSON Pointer, such as `/sections/0/blocks/2`, and a code. Its message never quotes the
 diagram's text, so it can go into a log.
 
-| Code | What it means |
-| --- | --- |
-| `diagram-source-too-large` | the source is over its limit |
-| `diagram-too-many-edges` | the diagram has more edges than its limit |
-| `diagram-output-too-large` | the SVG is over its limit |
-| `diagram-timeout` | drawing took longer than its limit |
-| `diagram-syntax` | Mermaid cannot read the source; the error names the line when Mermaid does |
-| `diagram-content` | the SVG holds something a report does not take, such as a link |
-| `diagram-aborted` | the page that drew the diagram crashed or navigated away |
+Its code starts with `diagram-`; the
+[problems](../reference/problems.md#blocks-charts-text-and-diagrams) page lists each with what it
+means and what to do. A design token a diagram cannot use fails as a `DiagramDesignError`, with
+the token's path, such as `/tokens/tokens/color/line/strong` ([the design](#the-design)).

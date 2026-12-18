@@ -8,6 +8,7 @@ description: Every code Pagestone answers with, errors and warnings together - i
 Pagestone prints where it can, warns about what prints but looks poor, and fails only where it
 cannot print the request as sent. Every error and every warning has a code that stays the same on
 every installation: match on the code, not on the message. This page lists every code. The command
+`pagestone explain <code>` prints the same entry, with an example where one helps.
 
 ## Levels
 
@@ -63,6 +64,7 @@ the command line, in Problem Details.
 | <span id="pie-many-slices"></span>`pie-many-slices` | warning | A pie has more than 12 slices: their labels crowd together and move away from their slices. | Show the data as a bar chart, or group the small slices into one slice in the data set. [more](../concepts/charts.md#pie) |
 | <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
 | <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md#pie) |
+| <span id="text-glyph-missing"></span>`text-glyph-missing` | warning | The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs. | Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs. [more](../concepts/templates.md#fonts) |
 
 ## The request
 
@@ -75,7 +77,7 @@ the command line, in Problem Details.
 | <span id="render-warnings"></span>`render-warnings` | critical | The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |
 | <span id="report-too-large"></span>`report-too-large` | critical | The report is over a limit of its print budget, such as its pages or the cells it prints. `budget` names the setting, its limit and what was counted. | Print less, such as fewer rows, or ask the operator to raise the setting `budget` names. [more](../concepts/limits.md#a-report-over-its-budget) |
 | <span id="job-timeout"></span>`job-timeout` | critical | The render took longer than its time limit. The message names the step that was running. | Render a smaller report, or send it to the REST API as a job, which has a longer limit. [more](../concepts/index.md#the-time-limit-of-a-render) |
-| <span id="locale"></span>`locale` | critical | A language tag that is not well formed, carries an extension, or has no locale data. | Give a BCP 47 tag such as de-CH, without extensions. [more](../concepts/locale.md) |
+| <span id="locale"></span>`locale` | critical | A language tag that is not a BCP 47 tag, carries an extension (`-u-`, `-t-` or `-x-`), or names a language without locale data, such as `xx` or `und`. | Give a BCP 47 tag such as de-CH, without extensions. [more](../concepts/locale.md) |
 | <span id="time-zone"></span>`time-zone` | critical | A time zone that is neither an IANA time zone nor a fixed offset. | Give a zone such as Europe/Zurich or UTC, or an offset such as +01:00. [more](../concepts/locale.md) |
 | <span id="currency"></span>`currency` | critical | A currency format without a currency code, or with a code the locale data does not know. | Give an ISO 4217 code, such as EUR. [more](../concepts/locale.md) |
 | <span id="format"></span>`format` | critical | A number or date format the formatters cannot use, such as too many fraction digits. | Correct the format the message names. [more](formats.md) |
@@ -94,18 +96,18 @@ the command line, in Problem Details.
 | <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#errors) |
 | <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#errors) |
 | <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
-| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#errors) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#errors) |
 
 ## Blocks, charts, text and diagrams
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="block-data-missing"></span>`block-data-missing` | critical | A block names a data set the request does not have. | Add the data set to the request, or correct the block's `data`. [more](blocks.md#errors) |
-| <span id="block-column-missing"></span>`block-column-missing` | critical | A block names a column its data set does not have, or a total names a column the table does not show. | Correct the column's name. [more](blocks.md#errors) |
-| <span id="block-value"></span>`block-value` | critical | A value cannot be shown as the block asks, such as text in a column to add up or a date that does not exist. | Fix the value, or the block's field the path names. [more](blocks.md#errors) |
-| <span id="block-format"></span>`block-format` | critical | A format the block gives cannot be used, such as currency without a known currency code. | Correct the format the message names. [more](formats.md) |
+| <span id="block-data-missing"></span>`block-data-missing` | critical | A block names a data set the request does not have; validation of a request finds it first. | Add the data set to the request, or correct the block's `data`. [more](blocks.md#errors) |
+| <span id="block-column-missing"></span>`block-column-missing` | critical | A block names a column its data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs. | Correct the column's name. [more](blocks.md#errors) |
+| <span id="block-value"></span>`block-value` | critical | A value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist or a tax rate above 100. In a line items block, also a taxed line without the words for its tax. | Fix the value, or the block's field the path names. [more](blocks.md#errors) |
+| <span id="block-format"></span>`block-format` | critical | A format the block gives cannot be used, such as currency without a known currency code, or a pair with both a number and a date format. | Correct the format the message names. [more](formats.md) |
 | <span id="block-image"></span>`block-image` | critical | An image is not the type it declares, or a drawing holds what a report does not take. | Send the image in the type it declares, and leave out of a drawing what a report does not take. [more](../concepts/svg.md) |
-| <span id="block-too-large"></span>`block-too-large` | critical | A block is over one of its limits. | Show less, or ask the operator to raise the limit the message names. [more](blocks.md#errors) |
+| <span id="block-too-large"></span>`block-too-large` | critical | A block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's. | Show less, or ask the operator to raise the limit the message names. [more](blocks.md#errors) |
 | <span id="block-view"></span>`block-view` | critical | A pivot's view has an issue pivotkit counts as an error. `issues` lists each with its code and path. | Fix each issue at its path; pivotkit's docs explain the codes. [more](blocks.md#errors) |
 | <span id="block-column-case"></span>`block-column-case` | critical | A pivot's data set has column names that differ only in case, which a pivot reads as one. | Rename one of the columns. [more](blocks.md#errors) |
 | <span id="chart-shape"></span>`chart-shape` | critical | A chart of a type that does not exist, or with a field that is missing or wrong. | Correct the field the message names. [more](../concepts/charts.md#limits) |
@@ -121,6 +123,7 @@ the command line, in Problem Details.
 | <span id="text-output-too-large"></span>`text-output-too-large` | critical | A text block's HTML is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
 | <span id="text-table-too-large"></span>`text-table-too-large` | critical | A table in a text block is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
 | <span id="text-nesting-too-deep"></span>`text-nesting-too-deep` | critical | A text block nests its elements deeper than its limit. | Nest lists and quotes less deeply. [more](../concepts/text.md#limits) |
+| <span id="diagram-design"></span>`diagram-design` | critical | A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`. | Give the token an opaque colour or a plain font name. [more](../concepts/diagrams.md#the-design) |
 | <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
 | <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
 | <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
@@ -174,10 +177,10 @@ the command line, in Problem Details.
 | <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after `jobs.ttlMs`. [more](rest-api.md#jobs) |
 | <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds `Retry-After` names. [more](rest-api.md#jobs) |
 | <span id="job-no-result"></span>`job-no-result` | critical | The job has no PDF: it failed or was cancelled. Its status has the problem. | Read the job's problem, fix the request and start a new job. [more](rest-api.md#jobs) |
-| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`. [more](rest-api.md#jobs) |
-| <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the server sends none. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
-| <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is no `https` address the server can use. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
-| <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The webhook's host is not one the operator allows. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
+| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written. [more](rest-api.md#jobs) |
+| <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the operator has not switched webhooks on. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The operator allows only some webhook hosts, and this is not one of them. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
 | <span id="tool-unknown"></span>`tool-unknown` | critical | An MCP call names a tool the server does not offer. | List the tools again; the job tools need the REST server. [more](mcp.md#the-tools) |
 | <span id="schema-block-unknown"></span>`schema-block-unknown` | critical | `get_schema` names a block type the schema does not have. | Ask `get_schema` for the report schema, which lists the block types. [more](mcp.md#the-tools) |
 | <span id="internal"></span>`internal` | fault | An error nobody planned for, in the server or the command line. It names only the kind of error. | This is a bug. Report it with the request's id, or the command and the version. [more](rest-api.md#answers) |
@@ -187,6 +190,7 @@ the command line, in Problem Details.
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
 | <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
+| <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
 | <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
 | <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |

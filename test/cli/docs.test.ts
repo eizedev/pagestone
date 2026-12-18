@@ -32,7 +32,7 @@ test("the page lists every exit code, in order", async () => {
 
 test("the page lists every option of the help", async () => {
   const listed = (await table("Options")).map(([option]) => option).join(" ");
-  const help = ["overview", "render", "validate", "install-browser", "token"] as const;
+  const help = ["overview", "render", "validate", "explain", "install-browser", "token"] as const;
   const options = new Set(
     help.flatMap((topic) => helpText(topic, "x").match(/--[a-z][a-z-]*/g) ?? []),
   );
@@ -40,7 +40,7 @@ test("the page lists every option of the help", async () => {
 });
 
 test("the catalogue of codes explains every code the command line gives itself", () => {
-  const source = ["problems.ts", "files.ts", "commands.ts", "browser.ts"]
+  const source = ["problems.ts", "files.ts", "commands.ts", "browser.ts", "explain.ts"]
     .map((file) => readFileSync(new URL(`../../src/cli/${file}`, import.meta.url), "utf8"))
     .join("\n");
   const used = new Set(

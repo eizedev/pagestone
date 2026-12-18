@@ -12,7 +12,7 @@ const request = (caller: string) => ({ caller, bounded: true });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 /** Takes a slot for `caller` and notes in `order` when it got it. */
-function waitFor(slots: Slots, caller: string, order: string[], name = caller) {
+function takeSlot(slots: Slots, caller: string, order: string[], name = caller) {
   return slots.take(never, job(caller)).then((release) => {
     order.push(name);
     return release;
@@ -23,8 +23,8 @@ test("the slots give a slot in the order one caller asked, once the one before g
   const slots = new Slots({ count: 1, waitList: 4, waitPerCaller: 4 });
   const order: string[] = [];
   const first = await slots.take(never, job("a"));
-  const second = waitFor(slots, "a", order, "second");
-  const third = waitFor(slots, "a", order, "third");
+  const second = takeSlot(slots, "a", order, "second");
+  const third = takeSlot(slots, "a", order, "third");
   first();
   first(); // giving it back twice frees no second slot
   await settle();
@@ -40,7 +40,7 @@ test("the slots let callers take turns, so one caller's many renders hold up no 
   let release = await slots.take(never, job("a"));
   // a asks three times, then b, c and b again
   const asked = ["a1", "a2", "a3", "b1", "c1", "b2"];
-  const waits = new Map(asked.map((name) => [name, waitFor(slots, name[0] ?? "", order, name)]));
+  const waits = new Map(asked.map((name) => [name, takeSlot(slots, name[0] ?? "", order, name)]));
   for (let turn = 0; turn < asked.length; turn += 1) {
     release();
     await settle();
@@ -57,7 +57,7 @@ test("the slots run as many renders at once as there are slots", async () => {
   const second = await slots.take(never, request("a"));
   assert.equal(slots.full, true);
   const order: string[] = [];
-  const third = waitFor(slots, "a", order);
+  const third = takeSlot(slots, "a", order);
   assert.equal(slots.waiting, 1);
   second();
   (await third)();

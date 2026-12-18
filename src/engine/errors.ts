@@ -10,7 +10,7 @@ import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
-import { DiagramError } from "./diagram/errors.ts";
+import { DiagramDesignError, DiagramError } from "./diagram/errors.ts";
 import { JobTimeoutError, type JobStep } from "./job.ts";
 import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
@@ -104,7 +104,11 @@ export function describeError(
 /** The problem of an engine error, as describeError says, without the link to its code's entry. */
 function describeCoded(error: unknown, branding: Branding): EngineProblem | undefined {
   // the data set in the request, or "" for data read without a request; a design error's token
-  if (error instanceof DataError || error instanceof ChartDesignError) {
+  if (
+    error instanceof DataError ||
+    error instanceof ChartDesignError ||
+    error instanceof DiagramDesignError
+  ) {
     return atPath(error.code, error.message, error.path);
   }
   if (

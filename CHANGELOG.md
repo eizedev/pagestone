@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
+  and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
+  report with a diagram, with the new code `diagram-design`. With the default design, diagrams
+  look as before ([#364](https://github.com/eizedev/pagestone/issues/364)).
 - The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
   default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
@@ -20,13 +24,22 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
+  Chinese ones. It says how many, never which, and its hint says that a font of the machine may
+  still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
   warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
+- `pagestone explain <code>` prints a code's entry of the problems page: its level, what happened,
+  what to do, an example where one helps and the docs link, with `--json` as one object. A name
+  that is no code fails with `code-unknown` and names the nearest codes
+  ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
+  instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
+  [#392](https://github.com/eizedev/pagestone/issues/392)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -198,6 +211,9 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+  The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
+  as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
+  ([#276](https://github.com/eizedev/pagestone/issues/276)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
@@ -469,6 +485,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A section's title no longer stands alone at the foot of a page. When the section's first block,
+  such as a chart or columns, does not fit below it, the title moves to the next page with it
+  ([#407](https://github.com/eizedev/pagestone/issues/407)).
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
   only where all of them fit. A pie has a legend below; in a narrow column its slices carry only
@@ -488,6 +507,10 @@ All notable changes to Pagestone are listed here. The format follows
   the lowest positive ones. A missing cell prints with an outline and a dash, so
   it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
+- The fonts section names the scripts the bundled fonts cover. A character none of them has, such
+  as a Chinese one, prints in a font of the machine, and in the container image as a missing-glyph
+  sign; the image check makes sure
+  ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both

@@ -6,14 +6,15 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
-import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
+import { renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
 import type { RenderRequest } from "../../../src/engine/schema/types.ts";
 import { examples } from "./examples.ts";
 import { lettersOf, marginsOf, type Margins } from "./margins.ts";
+import { testEngine } from "../pdf/trap.ts";
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();
