@@ -157,6 +157,7 @@ async function docsOf(
   options: StartOptions,
   settings: Settings,
 ): Promise<Pick<Configured, "docs" | "docsState">> {
+  // the name as the operator set it: the resolved branding holds the default in its place
   const nameSet = brandingFromEnvironment(options.env).name !== undefined;
   if (!docsWanted(settings.docs, nameSet)) return { docs: undefined, docsState: "off" };
   const docs = await readDocsSite(options.docsDir ?? DOCS_DIR);

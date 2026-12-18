@@ -44,7 +44,7 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 /** A script written into a page, without a `src`: the theme's own, such as its colour scheme. */
-const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script>/g;
+const INLINE_SCRIPT = /<script>([\s\S]*?)<\/script[^>]*>/gi;
 
 /**
  * The policy of the site: its own origin only. The theme draws its icons from `data:` images in
@@ -78,7 +78,10 @@ function policyOf(pages: readonly string[]): string {
 export async function readDocsSite(dir: string): Promise<DocsSite | undefined> {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(
     (error: unknown) => {
-      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      // no folder, or a file in its place: no site
+      if (["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) {
+        return undefined;
+      }
       throw error;
     },
   );
@@ -142,7 +145,10 @@ export async function answerDocs(
     }
     throw noSuchPage();
   }
-  const body = await readFile(path);
+  // a file gone since the start, which an operator should not do to the image, is no page
+  const body = await readFile(path).catch((error: unknown) => {
+    throw (error as NodeJS.ErrnoException).code === "ENOENT" ? noSuchPage() : error;
+  });
   response.writeHead(200, {
     ...COMMON_HEADERS,
     "content-type": TYPES[extname(file)] ?? "application/octet-stream",

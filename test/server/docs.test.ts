@@ -5,8 +5,9 @@
 // (.github/workflows/image-check.yml).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { rmSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { DOCS_SCRIPT, docsSite, problemOf, started, type Started } from "./helpers.ts";
 
@@ -136,4 +137,24 @@ test("serves no docs where docs.serve is off, or where the installation has none
   assert.deepEqual([off.status, off.line], [404, "off"]);
   const none = await docsWith({ PAGESTONE_DOCS_SERVE: "on" }, dirname(site));
   assert.deepEqual([none.status, none.line], [404, "none"]);
+});
+
+test("takes a file where the site's folder should be as no site", async () => {
+  const file = join(dirname(site), "secret.txt");
+  const none = await docsWith({ PAGESTONE_DOCS_SERVE: "on" }, file);
+  assert.deepEqual([none.status, none.line], [404, "none"]);
+});
+
+test("answers a file gone since the start as no page", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pagestone-docs-test-"));
+  writeFileSync(join(root, "index.html"), "<!doctype html><title>Home</title>");
+  writeFileSync(join(root, "gone.css"), "body {}");
+  const running = await started({}, undefined, root);
+  try {
+    rmSync(join(root, "gone.css"));
+    assert.deepEqual(await problemOf(await get(running, "/docs/gone.css")), [404, "not-found"]);
+  } finally {
+    await running.server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
 });

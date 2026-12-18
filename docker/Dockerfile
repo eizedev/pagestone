@@ -68,12 +68,15 @@ RUN python3 -m venv /tmp/zensical \
 COPY zensical.toml ./
 COPY overrides/ overrides/
 COPY docs/ docs/
+# the templates page includes the example requests
+COPY examples/ examples/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN sh scripts/docs-assets.sh \
-  && sed -i -e '/^site_url = /d' -e '/^repo_url = /d' -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \
+  && sed -i -e '/^site_url = /d' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+    -e '/^edit_uri = /d' zensical.toml \
   && /tmp/zensical/bin/zensical build --strict --clean
 
 FROM base

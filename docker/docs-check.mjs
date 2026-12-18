@@ -13,22 +13,27 @@ const playwright =
   process.env.PLAYWRIGHT_CORE ?? "/opt/pagestone/node_modules/playwright-core/index.mjs";
 const { chromium } = await import(playwright);
 
-const base = new URL(process.argv[2] ?? process.argv[1] ?? "http://127.0.0.1:8080");
+// `node - <address>` gives the address after node and the dash
+const base = new URL(process.argv[2] ?? "http://127.0.0.1:8080");
 const failures = [];
 
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage();
-  page.on("request", (request) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  // the context's requests: the page's and its workers', such as the search's
+  context.on("request", (request) => {
     const url = new URL(request.url());
     if (url.protocol !== "data:" && url.origin !== base.origin) {
       failures.push(`a request to another origin: ${url.origin}${url.pathname}`);
     }
   });
-  page.on("console", (message) => {
+  const reports = (message) => {
     if (/Content Security Policy/i.test(message.text()))
       failures.push(`a policy report: ${message.text()}`);
-  });
+  };
+  page.on("console", reports);
+  page.on("worker", (worker) => worker.on("console", reports));
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (event) => {
       console.error(`Content Security Policy: ${event.violatedDirective} ${event.blockedURI}`);

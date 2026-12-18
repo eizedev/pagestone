@@ -123,26 +123,27 @@ jobs:
           docker compose "${offline[@]}" logs
           docker compose "${offline[@]}" down
           test "$status" = 0 || { echo "::error::The server without a network failed"; exit 1; }
-      - name: Once the name is set, the server serves no docs
+      - name: Once the name is set, or docs.serve is off, the server serves no docs
         # the pages name Pagestone throughout, so a name of the operator's switches them off (#38)
         run: |
-          docker compose --file docker/compose.yaml run --rm -T --no-deps \
-            --env PAGESTONE_BRANDING_NAME="Acme Reports" --entrypoint node pagestone \
-            --input-type=module -e '
-              import { spawn } from "node:child_process";
-              import { setTimeout } from "node:timers/promises";
-              const server = spawn("pagestone-server", { stdio: "inherit" });
-              try {
-                let status;
-                for (let tries = 0; tries < 60 && status === undefined; tries += 1) {
-                  await setTimeout(500);
-                  status = await fetch("http://127.0.0.1:8080/docs/").then((answer) => answer.status, () => undefined);
+          for setting in 'PAGESTONE_BRANDING_NAME=Acme Reports' PAGESTONE_DOCS_SERVE=off; do
+            docker compose --file docker/compose.yaml run --rm -T --no-deps --env "$setting" \
+              --entrypoint node pagestone --input-type=module -e '
+                import { spawn } from "node:child_process";
+                import { setTimeout } from "node:timers/promises";
+                const server = spawn("pagestone-server", { stdio: "inherit" });
+                try {
+                  let status;
+                  for (let tries = 0; tries < 60 && status === undefined; tries += 1) {
+                    await setTimeout(500);
+                    status = await fetch("http://127.0.0.1:8080/docs/").then((answer) => answer.status, () => undefined);
+                  }
+                  if (status !== 404) throw new Error(`/docs/ answered ${status}, not 404`);
+                } finally {
+                  server.kill("SIGTERM");
                 }
-                if (status !== 404) throw new Error(`/docs/ answered ${status}, not 404`);
-              } finally {
-                server.kill("SIGTERM");
-              }
-            '
+              ' || { echo "::error::With $setting, /docs/ is still served"; exit 1; }
+          done
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
         # another language still prints, also when the environment asks Chromium for German
