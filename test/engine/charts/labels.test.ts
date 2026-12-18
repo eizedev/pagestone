@@ -37,9 +37,11 @@ suite("fitLabel", () => {
     for (const line of shown.split("\n")) assert.ok(textWidth(line, SIZE, "regular") <= width);
   });
 
-  test("breaks a word wider than the room between its characters", () => {
+  test("shortens a word wider than the room, and breaks one that is the whole label", () => {
     const width = textWidth("WWWW", SIZE, "regular");
     assert.equal(fitLabel("WWWWWW", width, SIZE, 2), "WWWW\nWW");
+    const shown = fitLabel("WWWWWW W", width, SIZE, 2).split("\n");
+    assert.ok(shown[0]?.endsWith("\u2026") && shown[1] === "W", shown.join(" | "));
   });
 
   test("keeps the line breaks of the label", () => {

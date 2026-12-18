@@ -44,7 +44,12 @@ function wrapped(text: string, width: number, size: number): string[] {
     }
     if (line !== "") lines.push(line);
     line = "";
-    // a word wider than the room breaks between its characters
+    // a word wider than the room is shortened beside other words, so it is not torn apart; a
+    // label of that one word alone breaks between its characters
+    if (!fits(word) && text.includes(" ")) {
+      lines.push(shortened(word, width, size));
+      continue;
+    }
     for (const character of word) {
       if (line !== "" && !fits(line + character)) {
         lines.push(line);

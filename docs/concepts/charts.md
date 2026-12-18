@@ -194,8 +194,8 @@ Every category, every row and column of a heatmap, and every series in the legen
 | In the legend | a third of the chart's width | one |
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
-A label wraps at spaces, inside a word only where the word alone is wider than its room, and its
-last line ends with an ellipsis when more would follow. Two labels side by side keep half a line
+A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
+wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it. Two labels side by side keep half a line
 apart. The room
 is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
 Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
