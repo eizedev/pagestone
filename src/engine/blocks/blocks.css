@@ -73,7 +73,8 @@ h3.ps-heading {
 /*
  * a table starts and ends with at least three rows on a page, its total row among the last ones;
  * the heading before it keeps with it (above).
- * Chromium follows break-before on table rows; test/engine/blocks/table-break.test.ts prints it
+ * Chromium follows break-before on table rows; test/engine/blocks/table-break.test.ts prints it.
+ * The three is KEPT_ROWS in table/print.ts, which keeps a last chunk from being shorter
  */
 .ps-table table:first-child tbody tr:nth-child(-n + 3),
 .ps-table table:last-child tbody tr:nth-last-child(-n + 2) {

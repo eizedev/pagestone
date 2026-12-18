@@ -1,6 +1,7 @@
-// Where a table breaks across pages, printed through the engine: a table starts with its heading,
-// its header and at least three rows on a page, and ends with at least three, its total among them. A report is printed with ever more lines of text before the table, so
-// the table's start and its end each pass the foot of a page once.
+// Where a table breaks across pages, printed through the engine. A table starts with its heading,
+// its header and at least three rows on a page. It ends with at least three, its total among them.
+// A report is printed with ever more lines of text before the table, so the table's start and its
+// end each pass the foot of a page once.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
