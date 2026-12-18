@@ -2,6 +2,7 @@
 // the file with the same keys, ranges and defaults the check applies (check.ts). scripts/schemas.ts
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
+import { ISSUER_LIMITS } from "../auth/issuers.ts";
 import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
 import { SETTINGS, UNBOUNDED, type IntegerSetting, type Setting } from "./settings.ts";
@@ -19,6 +20,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
   log: "What the REST server logs on standard error, and how.",
   auth: "How the REST server signs callers in.",
+  docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -54,6 +56,48 @@ const TOKEN_ENTRY = {
   },
 } as const;
 
+/** A text of one line, at most `max` characters. */
+const line = (max: number, description: string) => ({
+  type: "string",
+  minLength: 1,
+  maxLength: max,
+  description,
+});
+
+/** One entry of auth.issuers, as issuers.ts checks it. */
+const ISSUER_ENTRY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["issuer", "audience", "scopes"],
+  properties: {
+    issuer: {
+      ...line(
+        ISSUER_LIMITS.issuerLength,
+        "Unique. Matched exactly against a token's iss, a trailing slash included.",
+      ),
+      format: "uri",
+      pattern: "^https?://",
+    },
+    audience: line(ISSUER_LIMITS.textLength, "Must be one of a token's aud values."),
+    scopes: {
+      type: "object",
+      additionalProperties: false,
+      required: ["claim", "map"],
+      description: "The values of one claim of the token, mapped to scopes.",
+      properties: {
+        claim: line(ISSUER_LIMITS.textLength, "The claim, such as groups."),
+        map: {
+          type: "object",
+          maxProperties: ISSUER_LIMITS.mapValues,
+          description:
+            "A value of the claim and the scopes it gives. A value not listed gives none.",
+          additionalProperties: { type: "array", uniqueItems: true, items: { enum: [...SCOPES] } },
+        },
+      },
+    },
+  },
+} as const;
+
 /**
  * What is known of a setting's ceiling, as the reference page and the schema state it; `link`,
  * such as the issue that measures it, follows "not measured yet" in brackets.
@@ -67,14 +111,19 @@ type Node = { type: string; description: string; [key: string]: unknown };
 
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
-  if (setting.kind === "tokens") {
+  if (setting.kind === "tokens" || setting.kind === "issuers") {
     return {
       type: "array",
-      description: `The setting ${setting.key}, set only in this file. Without it, the server has no sign-in.`,
-      items: TOKEN_ENTRY,
+      description: `The setting ${setting.key}, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.`,
+      ...(setting.kind === "tokens"
+        ? { items: TOKEN_ENTRY }
+        : { items: ISSUER_ENTRY, maxItems: ISSUER_LIMITS.issuers }),
     };
   }
-  const description = `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
+  const description =
+    setting.variable === null
+      ? `The setting ${setting.key}, set only in this file.`
+      : `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
   switch (setting.kind) {
     case "integer":
       return {
@@ -142,6 +191,7 @@ export function configSchema(): object {
       jobs: group("jobs"),
       log: group("log"),
       auth: group("auth"),
+      docs: group("docs"),
     },
   };
 }

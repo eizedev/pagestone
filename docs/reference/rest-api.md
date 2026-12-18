@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas it serves and the OpenAPI document.
+description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
 ---
 
 # REST API
@@ -37,9 +37,10 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
 
-The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
-browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+The server listens first, so `/healthz` answers at once, then starts the browser and checks it,
+and reads the keys of its [issuers](tokens.md#the-issuers-keys). `/readyz` answers 503 until the
+browser passed its check and, with issuers but no static token, the keys of one of them are read,
+and again once the server shuts down. A browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
 The server logs to standard error: a line when it starts, is ready and stops, one per request but
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
@@ -56,9 +57,8 @@ port 8080, the usual port of a web service besides 80, on `127.0.0.1` by default
 speaks plain HTTP; put a proxy in front of it for TLS.
 
 **With sign-in**, the server may listen on any address. Sign-in is on once the configuration
-sets `auth.tokens` ([tokens](tokens.md)): every route but the open ones then needs a token, on
-loopback too, and `server.allowUnauthenticated` changes nothing.
-Sign-in with OpenID Connect comes with [#35](https://github.com/eizedev/pagestone/issues/35).
+sets `auth.tokens` or `auth.issuers` ([tokens](tokens.md)): every route but the open ones then
+needs a token, on loopback too, and `server.allowUnauthenticated` changes nothing.
 
 **Without sign-in**, anyone who reaches the server can render with its time and memory. So it
 listens on loopback by default, and refuses to start on any other address unless
@@ -83,8 +83,9 @@ too.
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
+| `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started, no issuer's keys are read on a server without static tokens, or the server shuts down; `detail` names which, in fixed words. |
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
@@ -165,22 +166,33 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
-| 429 | a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
+| 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping` |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 
-The server renders one request at a time; the others wait in the order they came. A request
-waits and renders within `limits.jobTimeoutMs`, 60 s by default
+The server runs a few renders at once, as many as fit in its container
+([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
+caller who sends many requests holds up no one else. A request waits and renders within
+`limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
 at most that long for its answer, counted from when its body has been read. Past it, the answer
 is 422 with the code `job-timeout`; its `detail` says whether the request was still waiting for its
 turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
-How many renders run at once, how many may wait, and the answer for a full wait list come with
-[#33](https://github.com/eizedev/pagestone/issues/33).
+A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
+right after it if the wait list filled meanwhile:
+
+- when `limits.concurrency.waitList` requests wait already, or `limits.concurrency.waitPerCaller`
+  of its own caller;
+- when its wait, estimated from the renders that start before it and the last renders' times,
+  plus one render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders.
+
+Its `Retry-After` estimates the seconds until its turn would come
+([capacity](operations.md#capacity)). Send the request
+again after that, or send it as a [job](#jobs), which waits without a connection.
 
 ## Jobs
 
@@ -234,7 +246,9 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
   expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
+  measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
+  with the other renders, as its caller, but the wait list's own limits do not count it.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
 their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
@@ -242,8 +256,9 @@ request again. A render stops within moments, except while it reads the data or 
 which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
 
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
-exist. With sign-in, the caller is the [token](tokens.md) it signed in with, by its name, and
-`jobs.maxPerOwner` counts per token. Without sign-in, all callers are the same one, and the job's
+exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
+issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
+per caller. Without sign-in, all callers are the same one, and the job's
 id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
 
 ## The schemas
@@ -266,6 +281,29 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
   optional fields, so a file is never immutable.
 - **Validation** reads the copies Pagestone comes with and never fetches these
   ([network requests](../network-requests.md)).
+
+## The docs
+
+The container image holds these docs, built from the same commit as the image, and its server
+serves them under `/docs/`: `http://127.0.0.1:8080/docs/`. A page has the path it has on the
+[docs site](https://pagestone.dev/), such as `/docs/reference/rest-api/`, and the docs work without
+a network.
+An installation from npm has no docs to serve.
+
+- **When**: the setting `docs.serve` ([configuration](configuration.md#the-docs-settings)) is
+  `auto` by default, which serves the docs while the [branding](branding.md) keeps the name
+  Pagestone. Once `branding.name` is set, they are off: the pages name Pagestone throughout, and an
+  operator who removed the name gets no page that shows it again. `on` serves them anyway, `off`
+  never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
+  list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
+  where the installation has no docs.
+- **Open**: the docs need no token, also with sign-in. Like the schemas, they hold nothing of the
+  installation.
+- **Links**: every docs link of the server and the command line, in errors, in the help and in the
+  OpenAPI document, starts with the branding setting `docsUrl`. For links to the copy in the image,
+  set it to the server's address and `/docs/`, such as `https://reports.example/docs/`.
+- **Only the server's own origin**: every page carries a content security policy that lets it
+  load nothing from another host. The pages' links to other sites, such as GitHub, stay links.
 
 ## The OpenAPI document
 

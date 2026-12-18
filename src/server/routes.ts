@@ -7,14 +7,15 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
-import { authorize, refuseTokenInQuery, type SignIn } from "./auth.ts";
+import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
+import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { render, type Renderer } from "./render.ts";
+import { admit, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 
@@ -27,6 +28,8 @@ export interface Routes extends Renderer {
   readonly openapi: object;
   /** The answers under /v1/schemas/ by their path (servedSchemas). */
   readonly schemas: ReadonlyMap<string, Served>;
+  /** The docs served under /docs/, if the operator wants them and the installation has them. */
+  readonly docs: DocsSite | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
   /** The configured tokens; undefined without sign-in. */
@@ -36,6 +39,8 @@ export interface Routes extends Renderer {
    * and the only one who sees them. Without sign-in every caller is the same one.
    */
   readonly ownerOf: (said: Said) => string;
+  /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
+  readonly callerOf: (address: string | undefined, said: Said) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -79,11 +84,14 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
     scope: "render",
     methods: {
-      POST: async (message, response, routes) => {
+      POST: async (message, response, routes, { said }) => {
         // made before the body is read, so a caller that leaves between its last byte and its turn
         // is noticed too
         const gone = goneSignal(response);
-        const pdf = await render(await sent(message, routes), routes, gone).catch(
+        const caller = routes.callerOf(message.socket.remoteAddress, said);
+        // a request the server has no room for is refused before its body is read
+        admit(routes, caller);
+        const pdf = await render(await sent(message, routes), routes, gone, caller).catch(
           (error: unknown) => {
             throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
           },
@@ -127,7 +135,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       GET: (_message, response, routes) => {
         const because = notReadyBecause(routes.ready);
-        if (because === undefined) json(response, 200, { status: "ready" });
+        // how many issuers' keys are not loaded, never which: the route is open
+        const notLoaded = routes.ready.issuers?.notLoaded().length ?? 0;
+        const counted = notLoaded === 0 ? {} : { issuersNotLoaded: notLoaded };
+        if (because === undefined) json(response, 200, { status: "ready", ...counted });
         else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
       },
     },
@@ -161,6 +172,13 @@ function targetOf(target = "/"): URL {
   }
 }
 
+/** The route of the docs in `site`, open to everyone: `id` is the part of the path after `/docs`. */
+const docsRoute = (site: DocsSite): Route => ({
+  // the docs of the software, not data of the installation (decision on #38)
+  scope: "open",
+  methods: { GET: (_message, response, _routes, { id }) => answerDocs(response, site, id) },
+});
+
 /** The route of a schema or their list, open to everyone: its answer was made at the start. */
 const schemaRoute = (answer: Served): Route => ({
   scope: "open",
@@ -172,8 +190,8 @@ const schemaRoute = (answer: Served): Route => ({
 });
 
 /**
- * The route of `path`: its path as the route table or the schemas name it, and the part `{id}`
- * of it.
+ * The route of `path`: its path as the route table, the schemas or the docs name it, and the
+ * part `{id}` of it.
  */
 function found(
   path: string,
@@ -182,6 +200,10 @@ function found(
   if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
   const schema = routes.schemas.get(path);
   if (schema !== undefined) return { route: schemaRoute(schema), named: path, id: "" };
+  if (routes.docs !== undefined && (path === "/docs" || path.startsWith("/docs/"))) {
+    // the route's name, never the page the caller asked for
+    return { route: docsRoute(routes.docs), named: "/docs/{page}", id: path.slice("/docs".length) };
+  }
   for (const { pattern, path: named, route } of JOB_ROUTES) {
     const id = pattern.exec(path)?.[1];
     if (id !== undefined) return { route, named, id };
@@ -252,7 +274,7 @@ export async function handle(
   try {
     const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
     probe = isProbe;
-    if (needs !== "open") authorize(message, routes.signIn, needs, said);
+    if (needs !== "open") await authorize(message, routes.signIn, needs, said);
     await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and

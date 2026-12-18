@@ -87,10 +87,16 @@ code 2 and says why. With tokens, replace the `--env` with
 `--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
-started, and unhealthy while the server shuts down. The check asks `127.0.0.1` on the port
+started, and unhealthy while the server shuts down. A server with
+[OpenID Connect issuers](../reference/tokens.md#the-issuers-keys) and no static token is healthy
+only once it read an issuer's keys, so start the provider first, or also set a static token. The check asks `127.0.0.1` on the port
 `PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
 configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
 address that includes loopback.
+
+The server serves these docs under `/docs/`, built from the same commit as the image:
+`http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
+set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
 
 `docker stop` sends `SIGTERM`: the server finishes the renders it has
 ([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
@@ -135,6 +141,8 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
+- **The docs site.** The image build builds it as the docs site is built, from the repository and
+  the pinned shared design, and the server serves it under `/docs/`.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
@@ -153,7 +161,7 @@ image hardened. Keep these settings when you write your own:
 | `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`: give them a volume of their own. |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
-| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |

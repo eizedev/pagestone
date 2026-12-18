@@ -1,19 +1,20 @@
 // The operator's settings: one table of every key with its default, the values it allows, its
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
-// sign-in) are a number, a host and a yes or no; its log's settings are each one of a few words;
-// the API tokens (#34) are a list, set only in the configuration file, since a list does not fit
-// a variable. The check of what an operator set
-// (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
-// are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
-// default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
-import { isIP } from "node:net";
-import { isAbsolute } from "node:path";
+// sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
+// docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
+// lists, set only in the configuration file, since a list does not fit a variable. The check of
+// what an operator set (check.ts) and the reference page (scripts/settings.ts writes
+// docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
+// the engine's own tables, so a default is defined once. What a ceiling is, and that none is
+// measured yet (#237): the page.
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import type { RenderOptions } from "../render.ts";
+import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
 /** What every setting has, whatever its kind. */
@@ -44,10 +45,9 @@ export interface IntegerSetting extends SettingBase {
   readonly maxReason: string | null;
 }
 
-/** A setting that is true or false. */
+/** A setting that is true or false; one of auth, set only in the file, has no variable. */
 interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
-  readonly variable: string;
   readonly default: boolean;
 }
 
@@ -58,9 +58,12 @@ interface HostSetting extends SettingBase {
   readonly default: string;
 }
 
-/** The list of static API tokens: only in the file, and without a default, which means no sign-in. */
-interface TokensSetting extends SettingBase {
-  readonly kind: "tokens";
+/**
+ * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
+ * and without a default: without both, the server has no sign-in.
+ */
+interface ListSetting extends SettingBase {
+  readonly kind: "tokens" | "issuers";
   readonly variable: null;
   readonly default: null;
 }
@@ -84,10 +87,11 @@ interface ChoiceSetting extends SettingBase {
 }
 
 export type Setting =
-  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | TokensSetting;
+  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | ListSetting;
 
 /** The value of a setting, of its kind. */
-export type SettingValue = number | boolean | string | readonly TokenEntry[];
+export type SettingValue =
+  number | boolean | string | readonly TokenEntry[] | readonly IssuerEntry[];
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -102,23 +106,31 @@ export interface Settings {
    * must not stand in for the rest.
    */
   readonly blockLimits: Partial<BlockLimits>;
+  /** How many renders the REST server runs at once, and how many may wait (#33). */
+  readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
   readonly server: ServerSettings;
   /** The jobs of the REST server (#32). */
   readonly jobs: JobSettings;
   /** What the REST server logs, and how. */
   readonly log: LogSettings;
+  /** Whether the REST server serves the docs of the container image (#38). */
+  readonly docs: DocsSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
 }
 
-/** How the REST server signs callers in (docs/reference/tokens.md). */
+/**
+ * How the REST server signs callers in (docs/reference/tokens.md). It has sign-in once tokens or
+ * issuers are set, even as an empty list, which lets no caller in.
+ */
 interface AuthSettings {
-  /**
-   * The static API tokens, or null when none are set: the server then has no sign-in. An empty
-   * list is sign-in without a token, so every route but the open ones answers 401.
-   */
+  /** The static API tokens, or null when none are set. */
   readonly tokens: readonly TokenEntry[] | null;
+  /** The OpenID Connect issuers whose access tokens sign in, or null when none are set. */
+  readonly issuers: readonly IssuerEntry[] | null;
+  /** Plain http to an issuer on a loopback address: for a test issuer only. */
+  readonly allowInsecureIssuers: boolean;
 }
 
 /** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
@@ -164,6 +176,17 @@ export interface LogSettings {
   readonly address: (typeof LOG_ADDRESS)[number];
 }
 
+/**
+ * The values of `docs.serve`: `auto` serves the docs while the operator keeps the name Pagestone,
+ * since the pages name it throughout, and not once `branding.name` is set (decision on #38).
+ */
+const DOCS_SERVE = Object.freeze(["auto", "on", "off"] as const);
+
+/** Whether the REST server serves the docs that come with it (docs/reference/rest-api.md). */
+export interface DocsSettings {
+  readonly serve: (typeof DOCS_SERVE)[number];
+}
+
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
@@ -176,6 +199,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   server: "PAGESTONE_SERVER_",
   jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
+  docs: "PAGESTONE_DOCS_",
 });
 
 /**
@@ -257,55 +281,42 @@ const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on"
 /** Where the log's settings are explained. */
 const LOG_DOCS = "reference/operations.md#settings";
 
-const choice = (name: keyof LogSettings, values: readonly string[]): ChoiceSetting =>
-  Object.freeze({
-    kind: "choice",
-    key: `log.${name}`,
-    variable: variableOf(`log.${name}`),
-    default: LOG_DEFAULTS[name],
-    values,
-    docs: LOG_DOCS,
-  });
+/** The docs of a server that sets nothing: served while the name is Pagestone's. */
+const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
 
-/** The longest host name DNS allows. */
-const HOST_LENGTH = 253;
+/** A setting `key` that is one of `values`, explained at `docs`. */
+const choice = (
+  key: string,
+  values: readonly string[],
+  value: string,
+  docs: string,
+): ChoiceSetting =>
+  Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
-/** Whether `value` names a host: an IP address, or a host name of letters, digits, hyphens and dots. */
-export function isHost(value: string): boolean {
-  if (isIP(value) !== 0) return true;
-  return (
-    value.length <= HOST_LENGTH &&
-    /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$/i.test(value)
-  );
-}
+/** The list `auth.<kind>` of the sign-in, set only in the file. */
+const list = (kind: ListSetting["kind"], docs: string): ListSetting =>
+  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"). A job is for a
- * report too slow for a waiting connection, so it gets five times the 60 s of a synchronous render,
- * a first value until #33 measures one. A result is kept one hour (#32). The counts bound what
- * grows with the jobs: a waiting job holds its request in memory, up to limits.requestBytes, and a
- * stored PDF its disk, up to 256 MiB, the limit of the PDF check.
+ * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
+ * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
+ * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
+ * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
+ * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
+ * at the limit of the PDF check. In the container image they are in its temporary folder, which
+ * is memory, so they count against the container's memory limit.
  */
 const JOB_DEFAULTS: JobSettings = {
   timeoutMs: 5 * JOB_LIMITS.timeoutMs,
   ttlMs: 60 * 60 * 1000,
   dir: "",
   maxQueued: 20,
-  maxStoredBytes: 1024 * 1024 * 1024,
+  maxStoredBytes: 256 * 1024 * 1024,
   maxPerOwner: 10,
 };
 
 /** Where the jobs' settings are explained. */
 const JOBS_DOCS = "reference/rest-api.md#jobs";
-
-/** The longest path most file systems take (PATH_MAX on Linux). */
-const PATH_LENGTH = 4096;
-
-/** Whether `value` is the absolute path of a folder, without a control character. */
-export function isFolder(value: string): boolean {
-  // eslint-disable-next-line no-control-regex -- a control character is what is refused
-  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
-}
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
@@ -345,6 +356,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
     ),
   ),
+  setting(`${GROUP}.concurrency.slots`, CONCURRENCY_DEFAULTS.slots, 0, CONCURRENCY_DOCS),
+  setting(`${GROUP}.concurrency.waitList`, CONCURRENCY_DEFAULTS.waitList, 0, CONCURRENCY_DOCS),
+  setting(
+    `${GROUP}.concurrency.waitPerCaller`,
+    CONCURRENCY_DEFAULTS.waitPerCaller,
+    1,
+    CONCURRENCY_DOCS,
+  ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
     kind: "host",
@@ -372,15 +391,18 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
-  choice("level", LOG_LEVELS),
-  choice("format", LOG_FORMATS),
-  choice("address", LOG_ADDRESS),
+  choice("log.level", LOG_LEVELS, LOG_DEFAULTS.level, LOG_DOCS),
+  choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
+  choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
+  choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  list("tokens", "reference/tokens.md"),
+  list("issuers", "reference/tokens.md#openid-connect"),
   Object.freeze({
-    kind: "tokens",
-    key: "auth.tokens",
+    kind: "boolean",
+    key: "auth.allowInsecureIssuers",
     variable: null,
-    default: null,
-    docs: "reference/tokens.md",
+    default: false,
+    docs: "reference/tokens.md#a-test-issuer",
   }),
 ]);
 
@@ -415,11 +437,15 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
+    concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
+    docs: group("docs", DOCS_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
+      issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
+      allowInsecureIssuers: all["auth.allowInsecureIssuers"] as boolean,
     }),
   });
 }

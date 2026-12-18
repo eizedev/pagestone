@@ -94,3 +94,12 @@ test("the Compose file publishes the server without sign-in on the host's loopba
   const published = [...compose.matchAll(/^\s+- "([^"]+:\d+:\d+)"$/gm)].map(([, port]) => port);
   assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
 });
+
+test("the image builds its docs with the commit of the shared design the docs site uses", () => {
+  const image = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(read("docker/Dockerfile"))?.[1];
+  const site = /eizedev\/brand\/docs-site@([0-9a-f]{40})/.exec(
+    read(".github/workflows/docs-build.yml"),
+  )?.[1];
+  assert.ok(image !== undefined && site !== undefined);
+  assert.equal(image, site);
+});

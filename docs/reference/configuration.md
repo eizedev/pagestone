@@ -91,6 +91,9 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#svg-drawing) |
+| `limits.concurrency.slots` | `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` | 0 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitList` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST` | 4 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitPerCaller` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER` | 2 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
 
 <!-- End of the written table. -->
 
@@ -122,7 +125,7 @@ jobs the server holds at once.
 | `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
 | `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
 
 <!-- End of the written table. -->
@@ -142,11 +145,29 @@ what the settings do are on [operations and logs](operations.md).
 
 <!-- End of the written table. -->
 
-## The server's tokens
+## The docs' settings
 
-`auth.tokens` is the list of tokens the REST server signs callers in with. It has no variable and
-no default: it is set only in the configuration file, and without it the server has no sign-in.
-Its entries and how to make them: [tokens](tokens.md#the-entries).
+Whether the REST server serves the docs that come with the container image under `/docs/`. `auto`
+serves them while the [branding](branding.md) keeps the name Pagestone, and not once
+`branding.name` is set, since the pages name Pagestone throughout. The
+[REST API](rest-api.md#the-docs) describes the route.
+
+<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `docs.serve` | `PAGESTONE_DOCS_SERVE` | `auto` | `auto`, `on`, `off` | [why](../reference/rest-api.md#the-docs) |
+
+<!-- End of the written table. -->
+
+## The server's sign-in
+
+`auth.tokens` is the list of static tokens the REST server signs callers in with, and
+`auth.issuers` the list of OpenID Connect issuers whose access tokens it takes. Neither has a
+variable or a default: they are set only in the configuration file, and without both the server
+has no sign-in. Their entries: [tokens](tokens.md#the-entries) and
+[issuers](tokens.md#openid-connect). `auth.allowInsecureIssuers`, also only in the file, allows a
+[test issuer](tokens.md#a-test-issuer) on plain `http`; it is `false` by default.
 
 ## Checked before the start
 

@@ -162,8 +162,8 @@ render fails with the limit's code:
 The largest report measured, 500 sections of 1,000 text blocks, rendered in about a second. The
 heap stays at least six times the output limit, so a large page never comes close to the heap
 limit. Each render gets a fresh worker, which sees no environment variable and none of an earlier
-render. Each running render can take up to its heap; the limit on parallel jobs
-([#33](https://github.com/eizedev/pagestone/issues/33)) bounds them together.
+render. Each running render can take up to its heap; the server's slots bound them together
+([capacity](../reference/operations.md#capacity)).
 
 A worker is a thread of the Node.js process, not a process of its own. The limits end a template
 that runs away, but an error that ends Node.js itself, rather than the worker, ends the whole

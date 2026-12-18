@@ -8,6 +8,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
+  issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
+  to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
+  signature, algorithm, issuer, audience and times of every token. An access token's jobs belong
+  to its issuer and subject. A token of an issuer whose keys are not read yet gets 503
+  `sign-in-unavailable` with `Retry-After`. Without static tokens, `/readyz` answers ready once
+  one issuer's keys are read; `issuersNotLoaded` counts the others. The log names an access token's `issuer` and
+  `subject`, and writes `issuer_loaded` and `issuer_unavailable` lines.
+  `auth.allowInsecureIssuers` allows a test issuer on plain `http` to loopback
+  ([#35](https://github.com/eizedev/pagestone/issues/35)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
@@ -27,9 +37,17 @@ All notable changes to Pagestone are listed here. The format follows
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
   that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).
-- The REST server renders one request at a time. Waiting for its turn counts against
-  `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
-  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The REST server runs as many renders at once as fit in its container's memory limit, no more
+  than its CPUs, or as many as the new setting `limits.concurrency.slots` says. Its start line
+  names the number and where it came from. Callers take turns in the wait list. Waiting for a turn
+  counts against `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`. A
+  request past `limits.concurrency.waitList` or its caller's share,
+  `limits.concurrency.waitPerCaller`, or one that could not finish in time, gets 429
+  `server-busy` at once, with `Retry-After` from the last renders' times. The
+  [operations page](https://pagestone.dev/reference/operations/#capacity) has the measurement
+  behind the defaults ([#31](https://github.com/eizedev/pagestone/issues/31),
+  [#33](https://github.com/eizedev/pagestone/issues/33),
+  [#277](https://github.com/eizedev/pagestone/issues/277)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
@@ -40,11 +58,17 @@ All notable changes to Pagestone are listed here. The format follows
   sees it; without, its id is the secret. The
   new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
   `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
-  and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
+  and how many jobs there may be; past a limit the answer is 429 `server-busy` with
+  `Retry-After`, for `jobs.maxQueued` from the renders' times. A `job-timeout`
   of `/v1/render` points to the jobs. The log names a job by its `jobId` on the lines of its
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The container image holds these docs, built from the same commit, and its server serves them
+  under `/docs/` with the file names of the docs site. They need no sign-in, load nothing from
+  another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
+  new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
+  `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
@@ -360,6 +384,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart treats every category, label, series and column name as plain text, also a name that
+  JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
+  build in the package keys the text width cache of `zrender` with an object without a prototype
+  ([#304](https://github.com/eizedev/pagestone/pull/304)).
+- Validation refuses a chart block that lacks a field its chart type needs or has one it does not
+  take, such as a pie with `series`. The error names that field. This holds for
+  `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render
+  validates first, so it now fails with `request-invalid` and the issue `required` or `not`, where
+  it failed with `block-value`. Before, only the render refused such a block
+  ([#289](https://github.com/eizedev/pagestone/issues/289)).
 - A plain line chart's value axis spans its values only where the chart's number format shows each
   label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
   one value or equal values. Before, values close together compared with the format, such as 0.3 and

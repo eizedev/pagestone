@@ -160,6 +160,31 @@
               "default": 2097152
             }
           }
+        },
+        "concurrency": {
+          "type": "object",
+          "description": "limits.concurrency",
+          "additionalProperties": false,
+          "properties": {
+            "slots": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.slots; the environment variable PAGESTONE_LIMITS_CONCURRENCY_SLOTS wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 0
+            },
+            "waitList": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitList; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 4
+            },
+            "waitPerCaller": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitPerCaller; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER wins over it. Its ceiling is not measured yet.",
+              "minimum": 1,
+              "default": 2
+            }
+          }
         }
       }
     },
@@ -220,7 +245,7 @@
           "type": "integer",
           "description": "The setting jobs.maxStoredBytes; the environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over it.",
           "minimum": 1,
-          "default": 1073741824
+          "default": 268435456
         },
         "maxPerOwner": {
           "type": "integer",
@@ -262,7 +287,7 @@
       "properties": {
         "tokens": {
           "type": "array",
-          "description": "The setting auth.tokens, set only in this file. Without it, the server has no sign-in.",
+          "description": "The setting auth.tokens, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -293,6 +318,74 @@
               }
             }
           }
+        },
+        "issuers": {
+          "type": "array",
+          "description": "The setting auth.issuers, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["issuer", "audience", "scopes"],
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "description": "Unique. Matched exactly against a token's iss, a trailing slash included.",
+                "format": "uri",
+                "pattern": "^https?://"
+              },
+              "audience": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "Must be one of a token's aud values."
+              },
+              "scopes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["claim", "map"],
+                "description": "The values of one claim of the token, mapped to scopes.",
+                "properties": {
+                  "claim": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The claim, such as groups."
+                  },
+                  "map": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "description": "A value of the claim and the scopes it gives. A value not listed gives none.",
+                    "additionalProperties": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": { "enum": ["render"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": 10
+        },
+        "allowInsecureIssuers": {
+          "type": "boolean",
+          "description": "The setting auth.allowInsecureIssuers, set only in this file.",
+          "default": false
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "description": "Whether the REST server serves the docs that come with the container image under /docs/.",
+      "additionalProperties": false,
+      "properties": {
+        "serve": {
+          "type": "string",
+          "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
+          "enum": ["auto", "on", "off"],
+          "default": "auto"
         }
       }
     }

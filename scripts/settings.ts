@@ -1,7 +1,6 @@
 // Writes the tables of the operator's settings into docs/reference/configuration.md, each
 // between its marker comment and the end marker, from SETTINGS (src/engine/settings/settings.ts):
-// the limits of a render, then the server's own settings, then its log's. The prose around them is written by
-// hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
+// one table for each group of STARTS, in its order. The prose around them is written by hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -22,6 +21,7 @@ export const STARTS = {
     "<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->",
   jobs: "<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->",
   log: "<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->",
+  docs: "<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -71,6 +71,8 @@ function allowed(setting: Setting): string {
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";
+    case "issuers":
+      return "a list of issuers";
   }
 }
 

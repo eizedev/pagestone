@@ -867,7 +867,110 @@
                 "required": []
               }
             },
-            "required": ["type", "chart", "data"]
+            "required": ["type", "chart", "data"],
+            "allOf": [
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "line" } } },
+                "then": {
+                  "required": ["category", "series"],
+                  "properties": {
+                    "category": { "description": "A line chart needs category." },
+                    "series": { "description": "A line chart needs series." },
+                    "stacked": { "not": {}, "description": "A line chart takes no stacked." },
+                    "horizontal": { "not": {}, "description": "A line chart takes no horizontal." },
+                    "value": { "not": {}, "description": "A line chart takes no value." },
+                    "donut": { "not": {}, "description": "A line chart takes no donut." },
+                    "min": { "not": {}, "description": "A line chart takes no min." },
+                    "max": { "not": {}, "description": "A line chart takes no max." },
+                    "label": { "not": {}, "description": "A line chart takes no label." },
+                    "x": { "not": {}, "description": "A line chart takes no x." },
+                    "y": { "not": {}, "description": "A line chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "bar" } } },
+                "then": {
+                  "required": ["category", "series"],
+                  "properties": {
+                    "category": { "description": "A bar chart needs category." },
+                    "series": { "description": "A bar chart needs series." },
+                    "area": { "not": {}, "description": "A bar chart takes no area." },
+                    "value": { "not": {}, "description": "A bar chart takes no value." },
+                    "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                    "min": { "not": {}, "description": "A bar chart takes no min." },
+                    "max": { "not": {}, "description": "A bar chart takes no max." },
+                    "label": { "not": {}, "description": "A bar chart takes no label." },
+                    "x": { "not": {}, "description": "A bar chart takes no x." },
+                    "y": { "not": {}, "description": "A bar chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "pie" } } },
+                "then": {
+                  "required": ["category", "value"],
+                  "properties": {
+                    "category": { "description": "A pie chart needs category." },
+                    "value": { "description": "A pie chart needs value." },
+                    "series": { "not": {}, "description": "A pie chart takes no series." },
+                    "area": { "not": {}, "description": "A pie chart takes no area." },
+                    "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                    "stacked": { "not": {}, "description": "A pie chart takes no stacked." },
+                    "horizontal": { "not": {}, "description": "A pie chart takes no horizontal." },
+                    "min": { "not": {}, "description": "A pie chart takes no min." },
+                    "max": { "not": {}, "description": "A pie chart takes no max." },
+                    "label": { "not": {}, "description": "A pie chart takes no label." },
+                    "x": { "not": {}, "description": "A pie chart takes no x." },
+                    "y": { "not": {}, "description": "A pie chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "gauge" } } },
+                "then": {
+                  "required": ["value"],
+                  "properties": {
+                    "value": { "description": "A gauge chart needs value." },
+                    "category": { "not": {}, "description": "A gauge chart takes no category." },
+                    "series": { "not": {}, "description": "A gauge chart takes no series." },
+                    "area": { "not": {}, "description": "A gauge chart takes no area." },
+                    "labels": { "not": {}, "description": "A gauge chart takes no labels." },
+                    "stacked": { "not": {}, "description": "A gauge chart takes no stacked." },
+                    "horizontal": {
+                      "not": {},
+                      "description": "A gauge chart takes no horizontal."
+                    },
+                    "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                    "x": { "not": {}, "description": "A gauge chart takes no x." },
+                    "y": { "not": {}, "description": "A gauge chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "heatmap" } } },
+                "then": {
+                  "required": ["x", "y", "value"],
+                  "properties": {
+                    "x": { "description": "A heatmap chart needs x." },
+                    "y": { "description": "A heatmap chart needs y." },
+                    "value": { "description": "A heatmap chart needs value." },
+                    "category": { "not": {}, "description": "A heatmap chart takes no category." },
+                    "series": { "not": {}, "description": "A heatmap chart takes no series." },
+                    "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                    "stacked": { "not": {}, "description": "A heatmap chart takes no stacked." },
+                    "horizontal": {
+                      "not": {},
+                      "description": "A heatmap chart takes no horizontal."
+                    },
+                    "donut": { "not": {}, "description": "A heatmap chart takes no donut." },
+                    "min": { "not": {}, "description": "A heatmap chart takes no min." },
+                    "max": { "not": {}, "description": "A heatmap chart takes no max." },
+                    "label": { "not": {}, "description": "A heatmap chart takes no label." }
+                  }
+                }
+              }
+            ]
           }
         }
       ]
@@ -1947,7 +2050,161 @@
                         "required": []
                       }
                     },
-                    "required": ["type", "chart", "data"]
+                    "required": ["type", "chart", "data"],
+                    "allOf": [
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "line" } }
+                        },
+                        "then": {
+                          "required": ["category", "series"],
+                          "properties": {
+                            "category": { "description": "A line chart needs category." },
+                            "series": { "description": "A line chart needs series." },
+                            "stacked": {
+                              "not": {},
+                              "description": "A line chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A line chart takes no horizontal."
+                            },
+                            "value": { "not": {}, "description": "A line chart takes no value." },
+                            "donut": { "not": {}, "description": "A line chart takes no donut." },
+                            "min": { "not": {}, "description": "A line chart takes no min." },
+                            "max": { "not": {}, "description": "A line chart takes no max." },
+                            "label": { "not": {}, "description": "A line chart takes no label." },
+                            "x": { "not": {}, "description": "A line chart takes no x." },
+                            "y": { "not": {}, "description": "A line chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "bar" } }
+                        },
+                        "then": {
+                          "required": ["category", "series"],
+                          "properties": {
+                            "category": { "description": "A bar chart needs category." },
+                            "series": { "description": "A bar chart needs series." },
+                            "area": { "not": {}, "description": "A bar chart takes no area." },
+                            "value": { "not": {}, "description": "A bar chart takes no value." },
+                            "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                            "min": { "not": {}, "description": "A bar chart takes no min." },
+                            "max": { "not": {}, "description": "A bar chart takes no max." },
+                            "label": { "not": {}, "description": "A bar chart takes no label." },
+                            "x": { "not": {}, "description": "A bar chart takes no x." },
+                            "y": { "not": {}, "description": "A bar chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "pie" } }
+                        },
+                        "then": {
+                          "required": ["category", "value"],
+                          "properties": {
+                            "category": { "description": "A pie chart needs category." },
+                            "value": { "description": "A pie chart needs value." },
+                            "series": { "not": {}, "description": "A pie chart takes no series." },
+                            "area": { "not": {}, "description": "A pie chart takes no area." },
+                            "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                            "stacked": {
+                              "not": {},
+                              "description": "A pie chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A pie chart takes no horizontal."
+                            },
+                            "min": { "not": {}, "description": "A pie chart takes no min." },
+                            "max": { "not": {}, "description": "A pie chart takes no max." },
+                            "label": { "not": {}, "description": "A pie chart takes no label." },
+                            "x": { "not": {}, "description": "A pie chart takes no x." },
+                            "y": { "not": {}, "description": "A pie chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "gauge" } }
+                        },
+                        "then": {
+                          "required": ["value"],
+                          "properties": {
+                            "value": { "description": "A gauge chart needs value." },
+                            "category": {
+                              "not": {},
+                              "description": "A gauge chart takes no category."
+                            },
+                            "series": {
+                              "not": {},
+                              "description": "A gauge chart takes no series."
+                            },
+                            "area": { "not": {}, "description": "A gauge chart takes no area." },
+                            "labels": {
+                              "not": {},
+                              "description": "A gauge chart takes no labels."
+                            },
+                            "stacked": {
+                              "not": {},
+                              "description": "A gauge chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A gauge chart takes no horizontal."
+                            },
+                            "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                            "x": { "not": {}, "description": "A gauge chart takes no x." },
+                            "y": { "not": {}, "description": "A gauge chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "heatmap" } }
+                        },
+                        "then": {
+                          "required": ["x", "y", "value"],
+                          "properties": {
+                            "x": { "description": "A heatmap chart needs x." },
+                            "y": { "description": "A heatmap chart needs y." },
+                            "value": { "description": "A heatmap chart needs value." },
+                            "category": {
+                              "not": {},
+                              "description": "A heatmap chart takes no category."
+                            },
+                            "series": {
+                              "not": {},
+                              "description": "A heatmap chart takes no series."
+                            },
+                            "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                            "stacked": {
+                              "not": {},
+                              "description": "A heatmap chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A heatmap chart takes no horizontal."
+                            },
+                            "donut": {
+                              "not": {},
+                              "description": "A heatmap chart takes no donut."
+                            },
+                            "min": { "not": {}, "description": "A heatmap chart takes no min." },
+                            "max": { "not": {}, "description": "A heatmap chart takes no max." },
+                            "label": { "not": {}, "description": "A heatmap chart takes no label." }
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               ]
