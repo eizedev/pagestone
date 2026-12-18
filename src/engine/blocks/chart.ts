@@ -50,12 +50,12 @@ function checkFields(block: ChartBlock): void {
 }
 
 /** A cell as a category: text or a date as it is, a whole number, such as a year, as its digits. */
-function category(cell: Cell, path: string): Category {
+function category(cell: Cell, path: string, row: number): Category {
   if (typeof cell === "string" || (typeof cell === "object" && cell !== null)) return cell;
   if (typeof cell === "number" && Number.isSafeInteger(cell)) return String(cell);
   throw new BlockError(
     "block-value",
-    "Holds a category that is empty, or no text, date or whole number.",
+    `Row ${String(row + 1)} holds a category that is empty, or no text, date or whole number.`,
     path,
   );
 }
@@ -74,10 +74,20 @@ function checkRows(table: Table): void {
   }
 }
 
-/** A cell as a value: a number, or null for an empty cell, which leaves a gap. */
-function value(cell: Cell, path: string): number | null {
+/**
+ * A cell as a value: a number, or null for an empty cell, which leaves a gap. Text is what a CSV
+ * column, or numbers written as JSON strings, hold until the data set's types say number (#287).
+ */
+function value(cell: Cell, path: string, row: number): number | null {
   if (cell === null || typeof cell === "number") return cell;
-  throw new BlockError("block-value", "Holds a value that is no number.", path);
+  const at = `Row ${String(row + 1)}`;
+  throw new BlockError(
+    "block-value",
+    typeof cell === "string"
+      ? `${at} holds text, not a number. Give the column the type number in the data set's types.`
+      : `${at} holds ${typeof cell === "boolean" ? "true or false" : "a date"}, not a number.`,
+    path,
+  );
 }
 
 /** The values of a named column, one per row. */
@@ -85,10 +95,10 @@ function column<T>(
   table: Table,
   name: string,
   path: string,
-  read: (cell: Cell, path: string) => T,
+  read: (cell: Cell, path: string, row: number) => T,
 ) {
   const index = columnIndex(table, name, path);
-  return table.rows.map((row) => read(row[index] ?? null, path));
+  return table.rows.map((row, i) => read(row[index] ?? null, path, i));
 }
 
 /** The key of a category, so a date and the same text stay two categories. */
