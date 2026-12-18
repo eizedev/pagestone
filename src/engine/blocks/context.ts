@@ -1,10 +1,10 @@
-// What a block needs beside its own fields: the resolved locale, the request's data sets and the
-// report's print budget.
+// What a block needs beside its own fields: the resolved locale, the request's data sets, the
+// report's print budget, the operator's logo, and the diagrams and charts drawn before the blocks.
 import type { BudgetCounter } from "../budget.ts";
 import type { ChartPlacement } from "./chart.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
-import type { DiagramBlock } from "../schema/types.ts";
+import type { DiagramBlock, Picture } from "../schema/types.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
 export interface BlockContext {
@@ -22,6 +22,11 @@ export interface BlockContext {
    * renderDocument always gives one; a block rendered on its own without it counts nothing.
    */
   readonly budget?: BudgetCounter;
+  /**
+   * The operator's logo (branding setting `logo`, read by brandingLogo in logo.ts), which a cover
+   * shows when it sends no logo of its own.
+   */
+  readonly logo?: Picture;
   /**
    * The image of a diagram block, drawn before the blocks render (templates/document.ts): drawing
    * takes a browser and time, rendering a block neither. Undefined for a block that was not drawn.

@@ -2,6 +2,7 @@
 // parts, and the status and code of each body it cannot read. The print engine is a fake.
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
+import { connect } from "node:net";
 import { after, before, suite, test } from "node:test";
 import { FAKE_PDF, postJson, problemOf, started, type Started } from "./helpers.ts";
 
@@ -109,7 +110,7 @@ suite("multipart", () => {
       ["services", "name\nmail\n"],
       ["other", "x"],
     ]);
-    assert.equal(unknown.status, 422);
+    assert.deepEqual(await problemOf(unknown), [422, "content"]);
   });
 
   test("refuses a part sent twice, and a request part that is not UTF-8", async () => {
@@ -123,4 +124,31 @@ suite("multipart", () => {
     const notUtf8 = await postParts(running.server, [["request", latin]]);
     assert.deepEqual(await problemOf(notUtf8), [400, "request-syntax"]);
   });
+});
+
+test("a refused body flows on for a moment after its answer, then the connection ends", async () => {
+  const running = await started({ PAGESTONE_LIMITS_REQUEST_BYTES: "4096" });
+  try {
+    const { port } = new URL(running.server.url);
+    const socket = connect(Number(port), "127.0.0.1");
+    let answer = "";
+    socket.on("data", (chunk: Buffer) => (answer += chunk.toString()));
+    const ended = new Promise<number>((resolve) =>
+      socket.on("close", () => {
+        resolve(performance.now());
+      }),
+    );
+    socket.write(
+      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" +
+        "Content-Length: 100000000\r\n\r\n" +
+        "x".repeat(1000),
+    );
+    const begun = performance.now();
+    // the caller sends no more and never ends its body
+    const closedAt = await ended;
+    assert.match(answer, /^HTTP\/1.1 413/);
+    assert.ok(closedAt - begun >= 1500, `ended after ${String(closedAt - begun)} ms`);
+  } finally {
+    await running.server.close();
+  }
 });

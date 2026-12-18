@@ -7,6 +7,7 @@ import {
   renderOptionsOf,
   renderPdf,
   type Branding,
+  type Picture,
   type ChromiumEngine,
   type Settings,
 } from "../engine/index.ts";
@@ -18,6 +19,8 @@ export interface Renderer {
   readonly engine: ChromiumEngine;
   readonly settings: Settings;
   readonly branding: Branding;
+  /** The operator's logo for covers without their own, read at the start. */
+  readonly logo?: Picture | undefined;
   readonly slots: Slots;
 }
 
@@ -28,7 +31,7 @@ export interface Renderer {
  */
 export async function render(
   { request, contents }: Sent,
-  { engine, settings, branding, slots }: Renderer,
+  { engine, settings, branding, logo, slots }: Renderer,
   signal: AbortSignal,
 ): Promise<Uint8Array> {
   const limit = settings.jobTimeoutMs;
@@ -55,6 +58,7 @@ export async function render(
       mermaid: engine,
       contents,
       branding,
+      ...(logo === undefined ? {} : { logo }),
     });
   } catch (error) {
     // the limit the operator set, not the time that was left of it

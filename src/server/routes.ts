@@ -2,7 +2,7 @@
 // marked not to be stored, since a PDF or a problem belongs to the one request that asked for it.
 // Every error becomes Problem Details (problem.ts); nothing else reaches the caller.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { formOf, readBody, sentRequest } from "./body.ts";
+import { drain, formOf, readBody, sentRequest } from "./body.ts";
 import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
@@ -100,26 +100,11 @@ const ROUTES: Readonly<Record<string, { method: "GET" | "POST"; handle: Handler 
   },
 };
 
-/** How long the rest of a refused body may flow on before its connection ends. */
-const DRAIN_MS = 2000;
-
-/**
- * Lets the rest of a body the server refused, such as one over the limit, flow on unread for a
- * moment, then ends the connection. Ending it at once would reset it while the caller still sends,
- * and the caller would see the reset instead of the answer; letting it flow without an end would
- * let a caller send without a bound.
- */
-function drain(message: IncomingMessage): void {
-  const timer = setTimeout(() => message.socket.destroy(), DRAIN_MS);
-  message.once("end", () => {
-    clearTimeout(timer);
-  });
-  message.resume();
-}
-
 /** The path of a request target: a query changes nothing, and the host is the caller's to send. */
 function pathOf(target = "/"): string {
   try {
+    // only a path: a target with a host of its own, such as `//host/v1/render`, names no route
+    if (!target.startsWith("/") || target.startsWith("//")) throw new Error("no path");
     return new URL(target, "http://server").pathname;
   } catch {
     throw new HttpProblem(400, {

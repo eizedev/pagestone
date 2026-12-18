@@ -14,6 +14,7 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
+export { brandingLogo, readBrandingLogo } from "./logo.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -40,6 +41,7 @@ export type {
   LineItem,
   LineItemsBlock,
   PagebreakBlock,
+  Picture,
   PivotBlock,
   Report,
   RenderRequest,

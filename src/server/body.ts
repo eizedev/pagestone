@@ -25,7 +25,7 @@ function tooLarge(limit: number): HttpProblem {
 /**
  * The bytes of the body, at most `limit`; refused unread when its Content-Length says more. A body
  * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
- * would reset the connection, and the caller would never see the answer (routes.ts closes it).
+ * would reset the connection, and the caller would never see the answer (drain ends it).
  */
 export function readBody(
   message: IncomingMessage,
@@ -53,6 +53,27 @@ export function readBody(
     });
     message.once("error", reject);
   });
+}
+
+/** How long the rest of a refused body may flow on before its connection ends. */
+const DRAIN_MS = 2000;
+
+/**
+ * Lets the rest of a body the server refused, such as one over the limit, flow on unread for a
+ * moment after the answer, then ends the connection. Ending it at once would reset it while the
+ * caller still sends, and the caller would see the reset instead of the answer; letting it flow
+ * without an end would let a caller send without a bound.
+ */
+export function drain(message: IncomingMessage): void {
+  const timer = setTimeout(() => message.socket.destroy(), DRAIN_MS);
+  // a timer that keeps nothing alive, gone once the body ends or the caller leaves
+  timer.unref();
+  const done = () => {
+    clearTimeout(timer);
+  };
+  message.once("end", done);
+  message.once("close", done);
+  message.resume();
 }
 
 /** The problem of a body that is not what its content type says. */
@@ -115,7 +136,7 @@ async function partsOf(
   }
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
-    if (parts.has(name)) throw syntax(`The part ${JSON.stringify(name)} is sent twice.`);
+    if (parts.has(name)) throw syntax("A part is sent twice.", "Send each data set in one part.");
     const content = typeof value === "string" ? value : await value.bytes();
     parts.set(name, typeof content === "string" ? new TextEncoder().encode(content) : content);
   }

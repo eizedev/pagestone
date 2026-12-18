@@ -7,13 +7,17 @@
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
+  BLOCK_LIMITS,
+  BrandingError,
   brandingFromEnvironment,
   createChromiumEngine,
   describeError,
+  readBrandingLogo,
   readSettings,
   resolveBranding,
   type Branding,
   type ChromiumEngine,
+  type Picture,
   type Settings,
 } from "../engine/index.ts";
 import { openApiDocument } from "./openapi.ts";
@@ -56,12 +60,20 @@ export function isLoopback(host: string): boolean {
   return isIP(host) === 6 && /^(::1|::ffff:127\.[\d.]+)$/i.test(host);
 }
 
-/** The branding, or a problem line about the variable that is wrong. */
-function brandingOf(env: NodeJS.ProcessEnv): Branding | string {
+/**
+ * The branding and the operator's logo, read once with the image limits the renders use, or the
+ * problem line of a wrong branding variable or logo file.
+ */
+async function brandingOf(
+  env: NodeJS.ProcessEnv,
+  settings: Settings,
+): Promise<{ branding: Branding; logo: Picture | undefined } | string> {
   try {
-    return resolveBranding(brandingFromEnvironment(env));
+    const branding = resolveBranding(brandingFromEnvironment(env));
+    const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
+    return { branding, logo: await readBrandingLogo(branding, limits) };
   } catch (error) {
-    if (error instanceof Error && "code" in error) return error.message;
+    if (error instanceof BrandingError) return error.message;
     throw error;
   }
 }
@@ -91,12 +103,14 @@ function urlOf(server: Server): string {
  */
 async function configured(
   options: StartOptions,
-): Promise<{ settings: Settings; branding: Branding } | typeof SETTINGS_EXIT_CODE> {
+): Promise<
+  { settings: Settings; branding: Branding; logo: Picture | undefined } | typeof SETTINGS_EXIT_CODE
+> {
   const settings = settingsOrExit(await readSettings(options.env), options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const branding = brandingOf(options.env);
-  if (typeof branding === "string") {
-    options.stderr.write(`The server does not start: ${branding}\n`);
+  const branded = await brandingOf(options.env, settings);
+  if (typeof branded === "string") {
+    options.stderr.write(`The server does not start: ${branded}\n`);
     return SETTINGS_EXIT_CODE;
   }
   const { host, allowUnauthenticated } = settings.server;
@@ -107,7 +121,7 @@ async function configured(
     );
     return SETTINGS_EXIT_CODE;
   }
-  return { settings, branding };
+  return { settings, ...branded };
 }
 
 /** How long past the time limit a stop waits for a connection before it ends it. */
@@ -144,18 +158,22 @@ function stopper(server: Server, engine: ChromiumEngine, limit: number): () => P
 export async function startServer(options: StartOptions): Promise<RunningServer | number> {
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const { settings, branding } = config;
+  const { settings, branding, logo } = config;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false };
   const routes: Routes = {
     engine,
     settings,
     branding,
+    logo,
     slots: new Slots(SLOTS),
     ready,
     openapi: openApiDocument(branding),
   };
-  const server = createServer((message, response) => void handle(message, response, routes));
+  const server = createServer((message, response) => {
+    // a failure while answering a failure leaves nothing to tell: the connection ends
+    handle(message, response, routes).catch(() => response.destroy());
+  });
   const { port, host } = settings.server;
   try {
     await listen(server, port, host);

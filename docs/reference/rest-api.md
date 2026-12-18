@@ -24,7 +24,10 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
   ([checked before the start](configuration.md#checked-before-the-start)), as does a wrong
-  [branding](branding.md) variable.
+  [branding](branding.md) variable or a logo file it cannot use. Every variable that starts with
+  `PAGESTONE_SERVER_` must be a setting. On Kubernetes, a Service named `pagestone-server` makes
+  Kubernetes set such variables in every pod of its namespace: give it another name, or set
+  `enableServiceLinks: false`.
 - **An address beyond loopback** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)).
 - **A port in use** stops the start with exit code 1.
@@ -53,8 +56,7 @@ unless `server.allowUnauthenticated` is `true`. Loopback is `localhost`, an addr
 to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
 that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
-open in a browser on the same machine can send it requests: it cannot read the answers, but it can
-use the server's time.
+open in a browser on the same machine can send it requests and make it render.
 
 ## Routes
 
@@ -67,8 +69,9 @@ use the server's time.
 | `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready`. |
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
-method 405 with the code `method-not-allowed` and an `Allow` header. No answer is to be stored:
-each has `Cache-Control: no-store`.
+method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to
+be stored: each has `Cache-Control: no-store`. A request Node.js cannot read as HTTP at all is
+answered by Node.js itself, without a body.
 
 ## Sending a request
 
@@ -102,7 +105,8 @@ on unread for 2 s, then ends the connection. A body of another type is refused b
 
 ## Answers
 
-A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. Every error answers
+A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. Every error of a
+route answers
 with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 `Content-Type: application/problem+json`:
 
