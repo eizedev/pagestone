@@ -182,10 +182,10 @@ jobs:
               if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
             }
             const list = [...fonts].sort().join(", ");
-            console.log(`fonts: ${list}`);
+            console.log("fonts: " + list);
             const other = [...fonts].filter((font) => !/^(Inter-(Regular|Bold)|DejaVuSans(-Bold)?)$/.test(font));
             if (other.length > 0 || ![...fonts].some((font) => /^DejaVuSans(-Bold)?$/.test(font))) {
-              console.log(`::error::The Chinese title prints in other fonts than the docs say: ${list}`);
+              console.log("::error::The Chinese title prints in other fonts than the docs say: " + list);
               process.exit(1);
             }
           ' "$RUNNER_TEMP/report-zh.pdf"
