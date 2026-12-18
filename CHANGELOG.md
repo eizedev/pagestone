@@ -392,6 +392,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's error names the chart block's field and the data row, counted from 1, instead of the
+  chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
+  `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
+  rows. A design token a chart cannot use fails at the token, such as
+  `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
+  missing column says that names match exactly, and when only the case differs
+  ([#288](https://github.com/eizedev/pagestone/issues/288)).
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same

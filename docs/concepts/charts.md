@@ -281,22 +281,20 @@ report draws at most 20 charts, counted before the first. Its charts draw at mos
 together, each chart's counted before it is drawn. Both are part of its
 [print budget](limits.md#the-print-budget).
 
-| Limit | Default | Why |
-| --- | --- | --- |
-| Label | 200 characters | a title, label, category or series name; longer text would be shortened anyway |
-| Series | 24 per chart | a legend with more is not readable on a page |
-| Categories | 1,000 per axis, or slices per pie | a label each needs room, and most would be hidden |
-| Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
-| SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
-| Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
-| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
+| Limit | Default | Code | Why |
+| --- | --- | --- | --- |
+| Label | 200 characters | `chart-label-too-long` | a title, label, category or series name; longer text would be shortened anyway |
+| Series | 24 per chart | `chart-too-many-series` | a legend with more is not readable on a page |
+| Categories | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
+| Values | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
+| SVG | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
+| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
-An error has a code and names the block's field and the limit, and for a value from the data its
-row, counted from 1: `Row 3: The value must be a number from ...` at `/series/1/column`. It never
-names a label, a value or a column from the data. The codes are `chart-shape`, `chart-value`,
-`chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
-`chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. What the block itself names fails with a
-[block error](../reference/blocks.md#errors) at its field: a value that is no number, with its row,
-a number or date format that cannot be used, or a missing column. Column names match exactly, case
-included; the error says when only the case differs.
+An error names the block's field and, for a value from the data, its row, counted from 1:
+`Row 3: The value must be a number from ...` at `/series/1/column`. It never names a label, a value
+or a column from the data. Beside the codes above, `chart-labels-ambiguous` is for labels that look
+the same, `chart-design` for a token, and `chart-shape` and `chart-option` for a chart the engine
+cannot build. What the block itself names fails with a [block error](../reference/blocks.md#errors)
+at its field, such as a value that is no number or a missing column. Column names match exactly,
+case included; the error says when only the case differs.
