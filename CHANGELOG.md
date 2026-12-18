@@ -20,6 +20,10 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The MCP tools put a report's warnings first in their text, one line each with code, place and
+  hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
+  tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
+  warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
@@ -205,9 +209,13 @@ All notable changes to Pagestone are listed here. The format follows
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
   limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
   ([#231](https://github.com/eizedev/pagestone/issues/231)).
-- A key figure with a target marks it met with a check and missed with a cross after the deviation.
-  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
-  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
+- A key figure with a target shows its state at the value. A triangle in `status.ok` or
+  `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
+  target met or missed. The check and the cross are drawn in the text colour, so the state reads
+  in black and white and without telling colours apart. The block has a thin border and no
+  coloured edge. Its status line is `.ps-kpi-status`, with `.ps-kpi-arrow`, `.ps-kpi-deviation` and
+  `.ps-kpi-target` for the target alone ([#96](https://github.com/eizedev/pagestone/issues/96),
+  [#377](https://github.com/eizedev/pagestone/issues/377)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting

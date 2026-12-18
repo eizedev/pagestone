@@ -26,7 +26,7 @@ can offer its own. Pagestone brings five, each with an example request on the
 | --- | --- |
 | `report` | the report's title, then each section with its title and its blocks |
 | `report-landscape` | the same on landscape pages, for wide tables and pivots |
-| `sla` | a service level report: key figures as cards, each section title over a line |
+| `sla` | a service level report: the labels of key figures in capitals, each section title over a line |
 | `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
 | `documentation` | each section numbered and on a new page |
 
