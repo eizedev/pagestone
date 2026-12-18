@@ -8,9 +8,17 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { platform, tmpdir } from "node:os";
+import { basename, dirname, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
@@ -158,6 +166,37 @@ test("a browser's folder is gone once close() resolves, also after Chromium wrot
     readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
     [],
   );
+});
+
+test("Chromium keeps its temporary files in its browser's folder", async () => {
+  const given: (string | undefined)[] = [];
+  const launched: Browser[] = [];
+  const engine = createChromiumEngine({
+    launch: async (profile, options) => {
+      const tmp = options.env?.TMPDIR;
+      given.push(tmp === undefined ? undefined : relative(dirname(profile), tmp));
+      return launchInto(trap, launched)(profile, options);
+    },
+  });
+  await engine.start();
+  try {
+    // a folder of its own beside the profile, removed with it
+    assert.deepEqual(given, ["temp"]);
+    const [browser] = launched;
+    assert.ok(browser);
+    if (platform() === "linux") {
+      // what the running browser got, read from its environment
+      const session = await browser.newBrowserCDPSession();
+      const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+      await session.detach();
+      const id = processInfo.find((info) => info.type === "browser")?.id;
+      const env = readFileSync(`/proc/${String(id)}/environ`, "utf8").split("\0");
+      const tmp = env.find((entry) => entry.startsWith("TMPDIR="))?.slice("TMPDIR=".length);
+      assert.equal(tmp === undefined ? undefined : basename(tmp), "temp");
+    }
+  } finally {
+    await engine.close();
+  }
 });
 
 test("a crashed browser's folder is gone once close() resolves", async () => {
