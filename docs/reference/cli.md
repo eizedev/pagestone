@@ -161,6 +161,7 @@ With `--json`, the same error is one JSON object on one line:
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
 | `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. As text, each is a line of its own |
+| `step` | for `job-timeout`: the step that was running when the time ran out ([the time limit](../concepts/index.md#the-time-limit-of-a-render)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `warnings` | for `render-warnings`: the warnings the render stopped on |
 | `docs` | the code's entry on the [problems](problems.md) page, or for `launch`, `sandbox` and `unsafe` the page of the fix, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |

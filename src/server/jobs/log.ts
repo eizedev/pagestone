@@ -1,8 +1,9 @@
 // The log line of a job that finished (docs/reference/operations.md#events): the event `job`, its
-// id, its state, its problem's code, its warnings' codes and how long it took, never anything of
-// its request. The
-// request that created it has a line of its own with the same jobId.
+// id, its state, its problem's code, place (log-path.ts) and step, its warnings' codes and how
+// long it took, never anything of its request. The request that created it has a line of its own
+// with the same jobId.
 import type { Level, Log } from "../log.ts";
+import { problemFields } from "../log-path.ts";
 import { warningCodes } from "../warnings.ts";
 import type { JobRecord } from "./store.ts";
 
@@ -14,12 +15,13 @@ function levelOf({ state, problem }: JobRecord): Level {
 
 /** Writes the line of a job that finished: succeeded, failed or cancelled. */
 export function logJob(log: Log, record: JobRecord): void {
-  const code = record.problem?.code;
-  log.write(levelOf(record), "job", `job ${record.state}${code === undefined ? "" : ` ${code}`}`, {
+  const fields = record.problem === undefined ? undefined : problemFields(record.problem);
+  const code = fields === undefined ? "" : ` ${fields.code}`;
+  log.write(levelOf(record), "job", `job ${record.state}${code}`, {
     jobId: record.id,
     state: record.state,
     outcome: record.state === "failed" ? "error" : "ok",
-    code,
+    ...fields,
     warnings: warningCodes(record.warnings ?? record.problem?.warnings),
     ms: record.finishedAt === undefined ? undefined : record.finishedAt - record.createdAt,
   });
