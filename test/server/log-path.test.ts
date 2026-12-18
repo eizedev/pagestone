@@ -32,6 +32,15 @@ test("a number stays only as the index of a list the schemas declare", () => {
   assert.equal(logPath("/report/12345"), "/report/*");
   // below a name the caller chose, a number is no index either
   assert.equal(logPath("/tokens/tokens/Marker/sections/7"), "/tokens/tokens/*/sections/*");
+  // a number no list holds: a leading zero, or more digits than any list's size
+  assert.equal(logPath("/tokens/tokens/sections/007"), "/tokens/tokens/sections/*");
+  assert.equal(logPath("/tokens/tokens/lines/4111111111111111"), "/tokens/tokens/lines/*");
+});
+
+test("a field of another type, as a tool's problem may carry, is left out", () => {
+  const fields = problemFields({ code: "x", path: 7, errors: "Marker", step: "Marker" });
+  assert.deepEqual(fields, { code: "x", path: undefined, step: undefined });
+  assert.equal(problemFields({ code: "job-timeout", step: "print" }).step, "print");
 });
 
 test("a schema error's problem has the first error's path", () => {

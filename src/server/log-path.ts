@@ -4,7 +4,7 @@
 // So a segment stays only when it is a property name of the published JSON Schemas, words anyone
 // can read, or an index right after the name of a list; every other segment becomes `*`. Below a
 // `*`, the caller named the place, so an index there is no index of a list either. A caller who
-// names a token group after a list, such as `lines`, can still have a number below it kept.
+// names a token group after a list, such as `lines`, can still have a short number below it kept.
 import { buildSchemas, JOB_STEPS, type JobStep } from "../engine/index.ts";
 
 /** The property names the published schemas declare, and those of them that hold a list. */
@@ -36,6 +36,12 @@ function collect(node: unknown, names: Names): Names {
 
 const NAMES = collect(buildSchemas(), { all: new Set(), lists: new Set() });
 
+/**
+ * A segment that can be an index: no leading zero, and at most 6 digits, more than any list of the
+ * schemas holds. A longer number, such as a card number a caller named a group with, is no index.
+ */
+const INDEX = /^(0|[1-9]\d{0,5})$/;
+
 /** A JSON Pointer's segment, unescaped (RFC 6901). */
 const unescape = (segment: string) => segment.replaceAll("~1", "/").replaceAll("~0", "~");
 
@@ -48,7 +54,7 @@ function logPath(path: string | undefined): string | undefined {
   let previous = "";
   for (const segment of rest) {
     const name = unescape(segment);
-    const index = /^\d+$/.test(segment) && !named && NAMES.lists.has(previous);
+    const index = INDEX.test(segment) && !named && NAMES.lists.has(previous);
     const keep = index || (!/^\d+$/.test(segment) && NAMES.all.has(name));
     kept.push(keep ? segment : "*");
     named ||= !keep;

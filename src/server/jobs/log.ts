@@ -13,12 +13,13 @@ function levelOf({ state, problem }: JobRecord): Level {
 
 /** Writes the line of a job that finished: succeeded, failed or cancelled. */
 export function logJob(log: Log, record: JobRecord): void {
-  const code = record.problem?.code;
-  log.write(levelOf(record), "job", `job ${record.state}${code === undefined ? "" : ` ${code}`}`, {
+  const fields = record.problem === undefined ? undefined : problemFields(record.problem);
+  const code = fields === undefined ? "" : ` ${fields.code}`;
+  log.write(levelOf(record), "job", `job ${record.state}${code}`, {
     jobId: record.id,
     state: record.state,
     outcome: record.state === "failed" ? "error" : "ok",
-    ...(record.problem === undefined ? {} : problemFields(record.problem)),
+    ...fields,
     ms: record.finishedAt === undefined ? undefined : record.finishedAt - record.createdAt,
   });
 }
