@@ -77,16 +77,17 @@ test("a browser that does not start leaves no folder", async () => {
   const ours = `${folderStart()}${String(process.pid)}-`;
   const profiles: string[] = [];
   const engine = createChromiumEngine({
-    // as a browser that wrote into its profile and then failed
+    // as a browser that created its profile, wrote into it and then failed
     launch: (profile) => {
-      profiles.push(profile);
+      mkdirSync(profile);
       writeFileSync(join(profile, "Local State"), "{}");
+      profiles.push(profile);
       return Promise.reject(new Error("no browser here"));
     },
   });
   await rejectsWith(engine.start(), "launch");
   await engine.close();
-  // the control: the launcher got a profile in a folder of this process
+  // the control: the launcher wrote its profile in a folder of this process
   assert.equal(profiles.length, 1);
   assert.ok(profiles[0]?.startsWith(join(temp, ours)));
   assert.deepEqual(
