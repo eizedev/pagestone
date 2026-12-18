@@ -20,8 +20,10 @@ import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
 import { init } from "./library.ts";
 import "./measure.ts";
+import { fitsChart } from "./fit.ts";
+import { gaugeOption } from "./gauge.ts";
 import { withNothing, type Context, type EChartsOption } from "./options.ts";
-import { checkPercentPie, gaugeOption, pieOption } from "./round.ts";
+import { checkPercentPie, pieOption } from "./pie.ts";
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
 export interface ChartRenderOptions {
@@ -173,6 +175,28 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
     );
   }
   return svg;
+}
+
+/**
+ * Whether a chart stays understandable at the size of `options` (fit.ts). A chart that cannot be
+ * drawn counts as fitting: renderChart then refuses it where its block renders.
+ */
+export function chartFits(
+  input: ChartSpec,
+  options: Omit<ChartRenderOptions, "id" | "limits" | "budget">,
+): boolean {
+  try {
+    const width = size(options.width, "width");
+    const height = size(options.height, "height");
+    const theme = chartTheme(options.design ?? tokens);
+    const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
+    // the fit is measured, not drawn: the chart warns where it renders
+    const warn = () => undefined;
+    return fitsChart({ theme, formats, width, height, warn }, checkCaller(input, chartLimits()));
+  } catch (error) {
+    if (error instanceof ChartError) return true;
+    throw error;
+  }
 }
 
 /** Line, bar, pie, gauge and heatmap charts as SVG, drawn by ECharts on the server. */

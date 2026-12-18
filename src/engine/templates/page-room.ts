@@ -4,6 +4,7 @@
 // line or a wider font only make it higher. A row whose cells are all empty holds no line, and
 // printTable does not count it. The report's other blocks are not counted, so the count is a floor.
 import type { PageRoom } from "../budget.ts";
+import { roomOf, type BlockRoom } from "../blocks/room.ts";
 import type { TokenDocument } from "../schema/types.ts";
 import { defaultLength, defaultNumber } from "../tokens/defaults.ts";
 import { resolveTokens } from "../tokens/dtcg.ts";
@@ -38,4 +39,9 @@ export function pageRoom(tokens: TokenDocument | undefined, page: TemplatePage):
   const height = length(side) - length("page.margin.top") - length("page.margin.bottom");
   const line = length("font.size.body") * number("font.line-height.body");
   return { height, row: (line + 2 * length("space.2")) * ROUNDING };
+}
+
+/** The width the blocks of a template's page print in, with the request's design (blocks/room.ts). */
+export function blockRoom(tokens: TokenDocument | undefined, page: TemplatePage): BlockRoom {
+  return roomOf(tokenValues(tokens).length, page);
 }

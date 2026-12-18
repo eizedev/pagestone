@@ -40,7 +40,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
-| `labels` | line, bar, heatmap | print each value |
+| `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
 
@@ -71,9 +71,11 @@ starts:
 
 ### Pie
 
-One slice per row, labelled with its category and value instead of a legend, and with its share
-with [`share`](#fields). A slice of 0 has no area, so it gets no label, and the render
-[warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing.
+One slice per row, named in the legend below and labelled outside with its name, its value and,
+with [`share`](#fields), its share. In a narrow column a slice carries only its share, or its value
+without `share`, and a slice too small for it has its figure in the legend. A slice of 0 has no
+area, so it gets no label, and the render
+[warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing from the pie.
 
 A negative slice, which has no size, fails with `chart-value`. A pie that prints but may mislead
 warns. Slices that are all 0 share no whole, so they draw no pie (`pie-all-zero`). Slices in the
@@ -84,7 +86,7 @@ slices crowd their labels away from the slices (`pie-many-slices`): a bar chart 
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`.
+less than `max`. The arc spans two thirds of a circle, the value prints between its ends.
 
 ### Heatmap
 
@@ -115,16 +117,17 @@ Every category, every row and column of a heatmap, and every series in the legen
 | --- | --- | --- |
 | Below the plot | the category's share of the plot's width | two |
 | Beside horizontal bars and heatmap rows | a quarter of the chart's width | two, one where a bar or row is too low |
-| In the legend | a third of the chart's width | one |
+| In the legend | a third of the chart's width, a whole line in a pie's | one |
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). At 480 points wide, six categories have
-room for about 15 characters on each line, fewer beside wide value labels. Two names or dates that
-print alike, shortened or formatted, warn with `chart-labels-ambiguous` at their field, such as
-`category`; a dense axis warns with `chart-labels-skipped` ([problems](../reference/problems.md)).
+font, Inter, as the PDF prints it; see [fonts](#fonts). At the text width of an A4 page, six
+categories have room for about 15 characters on each line, fewer beside wide value labels. Two
+names or dates that print alike, shortened or formatted, warn with `chart-labels-ambiguous` at
+their field, such as `category`; a dense axis warns with `chart-labels-skipped`
+([problems](../reference/problems.md)).
 
 ## Numbers and dates
 
@@ -152,7 +155,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Values of a heatmap below 0, where they cross it | `color.chart.negative` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
-| Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
+| Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
 Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
