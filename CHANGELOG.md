@@ -247,6 +247,11 @@ All notable changes to Pagestone are listed here. The format follows
   folder of its own there, and the next start of a browser removes the folders of processes that
   no longer run. A container that restarts often collected one profile per kill before
   ([#84](https://github.com/eizedev/pagestone/issues/84)).
+- A Chromium that does not start is no longer started again for every job. After a failed start,
+  jobs fail at once with the same `launch` error for a second, a wait that doubles with each
+  failure in a row up to a minute. A browser refused with `unsafe` stays refused until the process
+  restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
+  request ([#82](https://github.com/eizedev/pagestone/issues/82)).
 - A report of many blocks stops at the render's time limit. Before, each table, pivot or other
   block rendered without a break, so a report of hundreds of tables over a large data set held the
   thread far past the limit and failed only afterwards. Now the render stops at the next block,

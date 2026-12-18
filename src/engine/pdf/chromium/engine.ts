@@ -11,6 +11,7 @@ import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
 import { startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
+import { StartFailures } from "./start-failures.ts";
 
 export interface ChromiumEngineOptions {
   /**
@@ -24,6 +25,8 @@ export interface ChromiumEngineOptions {
    * @internal
    */
   launch?: Launch;
+  /** The clock of the waits after a failed start, in milliseconds. Tests pass their own. @internal */
+  now?: () => number;
 }
 
 const DEFAULT_JOBS_PER_BROWSER = 100;
@@ -45,6 +48,7 @@ class Engine implements ChromiumEngine {
   #current: Generation | undefined;
   readonly #all = new Set<Generation>();
   readonly #closing = new Set<Promise<void>>();
+  readonly #startFailures: StartFailures;
   #closed = false;
 
   constructor(options: ChromiumEngineOptions) {
@@ -56,6 +60,7 @@ class Engine implements ChromiumEngine {
     }
     this.#jobsPerBrowser = jobs;
     this.#launch = options.launch;
+    this.#startFailures = new StartFailures(options.now);
   }
 
   async start(): Promise<void> {
@@ -112,6 +117,8 @@ class Engine implements ChromiumEngine {
   #generation(): Generation {
     if (this.#closed) throw new PdfEngineError("closed", "The PDF engine is closed.");
     if (this.#current !== undefined) return this.#current;
+    // after a failed start, jobs fail with its error for a while instead of starting Chromium
+    this.#startFailures.check();
     const generation: Generation = {
       browser: startChromium(this.#launch),
       jobs: 0,
@@ -123,12 +130,14 @@ class Engine implements ChromiumEngine {
     generation.browser.then(
       // a crashed browser takes no new jobs; the next job starts a fresh one
       (browser) => {
+        this.#startFailures.started();
         browser.on("disconnected", () => {
           this.#forget(generation);
         });
       },
-      // a browser that did not start is tried again by the next job
-      () => {
+      // a browser that did not start is tried again by a later job (start-failures.ts)
+      (error: unknown) => {
+        this.#startFailures.failed(error);
         this.#forget(generation);
       },
     );
