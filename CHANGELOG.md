@@ -503,12 +503,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- The REST page says what `POST /v1/jobs` checks: only the request's schema when the job is
-  created. Errors in the data and the blocks end the job `failed` with their problem; `/v1/validate`
-  finds them before ([#452](https://github.com/eizedev/pagestone/issues/452)).
-- The REST page says how the OpenAPI document resolves without the internet: with the branding
-  setting `schemaBaseUrl` set to the server's own copy of the schemas
-  ([#453](https://github.com/eizedev/pagestone/issues/453)).
+- The REST page and the OpenAPI document say that `POST /v1/jobs` checks only the schemas when it
+  creates a job; data and block errors end the job `failed`
+  ([#452](https://github.com/eizedev/pagestone/issues/452)).
+- The REST page says how the OpenAPI document resolves without the internet: `schemaBaseUrl` set to
+  the server's own copy of the schemas ([#453](https://github.com/eizedev/pagestone/issues/453)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead
