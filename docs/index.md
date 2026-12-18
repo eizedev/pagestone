@@ -1,6 +1,6 @@
 ---
 title: Pagestone
-description: Self-hosted report engine. Send data, text, a report schema and design tokens, and get back a branded multi-page PDF, through REST, a command line or MCP.
+description: Self-hosted report engine. Send your content, a description of the report and your design, and get back a branded multi-page PDF, through REST, a command line or MCP.
 hide:
   - navigation
   - toc
@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. Pagestone works offline, phones home to nobody, and the service and its PDFs take your name and design instead of its own.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline, sends nothing to anyone, and the service and its PDFs take your name and design instead of its own.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
@@ -34,12 +34,12 @@ hide:
 
 ## How it works
 
-You send your content and a short description of the report; Pagestone prints a branded PDF on your server.
+How a report is made:
 
-![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-light.svg#only-light){ .layout-wide }
-![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-dark.svg#only-dark){ .layout-wide }
-![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
-![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-light.svg#only-light){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-dark.svg#only-dark){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
 
 A page of the PDF, and where each part comes from: the content is made of [blocks](reference/blocks.md) of your report, the look comes from your design.
 

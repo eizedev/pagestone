@@ -22,7 +22,7 @@ const SERVER = {
   width: WIDTH - 28,
   height: SERVER_HEIGHT,
 };
-const PDF_TOP = SERVER.y + SERVER_HEIGHT + 50;
+const PDF_TOP = SERVER.y + SERVER_HEIGHT + 80;
 const PDF_X = 40;
 const MIDDLE = WIDTH / 2;
 
@@ -34,7 +34,8 @@ function draw(c: Palette): string[] {
     ...arrowDown(MIDDLE, INPUTS.y + INPUTS_HEIGHT + 8, SERVER.y - 22, c),
     heading("On your server", SERVER.x, SERVER.y - 10, c),
     ...server(SERVER, c).svg,
-    ...arrowDown(MIDDLE, SERVER.y + SERVER_HEIGHT + 8, PDF_TOP - 8, c),
+    ...arrowDown(MIDDLE, SERVER.y + SERVER_HEIGHT + 8, PDF_TOP - 38, c),
+    heading("What you get", SERVER.x, PDF_TOP - 12, c),
     ...output(PDF_X, PDF_TOP, c, true),
   ];
 }

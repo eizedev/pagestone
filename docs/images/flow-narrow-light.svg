@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="360" height="1086" viewBox="0 0 360 1086" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="1116" viewBox="0 0 360 1116" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
 <text x="14" y="22" font-size="13" font-weight="600" fill="#5c6370">What you send</text>
 <rect x="14" y="34" width="332" height="150" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
 <rect x="26" y="48" width="6" height="122" rx="3" fill="#50a14f"/>
@@ -36,8 +36,8 @@
 <text x="44" y="415" font-size="16" font-weight="600" fill="#1f2430">Your design</text>
 <rect x="154" y="398" width="84.8" height="24" rx="12" fill="#c8ccd4"/>
 <text x="196.4" y="415" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">optional</text>
-<text x="44" y="438" font-size="13.5" fill="#5c6370">a template by name (default: report)</text>
-<text x="44" y="457" font-size="13.5" fill="#5c6370">design tokens: colours, layout</text>
+<text x="44" y="438" font-size="13.5" fill="#5c6370">your colours and layout;</text>
+<text x="44" y="457" font-size="13.5" fill="#5c6370">else a built-in design, or your operator's</text>
 <path d="M180 483 V509" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
 <path d="M180 513 L174 503 L186 503 Z" fill="#5c6370"/>
 <text x="14" y="525" font-size="13" font-weight="600" fill="#5c6370">On your server</text>
@@ -57,53 +57,54 @@
 <text x="56" y="863" font-size="13.5" fill="#1f2430">open source, MIT licence</text>
 <path d="M180 881 V911" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
 <path d="M180 915 L174 905 L186 905 Z" fill="#5c6370"/>
-<path d="M40 923 L136.25 923 L150 936.75 L150 1069.67 L40 1069.67 Z" fill="#ffffff"/>
-<path d="M40 923 L136.25 923 L150 936.75 L150 1069.67 L40 1069.67 Z" fill="none" stroke="#1f2430" stroke-width="2" stroke-linecap="round"/>
-<path d="M136.25 923 L136.25 936.75 L150 936.75 Z" fill="#1f2430"/>
-<rect x="48.25" y="933.08" width="55" height="4.58" fill="#c18401"/>
-<rect x="48.25" y="940.42" width="29.33" height="2.29" fill="#c8ccd4"/>
-<rect x="48.25" y="949.58" width="51.33" height="1.83" fill="#c8ccd4"/>
-<rect x="48.25" y="954.17" width="47.67" height="1.83" fill="#c8ccd4"/>
-<rect x="48.25" y="958.75" width="40.33" height="1.83" fill="#c8ccd4"/>
-<rect x="108.75" y="945.92" width="33" height="20.17" fill="none" stroke="#5c6370" stroke-width="1.5"/>
-<path d="M109.67 965.17 L120.67 955.08 L127.08 960.58 L132.58 956.92 L140.83 965.17 Z" fill="#5c6370"/>
-<circle cx="134.42" cy="951.42" r="2.29" fill="#c18401"/>
-<rect x="48.25" y="972.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
-<rect x="51.92" y="976.63" width="13.75" height="3.21" fill="#50a14f"/>
-<rect x="51.92" y="982.58" width="18.33" height="1.38" fill="#c8ccd4"/>
-<rect x="79.88" y="972.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
-<rect x="83.54" y="976.63" width="13.75" height="3.21" fill="#1f2430"/>
-<rect x="83.54" y="982.58" width="18.33" height="1.38" fill="#c8ccd4"/>
-<rect x="111.5" y="972.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
-<rect x="115.17" y="976.63" width="13.75" height="3.21" fill="#1f2430"/>
-<rect x="115.17" y="982.58" width="18.33" height="1.38" fill="#c8ccd4"/>
-<rect x="48.25" y="994.5" width="93.5" height="3.67" fill="#5c6370"/>
-<rect x="48.25" y="1001.83" width="27.5" height="1.38" fill="#c8ccd4"/>
-<rect x="123.42" y="1001.83" width="18.33" height="1.38" fill="#c8ccd4"/>
-<path d="M48.25 1004.58 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
-<rect x="48.25" y="1007.33" width="27.5" height="1.38" fill="#c8ccd4"/>
-<rect x="123.42" y="1007.33" width="18.33" height="1.38" fill="#c8ccd4"/>
-<path d="M48.25 1010.08 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
-<rect x="48.25" y="1012.83" width="27.5" height="1.38" fill="#c8ccd4"/>
-<rect x="123.42" y="1012.83" width="18.33" height="1.38" fill="#c8ccd4"/>
-<path d="M48.25 1015.58 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
-<rect x="48.25" y="1018.33" width="27.5" height="1.38" fill="#c8ccd4"/>
-<rect x="123.42" y="1018.33" width="18.33" height="1.38" fill="#c8ccd4"/>
-<path d="M48.25 1021.08 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
-<rect x="48.25" y="1044.92" width="5.5" height="13.75" fill="#50a14f"/>
-<rect x="56.5" y="1037.58" width="5.5" height="21.08" fill="#50a14f"/>
-<rect x="64.75" y="1041.25" width="5.5" height="17.42" fill="#50a14f"/>
-<rect x="73" y="1032.08" width="5.5" height="26.58" fill="#50a14f"/>
-<rect x="81.25" y="1035.75" width="5.5" height="22.92" fill="#50a14f"/>
-<path d="M46.42 1059.58 H91.33" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
-<rect x="99.58" y="1031.17" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
-<rect x="123.42" y="1031.17" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
-<rect x="111.5" y="1047.67" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
-<path d="M117.92 1035.29 L123.42 1035.29" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M108.75 1039.42 L116.08 1047.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
-<path d="M132.58 1039.42 L125.25 1047.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
-<text x="95" y="1066.92" font-size="4.13" text-anchor="middle" fill="#5c6370">1 / 4</text>
-<text x="166" y="986.33" font-size="16" font-weight="600" fill="#1f2430">Branded PDF</text>
-<text x="166" y="1007.33" font-size="13.5" fill="#5c6370">in your colours,</text>
-<text x="166" y="1026.33" font-size="13.5" fill="#5c6370">one page or many</text>
+<text x="14" y="941" font-size="13" font-weight="600" fill="#5c6370">What you get</text>
+<path d="M40 953 L136.25 953 L150 966.75 L150 1099.67 L40 1099.67 Z" fill="#ffffff"/>
+<path d="M40 953 L136.25 953 L150 966.75 L150 1099.67 L40 1099.67 Z" fill="none" stroke="#1f2430" stroke-width="2" stroke-linecap="round"/>
+<path d="M136.25 953 L136.25 966.75 L150 966.75 Z" fill="#1f2430"/>
+<rect x="48.25" y="963.08" width="55" height="4.58" fill="#c18401"/>
+<rect x="48.25" y="970.42" width="29.33" height="2.29" fill="#c8ccd4"/>
+<rect x="48.25" y="979.58" width="51.33" height="1.83" fill="#c8ccd4"/>
+<rect x="48.25" y="984.17" width="47.67" height="1.83" fill="#c8ccd4"/>
+<rect x="48.25" y="988.75" width="40.33" height="1.83" fill="#c8ccd4"/>
+<rect x="108.75" y="975.92" width="33" height="20.17" fill="none" stroke="#5c6370" stroke-width="1.5"/>
+<path d="M109.67 995.17 L120.67 985.08 L127.08 990.58 L132.58 986.92 L140.83 995.17 Z" fill="#5c6370"/>
+<circle cx="134.42" cy="981.42" r="2.29" fill="#c18401"/>
+<rect x="48.25" y="1002.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="51.92" y="1006.63" width="13.75" height="3.21" fill="#50a14f"/>
+<rect x="51.92" y="1012.58" width="18.33" height="1.38" fill="#c8ccd4"/>
+<rect x="79.88" y="1002.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="83.54" y="1006.63" width="13.75" height="3.21" fill="#1f2430"/>
+<rect x="83.54" y="1012.58" width="18.33" height="1.38" fill="#c8ccd4"/>
+<rect x="111.5" y="1002.5" width="28.42" height="15.58" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="115.17" y="1006.63" width="13.75" height="3.21" fill="#1f2430"/>
+<rect x="115.17" y="1012.58" width="18.33" height="1.38" fill="#c8ccd4"/>
+<rect x="48.25" y="1024.5" width="93.5" height="3.67" fill="#5c6370"/>
+<rect x="48.25" y="1031.83" width="27.5" height="1.38" fill="#c8ccd4"/>
+<rect x="123.42" y="1031.83" width="18.33" height="1.38" fill="#c8ccd4"/>
+<path d="M48.25 1034.58 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="48.25" y="1037.33" width="27.5" height="1.38" fill="#c8ccd4"/>
+<rect x="123.42" y="1037.33" width="18.33" height="1.38" fill="#c8ccd4"/>
+<path d="M48.25 1040.08 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="48.25" y="1042.83" width="27.5" height="1.38" fill="#c8ccd4"/>
+<rect x="123.42" y="1042.83" width="18.33" height="1.38" fill="#c8ccd4"/>
+<path d="M48.25 1045.58 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="48.25" y="1048.33" width="27.5" height="1.38" fill="#c8ccd4"/>
+<rect x="123.42" y="1048.33" width="18.33" height="1.38" fill="#c8ccd4"/>
+<path d="M48.25 1051.08 H141.75" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="48.25" y="1074.92" width="5.5" height="13.75" fill="#50a14f"/>
+<rect x="56.5" y="1067.58" width="5.5" height="21.08" fill="#50a14f"/>
+<rect x="64.75" y="1071.25" width="5.5" height="17.42" fill="#50a14f"/>
+<rect x="73" y="1062.08" width="5.5" height="26.58" fill="#50a14f"/>
+<rect x="81.25" y="1065.75" width="5.5" height="22.92" fill="#50a14f"/>
+<path d="M46.42 1089.58 H91.33" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="99.58" y="1061.17" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<rect x="123.42" y="1061.17" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<rect x="111.5" y="1077.67" width="18.33" height="8.25" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<path d="M117.92 1065.29 L123.42 1065.29" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M108.75 1069.42 L116.08 1077.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M132.58 1069.42 L125.25 1077.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="95" y="1096.92" font-size="4.13" text-anchor="middle" fill="#5c6370">1 / 4</text>
+<text x="166" y="1016.33" font-size="16" font-weight="600" fill="#1f2430">Branded PDF</text>
+<text x="166" y="1037.33" font-size="13.5" fill="#5c6370">in your colours,</text>
+<text x="166" y="1056.33" font-size="13.5" fill="#5c6370">one page or many</text>
 </svg>

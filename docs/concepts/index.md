@@ -1,44 +1,44 @@
 ---
 title: Concepts
-description: The parts of a Pagestone request - data, text, report schema, design tokens and templates - and the three interfaces that take it.
+description: The three parts of a Pagestone request - your content, a description of the report and your design - the steps of one render, and the three interfaces that take it.
 ---
 
 # Concepts
 
-A request to Pagestone has four parts. The pages of this section explain each one as it is built.
+A request to Pagestone has three parts, the same as on the [start page](../index.md#how-it-works).
+The pages of this section explain each one as it is built.
 
 | Part | What it is |
 | --- | --- |
-| [Data](data.md) | JSON or CSV with the numbers and rows of the report |
-| [Text](text.md) | Markdown or HTML fragments, sanitised and printed in the operator's design |
-| [Report schema](../reference/schemas.md#the-report) | which blocks go where: headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
-| [Design tokens](design-tokens.md) | how it looks, in the DTCG format: colours, fonts, spacing, page measures |
+| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the operator's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
+| A description | the [report schema](../reference/schemas.md#the-report): which blocks go where: headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
+| Your design | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
-A [template](templates.md) lays out the blocks with the design tokens and the bundled fonts, and a
-caller picks one of the operator's templates per call. The
+The template lays out the blocks with the design tokens and the bundled fonts. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
 Chromium prints the result to PDF, on a page that loads nothing and runs no script:
 [printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
 that a job fits the memory an operator gives it.
 
-One render takes these steps:
+The same request gives the same PDF on every interface: REST, the command line and MCP.
+[What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
+whole picture.
+
+## One render
+
+A render takes these steps:
 
 ![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-light.svg#only-light){ .layout-wide }
 ![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-dark.svg#only-dark){ .layout-wide }
 ![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-light.svg#only-light){ .layout-narrow }
 ![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-dark.svg#only-dark){ .layout-narrow }
 
-The same request gives the same PDF on every interface: REST, the command line and MCP.
-[What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
-whole picture.
-
 ## The time limit of a render
 
-A render has steps: on the [REST server](../reference/rest-api.md#the-time-limit), waiting for
-its turn, then reading the data, drawing the diagrams, rendering the blocks, rendering the
-template, and printing with the check of the finished PDF. Each step has limits of its own, such as
-the template's 10 seconds. One time limit covers all of them together, so a render of many slow steps still ends.
+Each step of [one render](#one-render) has limits of its own, such as the template's 10 seconds.
+One time limit covers all of them together, on the [REST server](../reference/rest-api.md#the-time-limit)
+with the wait for its turn before them, so a render of many slow steps still ends.
 It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
 ([configuration](../reference/configuration.md)). A [job](../reference/rest-api.md#jobs) of the
 REST server has a limit of its own, `jobs.timeoutMs`, and its wait does not count against it.

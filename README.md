@@ -7,21 +7,21 @@
 
 <h3 align="center">Data in. Branded PDF out.</h3>
 
-Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design
-tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts,
-sandboxed headless Chromium. MIT.
+Self-hosted report engine: send your content (data, text and pictures), a description of the
+report and, if you like, your design, and get back a branded multi-page PDF. It runs on your
+server, and you call it by REST, the command line or MCP. MIT.
 
-Pagestone works offline (the container image needs no download), phones home to nobody, and the
+Pagestone works offline (the container image needs no download), sends nothing to anyone, and the
 service and its PDFs take your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
 
-You send your content and a short description of the report; Pagestone prints a branded PDF on your server.
+How a report is made:
 
 <picture>
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
+  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
 </picture>
 
 A page of the PDF, and where each part comes from: the content is made of [blocks](docs/reference/blocks.md) of your report, the look comes from your design.

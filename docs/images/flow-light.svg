@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="866" height="493" viewBox="0 0 866 493" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
+<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
 <text x="14" y="22" font-size="13" font-weight="600" fill="#5c6370">What you send</text>
 <text x="388" y="22" font-size="13" font-weight="600" fill="#5c6370">On your server</text>
 <text x="744" y="22" font-size="13" font-weight="600" fill="#5c6370">What you get</text>
@@ -38,8 +38,8 @@
 <text x="44" y="417" font-size="16" font-weight="600" fill="#1f2430">Your design</text>
 <rect x="154" y="400" width="84.8" height="24" rx="12" fill="#c8ccd4"/>
 <text x="196.4" y="417" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">optional</text>
-<text x="44" y="440" font-size="13.5" fill="#5c6370">a template by name (default: report)</text>
-<text x="44" y="459" font-size="13.5" fill="#5c6370">design tokens: colours, layout</text>
+<text x="44" y="440" font-size="13.5" fill="#5c6370">your colours and layout;</text>
+<text x="44" y="459" font-size="13.5" fill="#5c6370">else a built-in design, or your operator's</text>
 <path d="M344 111 C368 111 368 180 384 180" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
 <path d="M344 286.5 C368 286.5 368 180 384 180" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
 <path d="M344 432 C368 432 368 180 384 180" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
