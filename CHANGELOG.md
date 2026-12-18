@@ -102,11 +102,14 @@ All notable changes to Pagestone are listed here. The format follows
   counts against `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`. A
   request past `limits.concurrency.waitList` or its caller's share,
   `limits.concurrency.waitPerCaller`, or one that could not finish in time, gets 429
-  `server-busy` at once, with `Retry-After` from the last renders' times. The
+  `server-busy` at once, with `Retry-After` from the last renders' times. A render's answer has a
+  `hint` to send it to `/v1/jobs`. The OpenAPI document declares `Retry-After` on every 429, as
+  whole seconds. The
   [operations page](https://pagestone.dev/reference/operations/#capacity) has the measurement
   behind the defaults ([#31](https://github.com/eizedev/pagestone/issues/31),
   [#33](https://github.com/eizedev/pagestone/issues/33),
-  [#277](https://github.com/eizedev/pagestone/issues/277)).
+  [#277](https://github.com/eizedev/pagestone/issues/277),
+  [#313](https://github.com/eizedev/pagestone/issues/313)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that

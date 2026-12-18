@@ -1,7 +1,7 @@
 // The OpenAPI document's part for what serves MCP clients (docs/reference/mcp.md): the endpoint,
 // the download links of the PDFs its tools return, the resource's metadata on a server with
 // issuers, and the start page. The endpoint takes JSON-RPC, which the MCP specification describes.
-import { problem } from "../openapi-answers.ts";
+import { busyProblem, problem } from "../openapi-answers.ts";
 
 /** The routes that need sign-in: the endpoint. */
 export const MCP_PATHS = {
@@ -21,6 +21,9 @@ export const MCP_PATHS = {
         },
         "202": { description: "A notification, taken." },
         "413": problem("The body is over limits.requestBytes: request-too-large."),
+        "429": busyProblem(
+          "The endpoint holds as many requests as the server renders and lets wait: server-busy, with Retry-After.",
+        ),
       },
     },
   },
