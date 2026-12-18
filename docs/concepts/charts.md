@@ -89,7 +89,19 @@ less than `max`.
 ### Heatmap
 
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
-the order they first appear; a cell nobody gives stays empty.
+the order they first appear. A cell nobody gives prints in the page colour with an outline and a
+dash, so a reader tells it from the lowest value and from the page.
+
+The scale has about six steps with round bounds, and each cell takes the shade of its step. A
+value on a bound belongs to the step that starts there; the highest value belongs to the last
+step. The legend names each step with its bounds in the chart's number format, one per line where
+they do not fit side by side; `labels` prints the exact values.
+
+The colour says the sign: steps above 0 take shades of `color.accent`, steps below 0 shades of
+`color.chart.negative`. Values all on one side run from `color.surface.subtle` at the step nearest
+0 to the full colour at the step farthest from it. Values on both sides take
+`color.surface.subtle` at 0 and reach the full colour at the same distance from 0 on each side,
+so -4 and 4 look equally strong. In black and white print the two sides look alike: set `labels` where the sign matters.
 
 ## Labels are text
 
@@ -136,7 +148,8 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | --- | --- |
 | Series, in order; after the last, the first again ([telling series apart](#telling-series-apart)) | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
-| The lowest value of a heatmap | `color.surface.subtle` |
+| The lowest value of a heatmap, or 0 where its values cross it | `color.surface.subtle` |
+| Values of a heatmap below 0, where they cross it | `color.chart.negative` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
