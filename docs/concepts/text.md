@@ -48,7 +48,8 @@ every other one:
 - `style` and `class` are dropped: the text takes the operator's design.
 - An `id` stays as written, so a link to `#name` can reach it. Choose ids that no other block uses.
   An id that is also the name of a property of a web page, such as `title`, `links` or `forms`, is
-  dropped.
+  dropped. So is an id that starts with `ps-`, as the ids Pagestone gives the page do, such as a
+  chart's.
 - Images, SVG, MathML, forms, frames, audio and video are dropped.
 
 ## Links

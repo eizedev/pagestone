@@ -7,6 +7,7 @@
 // string out, with one frozen configuration and no hooks, IN_PLACE, RETURN_DOM or custom elements.
 import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
+import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { createPurifier } from "../purifier.ts";
 import { TextLimitError, utf8Bytes, type TextLimits } from "./limits.ts";
 
@@ -37,7 +38,7 @@ const PLAIN_ATTRIBUTES = [
  * The allowed attributes. `href` is the only address. Neither `style` nor `class` is allowed: text
  * takes the operator's design and cannot load anything or pick up a template's classes. `id`
  * stays, so a link to `#name` can reach it; DOMPurify drops an id that would shadow a property of
- * the document.
+ * the document, and the hook below one that starts as the engine's own ids do.
  */
 const ALLOWED_ATTR = ["href", ...PLAIN_ATTRIBUTES];
 
@@ -53,8 +54,12 @@ const CONFIG: Readonly<Config> = Object.freeze({
   ALLOW_ARIA_ATTR: false,
 });
 
-// one instance for every call, with no hooks
+// one instance for every call
 const purifier = createPurifier();
+purifier.addHook("uponSanitizeAttribute", (_node, event) => {
+  if (event.attrName === "id" && event.attrValue.startsWith(ENGINE_ID_PREFIX))
+    event.keepAttr = false;
+});
 
 /** The limits the sanitiser checks. */
 type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells">;
