@@ -96,12 +96,13 @@ token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, els
 port with that variable rather than in the configuration file, change the published port with it,
 and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
-While a chart or an SVG drawing is drawn or checked, the server answers no request, `/readyz`
-included. With 1 CPU, a chart at the [limit of one chart](../concepts/limits.md#the-print-budget)
-held `/healthz` up to 3 s of the check's 5 s timeout
-([capacity](../reference/operations.md#capacity)). The container turns unhealthy only after three checks in a row fail, 15 s apart, so one slow
-answer changes nothing. Less than 1 CPU is not measured; raise `--health-timeout` only if checks
-fail there repeatedly.
+While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
+request, `/readyz` included. With 1 CPU, a chart at the
+[limit of one chart](../concepts/limits.md#the-print-budget) held `/healthz` up to 3 s, measured
+from outside the container ([capacity](../reference/operations.md#capacity)); the check's own
+start adds to that within its 5 s timeout. The container turns unhealthy only after three checks
+in a row fail, 15 s apart, so one slow answer changes nothing. Less than 1 CPU is not measured;
+raise `--health-timeout` only if checks fail there repeatedly.
 
 The server serves these docs under `/docs/`, built from the same commit as the image:
 `http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is

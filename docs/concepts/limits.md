@@ -104,9 +104,10 @@ There are two layers:
   of one heatmap at the limit of one chart, 10,000 cells, took about 4 seconds in all on 1 CPU and
   2 seconds on 2 CPUs. Meanwhile the server answered `/healthz` after up to 3 seconds on 1 CPU.
   It added about 230 MiB to the server's memory, less than the 420 MiB of a render at the budget's
-  defaults. Its labels print only where every one fits, so it drew none. Labels add little: on a
-  laptop, the chart alone took 0.65 seconds for 1 MiB of SVG, and 0.9 seconds for 3 MiB with
-  every label drawn at 1,200 points wide. So the budget allows about one such chart, or the same
+  defaults. The time includes the print in Chromium; the server was held up for the 3 seconds of
+  drawing and checking. Its labels print only where every one fits, so it drew none. Labels add
+  little: on a laptop, drawing and checking took 0.4 seconds for 1 MiB of SVG, and 0.9 seconds for
+  3 MiB with every label drawn at 1,200 points wide. So the budget allows about one such chart, or the same
   values spread over several. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from

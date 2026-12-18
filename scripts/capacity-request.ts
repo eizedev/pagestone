@@ -1,5 +1,5 @@
 // The render requests the capacity measurement sends (scripts/capacity.ts): a report at the print
-// budget's defaults, a table of 20,000 printed cells over about 100 pages, and reports of heatmaps
+// budget's defaults, a table of 20,000 printed cells over about 90 pages, and reports of heatmaps
 // at the limit of one chart. Run alone, it writes the table's request as JSON to standard output.
 import { PRINT_BUDGET } from "../src/engine/budget.ts";
 import { CHART_LIMITS } from "../src/engine/charts/limits.ts";

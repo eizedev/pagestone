@@ -206,8 +206,8 @@ All notable changes to Pagestone are listed here. The format follows
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
-  and checking its SVG take time that grows with its values, about 4 seconds on 1 CPU for one chart
-  at its limit. A report whose charts draw more fails with `report-too-large` at the chart that
+  and checking its SVG take time that grows with its values: a render of one chart at its limit
+  takes about 4 seconds on 1 CPU. A report whose charts draw more fails with `report-too-large` at the chart that
   went over ([#231](https://github.com/eizedev/pagestone/issues/231),
   [#299](https://github.com/eizedev/pagestone/issues/299)).
 - A key figure with a target shows its state at the value. A triangle in `status.ok` or
