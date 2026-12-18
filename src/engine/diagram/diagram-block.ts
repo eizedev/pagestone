@@ -10,6 +10,7 @@ import { utf8Bytes } from "../text/limits.ts";
 import { DiagramError } from "./errors.ts";
 import { DIAGRAM_LIMITS, type DiagramLimits } from "./limits.ts";
 import type { MermaidRenderer } from "./renderer.ts";
+import type { DiagramTheme } from "./theme.ts";
 
 /** How a diagram's source is written. Mermaid is the one format; Kroki's come later (#51). */
 export type DiagramFormat = DiagramBlock["format"];
@@ -26,6 +27,8 @@ export interface DiagramBlockOptions {
   readonly signal?: AbortSignal | undefined;
   /** The report's print budget, which counts the drawn SVG's bytes against `totalSvgBytes`. */
   readonly budget?: BudgetCounter | undefined;
+  /** The look to draw in: the report's design (diagramTheme). Default: the default design's. */
+  readonly theme?: DiagramTheme | undefined;
 }
 
 /** The diagram's SVG through the SVG check, or a DiagramError "diagram-content" with its reason. */
@@ -55,7 +58,8 @@ export async function renderDiagramBlock(
     if (utf8Bytes(block.content) > limits.sourceBytes) {
       throw new DiagramError("diagram-source-too-large", { limit: limits.sourceBytes });
     }
-    const xml = await renderer.renderMermaid(block.content, limits, { signal: options.signal });
+    const { signal, theme } = options;
+    const xml = await renderer.renderMermaid(block.content, limits, { signal, theme });
     const bytes = utf8Bytes(xml);
     if (bytes > limits.outputBytes) {
       throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
