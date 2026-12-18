@@ -43,9 +43,10 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
 example runs without a token, and publishes the port only on the host's loopback,
-`127.0.0.1:8080`. That keeps other machines out, but not everything on the host. A web page open in a browser there can send the server requests
-too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
-the same Compose network.
+`127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
+other containers on the same Compose network. Those call it by its service name,
+`http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
+([Host and Origin](../reference/rest-api.md#host-and-origin)).
 
 Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
 

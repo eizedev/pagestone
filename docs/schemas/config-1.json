@@ -222,6 +222,13 @@
           "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
           "default": ""
         },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting server.allowedHosts; the environment variable PAGESTONE_SERVER_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
+        },
         "startPage": {
           "type": "string",
           "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",

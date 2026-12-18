@@ -20,9 +20,6 @@ export const MCP_PATHS = {
           content: { "application/json": { schema: { type: "object" } } },
         },
         "202": { description: "A notification, taken." },
-        "403": problem(
-          "The Host names no address of the server, or a browser page sent it: host-refused, origin-refused.",
-        ),
         "413": problem("The body is over limits.requestBytes: request-too-large."),
       },
     },
