@@ -15,14 +15,13 @@ All notable changes to Pagestone are listed here. The format follows
   `pie-slice-unlabelled`. Each hint says in one sentence what the author can do. The command line writes them to standard error,
   `/v1/render` names them in the headers `Report-Warnings` and `Report-Warnings-Count`,
   `/v1/validate`, a job's status and its webhook list them in `warnings`, and the log line names
-  their codes. The MCP tools put them first in their text and ask the model to tell the user. The
+  their codes. The
   operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`) set to `warning` makes such a render
   fail with `render-warnings`; a request's `failOn` and `--fail-on` may only make it stricter
   ([#330](https://github.com/eizedev/pagestone/issues/330)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs`. `pagestone explain <code>` prints the same entry, and names the nearest codes
-  for a name that is no code ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves

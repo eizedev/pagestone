@@ -1,8 +1,7 @@
 // Every code Pagestone answers with, errors and warnings together, each once with its level, its
 // meaning and what to do (entry.ts). Codes are public interface: a new code is a minor change, a
 // renamed or removed one a breaking change (docs/versioning.md). The reference page is written from
-// here (scripts/codes.ts), `pagestone explain` prints an entry, and every problem and warning links
-// its entry. The problems of the engine, the server and the command line type their `code` as Code,
+// here (scripts/codes.ts), and every problem and warning links its entry. The problems of the engine, the server and the command line type their `code` as Code,
 // so the type check fails for a code without an entry.
 import { docsLink, type Branding } from "../branding.ts";
 import { BLOCK_CODES } from "./blocks.ts";
@@ -55,29 +54,4 @@ export function withCodeDocs<T extends { readonly code: string; readonly docs?: 
   if (problem.docs !== undefined) return problem;
   const docs = codeDocs(branding, problem.code);
   return docs === undefined ? problem : { ...problem, docs };
-}
-
-/** The edits that turn `a` into `b`: inserting, removing or changing one character. */
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      const change = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      next.push(Math.min((row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1, change));
-    }
-    row = next;
-  }
-  return row[b.length] ?? 0;
-}
-
-/** The codes nearest to `given`, at most `most`, nearest first, within a third of its length. */
-export function nearestCodes(given: string, most = 3): Code[] {
-  const within = Math.max(2, Math.ceil(given.length / 3));
-  return (Object.keys(CODES) as Code[])
-    .map((code) => ({ code, edits: distance(given, code) }))
-    .filter(({ edits }) => edits <= within)
-    .sort((a, b) => a.edits - b.edits || (a.code < b.code ? -1 : 1))
-    .slice(0, most)
-    .map(({ code }) => code);
 }

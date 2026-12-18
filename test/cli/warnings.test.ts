@@ -1,6 +1,6 @@
 // The warnings on the command line: validate lists them on standard error as text or JSON and exits
-// with 0, --fail-on warning makes the same request fail with render-warnings, and explain prints a
-// code's entry or the nearest codes.
+// with 0, render writes them after the PDF, and --fail-on warning makes the same request fail with
+// render-warnings.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
@@ -94,32 +94,4 @@ test("render writes the PDF, then the warnings; --fail-on warning writes no PDF"
   } finally {
     work.remove();
   }
-});
-
-suite("explain", () => {
-  test("prints a code's level, meaning, what to do, an example and the page with more", async () => {
-    const result = await pagestone(["explain", "chart-labels-skipped"]);
-    assert.equal(result.code, EXIT_CODES.ok);
-    const lines = result.stdout.toString().split("\n");
-    assert.equal(lines[0], "chart-labels-skipped (warning)");
-    assert.ok(lines.some((line) => line.startsWith("What to do: ")));
-    assert.ok(lines.some((line) => line.startsWith("Example: ")));
-    assert.ok(lines.includes("More: https://pagestone.dev/concepts/charts/#labels-are-text"));
-  });
-
-  test("with --json, the entry is one JSON object with the link to it", async () => {
-    const result = await pagestone(["explain", "pie-all-zero", "--json"]);
-    const entry = JSON.parse(result.stdout.toString()) as Record<string, string>;
-    assert.equal(entry.level, "warning");
-    assert.equal(entry.docs, ENTRY);
-  });
-
-  test("a name that is no code fails with code-unknown and the nearest codes", async () => {
-    const result = await pagestone(["explain", "chart-label-skipped"]);
-    assert.equal(result.code, EXIT_CODES.usage);
-    assert.match(result.stderr, /"chart-label-skipped" is not a code\. \(code-unknown\)/);
-    assert.match(result.stderr, /The nearest: chart-labels-skipped/);
-    const two = await pagestone(["explain", "a", "b"]);
-    assert.equal(two.code, EXIT_CODES.usage);
-  });
 });

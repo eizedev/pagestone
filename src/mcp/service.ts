@@ -33,8 +33,6 @@ export interface StoredPdf {
   readonly expiresAt?: string;
   /** The finished job that keeps it, where the host has jobs. */
   readonly jobId?: string;
-  /** The report's warnings, when it printed with any (docs/reference/problems.md). */
-  readonly warnings?: readonly RenderWarning[];
 }
 
 /** The status of a job, as GET /v1/jobs/{id} answers it, with its PDF once it succeeded. */
@@ -47,14 +45,6 @@ export interface JobStatus {
   readonly expiresAt?: string;
   readonly problem?: ToolProblem;
   readonly result?: StoredPdf;
-  /** The warnings of a job that printed with any. */
-  readonly warnings?: readonly RenderWarning[];
-}
-
-/** What validate_report answers for a valid request: with the warnings of what would print. */
-export interface Validity {
-  readonly valid: true;
-  readonly warnings?: readonly RenderWarning[];
 }
 
 /** The jobs of one caller: only over HTTP, where a job outlives the call that started it. */
@@ -69,11 +59,8 @@ export interface McpJobs {
 
 /** What the tools of one caller do, bound to that caller by the host. */
 export interface McpService {
-  /**
-   * Checks a render request as POST /v1/validate does: against the schemas, then its data and
-   * blocks as a render reads them, without printing.
-   */
-  validate(request: unknown, signal: AbortSignal): Promise<Outcome<Validity>>;
+  /** Checks a render request against the schemas, as POST /v1/validate does. */
+  validate(request: unknown): Promise<Outcome<{ readonly valid: true }>>;
   /** Renders a request within the time limit of a synchronous render and keeps the PDF. */
   render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
   /** The caller's jobs; none over stdio. */

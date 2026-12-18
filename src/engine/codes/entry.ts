@@ -1,7 +1,7 @@
 // One entry of the catalogue of codes (index.ts): the level of a code, what it means and what to
 // do about it. The entries are the one place each code is explained: the reference page
-// docs/reference/problems.md is written from them (scripts/codes.ts), `pagestone explain` prints
-// them, and a warning's hint is its entry's action.
+// docs/reference/problems.md is written from them (scripts/codes.ts), and a warning's hint is its
+// entry's action.
 
 /**
  * How bad a code is; a render without any is `ok`. `warning`: the PDF prints, but something looks

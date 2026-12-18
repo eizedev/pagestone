@@ -128,12 +128,6 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
     "An unknown command or option, a missing value, or a `--data` without a name or a file.",
     "Run the command with `--help` for its usage.",
   ),
-  "code-unknown": entry(
-    "critical",
-    "The command `explain` names no code. The hint names the nearest codes.",
-    "Give the code as an error or a warning names it.",
-    { example: "explain chart-label-skipped", see: "reference/problems.md" },
-  ),
   "branding-invalid": entry(
     "critical",
     "A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used.",
