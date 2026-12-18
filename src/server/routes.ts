@@ -5,8 +5,9 @@
 // nothing else reaches the caller. Each request but a health probe writes one log line
 // (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { JobTimeoutError } from "../engine/index.ts";
+import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
+import { authorize, refuseTokenInQuery, type SignIn } from "./auth.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
@@ -18,8 +19,8 @@ import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "
 import { answerServed, type Served } from "./schemas.ts";
 
 /**
- * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas
- * and the log.
+ * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
+ * the log and the sign-in.
  */
 export interface Routes extends Renderer {
   readonly ready: Readonly<ReadyState>;
@@ -28,11 +29,13 @@ export interface Routes extends Renderer {
   readonly schemas: ReadonlyMap<string, Served>;
   readonly log: Log;
   readonly jobs: Jobs;
+  /** The configured tokens; undefined without sign-in. */
+  readonly signIn: SignIn | undefined;
   /**
-   * Who sends a request: the owner of the jobs it creates and the only one who sees them. Until
-   * the server signs callers in (#34, #35) every caller is the same one.
+   * Who sends a request, from what its sign-in noted in `said`: the owner of the jobs it creates
+   * and the only one who sees them. Without sign-in every caller is the same one.
    */
-  readonly ownerOf: (message: IncomingMessage) => string;
+  readonly ownerOf: (said: Said) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -59,8 +62,14 @@ export type Handler = (
   at: { readonly id: string; readonly said: Said },
 ) => unknown;
 
-/** A route: what answers each method it takes. */
-export type Route = Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
+/**
+ * A route: the scope a token needs for it, and what answers each method it takes. The scope is
+ * required, so a new route is open only when it says so.
+ */
+export interface Route {
+  readonly scope: Scope | "open";
+  readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
+}
 
 /** The health probes, which write no log line. */
 const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
@@ -68,44 +77,59 @@ const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
 /** Each route without a part of its own, by its path, with its methods. */
 const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
-    POST: async (message, response, routes) => {
-      // made before the body is read, so a caller that leaves between its last byte and its turn
-      // is noticed too
-      const gone = goneSignal(response);
-      const pdf = await render(await sent(message, routes), routes, gone).catch(
-        (error: unknown) => {
-          throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
-        },
-      );
-      response.writeHead(200, {
-        ...COMMON_HEADERS,
-        "content-type": "application/pdf",
-        "content-length": pdf.byteLength,
-      });
-      response.end(pdf);
+    scope: "render",
+    methods: {
+      POST: async (message, response, routes) => {
+        // made before the body is read, so a caller that leaves between its last byte and its turn
+        // is noticed too
+        const gone = goneSignal(response);
+        const pdf = await render(await sent(message, routes), routes, gone).catch(
+          (error: unknown) => {
+            throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
+          },
+        );
+        response.writeHead(200, {
+          ...COMMON_HEADERS,
+          "content-type": "application/pdf",
+          "content-length": pdf.byteLength,
+        });
+        response.end(pdf);
+      },
     },
   },
   "/v1/validate": {
-    POST: async (message, response, routes) => {
-      await sent(message, routes);
-      json(response, 200, { valid: true });
+    scope: "render",
+    methods: {
+      POST: async (message, response, routes) => {
+        await sent(message, routes);
+        json(response, 200, { valid: true });
+      },
     },
   },
   "/v1/openapi.json": {
-    GET: (_message, response, routes) => {
-      json(response, 200, routes.openapi);
+    scope: "open",
+    methods: {
+      GET: (_message, response, routes) => {
+        json(response, 200, routes.openapi);
+      },
     },
   },
   "/healthz": {
-    GET: (_message, response) => {
-      json(response, 200, { status: "ok" });
+    scope: "open",
+    methods: {
+      GET: (_message, response) => {
+        json(response, 200, { status: "ok" });
+      },
     },
   },
   "/readyz": {
-    GET: (_message, response, routes) => {
-      const because = notReadyBecause(routes.ready);
-      if (because === undefined) json(response, 200, { status: "ready" });
-      else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
+    scope: "open",
+    methods: {
+      GET: (_message, response, routes) => {
+        const because = notReadyBecause(routes.ready);
+        if (because === undefined) json(response, 200, { status: "ready" });
+        else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
+      },
     },
   },
 };
@@ -120,12 +144,15 @@ function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
   });
 }
 
-/** The path of a request target: a query changes nothing, and the host is the caller's to send. */
-function pathOf(target = "/"): string {
+/**
+ * A request target as an address: its path names the route, its query changes nothing but a
+ * token sent there, and the host is the caller's to send.
+ */
+function targetOf(target = "/"): URL {
   try {
     // only a path: a target with a host of its own, such as `//host/v1/render`, names no route
     if (!target.startsWith("/") || target.startsWith("//")) throw new Error("no path");
-    return new URL(target, "http://server").pathname;
+    return new URL(target, "http://server");
   } catch {
     throw new HttpProblem(400, {
       code: "request-syntax",
@@ -134,10 +161,13 @@ function pathOf(target = "/"): string {
   }
 }
 
-/** The route of a schema or their list: its answer was made at the start. */
+/** The route of a schema or their list, open to everyone: its answer was made at the start. */
 const schemaRoute = (answer: Served): Route => ({
-  GET: (message, response) => {
-    answerServed(message, response, answer);
+  scope: "open",
+  methods: {
+    GET: (message, response) => {
+      answerServed(message, response, answer);
+    },
   },
 });
 
@@ -164,16 +194,21 @@ function found(
  * in `said` what the log needs.
  */
 function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
-  const at = found(pathOf(message.url), routes);
+  const target = targetOf(message.url);
+  refuseTokenInQuery(target);
+  const at = found(target.pathname, routes);
   if (at === undefined) {
     said.reason = "not_found";
     throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
   }
   const method = message.method ?? "";
-  const handler = Object.hasOwn(at.route, method) ? at.route[method as keyof Route] : undefined;
+  const { methods } = at.route;
+  const handler = Object.hasOwn(methods, method)
+    ? methods[method as keyof typeof methods]
+    : undefined;
   if (handler === undefined) {
     said.reason = "method_not_allowed";
-    const allow = Object.keys(at.route).join(", ");
+    const allow = Object.keys(methods).join(", ");
     throw new HttpProblem(
       405,
       { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
@@ -182,7 +217,7 @@ function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   }
   // a fixed text of the route table or a schema's, never the path as the caller sent it
   said.route = `${method} ${at.named}`;
-  return { handler, id: at.id, probe: PROBES.has(at.named) };
+  return { handler, id: at.id, probe: PROBES.has(at.named), scope: at.route.scope };
 }
 
 /** Writes the `error` line of an error nobody planned for: its kind, its message only at debug. */
@@ -215,8 +250,9 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const { handler, id, probe: isProbe } = routeOf(message, routes, said);
+    const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
     probe = isProbe;
+    if (needs !== "open") authorize(message, routes.signIn, needs, said);
     await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and

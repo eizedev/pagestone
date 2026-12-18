@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: The operator's settings - the configuration file and its schema, the environment variables, which wins, the limits of a render, the REST server's settings and its log's with their defaults and allowed values, and how they are checked before a render or a start.
+description: The operator's settings - the configuration file and its schema, the environment variables, which wins, the limits of a render, the REST server's settings, its log's and its tokens, with their defaults and allowed values, and how they are checked before a render or a start.
 ---
 
 # Configuration
@@ -9,7 +9,8 @@ The settings are the operator's. A request cannot change them. They are the limi
 (the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
 [limits of each block](../concepts/limits.md#the-limits-of-each-block)), how the
-[REST server](rest-api.md) listens and what it [logs](operations.md). Further settings are tracked in
+[REST server](rest-api.md) listens and what it [logs](operations.md). They also hold the
+[tokens](tokens.md) the server signs callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md) and the REST server read the same configuration, and the MCP server
@@ -95,9 +96,8 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 ## The server's settings
 
-How the REST server listens. It refuses to start on an address beyond loopback unless
-`server.allowUnauthenticated` is `true`, since it has no sign-in yet
-([starting the server](rest-api.md#starting-the-server)).
+How the REST server listens. Without sign-in, it refuses to start on an address beyond loopback
+unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#where-it-listens)).
 
 <!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -142,6 +142,12 @@ what the settings do are on [operations and logs](operations.md).
 
 <!-- End of the written table. -->
 
+## The server's tokens
+
+`auth.tokens` is the list of tokens the REST server signs callers in with. It has no variable and
+no default: it is set only in the configuration file, and without it the server has no sign-in.
+Its entries and how to make them: [tokens](tokens.md#the-entries).
+
 ## Checked before the start
 
 Every setting is checked before a render and before the server starts, the server's settings by
@@ -164,7 +170,8 @@ The command line reports the same problems as the error
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_`, `PAGESTONE_JOBS_` or
   `PAGESTONE_LOG_` but names no setting is a problem, so a typo after the prefix does not leave a
-  setting at its default unnoticed. Other `PAGESTONE_` variables are not checked here.
+  setting at its default unnoticed. So is every variable that starts with `PAGESTONE_AUTH_`: the
+  tokens are set only in the file. Other `PAGESTONE_` variables are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

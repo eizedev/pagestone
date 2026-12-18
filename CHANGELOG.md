@@ -8,6 +8,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
+  the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
+  with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
+  `/v1/render`, `/v1/validate` and the jobs; a job belongs to the token that created it. A
+  missing, unknown or expired token gets 401 `unauthenticated`, a token without the scope 403
+  `insufficient-scope`, a token in the address 400. With tokens, the server may listen beyond
+  loopback. The log line of a request names its token's name in `token`, and an expired entry is a
+  `token_expired` line at the start. `pagestone token new` makes a token and prints its entry. The
+  [tokens](https://pagestone.dev/reference/tokens/) page describes them
+  ([#34](https://github.com/eizedev/pagestone/issues/34)).
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
   each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
   OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server
@@ -21,13 +31,13 @@ All notable changes to Pagestone are listed here. The format follows
   `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
-  server listens. It refuses an address beyond loopback while it has no sign-in, unless the
+  server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
   202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
-  `DELETE /v1/jobs/{id}` cancels or removes it. Once the server signs callers in, only the caller
-  that created a job sees it; until then its id is the secret. The
+  `DELETE /v1/jobs/{id}` cancels or removes it. With sign-in, only the token that created a job
+  sees it; without, its id is the secret. The
   new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
   `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
   and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`

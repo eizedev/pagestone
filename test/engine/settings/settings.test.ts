@@ -148,6 +148,13 @@ suite("the server's settings", () => {
       host: "127.0.0.1",
       allowUnauthenticated: false,
     });
+    assert.equal(settingsWith().auth.tokens, null);
+  });
+
+  test("an empty list of tokens is sign-in without a token, not the default", () => {
+    assert.deepEqual(settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file")).auth, {
+      tokens: [],
+    });
   });
 
   test("take a port, a host and true or false, from a variable or the file", () => {

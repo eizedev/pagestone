@@ -14,6 +14,7 @@ Commands:
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request against the schemas, without printing.
   install-browser     Install the print browser once, or check it.
+  token new           Make an API token for the REST server.
 
 Options:
   -h, --help          Show this help, or a command's with "{command} <command> --help".
@@ -71,13 +72,29 @@ Options:
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
-export type HelpTopic = "overview" | "render" | "validate" | "install-browser";
+const TOKEN = `Usage: {name} token new --name <name> --scope <scope> [options]
+
+Makes an API token for the REST server. It prints the token once, and the entry for
+auth.tokens in the configuration file, which holds only the token's hash. Copy the entry
+into the file and restart the server. It writes no file and reads no configuration.
+
+Options:
+  --name <name>       The token's name: unique, it names the caller. Required.
+  --scope <scope>     What the token allows: render. Once per scope; at least one.
+  --expires <day>     The last day the token is valid, written YYYY-MM-DD, in UTC.
+                      Without it, the token has no end.
+  --json              Write the token and the entry as one JSON object, and an error
+                      as one JSON object to standard error.
+  -h, --help          Show this help.`;
+
+export type HelpTopic = "overview" | "render" | "validate" | "install-browser" | "token";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
   render: RENDER,
   validate: VALIDATE,
   "install-browser": INSTALL_BROWSER,
+  token: TOKEN,
 };
 
 /** The lines under the overview: the docs page of the command line and the support line, if set. */
