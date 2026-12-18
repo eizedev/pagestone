@@ -1,9 +1,12 @@
 // The OpenAPI document of the REST API, as GET /v1/openapi.json serves it: titled with the
 // operator's name (branding), so an installation that removes the name Pagestone removes it here
 // too (decisions 0002 and 0005). The render request is referred to by its schema's `$id` under the
-// operator's schemaBaseUrl; the server serves those schemas with #39. The contract test
+// operator's schemaBaseUrl; the server serves the schemas itself under /v1/schemas/ (schemas.ts),
+// and an operator who wants `$id` to point there sets the base to that address. The contract test
 // (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
+import { jsonAnswer, problem } from "./openapi-answers.ts";
+import { schemaPaths } from "./schemas.ts";
 
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 const PROBLEM = {
@@ -66,12 +69,6 @@ const PROBLEM = {
   },
 } as const;
 
-/** An answer that is a problem, with why it comes. */
-const problem = (description: string) => ({
-  description,
-  content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } },
-});
-
 /** The answers every route that reads a request body can give. */
 const BODY_PROBLEMS = {
   "400": problem(
@@ -108,12 +105,6 @@ const STATUS = {
   required: ["status"],
   properties: { status: { type: "string" } },
 } as const;
-
-/** A JSON answer of `schema`, described as `description`. */
-const jsonAnswer = (description: string, schema: object) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 
 /** The routes without a request body: the document itself and the two health routes. */
 const GET_PATHS = {
@@ -313,7 +304,8 @@ function withWrongMethod(paths: Record<string, Record<string, { responses: objec
 
 /** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
 export function openApiDocument(branding: Branding): object {
-  const schema = buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id;
+  const schemas = buildSchemas(branding.schemaBaseUrl);
+  const schema = schemas["request-1.json"].$id;
   return {
     openapi: "3.1.0",
     info: {
@@ -326,6 +318,7 @@ export function openApiDocument(branding: Branding): object {
       ...postPaths(schema),
       ...jobPaths(schema),
       ...GET_PATHS,
+      ...schemaPaths(Object.keys(schemas)),
     }),
     components: { schemas: { Problem: PROBLEM, Job: JOB } },
   };

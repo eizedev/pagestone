@@ -27,6 +27,7 @@ import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
+import { servedSchemas } from "./schemas.ts";
 import type { ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
@@ -226,6 +227,7 @@ function routesOf(
     ownerOf: () => ANYONE,
     ready,
     openapi: openApiDocument(branding),
+    schemas: servedSchemas(branding.schemaBaseUrl),
     log,
   };
 }

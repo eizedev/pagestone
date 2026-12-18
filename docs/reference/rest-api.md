@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes and the OpenAPI document.
+description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas it serves and the OpenAPI document.
 ---
 
 # REST API
@@ -74,13 +74,16 @@ too.
 | `DELETE /v1/jobs/{id}` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
 | `POST /v1/validate` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
 | `GET /v1/openapi.json` | The [OpenAPI document](#the-openapi-document) of these routes. |
+| `GET /v1/schemas/` | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
+| `GET /v1/schemas/<file>` | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
 | `GET /healthz` | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
-method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to
-be stored: each has `Cache-Control: no-store`. A request Node.js cannot read as HTTP at all is
-answered by Node.js itself, without a body. Health probes use `GET`: `HEAD` answers 405.
+method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a schema
+has `Cache-Control: no-store`, since none is to be stored; a schema has `no-cache`, so a cache may
+keep it ([the schemas](#the-schemas)). A request Node.js cannot read as HTTP at all is answered by
+Node.js itself, without a body. `HEAD` answers 405 on every route, so health probes use `GET`.
 
 ## Sending a request
 
@@ -230,6 +233,27 @@ Only the caller that created a job sees it: to anyone else it answers 404, as a 
 exist. Until the server signs callers in ([#34](https://github.com/eizedev/pagestone/issues/34),
 [#35](https://github.com/eizedev/pagestone/issues/35)), all callers are the same one, and the job's
 id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
+
+## The schemas
+
+The server serves the [JSON Schemas](schemas.md) of what a caller sends, so a caller or a language
+model finds them also where the public docs cannot be reached. Each file has the name the docs site
+publishes it under: a caller who moves from `https://pagestone.dev/schemas/report-1.json` to the
+server changes only the prefix, to `/v1/schemas/report-1.json`. The configuration file's schema is
+the operator's, published on the docs site only. The list is at `/v1/schemas/`, with the slash;
+`/v1/schemas` answers 404.
+
+- **`$id`**: each file is the published one, with its top-level `$id` under the
+  [branding](branding.md) setting `schemaBaseUrl`. The schemas refer to each other by file name, so
+  they resolve below any base. For an `$id` that points to the server's own copy, set the base to
+  its address, such as `https://reports.example/v1/schemas/`.
+- **No sign-in**: the schemas, like the OpenAPI document, hold only the shape every installation
+  shares, and editors fetch a schema by its `$id` without a token.
+- **Caching**: each answer has an `ETag` and `Cache-Control: no-cache`, so a cache keeps it and asks
+  again with `If-None-Match`, which answers 304 while it is current. A schema version can still gain
+  optional fields, so a file is never immutable.
+- **Validation** reads the copies Pagestone comes with and never fetches these
+  ([network requests](../network-requests.md)).
 
 ## The OpenAPI document
 

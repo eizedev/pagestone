@@ -35,6 +35,12 @@ All notable changes to Pagestone are listed here. The format follows
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
+  `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
+  under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
+  `ETag`. A test renders every block type and each template while every connection of the process
+  throws, and CI prints each example in a container without a network
+  ([#39](https://github.com/eizedev/pagestone/issues/39)).
 - The REST server logs one line per event to standard error, in pivotkit's format. It writes a
   line when it starts, is ready and stops, one per request but the health probes, and why it
   does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as

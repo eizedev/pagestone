@@ -178,8 +178,9 @@ jobs:
   # of its own architecture. Docker is no requirement for contributors, so this job is the image's
   # check (docs/getting-started/container.md): the print browser starts with its sandbox under the
   # Compose file's hardening, the server becomes healthy and renders, every example prints with the
-  # command line, the browser refuses to start under Docker's default seccomp profile, and the
-  # image stays within its budget (scripts/growth.ts).
+  # command line and the server serves its schemas in a container without a network, the browser
+  # refuses to start under Docker's default seccomp profile, and the image stays within its budget
+  # (scripts/growth.ts).
   image:
     needs: gate
     permissions:
