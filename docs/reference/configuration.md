@@ -119,7 +119,7 @@ jobs the server holds at once.
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
-| `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
 | `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |

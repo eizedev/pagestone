@@ -280,7 +280,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     docs: SERVER_DOCS,
   }),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
-  setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS),
+  setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({
     kind: "folder",
     key: "jobs.dir",

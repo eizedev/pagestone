@@ -1,7 +1,15 @@
 // Where the jobs keep their PDFs, what a stop does to them, and who sees a job (#32). The server
 // signs nobody in yet (#34, #35), so a second owner is tested on the jobs themselves.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -58,10 +66,13 @@ test("a stop cancels the jobs that wait or run", async () => {
 });
 
 /** Jobs of their own, with a store in a new folder, for what the routes cannot show yet. */
-async function ownJobs(onFinished?: (record: JobRecord) => void) {
+async function ownJobs(
+  onFinished?: (record: JobRecord) => void,
+  values: Record<string, number> = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
   const engine = fakeEngine();
-  const settings = settingsWith();
+  const settings = settingsWith(values);
   const jobs = new Jobs({
     store: await FolderStore.open(dir),
     settings: settings.jobs,
@@ -132,5 +143,62 @@ test("a jobs.dir the server cannot use stops the start with exit code 1", async 
     assert.match(stderr, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.\n$/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an operator's folder that exists keeps its mode, and one others may enter is refused", async () => {
+  if (process.platform === "win32") return;
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  try {
+    chmodSync(dir, 0o750);
+    let stderr = "";
+    const code = await startServer({
+      env: { PAGESTONE_SERVER_PORT: await freePort(), PAGESTONE_JOBS_DIR: dir },
+      stderr: { write: (text: string) => (stderr += text) },
+      engine: fakeEngine(),
+    });
+    assert.equal(code, 1);
+    assert.match(stderr, /may be entered by others than its owner; give it mode 0700/);
+    assert.equal(statSync(dir).mode & 0o777, 0o750);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a second server on the same folder that cannot listen leaves the first one's PDFs", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const first = await started({ PAGESTONE_JOBS_DIR: dir });
+  try {
+    const { id } = (await (await create(first)).json()) as Status;
+    await until(first, id, "succeeded");
+    const code = await startServer({
+      env: { PAGESTONE_SERVER_PORT: new URL(first.server.url).port, PAGESTONE_JOBS_DIR: dir },
+      stderr: { write: () => true },
+      engine: fakeEngine(),
+    });
+    assert.equal(code, 1);
+    assert.ok(existsSync(join(dir, `${id}.pdf`)));
+  } finally {
+    await first.server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("jobs created at once still keep jobs.maxPerOwner", async () => {
+  const { jobs, close } = await ownJobs(undefined, { "jobs.maxPerOwner": 2 });
+  try {
+    const results = await Promise.allSettled(
+      Array.from({ length: 6 }, () => jobs.create("alice", sent())),
+    );
+    assert.deepEqual(results.map(({ status }) => status).sort(), [
+      "fulfilled",
+      "fulfilled",
+      "rejected",
+      "rejected",
+      "rejected",
+      "rejected",
+    ]);
+  } finally {
+    await close();
   }
 });

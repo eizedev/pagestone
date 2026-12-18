@@ -140,14 +140,14 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | Status | When |
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax` |
-| 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
+| 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
 | 429 | a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed |
 
 ## The time limit
 
@@ -194,7 +194,8 @@ waits or runs, the answer has `Retry-After` with the seconds until it is worth a
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)). `GET /v1/jobs/<id>/result` answers with the PDF once the job
 succeeded, and 409 before that. Fetching it neither keeps nor removes it. `DELETE` cancels a job
-that waits or runs, and stops its render; on a finished job it removes the job and its PDF.
+that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
+shortly after. On a finished job it removes the job and its PDF.
 
 The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 
@@ -202,15 +203,20 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   count. `limits.jobTimeoutMs` stays the limit of `/v1/render`.
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
   from its end. After that, every route of the job answers 404.
-- **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. Without it,
-  the server makes a new folder under the system's temporary folder at each start and removes it
-  when it stops. In a container, give `jobs.dir` a volume of its own.
+- **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. The server
+  creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
+  a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
+  finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
+  temporary folder at each start and removes it when it stops; a server that is killed leaves it
+  behind. In a container, give `jobs.dir` a volume of its own.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs. A new job past one of them gets 429
   `server-busy` with `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
 
-Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, and removes
-every PDF; a caller that asks then gets 404 and sends the request again.
+Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
+their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
+request again. A render stops within moments, except while it reads the data or renders one block,
+which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
 
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
 exist. Until the server signs callers in ([#34](https://github.com/eizedev/pagestone/issues/34),

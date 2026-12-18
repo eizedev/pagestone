@@ -83,6 +83,32 @@ test("DELETE cancels a job that runs and stops its render", async () => {
   }
 });
 
+test("DELETE cancels a job that waits, which never renders", async () => {
+  const running = await started();
+  const held = holdPrints(running.engine);
+  let prints = 0;
+  const print = running.engine.print;
+  running.engine.print = (html, job) => {
+    prints += 1;
+    return print(html, job);
+  };
+  try {
+    const first = (await (await create(running)).json()) as Status;
+    await held.printing();
+    const { id } = (await (await create(running)).json()) as Status;
+    assert.equal(((await (await status(running, id)).json()) as Status).state, "queued");
+    const gone = await fetch(new URL(`/v1/jobs/${id}`, running.server.url), { method: "DELETE" });
+    assert.equal(gone.status, 204);
+    const cancelled = await until(running, id, "cancelled");
+    assert.equal(cancelled.startedAt, undefined);
+    held.finish();
+    await until(running, first.id, "succeeded");
+    assert.equal(prints, 1);
+  } finally {
+    await running.server.close();
+  }
+});
+
 test("DELETE removes a finished job with its PDF", async () => {
   const running = await started();
   try {
@@ -136,8 +162,8 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
     assert.ok(existsSync(join(dir, `${id}.pdf`)));
     await new Promise((resolve) => setTimeout(resolve, 150));
     assert.deepEqual(await problemOf(await status(running, id)), [404, "job-not-found"]);
-    // the sweep runs at most every ttlMs
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    // the sweep runs each second at most, and before every new job
+    assert.equal((await create(running)).status, 202);
     assert.ok(!existsSync(join(dir, `${id}.pdf`)));
   } finally {
     await running.server.close();

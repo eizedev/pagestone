@@ -193,7 +193,8 @@ const JOB_PATHS = {
     delete: {
       operationId: "deleteJob",
       parameters: [ID_PARAMETER],
-      summary: "Cancel a job that waits or runs, or remove a finished one with its PDF.",
+      summary:
+        "Cancel a job that waits or runs (it shows cancelled once its render has stopped), or remove a finished one with its PDF.",
       responses: { "204": { description: "Cancelled or removed." }, "404": NO_JOB },
     },
   },

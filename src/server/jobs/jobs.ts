@@ -23,8 +23,9 @@ class JobCancelled extends Error {
 /** The states of a job that has finished, one way or another. */
 const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancelled"]);
 
-/** How often expired jobs are removed, at most. */
+/** How often expired jobs are removed: every minute, or every jobs.ttlMs, but at most every second. */
 const SWEEP_MS = 60_000;
+const SWEEP_FLOOR_MS = 1000;
 
 /** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
 const notFound = () =>
@@ -52,6 +53,8 @@ export class Jobs {
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
+  /** The creation that runs, so the next waits for it. */
+  #creating: Promise<unknown> = Promise.resolve();
   /** Each job's run, so a stop can wait for them. */
   readonly #runs = new Set<Promise<void>>();
 
@@ -65,13 +68,20 @@ export class Jobs {
       () => {
         this.sweep().catch(() => undefined);
       },
-      Math.min(SWEEP_MS, options.settings.ttlMs),
+      Math.max(SWEEP_FLOOR_MS, Math.min(SWEEP_MS, options.settings.ttlMs)),
     );
     this.#sweeper.unref();
   }
 
   /** Creates a job of `owner` for a checked request and starts it; refuses one past a limit. */
-  async create(owner: string, sent: Sent): Promise<JobRecord> {
+  create(owner: string, sent: Sent): Promise<JobRecord> {
+    // one at a time: the check of the limits and the new job's record must see each other's jobs
+    const created = this.#creating.then(() => this.#create(owner, sent));
+    this.#creating = created.catch(() => undefined);
+    return created;
+  }
+
+  async #create(owner: string, sent: Sent): Promise<JobRecord> {
     await this.sweep();
     const all = await this.#store.all();
     this.#checkLimits(owner, all);

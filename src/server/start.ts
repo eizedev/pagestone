@@ -22,7 +22,7 @@ import {
   type Settings,
 } from "../engine/index.ts";
 import { Jobs } from "./jobs/jobs.ts";
-import { FolderStore } from "./jobs/store.ts";
+import { FolderError, FolderStore } from "./jobs/store.ts";
 import { openApiDocument } from "./openapi.ts";
 import type { ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
@@ -103,15 +103,18 @@ function urlOf(server: Server): string {
   return `http://${host}:${String(address.port)}`;
 }
 
+/** What a start reads before it listens: the settings, the branding and its logo. */
+interface Configured {
+  readonly settings: Settings;
+  readonly branding: Branding;
+  readonly logo: Picture | undefined;
+}
+
 /**
  * The settings and branding to serve with, or the exit code 2 after writing why the server does
  * not start: a wrong setting, a wrong branding variable, or an address it refuses.
  */
-async function configured(
-  options: StartOptions,
-): Promise<
-  { settings: Settings; branding: Branding; logo: Picture | undefined } | typeof SETTINGS_EXIT_CODE
-> {
+async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
   const settings = settingsOrExit(await readSettings(options.env), options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const branded = await brandingOf(options.env, settings);
@@ -170,10 +173,35 @@ async function openStore(
   try {
     return await FolderStore.open(settings.jobs.dir === "" ? undefined : settings.jobs.dir);
   } catch (error) {
-    const reason = (error as NodeJS.ErrnoException).code ?? "an error";
-    stderr.write(`The server cannot use the folder of jobs.dir: ${reason}.\n`);
-    return START_EXIT_CODE;
+    return folderTrouble(error, stderr);
   }
+}
+
+/** Writes why the folder of jobs.dir cannot be used, and returns the exit code. */
+function folderTrouble(error: unknown, stderr: StartOptions["stderr"]): typeof START_EXIT_CODE {
+  const reason =
+    error instanceof FolderError
+      ? error.message
+      : `${(error as NodeJS.ErrnoException).code ?? "an error"}.`;
+  stderr.write(`The server cannot use the folder of jobs.dir: ${reason}\n`);
+  return START_EXIT_CODE;
+}
+
+/** What the routes of a server share, with its jobs in `store`. */
+function routesOf(
+  { settings, branding, logo }: Configured,
+  store: FolderStore,
+  engine: ChromiumEngine,
+  ready: Readonly<ReadyState>,
+): Routes {
+  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  return {
+    ...renderer,
+    jobs: new Jobs({ store, settings: settings.jobs, renderer }),
+    ownerOf: () => ANYONE,
+    ready,
+    openapi: openApiDocument(branding),
+  };
 }
 
 /**
@@ -183,20 +211,12 @@ async function openStore(
 export async function startServer(options: StartOptions): Promise<RunningServer | number> {
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const { settings, branding, logo } = config;
+  const { settings, branding } = config;
   const store = await openStore(settings, options.stderr);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false };
-  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
-  const jobs = new Jobs({ store, settings: settings.jobs, renderer });
-  const routes: Routes = {
-    ...renderer,
-    jobs,
-    ownerOf: () => ANYONE,
-    ready,
-    openapi: openApiDocument(branding),
-  };
+  const routes = routesOf(config, store, engine, ready);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
@@ -207,11 +227,17 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   } catch (error) {
     const reason = (error as NodeJS.ErrnoException).code ?? "an error";
     options.stderr.write(`The server cannot listen on ${host} port ${String(port)}: ${reason}.\n`);
-    await jobs.close();
+    await routes.jobs.close();
     await engine.close();
     return START_EXIT_CODE;
   }
   const stop = stopper(server, routes, settings.jobTimeoutMs);
+  try {
+    await store.claim();
+  } catch (error) {
+    await stop();
+    return folderTrouble(error, options.stderr);
+  }
   // a stop asked for while the browser starts ends that start: no failure to report
   let stopping = false;
   const close = () => {

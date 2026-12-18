@@ -56,6 +56,14 @@ export interface JobStore {
   close(): Promise<void>;
 }
 
+/** A folder of jobs.dir that others than its owner may enter. */
+export class FolderError extends Error {
+  constructor() {
+    super("The folder may be entered by others than its owner; give it mode 0700.");
+    this.name = "FolderError";
+  }
+}
+
 /** A job's file: its id and .pdf; a file being written ends in .part. Nothing else is touched. */
 const FILE = /^[A-Za-z0-9_-]{22}\.pdf(\.part)?$/;
 
@@ -66,6 +74,8 @@ export class FolderStore implements JobStore {
   /** Whether the store made its folder itself, under the system's temporary folder. */
   readonly #own: boolean;
   readonly #records = new Map<string, JobRecord>();
+  /** Whether claim() took the folder; until then the store removes no file of it. */
+  #claimed = false;
 
   private constructor(dir: string, own: boolean) {
     this.dir = dir;
@@ -73,20 +83,33 @@ export class FolderStore implements JobStore {
   }
 
   /**
-   * The store in `dir`, created with mode 0700 if it does not exist, and emptied of job files left
-   * by an earlier process. Other files in it stay: an operator may point jobs.dir at a volume.
-   * Without `dir`, a new folder under the system's temporary folder, removed at the stop.
+   * The store in `dir`, created with mode 0700 if it does not exist. A folder that exists keeps its
+   * mode, as it may be shared with more than the server: one others may enter is refused, since a
+   * listing of it would show the job ids. Without `dir`, a new folder under the system's temporary
+   * folder, removed at the stop. Throws the file system's error, or a FolderError.
    */
   static async open(dir?: string): Promise<FolderStore> {
     if (dir === undefined) {
       // mkdtemp makes the folder with mode 0700
       return new FolderStore(await mkdtemp(join(tmpdir(), "report-jobs-")), true);
     }
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-    await chmod(dir, 0o700);
-    const store = new FolderStore(dir, false);
-    await store.#clear();
-    return store;
+    const made = await mkdir(dir, { recursive: true, mode: 0o700 });
+    // the mode a umask may have narrowed or widened, on the folder it made only
+    if (made !== undefined) await chmod(dir, 0o700);
+    const { mode } = await stat(dir);
+    if (process.platform !== "win32" && (mode & 0o077) !== 0) throw new FolderError();
+    return new FolderStore(dir, false);
+  }
+
+  /**
+   * Takes the folder for this server: removes the job files an earlier process left, and lets
+   * close() remove them at the stop. Other files stay, as an operator may point jobs.dir at a
+   * volume. Called once the server listens, so a second server on the same folder that cannot
+   * listen never removes the PDFs of the one that does.
+   */
+  async claim(): Promise<void> {
+    this.#claimed = true;
+    if (!this.#own) await this.#clear();
   }
 
   #file(id: string): string {
@@ -131,7 +154,7 @@ export class FolderStore implements JobStore {
     if (this.#own) {
       this.#records.clear();
       await rm(this.dir, { recursive: true, force: true });
-    } else {
+    } else if (this.#claimed) {
       await this.#clear();
     }
   }
