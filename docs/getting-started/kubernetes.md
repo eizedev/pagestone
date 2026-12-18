@@ -86,15 +86,18 @@ last three commands send a request through a port of your machine; `localhost` p
   ([starting the server](../reference/rest-api.md#starting-the-server)).
 - **Probes.** The startup and readiness probes ask `/readyz`: ready once the browser started, and
   not ready while the browser has work that ran past its time limit, or the server stops. The
-  startup probe allows 60 s, twice `limits.browserStartMs`; raise its `failureThreshold` with
-  that setting. The liveness probe asks `/healthz`, which answers while the process does. So a pod whose browser is stuck leaves the Service but is
-  not restarted; with sign-in by OpenID Connect, a pod whose issuers' keys are not read yet is not
-  restarted either. The probes are not subject to the Host check.
+  startup probe allows 60 s, twice `limits.browserStartMs`; raise its `failureThreshold` with that
+  setting. The liveness probe asks `/healthz`, which answers while the process does. So a pod whose
+  browser is stuck leaves the Service but is not restarted; with sign-in by OpenID Connect, a pod
+  whose issuers' keys are not read yet is not restarted either. The probes are not subject to the
+  Host check.
 - **Memory and slots.** With the memory limit of 2 GiB, three slots fit
-  ([capacity](../reference/operations.md#capacity)). The server takes no more than the CPUs it
-  sees, which without a CPU limit are the node's. Keep the request equal to the limit, so the pod is not the first to go when the node runs short.
+  ([capacity](../reference/operations.md#capacity)). The server takes no more than the CPUs it sees,
+  which without a CPU limit are the node's. Keep the request equal to the limit, so the pod is not
+  the first to go when the node runs short.
 - **Stop.** `terminationGracePeriodSeconds` lets the requests that wait for their answer, such as
-  `/v1/render`, finish: the time limit of 60 s, and the server's 5 s. Running jobs are cancelled at once.
+  `/v1/render`, finish: the time limit of 60 s, and the server's 5 s. Running jobs are cancelled
+  at once.
 
 ### Seccomp { #seccomp }
 
@@ -142,9 +145,9 @@ and its host passes the [Host check](../reference/rest-api.md#host-and-origin). 
 cluster call the Service as `http://pagestone.pagestone.svc:8080`, a name `server.allowedHosts`
 lists with its short and full forms. Add the name of any other route to the server there.
 
-A request may be up to `limits.requestBytes` (64 MiB) and take up to 60 s in all, the wait for a slot
-included (`limits.jobTimeoutMs`). Raise your ingress controller's limits on the body size and the read
-timeout above those, or it refuses or cuts off larger and slower reports.
+A request may be up to `limits.requestBytes` (64 MiB) and take up to 60 s in all, the wait for a
+slot included (`limits.jobTimeoutMs`). Raise your ingress controller's limits on the body size and
+the read timeout above those, or it refuses or cuts off larger and slower reports.
 
 ## NetworkPolicy { #networkpolicy }
 
@@ -176,6 +179,6 @@ use `/v1/render` only.
 
 ## Update { #update }
 
-Change the image's tag or digest and apply again. The new pod starts its browser and becomes
-ready; the old one finishes the requests that wait for their answer within the grace period. Its jobs are
+Change the image's tag or digest and apply again. The new pod starts its browser and becomes ready;
+the old one finishes the requests that wait for their answer within the grace period. Its jobs are
 cancelled and gone with it, so their callers get 404.
