@@ -471,6 +471,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
+  `jobs-store-full`, as the problems page says, instead of an internal error
+  ([#410](https://github.com/eizedev/pagestone/issues/410)).
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
   only where all of them fit. A pie has a legend below; in a narrow column its slices carry only

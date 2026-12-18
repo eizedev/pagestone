@@ -26,3 +26,12 @@ export function storeFull(): Problem {
     hint: "Send the request again later, or remove finished jobs with DELETE.",
   }).problem;
 }
+
+/** Why a finished job has no PDF when jobs.dir took no file, such as on a full disk. */
+export function pdfNotWritten(): Problem {
+  return new HttpProblem(503, {
+    code: "jobs-store-full",
+    detail: "The PDF was not kept: it could not be written to jobs.dir.",
+    hint: "Send the request again later, or ask the operator to check jobs.dir.",
+  }).problem;
+}
