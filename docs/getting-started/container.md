@@ -44,8 +44,8 @@ unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
 example runs without a token, and publishes the port only on the host's loopback,
 `127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
-other containers on the same Compose network. A container there that calls the server by its
-service name, such as `http://pagestone:8080`, needs that address in `PAGESTONE_SERVER_PUBLIC_URL`
+other containers on the same Compose network. Those call it by its service name,
+`http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
 ([Host and Origin](../reference/rest-api.md#host-and-origin)).
 
 Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:

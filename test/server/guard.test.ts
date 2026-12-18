@@ -8,7 +8,10 @@ import { invoice, started, type Started } from "./helpers.ts";
 
 let running: Started;
 before(async () => {
-  running = await started({ PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com/pdf" });
+  running = await started({
+    PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com/pdf",
+    PAGESTONE_SERVER_ALLOWED_HOSTS: "pagestone, fd00::1",
+  });
 });
 after(() => running.server.close());
 
@@ -53,9 +56,16 @@ test("a foreign Host is refused on every route, before the body is read", async 
   ]);
 });
 
-test("a loopback name and the host of server.publicUrl pass", async () => {
+test("a loopback name, the host of server.publicUrl and those of server.allowedHosts pass", async () => {
   const body = JSON.stringify(invoice());
-  for (const host of ["localhost", "127.0.0.1:9", "reports.example.com"]) {
+  const hosts = [
+    "localhost",
+    "127.0.0.1:9",
+    "reports.example.com",
+    "PAGESTONE:8080",
+    "[fd00::1]:8080",
+  ];
+  for (const host of hosts) {
     const [status] = await sent("POST", "/v1/validate", { ...JSON_TYPE, host }, body);
     assert.equal(status, 200, host);
   }

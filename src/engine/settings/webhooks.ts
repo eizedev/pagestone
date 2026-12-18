@@ -25,7 +25,7 @@ export const WEBHOOK_DOCS = "reference/webhooks.md#settings";
 /** The most keys webhooks.keyFiles may name: the old and the new one, with room to spare. */
 export const MAX_KEY_FILES = 4;
 
-/** The most host names webhooks.allowedHosts may name. */
+/** The most host names webhooks.allowedHosts, and server.allowedHosts, may name. */
 export const MAX_ALLOWED_HOSTS = 256;
 
 /** The longest address server.publicUrl may hold. */

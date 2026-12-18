@@ -86,18 +86,23 @@ Every route but the health probes `/healthz` and `/readyz` checks two headers, b
 and the body, and the checks cannot be turned off:
 
 - The `Host` must name the server: `localhost`, `127.0.0.1`, `[::1]`, the address it listens on
-  unless that is all addresses (`0.0.0.0`), or the host of `server.publicUrl`, written as there:
-  without a trailing dot. Ports are not compared.
+  unless that is all addresses (`0.0.0.0`), the host of `server.publicUrl`, or one of
+  `server.allowedHosts`, written as there: without a trailing dot. Ports are not compared.
 - A request with an `Origin` header, which a browser sends with a page's request, is refused.
 
 Both get 403 (`host-refused`, `origin-refused`); only a path the server does not have, or a
-method a route does not take, is answered first, with 404 or 405. So a web page's request is refused before it
-renders, and a page whose own name resolves to the server's address cannot read the answers. The checks
-keep browsers out, not programs: a program sets the `Host` it likes, and only
-[sign-in](tokens.md) tells callers apart. A caller that names the server otherwise, such as by its
-name on a Compose network or a Kubernetes service, needs that name in `server.publicUrl`. The
-probes are left out because a platform's health check names the server by an address no setting
-knows, such as the address of a Kubernetes pod.
+method a route does not take, is answered first, with 404 or 405. So a web page's request is
+refused before it renders, and a page whose own name resolves to the server's address cannot read
+the answers. The checks keep browsers out, not programs: a program sets the `Host` it likes, and
+only [sign-in](tokens.md) tells callers apart.
+
+**`server.allowedHosts`** lists more host names callers may use (up to 256; in
+`PAGESTONE_SERVER_ALLOWED_HOSTS` separated by commas). A caller needs it when it names the server
+by anything but a loopback name or `server.publicUrl`. Examples are the server's service name on a
+Compose network, as in `http://pagestone:8080`, a Kubernetes service name such as
+`pagestone.reports.svc`, and a second name besides the public one. The probes are left out because
+a platform's health check names the server by an address no setting knows, such as the address of
+a Kubernetes pod.
 
 ## Routes
 

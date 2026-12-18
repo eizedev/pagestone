@@ -43,3 +43,6 @@ services:
       # it; set auth.tokens before it is published further
       # (docs/getting-started/container.md#the-server-in-the-image)
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"
+      # the name other containers on this network call it by, which the Host check lets through
+      # (docs/reference/rest-api.md#host-and-origin)
+      PAGESTONE_SERVER_ALLOWED_HOSTS: pagestone

@@ -14,10 +14,15 @@ export interface ServerSettings {
   /**
    * The address callers reach the server at, such as https://reports.example.com behind a proxy:
    * the links in its answers, the status address in a webhook, the resource of its OpenID Connect
-   * sign-in and a Host its MCP endpoint takes. It may end in a path, for a proxy that serves the
+   * sign-in and a Host the server takes. It may end in a path, for a proxy that serves the
    * server under one. Empty: the Host a request names, and a webhook names the path alone.
    */
   readonly publicUrl: string;
+  /**
+   * More host names a request's Host may name, besides the loopback names, the address the server
+   * listens on and the host of publicUrl: such as a Compose or Kubernetes service name.
+   */
+  readonly allowedHosts: readonly string[];
   /** Whether `/` shows the start page, or answers 404. */
   readonly startPage: "on" | "off";
 }
@@ -31,6 +36,7 @@ export const SERVER_DEFAULTS: ServerSettings = {
   host: "127.0.0.1",
   allowUnauthenticated: false,
   publicUrl: "",
+  allowedHosts: [],
   startPage: "on",
 };
 

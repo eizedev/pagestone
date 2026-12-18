@@ -96,8 +96,8 @@ All notable changes to Pagestone are listed here. The format follows
   body. A `Host` that names neither a loopback name, the address the server listens on nor the
   host of `server.publicUrl`, and any `Origin`, get 403 (`host-refused`, `origin-refused`). So a
   web page in a browser on the same machine cannot make the server render, and a page whose name
-  resolves to it cannot read its answers. A caller that names the server otherwise, such as a
-  container by its service name, needs that name in `server.publicUrl`
+  resolves to it cannot read its answers. The setting `server.allowedHosts` lists more names
+  callers use, such as a Compose or Kubernetes service name; the Compose file names its service
   ([#326](https://github.com/eizedev/pagestone/issues/326)).
 - Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
   202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
