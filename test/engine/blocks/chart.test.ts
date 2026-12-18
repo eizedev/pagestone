@@ -38,9 +38,23 @@ suite("charts of categories from columns of a data set", () => {
       assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
     }
   });
+
+  test("a pie: a slice per row, a date label in the block's date format", () => {
+    const pie: Block = {
+      type: "chart",
+      chart: "pie",
+      data: "dates",
+      category: "month",
+      value: "value",
+      date: { style: "long" },
+    };
+    const shown = texts(render(pie)).join(" ");
+    assert.match(shown, /1 November 2026/);
+    assert.match(shown, /1 December 2026/);
+  });
 });
 
-suite("the value axis and pies", () => {
+suite("the value axis", () => {
   test("a line's value axis spans its values; a bar's and an area's start at zero", () => {
     const months: Table = {
       columns: ["month", "uptime"],
@@ -62,19 +76,21 @@ suite("the value axis and pies", () => {
     assert.ok(Number(line[0]) >= 99, line.join(", "));
     assert.ok(axis({ chart: "bar" }).includes("0"));
     assert.ok(axis({ chart: "line", area: true }).includes("0"));
-  });
-  test("a pie: a slice per row, a date label in the block's date format", () => {
-    const pie: Block = {
-      type: "chart",
-      chart: "pie",
-      data: "dates",
-      category: "month",
-      value: "value",
-      date: { style: "long" },
+    // values all the same still get a scale around them
+    const flat: Table = {
+      columns: ["month", "uptime"],
+      rows: [
+        ["Jul", 100],
+        ["Aug", 100],
+      ],
     };
-    const shown = texts(render(pie)).join(" ");
-    assert.match(shown, /1 November 2026/);
-    assert.match(shown, /1 December 2026/);
+    const ticks = texts(
+      renderBlock(bar({ chart: "line", category: "month", series: [{ column: "uptime" }] }), {
+        ...context,
+        data: () => flat,
+      }),
+    ).filter((text) => /^\d/.test(text ?? ""));
+    assert.ok(ticks.length > 1, ticks.join(", "));
   });
 });
 

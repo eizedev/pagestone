@@ -20,7 +20,7 @@
     {
       "name": "availability",
       "format": "json",
-      "content": "[{\"month\": \"October\", \"availability\": 99.94, \"target\": 99.9}, {\"month\": \"November\", \"availability\": 99.71, \"target\": 99.9}, {\"month\": \"December\", \"availability\": 99.96, \"target\": 99.9}]"
+      "content": "[{\"month\": \"October\", \"availability\": 99.93, \"target\": 99.9}, {\"month\": \"November\", \"availability\": 99.72, \"target\": 99.9}, {\"month\": \"December\", \"availability\": 99.96, \"target\": 99.9}]"
     }
   ],
   "report": {
