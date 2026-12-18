@@ -159,7 +159,7 @@ const LOADED_START_MS = 45_000;
 
 /** A Chromium engine with `options`, whose browser start fits a loaded machine. */
 export function testEngine(
-  options: ChromiumEngineOptions,
+  options: ChromiumEngineOptions = {},
 ): ReturnType<typeof createChromiumEngine> {
   return createChromiumEngine({ startTimeoutMs: LOADED_START_MS, ...options });
 }

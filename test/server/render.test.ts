@@ -107,8 +107,8 @@ test("a render has only the time the wait left, and names the limit the operator
 });
 
 test("the server prints a request with Chromium", { timeout: 120_000 }, async () => {
-  const { createChromiumEngine } = await import("../../src/engine/index.ts");
-  const running = await started({}, Object.assign(createChromiumEngine(), { closed: false }));
+  const { testEngine } = await import("../engine/pdf/trap.ts");
+  const running = await started({}, Object.assign(testEngine(), { closed: false }));
   try {
     const response = await postJson(running.server, "/v1/render", invoice());
     assert.equal(response.status, 200);
@@ -123,8 +123,8 @@ test(
   "names Object.prototype has print in charts, and the server prints on",
   { timeout: 120_000 },
   async () => {
-    const { createChromiumEngine } = await import("../../src/engine/index.ts");
-    const running = await started({}, Object.assign(createChromiumEngine(), { closed: false }));
+    const { testEngine } = await import("../engine/pdf/trap.ts");
+    const running = await started({}, Object.assign(testEngine(), { closed: false }));
     try {
       for (const body of [objectNamesRequest(), invoice()]) {
         const response = await postJson(running.server, "/v1/render", body);

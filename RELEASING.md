@@ -159,7 +159,12 @@ Dockerfile's `apt-get upgrade` brings Debian's fixes:
 
 - A rebuild that installs the same Debian packages as the published `<major>.<minor>` pushes
   nothing. The comparison runs on amd64: a change only on arm64 waits for the next one on amd64.
-  The run's summary lists the packages that changed.
+  The run's summary lists the packages that changed. That week the run scans the published
+  `<major>.<minor>` on both platforms instead, with main's scanner, so a new advisory reaches code
+  scanning without waiting for a rebuild. Its findings replace those of the image's last scan,
+  which used the tag's scanner: a newer scanner can open or close alerts by itself. A finding it
+  reports, such as one in Chromium or an npm package, needs a patch release; one only on arm64
+  may also go with the next rebuild.
 - Otherwise the rebuild is checked like a release, then pushed as `<version>-r<n>`, the next free
   number, which never moves. Once that image runs on both platforms and is signed, with provenance
   and SBOM, `<major>.<minor>` and `latest` move to it. `<version>` stays the image that was
@@ -167,8 +172,8 @@ Dockerfile's `apt-get upgrade` brings Debian's fixes:
   rebuild, since the published image has it too. The scan after the push reports it.
 - It pushes nothing while the image of the highest tag is not on GHCR, for example while a new
   release waits for its approval. It runs the tag's files, its scanner included.
-- A failed rebuild opens the issue "Image rebuild failed", or comments on the open one. Close it
-  once a rebuild passed; "Run workflow" on `image.yml` retries from main.
+- A failed rebuild or scan opens the issue "Image rebuild failed", or comments on the open one.
+  Close it once a run passed; "Run workflow" on `image.yml` retries from main.
 
 A release or a rebuild whose run failed after the push leaves `<version>` or `<version>-r<n>` on
 GHCR, and a second run stops at it. When that image is signed, move the tags to it by hand with
@@ -182,7 +187,7 @@ docker buildx imagetools create --tag ghcr.io/eizedev/pagestone:<major>.<minor> 
 GitHub disables a scheduled workflow after 60 days without activity in the repository: check in
 Actions that it still runs.
 
-The scans of main, the releases and the rebuilds go to code scanning, which lists them to
+The scans of main, the releases, the rebuilds and the weekly scan go to code scanning, which lists them to
 maintainers only. A pull request's scan shows counts on its log, as code scanning would show its
 findings to every reader; run Grype on the image yourself to see them. A critical or high finding
 with a fix that a rebuild does not remove, such as one in Chromium or an npm package, needs a patch

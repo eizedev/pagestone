@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import {
-  createChromiumEngine,
   renderDiagramBlock,
   type Block,
   type ChromiumEngine,
@@ -15,6 +14,7 @@ import {
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { renderDocument } from "../../../src/engine/templates/document.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../../../src/engine/schema/types.ts";
+import { testEngine } from "../pdf/trap.ts";
 
 const CONTEXT = { locale: resolveLocale({ tag: "en-GB" }), data: () => undefined };
 
@@ -27,7 +27,7 @@ const report = (content: string, title?: string): Report => ({
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();

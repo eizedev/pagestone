@@ -7,18 +7,18 @@ import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
 import {
   blockStylesheet,
-  createChromiumEngine,
   renderBlock,
   resolveLocale,
   type Block,
   type Table,
 } from "../../../src/engine/index.ts";
+import { testEngine } from "../pdf/trap.ts";
 
 const tokens = readFileSync(
   new URL("../../../src/engine/tokens/generated/default.css", import.meta.url),
   "utf8",
 );
-const engine = createChromiumEngine({});
+const engine = testEngine({});
 after(() => engine.close());
 
 function document(blocks: readonly Block[], data: Table): string {

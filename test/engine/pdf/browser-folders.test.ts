@@ -22,12 +22,11 @@ import { basename, dirname, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
-import { createChromiumEngine } from "../../../src/engine/index.ts";
 import {
   folderStart,
   removeLeftFolders,
 } from "../../../src/engine/pdf/chromium/browser-folders.ts";
-import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { launchInto, rejectsWith, startTrap, testEngine, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
@@ -126,7 +125,7 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
   // the control: the killed process left its browser's files behind
   assert.ok(readdirSync(temp).length > 0);
 
-  const engine = createChromiumEngine({ launch: launchInto(trap) });
+  const engine = testEngine({ launch: launchInto(trap) });
   await engine.start();
   // only this process's browser folder is left, named so a failure shows what else stayed
   const ours = `${folderStart()}${String(process.pid)}-`;
@@ -142,7 +141,7 @@ test("a browser's folder is gone once close() resolves, also after Chromium wrot
   const ours = `${folderStart()}${String(process.pid)}-`;
   const before = readdirSync(temp);
   const written: string[] = [];
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     launch: async (profile, options) => {
       const context = await launchInto(trap)(profile, options);
       const browser = context.browser();
@@ -171,7 +170,7 @@ test("a browser's folder is gone once close() resolves, also after Chromium wrot
 test("Chromium keeps its temporary files in its browser's folder", async () => {
   const given: (string | undefined)[] = [];
   const launched: Browser[] = [];
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     launch: async (profile, options) => {
       const tmp = options.env?.TMPDIR;
       given.push(tmp === undefined ? undefined : relative(dirname(profile), tmp));
@@ -203,7 +202,7 @@ test("a crashed browser's folder is gone once close() resolves", async () => {
   const ours = `${folderStart()}${String(process.pid)}-`;
   const before = readdirSync(temp);
   const launched: Browser[] = [];
-  const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  const engine = testEngine({ launch: launchInto(trap, launched) });
   await engine.start();
   const [browser] = launched;
   assert.ok(browser);
@@ -225,7 +224,7 @@ test("a browser that does not start leaves no folder", async () => {
   const ours = `${folderStart()}${String(process.pid)}-`;
   const before = readdirSync(temp);
   const profiles: string[] = [];
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     // as a browser that created its profile, wrote into it and then failed
     launch: (profile) => {
       mkdirSync(profile);
