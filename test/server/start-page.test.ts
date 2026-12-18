@@ -21,6 +21,7 @@ test("names the service, its MCP endpoint and its links, and nothing that runs",
     assert.ok(page.includes(`${new URL("/mcp", running.server.url).href}</code>`), page);
     assert.match(page, /href="\/v1\/openapi.json"/);
     assert.match(page, /href="\/docs\/"/);
+    assert.ok(page.includes(`${new URL("/docs/llms.txt", running.server.url).href}</code>`), page);
     assert.doesNotMatch(page, /<script/i);
     assert.doesNotMatch(page, /Authorization/, "no token header without sign-in");
     assert.ok(!page.includes(packageVersion()));

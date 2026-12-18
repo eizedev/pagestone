@@ -111,6 +111,10 @@ All notable changes to Pagestone are listed here. The format follows
   another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
   new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
   `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
+- The docs for AI agents and search engines: `llms.txt` lists the pages, `llms-full.txt` holds
+  them in one file, and each page has its Markdown beside it. Both the docs site and the server's
+  copy under `/docs/` have them, and the server's start page names the address. The docs site also
+  has a `robots.txt` that names its sitemap ([#363](https://github.com/eizedev/pagestone/issues/363)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
@@ -427,6 +431,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The default chart colours have different hues and lightness, so neighbouring series stay apart
+  for readers with a colour vision deficiency. Each line marks its points with its own shape, and
+  the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
+  24 series look alike. Bars take the colours again from the ninth series; the charts page says
+  so ([#284](https://github.com/eizedev/pagestone/issues/284)).
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
