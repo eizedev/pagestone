@@ -48,7 +48,7 @@ const RULES: readonly Rule[] = [
     /^\/series\/(\d+)\/values\/(\d+)$/,
     ([, i, j]) => ({ field: `/series/${String(at(i))}/column`, what: "The value", row: at(j) }),
   ],
-  // the slices as a whole, such as their sum: the values
+  // the slices as a whole, such as too many of them: the values
   [/^\/slices$/, () => ({ field: "/value" })],
   [
     /^\/slices\/(\d+)\/label$/,

@@ -210,7 +210,12 @@ function pie(input: Fields, limits: ChartLimits): ChartSpec {
 function gauge(input: Fields, limits: ChartLimits): ChartSpec {
   const min = input.min === undefined ? 0 : finite(input.min, "min", "/min");
   const max = input.max === undefined ? 100 : finite(input.max, "max", "/max");
-  if (!(min < max)) throw partError("chart-value", "/min", "min", "must be less than max.");
+  // at the end the block set: max alone, below the default 0 of min, is the field at fault
+  if (!(min < max)) {
+    throw input.min === undefined
+      ? partError("chart-value", "/max", "max", "must be greater than min.")
+      : partError("chart-value", "/min", "min", "must be less than max.");
+  }
   const value = finite(input.value, "value", "/value");
   const label =
     input.label === undefined ? undefined : text(input.label, "label", "/label", limits);

@@ -125,3 +125,25 @@ suite("a missing column", () => {
     );
   });
 });
+
+suite("a gauge's error names its field", () => {
+  const gauge: ChartBlock = { type: "chart", chart: "gauge", data: "d", value: "v" };
+  const one: Table = { columns: ["v"], rows: [[1e16]] };
+
+  test("the value, in the one row", () => {
+    fails(gauge, one, "chart-value", "/value", `Row 1: The value ${VALUE_RANGE}`);
+  });
+
+  test("the end of the scale the block set", () => {
+    const fine: Table = { columns: ["v"], rows: [[1]] };
+    const max = { ...gauge, max: 0 };
+    fails(max, fine, "chart-value", "/max", "max must be greater than min.");
+    const both = { ...gauge, min: 5, max: 5 };
+    fails(both, fine, "chart-value", "/min", "min must be less than max.");
+  });
+
+  test("the title", () => {
+    const fine: Table = { columns: ["v"], rows: [[1]] };
+    fails({ ...gauge, title: LONG }, fine, "chart-label-too-long", "/title", `title ${TOO_LONG}`);
+  });
+});
