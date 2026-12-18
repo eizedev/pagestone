@@ -173,12 +173,13 @@ suite("describeError", () => {
     assert.equal(describeError(new DataError("syntax", "x"))?.path, undefined);
   });
 
-  test("a render past its time limit is the request's problem, with the step in its message", () => {
+  test("a render past its time limit is the request's problem, with its step", () => {
     const timeout = new JobTimeoutError("print", 60_000);
     assert.deepEqual(describeError(timeout), {
       code: "job-timeout",
       message: timeout.message,
       cause: "input",
+      step: "print",
       docs: "https://pagestone.dev/reference/problems/#job-timeout",
     });
     assert.match(timeout.message, /printing/);

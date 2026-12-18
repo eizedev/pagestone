@@ -178,6 +178,25 @@ export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
   };
 }
 
+/** The lowest and the highest value a chart shows. */
+export interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
+/**
+ * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
+ * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
+ * to its decimals; the labels, rounded by the format, do not show that last digit.
+ */
+export function niceStep(rough: number): number {
+  let power = 10 ** Math.floor(Math.log10(rough));
+  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
+  if (rough / power >= 10) power *= 10;
+  const f = rough / power;
+  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
+}
+
 /**
  * An axis of values, with grid lines and the number format, which shows up to `digits` fraction
  * digits where its steps need more. It starts at zero, unless `fit`: then it spans the values, so a

@@ -46,16 +46,24 @@ function hex(colour: string): string {
     .join("")}`;
 }
 
-/** An rgb() colour on the heatmap's scale from the subtle surface to the accent. */
+/**
+ * A colour on one of the heatmap's scales: from the subtle surface to the accent, or to
+ * color.chart.negative for values below 0.
+ */
 function onScale(colour: string): boolean {
-  const match = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(colour);
-  if (!match) return false;
-  const [from, to] = [srgb(theme.subtle).components, srgb(theme.accent).components];
-  // t from the red channel, which changes most between the two
-  const t = (Number(match[1]) / 255 - from[0]) / (to[0] - from[0]);
-  return [1, 2, 3].every((i) => {
-    const expected = (from[i - 1] ?? 0) + ((to[i - 1] ?? 0) - (from[i - 1] ?? 0)) * t;
-    return Math.abs(Number(match[i]) / 255 - expected) < 3 / 255;
+  const channels = srgb(hex(colour)).components;
+  const from = srgb(theme.subtle).components;
+  return [theme.accent, theme.negative].some((end) => {
+    const to = srgb(end).components;
+    // t from the channel that changes most between the two
+    const most = [0, 1, 2].reduce((a, b) =>
+      Math.abs((to[b] ?? 0) - (from[b] ?? 0)) > Math.abs((to[a] ?? 0) - (from[a] ?? 0)) ? b : a,
+    );
+    const t = ((channels[most] ?? 0) - (from[most] ?? 0)) / ((to[most] ?? 0) - (from[most] ?? 0));
+    return [0, 1, 2].every((i) => {
+      const expected = (from[i] ?? 0) + ((to[i] ?? 0) - (from[i] ?? 0)) * t;
+      return t >= 0 && t <= 1 && Math.abs((channels[i] ?? 0) - expected) < 3 / 255;
+    });
   });
 }
 
@@ -111,7 +119,7 @@ suite("chart contrast", () => {
     const designs = [
       { ...tokens, color: { ...tokens.color, accent: `${tokens.color.accent}" onload="alert(1)` } },
       { ...tokens, color: { ...tokens.color, accent: "url(https://example.com/x)" } },
-      { ...tokens, color: { ...tokens.color, chart: { "1": "red" } } },
+      { ...tokens, color: { ...tokens.color, chart: { ...tokens.color.chart, "1": "red" } } },
       { ...tokens, font: { ...tokens.font, family: { body: 'Inter"><script>alert(1)</script>' } } },
       {
         ...tokens,
