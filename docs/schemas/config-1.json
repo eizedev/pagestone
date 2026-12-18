@@ -462,6 +462,19 @@
           "default": []
         }
       }
+    },
+    "render": {
+      "type": "object",
+      "description": "How every render answers what looks poor: from which level it fails instead of printing.",
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "type": "string",
+          "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
+          "enum": ["critical", "warning"],
+          "default": "critical"
+        }
+      }
     }
   }
 }

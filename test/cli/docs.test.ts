@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { helpText } from "../../src/cli/help.ts";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { codeEntry } from "../../src/engine/index.ts";
 import { jsonBlocks, read } from "../engine/docs-pages.ts";
 import { pagestone } from "./run.ts";
 
@@ -38,8 +39,7 @@ test("the page lists every option of the help", async () => {
   for (const option of options) assert.ok(listed.includes(`\`${option}`), option);
 });
 
-test("the page lists every code the command line gives itself", async () => {
-  const listed = (await table("Errors")).map(([code]) => code?.replaceAll("`", ""));
+test("the catalogue of codes explains every code the command line gives itself", () => {
   const source = ["problems.ts", "files.ts", "commands.ts", "browser.ts"]
     .map((file) => readFileSync(new URL(`../../src/cli/${file}`, import.meta.url), "utf8"))
     .join("\n");
@@ -47,7 +47,9 @@ test("the page lists every code the command line gives itself", async () => {
     [...source.matchAll(/(?:code: |fileError\(\s*)"([a-z-]+)"/g)].map(([, code]) => code),
   );
   assert.ok(used.size > 5, [...used].join(", "));
-  for (const code of used) assert.ok(listed.includes(code), `${String(code)} on the page`);
+  for (const code of used) {
+    assert.ok(codeEntry(code ?? ""), `${String(code)} in the catalogue`);
+  }
 });
 
 test("the example error is what validate writes for an invalid request", async () => {

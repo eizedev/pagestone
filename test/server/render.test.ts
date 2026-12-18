@@ -46,7 +46,7 @@ test("a render that could not finish in time is refused at once, with when to co
   assert.ok(performance.now() - begun < 500, "refused without waiting");
   held();
   // with the slot free it renders, though a mean render would not fit
-  const pdf = await render(sent(), renderer(1000, 3000), never, "caller");
+  const { pdf } = await render(sent(), renderer(1000, 3000), never, "caller");
   assert.ok(pdf.byteLength > 0);
 });
 
@@ -61,7 +61,7 @@ test("a render is not refused for the jobs of another caller, which take turns w
   controller.abort(new Error("gone"));
   await Promise.allSettled(jobs);
   held();
-  assert.ok((await rendered).byteLength > 0);
+  assert.ok((await rendered).pdf.byteLength > 0);
 });
 
 test("a render past the wait list's room is refused at once", async () => {
