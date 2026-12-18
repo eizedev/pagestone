@@ -29,13 +29,13 @@ node src/cli/bin.ts install-browser
 The second line is `pagestone install-browser` run from the checkout. It downloads Chromium once:
 the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
 or later, Chromium's sandbox may need an AppArmor profile; that page says which.
+The webhook tests over TLS make their certificate with the `openssl` command; without it they are
+skipped locally, and CI runs them.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
 npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
 install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
 and [`uv`](https://docs.astral.sh/uv/) to build the site.
-The webhook tests over TLS make their certificate with the `openssl` command; without it they are
-skipped locally, and CI runs them.
 
 ## Make a change
 
@@ -63,10 +63,10 @@ npm run growth   # the growth guards, below
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
-- The same file holds the locale rule in `src/`: a call that would fall back to the machine's
-  locale or time zone names them, which [locale](https://pagestone.dev/concepts/locale/) asks for.
-  Use the formatters in `src/engine/locale/`. Its comment lists the calls it reads and what it
-  cannot see.
+- The same file holds the locale rule in `src/`: every `Intl`, `toLocale*` and `localeCompare`
+  call names its locale, and a date formatter its `timeZone`, so the machine's never decide
+  ([locale](https://pagestone.dev/concepts/locale/)). Use the formatters in `src/engine/locale/`.
+  The rule's comments name what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
@@ -158,13 +158,6 @@ npm run images
 `npm test` fails while a committed image differs from its drawing, and while a page's alt text
 differs from the image's title. The script needs no network.
 
-### Golden tests
-
-CI prints each example request in [`examples/`](examples/) and compares every page, drawn as an
-image, with its reference. `npm test` leaves these tests out; `npm run golden` runs them. When a
-change moves a page on purpose, update the references as
-[`test/golden/README.md`](test/golden/README.md) says: they are drawn on Linux, as CI runs.
-
 ### What CI runs
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
@@ -173,8 +166,11 @@ change moves a page on purpose, update the references as
   on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
   and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
   build, with the AppArmor profile its sandbox needs on the runner.
-- `golden`: the [golden tests](#golden-tests), in the same Chromium as `test`. A failed page is
-  uploaded with its diff.
+- `golden`: the golden tests, in the same Chromium as `test`. Each example request in
+  [`examples/`](examples/) is printed and every page compared with its reference image; a failed
+  page is uploaded with its diff. `npm test` leaves them out, `npm run golden` runs them. When a
+  change moves a page on purpose, update the references as
+  [`test/golden/README.md`](test/golden/README.md) says.
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.

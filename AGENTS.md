@@ -105,6 +105,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries and the design tokens' literals. It also checks the doc images, the decision records,
   what the npm package holds and a released version's changelog.
+  `test/golden/` holds the golden tests; its README says how to update their references.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
   [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
   token stylesheet: what the npm package holds. Never committed.
