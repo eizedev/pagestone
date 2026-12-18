@@ -28,7 +28,7 @@ import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
-import { pageRoom } from "./page-room.ts";
+import { blockRoom, pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -211,8 +211,9 @@ async function sectionsOf(
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
   const charts = chartPlacement(input.tokens);
+  const room = blockRoom(input.tokens, template.page ?? "portrait");
   const sections = await job.step("blocks", (signal) =>
-    renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
+    renderSections(input.report, { ...context, limits, budget, diagram, charts, room }, signal),
   );
   return { template, sections, job };
 }
