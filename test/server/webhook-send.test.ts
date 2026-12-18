@@ -49,10 +49,11 @@ test("429 and 5xx are tried again, a redirect and another 4xx are final", async 
   }
 });
 
-test("reads no more of a long answer than its start", async () => {
-  hooks.answer = { status: 200, body: "x".repeat(1024 * 1024) };
+test("the status is all that counts: an answer whose body never ends delivers at once", async () => {
+  hooks.answer = { status: 200, endless: true };
+  // within the 300 ms the means give an attempt
   const attempt = await send(URL_OF, HEADERS, "{}", means());
-  assert.equal(attempt.outcome, "delivered");
+  assert.deepEqual(attempt, { outcome: "delivered", status: 200 });
 });
 
 test("a receiver that does not answer in time is tried again", async () => {

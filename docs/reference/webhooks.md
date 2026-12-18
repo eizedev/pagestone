@@ -30,8 +30,9 @@ The job's status shows its webhook, without the address:
 }
 ```
 
-`state` is `pending` until the message is delivered, `delivered`, or `failed` once no attempt is
-left; `reason` then says why the last attempt failed, never what the receiver answered. A
+`state` is `pending` until the message is delivered, `delivered`, or `failed` once the delivery
+has ended without it ([deliveries](#deliveries)); `reason` then says why the last attempt failed,
+never what the receiver answered. A
 cancelled job sends no message, and its webhook shows `skipped`. Keep `endpointId`: you verify the
 message with it. Without a webhook, nothing changes: the caller polls the job's status.
 
@@ -108,12 +109,14 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
 - An attempt has 5 s to connect and 10 s in all. A `2xx` answer delivers the message.
 - A network error, a timeout, `429` or a `5xx` is tried again, up to 5 attempts in about 15 minutes,
   with growing pauses. Any other answer, a redirect included, ends the delivery.
-- At most 4 attempts run at once, beside the renders, and take no render slot. Callers take turns,
-  so one whose receivers are slow holds up no other caller.
+- At most 4 attempts run at once, beside the renders, and take no render slot. With sign-in, the
+  callers take turns, so one whose receivers are slow holds up no other caller. Without sign-in,
+  all callers are one, as for the jobs' limits.
 - A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
-  `jobs.ttlMs`, drops the attempts still to come.
-- Deliveries live in memory, like jobs: a stop or a restart drops those that wait. The caller can
-  still ask for the job's status.
+  `jobs.ttlMs`, drops the attempts still to come; one already under way ends on its own. With a
+  `jobs.ttlMs` under about 16 minutes, the job can expire before its last attempt.
+- Deliveries live in memory, like jobs: a stop or a restart ends the attempts that run and drops
+  those that wait. The caller can still ask for the job's status.
 - Each attempt writes a `webhook` line to the [log](operations.md#events): the `jobId`, the
   webhook's `host` and nothing else of its address, the attempt, and how it went.
 
@@ -129,7 +132,7 @@ A webhook never reaches the server's own network:
   refused address among others is refused. An IP address in the address is refused when the job
   is created.
 - **Redirects**: none is followed.
-- **The answer**: only its status counts, and at most 4 KiB of it is read.
+- **The answer**: only its status counts; its body is not read.
 
 A refused address fails the delivery at once, and so does a host name that does not exist. Their
 `reason` is the same, and never says what the host resolved to, so a job's status tells a caller
@@ -141,7 +144,7 @@ server's connections.
 The [configuration](configuration.md#the-webhooks-settings) lists the keys and their variables.
 
 - **`webhooks.enabled`**: off by default. Once it is on, a caller may give a job a webhook.
-- **`webhooks.keyFiles`**: the signing keys, Ed25519 private keys in PEM, such as container
+- **`webhooks.keyFiles`**: up to 4 signing keys, Ed25519 private keys in PEM, such as container
   secrets. The server does not start with webhooks on and no key, or with a key it cannot read:
   it never sends an unsigned webhook. Make a key with
   `openssl genpkey -algorithm ed25519 -out webhook-key.pem` and keep it readable by the server's
@@ -150,7 +153,7 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   receiver keeps verifying with the old key until it has fetched the new one from
   `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
   change takes a restart.
-- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, written as an
+- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names (up to 256), written as an
   address holds them: an international name in its `xn--` form. Without it, any host with a public
   address, so any caller may have the server send up to 5 signed messages per job to any public
   `https:` address.

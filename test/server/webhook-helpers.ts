@@ -11,11 +11,12 @@ export interface Received {
   readonly path: string;
 }
 
-/** How the receiver answers: a status and a body, or not at all. */
+/** How the receiver answers: a status and a body, not at all, or a body that never ends. */
 export interface Answer {
   status: number;
   body?: string;
   never?: boolean;
+  endless?: boolean;
 }
 
 export interface Receiver {
@@ -46,7 +47,8 @@ export async function receiver(): Promise<Receiver> {
       received.push({ headers: message.headers, body, path: message.url ?? "" });
       if (state.answer.never === true) return;
       response.writeHead(state.answer.status, { location: "https://elsewhere.example/" });
-      response.end(state.answer.body ?? "");
+      if (state.answer.endless === true) response.write("the start of an answer");
+      else response.end(state.answer.body ?? "");
     });
   });
   server.on("connection", () => (connections += 1));

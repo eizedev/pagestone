@@ -95,8 +95,8 @@ const V6_REFUSED: readonly Range[] = [
 
 /**
  * The IPv6 ranges that carry IPv4 addresses, with where each carries them: mapped and SIIT,
- * NAT64, 6to4,
- * Teredo (its server, and its client stored inverted), and the deprecated IPv4-compatible ::/96.
+ * NAT64, 6to4, Teredo (its server, and its client stored inverted), and the deprecated
+ * IPv4-compatible ::/96.
  */
 const CARRIERS: readonly { range: Range; carried: (b: readonly number[]) => number[][] }[] = [
   { range: range("::ffff:0:0/96"), carried: (b) => [b.slice(12)] },

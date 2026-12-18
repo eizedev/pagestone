@@ -136,8 +136,7 @@ const SIGNED_IN = {
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
  * when the server has sign-in, the routes of the docs where they are served, and the webhooks' keys
- * where webhooks are on. A path it does
- * not list answers 404.
+ * where webhooks are on. A path it does not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,

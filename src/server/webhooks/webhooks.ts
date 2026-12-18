@@ -199,7 +199,7 @@ export class Webhooks {
       pending: "will be tried again",
       failed: "failed",
     } as const;
-    const said = webhook.state === "skipped" ? "skipped" : words[webhook.state];
+    const said = words[webhook.state as keyof typeof words];
     this.#options.log.write(level, "webhook", `webhook ${said}`, {
       jobId,
       host,

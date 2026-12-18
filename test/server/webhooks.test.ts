@@ -232,7 +232,20 @@ test("callers take turns: one whose receivers hang holds up no other caller", as
   await sender.close();
 });
 
-test("removing a job drops its delivery, also one whose attempt runs", async () => {
+test("removing a job drops its delivery: one that waits for a slot, for its next attempt, or runs", async () => {
+  hooks.received.length = 0;
+  hooks.answer = { status: 200, never: true };
+  const queued = webhooks({ delaysMs: [] });
+  for (let index = 0; index < 5; index += 1)
+    queued.sender.enqueue(job("succeeded", `q${String(index)}`));
+  await until(() => hooks.received.length === 4);
+  // the fifth waits for a slot; dropped, it never goes
+  queued.sender.drop("q4");
+  await until(() => queued.changes.length === 4);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(hooks.received.length, 4);
+  await queued.sender.close();
+
   hooks.received.length = 0;
   hooks.answer = { status: 503 };
   const { sender, changes } = webhooks({ delaysMs: [50, 50, 50, 50] });

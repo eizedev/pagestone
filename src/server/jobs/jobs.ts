@@ -4,7 +4,8 @@
 // jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
 // that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
 // jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Its webhook (#36) starts
-// through `onFinished`, and its delivery comes back through recordWebhook. A job takes its turn in the wait list that is fair per caller, as its owner, but
+// through `onFinished`, its delivery comes back through recordWebhook, and `onRemoved` stops it
+// with the job. A job takes its turn in the wait list that is fair per caller, as its owner, but
 // counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";

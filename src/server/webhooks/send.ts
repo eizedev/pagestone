@@ -2,7 +2,7 @@
 // The address is checked where the socket gets it: in the connection's own DNS lookup, so a name
 // that answers differently the second time (DNS rebinding) cannot pass; an IP address in the URL
 // before the request; and the socket's remote address once more after it connects. No redirect is
-// followed. The receiver's answer is read only for its status, and at most RESPONSE_BYTES of it.
+// followed. Only the receiver's status counts: the attempt ends with its headers, unread.
 import { request as httpsRequest, type RequestOptions } from "node:https";
 import type { ClientRequest, IncomingMessage } from "node:http";
 import { isIP, type LookupFunction } from "node:net";
@@ -37,9 +37,6 @@ export interface SendMeans {
 /** An attempt has 5 s to connect, and 10 s in all. */
 const CONNECT_MS = 5000;
 const TOTAL_MS = 10_000;
-
-/** The most bytes of the receiver's answer that are read: its status is all that counts. */
-const RESPONSE_BYTES = 4096;
 
 /** The code of a connection to an address a webhook never reaches. */
 const REFUSED = "WEBHOOK_REFUSED_ADDRESS";
@@ -93,11 +90,16 @@ function answered(status: number): Attempt {
   return { outcome: "failed", status, reason };
 }
 
+/** The lookup's answers that the name has no address: final, and in a refused address's words. */
+const NO_NAME: ReadonlySet<string> = new Set(["ENOTFOUND", "ENODATA", "EAI_FAIL", "EAI_NODATA"]);
+
 /** The words for a failed connection, by its system code. */
 function failed(code: string | undefined): Attempt {
   // a name that does not exist fails as a refused one does, in the same words, so the status
   // tells a caller nothing of the server's own DNS: whether an internal name exists
-  if (code === REFUSED || code === "ENOTFOUND") return { ...refusedAttempt, code };
+  if (code === REFUSED || (code !== undefined && NO_NAME.has(code))) {
+    return { ...refusedAttempt, code };
+  }
   const known: Readonly<Record<string, string>> = {
     EAI_AGAIN: "the host name cannot be looked up now",
     ECONNREFUSED: "the connection was refused",
@@ -109,20 +111,6 @@ function failed(code: string | undefined): Attempt {
     (code !== undefined && Object.hasOwn(known, code) ? known[code] : undefined) ??
     (certificate ? "the receiver's certificate is not trusted" : "the connection failed");
   return { outcome: "retry", reason, ...(code === undefined ? {} : { code: code.slice(0, 64) }) };
-}
-
-/** Calls `finish` with the receiver's status once its answer ended or RESPONSE_BYTES are read. */
-function readStatus(response: IncomingMessage, finish: (attempt: Attempt) => void): void {
-  const done = () => {
-    finish(answered(response.statusCode ?? 0));
-  };
-  let read = 0;
-  response.on("data", (chunk: Buffer) => {
-    read += chunk.byteLength;
-    if (read >= RESPONSE_BYTES) done();
-  });
-  response.on("end", done);
-  response.on("error", done);
 }
 
 /**
@@ -199,7 +187,8 @@ export function send(
     let req: ClientRequest;
     try {
       req = (means.request ?? httpsRequest)(url, options, (response) => {
-        readStatus(response, finish);
+        // the status is all that counts: the body is dropped with the request
+        finish(answered(response.statusCode ?? 0));
       });
     } catch (error) {
       // a header Node refuses, such as a User-Agent the operator set with a line break

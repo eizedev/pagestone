@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
-import { Jobs } from "../../src/server/jobs/jobs.ts";
+import { Jobs, type JobsOptions } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
 import { startServer } from "../../src/server/index.ts";
 import { fakeEngine, freePort, invoice, rendererOf, started } from "./helpers.ts";
@@ -66,7 +66,7 @@ test("a stop cancels the jobs that wait or run", async () => {
 
 /** Jobs of their own, with a store in a new folder, for what the routes cannot show yet. */
 async function ownJobs(
-  onFinished?: (record: JobRecord) => void,
+  told: Pick<JobsOptions, "onFinished" | "onRemoved"> = {},
   values: Record<string, number> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
@@ -75,7 +75,7 @@ async function ownJobs(
     store: await FolderStore.open(dir),
     settings: settings.jobs,
     renderer: rendererOf(settings),
-    ...(onFinished === undefined ? {} : { onFinished }),
+    ...told,
   });
   const close = async () => {
     await jobs.close();
@@ -108,9 +108,9 @@ test("another owner's job answers as one that does not exist", async () => {
   }
 });
 
-test("each finished job is told once, where webhooks will start", async () => {
+test("each finished job is told once, where its webhook starts", async () => {
   const told: JobRecord[] = [];
-  const { jobs, close } = await ownJobs((record) => told.push(record));
+  const { jobs, close } = await ownJobs({ onFinished: (record) => told.push(record) });
   try {
     const record = await jobs.create("alice", sent());
     for (let tries = 0; told.length === 0 && tries < 200; tries += 1) {
@@ -120,6 +120,30 @@ test("each finished job is told once, where webhooks will start", async () => {
       told.map(({ id, state }) => [id, state]),
       [[record.id, "succeeded"]],
     );
+  } finally {
+    await close();
+  }
+});
+
+test("a job removed or expired is told, so its webhook stops with it", async () => {
+  const finished: string[] = [];
+  const removed: string[] = [];
+  const told = {
+    onFinished: (record: JobRecord) => finished.push(record.id),
+    onRemoved: (id: string) => removed.push(id),
+  };
+  const { jobs, close } = await ownJobs(told, { "jobs.ttlMs": 200 });
+  try {
+    const deleted = await jobs.create("alice", sent());
+    const expiring = await jobs.create("alice", sent());
+    for (let tries = 0; finished.length < 2 && tries < 200; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await jobs.cancel("alice", deleted.id);
+    assert.deepEqual(removed, [deleted.id]);
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    await jobs.sweep();
+    assert.deepEqual(removed, [deleted.id, expiring.id]);
   } finally {
     await close();
   }
