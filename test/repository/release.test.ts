@@ -118,11 +118,13 @@ test("package.json is unreleased and private, or released with its command and c
     return;
   }
   assert.notEqual(manifest.private, true, `version ${manifest.version} must not be private`);
-  // the command `pagestone` is public interface (docs/versioning.md): a release ships it
-  assert.ok(
-    manifest.bin?.pagestone,
-    `version ${manifest.version} has the command pagestone in bin`,
-  );
+  // the commands are public interface (docs/versioning.md): a release ships them
+  for (const command of ["pagestone", "pagestone-server"]) {
+    assert.ok(
+      manifest.bin?.[command],
+      `version ${manifest.version} has the command ${command} in bin`,
+    );
+  }
   const changelog = readFileSync(new URL("CHANGELOG.md", root), "utf8");
   const heading = new RegExp(
     `^## \\[${manifest.version.replaceAll(".", "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`,

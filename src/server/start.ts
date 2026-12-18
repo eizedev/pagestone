@@ -167,7 +167,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, branding, logo, signIn } = config;
   const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false };
+  const ready: ReadyState = { browserStarted: false, stopping: false };
   const routes: Routes = {
     engine,
     settings,
@@ -196,6 +196,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   let stopping = false;
   const close = () => {
     stopping = true;
+    ready.stopping = true;
     return stop();
   };
   const started = engine.start().then(

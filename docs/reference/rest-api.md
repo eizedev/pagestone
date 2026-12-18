@@ -11,12 +11,14 @@ The REST server prints a render request to a PDF for an application. It takes th
 
 ## Starting the server
 
-The npm package `pagestone` holds the server as the program `dist/server/bin.js`; it has no
-command name of its own yet. It needs the print browser, installed once with
-`pagestone install-browser` ([the print browser](cli.md#the-print-browser)):
+The npm package `pagestone` holds the server as the command `pagestone-server`, beside the
+command line `pagestone`. The [container image](../getting-started/container.md) runs it. It
+needs the print browser, installed once with `pagestone install-browser`
+([the print browser](cli.md#the-print-browser)):
 
 ```bash
-node node_modules/pagestone/dist/server/bin.js
+npx pagestone install-browser
+npx pagestone-server
 ```
 
 It takes no arguments. The [configuration](configuration.md) sets everything: the file
@@ -35,7 +37,7 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A port in use** stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check. A browser that does not start stops the
+`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A browser that does not start stops the
 server with exit code 1 and the reason on standard error
 ([printing](../concepts/printing.md)). Besides that, the server writes one line when it listens,
 `Listening on` and its address, and logs nothing else: no requests and no errors.
@@ -74,7 +76,7 @@ too.
 | `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready`. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
