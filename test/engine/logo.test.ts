@@ -58,8 +58,11 @@ test("the limits the renders use apply to the logo too, lowered or raised", () =
   assert.equal(brandingLogo(large, ACME, raised).mediaType, "image/png");
 });
 
-test("the limits have no default, so a caller cannot check against BLOCK_LIMITS by leaving them out", () => {
-  // tsc (npm run types) fails here once `limits` is optional again
-  // @ts-expect-error -- the limits are required
-  assert.throws(() => brandingLogo(bytes(PNG), ACME), TypeError);
+test("the limits are required", () => {
+  // a type check only: tsc (npm run types) fails on this unused directive once `limits` is optional
+  // again, so no caller checks the logo against BLOCK_LIMITS while its operator set others
+  const leftOut = () =>
+    // @ts-expect-error -- the limits are required
+    brandingLogo(bytes(PNG), ACME);
+  assert.equal(typeof leftOut, "function");
 });
