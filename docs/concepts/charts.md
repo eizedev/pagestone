@@ -7,7 +7,8 @@ description: How Pagestone draws line, bar, pie, gauge and heatmap charts of a d
 
 A chart shows numbers from the report as lines, bars, a pie, a gauge or a heatmap. Pagestone draws
 it on the server with [ECharts](https://echarts.apache.org/) and places the finished SVG in the
-page. The print page runs no script, so nothing is drawn there.
+page. The print page runs no script, so nothing is drawn there. The SVG passes the chart's profile
+of the [SVG check](svg.md#a-charts-profile) on its way.
 
 A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
@@ -271,22 +272,6 @@ default design names DejaVu Sans after Inter, so a symbol in a label, such as `â
 the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
 after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
 drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
-
-## Safe by more than one layer
-
-Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
-ECharts returns then passes the chart's profile of the [SVG check](svg.md), with an allowlist:
-shapes, text, gradients and clip paths, with each attribute checked for its form. A `style`
-attribute keeps only font declarations. Anything else is dropped, such as links, images, scripts,
-style elements, event handlers and foreign content. What stays keeps within the bounds and the
-drawing cost every SVG of a report keeps within. Every id in the SVG starts with an id the template
-gives, so two charts on one page never share one, and the same chart always gives the same SVG.
-
-The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
-standalone SVG file.
-
-The print page is the other layer: it runs without JavaScript and loads nothing but `data:` URLs
-([network requests](../network-requests.md)). ECharts makes no request of its own.
 
 ## Limits
 
