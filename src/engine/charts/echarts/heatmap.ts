@@ -101,6 +101,8 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
     },
     visualMap: {
       type: "continuous",
+      // a heatmap of no cells has no scale to show
+      show: chart.x.length > 0 && chart.y.length > 0,
       min,
       max: max > min ? max : min + 1,
       calculable: false,

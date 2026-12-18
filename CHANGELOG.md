@@ -443,6 +443,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
+  line in `color.line.strong`, as bars, slices and points already had an outline. Light series
+  colours on a white page and dark ones on a dark page no longer fade into it
+  ([#285](https://github.com/eizedev/pagestone/issues/285)).
 - The default chart colours have different hues and lightness, so neighbouring series stay apart
   for readers with a colour vision deficiency. Each line marks its points with its own shape, and
   the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
@@ -451,6 +455,11 @@ All notable changes to Pagestone are listed here. The format follows
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
+  and ▾ below `min`, where it is empty, and warns (`gauge-above-max`, `gauge-below-min`). A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign, and warns (`chart-data-empty`). A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
 - A pie that would mislead warns: one whose slices are all 0, which drew two equal halves and now
   draws none (`pie-all-zero`), and one in the `percent` format whose slices do not add up to 100
   (`pie-percent-sum`). A slice of 0 no longer gets a label with a line to nothing

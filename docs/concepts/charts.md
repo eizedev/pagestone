@@ -34,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
@@ -235,10 +235,10 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
-whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
-which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline; its points carry one.
+Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
+contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
+line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
+`color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.
