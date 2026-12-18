@@ -10,6 +10,7 @@ import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
 import { markup, trustedHtml, type Html } from "../html/html.ts";
+import { ALL_CHART_FIELDS, CHART_FIELDS, type ChartField } from "../schema/blocks/chart.ts";
 import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
 import { BlockError } from "./limits.ts";
@@ -29,31 +30,19 @@ export interface ChartPlacement {
   readonly nextId: () => string;
 }
 
-type ChartType = ChartBlock["chart"];
-type Field = Exclude<keyof ChartBlock, "type" | "chart" | "data" | "title" | "number" | "date">;
-
-/** The fields each chart type needs, then the ones it may have besides. */
-const FIELDS: Record<ChartType, { needs: readonly Field[]; may: readonly Field[] }> = {
-  line: { needs: ["category", "series"], may: ["area", "labels"] },
-  bar: { needs: ["category", "series"], may: ["stacked", "horizontal", "labels"] },
-  pie: { needs: ["category", "value"], may: ["donut"] },
-  gauge: { needs: ["value"], may: ["min", "max", "label"] },
-  heatmap: { needs: ["x", "y", "value"], may: ["labels"] },
-};
-
-const ALL_FIELDS: readonly Field[] = [
-  ...new Set(Object.values(FIELDS).flatMap(({ needs, may }) => [...needs, ...may])),
-];
-
-/** A BlockError for a field the chart type needs and lacks, or has and does not take. */
+/**
+ * A BlockError for a field the chart type needs and lacks, or has and does not take: the rules
+ * validation checks (CHART_FIELDS), again for a block rendered without it, such as by renderBlock.
+ */
 function checkFields(block: ChartBlock): void {
-  const { needs, may } = FIELDS[block.chart];
+  const { needs, may }: { needs: readonly ChartField[]; may: readonly ChartField[] } =
+    CHART_FIELDS[block.chart];
   for (const field of needs) {
     if (block[field] === undefined) {
       throw new BlockError("block-value", `A ${block.chart} chart needs ${field}.`, `/${field}`);
     }
   }
-  for (const field of ALL_FIELDS) {
+  for (const field of ALL_CHART_FIELDS) {
     if (block[field] !== undefined && !needs.includes(field) && !may.includes(field)) {
       throw new BlockError("block-value", `A ${block.chart} chart takes no ${field}.`, `/${field}`);
     }

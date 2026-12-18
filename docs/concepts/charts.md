@@ -11,7 +11,10 @@ page. The print page runs no script, so nothing is drawn there.
 
 A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
-and a chart block with any field it does not know is refused.
+and a chart block with any field it does not know is refused. The report schema also says which
+[fields](#fields) each chart type needs and takes, so validation refuses a pie with `series` at
+that field, before any data is read. Whether a column is in the data set shows only when the chart
+renders.
 
 The [example](#one-chart-of-each-type) at the end of the chart types is a complete request with one chart of each type.
 
