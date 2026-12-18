@@ -1,8 +1,8 @@
-// Measures what the REST server in its container image can carry (#33, #277): the memory with
-// nothing to do, one render at the print budget's defaults, and ten requests at once, synchronous
-// and as jobs, in a container limited by cgroups. The workflow capacity.yml runs it on GitHub's
-// runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB; docs/reference/operations.md#capacity has the
-// results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
+// Measures what the REST server in its container image can carry (#33, #277, #299): the memory
+// with nothing to do, one render at the print budget's defaults, ten requests at once, synchronous
+// and as jobs, and charts at the limit of one chart, in a container limited by cgroups. The
+// workflow capacity.yml runs it on GitHub's runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB;
+// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
 // peak is its own; each runs `--runs` times, and the summary gives the median and the range.
 //
 //   docker build --file docker/Dockerfile --tag pagestone .
@@ -11,7 +11,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { budgetRequest } from "./capacity-request.ts";
+import { PRINT_BUDGET } from "../src/engine/budget.ts";
+import { CHART_LIMITS } from "../src/engine/charts/limits.ts";
+import { budgetRequest, chartRequest } from "./capacity-request.ts";
 
 const { values: options } = parseArgs({
   options: {
@@ -28,6 +30,9 @@ const AT_ONCE = 10;
 const BUDGET = JSON.stringify(budgetRequest());
 /** The report five times over: 100,000 printed cells, for a print budget raised to fit it. */
 const FIVEFOLD = JSON.stringify(budgetRequest(5));
+/** One heatmap at the limit of one chart, and the most charts a report draws, each at it. */
+const CHART = JSON.stringify(chartRequest());
+const CHARTS = JSON.stringify(chartRequest(PRINT_BUDGET.charts));
 const INVOICE = readFileSync(new URL("../examples/invoice.json", import.meta.url), "utf8");
 
 /** What one request saw. */
@@ -172,6 +177,13 @@ const SCENARIOS: Record<string, Scenario> = {
       "PAGESTONE_LIMITS_BUDGET_PAGES=500",
     ],
     send: (url) => [job(url, FIVEFOLD)],
+  },
+  "one-chart": { env: [], send: (url) => [send(url, "/v1/render", CHART)] },
+  "charts-raised": {
+    env: [
+      `PAGESTONE_LIMITS_BUDGET_CHART_VALUES=${String(PRINT_BUDGET.charts * CHART_LIMITS.values)}`,
+    ],
+    send: (url) => [job(url, CHARTS)],
   },
 };
 
