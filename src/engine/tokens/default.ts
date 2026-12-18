@@ -100,6 +100,11 @@ export const defaultTokens = {
       outside: mm(20),
     },
   },
+  // the frame a cover's logo keeps its proportions in
+  logo: {
+    width: mm(60),
+    height: mm(18),
+  },
 } satisfies TokenGroup;
 
 /**

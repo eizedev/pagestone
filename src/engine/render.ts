@@ -13,7 +13,7 @@ import type { MermaidRenderer } from "./diagram/renderer.ts";
 import { JOB_LIMITS, runJob } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { RenderRequest } from "./schema/types.ts";
+import type { Picture, RenderRequest } from "./schema/types.ts";
 import { renderDocument } from "./templates/document.ts";
 
 export interface RenderOptions {
@@ -43,9 +43,15 @@ export interface RenderOptions {
   readonly blockLimits?: Partial<BlockLimits>;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
-   * its pdfProducer in its metadata.
+   * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
+   * the interface reads the file and gives it as `logo`.
    */
   readonly branding?: Branding;
+  /**
+   * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
+   * shows it.
+   */
+  readonly logo?: Picture;
 }
 
 /**
@@ -79,6 +85,7 @@ export async function renderPdf(
         locale,
         data: (name: string) => data.get(name),
         limits: blockLimits,
+        ...(options.logo === undefined ? {} : { logo: options.logo }),
       };
       const html = await renderDocument(request, context, {
         job,
