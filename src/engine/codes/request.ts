@@ -66,6 +66,12 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "text-glyph-missing": entry(
+    "warning",
+    "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
+    "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
+    { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
+  ),
 });
 
 export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
