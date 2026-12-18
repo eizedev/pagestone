@@ -60,6 +60,11 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
+  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
+  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  process, and CI scans every image for vulnerabilities
+  ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its

@@ -11,7 +11,8 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
-Pagestone has no release yet, so no image is published. Build it from the repository:
+Pagestone has no release yet, so no image is published; [published images](#published-images)
+says how each release will be. Until then, build it from the repository:
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git
@@ -70,6 +71,32 @@ address that includes loopback.
 by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file's
 `stop_grace_period: 70s` does, or `docker stop --time 70`.
 
+## Published images
+
+Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64, under
+three tags:
+
+| Tag | What it names |
+| --- | --- |
+| `0.1.0` | The image of that release, as it was checked and released. It never moves. |
+| `0.1` | The latest release of 0.1, rebuilt every week with Debian's fixes. |
+| `latest` | The latest release, rebuilt every week like `0.1`. |
+
+Take `0.1.0`, or a digest, for exactly the image that was tested, and `0.1` for Debian's fixes
+between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
+critical or high one with a fix leads to a rebuild, or to a patch release when a rebuild does not
+fix it.
+
+Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
+digest with cosign, without a key. Check the signature and read the SBOM:
+
+```bash
+cosign verify ghcr.io/eizedev/pagestone:0.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
+docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
+```
+
 ## What the image holds
 
 - **The base: Node.js on Debian 13 slim.** Debian 13 has regular security support. The slim image
@@ -81,6 +108,8 @@ by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file'
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
+- **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
+  order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.

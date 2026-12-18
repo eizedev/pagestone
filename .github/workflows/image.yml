@@ -1,0 +1,64 @@
+# Rebuilds the container image of the latest release every week, so Debian's fixes reach operators
+# between releases: it builds the release's tag with that tag's Dockerfile, whose `apt-get upgrade`
+# fetches the fixes. It checks the rebuild as CI does (image-check.yml), then moves <major>.<minor>
+# and latest to it, signed, and scans it (image-publish.yml). <version> stays the image that was
+# released. Runs only while the repository variable IMAGE_RELEASE_ENABLED is "true", and waits for
+# the approval in the environment "ghcr" like a release (RELEASING.md).
+name: Image rebuild
+
+on:
+  schedule:
+    # Mondays 04:00 UTC, after the weekly mutation run's start
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-rebuild
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    if: vars.IMAGE_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The latest release tag
+        id: tag
+        run: |
+          tag="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)"
+          test -n "$tag" || { echo "::error::No release tag yet"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Rebuilding $tag"
+
+  check:
+    needs: latest
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/image-check.yml
+    with:
+      ref: ${{ needs.latest.outputs.tag }}
+      # a rebuild with Debian's fixes beats the published image even when a finding is left: the
+      # scan after the push fails on it, and that calls for a patch release
+      scan-blocks: false
+
+  publish:
+    needs: [latest, check]
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      security-events: write
+    uses: ./.github/workflows/image-publish.yml
+    with:
+      ref: ${{ needs.latest.outputs.tag }}
+      release: false
