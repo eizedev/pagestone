@@ -194,6 +194,8 @@ function startBrowser(
   };
   const started = engine.start().then(
     () => {
+      // a browser that started while the server stops makes it ready no more
+      if (stopping) return;
       ready.browserStarted = true;
       log.write("info", "info", "ready: the browser started and passed its check");
     },

@@ -68,10 +68,14 @@ export interface Outcome {
   readonly reason?: string | undefined;
 }
 
+/** What a request's handler notes for its line while it runs. */
+export type Said = { -readonly [K in keyof Outcome]: Outcome[K] };
+
 /**
  * Writes the line of a request once its answer is written or its connection closed: `request` for
  * one that reached a route, `refused` for one that did not, at debug for a path or method nobody
- * serves. A caller that went away before its answer ended gets `outcome` `error` and no status.
+ * serves. A caller that went away before its answer ended gets `outcome` `error`, no status and
+ * the reason `gone` at warn; an answer the server broke off, the reason `broken` at error.
  * `outcome` gives undefined for a request that writes no line: a health probe.
  */
 export function logOnClose(
@@ -90,21 +94,23 @@ export function logOnClose(
     const event = route === undefined ? "refused" : "request";
     const level =
       status === undefined
-        ? "warn"
+        ? reason === "broken"
+          ? "error"
+          : "warn"
         : reason === "not_found" || reason === "method_not_allowed"
           ? "debug"
           : levelOfStatus(status);
     const what = route ?? "request refused";
     const msg = finished
       ? `${what}: ${String(status)}${code === undefined ? "" : ` ${code}`}`
-      : `${what}: the caller went away`;
+      : `${what}: ${reason === "broken" ? "the answer broke off" : "the caller went away"}`;
     log.write(level, event, msg, {
       ...scopeFields(scope),
       route,
       status,
       outcome: failed ? "error" : "ok",
       code: failed ? code : undefined,
-      reason: finished ? reason : "gone",
+      reason: finished ? reason : (reason ?? "gone"),
       ms: Math.round(performance.now() - scope.start),
     });
   });

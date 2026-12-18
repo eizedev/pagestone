@@ -9,7 +9,7 @@ import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
-import { logOnClose, scopeFields, scopeOf, type Outcome, type RequestScope } from "./requests.ts";
+import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 
 /** What the routes share: the renderer, the readiness, the OpenAPI document and the log. */
 export interface Routes extends Renderer {
@@ -134,7 +134,7 @@ function pathOf(target = "/"): string {
 }
 
 /** The route of `message`, or the problem it answers with; notes in `said` what the log needs. */
-function routeOf(message: IncomingMessage, said: { -readonly [K in keyof Outcome]: Outcome[K] }) {
+function routeOf(message: IncomingMessage, said: Said) {
   const path = pathOf(message.url);
   const route = Object.hasOwn(ROUTES, path) ? ROUTES[path] : undefined;
   if (route === undefined) {
@@ -180,7 +180,7 @@ export async function handle(
 ): Promise<void> {
   const scope = scopeOf(message, routes.settings.log.address === "on");
   response.setHeader(REQUEST_ID, scope.requestId);
-  const said: { -readonly [K in keyof Outcome]: Outcome[K] } = {};
+  const said: Said = {};
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
@@ -188,7 +188,13 @@ export async function handle(
     probe = route.probe === true;
     await route.handle(message, response, routes);
   } catch (error) {
+    // a caller that went away, as its body was read or its answer written: nobody to answer, and
+    // no fault of the server's
+    if (message.socket.destroyed) return;
     if (response.headersSent) {
+      // the answer broke off: the server's fault, and the line says so
+      said.reason = "broken";
+      logUnexpected(routes, scope, said.route, error);
       response.destroy();
       return;
     }

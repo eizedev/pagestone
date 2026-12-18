@@ -51,8 +51,11 @@ export interface Log {
 /** The fields the text format leaves out: the same on every line, or meant for a collector. */
 const TEXT_LEFT_OUT = new Set(["severity", "service", "version", "traceId"]);
 
-/** A text without what would split the line, act on a terminal or turn the text around. */
-const plain = (text: string) => text.replace(UNPRINTABLE, "");
+/** The most characters of a text on a line: an error's message at debug can be of any length. */
+const TEXT_LIMIT = 500;
+
+/** A text without what would split the line, act on a terminal or turn it around, cut to TEXT_LIMIT. */
+const plain = (text: string) => text.replace(UNPRINTABLE, "").slice(0, TEXT_LIMIT);
 
 /** A value as the text format writes it: quoted with JSON's escapes when it is empty or holds a space, `=`, a quote or a backslash. */
 function textValue(value: string | number | boolean): string {

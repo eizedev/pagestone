@@ -142,9 +142,9 @@ The command line reports the same problems as the error
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
-- A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_` or `PAGESTONE_LOG_` but names no setting is a
-  problem, so a typo after the prefix does not leave a setting at its default unnoticed. Other
-  `PAGESTONE_` variables are not checked here.
+- A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_` or `PAGESTONE_LOG_` but
+  names no setting is a problem, so a typo after the prefix does not leave a setting at its default
+  unnoticed. Other `PAGESTONE_` variables are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

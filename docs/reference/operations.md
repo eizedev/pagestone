@@ -74,10 +74,12 @@ The line of a request adds:
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
 | `outcome` | `ok` below 400, else `error` |
 | `code` | The [problem's code](rest-api.md#answers), on a failure |
-| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`; `gone` for a caller that went away |
+| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the caller went away; `broken`, the server broke its answer off |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
-The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`.
+The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. A caller that
+went away is `warn`, an answer the server broke off `error`. A text on a line is cut to 500
+characters.
 
 ## Events { #events }
 
@@ -85,10 +87,10 @@ The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `err
 | --- | --- |
 | `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose) and `logAddress` |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
-| `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`), after `SIGTERM` or `SIGINT` |
+| `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `request` | A request that reached a route |
 | `refused` | A request that reached no route: a target that is no path (`warn`), or, at `debug` only, a path or method nobody serves |
-| `error` | The server does not start or stops, with `code` where the error has one, such as `branding-invalid` or `launch`. Or an unexpected error of a request: its class as `error`, and its message as `detail` only at `debug` |
+| `error` | The server does not start or stops, with `code` where the error has one, such as `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
 The health probes `/healthz` and `/readyz` write no line.
 

@@ -144,6 +144,13 @@ test("no text splits a line, acts on a terminal or turns around, in either forma
   }
 });
 
+test("a text is cut to 500 characters", () => {
+  const { log, lines } = kept("info", "json");
+  log.write("info", "x", "m".repeat(600), { detail: "d".repeat(600) });
+  const line = JSON.parse(lines[0] ?? "") as { msg: string; detail: string };
+  assert.deepEqual([line.msg.length, line.detail.length], [500, 500]);
+});
+
 suite("the trace id of a traceparent", () => {
   const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
   test("is taken from a valid header of version 00, or of a later version with more fields", () => {

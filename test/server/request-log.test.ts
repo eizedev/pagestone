@@ -276,3 +276,32 @@ suite("the log's settings", () => {
     assert.match(running.stderr, /^time=\S+ level=info event=info msg=started version=\S+ url=/);
   });
 });
+
+test("a caller that goes away while its body is read gets a gone line, and no error line", async () => {
+  const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
+  try {
+    await new Promise<void>((resolve) => {
+      const sent = request(new URL("/v1/render", running.server.url), {
+        method: "POST",
+        headers: { "content-type": "application/json", "content-length": "1000" },
+      });
+      sent.on("error", () => {
+        resolve();
+      });
+      sent.write('{"schemaVersion":', () => {
+        setTimeout(() => {
+          sent.destroy();
+          resolve();
+        }, 50);
+      });
+    });
+    await settle();
+    const lines = linesOf(running).filter((line) => line.event !== "info");
+    assert.deepEqual(
+      lines.map((line) => [line.event, line.level, line.status, line.outcome, line.reason]),
+      [["request", "warn", undefined, "error", "gone"]],
+    );
+  } finally {
+    await running.server.close();
+  }
+});
