@@ -57,12 +57,16 @@ FROM base
 # libgbm1 is installed without its dependency on Mesa, which brings LLVM, about 190 MiB: the
 # headless shell links libgbm, but draws with its own SwiftShader and never loads Mesa's drivers.
 # dpkg records libgbm1 as installed, so the SBOM and scanners list it; nothing runs apt after it.
+# The upgrade brings Debian's fixes for the packages of the pinned base image, so the weekly
+# rebuild of a release (.github/workflows/image.yml) carries them. tini is the first process: it
+# passes signals on to the server and reaps the processes of a Chromium that crashed.
 RUN apt-get update \
+  && apt-get upgrade --yes \
   && apt-get install --yes --no-install-recommends \
     libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 \
     libdbus-1-3 libdrm2 libexpat1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 \
     libwayland-server0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 \
-    libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 \
+    libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 tini \
   && cd /tmp && apt-get download libgbm1 \
   && dpkg --force-depends --install libgbm1_*.deb && rm libgbm1_*.deb && cd / \
   && rm -rf /var/lib/apt/lists/* \
@@ -93,4 +97,4 @@ EXPOSE 8080
 # healthy once /readyz answers 200: the browser started and the server is not shutting down
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "/opt/pagestone-healthcheck.mjs"]
-ENTRYPOINT ["pagestone-server"]
+ENTRYPOINT ["tini", "--", "pagestone-server"]

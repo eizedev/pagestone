@@ -65,8 +65,7 @@ Two tests hold this:
 - The container image's check in CI prints the example of each built-in template in a container
   without a network, where no part of Pagestone can connect, its template worker and its browser
   included. The server in that container serves its schemas and renders
-  ([`ci.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/ci.yml), job
-  `image`).
+  ([`image-check.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/image-check.yml)).
 
 ## Targets the operator configures or switches on
 

@@ -73,10 +73,11 @@ test("the image runs as its own user, not as root", () => {
   assert.deepEqual(users, ["pagestone:pagestone"]);
 });
 
-test("the image runs the server, healthy by /readyz, and allows no unauthenticated start itself", () => {
+test("the image runs the server under tini, healthy by /readyz, and allows no unauthenticated start itself", () => {
   const dockerfile = read("docker/Dockerfile");
-  // one line, so a process manager can go in front of it
-  assert.match(dockerfile, /^ENTRYPOINT \["pagestone-server"\]$/m);
+  // tini first: it passes signals on to the server and reaps the processes a crashed Chromium leaves
+  assert.match(dockerfile, /^ENTRYPOINT \["tini", "--", "pagestone-server"\]$/m);
+  assert.match(dockerfile, /^\s+lib\S.* tini \\$/m, "tini is installed from Debian");
   assert.match(
     dockerfile,
     /^HEALTHCHECK .*\\\n\s+CMD \["node", "\/opt\/pagestone-healthcheck\.mjs"\]$/m,

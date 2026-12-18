@@ -5,7 +5,7 @@
 // built-in template with the real print browser. The template worker (templates/worker.ts) has a
 // realm of its own, which these mocks do not reach, and the browser is held to data: URLs on its
 // own (docs/concepts/printing.md); the container image's job in CI covers both, as it prints the
-// same examples in a container without a network (.github/workflows/ci.yml).
+// same examples in a container without a network (.github/workflows/image-check.yml).
 import assert from "node:assert/strict";
 import dns from "node:dns";
 import net from "node:net";
