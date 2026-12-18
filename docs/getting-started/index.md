@@ -27,7 +27,7 @@ arm64. The sizes change with each release and differ a little on other systems.
 | the npm package, packed | 1.8 MiB |
 | the package installed with its dependencies | 163 MiB, in 57 packages |
 | Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
+| the [container image](container.md), its files counted inside it | 900 MiB, on amd64 and arm64 |
 
 Mermaid's browser build comes inside the package, so installing it pulls in no Mermaid package.
-The container image's size comes with the image
-([#37](https://github.com/eizedev/pagestone/issues/37)).
+The image's size is measured by CI's `image` job on Linux.
