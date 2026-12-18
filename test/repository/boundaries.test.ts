@@ -1,5 +1,6 @@
-// The import boundaries of eslint.config.js: the engine imports none of cli, server and mcp, and
-// those three do not import from each other. Each case lints a line of code as if it were a file
+// The import boundaries of eslint.config.js: the engine imports none of cli, server and mcp, mcp
+// imports neither cli nor server, and cli and server do not import from each other, but may
+// import mcp, the library they serve over stdio and HTTP. Each case lints a line of code as if it were a file
 // at that path; the files need not exist.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -39,12 +40,10 @@ test("engine imports nothing from cli, server or mcp", async () => {
   assert.ok(await crossesBoundary("src/engine/deep/a.ts", imports("../../mcp/index.ts")));
 });
 
-test("cli, server and mcp do not import from each other", async () => {
+test("cli and server do not import from each other, and mcp from neither", async () => {
   const pairs: [string, string][] = [
     ["cli", "server"],
-    ["cli", "mcp"],
     ["server", "cli"],
-    ["server", "mcp"],
     ["mcp", "cli"],
     ["mcp", "server"],
   ];
@@ -56,9 +55,12 @@ test("cli, server and mcp do not import from each other", async () => {
   }
 });
 
-test("cli, server and mcp may import the engine, and every area its own files", async () => {
+test("cli, server and mcp may import the engine, cli and server mcp, and every area its own files", async () => {
   for (const area of ["cli", "server", "mcp"]) {
     assert.equal(await crossesBoundary(`src/${area}/a.ts`, imports("../engine/index.ts")), false);
+  }
+  for (const area of ["cli", "server"]) {
+    assert.equal(await crossesBoundary(`src/${area}/a.ts`, imports("../mcp/index.ts")), false);
   }
   for (const area of ["engine", "cli", "server", "mcp"]) {
     assert.equal(await crossesBoundary(`src/${area}/a.ts`, imports("./b.ts")), false);

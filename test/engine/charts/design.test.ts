@@ -176,4 +176,24 @@ suite("line contrast", () => {
       for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
     });
   }
+
+  test("gives a dashed line's casing the same dash", async () => {
+    // the second round of colours draws dashed lines; its faint ones lie on casings
+    const look = chartTheme(chartDesign(undefined));
+    const series = Array.from({ length: 2 * look.series.length }, (_, i) => ({
+      name: `series ${String(i + 1)}`,
+      values: [i, i + 1],
+    }));
+    const svg = await render({ type: "line", categories: ["a", "b"], series });
+    const casings = elements(svg).filter(
+      ({ attrs }) => attrs.fill === "none" && attrs.stroke === look.lineStrong && attrs.d,
+    );
+    const lines = elements(svg).filter(({ attrs }) => attrs.fill === "none" && attrs.d);
+    const dashed = casings.filter(({ attrs }) => attrs["stroke-dasharray"] !== undefined);
+    assert.ok(dashed.length > 0, "a dashed casing");
+    for (const casing of dashed) {
+      const line = lines.find((l) => l !== casing && l.attrs.d === casing.attrs.d);
+      assert.equal(casing.attrs["stroke-dasharray"], line?.attrs["stroke-dasharray"]);
+    }
+  });
 });

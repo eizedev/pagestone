@@ -21,6 +21,8 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   log: "What the REST server logs on standard error, and how.",
   auth: "How the REST server signs callers in.",
   docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
+  webhooks:
+    "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -68,7 +70,7 @@ const line = (max: number, description: string) => ({
 const ISSUER_ENTRY = {
   type: "object",
   additionalProperties: false,
-  required: ["issuer", "audience", "scopes"],
+  required: ["issuer", "scopes"],
   properties: {
     issuer: {
       ...line(
@@ -78,7 +80,20 @@ const ISSUER_ENTRY = {
       format: "uri",
       pattern: "^https?://",
     },
-    audience: line(ISSUER_LIMITS.textLength, "Must be one of a token's aud values."),
+    audience: {
+      description:
+        "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+      oneOf: [
+        line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        {
+          type: "array",
+          minItems: 1,
+          maxItems: ISSUER_LIMITS.audiences,
+          uniqueItems: true,
+          items: line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        },
+      ],
+    },
     scopes: {
       type: "object",
       additionalProperties: false,
@@ -108,6 +123,18 @@ export function ceilingOf({ maxReason }: IntegerSetting, link?: string): string 
 }
 
 type Node = { type: string; description: string; [key: string]: unknown };
+
+/** A list setting as a property, empty by default. */
+function namesLeaf(setting: Extract<Setting, { kind: "names" }>, description: string): Node {
+  const path = setting.of === "path";
+  return {
+    type: "array",
+    description: `${description} The variable separates them ${path ? "as PATH does" : "by commas"}.`,
+    maxItems: setting.max,
+    items: { type: "string", description: path ? "An absolute path." : "A host name." },
+    default: [],
+  };
+}
 
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
@@ -153,6 +180,14 @@ function leaf(setting: Setting): Node {
       };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
+    case "names":
+      return namesLeaf(setting, description);
+    case "url":
+      return {
+        type: "string",
+        description: `${description} The http or https address callers reach the server at, without a query; empty for the Host a request names.`,
+        default: "",
+      };
   }
 }
 
@@ -192,6 +227,7 @@ export function configSchema(): object {
       log: group("log"),
       auth: group("auth"),
       docs: group("docs"),
+      webhooks: group("webhooks"),
     },
   };
 }

@@ -7,7 +7,8 @@ description: How Pagestone draws line, bar, pie, gauge and heatmap charts of a d
 
 A chart shows numbers from the report as lines, bars, a pie, a gauge or a heatmap. Pagestone draws
 it on the server with [ECharts](https://echarts.apache.org/) and places the finished SVG in the
-page. The print page runs no script, so nothing is drawn there.
+page. The print page runs no script, so nothing is drawn there. The SVG passes the chart's profile
+of the [SVG check](svg.md#a-charts-profile) on its way.
 
 A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
@@ -21,9 +22,6 @@ string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the
 `number`, as the [example](#example) does. Without it, the chart fails with `block-value` at the
 field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
-
-The [example](#example) after the chart types is a complete request with
-one chart of each type.
 
 ## Fields
 
@@ -41,6 +39,7 @@ one chart of each type.
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
+| `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
 | `labels` | line, bar, heatmap | print each value |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
@@ -64,8 +63,13 @@ starts:
 
 ### Pie
 
-One slice per row, labelled with its category. A slice has no negative value. A pie labels each
-slice instead of a legend.
+One slice per row, labelled with its category and value instead of a legend, and with its share
+with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+
+A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
+that are all 0, which share no whole. So do slices in the `percent` number format that do not add
+up to 100, give or take one point: each label would show a percentage its slice does not have. For
+shares of other values, use `share`.
 
 ### Gauge
 
@@ -195,13 +199,12 @@ Every category, every row and column of a heatmap, and every series in the legen
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
-wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it. Two labels side by side keep half a line
-apart. The room
-is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
-Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
-the field that holds them, such as `category`, `x`, `y` or `series`: shorten them so they differ
-early on. At 480 points wide, six categories have room for about 15 characters on each line,
-fewer beside wide value labels.
+wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
+Two labels side by side keep half a line apart. The room is measured with the widths of the body
+font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
+label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
+`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels.
 
 ## Numbers and dates
 
@@ -223,7 +226,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 
 | What | Token |
 | --- | --- |
-| Series, in order; after the last, the first again | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
+| Series, in order; after the last, the first again ([telling series apart](#telling-series-apart)) | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
@@ -231,15 +234,29 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice, a point or
-a line whose colour has less than 3:1 contrast against the page gets an outline in
-`color.line.strong`, as WCAG 2.2 asks for graphics. A line gets a wider line of that colour beneath
-it. The default design's `color.line.strong` has 3:1 against its page. Pagestone does not check that
-pair in a design of your own, such as a dark one: give it 3:1 against `color.surface.page`. A value printed on a fill takes `color.text.default` or
-`color.text.on-accent`, whichever stands out more.
+Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
+contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
+line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
+`color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.
+
+### Telling series apart
+
+The default colours have different hues and lightness, so that neighbouring series stay apart for
+readers with a colour vision deficiency (protanopia, deuteranopia, tritanopia) too. A test measures
+each pair. In black-and-white print only the lightness is left, and eight colours cannot all differ
+clearly in it, so a line chart does not rely on colour alone:
+
+- Each line marks its points with a shape, in turn a circle, a square, a triangle and a diamond.
+  The legend shows each series with its colour and shape. Over 60 points a line shows no points,
+  and lines of one colour differ in their dash.
+- After the last colour, the colours start again. A line of the second round is dashed, of the
+  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
+  share colour and shape, in a design with six chart colours or more.
+- Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
+  before it, unless the design adds `color.chart.9` and up.
 
 ## Fonts
 
@@ -255,22 +272,6 @@ default design names DejaVu Sans after Inter, so a symbol in a label, such as `â
 the symbol font where the page embeds it. A design with its own body font names `DejaVu Sans`
 after it to keep that ([fonts](templates.md#fonts)). A diagram or an SVG
 drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
-
-## Safe by more than one layer
-
-Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
-ECharts returns then passes the chart's profile of the [SVG check](svg.md), with an allowlist:
-shapes, text, gradients and clip paths, with each attribute checked for its form. A `style`
-attribute keeps only font declarations. Anything else is dropped, such as links, images, scripts,
-style elements, event handlers and foreign content. What stays keeps within the bounds and the
-drawing cost every SVG of a report keeps within. Every id in the SVG starts with an id the template
-gives, so two charts on one page never share one, and the same chart always gives the same SVG.
-
-The SVG is meant for the HTML of the print page, placed inline as a template places it. It is no
-standalone SVG file.
-
-The print page is the other layer: it runs without JavaScript and loads nothing but `data:` URLs
-([network requests](../network-requests.md)). ECharts makes no request of its own.
 
 ## Limits
 

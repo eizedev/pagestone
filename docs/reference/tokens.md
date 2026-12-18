@@ -25,9 +25,10 @@ A scope says what a token allows. A token without a scope reaches only the open 
 | --- | --- |
 | `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
 
-The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json` and the
-[JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/`. The OpenAPI document and the schemas
-hold no customer data, and a client reads them before it has a token.
+The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json`, the
+[JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/` and the
+[webhooks' public keys](webhooks.md#verifying-a-webhook) at `/v1/webhook-keys`. They hold no
+customer data, and a client or a webhook receiver reads them before it has a token.
 
 ## Making a token
 
@@ -170,7 +171,7 @@ static one; static tokens and issuers may be set together.
 | Field | What it holds |
 | --- | --- |
 | `issuer` | The issuer as its tokens name it in `iss`, matched exactly, a trailing slash included. Unique; `https`, or plain `http` for a [test issuer](#a-test-issuer). |
-| `audience` | A value the token's `aud` must hold, such as the client ID of the application. Any token of the issuer with this value signs in, an ID token too: keep the application to Pagestone. |
+| `audience` | A value the token's `aud` must hold, such as the client ID of the application, or a list of up to 10 values of which it must hold one. Any token of the issuer with such a value signs in, an ID token too: keep the application to Pagestone. Optional with `server.publicUrl`: a token for the server's [MCP resource](mcp.md#signing-in-from-an-mcp-client) signs in too. |
 | `scopes.claim` | The claim whose values give the scopes, such as `groups`. A text is read as words separated by spaces, a list as its texts. |
 | `scopes.map` | Each value of the claim with the [scopes](#scopes) it gives. A value it does not list gives none, and a token without a scope reaches only the open routes. |
 
@@ -185,8 +186,8 @@ audience and mapping:
 
 - the signature, with a key of the issuer that matches the token's `kid`
 - the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused
-- `iss`, `aud`, `exp` and `nbf`, with 60 seconds of allowed clock difference; a token needs `exp`
-  and `sub`
+- `iss`, `aud` (the `audience`, or the MCP resource with `server.publicUrl`), `exp` and `nbf`,
+  with 60 seconds of allowed clock difference; a token needs `exp` and `sub`
 
 There is no revocation list: a token works until it expires. Give access tokens a short lifetime
 at the provider, such as 10 minutes.

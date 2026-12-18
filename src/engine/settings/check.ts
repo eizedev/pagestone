@@ -4,6 +4,7 @@
 // then lays the sources over the defaults in the order given: a later source wins. Nothing
 // reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
 // told as an internal error.
+import { delimiter } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -19,7 +20,9 @@ import {
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+import type { NamesSetting } from "./kinds.ts";
 import { isFolder, isHost } from "./values.ts";
+import { isPublicUrl } from "./webhooks.ts";
 
 /** One wrong setting: where it was set, and what is wrong with it. */
 export interface SettingsProblem {
@@ -92,6 +95,33 @@ function checkedList(
   return { value: "tokens" in result ? result.tokens : result.issuers };
 }
 
+/** The settings that are one line of text, and what each kind allows, as its problem says. */
+type TextSetting = Extract<Setting, { kind: "host" | "folder" | "choice" }>;
+
+const TEXT_KINDS: Readonly<
+  Record<
+    TextSetting["kind"],
+    { ok: (value: string, setting: TextSetting) => boolean; is: (setting: TextSetting) => string }
+  >
+> = {
+  host: { ok: isHost, is: () => "an IP address or a host name" },
+  folder: { ok: isFolder, is: () => "the absolute path of a folder" },
+  choice: {
+    ok: (value, setting) => (setting as ChoiceOf).values.includes(value),
+    is: (setting) => `one of ${(setting as ChoiceOf).values.join(", ")}`,
+  },
+};
+
+type ChoiceOf = Extract<Setting, { kind: "choice" }>;
+
+/** The value of a setting of one line of text, or the problem with it. */
+function checkedText(setting: TextSetting, given: unknown): { value: string } | { wrong: string } {
+  const kind = TEXT_KINDS[setting.kind];
+  return typeof given === "string" && kind.ok(given, setting)
+    ? { value: given }
+    : { wrong: `${shown(given)} is not ${kind.is(setting)}.` };
+}
+
 /**
  * The value of `setting` that `given` holds, or the problem with it. `given` is a JSON value from
  * a file, or the trimmed text of a variable when `fromText` is true.
@@ -102,17 +132,8 @@ function checked(
   fromText: boolean,
 ): { value: SettingValue } | { wrong: string } {
   switch (setting.kind) {
-    case "integer": {
-      const value = fromText
-        ? /^\d+$/.test(given as string)
-          ? Number(given)
-          : Number.NaN
-        : typeof given === "number"
-          ? given
-          : Number.NaN;
-      const wrong = outOfRange(setting, value, given);
-      return wrong === undefined ? { value } : { wrong };
-    }
+    case "integer":
+      return checkedInteger(setting, given, fromText);
     case "boolean": {
       const value = fromText ? { true: true, false: false }[given as string] : given;
       return typeof value === "boolean"
@@ -120,21 +141,72 @@ function checked(
         : { wrong: `${shown(given)} is not true or false.` };
     }
     case "host":
-      return typeof given === "string" && isHost(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not an IP address or a host name.` };
     case "folder":
-      return typeof given === "string" && isFolder(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not the absolute path of a folder.` };
     case "choice":
-      return typeof given === "string" && setting.values.includes(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not one of ${setting.values.join(", ")}.` };
+      return checkedText(setting, given);
     case "tokens":
     case "issuers":
       return checkedList(setting.kind, given);
+    case "names":
+      return checkedNames(setting, given, fromText);
+    case "url":
+      return checkedUrl(given);
   }
+}
+
+/** The value of a whole-number setting, or the problem. */
+function checkedInteger(
+  setting: IntegerSetting,
+  given: unknown,
+  fromText: boolean,
+): { value: SettingValue } | { wrong: string } {
+  const value = fromText
+    ? /^\d+$/.test(given as string)
+      ? Number(given)
+      : Number.NaN
+    : typeof given === "number"
+      ? given
+      : Number.NaN;
+  const wrong = outOfRange(setting, value, given);
+  return wrong === undefined ? { value } : { wrong };
+}
+
+/**
+ * The address of a url setting without its trailing slashes, or the problem. The problem quotes
+ * nothing of the value, which may hold a password.
+ */
+function checkedUrl(given: unknown): { value: SettingValue } | { wrong: string } {
+  return typeof given === "string" && (given === "" || isPublicUrl(given))
+    ? { value: given.replace(/\/+$/, "") }
+    : { wrong: "The value is not an http or https address without a user, a query or a fragment." };
+}
+
+/** The entries of a names setting, from a JSON array or a variable's separated text, or the problem. */
+function checkedNames(
+  setting: NamesSetting,
+  given: unknown,
+  fromText: boolean,
+): { value: SettingValue } | { wrong: string } {
+  const entries = fromText
+    ? (given as string)
+        .split(setting.of === "path" ? delimiter : ",")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry !== "")
+    : given;
+  if (!Array.isArray(entries)) return { wrong: `${shown(given)} is not a list.` };
+  if (entries.length > setting.max) {
+    return { wrong: `The list holds more than ${String(setting.max)} entries, the most it may.` };
+  }
+  // isFolder takes any absolute path without a control character, a file's too
+  const fits = setting.of === "path" ? isFolder : isHost;
+  const index = entries.findIndex((entry) => typeof entry !== "string" || !fits(entry));
+  if (index === -1) {
+    // a host name in lower case, as an address's host is compared
+    const each = (entry: string) => (setting.of === "host" ? entry.toLowerCase() : entry);
+    return { value: Object.freeze((entries as string[]).map(each)) };
+  }
+  const what = setting.of === "path" ? "an absolute path" : "a host name";
+  return { wrong: `Entry ${String(index + 1)}, ${shown(entries[index])}, is not ${what}.` };
 }
 
 /** The number of edits that turn `a` into `b`. */

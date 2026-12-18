@@ -15,6 +15,7 @@ Commands:
   validate [request]  Check a render request and its data as render does, without printing.
   install-browser     Install the print browser once, or check it.
   token new           Make an API token for the REST server.
+  mcp                 Serve the MCP tools over standard input and output.
 
 Options:
   -h, --help          Show this help, or a command's with "{command} <command> --help".
@@ -92,7 +93,22 @@ Options:
                       as one JSON object to standard error.
   -h, --help          Show this help.`;
 
-export type HelpTopic = "overview" | "render" | "validate" | "install-browser" | "token";
+const MCP = `Usage: {name} mcp --output <folder> [options]
+
+Serves the MCP tools over standard input and output, for a client that starts {name} as
+a program: validate_report, render_report and get_schema. Each PDF goes into a new file
+in the output folder, and the tool's result links it. A render runs while the call waits,
+within limits.jobTimeoutMs; for larger reports use the REST server's MCP endpoint.
+The server runs until the client closes standard input.
+
+Options:
+  -o, --output <folder>
+                      The folder the PDFs go into. It must exist. Required.
+${CONFIG_OPTION}
+${JSON_OPTION}
+  -h, --help          Show this help.`;
+
+export type HelpTopic = "overview" | "render" | "validate" | "install-browser" | "token" | "mcp";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
@@ -100,6 +116,7 @@ const TEXTS: Readonly<Record<HelpTopic, string>> = {
   validate: VALIDATE,
   "install-browser": INSTALL_BROWSER,
   token: TOKEN,
+  mcp: MCP,
 };
 
 /** The lines under the overview: the docs page of the command line and the support line, if set. */

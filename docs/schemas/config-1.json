@@ -216,6 +216,17 @@
           "type": "boolean",
           "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
           "default": false
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
+          "default": ""
+        },
+        "startPage": {
+          "type": "string",
+          "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
+          "enum": ["on", "off"],
+          "default": "on"
         }
       }
     },
@@ -259,6 +270,12 @@
           "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
           "minimum": 1,
           "default": 10
+        },
+        "maxLinkedPerOwner": {
+          "type": "integer",
+          "description": "The setting jobs.maxLinkedPerOwner; the environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over it.",
+          "minimum": 1,
+          "default": 5
         }
       }
     },
@@ -332,7 +349,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["issuer", "audience", "scopes"],
+            "required": ["issuer", "scopes"],
             "properties": {
               "issuer": {
                 "type": "string",
@@ -343,10 +360,27 @@
                 "pattern": "^https?://"
               },
               "audience": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "Must be one of a token's aud values."
+                "description": "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "A value of a token's aud."
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "A value of a token's aud."
+                    }
+                  }
+                ]
               },
               "scopes": {
                 "type": "object",
@@ -393,6 +427,32 @@
           "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
           "enum": ["auto", "on", "off"],
           "default": "auto"
+        }
+      }
+    },
+    "webhooks": {
+      "type": "object",
+      "description": "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The setting webhooks.enabled; the environment variable PAGESTONE_WEBHOOKS_ENABLED wins over it.",
+          "default": false
+        },
+        "keyFiles": {
+          "type": "array",
+          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does.",
+          "maxItems": 4,
+          "items": { "type": "string", "description": "An absolute path." },
+          "default": []
+        },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting webhooks.allowedHosts; the environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
         }
       }
     }

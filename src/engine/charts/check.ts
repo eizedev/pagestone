@@ -137,7 +137,7 @@ const COMMON = ["type", "title"];
 const FIELDS: Readonly<Record<ChartType, readonly string[]>> = {
   line: [...COMMON, "categories", "series", "area", "labels"],
   bar: [...COMMON, "categories", "series", "stacked", "horizontal", "labels"],
-  pie: [...COMMON, "slices", "donut"],
+  pie: [...COMMON, "slices", "donut", "share"],
   gauge: [...COMMON, "value", "min", "max", "label"],
   heatmap: [...COMMON, "x", "y", "values", "labels"],
 };
@@ -173,7 +173,16 @@ function pie(input: Fields, limits: ChartLimits): ChartSpec {
     if (size < 0) throw new ChartError("chart-value", `The value of ${what} is negative.`);
     return { label: text(label, `The label of ${what}`, limits), value: size };
   });
-  return { type: "pie", slices, ...defined({ donut: flag(input.donut, "donut") }) };
+  if (slices.every((slice) => slice.value === 0)) {
+    const error = new ChartError(
+      "chart-value",
+      "A pie needs a slice above zero: all of them are 0.",
+    );
+    error.path = "/slices";
+    throw error;
+  }
+  const options = { donut: flag(input.donut, "donut"), share: flag(input.share, "share") };
+  return { type: "pie", slices, ...defined(options) };
 }
 
 function gauge(input: Fields, limits: ChartLimits): ChartSpec {

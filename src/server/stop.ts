@@ -1,5 +1,5 @@
-// Stopping a listening server: no new connections, the running requests end, then the jobs and
-// the browser close.
+// Stopping a listening server: no new connections, the running requests end, then the webhooks'
+// deliveries, the jobs and the browser close.
 import type { Server } from "node:http";
 import type { Routes } from "./routes.ts";
 
@@ -14,7 +14,13 @@ const STOP_GRACE_MS = 5000;
  */
 export function stopper(
   server: Server,
-  { engine, jobs, log, signIn }: Pick<Routes, "engine" | "jobs" | "log" | "signIn">,
+  {
+    engine,
+    jobs,
+    webhooks,
+    log,
+    signIn,
+  }: Pick<Routes, "engine" | "jobs" | "webhooks" | "log" | "signIn">,
   limit: number,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
@@ -32,6 +38,8 @@ export function stopper(
     await closed;
     clearTimeout(deadline);
     try {
+      // the webhooks first: a job the stop cancels sends none
+      await webhooks?.close();
       await jobs.close();
     } finally {
       await engine.close();

@@ -171,6 +171,7 @@ export {
 } from "./settings/settings.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export type { JobSettings } from "./settings/jobs.ts";
+export type { WebhookSettings } from "./settings/webhooks.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,
@@ -197,6 +198,8 @@ export {
 export { ISSUER_LIMITS, type IssuerEntry } from "./auth/issuers.ts";
 // the version every interface reports, and the versions of the libraries the package carries
 export { bundledVersions, packageVersion, type BundledVersions } from "./version.ts";
+// HTML with every value escaped, for the pages the server writes itself
+export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

@@ -202,7 +202,8 @@ function pie(block: ChartBlock, table: Table, date: (value: WallTime) => string)
     }
     return { label: typeof label === "string" ? label : date(label), value: each };
   });
-  return { type: "pie", slices, ...titleOf(block), ...defined({ donut: block.donut }) };
+  const options = defined({ donut: block.donut, share: block.share });
+  return { type: "pie", slices, ...titleOf(block), ...options };
 }
 
 /** A gauge: the value of the data set's one row. */
@@ -230,6 +231,7 @@ function defined<T extends object>(options: T): Partial<T> {
 /** The block's field of each part of a chart a ChartError names, such as its categories. */
 const BLOCK_FIELDS: Readonly<Record<string, string>> = {
   "/categories": "/category",
+  "/slices": "/value",
   "/series": "/series",
   "/x": "/x",
   "/y": "/y",
