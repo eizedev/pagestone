@@ -404,6 +404,10 @@ All notable changes to Pagestone are listed here. The format follows
   the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
   24 series look alike. Bars take the colours again from the ninth series; the charts page says
   so ([#284](https://github.com/eizedev/pagestone/issues/284)).
+- A render that hits its time limit now counts in the mean render time, as long as it ran and at
+  least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
+  short and requests that could not finish in time were let in
+  ([#314](https://github.com/eizedev/pagestone/issues/314)).
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
