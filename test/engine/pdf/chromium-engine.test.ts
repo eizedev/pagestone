@@ -5,7 +5,7 @@ import { after, before, suite, test } from "node:test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
-import { createChromiumEngine } from "../../../src/engine/index.ts";
+import { createChromiumEngine, describeError } from "../../../src/engine/index.ts";
 import {
   BACKGROUND_SERVICES_OFF,
   commandLine,
@@ -151,6 +151,40 @@ suite("the check at start", () => {
     const missing = (options: LaunchOptions) =>
       chromium.launch({ ...options, executablePath: join(tmpdir(), "no-chromium-here") });
     const engine = createChromiumEngine({ launch: missing });
+    await rejectsWith(engine.start(), "launch");
+    await engine.close();
+  });
+});
+
+suite("a host that does not allow the sandbox", () => {
+  // Playwright's launch error carries the browser's log, with Chromium's line on Linux when it
+  // cannot create a user namespace (the line's shape around Chromium's words is abridged)
+  const NO_SANDBOX_LOG = [
+    "browserType.launchPersistentContext: Target page, context or browser has been closed",
+    "Browser logs:",
+    "[pid=4242][err] [FATAL:zygote_host_impl_linux.cc(132)] No usable sandbox! If you are running on Ubuntu 23.10+ ...",
+  ].join("\n");
+
+  const failingWith = (message: string) =>
+    createChromiumEngine({ launch: () => Promise.reject(new Error(message)) });
+
+  test("fails with sandbox, links the sandbox section and gives no install hint", async () => {
+    const engine = failingWith(NO_SANDBOX_LOG);
+    const error = await engine.start().then(
+      () => assert.fail("the browser started"),
+      (reason: unknown) => reason,
+    );
+    await engine.close();
+    const problem = describeError(error);
+    assert.equal(problem?.code, "sandbox");
+    assert.equal(problem.cause, "engine");
+    assert.match(problem.docs ?? "", /\/concepts\/printing\/#the-sandbox$/);
+    assert.match(problem.message, /user namespaces/);
+    assert.doesNotMatch(problem.message, /install-browser/);
+  });
+
+  test("any other failure to start stays launch", async () => {
+    const engine = failingWith("browserType.launch: Executable doesn't exist");
     await rejectsWith(engine.start(), "launch");
     await engine.close();
   });

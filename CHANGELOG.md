@@ -8,6 +8,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A browser that cannot set up its sandbox fails with the new error code `sandbox` and links the
+  [sandbox section](https://pagestone.dev/concepts/printing/#the-sandbox). That section now names
+  what a Linux host must allow: a kernel with user namespaces, a container seccomp profile that
+  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `launch` and a hint to install
+  the browser, which does not help there. A script that matched `launch` for this case matches
+  `sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the

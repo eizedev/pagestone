@@ -94,11 +94,7 @@ export async function startChromium(
     // fresh options per launch, so that no launcher changes the next one
     browser = await launch(launchOptions());
   } catch (error) {
-    throw new PdfEngineError(
-      "launch",
-      "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
-      { cause: error },
-    );
+    throw launchError(error);
   }
   try {
     await checkBrowser(browser);
@@ -107,6 +103,32 @@ export async function startChromium(
     throw error;
   }
   return browser;
+}
+
+/**
+ * What Chromium on Linux reports when it cannot create the user namespace its sandbox needs: the
+ * kernel has none, or a container's seccomp profile or AppArmor keeps it out. Playwright's error
+ * carries the browser's log.
+ */
+const NO_SANDBOX = "No usable sandbox!";
+
+/**
+ * The error of a browser that did not start. A missing sandbox gets its own code: installing the
+ * browser again does not help there, only the host can.
+ */
+function launchError(error: unknown): PdfEngineError {
+  if (error instanceof Error && error.message.includes(NO_SANDBOX)) {
+    return new PdfEngineError(
+      "sandbox",
+      "Chromium could not set up its sandbox: the host does not let it create user namespaces. The kernel, a container's seccomp profile or AppArmor must allow them.",
+      { cause: error },
+    );
+  }
+  return new PdfEngineError(
+    "launch",
+    "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
+    { cause: error },
+  );
 }
 
 /**
