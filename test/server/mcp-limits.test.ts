@@ -13,6 +13,7 @@ import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { call, httpClient } from "../mcp/client.ts";
 import { FAKE_PDF, invoice, started } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-mcp-limits-"));
 after(() => {
@@ -216,8 +217,7 @@ test("cancels only the first of two calls with one id from one caller", async ()
     await sleep(50);
     controller.abort();
     await cancelled;
-    for (let tries = 0; tries < 200 && !held.aborted(); tries += 1) await sleep(10);
-    assert.equal(held.aborted(), true, "the first call's render stopped");
+    await waitFor("the first call's render stopped", () => held.aborted());
     running.engine.print = () => Promise.resolve(FAKE_PDF);
     const done = await waiting;
     assert.equal(done.isError, false, done.text);
@@ -243,8 +243,7 @@ test("stops the render of a call its client cancels, and frees its place", async
     await held.printing();
     controller.abort();
     await cancelled;
-    for (let tries = 0; tries < 200 && !held.aborted(); tries += 1) await sleep(10);
-    assert.equal(held.aborted(), true);
+    await waitFor("the cancelled call's render stopped", () => held.aborted());
     // the one place is free again: the next render prints at once
     running.engine.print = () => Promise.resolve(FAKE_PDF);
     assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
