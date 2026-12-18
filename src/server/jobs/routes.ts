@@ -38,19 +38,19 @@ function answerStatus(response: ServerResponse, status: number, record: JobRecor
 
 const create: Handler = async (message, response, routes: Routes, { said }) => {
   const sent = await readSent(message, routes.settings.requestBytes);
-  const record = await routes.jobs.create(routes.ownerOf(message), sent);
+  const record = await routes.jobs.create(routes.ownerOf(said), sent);
   said.jobId = record.id;
   answerStatus(response, 202, record, { location: `/v1/jobs/${record.id}` });
 };
 
-const status: Handler = async (message, response, routes, { id, said }) => {
-  const record = await routes.jobs.get(routes.ownerOf(message), id);
+const status: Handler = async (_message, response, routes, { id, said }) => {
+  const record = await routes.jobs.get(routes.ownerOf(said), id);
   said.jobId = record.id;
   answerStatus(response, 200, record);
 };
 
-const result: Handler = async (message, response, routes, { id, said }) => {
-  const owner = routes.ownerOf(message);
+const result: Handler = async (_message, response, routes, { id, said }) => {
+  const owner = routes.ownerOf(said);
   said.jobId = (await routes.jobs.get(owner, id)).id;
   const { stream, bytes } = await routes.jobs.result(owner, id);
   response.writeHead(200, {
@@ -62,8 +62,8 @@ const result: Handler = async (message, response, routes, { id, said }) => {
   pipeline(stream, response, () => undefined);
 };
 
-const cancel: Handler = async (message, response, routes, { id, said }) => {
-  const owner = routes.ownerOf(message);
+const cancel: Handler = async (_message, response, routes, { id, said }) => {
+  const owner = routes.ownerOf(said);
   said.jobId = (await routes.jobs.get(owner, id)).id;
   await routes.jobs.cancel(owner, id);
   response.writeHead(204, COMMON_HEADERS);
@@ -81,15 +81,19 @@ const ID = "([^/]+)";
  * the OpenAPI document and the log name it.
  */
 export const JOB_ROUTES: readonly { pattern: RegExp; path: string; route: Route }[] = [
-  { pattern: /^\/v1\/jobs()$/, path: "/v1/jobs", route: { POST: create } },
+  {
+    pattern: /^\/v1\/jobs()$/,
+    path: "/v1/jobs",
+    route: { scope: "render", methods: { POST: create } },
+  },
   {
     pattern: new RegExp(`^/v1/jobs/${ID}$`),
     path: "/v1/jobs/{id}",
-    route: { GET: status, DELETE: cancel },
+    route: { scope: "render", methods: { GET: status, DELETE: cancel } },
   },
   {
     pattern: new RegExp(`^/v1/jobs/${ID}/result$`),
     path: "/v1/jobs/{id}/result",
-    route: { GET: result },
+    route: { scope: "render", methods: { GET: result } },
   },
 ];

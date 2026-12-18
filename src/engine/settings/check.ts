@@ -4,9 +4,11 @@
 // then lays the sources over the defaults in the order given: a later source wins. Nothing
 // reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
 // told as an internal error.
+import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
+  FILE_ONLY_PREFIXES,
   isFolder,
   isHost,
   SETTINGS,
@@ -36,7 +38,9 @@ export interface SettingsLayer {
 const QUOTED = 40;
 
 const BY_KEY = new Map(SETTINGS.map((setting) => [setting.key, setting]));
-const BY_VARIABLE = new Map(SETTINGS.map((setting) => [setting.variable, setting]));
+const BY_VARIABLE = new Map(
+  SETTINGS.flatMap((setting) => (setting.variable === null ? [] : [[setting.variable, setting]])),
+);
 
 /** A wrong value as a problem quotes it: short, without characters a terminal would act on. */
 function shown(value: unknown): string {
@@ -114,6 +118,11 @@ function checked(
       return typeof given === "string" && setting.values.includes(given)
         ? { value: given }
         : { wrong: `${shown(given)} is not one of ${setting.values.join(", ")}.` };
+    case "tokens": {
+      // only in a file, so never text; a problem names an entry by its place, never its hash
+      const result = checkTokens(given);
+      return "tokens" in result ? { value: result.tokens } : { wrong: result.problem };
+    }
   }
 }
 
@@ -203,17 +212,23 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
 /**
  * The settings in the PAGESTONE_ variables of `env`. An empty variable counts as not set, as the
  * branding variables do. A variable under the prefix of a group of settings (VARIABLE_PREFIXES)
- * that names no setting is a problem, so a typo does not leave a setting at its default unnoticed.
- * A yes or no is written `true` or `false`.
+ * that names no setting is a problem, so a typo does not leave a setting at its default unnoticed,
+ * and so is a variable of a group set only in the file (FILE_ONLY_PREFIXES), such as the API
+ * tokens. A yes or no is written `true` or `false`.
  */
 export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const prefixes = Object.values(VARIABLE_PREFIXES);
   const values: Record<string, SettingValue> = {};
   const problems: SettingsProblem[] = [];
   for (const [variable, raw] of Object.entries(env)) {
-    if (!prefixes.some((prefix) => variable.startsWith(prefix))) continue;
     const text = raw?.trim() ?? "";
     if (text === "") continue;
+    if (FILE_ONLY_PREFIXES.some((prefix) => variable.startsWith(prefix))) {
+      const message = "This is set only in the configuration file, never in a variable.";
+      problems.push({ source: named(variable), message });
+      continue;
+    }
+    if (!prefixes.some((prefix) => variable.startsWith(prefix))) continue;
     const setting = BY_VARIABLE.get(variable);
     if (setting === undefined) {
       const message = `There is no such setting.${didYouMean(variable, BY_VARIABLE.keys())}`;

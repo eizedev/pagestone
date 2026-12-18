@@ -28,7 +28,8 @@ brings a new `schemaVersion` with a new schema file, as
 
 The schemas name each other by file name. Pagestone validates against the copies it comes with and
 never fetches a schema. Their `$id` values start with `https://pagestone.dev/schemas/`, where
-the docs site publishes them.
+the docs site publishes them. The REST server serves the same files under `/v1/schemas/`, with the
+operator's base in their `$id` ([REST API](rest-api.md#the-schemas)).
 
 ## The report
 

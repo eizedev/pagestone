@@ -39,13 +39,37 @@ repository's examples.
 ## The server in the image
 
 The server listens on port 8080 of every address of the container (`PAGESTONE_SERVER_HOST` is
-`0.0.0.0` in the image). It has no sign-in yet, so it refuses to start there unless
-`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
-([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
-publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
-but not everything on the host. A web page open in a browser there can send the server requests
+`0.0.0.0` in the image). Without [tokens](../reference/tokens.md), it refuses to start there
+unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
+([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
+example runs without a token, and publishes the port only on the host's loopback,
+`127.0.0.1:8080`. That keeps other machines out, but not everything on the host. A web page open in a browser there can send the server requests
 too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
-the same Compose network. Publish it further only behind a proxy that signs callers in.
+the same Compose network.
+
+Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
+
+```bash
+docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+  token new --name reports --scope render
+```
+
+Put the entry it prints into a configuration file `config.json`
+([the entries](../reference/tokens.md#the-entries)) in a folder of its own, readable by the user
+10001. Mount the folder read-only beside the templates, name the file in `PAGESTONE_CONFIG`, and
+drop `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`:
+
+```yaml
+    environment:
+      PAGESTONE_CONFIG: /etc/pagestone/config.json
+    volumes:
+      - ./pagestone:/etc/pagestone:ro
+```
+
+The server reads the file when it starts, so a new, rotated or removed token takes effect with
+`docker compose --file docker/compose.yaml restart pagestone`. The folder is mounted rather than
+the file, so an editor that replaces the file does not leave the container with the old one. A
+request with a removed token then answers 401.
 
 Without Compose, the server takes the same settings and the port:
 
@@ -58,7 +82,9 @@ docker run --rm --user 10001:10001 --read-only \
   pagestone
 ```
 
-Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, it stops at once with exit code 2 and says why.
+Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
+code 2 and says why. With tokens, replace the `--env` with
+`--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
 started, and unhealthy while the server shuts down. The check asks `127.0.0.1` on the port
@@ -137,6 +163,8 @@ image hardened. Keep these settings when you write your own:
 What you set:
 
 - `PAGESTONE_TEMPLATES`, the folder above.
+- Before the server is published beyond the host: tokens in a mounted configuration file in place
+  of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), with an `environment:` entry per variable, such as
   `PAGESTONE_BRANDING_NAME: Acme Reports`.

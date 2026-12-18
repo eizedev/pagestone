@@ -18,6 +18,7 @@ It comes with the npm package `pagestone`. Printing needs Chromium, installed on
 pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json
 pagestone install-browser
+pagestone token new --name reports --scope render
 pagestone --help
 pagestone render --help
 ```
@@ -27,6 +28,7 @@ pagestone render --help
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. It prints nothing and reads no data file. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
+| `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
 
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
@@ -44,7 +46,10 @@ a larger one is refused before it is read.
 | `--config <file>` | `render`, `validate` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
-| `--json` | all | Writes an error as one JSON object to standard error. |
+| `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
+| `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
+| `--json` | all | Writes an error as one JSON object to standard error; `token new` writes the token and its entry as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, given without a command. |
 
