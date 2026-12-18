@@ -399,10 +399,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is
-  full, and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no
-  rows prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap of no cells
-  shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
+  and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
   more memory than a small container has. The file is removed once the job starts to render or

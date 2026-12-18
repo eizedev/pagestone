@@ -104,9 +104,9 @@ same way.
 - A number shows up to three fraction digits, or exactly the number of digits a format names, from
   0 to 20. A chart's value axis shows more where its steps need them
   ([charts](charts.md#numbers-and-dates)). A value that rounds to zero shows as `0`, never as `-0`.
-- A compact number rounds to two significant digits, but keeps every digit before the point, in
-  the locale's own units: `1.3bn`, `13bn` and `125m` in `en-GB`, a currency too. With `digits` it shows exactly that many
-  after the point, such as `1.25bn`.
+- A compact number rounds to two significant digits, but keeps every digit before the point, in the
+  locale's own units: `1.3bn`, `13bn` and `125m` in `en-GB`, a currency too. With `digits` it shows
+  exactly that many after the point, such as `1.25bn`.
 - Percent takes the value as prepared data sends it, such as an uptime of `99.95`. Where the sign
   goes, and whether a space comes before it, depends on the numbers locale.
 - A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in
