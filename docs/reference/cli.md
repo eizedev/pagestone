@@ -18,8 +18,8 @@ It comes with the npm package `pagestone`. Printing needs Chromium, installed on
 pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json --data services=services.csv
 pagestone render request.json --fail-on warning --output report.pdf
-pagestone explain chart-labels-skipped
 pagestone install-browser
+pagestone explain chart-labels-skipped
 pagestone token new --name reports --scope render
 pagestone mcp --output reports
 pagestone --help
@@ -30,8 +30,8 @@ pagestone render --help
 | --- | --- |
 | `render [request]` | Prints the request to a PDF. |
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints nothing, and leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
-| `explain <code>` | Prints what a code of an error or a warning means: its level, what happened, what to do, an example where one helps, and the docs page with more. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
+| `explain <code>` | Prints what a code of an error or a warning means: its level, what happened, what to do, an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `meaning`, `action`, `example`, `docs` and `see`, the last two links. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
 | `mcp` | Serves the [MCP tools](mcp.md#over-stdio) on standard input and output, for an AI client that starts it, until the client closes standard input. |
 

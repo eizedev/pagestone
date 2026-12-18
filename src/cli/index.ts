@@ -1,7 +1,8 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, `explain` prints what a code means, `token new`
-// makes an API token for the REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
-// PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
+// `install-browser` installs the print browser once, `explain` prints what a code means, `token
+// new` makes an API token for the REST server, and `mcp` serves the MCP tools over standard input
+// and output. The operator's branding comes from the PAGESTONE_BRANDING_ variables
+// (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { parseArgs, type ParseArgsConfig } from "node:util";

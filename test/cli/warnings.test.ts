@@ -1,6 +1,6 @@
 // The warnings on the command line: validate lists them on standard error as text or JSON and exits
-// with 0, --fail-on warning makes the same request fail with render-warnings, and explain prints a
-// code's entry or the nearest codes.
+// with 0, render writes them after the PDF, --fail-on warning makes the same request fail with
+// render-warnings, and explain prints a code's entry or the nearest codes.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
@@ -109,9 +109,18 @@ suite("explain", () => {
 
   test("with --json, the entry is one JSON object with the link to it", async () => {
     const result = await pagestone(["explain", "pie-all-zero", "--json"]);
-    const entry = JSON.parse(result.stdout.toString()) as Record<string, string>;
-    assert.equal(entry.level, "warning");
-    assert.equal(entry.docs, ENTRY);
+    const entry = JSON.parse(result.stdout.toString()) as Record<string, string | undefined>;
+    assert.deepEqual(Object.keys(entry).sort(), [
+      "action",
+      "code",
+      "docs",
+      "level",
+      "meaning",
+      "see",
+    ]);
+    assert.equal(entry["code"], "pie-all-zero");
+    assert.equal(entry["level"], "warning");
+    assert.equal(entry["docs"], ENTRY);
   });
 
   test("a name that is no code fails with code-unknown and the nearest codes", async () => {
@@ -119,6 +128,10 @@ suite("explain", () => {
     assert.equal(result.code, EXIT_CODES.usage);
     assert.match(result.stderr, /"chart-label-skipped" is not a code\. \(code-unknown\)/);
     assert.match(result.stderr, /The nearest: chart-labels-skipped/);
+    // an inherited name is no code either
+    const inherited = await pagestone(["explain", "__proto__"]);
+    assert.equal(inherited.code, EXIT_CODES.usage);
+    assert.match(inherited.stderr, /\(code-unknown\)/);
     const two = await pagestone(["explain", "a", "b"]);
     assert.equal(two.code, EXIT_CODES.usage);
   });

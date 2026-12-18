@@ -12,13 +12,17 @@ import {
 import { jsonLine, textLines } from "./output.ts";
 import { CliError, EXIT_CODES } from "./problems.ts";
 
+/** The most characters of a name that is no code the error repeats. */
+const MOST_SHOWN = 64;
+
 /** The usage error for a name that is no code, with the nearest codes where there are some. */
 function unknown(given: string, branding: Branding): CliError {
   const nearest = nearestCodes(given);
   const list = docsLink(branding, "reference/problems/");
   return new CliError(EXIT_CODES.usage, {
     code: "code-unknown",
-    message: `"${given}" is not a code.`,
+    // a code is short: a long name is no code and is not repeated whole
+    message: `"${given.length > MOST_SHOWN ? `${given.slice(0, MOST_SHOWN)}...` : given}" is not a code.`,
     hint:
       nearest.length > 0
         ? `The nearest: ${nearest.join(", ")}.`
