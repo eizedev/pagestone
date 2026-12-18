@@ -37,7 +37,11 @@ async function readConfig(file: string): Promise<{ text: string } | { problem: s
   try {
     if (!(await handle.stat()).isFile()) return NOT_REGULAR;
     const buffer = new Uint8Array(CONFIG_BYTES + 1);
-    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    // a read may return fewer bytes than asked, so read until the end or past the limit
+    let bytesRead = 0;
+    for (let got = -1; got !== 0 && bytesRead < buffer.length; bytesRead += got) {
+      ({ bytesRead: got } = await handle.read(buffer, bytesRead, buffer.length - bytesRead, null));
+    }
     if (bytesRead > CONFIG_BYTES) {
       return { problem: `The file has more than ${String(CONFIG_BYTES)} bytes.` };
     }

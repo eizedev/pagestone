@@ -6,7 +6,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { pagestone, problem, REQUEST, scratch } from "./run.ts";
+import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 let work: ReturnType<typeof scratch>;
 let config = "";
@@ -29,6 +29,18 @@ test("the request size of --config and PAGESTONE_CONFIG bounds the request", asy
     assert.equal(result.code, EXIT_CODES.file, result.stderr);
     assert.equal(problem(result.stderr).code, "file-too-large");
   }
+});
+
+test("render prints with the settings: the time limit of the file stops it", async () => {
+  const slow = join(work.dir, "slow.json");
+  writeFileSync(slow, JSON.stringify({ limits: { jobTimeoutMs: 1 } }));
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  const args = ["render", "-", "--config", slow, "--data", "services=services.csv", "--json"];
+  const result = await pagestone([...args, "--output", join(work.dir, "out.pdf")], {
+    stdin,
+    cwd: work.dir,
+  });
+  assert.equal(problem(result.stderr).code, "job-timeout", result.stderr);
 });
 
 test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {

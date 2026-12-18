@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Validator } from "@cfworker/json-schema";
-import { settingsFromObject, SETTINGS, UNBOUNDED } from "../../../src/engine/index.ts";
+import { settingsFromObject, SETTINGS } from "../../../src/engine/index.ts";
 import { configSchema } from "../../../src/engine/settings/schema.ts";
 
 const validator = new Validator(configSchema(), "2020-12", false);
@@ -27,7 +27,7 @@ test("holds every setting with its range and default, nested as its key", () => 
         type: "integer",
         description: undefined,
         minimum: setting.min,
-        ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
+        maximum: setting.max,
         default: setting.default,
       },
       setting.key,

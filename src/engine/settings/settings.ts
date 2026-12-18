@@ -1,6 +1,6 @@
 // The server's settings: one table of every key with its default, the range it allows, its
 // environment variable and the docs page that gives its reason. The check of what an operator set
-// (settings-check.ts) and the reference page (scripts/settings.ts writes
+// (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The
 // defaults are the engine's own tables, so a default is defined once.
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
@@ -122,7 +122,7 @@ const DEFAULTS: SettingValues = Object.freeze(
 /**
  * The settings as the server uses them: the checked values, the defaults in place of the rest,
  * except the block limits, which hold only what was set. It checks nothing: give it only values
- * that resolveSettings (settings-check.ts) has checked.
+ * that resolveSettings (check.ts) has checked.
  */
 export function settingsWith(values: SettingValues = {}): Settings {
   const all = { ...DEFAULTS, ...values };

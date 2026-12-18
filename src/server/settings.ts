@@ -3,6 +3,7 @@
 // sources are the engine's (src/engine/settings/), shared with the command line.
 import {
   resolveSettings,
+  wrongCount,
   type Settings,
   type SettingsLayer,
   type SettingsProblem,
@@ -13,9 +14,8 @@ export const SETTINGS_EXIT_CODE = 2;
 
 /** The text a server that does not start writes: a first line, then one line per problem. */
 export function problemsText(problems: readonly SettingsProblem[]): string {
-  const count = problems.length === 1 ? "1 setting is" : `${String(problems.length)} settings are`;
   const lines = problems.map(({ source, message }) => `${source}: ${message}`);
-  return `The server does not start: ${count} wrong.\n${lines.join("\n")}\n`;
+  return `The server does not start: ${wrongCount(problems)}\n${lines.join("\n")}\n`;
 }
 
 /**

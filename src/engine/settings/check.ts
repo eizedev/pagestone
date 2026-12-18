@@ -1,7 +1,7 @@
 // The check of what an operator set, before the server starts or the command line renders. Each
 // source (the configuration file, the environment) is checked on its own against SETTINGS, and
-// every problem of every source is collected, so one start lists all of them. resolveSettings then lays the sources over the
-// defaults in the order given: a later source wins. Nothing reaches renderPdf that it would refuse
+// every problem of every source is collected, so one start lists all of them. resolveSettings
+// then lays the sources over the defaults in the order given: a later source wins. Nothing reaches renderPdf that it would refuse
 // later with a RangeError, which a caller could only be told as an internal error.
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
@@ -189,4 +189,10 @@ export function resolveSettings(
       layers.reduce<Record<string, number>>((all, layer) => ({ ...all, ...layer.values }), {}),
     ),
   };
+}
+
+/** How many settings are wrong, as the first line of a report says it: "2 settings are wrong." */
+export function wrongCount(problems: readonly SettingsProblem[]): string {
+  const count = problems.length === 1 ? "1 setting is" : `${String(problems.length)} settings are`;
+  return `${count} wrong.`;
 }

@@ -1,5 +1,5 @@
 // Writes the table of the server's settings into docs/reference/configuration.md, between
-// two marker comments, from SETTINGS (src/server/settings.ts). The prose around it is written by
+// two marker comments, from SETTINGS (src/engine/settings/settings.ts). The prose around it is written by
 // hand. test/server/settings-docs.test.ts fails until the committed table is what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";

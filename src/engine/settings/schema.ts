@@ -3,7 +3,7 @@
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
 import { DRAFT } from "../schema/build.ts";
-import { SETTINGS, UNBOUNDED, type Setting } from "./settings.ts";
+import { SETTINGS, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
 
@@ -23,7 +23,7 @@ function leaf(setting: Setting): Node {
     type: "integer",
     description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`,
     minimum: setting.min,
-    ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
+    maximum: setting.max,
     default: setting.default,
   };
 }

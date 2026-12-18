@@ -1,6 +1,7 @@
 // The configuration file on disk and the order of the sources: the file, then the environment,
 // which wins. A file that cannot be used is a problem that names it, never a crash.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -70,3 +71,15 @@ test("a file that cannot be used is one problem that names it", async () => {
     assert.deepEqual(linesOf(layer), [`${path}: ${message}`], path);
   }
 });
+
+test(
+  "a pipe is refused without waiting for a writer",
+  { skip: process.platform === "win32" },
+  async () => {
+    const fifo = join(dir, "fifo.json");
+    execFileSync("mkfifo", [fifo]);
+    const [layer] = await readSettings({}, fifo);
+    assert.ok(layer);
+    assert.deepEqual(linesOf(layer), [`${fifo}: The file is not a regular file.`]);
+  },
+);

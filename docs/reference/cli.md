@@ -31,7 +31,8 @@ pagestone render --help
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
 pipe such as `<(command)` is refused: give `-` and pipe it to standard input instead. A request is
-at most 64 MiB; a larger one is refused before it is read.
+at most 64 MiB by default ([the size of a request](../concepts/limits.md#the-size-of-a-request));
+a larger one is refused before it is read.
 
 ## Options
 
