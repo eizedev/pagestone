@@ -45,3 +45,5 @@ export const tokens = {
     margin: { top: "22mm", bottom: "20mm", inside: "20mm", outside: "20mm" },
   },
 } as const;
+// The tokens that are aliases, by their paths: a design that changes the target changes them too.
+export const aliases: Readonly<Record<string, string>> = { "color.chart.1": "color.accent" };

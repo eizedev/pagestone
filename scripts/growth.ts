@@ -97,15 +97,15 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come. The container image gets its budget with #37.
  * It is wide until the release; #43 sets the final value from the measured package.
  */
-export const PACKAGE_BUDGET_KIB = 787;
+export const PACKAGE_BUDGET_KIB = 821;
 
 /**
- * The most the files of dependencies the package carries may take, unpacked, in KiB: Mermaid's
- * browser build and its licences (VENDORED in scripts/build.ts), 5,625 KiB with Mermaid 12.4.1.
- * They are counted apart, so the package budget keeps watching the package's own files. A new
- * Mermaid that grows past it is a decision, not a drift.
+ * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
+ * so the package budget keeps watching the package's own files (VENDORED in scripts/build.ts).
+ * Mermaid's browser build with its licences takes 5,626 KiB with Mermaid 12.4.1; the room above it
+ * is for the bundled ECharts modules of #226, about 1.1 MiB more. Past that, a raise is a decision.
  */
-export const VENDORED_BUDGET_KIB = 6000;
+export const VENDORED_BUDGET_KIB = 7000;
 
 const DOCS_LIMIT_TEXT = Object.entries(DOCS_LIMITS)
   .map(([kind, lines]) => `${kind === "." ? "root" : kind}/ ${String(lines)}`)
