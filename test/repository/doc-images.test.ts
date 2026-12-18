@@ -66,9 +66,9 @@ test("the docs site's stylesheet hides the flow layout that does not fit the wid
   const css = readFileSync(new URL("docs/stylesheets/flow.css", root), "utf8");
   // one boundary for both: the wide layout up to it, the narrow one above it
   const hides = (query: string, layout: string) =>
-    new RegExp(`@media \\(${query}\\) \\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`);
-  assert.match(css, hides("width <= 53\\.75em", "flow-wide"));
-  assert.match(css, hides("width > 53\\.75em", "flow-narrow"));
+    new RegExp(`@media ${query} \\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`);
+  assert.match(css, hides("\\(max-width: 53\\.75em\\)", "flow-wide"));
+  assert.match(css, hides("not all and \\(max-width: 53\\.75em\\)", "flow-narrow"));
   const toml = readFileSync(new URL("zensical.toml", root), "utf8");
   assert.match(toml, /extra_css = \[[^\]]*"stylesheets\/flow\.css"/);
 });

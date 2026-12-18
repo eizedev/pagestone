@@ -3,16 +3,16 @@
  * left to right, and narrow, from top to bottom (scripts/doc-images/). Below the width where the
  * wide one's second lines would shrink under 12 px (53.75em, 860 px), the narrow one shows; the
  * README picks the same way with its <picture> sources. Each rule only hides, so the theme's own
- * rules that hide the other colour scheme's image keep working. The two queries share one
- * boundary, so no width, also a fractional one under zoom, shows both layouts or neither.
+ * rules that hide the other colour scheme's image keep working. The second query is the first one
+ * negated: no width, also a fractional one under zoom, shows both layouts or neither.
  */
-@media (width <= 53.75em) {
+@media (max-width: 53.75em) {
   .md-typeset img.flow-wide {
     display: none;
   }
 }
 
-@media (width > 53.75em) {
+@media not all and (max-width: 53.75em) {
   .md-typeset img.flow-narrow {
     display: none;
   }
