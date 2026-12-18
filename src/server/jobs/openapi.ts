@@ -149,7 +149,7 @@ export const jobPaths = (schema: string): Paths => ({
           "The request is not valid (request-invalid), or cannot be rendered as sent; or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed.",
         ),
         "503": problem(
-          "The server is stopping (stopping), or the request finds no room in jobs.dir: jobs-store-full.",
+          "The server is stopping (stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
         ),
         "429": busyProblem(
           "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",

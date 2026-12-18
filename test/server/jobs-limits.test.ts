@@ -94,8 +94,9 @@ test(
         Record<string, { description?: string }> | undefined;
       assert.match(answers?.["503"]?.description ?? "", /jobs-store-full/);
     } finally {
-      await running.server.close();
+      // writable again first, so that the stop can remove what the server wrote there
       chmodSync(dir, 0o700);
+      await running.server.close();
       rmSync(parent, { recursive: true, force: true });
     }
   },
