@@ -1,6 +1,6 @@
 ---
 title: Container image
-description: Build and run the Pagestone container image - hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
+description: Build and run the Pagestone container image - the REST server with its port and health check, or the command line, hardened with a read-only root, no capabilities and a seccomp profile for Chromium's sandbox - and what the host needs.
 ---
 
 # Container image
@@ -8,8 +8,8 @@ description: Build and run the Pagestone container image - hardened with a read-
 The container image holds everything Pagestone needs to print: Node.js 24 on Debian 13 (trixie)
 slim, the npm package `pagestone` with the dependencies of its lock file, and the print browser,
 Chrome Headless Shell. It downloads nothing when it runs. It runs the
-[command line](../reference/cli.md). The package in it holds the [REST server](../reference/rest-api.md)
-too, but the image does not start it yet: a port and a health check come with that.
+[REST server](../reference/rest-api.md), `pagestone-server`; the
+[command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
 Pagestone has no release yet, so no image is published. Build it from the repository:
 
@@ -18,14 +18,57 @@ git clone https://github.com/eizedev/pagestone.git
 cd pagestone
 export PAGESTONE_TEMPLATES=../examples
 docker compose --file docker/compose.yaml build
-docker compose --file docker/compose.yaml run --rm -T pagestone render /templates/report.json > report.pdf
+docker compose --file docker/compose.yaml up --detach --wait
+curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
+docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+  render /templates/report.json > report.pdf
 ```
+
+The first command after `build` starts the server and waits until it is healthy, the second sends
+it a request from the host, and the last prints with the command line instead.
+`docker compose --file docker/compose.yaml down` stops the server.
 
 `PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
 `docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
-too. The files must be readable by the user 10001, such as with mode 0644. The container's root
-is read-only, so send the PDF to standard output, as above, rather than to a file with `--output`. The container sees it, read-only, as `/templates`. The example above prints
-the repository's examples.
+too. The files must be readable by the user 10001, such as with mode 0644. The container sees
+the folder, read-only, as `/templates`. Its root is read-only, so the command line sends the PDF
+to standard output, as above, rather than to a file with `--output`. The example above prints the
+repository's examples.
+
+## The server in the image
+
+The server listens on port 8080 of every address of the container (`PAGESTONE_SERVER_HOST` is
+`0.0.0.0` in the image). It has no sign-in yet, so it refuses to start there unless
+`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
+([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
+publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
+but not everything on the host. A web page open in a browser there can send the server requests
+too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
+the same Compose network. Publish it further only behind a proxy that signs callers in.
+
+Without Compose, the server takes the same settings and the port:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
+  --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
+  --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
+  pagestone
+```
+
+Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, it stops at once with exit code 2 and says why.
+
+The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
+started, and unhealthy while the server shuts down. The check asks `127.0.0.1` on the port
+`PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
+configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
+address that includes loopback.
+
+`docker stop` sends `SIGTERM`: the server finishes the renders it has
+([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
+by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file's
+`stop_grace_period: 70s` does, or `docker stop --time 70`.
 
 ## What the Compose file sets
 
@@ -42,6 +85,9 @@ image hardened. Keep these settings when you write your own:
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
+| `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
+| `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
+| `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"` | Lets the server start without sign-in ([above](#the-server-in-the-image)). |
 
 What you set:
 
@@ -61,7 +107,7 @@ docker run --rm --user 10001:10001 --read-only \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
   --volume "$PWD/examples:/templates:ro" \
-  pagestone render /templates/report.json > report.pdf
+  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
 ```
 
 ## What the host needs
@@ -83,7 +129,7 @@ their own settings, untested.
 Check a host once, before the first report:
 
 ```bash
-docker compose --file docker/compose.yaml run --rm pagestone install-browser --check
+docker compose --file docker/compose.yaml run --rm --entrypoint pagestone pagestone install-browser --check
 ```
 
 The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
