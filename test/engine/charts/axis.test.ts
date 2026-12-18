@@ -45,9 +45,13 @@ suite("a line's value axis", () => {
       [0.9995, 0.9999],
       [1, 1.001],
       [1_000_000, 1_000_000.001],
+      // steps too fine to count at that size: no endless count of them
+      [1e13, 1e13 + 0.004],
+      [999_999_999_999_999.5, 1e15],
+      [-1e15, -999_999_999_999_999.5],
     ]) {
       const labels = await axis(values);
-      assert.equal(labels[0], "0", `${values.join(", ")}: ${labels.join(", ")}`);
+      assert.ok(labels.includes("0"), `${values.join(", ")}: ${labels.join(", ")}`);
       assert.equal(
         new Set(labels).size,
         labels.length,
@@ -63,7 +67,10 @@ suite("a line's value axis", () => {
     ]) {
       const labels = await axis(values);
       // labels from zero, each "0" in a format of three decimals: the axis is there to read
-      assert.ok(labels.length > 1, `${values.join(", ")}: ${labels.join(", ")}`);
+      assert.ok(
+        labels.length > 1 && labels[0] === "0",
+        `${values.join(", ")}: ${labels.join(", ")}`,
+      );
     }
   });
 });

@@ -74,7 +74,9 @@ const AXIS_SPLITS = 5;
  * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems).
  */
 function niceStep(rough: number): number {
-  const power = 10 ** Math.floor(Math.log10(rough));
+  let power = 10 ** Math.floor(Math.log10(rough));
+  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
+  if (rough / power >= 10) power *= 10;
   const f = rough / power;
   return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
 }
@@ -100,10 +102,13 @@ function fitsValues(ctx: Context, chart: LineChart): boolean {
   if (!(span >= CHART_VALUE_MIN)) return false;
   const step = niceStep(span / AXIS_SPLITS);
   const first = Math.floor(min / step);
+  // about five steps. Counted from 0, not from `first`: for values such as 1e13 and 1e13 + 0.004,
+  // `first` is past the integers a number holds exactly, and adding 1 would not change it
+  const count = Math.ceil(max / step) - first;
+  if (!(count <= 2 * AXIS_SPLITS)) return false;
   const labels = new Set<string>();
-  const last = Math.ceil(max / step);
-  for (let i = first; i <= last; i += 1) labels.add(ctx.formats.number(i * step));
-  return labels.size === last - first + 1;
+  for (let k = 0; k <= count; k += 1) labels.add(ctx.formats.number((first + k) * step));
+  return labels.size === count + 1;
 }
 
 /** The option of a line or a bar chart. A single series needs no legend. */
