@@ -53,8 +53,9 @@ A render with the default settings makes no connection, whatever the template, c
 - Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server
   serves them under `/v1/schemas/` itself ([REST API](reference/rest-api.md#the-schemas)).
 - The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
-- The docs the image serves under `/docs` load nothing from another host
-  ([#38](https://github.com/eizedev/pagestone/issues/38)).
+- The docs the image serves under `/docs/` load nothing from another host. Their content security
+  policy allows only the server's own origin, and the image's check opens them in its browser
+  without a network ([REST API](reference/rest-api.md#the-docs)).
 
 Two tests hold this:
 
@@ -64,7 +65,8 @@ Two tests hold this:
   ([`test/engine/offline.test.ts`](https://github.com/eizedev/pagestone/blob/main/test/engine/offline.test.ts)).
 - The container image's check in CI prints the example of each built-in template in a container
   without a network, where no part of Pagestone can connect, its template worker and its browser
-  included. The server in that container serves its schemas and renders
+  included. The server in that container serves its schemas and renders, and the image's browser
+  opens its docs there
   ([`image-check.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/image-check.yml)).
 
 ## Targets the operator configures or switches on

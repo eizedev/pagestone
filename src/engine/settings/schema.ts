@@ -19,6 +19,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
   log: "What the REST server logs on standard error, and how.",
   auth: "How the REST server signs callers in.",
+  docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -142,6 +143,7 @@ export function configSchema(): object {
       jobs: group("jobs"),
       log: group("log"),
       auth: group("auth"),
+      docs: group("docs"),
     },
   };
 }
