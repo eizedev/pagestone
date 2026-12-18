@@ -1,23 +1,10 @@
 /*
- * A service level report. Each section title stands over a line; key figures are cards with their
- * state as a bar along the top, so a row of them reads at a glance.
+ * A service level report. Each section title stands over a line, and the labels of key figures
+ * are small capitals.
  */
 .ps-sla .ps-section-title {
   padding-bottom: var(--ps-space-2);
   border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
-}
-
-.ps-sla .ps-kpi {
-  border-left: none;
-  border-top: var(--ps-border-width-strong) solid var(--ps-color-accent);
-}
-
-.ps-sla .ps-kpi-met {
-  border-top-color: var(--ps-color-status-ok);
-}
-
-.ps-sla .ps-kpi-missed {
-  border-top-color: var(--ps-color-status-bad);
 }
 
 .ps-sla .ps-kpi-label {
