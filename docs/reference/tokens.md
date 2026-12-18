@@ -32,7 +32,8 @@ pagestone token new --name reports --scope render --expires 2027-06-30
 ```
 
 The command prints the token once, and the entry for the configuration, which holds only the
-token's SHA-256:
+token's SHA-256. In the example below, the hash belongs to no published token, so an entry copied
+from this page lets nobody in:
 
 ```text
 The token, shown only now. Give it to the client and keep it secret:
@@ -43,7 +44,7 @@ Add this entry to auth.tokens in the configuration file, then restart the server
 
 {
   "name": "reports",
-  "sha256": "0wLiI2jHIgKHUuDkTMJRk2BCiy6-TLQEfkTfd6Z65XU",
+  "sha256": "DEDR7MKg44n7UOthneZQnL11iUS3kB32dd1HncSAJlY",
   "scopes": [
     "render"
   ],
@@ -69,7 +70,7 @@ a `PAGESTONE_AUTH_` variable stops the start.
     "tokens": [
       {
         "name": "reports",
-        "sha256": "0wLiI2jHIgKHUuDkTMJRk2BCiy6-TLQEfkTfd6Z65XU",
+        "sha256": "DEDR7MKg44n7UOthneZQnL11iUS3kB32dd1HncSAJlY",
         "scopes": ["render"],
         "expires": "2027-06-30"
       }

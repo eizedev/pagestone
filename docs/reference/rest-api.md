@@ -27,8 +27,9 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
   ([checked before the start](configuration.md#checked-before-the-start)), as does a wrong
   [branding](branding.md) variable or a logo file it cannot use. Every variable that starts with
-  `PAGESTONE_SERVER_` must be a setting. On Kubernetes, a Service named `pagestone-server` makes
-  Kubernetes set such variables in every pod of its namespace: give it another name, or set
+  `PAGESTONE_SERVER_` must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
+  Kubernetes, a Service named `pagestone-server` or `pagestone-auth` makes Kubernetes set such
+  variables in every pod of its namespace: give it another name, or set
   `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)).

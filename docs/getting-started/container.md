@@ -41,8 +41,8 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 `0.0.0.0` in the image). Without [tokens](../reference/tokens.md), it refuses to start there
 unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
-example runs without a token, and publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
-but not everything on the host. A web page open in a browser there can send the server requests
+example runs without a token, and publishes the port only on the host's loopback,
+`127.0.0.1:8080`. That keeps other machines out, but not everything on the host. A web page open in a browser there can send the server requests
 too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
 the same Compose network.
 

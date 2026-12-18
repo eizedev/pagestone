@@ -74,12 +74,14 @@ test("knows only token new, and shows its help", async () => {
   assert.match(help.stdout.toString(), /--scope <scope>/);
 });
 
-test("the tokens page shows what token new writes, with a token that matches its hash", () => {
+test("the tokens page shows what token new writes, with a hash of no token it shows", () => {
   const page = readFileSync("docs/reference/tokens.md", "utf8");
   const shown = /```text\n([\s\S]*?)```/.exec(page)?.[1] ?? "";
   const token = /^ {2}([A-Za-z0-9_-]{43})$/m.exec(shown)?.[1] ?? "";
   const entry = JSON.parse(shown.slice(shown.indexOf("{"))) as TokenEntry;
-  assert.equal(entry.sha256, tokenHash(token).toString("base64url"));
+  // an entry copied from the page must not let the page's token in
+  assert.notEqual(entry.sha256, tokenHash(token).toString("base64url"));
+  assert.deepEqual(checkTokens([entry]), { tokens: [entry] });
   let written = "";
   const io = { stdout: { write: (text: string) => (written += text) } } as unknown as Io;
   tokenNew(
