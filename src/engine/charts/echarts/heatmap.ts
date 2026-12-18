@@ -1,6 +1,7 @@
 // Heatmaps: values in a grid of two category axes, in steps of shades from the subtle surface to
 // the accent, and to color.chart.negative below 0 when the values cross it (#294).
 import type { HeatmapSeriesOption } from "echarts/charts";
+import type { VisualMapComponentOption } from "echarts/components";
 import { categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
@@ -12,6 +13,7 @@ import {
   LABEL_MARGIN,
   niceStep,
   plotHeight,
+  type Extent,
   valueText,
   type Context,
   type EChartsOption,
@@ -27,11 +29,6 @@ function mix(from: string, to: string, t: number): string {
   return `#${parts.join("")}`;
 }
 
-interface Extent {
-  readonly min: number;
-  readonly max: number;
-}
-
 function range(chart: HeatmapChart): Extent {
   let [min, max] = [Infinity, -Infinity];
   for (const value of chart.values.flat()) {
@@ -43,11 +40,12 @@ function range(chart: HeatmapChart): Extent {
 
 /**
  * The shade of `value`: from the subtle surface at the lowest value to the accent at the highest.
- * Values that cross 0 take the subtle surface at 0, the accent above and color.chart.negative
- * below, both sides reaching the largest amount, so that equal amounts look equally strong.
+ * Values that go below 0 and reach it take the subtle surface at 0, the accent above and
+ * color.chart.negative below, both sides reaching the largest amount, so that equal amounts look
+ * equally strong.
  */
 function shade(theme: ChartTheme, { min, max }: Extent, value: number): string {
-  if (min < 0 && max > 0) {
+  if (min < 0 && max >= 0) {
     const reach = Math.max(-min, max);
     return value < 0
       ? mix(theme.subtle, theme.negative, -value / reach)
@@ -88,7 +86,11 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   const first = Math.floor(min / size);
   const last = Math.max(first + 1, Math.ceil(max / size));
   for (let k = first; k < last; k += 1) {
-    const [from, to] = [k * size, (k + 1) * size];
+    // rounded to the step's digits, so that 3 * 0.1 is the bound 0.3 the legend prints
+    const [from, to] = [k, k + 1].map((n) => Number((n * size).toFixed(digits))) as [
+      number,
+      number,
+    ];
     const middle = Math.min(max, Math.max(min, (from + to) / 2));
     const label = `${format(from)} \u2013 ${format(to)}`;
     steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
@@ -96,15 +98,25 @@ function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
   return steps;
 }
 
-/** The steps of the scale, as many as fit their labels in one line under the plot. */
-function scale(ctx: Context, extent: Extent): Step[] {
-  let steps = stepsOf(ctx, extent, MOST_STEPS);
-  for (let count = MOST_STEPS - 1; count >= FEWEST_STEPS; count -= 1) {
-    const width = steps.reduce((sum, step) => sum + stepWidth(ctx, step.label), 0);
-    if (width <= ctx.width) break;
-    steps = stepsOf(ctx, extent, count);
+/** The steps of the scale, and whether their legend fits in one line under the plot. */
+interface Scale {
+  readonly steps: Step[];
+  readonly inLine: boolean;
+}
+
+/**
+ * The steps of the scale, as many as fit their labels in one line under the plot. Where even the
+ * fewest do not, as in a narrow chart with long numbers, the legend lists them one per line.
+ */
+function scale(ctx: Context, extent: Extent): Scale {
+  const fits = (steps: Step[]) =>
+    steps.reduce((sum, step) => sum + stepWidth(ctx, step.label), 0) <= ctx.width;
+  for (let count = MOST_STEPS; count > FEWEST_STEPS; count -= 1) {
+    const steps = stepsOf(ctx, extent, count);
+    if (fits(steps)) return { steps, inLine: true };
   }
-  return steps;
+  const steps = stepsOf(ctx, extent, FEWEST_STEPS);
+  return { steps, inLine: fits(steps) };
 }
 
 /** The step `value` falls in: from its lower bound up to below its upper, the last up to it. */
@@ -157,13 +169,47 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
 }
 
 /**
+ * The scale as ECharts' visual maps: the steps, with their legend in one line under the plot, one
+ * step per line, or none (`rows` 0); and the missing cells in the page colour, with no swatch.
+ */
+function scaleLegend(
+  ctx: Context,
+  steps: readonly Step[],
+  rows: number,
+): VisualMapComponentOption[] {
+  const { theme } = ctx;
+  const inLine = rows === 1;
+  return [
+    {
+      type: "piecewise",
+      seriesIndex: 0,
+      show: rows > 0,
+      pieces: pieces(steps),
+      orient: inLine ? "horizontal" : "vertical",
+      left: inLine ? "center" : 0,
+      bottom: 0,
+      itemWidth: theme.size.label * 1.6,
+      itemHeight: theme.size.label,
+      itemGap: theme.gap.medium,
+      itemSymbol: "rect",
+      textGap: theme.gap.small,
+      textStyle: { color: theme.text, fontSize: theme.size.label },
+    },
+    { type: "piecewise", seriesIndex: 1, show: false, pieces: [{ value: 0, color: theme.page }] },
+  ];
+}
+
+/**
  * The option of a heatmap, with its scale below the plot: one swatch per step. A missing cell is a
  * series of its own, outlined in the strong line colour with a dash, so a reader tells it from the
  * lowest value and from the page.
  */
 export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption {
   const { theme } = ctx;
-  const steps = scale(ctx, range(chart));
+  const { steps, inLine } = scale(ctx, range(chart));
+  // a heatmap without a single value has no scale to show
+  const shown = chart.values.some((row) => row.some((value) => value !== null));
+  const rows = !shown ? 0 : inLine ? 1 : steps.length;
   const labels = axisLabelsOf(ctx, chart);
   const values: HeatmapSeriesOption = {
     type: "heatmap",
@@ -181,7 +227,7 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
   };
   return {
     ...base(ctx, chart.title),
-    grid: grid(ctx, chart.title, 1),
+    grid: grid(ctx, chart.title, rows),
     xAxis: {
       ...categoryAxis(ctx, labels.x),
       splitArea: { show: false },
@@ -190,24 +236,7 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
       ...categoryAxis(ctx, labels.y),
       inverse: true,
     },
-    visualMap: [
-      {
-        type: "piecewise",
-        seriesIndex: 0,
-        pieces: pieces(steps),
-        orient: "horizontal",
-        left: "center",
-        bottom: 0,
-        itemWidth: theme.size.label * 1.6,
-        itemHeight: theme.size.label,
-        itemGap: theme.gap.medium,
-        itemSymbol: "rect",
-        textGap: theme.gap.small,
-        textStyle: { color: theme.text, fontSize: theme.size.label },
-      },
-      // the missing cells take the page colour; this part of the scale has no swatch
-      { type: "piecewise", seriesIndex: 1, show: false, pieces: [{ value: 0, color: theme.page }] },
-    ],
+    visualMap: scaleLegend(ctx, steps, rows),
     series: [values, gaps],
   };
 }

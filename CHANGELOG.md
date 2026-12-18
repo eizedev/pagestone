@@ -429,10 +429,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A heatmap whose values cross 0 shows the values below it in the new token `color.chart.negative`,
-  orange in the default design, and those above in `color.accent`, with 0 in between. Its scale
-  has about six steps, which the legend names with their bounds. A missing cell prints with an
-  outline and a dash, so it no longer looks like the lowest value or the page
+- A heatmap whose values go below 0 and reach it shows the values below 0 in the new token
+  `color.chart.negative`, orange in the default design, and those above in `color.accent`, with 0
+  in between. Its scale has about six steps, which the legend names with their bounds. A missing
+  cell prints with an outline and a dash, so it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series

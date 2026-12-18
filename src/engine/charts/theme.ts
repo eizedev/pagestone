@@ -21,7 +21,7 @@ export interface ChartDesign {
     };
     readonly surface: { readonly page: string; readonly subtle: string };
     readonly line: { readonly default: string; readonly strong: string };
-    readonly chart: Readonly<Record<string, string>>;
+    readonly chart: Readonly<Record<string, string>> & { readonly negative: string };
   };
   readonly font: {
     readonly family: { readonly body: string };

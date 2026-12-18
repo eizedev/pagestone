@@ -14,6 +14,7 @@ import {
   legendNames,
   legendRows,
   niceStep,
+  type Extent,
   plotHeight,
   valueAxis,
   valueText,
@@ -117,11 +118,6 @@ function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): Bar
 
 /** The intervals ECharts divides a value axis into, about. */
 const AXIS_SPLITS = 5;
-
-interface Extent {
-  readonly min: number;
-  readonly max: number;
-}
 
 /**
  * The smallest and the largest value the value axis spans: of a stacked bar chart the sums per

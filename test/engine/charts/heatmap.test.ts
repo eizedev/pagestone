@@ -5,6 +5,8 @@ import { test } from "node:test";
 import { chartTheme } from "../../../src/engine/charts/theme.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
+import { labelWidth } from "../../../src/engine/charts/echarts/labels.ts";
+import { difference, VISIONS } from "./colour-vision.ts";
 import { render } from "./fixtures.ts";
 import { elements } from "./svg-tree.ts";
 
@@ -64,4 +66,58 @@ test("a missing cell is outlined in the strong line colour with a dash", async (
   const dashes = drawn.filter(({ tag, text }) => tag === "text" && text === "–");
   assert.equal(dashes.length, 1);
   assert.equal(dashes[0]?.attrs.fill, theme.muted);
+});
+
+test("a cell on a round bound takes the step the legend starts there", async () => {
+  // steps of 0.1, whose bounds 0.3 and 0.6 are not exact as 3 * 0.1 and 6 * 0.1
+  const values = [0, 0.2, 0.3, 0.5, 0.6, 0.7];
+  const tenths = { type: "heatmap", x: values.map(String), y: ["row"], values: [values] };
+  const fills = elements(await render(tenths))
+    .filter(({ attrs }) => attrs.stroke === theme.page && attrs.d?.endsWith("Z"))
+    .map(({ attrs }) => attrs.fill);
+  assert.notEqual(fills[1], fills[2], "0.2 and 0.3");
+  assert.notEqual(fills[3], fills[4], "0.5 and 0.6");
+});
+
+test("a legend too wide for one line lists its steps one per line, inside the chart", async () => {
+  const width = 200;
+  const wide = { type: "heatmap", x: ["a", "b"], y: ["row"], values: [[-1234567.891, 9876543.21]] };
+  const steps = elements(await render(wide, { width, height: 220 })).filter(
+    ({ tag, text }) => tag === "text" && / – /.test(text),
+  );
+  assert.ok(steps.length >= 2);
+  for (const { attrs, text } of steps) {
+    const at = /translate\(([\d.]+)/.exec(attrs.transform ?? "")?.[1] ?? "0";
+    const right = Number(at) + Number(attrs.x ?? 0) + labelWidth(text, theme.size.label);
+    assert.ok(right <= width, `${text} ends at ${right.toFixed(0)}`);
+  }
+  assert.equal(new Set(steps.map(({ attrs }) => attrs.transform)).size, steps.length);
+});
+
+test("a heatmap without a value shows no scale", async () => {
+  const empty = { type: "heatmap", x: ["a"], y: ["row"], values: [[null]] };
+  const texts = elements(await render(empty)).map(({ text }) => text);
+  assert.ok(!texts.some((t) => / – /.test(t)), texts.join(" | "));
+});
+
+test("a design's own color.chart.negative colours the values below 0", async () => {
+  // a design's own colour: here the status colour ok, a green far from the default orange
+  const negative = tokens.color.status.ok;
+  const design = {
+    ...tokens,
+    color: { ...tokens.color, chart: { ...tokens.color.chart, negative } },
+  };
+  const fills = elements(await render(crossing, { design }))
+    .filter(({ attrs }) => attrs.stroke === theme.page && attrs.d?.endsWith("Z"))
+    .map(({ attrs }) => attrs.fill ?? "");
+  assert.ok(along(fills[0] ?? "", negative) > 0.5, fills.join(" "));
+});
+
+test("color.chart.negative stays far from the accent with each colour vision deficiency", () => {
+  // measured with this test's helper (2026-12): about 52 to 67; greyscale print keeps only the
+  // order of the legend and the labels, as docs/concepts/charts.md says
+  for (const vision of VISIONS.filter((v) => v !== "greyscale")) {
+    const d = difference(theme.negative, theme.accent, vision);
+    assert.ok(d >= 40, `${vision}: ${d.toFixed(1)}`);
+  }
 });

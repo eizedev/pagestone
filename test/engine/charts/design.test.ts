@@ -118,7 +118,7 @@ suite("chart contrast", () => {
     const designs = [
       { ...tokens, color: { ...tokens.color, accent: `${tokens.color.accent}" onload="alert(1)` } },
       { ...tokens, color: { ...tokens.color, accent: "url(https://example.com/x)" } },
-      { ...tokens, color: { ...tokens.color, chart: { "1": "red" } } },
+      { ...tokens, color: { ...tokens.color, chart: { ...tokens.color.chart, "1": "red" } } },
       { ...tokens, font: { ...tokens.font, family: { body: 'Inter"><script>alert(1)</script>' } } },
       {
         ...tokens,

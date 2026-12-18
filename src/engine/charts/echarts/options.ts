@@ -154,6 +154,12 @@ export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
   };
 }
 
+/** The lowest and the highest value a chart shows. */
+export interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
 /**
  * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
  * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step

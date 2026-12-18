@@ -82,11 +82,14 @@ One row of the data set per cell, with its column, its row and its value. Column
 the order they first appear. A cell nobody gives prints in the page colour with an outline and a
 dash, so a reader tells it from the lowest value and from the page.
 
-The scale has about six steps with round bounds, and each cell takes the shade of its step. The
-legend names each step with its bounds in the chart's number format; `labels` prints the exact
-values. Values on one side of 0 run from `color.surface.subtle` to `color.accent`. Values on both
-sides run from `color.chart.negative` through `color.surface.subtle` at 0 to `color.accent`, each
-side up to the largest amount, so equal amounts look equally strong.
+The scale has about six steps with round bounds, and each cell takes the shade of its step. A
+value on a bound belongs to the step that starts there. The legend names each step with its
+bounds in the chart's number format, one per line where they do not fit side by side; `labels`
+prints the exact values. Values above 0, or all below it, run from `color.surface.subtle` to
+`color.accent`. Values below 0 that reach 0 or above run from `color.chart.negative` through
+`color.surface.subtle` at 0 to `color.accent`, each side up to the largest amount, so equal
+amounts look equally strong. In black and white print the two sides look alike: set `labels`
+where the sign matters.
 
 ## Example
 
