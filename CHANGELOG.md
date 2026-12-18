@@ -218,6 +218,9 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+- A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
+  from the command line, the REST service and an MCP client, and a quick start in the README
+  ([#448](https://github.com/eizedev/pagestone/issues/448)).
 - An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
   `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
   restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
