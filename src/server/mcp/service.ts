@@ -6,18 +6,18 @@
 import { JobTimeoutError } from "../../engine/index.ts";
 import {
   checkRequest,
-  validated,
   type JobStatus,
   type McpJobs,
   type McpService,
   type Outcome,
   type StoredPdf,
   type ToolProblem,
+  type Validity,
 } from "../../mcp/index.ts";
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError } from "../problem.ts";
-import { render } from "../render.ts";
+import { check, render } from "../render.ts";
 import type { Routes } from "../routes.ts";
 
 /** Who calls, and where the links of their PDFs point. */
@@ -115,8 +115,20 @@ async function renderKept(
     throw gone.reason;
   }
   // a kept job always has its PDF (Jobs.keep)
-  const { result } = jobStatus(record, at.origin, routes);
-  return { ...(result as StoredPdf), jobId: record.id };
+  const { result, warnings } = jobStatus(record, at.origin, routes);
+  return { ...(result as StoredPdf), jobId: record.id, ...(warnings && { warnings }) };
+}
+
+/** Checks `request` for `at` as POST /v1/validate does, in a turn and a place as a render. */
+async function checked(
+  routes: Routes,
+  at: McpCaller,
+  request: unknown,
+  signal: AbortSignal,
+): Promise<Validity> {
+  const sent = sentOf(request, routes.settings.requestBytes);
+  const warnings = await check(sent, routes, AbortSignal.any([signal, at.signal]), at.caller);
+  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
 }
 
 /** The job tools of `at`: REST's jobs, each answered with its status. */
@@ -151,11 +163,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
 /** The tools' service for one caller of the server of `routes`. */
 export function httpService(routes: Routes, at: McpCaller): McpService {
   return {
-    validate: async (request) => {
-      const checked = await validated(request, routes.settings.requestBytes);
-      if ("problem" in checked) at.failed(checked.problem.code);
-      return checked;
-    },
+    validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
     jobs: jobsOf(routes, at),
   };

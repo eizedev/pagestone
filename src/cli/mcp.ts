@@ -10,21 +10,23 @@ import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
+  checkRender,
   createChromiumEngine,
   packageVersion,
   renderOptionsOf,
   renderPdf,
   type Branding,
   type ChromiumEngine,
+  type RenderWarning,
   type Settings,
 } from "../engine/index.ts";
 import {
   checkRequest,
-  validated,
   ENVELOPE_BYTES,
   mcpServerOf,
   type McpService,
   type ToolProblem,
+  type Validity,
 } from "../mcp/index.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
@@ -62,8 +64,12 @@ function stdioService(
     try {
       const logo = await readLogo(branding, settings);
       engine ??= createChromiumEngine();
+      let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
         ...renderOptionsOf(settings),
+        onWarnings: (found) => {
+          warnings = found;
+        },
         engine,
         mermaid: engine,
         contents: new Map(),
@@ -75,13 +81,29 @@ function stdioService(
       const name = `report-${randomBytes(8).toString("hex")}.pdf`;
       const path = join(folder, name);
       await writeFile(path, pdf, { flag: "wx" });
-      return { value: { uri: pathToFileURL(path).href, name, bytes: pdf.byteLength } };
+      const stored = { uri: pathToFileURL(path).href, name, bytes: pdf.byteLength };
+      return { value: warnings.length === 0 ? stored : { ...stored, warnings } };
+    } catch (error) {
+      return { problem: toolProblem(error, branding) };
+    }
+  };
+  // as `pagestone validate` checks: the data and the blocks too, without the browser
+  const checkNow = async (
+    request: unknown,
+    signal: AbortSignal,
+  ): Promise<{ value: Validity } | { problem: ToolProblem }> => {
+    const checked = checkRequest(request, settings.requestBytes);
+    if ("problem" in checked) return checked;
+    try {
+      const options = { ...renderOptionsOf(settings), contents: new Map(), signal };
+      const warnings = await checkRender(checked.value, options);
+      return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
     } catch (error) {
       return { problem: toolProblem(error, branding) };
     }
   };
   const service: McpService = {
-    validate: (request) => validated(request, settings.requestBytes),
+    validate: checkNow,
     render: (request, signal) => {
       const rendered = turn.then(() => renderNow(request, signal));
       turn = rendered.catch(() => undefined);
