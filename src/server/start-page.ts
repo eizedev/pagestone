@@ -6,7 +6,7 @@
 import type { IncomingMessage } from "node:http";
 import { markup } from "../engine/index.ts";
 import { COMMON_HEADERS } from "./answer.ts";
-import { baseOf, MCP_PATH } from "./auth/resource.ts";
+import { baseOf, MCP_PATH, publicPathOf } from "./auth/resource.ts";
 import type { Route, Routes } from "./routes.ts";
 
 /** The CSP of the page: it loads nothing, runs nothing and has no style but the browser's own. */
@@ -15,11 +15,10 @@ const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ance
 /** The page for a visitor of `routes`' server who reached it at `message`'s address. */
 function pageOf(message: IncomingMessage, routes: Routes): string {
   const { name } = routes.branding;
-  const { publicUrl } = routes.settings.server;
   const base = baseOf(message, routes.settings.server);
   const endpoint = `${base}${MCP_PATH}`;
   // the links keep the visitor's scheme and host, under the path a proxy serves the server at
-  const path = publicUrl === "" ? "" : new URL(publicUrl).pathname.replace(/\/+$/, "");
+  const path = publicPathOf(routes.settings.server);
   // with sign-in, the token goes into the Authorization header: the client asks its owner for it
   const signIn =
     routes.signIn === undefined ? {} : { headers: { Authorization: "Bearer <token>" } };

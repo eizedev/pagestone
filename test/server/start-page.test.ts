@@ -80,6 +80,18 @@ test("links under the path of server.publicUrl, as a proxy serves the server the
   }
 });
 
+test("never links to another host from a path of server.publicUrl that starts with two slashes", async () => {
+  const running = await started({
+    PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example//other.example",
+  });
+  try {
+    const page = await (await fetch(new URL("/", running.server.url))).text();
+    assert.match(page, /href="\/other.example\/v1\/openapi.json"/);
+  } finally {
+    await running.server.close();
+  }
+});
+
 test("names the loopback address for a Host with a user, a path or a quote", async () => {
   const running = await started();
   const { port } = new URL(running.server.url);
