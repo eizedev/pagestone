@@ -79,7 +79,14 @@ less than `max`.
 ### Heatmap
 
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
-the order they first appear; a cell nobody gives stays empty.
+the order they first appear. A cell nobody gives prints in the page colour with an outline and a
+dash, so a reader tells it from the lowest value and from the page.
+
+The scale has about six steps with round bounds, and each cell takes the shade of its step. The
+legend names each step with its bounds in the chart's number format; `labels` prints the exact
+values. Values on one side of 0 run from `color.surface.subtle` to `color.accent`. Values on both
+sides run from `color.chart.negative` through `color.surface.subtle` at 0 to `color.accent`, each
+side up to the largest amount, so equal amounts look equally strong.
 
 ## Example
 
@@ -228,7 +235,8 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | --- | --- |
 | Series, in order; after the last, the first again ([telling series apart](#telling-series-apart)) | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
-| The lowest value of a heatmap | `color.surface.subtle` |
+| The lowest value of a heatmap, or 0 where its values cross it | `color.surface.subtle` |
+| Values of a heatmap below 0, where they cross it | `color.chart.negative` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |

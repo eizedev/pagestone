@@ -1,4 +1,5 @@
-// Heatmaps: values in a grid of two category axes, as shades from the subtle surface to the accent.
+// Heatmaps: values in a grid of two category axes, in steps of shades from the subtle surface to
+// the accent, and to color.chart.negative below 0 when the values cross it (#294).
 import type { HeatmapSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
@@ -9,6 +10,7 @@ import {
   categoryAxis,
   grid,
   LABEL_MARGIN,
+  niceStep,
   plotHeight,
   valueText,
   type Context,
@@ -25,7 +27,12 @@ function mix(from: string, to: string, t: number): string {
   return `#${parts.join("")}`;
 }
 
-function range(chart: HeatmapChart): { min: number; max: number } {
+interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
+function range(chart: HeatmapChart): Extent {
   let [min, max] = [Infinity, -Infinity];
   for (const value of chart.values.flat()) {
     if (value === null) continue;
@@ -34,14 +41,101 @@ function range(chart: HeatmapChart): { min: number; max: number } {
   return min <= max ? { min, max } : { min: 0, max: 0 };
 }
 
-/** The cells with a value, each with a label colour that stands out from its shade. */
-function cells(theme: ChartTheme, chart: HeatmapChart, min: number, max: number) {
+/**
+ * The shade of `value`: from the subtle surface at the lowest value to the accent at the highest.
+ * Values that cross 0 take the subtle surface at 0, the accent above and color.chart.negative
+ * below, both sides reaching the largest amount, so that equal amounts look equally strong.
+ */
+function shade(theme: ChartTheme, { min, max }: Extent, value: number): string {
+  if (min < 0 && max > 0) {
+    const reach = Math.max(-min, max);
+    return value < 0
+      ? mix(theme.subtle, theme.negative, -value / reach)
+      : mix(theme.subtle, theme.accent, value / reach);
+  }
+  return mix(theme.subtle, theme.accent, max > min ? (value - min) / (max - min) : 0);
+}
+
+/** One step of the scale: the values from `from` up to below `to`, in one shade. */
+interface Step {
+  readonly from: number;
+  readonly to: number;
+  readonly colour: string;
+  readonly label: string;
+}
+
+/** The fewest and the most steps the scale aims at: fewer where their labels need the room. */
+const MOST_STEPS = 6;
+const FEWEST_STEPS = 2;
+
+/** The width of a step in the legend: its swatch, the gap to its label and the gap to the next. */
+function stepWidth(ctx: Context, label: string): number {
+  const size = ctx.theme.size.label;
+  return size * 1.6 + ctx.theme.gap.small + labelWidth(label, size) + ctx.theme.gap.medium;
+}
+
+/**
+ * The steps of the scale: about `count` of them, at the step ECharts' axis would take, so that each
+ * bound is a round number and 0 is one where the values cross it. Each step takes the shade of its
+ * middle and is labelled with its bounds in the chart's number format.
+ */
+function stepsOf(ctx: Context, extent: Extent, count: number): Step[] {
+  const { min, max } = extent;
+  const size = niceStep((max - min) / count || Math.abs(max) || 1);
+  const digits = Math.max(0, Math.ceil(-Math.log10(size) - 1e-9));
+  const format = ctx.formats.axis(digits);
+  const steps: Step[] = [];
+  const first = Math.floor(min / size);
+  const last = Math.max(first + 1, Math.ceil(max / size));
+  for (let k = first; k < last; k += 1) {
+    const [from, to] = [k * size, (k + 1) * size];
+    const middle = Math.min(max, Math.max(min, (from + to) / 2));
+    const label = `${format(from)} \u2013 ${format(to)}`;
+    steps.push({ from, to, colour: shade(ctx.theme, extent, middle), label });
+  }
+  return steps;
+}
+
+/** The steps of the scale, as many as fit their labels in one line under the plot. */
+function scale(ctx: Context, extent: Extent): Step[] {
+  let steps = stepsOf(ctx, extent, MOST_STEPS);
+  for (let count = MOST_STEPS - 1; count >= FEWEST_STEPS; count -= 1) {
+    const width = steps.reduce((sum, step) => sum + stepWidth(ctx, step.label), 0);
+    if (width <= ctx.width) break;
+    steps = stepsOf(ctx, extent, count);
+  }
+  return steps;
+}
+
+/** The step `value` falls in: from its lower bound up to below its upper, the last up to it. */
+function stepOf(steps: readonly Step[], value: number): Step | undefined {
+  return steps.find((step) => value >= step.from && value < step.to) ?? steps.at(-1);
+}
+
+/** The steps as ECharts' pieces: each from its lower bound, the last up to and with its upper. */
+function pieces(steps: readonly Step[]) {
+  return steps.map(({ from, to, colour, label }, i) =>
+    i === steps.length - 1
+      ? { gte: from, lte: to, color: colour, label }
+      : { gte: from, lt: to, color: colour, label },
+  );
+}
+
+/** The cells with a value, each with a label colour that stands out from its step's shade. */
+function cells(theme: ChartTheme, chart: HeatmapChart, steps: readonly Step[]) {
   return chart.values.flatMap((row, y) =>
     row.flatMap((value, x) => {
       if (value === null) return [];
-      const shade = mix(theme.subtle, theme.accent, max > min ? (value - min) / (max - min) : 0);
-      return [{ value: [x, y, value], label: { color: textOn(theme, shade) } }];
+      const colour = stepOf(steps, value)?.colour ?? theme.subtle;
+      return [{ value: [x, y, value], label: { color: textOn(theme, colour) } }];
     }),
+  );
+}
+
+/** The cells nobody gives, at their place: drawn in the page colour with a dash. */
+function missing(chart: HeatmapChart) {
+  return chart.values.flatMap((row, y) =>
+    row.flatMap((value, x) => (value === null ? [{ value: [x, y, 0] }] : [])),
   );
 }
 
@@ -62,17 +156,28 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
   return { x, y };
 }
 
-/** The option of a heatmap, with its scale below the plot. */
+/**
+ * The option of a heatmap, with its scale below the plot: one swatch per step. A missing cell is a
+ * series of its own, outlined in the strong line colour with a dash, so a reader tells it from the
+ * lowest value and from the page.
+ */
 export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption {
-  const { theme, formats } = ctx;
-  const { min, max } = range(chart);
+  const { theme } = ctx;
+  const steps = scale(ctx, range(chart));
   const labels = axisLabelsOf(ctx, chart);
-  const series: HeatmapSeriesOption = {
+  const values: HeatmapSeriesOption = {
     type: "heatmap",
     silent: true,
-    data: cells(theme, chart, min, max),
+    data: cells(theme, chart, steps),
     itemStyle: { borderColor: theme.page, borderWidth: theme.stroke.thin },
     label: { show: chart.labels ?? false, formatter: ({ value }) => valueText(ctx, value) },
+  };
+  const gaps: HeatmapSeriesOption = {
+    type: "heatmap",
+    silent: true,
+    data: missing(chart),
+    itemStyle: { borderColor: theme.lineStrong, borderWidth: theme.stroke.thin },
+    label: { show: true, color: theme.muted, formatter: () => "\u2013" },
   };
   return {
     ...base(ctx, chart.title),
@@ -85,23 +190,24 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
       ...categoryAxis(ctx, labels.y),
       inverse: true,
     },
-    visualMap: {
-      type: "continuous",
-      min,
-      max: max > min ? max : min + 1,
-      calculable: false,
-      orient: "horizontal",
-      left: "center",
-      bottom: 0,
-      itemWidth: theme.size.label,
-      itemHeight: ctx.width / 4,
-      text: [formats.number(max), formats.number(min)],
-      textGap: theme.gap.small,
-      textStyle: { color: theme.text, fontSize: theme.size.label },
-      inRange: { color: [theme.subtle, theme.accent] },
-      outOfRange: { color: [theme.line] },
-      borderColor: theme.line,
-    },
-    series: [series],
+    visualMap: [
+      {
+        type: "piecewise",
+        seriesIndex: 0,
+        pieces: pieces(steps),
+        orient: "horizontal",
+        left: "center",
+        bottom: 0,
+        itemWidth: theme.size.label * 1.6,
+        itemHeight: theme.size.label,
+        itemGap: theme.gap.medium,
+        itemSymbol: "rect",
+        textGap: theme.gap.small,
+        textStyle: { color: theme.text, fontSize: theme.size.label },
+      },
+      // the missing cells take the page colour; this part of the scale has no swatch
+      { type: "piecewise", seriesIndex: 1, show: false, pieces: [{ value: 0, color: theme.page }] },
+    ],
+    series: [values, gaps],
   };
 }

@@ -78,6 +78,8 @@ export interface ChartTheme {
   readonly muted: string;
   readonly onAccent: string;
   readonly accent: string;
+  /** A heatmap's values below 0, where they cross it; the accent takes those above. */
+  readonly negative: string;
   readonly line: string;
   readonly lineStrong: string;
   /** The series colours in order; a series after the last starts again at the first. */
@@ -153,7 +155,8 @@ export function chartTheme(tokens: ChartDesign): ChartTheme {
 
 function readTheme(tokens: ChartDesign): ChartTheme {
   const { color, font } = tokens;
-  // the series colours are the numbered tokens, 1 and up; a design that names others has them ignored
+  // the series colours are the numbered tokens, 1 and up; `negative` is the heatmap's, and a design
+  // that names others has them ignored
   const series = Object.keys(color.chart)
     .filter((key) => /^[1-9]\d*$/.test(key))
     .sort((a, b) => Number(a) - Number(b))
@@ -169,6 +172,7 @@ function readTheme(tokens: ChartDesign): ChartTheme {
     muted: colour(color.text.muted, "color.text.muted"),
     onAccent: colour(color.text["on-accent"], "color.text.on-accent"),
     accent: colour(color.accent, "color.accent"),
+    negative: colour(color.chart.negative, "color.chart.negative"),
     line: colour(color.line.default, "color.line.default"),
     lineStrong: colour(color.line.strong, "color.line.strong"),
     series,

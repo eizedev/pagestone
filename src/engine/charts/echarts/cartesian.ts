@@ -13,6 +13,7 @@ import {
   legend,
   legendNames,
   legendRows,
+  niceStep,
   plotHeight,
   valueAxis,
   valueText,
@@ -116,19 +117,6 @@ function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): Bar
 
 /** The intervals ECharts divides a value axis into, about. */
 const AXIS_SPLITS = 5;
-
-/**
- * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
- * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
- * to its decimals; the labels, rounded by the format, do not show that last digit.
- */
-function niceStep(rough: number): number {
-  let power = 10 ** Math.floor(Math.log10(rough));
-  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
-  if (rough / power >= 10) power *= 10;
-  const f = rough / power;
-  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
-}
 
 interface Extent {
   readonly min: number;
