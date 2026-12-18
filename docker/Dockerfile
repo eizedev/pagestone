@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
 # The container image of Pagestone: the npm package, its dependencies from the lock file, the
-# print browser and the docs site, on Node.js and Debian slim. It runs the REST server, `pagestone-server`; the
-# command line `pagestone` is in it too. docs/getting-started/container.md describes how to run
-# it and what the host needs; docker/compose.yaml runs it hardened. Build from the repository root:
+# print browser and the docs site, on Node.js and Debian slim. It runs the REST server,
+# `pagestone-server`; the command line `pagestone` is in it too. docs/getting-started/container.md
+# describes how to run it and what the host needs; docker/compose.yaml runs it hardened. Build from
+# the repository root:
 #
 #   docker build --file docker/Dockerfile --tag pagestone .
 #

@@ -44,6 +44,9 @@ try {
     const response = await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
     if (response?.status() !== 200) failures.push(`${path}: ${String(response?.status())}`);
     if ((await page.locator("h1").count()) === 0) failures.push(`${path}: no heading`);
+    // built without site_url (docker/Dockerfile), a page names no address as its home
+    const home = page.locator('link[rel="canonical"], meta[property^="og:"]');
+    if ((await home.count()) > 0) failures.push(`${path}: a canonical link or link preview tags`);
   }
 
   // the search runs in a worker of its own and reads the index from the server
