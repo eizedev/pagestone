@@ -129,10 +129,13 @@ const GET_PATHS = {
   "/readyz": {
     get: {
       operationId: "ready",
-      summary: "Whether the server takes renders: its settings are read and its browser started.",
+      summary:
+        "Whether the server takes renders: its browser started, and it is not shutting down.",
       responses: {
         "200": jsonAnswer("The server takes renders.", STATUS),
-        "503": problem("The server does not take renders yet: not-ready."),
+        "503": problem(
+          "The server does not take renders: its browser has not started, or it shuts down. not-ready.",
+        ),
       },
     },
   },

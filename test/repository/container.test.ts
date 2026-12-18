@@ -72,3 +72,24 @@ test("the image runs as its own user, not as root", () => {
   const users = [...read("docker/Dockerfile").matchAll(/^USER (\S+)$/gm)].map(([, user]) => user);
   assert.deepEqual(users, ["pagestone:pagestone"]);
 });
+
+test("the image runs the server, healthy by /readyz, and allows no unauthenticated start itself", () => {
+  const dockerfile = read("docker/Dockerfile");
+  // one line, so a process manager can go in front of it
+  assert.match(dockerfile, /^ENTRYPOINT \["pagestone-server"\]$/m);
+  assert.match(
+    dockerfile,
+    /^HEALTHCHECK .*\\\n\s+CMD \["node", "\/opt\/pagestone-healthcheck\.mjs"\]$/m,
+  );
+  assert.ok(
+    !dockerfile.includes("ALLOW_UNAUTHENTICATED"),
+    "the image leaves the choice to the operator",
+  );
+});
+
+test("the Compose file publishes the server without sign-in on the host's loopback only", () => {
+  const compose = read("docker/compose.yaml");
+  assert.match(compose, /^\s+PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"$/m);
+  const published = [...compose.matchAll(/^\s+- "([^"]+:\d+:\d+)"$/gm)].map(([, port]) => port);
+  assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
+});

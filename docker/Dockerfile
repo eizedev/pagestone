@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # The container image of Pagestone: the npm package, its dependencies from the lock file and the
-# print browser, on Node.js and Debian slim. docs/getting-started/container.md describes how to run
+# print browser, on Node.js and Debian slim. It runs the REST server, `pagestone-server`; the
+# command line `pagestone` is in it too. docs/getting-started/container.md describes how to run
 # it and what the host needs; docker/compose.yaml runs it hardened. Build from the repository root:
 #
 #   docker build --file docker/Dockerfile --tag pagestone .
@@ -73,13 +74,21 @@ RUN apt-get update \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
     --shell /usr/sbin/nologin pagestone
 COPY --from=build /opt/pagestone /opt/pagestone
-# the command `pagestone`, as npm would link it
-RUN chmod 0755 /opt/pagestone/dist/cli/bin.js \
-  && ln -s /opt/pagestone/dist/cli/bin.js /usr/local/bin/pagestone
+COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs
+# the commands `pagestone` and `pagestone-server`, as npm would link them
+RUN chmod 0755 /opt/pagestone/dist/cli/bin.js /opt/pagestone/dist/server/bin.js \
+  && ln -s /opt/pagestone/dist/cli/bin.js /usr/local/bin/pagestone \
+  && ln -s /opt/pagestone/dist/server/bin.js /usr/local/bin/pagestone-server
+# The server listens on every address of the container, which the container's own network keeps
+# apart. Without sign-in it then refuses to start, unless the operator allows it
+# (docs/getting-started/container.md).
 ENV NODE_ENV=production \
-  HOME=/tmp
+  HOME=/tmp \
+  PAGESTONE_SERVER_HOST=0.0.0.0
 USER pagestone:pagestone
 WORKDIR /tmp
-# The command line until the REST service arrives (#31), which brings its port and health check.
-ENTRYPOINT ["pagestone"]
-CMD ["--help"]
+EXPOSE 8080
+# healthy once /readyz answers 200: the browser started and the server is not shutting down
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "/opt/pagestone-healthcheck.mjs"]
+ENTRYPOINT ["pagestone-server"]

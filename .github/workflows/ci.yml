@@ -177,8 +177,9 @@ jobs:
   # The container image (docker/), built with its Compose file on amd64 and arm64, each on a runner
   # of its own architecture. Docker is no requirement for contributors, so this job is the image's
   # check (docs/getting-started/container.md): the print browser starts with its sandbox under the
-  # Compose file's hardening, every example prints, the browser refuses to start under Docker's
-  # default seccomp profile, and the image stays within its budget (scripts/growth.ts).
+  # Compose file's hardening, the server becomes healthy and renders, every example prints with the
+  # command line, the browser refuses to start under Docker's default seccomp profile, and the
+  # image stays within its budget (scripts/growth.ts).
   image:
     needs: gate
     strategy:
@@ -221,12 +222,23 @@ jobs:
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
-        run: docker compose --file docker/compose.yaml run --rm -T pagestone install-browser --check
+        run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
+      - name: The server becomes healthy and renders
+        run: |
+          docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
+          curl --fail-with-body --silent --show-error --json @examples/invoice.json \
+            http://127.0.0.1:8080/v1/render --output "$RUNNER_TEMP/server.pdf"
+          test "$(head -c 5 "$RUNNER_TEMP/server.pdf")" = "%PDF-" || { echo "::error::server.pdf is no PDF"; exit 1; }
+      - name: The server's log, and its stop
+        if: always()
+        run: |
+          docker compose --file docker/compose.yaml logs
+          docker compose --file docker/compose.yaml down
       - name: Every example prints
         run: |
           for request in examples/*.json; do
             name=$(basename "$request" .json)
-            docker compose --file docker/compose.yaml run --rm -T pagestone \
+            docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
               render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
@@ -252,7 +264,8 @@ jobs:
         run: |
           status=0
           docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \
-            --security-opt no-new-privileges:true pagestone install-browser --check || status=$?
+            --security-opt no-new-privileges:true --entrypoint pagestone pagestone \
+            install-browser --check || status=$?
           test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
       - name: Image size
         run: node scripts/growth.ts image
