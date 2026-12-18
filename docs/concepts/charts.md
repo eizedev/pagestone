@@ -16,7 +16,7 @@ and a chart block with any field it does not know is refused. The report schema 
 that field, before any data is read. Whether a column is in the data set shows only when the chart
 renders.
 
-The [example](#one-chart-of-each-type) at the end of the chart types is a complete request with
+The [example](#example) after the chart types is a complete request with
 one chart of each type.
 
 ## Fields
@@ -53,8 +53,8 @@ starts:
 | Chart | Value axis | Why |
 | --- | --- | --- |
 | Bars, and a line with `area` | from zero | their length or area shows the value |
-| A plain line | from its lowest to its highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
-| A plain line whose number format shows two labels of the axis as the same text, or with one value or equal values | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
+| A plain line | from the lowest to the highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
+| A plain line whose number format shows two labels of the axis as the same text, or when it has one value or all values equal | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
 
 ### Pie
 
@@ -71,7 +71,7 @@ less than `max`.
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
 the order they first appear; a cell nobody gives stays empty.
 
-### One chart of each type
+## Example
 
 This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set.
 It renders as written, such as with `pagestone render charts.json -o charts.pdf`.
@@ -102,7 +102,7 @@ It renders as written, such as with `pagestone render charts.json -o charts.pdf`
       "content": "channel,tickets\nEmail,120\nPhone,45\nChat,80\n"
     },
     {
-      "name": "month",
+      "name": "current",
       "format": "csv",
       "types": [{ "column": "availability", "type": "number" }],
       "content": "availability\n99.95\n"
@@ -150,11 +150,12 @@ It renders as written, such as with `pagestone render charts.json -o charts.pdf`
           {
             "type": "chart",
             "chart": "gauge",
-            "data": "month",
+            "data": "current",
             "value": "availability",
             "min": 99,
             "max": 100,
-            "label": "Availability"
+            "label": "Availability",
+            "number": { "style": "percent", "digits": 2 }
           },
           {
             "type": "chart",

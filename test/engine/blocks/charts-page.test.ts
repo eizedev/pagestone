@@ -5,14 +5,14 @@ import { test } from "node:test";
 import { CHART_TYPES } from "../../../src/engine/charts/spec.ts";
 import { parseRequest } from "../../../src/engine/schema/parse.ts";
 import { documentOf } from "../templates/examples.ts";
-import { read } from "../docs-pages.ts";
+import { jsonBlocks } from "../docs-pages.ts";
 
 const PAGE = "docs/concepts/charts.md";
 
 test("the charts page's example renders one chart of each type, as written", async () => {
-  const examples = [...(await read(PAGE)).matchAll(/```json\n([\s\S]*?)```/g)];
+  const examples = await jsonBlocks(PAGE);
   assert.equal(examples.length, 1, "one example on the page");
-  const parsed = parseRequest(new TextEncoder().encode(examples[0]?.[1] ?? ""));
+  const parsed = parseRequest(new TextEncoder().encode(JSON.stringify(examples[0])));
   assert.ok("request" in parsed, JSON.stringify(parsed));
   const { request } = parsed;
   const blocks = request.report.sections.flatMap((section) => section.blocks);
