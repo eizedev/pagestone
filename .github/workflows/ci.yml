@@ -253,9 +253,9 @@ jobs:
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
-          docker compose "${offline[@]}" up --detach --wait --wait-timeout 120
           status=0
-          docker compose "${offline[@]}" exec -T pagestone node --input-type=module -e '
+          docker compose "${offline[@]}" up --detach --wait --wait-timeout 120 || status=$?
+          test "$status" != 0 || docker compose "${offline[@]}" exec -T pagestone node --input-type=module -e '
             const base = "http://127.0.0.1:8080";
             const list = await (await fetch(`${base}/v1/schemas/`)).json();
             if (list.schemas.length !== 3) throw new Error(`${list.schemas.length} schemas listed`);

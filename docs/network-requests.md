@@ -60,10 +60,11 @@ Two tests hold this:
 
 - A test validates and renders a request with every block type, a diagram included, and the
   example of each built-in template with the real print browser. While it runs, every fetch,
-  socket connection and DNS lookup of the process throws
+  socket connection and DNS lookup of the process's main thread throws
   ([`test/engine/offline.test.ts`](https://github.com/eizedev/pagestone/blob/main/test/engine/offline.test.ts)).
 - The container image's check in CI prints the example of each built-in template in a container
-  without a network, and the server in it serves its schemas and renders
+  without a network, where nothing of Pagestone, its template worker and its browser included, can
+  connect. The server in that container serves its schemas and renders
   ([`ci.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/ci.yml), job
   `image`).
 

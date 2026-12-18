@@ -1,6 +1,8 @@
 // Pagestone works without a network (#39, decision 0002): validation and a render with the
 // default settings make no connection. While this test runs, fetch, every socket's connect and the
-// DNS lookups throw; it renders a request with every block type, a diagram included, and the
+// DNS lookups of the main thread throw: tls, http and undici connect through net.Socket too. The
+// template worker (templates/worker.ts) has a realm of its own, which these mocks do not reach;
+// the container check below covers it with the rest. The test renders a request with every block type, a diagram included, and the
 // example of each built-in template with the real print browser. The browser is held to data:
 // URLs on its own (docs/concepts/printing.md); the container image's job in CI prints the same
 // examples in a container without a network (.github/workflows/ci.yml).
@@ -64,7 +66,7 @@ async function offline(run: () => Promise<void>): Promise<number> {
   return mocks.reduce((sum, each) => sum + each.mock.callCount(), 0);
 }
 
-test("a request with every block type and each template's example render without a connection", async () => {
+test("every block type and each template's example render without a connection from the main thread", async () => {
   const requests = [await everyBlock(), ...examples().values()];
   const tried = await offline(async () => {
     const engine = createChromiumEngine();

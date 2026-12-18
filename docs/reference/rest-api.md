@@ -75,9 +75,10 @@ too.
 | `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
-method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to
-be stored: each has `Cache-Control: no-store`, except the schemas. A request Node.js cannot read as HTTP at all is
-answered by Node.js itself, without a body. Health probes use `GET`: `HEAD` answers 405.
+method 405 with the code `method-not-allowed` and an `Allow` header. Every answer has
+`Cache-Control: no-store`, as none is to be stored, but the schemas, which a cache may keep
+([the schemas](#the-schemas)). A request Node.js cannot read as HTTP at all is answered by Node.js
+itself, without a body. Health probes and the schemas use `GET`: `HEAD` answers 405.
 
 ## Sending a request
 
@@ -167,7 +168,8 @@ The server serves the [JSON Schemas](schemas.md) of what a caller sends, so a ca
 model finds them also where the public docs cannot be reached. Each file has the name the docs site
 publishes it under: a caller who moves from `https://pagestone.dev/schemas/report-1.json` to the
 server changes only the prefix, to `/v1/schemas/report-1.json`. The configuration file's schema is
-the operator's, published on the docs site only.
+the operator's, published on the docs site only. The list is at `/v1/schemas/`, with the slash;
+`/v1/schemas` answers 404.
 
 - **`$id`**: each file is the published one, with its top-level `$id` under the
   [branding](branding.md) setting `schemaBaseUrl`. The schemas refer to each other by file name, so
