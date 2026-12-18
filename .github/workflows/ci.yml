@@ -178,8 +178,9 @@ jobs:
   # of its own architecture. Docker is no requirement for contributors, so this job is the image's
   # check (docs/getting-started/container.md): the print browser starts with its sandbox under the
   # Compose file's hardening, the server becomes healthy and renders, every example prints with the
-  # command line, the browser refuses to start under Docker's default seccomp profile, and the
-  # image stays within its budget (scripts/growth.ts).
+  # command line and the server serves its schemas in a container without a network, the browser
+  # refuses to start under Docker's default seccomp profile, and the image stays within its budget
+  # (scripts/growth.ts).
   image:
     needs: gate
     strategy:
@@ -234,15 +235,46 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
-      - name: Every example prints
+      # Pagestone needs no network (#39): a container with loopback only prints the example of each
+      # built-in template, and the server in it serves its schemas and renders
+      - name: Without a network, every example prints and the server serves its schemas
         run: |
+          cat > "$RUNNER_TEMP/offline.yaml" << 'EOF'
+          services:
+            pagestone:
+              network_mode: none
+              ports: !reset []
+          EOF
+          offline=(--file docker/compose.yaml --file "$RUNNER_TEMP/offline.yaml")
           for request in examples/*.json; do
             name=$(basename "$request" .json)
-            docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+            docker compose "${offline[@]}" run --rm -T --entrypoint pagestone pagestone \
               render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
+          docker compose "${offline[@]}" up --detach --wait --wait-timeout 120
+          status=0
+          docker compose "${offline[@]}" exec -T pagestone node --input-type=module -e '
+            const base = "http://127.0.0.1:8080";
+            const list = await (await fetch(`${base}/v1/schemas/`)).json();
+            if (list.schemas.length !== 3) throw new Error(`${list.schemas.length} schemas listed`);
+            for (const { file } of list.schemas) {
+              const answer = await fetch(`${base}/v1/schemas/${file}`);
+              if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+            }
+            const { readFile } = await import("node:fs/promises");
+            const pdf = await fetch(`${base}/v1/render`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: await readFile("/templates/invoice.json"),
+            });
+            const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString();
+            if (!pdf.ok || head !== "%PDF-") throw new Error(`render: ${pdf.status}`);
+          ' || status=$?
+          docker compose "${offline[@]}" logs
+          docker compose "${offline[@]}" down
+          test "$status" = 0 || { echo "::error::The server without a network failed"; exit 1; }
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
         # another language still prints, also when the environment asks Chromium for German

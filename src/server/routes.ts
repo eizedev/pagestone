@@ -1,6 +1,7 @@
 // The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer is
 // marked not to be stored, since a PDF or a problem belongs to the one request that asked for it,
-// and carries the request's id as X-Request-Id. Every error becomes Problem Details (problem.ts)
+// except the schemas, which a cache may keep (schemas.ts); each carries the request's id as
+// X-Request-Id. Every error becomes Problem Details (problem.ts)
 // with that id; nothing else reaches the caller. Each request but a health probe writes one log
 // line (requests.ts).
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -10,11 +11,14 @@ import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
+import { answerServed, type Served } from "./schemas.ts";
 
-/** What the routes share: the renderer, the readiness, the OpenAPI document and the log. */
+/** What the routes share: the renderer, the readiness, the OpenAPI document, the schemas and the log. */
 export interface Routes extends Renderer {
   readonly ready: Readonly<ReadyState>;
   readonly openapi: object;
+  /** The answers under /v1/schemas/ by their path (servedSchemas). */
+  readonly schemas: ReadonlyMap<string, Served>;
   readonly log: Log;
 }
 
@@ -133,10 +137,25 @@ function pathOf(target = "/"): string {
   }
 }
 
+/** The route of a schema or their list: its answer was made at the start. */
+const schemaRoute = (answer: Served): Route => ({
+  method: "GET",
+  handle: (message, response) => {
+    answerServed(message, response, answer);
+  },
+});
+
+/** The route at `path`: one of the table, or a schema. */
+function routeAt(path: string, routes: Routes): Route | undefined {
+  if (Object.hasOwn(ROUTES, path)) return ROUTES[path];
+  const answer = routes.schemas.get(path);
+  return answer === undefined ? undefined : schemaRoute(answer);
+}
+
 /** The route of `message`, or the problem it answers with; notes in `said` what the log needs. */
-function routeOf(message: IncomingMessage, said: Said) {
+function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   const path = pathOf(message.url);
-  const route = Object.hasOwn(ROUTES, path) ? ROUTES[path] : undefined;
+  const route = routeAt(path, routes);
   if (route === undefined) {
     said.reason = "not_found";
     throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
@@ -149,7 +168,7 @@ function routeOf(message: IncomingMessage, said: Said) {
       { allow: route.method },
     );
   }
-  // a fixed text of the route table, never the path as the caller sent it
+  // a fixed text of the route table or a schema's, never the path as the caller sent it
   said.route = `${route.method} ${path}`;
   return route;
 }
@@ -184,7 +203,7 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const route = routeOf(message, said);
+    const route = routeOf(message, routes, said);
     probe = route.probe === true;
     await route.handle(message, response, routes);
   } catch (error) {

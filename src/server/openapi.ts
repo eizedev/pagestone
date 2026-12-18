@@ -1,7 +1,8 @@
 // The OpenAPI document of the REST API, as GET /v1/openapi.json serves it: titled with the
 // operator's name (branding), so an installation that removes the name Pagestone removes it here
 // too (decisions 0002 and 0005). The render request is referred to by its schema's `$id` under the
-// operator's schemaBaseUrl; the server serves those schemas with #39. The contract test
+// operator's schemaBaseUrl; the server serves the schemas itself under /v1/schemas/ (schemas.ts),
+// and an operator who wants `$id` to point there sets the base to that address. The contract test
 // (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
 
@@ -146,6 +147,61 @@ const GET_PATHS = {
   },
 };
 
+/** The answer 304: the caller's copy, named by its If-None-Match, is still current. */
+const NOT_MODIFIED = {
+  description: "The copy the caller holds, named by If-None-Match, is current. No body.",
+};
+
+/**
+ * The routes of the JSON Schemas (#39), each file by its name in `files`. A file is served with
+ * an ETag and `Cache-Control: no-cache`.
+ */
+function schemaPaths(files: readonly string[]) {
+  return {
+    "/v1/schemas/": {
+      get: {
+        operationId: "schemas",
+        summary: "The JSON Schemas this server serves, each with its file name and $id.",
+        responses: {
+          "200": jsonAnswer("The schema files.", {
+            type: "object",
+            required: ["schemas"],
+            properties: {
+              schemas: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["file", "$id"],
+                  properties: { file: { type: "string" }, $id: { type: "string", format: "uri" } },
+                },
+              },
+            },
+          }),
+          "304": NOT_MODIFIED,
+        },
+      },
+    },
+    "/v1/schemas/{file}": {
+      get: {
+        operationId: "schema",
+        summary:
+          "One JSON Schema, as the docs site publishes it, with its $id under the operator's schema base URL.",
+        parameters: [
+          { name: "file", in: "path", required: true, schema: { type: "string", enum: files } },
+        ],
+        responses: {
+          "200": {
+            description: "The schema.",
+            content: { "application/schema+json": { schema: { type: "object" } } },
+          },
+          "304": NOT_MODIFIED,
+          "404": problem("There is no schema of this name: not-found."),
+        },
+      },
+    },
+  };
+}
+
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
   return {
@@ -202,6 +258,7 @@ function withWrongMethod(paths: Record<string, Record<string, { responses: objec
 
 /** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
 export function openApiDocument(branding: Branding): object {
+  const schemas = buildSchemas(branding.schemaBaseUrl);
   return {
     openapi: "3.1.0",
     info: {
@@ -211,8 +268,9 @@ export function openApiDocument(branding: Branding): object {
         "Turns a render request into a PDF. A path this document does not list answers 404 with the code not-found.",
     },
     paths: withWrongMethod({
-      ...postPaths(buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id),
+      ...postPaths(schemas["request-1.json"].$id),
       ...GET_PATHS,
+      ...schemaPaths(Object.keys(schemas)),
     }),
     components: { schemas: { Problem: PROBLEM } },
   };

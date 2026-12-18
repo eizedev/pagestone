@@ -54,7 +54,13 @@ async function conforms(method: string, path: string, response: Response): Promi
   const documented = operation.responses[String(response.status)];
   assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-  const content = documented.content?.[type];
+  if (documented.content === undefined) {
+    // an answer without a body, such as 304
+    assert.equal(type, "", `${method} ${path} ${String(response.status)} has a body`);
+    assert.equal(await response.text(), "");
+    return;
+  }
+  const content = documented.content[type];
   assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
   if (type.endsWith("json") && content.schema !== undefined) {
     const body: unknown = await response.json();
@@ -119,6 +125,26 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     "get",
     "/v1/openapi.json",
     await fetch(new URL("/v1/openapi.json", running.server.url)),
+  ],
+  "the list of schemas": async () => [
+    "get",
+    "/v1/schemas/",
+    await fetch(new URL("/v1/schemas/", running.server.url)),
+  ],
+  "a schema": async () => [
+    "get",
+    "/v1/schemas/{file}",
+    await fetch(new URL("/v1/schemas/report-1.json", running.server.url)),
+  ],
+  "a schema the caller holds": async () => {
+    const url = new URL("/v1/schemas/report-1.json", running.server.url);
+    const etag = (await fetch(url)).headers.get("etag") ?? "";
+    return ["get", "/v1/schemas/{file}", await fetch(url, { headers: { "if-none-match": etag } })];
+  },
+  "a schema that does not exist": async () => [
+    "get",
+    "/v1/schemas/{file}",
+    await fetch(new URL("/v1/schemas/report-2.json", running.server.url)),
   ],
   liveness: async () => ["get", "/healthz", await fetch(new URL("/healthz", running.server.url))],
   readiness: async () => ["get", "/readyz", await fetch(new URL("/readyz", running.server.url))],
