@@ -320,8 +320,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const { settings, log } = config;
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
-  const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false, stopping: false };
+  const engine =
+    options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const ready: ReadyState = {
+    browserStarted: false,
+    stopping: false,
+    engineStuck: () => engine.stuck(),
+  };
   const routes = routesOf(config, store, engine, ready);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends

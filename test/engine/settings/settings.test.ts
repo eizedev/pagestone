@@ -1,5 +1,5 @@
-// The operator's settings: the table holds every limit renderPdf takes with the engine's
-// defaults, whatever the check lets through the engine accepts, and a later source wins. Each
+// The operator's settings: the table holds every limit renderPdf and the Chromium engine take with
+// their defaults, whatever the check lets through the engine accepts, and a later source wins. Each
 // source has its own file: environment, file and load (the configuration file on disk).
 import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
@@ -13,6 +13,8 @@ import {
   REQUEST_BYTES,
 } from "../../../src/engine/index.ts";
 import { checkTimeout, MAX_TIMEOUT_MS } from "../../../src/engine/job.ts";
+import { createChromiumEngine } from "../../../src/engine/pdf/chromium/engine.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../../../src/engine/pdf/chromium/start-limit.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
@@ -40,6 +42,7 @@ function engineAccepts(key: string, value: number): boolean {
     if (group === "budget") printBudget({ [name]: value });
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
+    else if (group === "browserStartMs") createChromiumEngine({ startTimeoutMs: value });
     // requestBytes has no counterpart in the engine: a body is bounded before it is read, so the
     // setting's own range is all there is to hold it to
     else return Number.isSafeInteger(value) && value >= 1;
@@ -49,6 +52,15 @@ function engineAccepts(key: string, value: number): boolean {
     return false;
   }
 }
+
+/** The default of each limit, as renderPdf and the Chromium engine have it. */
+const LIMIT_DEFAULTS = {
+  "limits.requestBytes": REQUEST_BYTES,
+  "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
+  "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
+  ...Object.fromEntries(Object.entries(PRINT_BUDGET).map(([k, v]) => [`limits.budget.${k}`, v])),
+  ...Object.fromEntries(Object.entries(BLOCK_LIMITS).map(([k, v]) => [`limits.block.${k}`, v])),
+};
 
 suite("the table", () => {
   test("names each variable after its key, under the prefix of its group", () => {
@@ -64,24 +76,19 @@ suite("the table", () => {
     );
   });
 
-  test("holds every limit renderPdf takes, with the engine's default, once", () => {
-    const expected = {
-      "limits.requestBytes": REQUEST_BYTES,
-      "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
-      ...Object.fromEntries(
-        Object.entries(PRINT_BUDGET).map(([k, v]) => [`limits.budget.${k}`, v]),
-      ),
-      ...Object.fromEntries(Object.entries(BLOCK_LIMITS).map(([k, v]) => [`limits.block.${k}`, v])),
-    };
-    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), expected);
+  test("holds every limit renderPdf and the Chromium engine take, with their defaults, once", () => {
+    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), LIMIT_DEFAULTS);
     assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
   });
 
-  test("bounds only the time limit, where the engine refuses more; no ceiling is measured", () => {
+  test("bounds only the time limits, where the engine refuses more; no ceiling is measured", () => {
     const bounded = LIMITS.filter(({ max }) => max !== UNBOUNDED);
     assert.deepEqual(
       bounded.map(({ key, max }) => [key, max]),
-      [["limits.jobTimeoutMs", MAX_TIMEOUT_MS]],
+      [
+        ["limits.jobTimeoutMs", MAX_TIMEOUT_MS],
+        ["limits.browserStartMs", MAX_TIMEOUT_MS],
+      ],
     );
     for (const setting of LIMITS) assert.ok(setting.default <= setting.max, setting.key);
     assert.doesNotMatch(LIMITS.map((setting) => ceilingOf(setting)).join("\n"), /\d/);

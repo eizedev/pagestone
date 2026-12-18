@@ -222,6 +222,26 @@ suite("the browser", () => {
     await assert.rejects(server.ready, /Chromium did not start/);
     assert.ok(engine.closed);
   });
+
+  test("is not ready while the engine is stuck, and ready again once it is not", async () => {
+    const engine = fakeEngine();
+    let stuck = false;
+    engine.stuck = () => stuck;
+    const { server } = await started({}, engine);
+    try {
+      const readyz = () => fetch(new URL("/readyz", server.url));
+      assert.equal((await readyz()).status, 200);
+      stuck = true;
+      const notReady = await readyz();
+      const body = (await notReady.clone().json()) as { detail: string };
+      assert.deepEqual(await problemOf(notReady), [503, "not-ready"]);
+      assert.equal(body.detail, "The browser has work that ran past its time limit.");
+      stuck = false;
+      assert.equal((await readyz()).status, 200);
+    } finally {
+      await server.close();
+    }
+  });
 });
 
 test("does not start with a logo file it cannot read, exit code 2", async () => {

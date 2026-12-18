@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
+  check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
+  starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
@@ -360,6 +363,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A render fails at its time limit also when a step does not stop: 10 seconds after the time ran
+  out, it is no longer waited for. A browser that still runs such work takes no new render and
+  closes, the next render starts a fresh one, and `/readyz` answers 503 until the work ends. Closing
+  the engine waits at most 10 seconds, so the command line and a stopping server always end
+  ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Validation refuses a chart block that lacks a field its chart type needs or has one it does not
   take, such as a pie with `series`. The error names that field. This holds for
   `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render

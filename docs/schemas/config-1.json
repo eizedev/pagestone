@@ -27,6 +27,13 @@
           "maximum": 2147483647,
           "default": 60000
         },
+        "browserStartMs": {
+          "type": "integer",
+          "description": "The setting limits.browserStartMs; the environment variable PAGESTONE_LIMITS_BROWSER_START_MS wins over it. Its ceiling is not measured yet; the range stops at the longest timer Node.js keeps.",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "default": 30000
+        },
         "budget": {
           "type": "object",
           "description": "The print budget: what a whole report may print, over all its blocks.",

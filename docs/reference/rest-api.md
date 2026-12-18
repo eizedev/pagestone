@@ -38,7 +38,9 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
+`/readyz` answers 503 until the browser passed its check, while the browser has work that ran past
+its time limit ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and
+again once the server shuts down. A
 browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
 The server logs to standard error: a line when it starts, is ready and stops, one per request but
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
@@ -85,7 +87,7 @@ too.
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started, has work that ran past its time limit, or the server shuts down; `detail` names which, in fixed words. |
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.

@@ -13,6 +13,7 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
@@ -95,6 +96,8 @@ export interface Settings {
   readonly requestBytes: number;
   /** The most milliseconds one render may take. */
   readonly jobTimeoutMs: number;
+  /** The most milliseconds the browser may take to start and pass its check. */
+  readonly browserStartMs: number;
   readonly budget: PrintBudget;
   /**
    * Only the block limits the operator set. A template's own block limits apply where the operator
@@ -345,6 +348,13 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     "concepts/index.md#the-time-limit-of-a-render",
     TIMEOUT_BOUND,
   ),
+  setting(
+    `${GROUP}.browserStartMs`,
+    BROWSER_START_TIMEOUT_MS,
+    1,
+    "concepts/index.md#the-time-limit-of-a-render",
+    TIMEOUT_BOUND,
+  ),
   ...keysOf(PRINT_BUDGET).map((name) =>
     setting(
       `${GROUP}.budget.${name}`,
@@ -423,7 +433,11 @@ export function settingsWith(values: SettingValues = {}): Settings {
       Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
     ) as { readonly [K in keyof T]: T[K] };
   return Object.freeze({
-    ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
+    ...group("limits", {
+      requestBytes: REQUEST_BYTES,
+      jobTimeoutMs: JOB_LIMITS.timeoutMs,
+      browserStartMs: BROWSER_START_TIMEOUT_MS,
+    }),
     budget: group("limits.budget", PRINT_BUDGET),
     blockLimits: Object.freeze(
       Object.fromEntries(

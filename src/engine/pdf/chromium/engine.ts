@@ -1,17 +1,20 @@
 // The Chromium PDF engine: one shared browser, a fresh context for each job, and a fresh browser
 // after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
 // a few; a browser that lives for ever collects whatever its jobs left behind. A job prints a
-// document or draws a Mermaid diagram; both count the same.
+// document or draws a Mermaid diagram; both count the same. A start past its limit, or a job's work
+// that goes on past the grace time after its signal, leaves its browser to new jobs no more, and
+// the engine says it is stuck until that work ends.
 import type { Browser } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/renderer.ts";
-import { untilAborted } from "../../job.ts";
+import { checkTimeout, endsWithin, GRACE_MS, untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
 import { closeChromium, startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
 import { StartFailures } from "./start-failures.ts";
+import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 export interface ChromiumEngineOptions {
   /**
@@ -27,9 +30,26 @@ export interface ChromiumEngineOptions {
   launch?: Launch;
   /** The clock of the waits after a failed start, in milliseconds. Tests pass their own. @internal */
   now?: () => number;
+  /**
+   * The most milliseconds a browser may take to start and pass its check; a start that takes
+   * longer fails with `launch`, and the next job starts a fresh browser. Default
+   * BROWSER_START_TIMEOUT_MS, the setting limits.browserStartMs.
+   */
+  startTimeoutMs?: number;
+  /** How long the engine waits for what a job or close() left running. Tests pass less. @internal */
+  graceMs?: number;
 }
 
 const DEFAULT_JOBS_PER_BROWSER = 100;
+
+/** `ms`, or a RangeError when a Node.js timer cannot keep it. */
+function checkedMs(name: string, ms: number): number {
+  checkTimeout(name, ms);
+  return ms;
+}
+
+/** Resolves after `ms`, without keeping the process alive. */
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms).unref());
 
 /** One browser and the jobs it took. */
 interface Generation {
@@ -40,7 +60,15 @@ interface Generation {
 }
 
 /** The Chromium engine prints PDFs and draws Mermaid diagrams, in one shared browser. */
-export type ChromiumEngine = PdfEngine & MermaidRenderer;
+export type ChromiumEngine = PdfEngine &
+  MermaidRenderer & {
+    /**
+     * Whether a browser start or a job ran past its time and has not ended. The engine takes jobs
+     * then, in a fresh browser, but what ran past its time may hold the process: the server's
+     * /readyz answers 503 until it ends.
+     */
+    stuck(): boolean;
+  };
 
 class Engine implements ChromiumEngine {
   readonly #jobsPerBrowser: number;
@@ -49,6 +77,10 @@ class Engine implements ChromiumEngine {
   readonly #all = new Set<Generation>();
   readonly #closing = new Set<Promise<void>>();
   readonly #startFailures: StartFailures;
+  readonly #startTimeoutMs: number;
+  readonly #graceMs: number;
+  /** The starts and jobs that ran past their time and have not ended. */
+  #overdue = 0;
   #closed = false;
 
   constructor(options: ChromiumEngineOptions) {
@@ -59,6 +91,11 @@ class Engine implements ChromiumEngine {
       );
     }
     this.#jobsPerBrowser = jobs;
+    this.#startTimeoutMs = checkedMs(
+      "startTimeoutMs",
+      options.startTimeoutMs ?? BROWSER_START_TIMEOUT_MS,
+    );
+    this.#graceMs = checkedMs("graceMs", options.graceMs ?? GRACE_MS);
     this.#launch = options.launch;
     this.#startFailures = new StartFailures(options.now);
   }
@@ -79,9 +116,14 @@ class Engine implements ChromiumEngine {
     return this.#job((browser) => drawMermaid(browser, source, limits, signal), signal);
   }
 
+  stuck(): boolean {
+    return this.#overdue > 0;
+  }
+
   /**
    * Runs one job in the current browser, counted against it, so it is not closed under the job.
-   * When `signal` aborts, the job stops waiting for the browser, and the browser stays.
+   * When `signal` aborts, the job ends with its reason once its work stopped, or after the grace
+   * time: work still running then counts as stuck, and its browser takes no new job and closes.
    */
   async #job<T>(work: (browser: Browser) => Promise<T>, signal?: AbortSignal): Promise<T> {
     // a job ended already starts no browser and counts against none
@@ -91,7 +133,12 @@ class Engine implements ChromiumEngine {
     generation.running += 1;
     if (generation.jobs >= this.#jobsPerBrowser) this.#retire(generation);
     try {
-      return await work(await untilAborted(generation.browser, signal));
+      const running = untilAborted(generation.browser, signal).then(work);
+      // work still running after the grace time holds its browser: no new job goes there
+      return await endsWithin(running, signal, this.#graceMs, () => {
+        this.#overdueUntil(running);
+        void this.#end(generation);
+      });
     } catch (error) {
       // a job that was ended from outside fails with its signal's reason, whatever the page said
       if (signal?.aborted) throw signal.reason as Error;
@@ -105,12 +152,23 @@ class Engine implements ChromiumEngine {
     }
   }
 
+  /** Closes every browser; one that does not close within the grace time is left behind. */
   async close(): Promise<void> {
     this.#closed = true;
     this.#current = undefined;
-    await Promise.all([...this.#all].map((generation) => this.#end(generation)));
-    // browsers that were closing already, such as a retired one whose last job just ended
-    await Promise.all(this.#closing);
+    const ending = Promise.all([...this.#all].map((generation) => this.#end(generation)))
+      // browsers that were closing already, such as a retired one whose last job just ended
+      .then(() => Promise.all(this.#closing));
+    await Promise.race([ending, delay(this.#graceMs)]);
+  }
+
+  /** Counts the engine as stuck until `work` settles. Its rejection is its caller's. */
+  #overdueUntil(work: Promise<unknown>): void {
+    this.#overdue += 1;
+    const settled = () => {
+      this.#overdue -= 1;
+    };
+    work.then(settled, settled);
   }
 
   /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
@@ -119,8 +177,11 @@ class Engine implements ChromiumEngine {
     if (this.#current !== undefined) return this.#current;
     // after a failed start, jobs fail with its error for a while instead of starting Chromium
     this.#startFailures.check();
+    const starting = startChromium(this.#launch, this.#startTimeoutMs);
     const generation: Generation = {
-      browser: startChromium(this.#launch),
+      browser: withinTime(starting, this.#startTimeoutMs, () => {
+        this.#overdueUntil(starting);
+      }),
       jobs: 0,
       running: 0,
       retired: false,
@@ -170,6 +231,29 @@ class Engine implements ChromiumEngine {
 }
 
 /**
+ * `starting`, or a `launch` error once `ms` passed; `late` runs then. A browser that starts later
+ * closes at once.
+ */
+function withinTime(starting: Promise<Browser>, ms: number, late: () => void): Promise<Browser> {
+  let timer: NodeJS.Timeout | undefined;
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      late();
+      starting.then((browser) => closeChromium(browser)).catch(() => undefined);
+      reject(
+        new PdfEngineError(
+          "launch",
+          `Chromium did not start and pass its check within ${String(ms)} ms.`,
+        ),
+      );
+    }, ms);
+  });
+  return Promise.race([starting, tooLate]).finally(() => {
+    clearTimeout(timer);
+  });
+}
+
+/**
  * A PDF engine that prints in Chromium, and draws Mermaid diagrams in the same browser; every PDF
  * passes the check before it is returned.
  */
@@ -179,5 +263,6 @@ export function createChromiumEngine(options: ChromiumEngineOptions = {}): Chrom
     ...finished(engine),
     renderMermaid: (source, limits, mermaidOptions) =>
       engine.renderMermaid(source, limits, mermaidOptions),
+    stuck: () => engine.stuck(),
   };
 }

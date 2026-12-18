@@ -43,6 +43,13 @@ its page.
 The browser itself stays and serves the next render. A job its caller cancels stops the same way; code that calls
 `renderPdf` stops a render with the option `signal`.
 
+A step that has not stopped 10 seconds after the time ran out is no longer waited for: the render
+fails then. A browser page left running that way counts as stuck. Its browser takes no new render
+and closes, and the next render starts a fresh browser. The REST server's `/readyz` answers 503
+until the stuck work ends.
+Starting the browser has a limit of its own, `limits.browserStartMs`, 30 seconds by default. A
+start that takes longer fails with `launch`, and a later render starts a fresh browser.
+
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
 they run. Their own limits bound them. On a laptop, reading the data at the request's limit of
 2 million cells took about 0.25 s. The slowest block measured, a pivot over 100,000 rows, took

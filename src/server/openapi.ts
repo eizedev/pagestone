@@ -51,7 +51,7 @@ const GET_PATHS = {
       responses: {
         "200": jsonAnswer("The server takes renders.", STATUS),
         "503": problem(
-          "The server does not take renders: its browser has not started, or it shuts down. not-ready.",
+          "The server does not take renders: its browser has not started or has work that ran past its time limit, or it shuts down. not-ready.",
         ),
       },
     },
