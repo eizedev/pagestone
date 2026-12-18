@@ -183,15 +183,9 @@ checked release. A template from a caller needs a separate process;
 
 ## Errors
 
-A render that fails ends with one of the codes above, or:
-
-| Code | What it means |
-| --- | --- |
-| `template-unknown` | the request names a template the operator does not offer |
-| `template-contract` | the template requires a field the render does not have |
-| `template-syntax` | the template is no valid Liquid, or names a filter that does not exist |
-| `template-render` | rendering failed, for example on a variable or a partial that does not exist |
-| `template-crash` | the worker ended without a result |
+A render that fails ends with one of the codes above, or another code of the
+[templates](../reference/problems.md#templates) section of the problems page, which says what each
+means and what to do.
 
 The message is Pagestone's own text with the template file, line and column. It holds no value from
 the data and no path of the machine.

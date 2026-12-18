@@ -36,13 +36,9 @@ such as the receiver's status, never its body or its headers. A
 cancelled job sends no message, and its webhook shows `skipped`. Keep `endpointId`: you verify the
 message with it. Without a webhook, nothing changes: the caller polls the job's status.
 
-A job whose header the server refuses gets 422 and is not created:
-
-| Code | Why |
-| --- | --- |
-| `webhooks-off` | the operator has not switched webhooks on |
-| `webhook-invalid` | the address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches |
-| `webhook-host-not-allowed` | the operator allows only some hosts, and this is not one of them |
+A job whose header the server refuses gets 422 and is not created: `webhooks-off`,
+`webhook-invalid` or `webhook-host-not-allowed`, each with what to do on the
+[problems](problems.md#the-rest-server-and-mcp) page.
 
 ## The message
 

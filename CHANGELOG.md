@@ -30,7 +30,9 @@ All notable changes to Pagestone are listed here. The format follows
   ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
+  instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
+  [#392](https://github.com/eizedev/pagestone/issues/392)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
