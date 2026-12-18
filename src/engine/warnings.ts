@@ -14,6 +14,11 @@ const HINTS = {
     "Shorten the names so they differ early on, or give the chart more room.",
   "chart-labels-skipped":
     "Show fewer categories, such as weeks instead of days, or a table for this many.",
+  "pie-all-zero": "Check the data set; a pie shows shares of a whole above 0.",
+  "pie-percent-sum":
+    "Give percentages that add up to 100, or plain values with share, which prints each slice's share.",
+  "pie-slice-unlabelled":
+    "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
 } as const;
 
 /** The code of a warning, as docs/reference/warnings.md lists it. */

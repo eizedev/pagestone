@@ -154,9 +154,9 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   const chart = checkCaller(input, limits);
   // the values of all charts together, after the chart's own limits and before ECharts draws
   options.budget?.count("chartValues", chartValues(chart));
-  if (chart.type === "pie") checkPercentPie(chart, options.valueFormat);
-  const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
   const warn = options.warn ?? (() => undefined);
+  if (chart.type === "pie") checkPercentPie(chart, options.valueFormat, warn);
+  const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
   const svg = checkedSvg(drawChart({ theme, formats, width, height, warn }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(

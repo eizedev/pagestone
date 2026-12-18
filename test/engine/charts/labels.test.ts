@@ -12,7 +12,7 @@ import { texts } from "./svg-tree.ts";
 const SIZE = 10;
 
 /** The warnings of `chart`, as code and path, once it rendered. */
-async function warningsOf(chart: unknown): Promise<{ code: string; path?: string }[]> {
+async function warningsOf(chart: unknown): Promise<{ code: string; path: string | undefined }[]> {
   const warnings: RenderWarning[] = [];
   await render(chart, { warn: (warning) => warnings.push(warning) });
   return warnings.map(({ code, path }) => ({ code, path }));

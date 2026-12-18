@@ -1,6 +1,6 @@
 // Pie and gauge charts: shares of a whole, and one value on a scale.
 import type { NumberFormatSpec } from "../../locale/format.ts";
-import { ChartError } from "../limits.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import type { GaugeChart, PieChart } from "../spec.ts";
 import { outline, seriesColour } from "../theme.ts";
 import { lineHeight } from "./labels.ts";
@@ -18,20 +18,34 @@ function pieLayout(ctx: Context, chart: PieChart) {
 const PERCENT_SLACK = 1;
 
 /**
- * A ChartError for a pie in the percent format whose slices do not add up to 100: each label would
- * show a percentage its slice does not have, such as 10 % for seven tenths of the pie.
+ * A warning for a pie in the percent format whose slices do not add up to 100: each label shows a
+ * percentage its slice does not have, such as 10 % for seven tenths of the pie.
  */
-export function checkPercentPie(chart: PieChart, format: NumberFormatSpec | undefined): void {
+export function checkPercentPie(
+  chart: PieChart,
+  format: NumberFormatSpec | undefined,
+  warn: Warn,
+): void {
   if (format?.style !== "percent") return;
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   if (Math.abs(whole - 100) > PERCENT_SLACK) {
-    const error = new ChartError(
-      "chart-value",
-      "A pie in the percent format needs slices that add up to 100, give or take one point. For shares of other values, use share.",
-    );
+    const message = `The slices add up to ${String(Math.round(whole))} %, not 100, so each label shows a percentage its slice does not have.`;
     // the chart's number format, which a chart block names in its field `number`
-    error.path = "/number";
-    throw error;
+    warn(warning("pie-percent-sum", message, "/number"));
+  }
+}
+
+/**
+ * Warns about slices of 0, which have no area and print no label: all of them leave the pie
+ * empty, some of them leave their categories out of the labels.
+ */
+function warnZeroSlices(ctx: Context, chart: PieChart): void {
+  const zero = chart.slices.filter((slice) => slice.value === 0).length;
+  if (zero === chart.slices.length) {
+    ctx.warn(warning("pie-all-zero", "Every slice is 0, so the pie draws no slice.", "/slices"));
+  } else if (zero > 0) {
+    const message = `${String(zero)} of ${String(chart.slices.length)} slices are 0: they have no area and print no label.`;
+    ctx.warn(warning("pie-slice-unlabelled", message, "/slices"));
   }
 }
 
@@ -74,10 +88,11 @@ function sliceText(ctx: Context, chart: PieChart, whole: number) {
 
 /**
  * The option of a pie: each slice labelled with its label and value, so it needs no legend. A slice
- * of 0 has no area, so it gets no label and no line pointing at nothing.
+ * of 0 has no area, so it gets no label and no line pointing at nothing, and a warning.
  */
 export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { theme } = ctx;
+  warnZeroSlices(ctx, chart);
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   const hidden = { label: { show: false }, labelLine: { show: false } };
   return {
@@ -86,6 +101,8 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
       {
         type: "pie",
         silent: true,
+        // slices that add up to 0 draw nothing, not equal slices of what is not there
+        stillShowZeroSum: false,
         ...pieLayout(ctx, chart),
         data: chart.slices.map((slice, i) => {
           const colour = seriesColour(theme, i);
