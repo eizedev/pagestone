@@ -111,8 +111,9 @@ export class ReportTooLargeError extends Error {
   readonly limit: number;
   readonly counted: number;
   /**
-   * The block where the count went over, as a JSON Pointer into the report (renderDocument puts
-   * the block's place in front), or "" when the report as a whole is over, as with its pages.
+   * The block where the count went over, as a JSON Pointer into the report (renderDocument, or
+   * renderDiagramBlock for a diagram's SVG, puts the block's place in front), or "" when the
+   * report as a whole is over, as with its pages.
    */
   path: string;
 
