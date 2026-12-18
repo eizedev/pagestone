@@ -18,6 +18,7 @@ import {
   type Paths,
 } from "./openapi-answers.ts";
 import { DOCS_PATHS } from "./docs.ts";
+import { MCP_PATHS, openMcpPaths } from "./mcp/openapi.ts";
 import { schemaPaths } from "./schemas.ts";
 
 /** A status answer of a health route. */
@@ -160,17 +161,17 @@ function withIssuers(responses: object): object {
 
 /**
  * The OpenAPI document for the operator's `branding`, with the token on the routes that need one
- * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), and the routes
- * of the docs where they are served. A path it does not list answers 404.
+ * when the server has sign-in (`issuers` when OpenID Connect issuers sign in too), the routes of
+ * the docs where they are served, and the start page unless it is off. A path it does not list answers 404.
  */
 export function openApiDocument(
   branding: Branding,
   signIn: { readonly issuers: boolean } | undefined,
-  { docs = false }: { docs?: boolean } = {},
+  { docs = false, startPage = false }: { docs?: boolean; startPage?: boolean } = {},
 ): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
-  const scoped = { ...postPaths(schema), ...jobPaths(schema) };
+  const scoped = { ...postPaths(schema), ...jobPaths(schema), ...MCP_PATHS };
   return {
     openapi: "3.1.0",
     info: {
@@ -194,6 +195,7 @@ export function openApiDocument(
         ...GET_PATHS,
         ...schemaPaths(Object.keys(schemas)),
         ...(docs ? DOCS_PATHS : {}),
+        ...openMcpPaths(signIn?.issuers === true, startPage),
       },
       // every route answers a token in the address with 400, a method it does not take with 405
       (operation) => ({

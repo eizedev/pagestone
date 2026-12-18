@@ -58,7 +58,8 @@ export function admit({ settings, slots, times }: Renderer, caller: string): voi
 /**
  * The PDF of a checked request of `caller`, rendered once it is the caller's turn and a place is
  * free, within the time limit from the moment it was asked for. `signal` aborts the wait when the
- * caller goes away; a render that has started runs to its end. Past the limit it fails with a
+ * caller goes away; a render that has started runs to its end, unless `stopRender` says the
+ * signal stops it too, as an MCP call its client cancels (decision on #40). Past the limit it fails with a
  * JobTimeoutError. Throws a 429 problem at once when the wait list has no room for it, or when
  * its wait and a mean render would pass the limit.
  */
@@ -67,6 +68,7 @@ export async function render(
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
+  { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<Uint8Array> {
   const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
@@ -88,7 +90,7 @@ export async function render(
     signal.throwIfAborted();
     const left = Math.floor(limit - (performance.now() - asked));
     if (left < 1) throw new JobTimeoutError("queue", limit);
-    return await renderNow(sent, renderer, left);
+    return await renderNow(sent, renderer, left, stopRender ? signal : undefined);
   } catch (error) {
     // the limit the operator set, not the time that was left of it
     if (error instanceof JobTimeoutError) throw new JobTimeoutError(error.step, limit);

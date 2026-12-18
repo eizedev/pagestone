@@ -8,9 +8,6 @@ import type { Scope } from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS, schemaOf, type SchemaDocument } from "./schema.ts";
 import type { McpServerInfo, McpService, Outcome, StoredPdf, ToolProblem } from "./service.ts";
 
-/** The name programs match the server on; a client shows branding.name as its title. */
-const SERVER_NAME = "pagestone";
-
 /** The scope every tool needs on a server with sign-in. */
 export const TOOL_SCOPE: Scope = "render";
 
@@ -287,7 +284,8 @@ export function toolsFor(service: McpService, scopes: ReadonlySet<Scope> | null)
 /** A fresh McpServer with the tools of one caller, for one HTTP request or one stdio connection. */
 export function mcpServerOf(service: McpService, info: McpServerInfo): McpServer {
   const server = new McpServer(
-    { name: SERVER_NAME, title: info.title, version: info.version },
+    // the operator's name both ways: no name of the software (decision 0005)
+    { name: info.title, title: info.title, version: info.version },
     {
       instructions: INSTRUCTIONS,
       // the list is the caller's own (its token's scopes), so only its client keeps it

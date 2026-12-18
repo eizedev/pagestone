@@ -46,7 +46,7 @@ export function refusedHeaders(
 export function createMcpHttp(onerror: (error: Error) => void) {
   const handler = createMcpHandler(
     ({ authInfo }) => {
-      const bound = authInfo?.extra?.["pagestone"] as Bound;
+      const bound = authInfo?.extra?.["bound"] as Bound;
       return mcpServerOf(bound.service, bound.info);
     },
     // the body is parsed already; JSON answers, so a closed connection is the only stream to watch
@@ -58,7 +58,7 @@ export function createMcpHttp(onerror: (error: Error) => void) {
       handler.fetch(request, {
         parsedBody: body,
         // pass-through context, never checked by the SDK: the host signed the caller in already
-        authInfo: { token: "", clientId: "", scopes: [], extra: { pagestone: bound } },
+        authInfo: { token: "", clientId: "", scopes: [], extra: { bound } },
       }),
     close: () => handler.close(),
   };

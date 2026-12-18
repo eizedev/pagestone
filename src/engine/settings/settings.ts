@@ -17,7 +17,7 @@ import type { RenderOptions } from "../render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
-export type { IntegerSetting, ListSetting, Setting, SettingValue } from "./kinds.ts";
+export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 import type { ChoiceSetting, ListSetting, IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 
 /** What the settings hold once they are checked. */

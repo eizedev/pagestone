@@ -92,7 +92,9 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
     render: (request, signal) =>
       outcome(async () => {
         const gone = AbortSignal.any([signal, at.signal]);
-        const pdf = await render(sentOf(request, limit), routes, gone, at.caller);
+        const pdf = await render(sentOf(request, limit), routes, gone, at.caller, {
+          stopRender: true,
+        });
         const record = await routes.jobs.keep(at.owner, pdf);
         const { result } = jobStatus(record, at.origin, routes);
         // the stored PDFs had no room for it: the problem a job would have recorded

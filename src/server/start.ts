@@ -15,7 +15,6 @@ import {
   BrandingError,
   brandingFromEnvironment,
   createChromiumEngine,
-  describeError,
   readBrandingLogo,
   readSettings,
   resolveBranding,
@@ -40,7 +39,7 @@ import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
-import type { ReadyState } from "./readiness.ts";
+import { startBrowser, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
@@ -280,48 +279,13 @@ function routesOf(
     ready,
     openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
+      startPage: settings.server.startPage === "on",
     }),
     schemas: servedSchemas(branding.schemaBaseUrl),
     docs,
     log,
     signIn,
   };
-}
-
-/**
- * The browser's start on a listening server: ready once it passed its check, or the server stopped
- * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
- */
-function startBrowser(
-  { engine, log, branding }: Routes,
-  ready: ReadyState,
-  stop: () => Promise<void>,
-): Pick<RunningServer, "ready" | "close"> {
-  let stopping = false;
-  const close = () => {
-    stopping = true;
-    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
-    ready.stopping = true;
-    return stop();
-  };
-  const started = engine.start().then(
-    () => {
-      // a browser that started while the server stops makes it ready no more
-      if (stopping) return;
-      ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check");
-    },
-    async (error: unknown) => {
-      if (stopping) return;
-      const problem = describeError(error, branding);
-      const msg = problem?.message ?? "The browser did not start.";
-      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
-      // the reason the browser did not start, even if the stop fails as well
-      await stop().catch(() => undefined);
-      throw new Error(msg, { cause: error });
-    },
-  );
-  return { ready: started, close };
 }
 
 /**
