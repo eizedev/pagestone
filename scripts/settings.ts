@@ -1,9 +1,10 @@
-// Writes the table of the server's settings into docs/reference/configuration.md, between
-// two marker comments, from SETTINGS (src/engine/settings/settings.ts). The prose around it is written by
-// hand. test/server/settings-docs.test.ts fails until the committed table is what this writes:
+// Writes the table of the operator's settings into docs/reference/configuration.md, between two
+// marker comments, from SETTINGS (src/engine/settings/settings.ts). The prose around it is written
+// by hand. test/server/settings-docs.test.ts fails until the committed table is what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { ceilingOf } from "../src/engine/settings/schema.ts";
 import { SETTINGS, UNBOUNDED, type Setting } from "../src/engine/settings/settings.ts";
 
 export const PAGE = new URL("../docs/reference/configuration.md", import.meta.url);
@@ -34,12 +35,11 @@ function amount(key: string, value: number): string {
 const allowed = ({ key, min, max }: Setting) =>
   max === UNBOUNDED ? `${String(min)} or more` : `${String(min)} to ${amount(key, max)}`;
 
-/** Why the setting's ceiling is where it is, or that it is not measured yet and what bounds it. */
-function ceiling({ maxReason, ceilingKnown }: Setting): string {
-  if (ceilingKnown && maxReason !== null) return maxReason;
+/** What is known of the setting's ceiling, with the issue that measures it. */
+function ceiling(setting: Setting): string {
   const issue = String(CEILINGS_ISSUE);
-  const open = `not measured yet ([#${issue}](https://github.com/eizedev/pagestone/issues/${issue}))`;
-  return maxReason === null ? open : `${open}; the range stops at ${maxReason}`;
+  const link = `[#${issue}](https://github.com/eizedev/pagestone/issues/${issue})`;
+  return ceilingOf(setting).replace("not measured yet", `not measured yet (${link})`);
 }
 
 /** The table: one row per setting, in the order of SETTINGS. */

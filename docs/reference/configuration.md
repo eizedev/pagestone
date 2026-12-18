@@ -52,13 +52,11 @@ Every value is a whole number. A key that ends in `Bytes` counts bytes, one that
 milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
 the last column links.
 
-Each default can be raised up to the setting's ceiling, the most the setting allows. The ceiling is
-the point past which the engine would fail rather than slow down. Between the default and the
-ceiling, a render may be slow, but it ends with a clear error and does not take the server down.
-Most ceilings are not measured yet
-([#237](https://github.com/eizedev/pagestone/issues/237)). Until one is, its setting allows any
-whole number up to a bound of Node.js, where there is one, and a value far above the default can
-run the server out of memory.
+Each default can be raised up to the setting's ceiling: the point past which the engine would fail
+rather than slow down. Between the default and the ceiling, a render may be slow, but it ends with a
+clear error and does not take the server down. No ceiling is measured yet
+([#237](https://github.com/eizedev/pagestone/issues/237)). Until one is, a setting allows every
+value the engine accepts, so a value far above the default can run the server out of memory.
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
@@ -68,8 +66,8 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 | Key | Environment variable | Default | Allowed | Ceiling | Reason |
 | --- | --- | --- | --- | --- | --- |
-| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 to 536,870,888 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest string Node.js holds, as a request is decoded into one | [why](../concepts/limits.md#the-size-of-a-request) |
-| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | the longest timer Node.js keeps; a longer one would fire at once | [why](../concepts/index.md#the-time-limit-of-a-render) |
+| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-size-of-a-request) |
+| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest timer Node.js keeps | [why](../concepts/index.md#the-time-limit-of-a-render) |
 | `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |

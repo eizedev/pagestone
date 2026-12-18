@@ -15,13 +15,19 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
 };
 
+/** What is known of a setting's ceiling, as the reference page and the schema state it. */
+export function ceilingOf({ maxReason }: Setting): string {
+  const open = "not measured yet";
+  return maxReason === null ? open : `${open}; the range stops at ${maxReason}`;
+}
+
 type Node = { type: string; description: string; [key: string]: unknown };
 
 /** One setting as a property: a whole number in its range, with its default. */
 function leaf(setting: Setting): Node {
   return {
     type: "integer",
-    description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it. ${setting.ceilingKnown ? `Its ceiling is ${String(setting.maxReason)}.` : "Its ceiling is not measured yet."}`,
+    description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it. Its ceiling is ${ceilingOf(setting)}.`,
     minimum: setting.min,
     maximum: setting.max,
     default: setting.default,

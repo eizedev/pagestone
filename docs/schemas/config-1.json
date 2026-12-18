@@ -18,12 +18,12 @@
           "type": "integer",
           "description": "The setting limits.requestBytes; the environment variable PAGESTONE_LIMITS_REQUEST_BYTES wins over it. Its ceiling is not measured yet.",
           "minimum": 1,
-          "maximum": 536870888,
+          "maximum": 9007199254740991,
           "default": 67108864
         },
         "jobTimeoutMs": {
           "type": "integer",
-          "description": "The setting limits.jobTimeoutMs; the environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over it. Its ceiling is the longest timer Node.js keeps; a longer one would fire at once.",
+          "description": "The setting limits.jobTimeoutMs; the environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over it. Its ceiling is not measured yet; the range stops at the longest timer Node.js keeps.",
           "minimum": 1,
           "maximum": 2147483647,
           "default": 60000
