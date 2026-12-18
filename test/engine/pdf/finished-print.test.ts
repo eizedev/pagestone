@@ -17,7 +17,7 @@ import {
 } from "@cantoo/pdf-lib";
 import type { Browser, LaunchOptions } from "playwright-core";
 import { createChromiumEngine } from "../../../src/engine/index.ts";
-import { startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
+import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { allText, utf16 } from "./fixtures.ts";
@@ -95,7 +95,7 @@ suite("writing anew keeps what the reader sees", () => {
         "mailto:someone@example.com",
       ]);
     } finally {
-      await browser.close();
+      await closeChromium(browser);
     }
   });
 });
@@ -115,7 +115,7 @@ test("a tagged PDF with an outline of several items, which the print page does n
     assert.ok(Buffer.from(tagged).includes("/Next"));
     await finishPdf(tagged, METADATA);
   } finally {
-    await browser.close();
+    await closeChromium(browser);
   }
 });
 

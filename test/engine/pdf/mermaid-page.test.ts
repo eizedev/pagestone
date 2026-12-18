@@ -7,7 +7,7 @@ import { createSocket, type Socket } from "node:dgram";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { DiagramError, PdfEngineError } from "../../../src/engine/index.ts";
-import { startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
+import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
 import { drawInPage, withDrawingPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
 import { jobContexts, launchInto, startTrap, type Trap } from "./trap.ts";
 
@@ -24,7 +24,7 @@ before(async () => {
   await new Promise<void>((resolve) => udp.bind(0, "127.0.0.1", resolve));
 });
 after(async () => {
-  await browser.close();
+  await closeChromium(browser);
   await trap.close();
   udp.close();
 });

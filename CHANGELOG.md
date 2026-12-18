@@ -306,7 +306,9 @@ All notable changes to Pagestone are listed here. The format follows
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that
   no longer run. A container that restarts often collected one profile per kill before
-  ([#84](https://github.com/eizedev/pagestone/issues/84)).
+  ([#84](https://github.com/eizedev/pagestone/issues/84)). The engine's `close()` resolves once
+  the folders of its browsers are removed, so a process that exits right after it leaves none
+  ([#255](https://github.com/eizedev/pagestone/issues/255)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
   jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
   with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the
