@@ -186,6 +186,31 @@
           "default": false
         }
       }
+    },
+    "log": {
+      "type": "object",
+      "description": "What the REST server logs on standard error, and how.",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "string",
+          "description": "The setting log.level; the environment variable PAGESTONE_LOG_LEVEL wins over it.",
+          "enum": ["debug", "info", "warn", "error", "off"],
+          "default": "info"
+        },
+        "format": {
+          "type": "string",
+          "description": "The setting log.format; the environment variable PAGESTONE_LOG_FORMAT wins over it.",
+          "enum": ["auto", "text", "json"],
+          "default": "auto"
+        },
+        "address": {
+          "type": "string",
+          "description": "The setting log.address; the environment variable PAGESTONE_LOG_ADDRESS wins over it.",
+          "enum": ["on", "off"],
+          "default": "on"
+        }
+      }
     }
   }
 }

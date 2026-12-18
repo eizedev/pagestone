@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status, the time limit, the health routes and the OpenAPI document.
+description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, the health routes and the OpenAPI document.
 ---
 
 # REST API
@@ -35,10 +35,10 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A port in use** stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A browser that does not start stops the
-server with exit code 1 and the reason on standard error
-([printing](../concepts/printing.md)). Besides that, the server writes one line when it listens,
-`Listening on` and its address, and logs nothing else: no requests and no errors.
+`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
+browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+The server logs to standard error: a line when it starts, is ready and stops, one per request but
+the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
 has, those that wait for their turn too, each within the [time limit](#the-time-limit). A
@@ -125,12 +125,15 @@ with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
   "status": 422,
   "code": "request-invalid",
   "detail": "The request is not a valid render request.",
+  "requestId": "q3Zr8mT0aXw",
   "errors": [{ "path": "/report", "schemaPath": "request-1.json#/required", "code": "required", "message": "Is missing.", "hint": "The report, as the report schema describes it." }]
 }
 ```
 
 `code` is what a program matches on: it is the same on every installation, and `type` is always
-`about:blank`. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
+`about:blank`. `requestId` is the id of the request, also in the `X-Request-Id` header of every
+answer and on the server's [log line](operations.md#correlation): quote it when you report a
+problem. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
 fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget` and
 `issues`.
 

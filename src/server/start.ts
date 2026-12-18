@@ -3,7 +3,9 @@
 // refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
 // server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
 // browser; /readyz says ready once that passed its check. A browser that does not start ends the
-// server. Stopping lets the renders that run finish, then closes the browser.
+// server. Stopping lets the renders that run finish, then closes the browser. From the moment its
+// settings are read, everything it says goes through its log (log.ts): the problems of a wrong
+// setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
@@ -20,6 +22,7 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
+import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import type { ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
@@ -35,7 +38,8 @@ const SLOTS = 1;
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
   readonly env: NodeJS.ProcessEnv;
-  readonly stderr: { write(text: string): unknown };
+  /** Where the log goes: standard error. */
+  readonly stderr: LogStream;
   /** The print engine; by default a Chromium engine of its own. */
   readonly engine?: ChromiumEngine;
 }
@@ -97,31 +101,37 @@ function urlOf(server: Server): string {
   return `http://${host}:${String(address.port)}`;
 }
 
+/** What a server is configured with once it may start. */
+interface Configured {
+  readonly settings: Settings;
+  readonly log: Log;
+  readonly branding: Branding;
+  readonly logo: Picture | undefined;
+}
+
 /**
- * The settings and branding to serve with, or the exit code 2 after writing why the server does
- * not start: a wrong setting, a wrong branding variable, or an address it refuses.
+ * The settings, log and branding to serve with, or the exit code 2 after writing why the server
+ * does not start: a wrong setting, a wrong branding variable, or an address it refuses.
  */
-async function configured(
-  options: StartOptions,
-): Promise<
-  { settings: Settings; branding: Branding; logo: Picture | undefined } | typeof SETTINGS_EXIT_CODE
-> {
-  const settings = settingsOrExit(await readSettings(options.env), options.stderr);
+async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
+  const settings = settingsOrExit(await readSettings(options.env), options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const branded = await brandingOf(options.env, settings);
-  if (typeof branded === "string") {
-    options.stderr.write(`The server does not start: ${branded}\n`);
+  const log = createLog(settings.log, options.stderr);
+  // written at every level but off: an operator who sees nothing else must see why
+  const refuse = (msg: string, code?: string): typeof SETTINGS_EXIT_CODE => {
+    log.write("error", "error", `The server does not start: ${msg}`, { code }, true);
     return SETTINGS_EXIT_CODE;
-  }
+  };
+  const branded = await brandingOf(options.env, settings);
+  if (typeof branded === "string") return refuse(branded, "branding-invalid");
   const { host, allowUnauthenticated } = settings.server;
   if (!isLoopback(host) && !allowUnauthenticated) {
-    options.stderr.write(
-      `The server does not start: it has no sign-in yet, and ${host} may be reached from other machines.\n` +
-        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.\n",
+    return refuse(
+      `it has no sign-in yet, and ${host} may be reached from other machines. ` +
+        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
-    return SETTINGS_EXIT_CODE;
   }
-  return { settings, ...branded };
+  return { settings, log, ...branded };
 }
 
 /** How long past the time limit a stop waits for a connection before it ends it. */
@@ -131,24 +141,77 @@ const STOP_GRACE_MS = 5000;
  * The stop of a listening server: once, however often it is called. It takes no new connection
  * and waits for the requests that run or wait, each at most the time limit; a connection still
  * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
+ * The `stopped` line says how long it took, or an `error` line why the browser did not close.
  */
-function stopper(server: Server, engine: ChromiumEngine, limit: number): () => Promise<void> {
+function stopper(
+  server: Server,
+  engine: ChromiumEngine,
+  limit: number,
+  log: Log,
+): () => Promise<void> {
   let closing: Promise<void> | undefined;
+  const stop = async () => {
+    const closed = new Promise<void>((resolve) => {
+      server.close(() => {
+        resolve();
+      });
+    });
+    server.closeIdleConnections();
+    const deadline = setTimeout(() => {
+      server.closeAllConnections();
+    }, limit + STOP_GRACE_MS);
+    await closed;
+    clearTimeout(deadline);
+    await engine.close();
+  };
   return () =>
     (closing ??= (async () => {
-      const closed = new Promise<void>((resolve) => {
-        server.close(() => {
-          resolve();
-        });
-      });
-      server.closeIdleConnections();
-      const deadline = setTimeout(() => {
-        server.closeAllConnections();
-      }, limit + STOP_GRACE_MS);
-      await closed;
-      clearTimeout(deadline);
-      await engine.close();
+      const start = performance.now();
+      try {
+        await stop();
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        log.write("error", "error", `The server did not stop cleanly: ${reason}`, {}, true);
+        throw error;
+      }
+      log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
     })());
+}
+
+/**
+ * The browser's start on a listening server: ready once it passed its check, or the server stopped
+ * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
+ */
+function startBrowser(
+  { engine, log, branding }: Routes,
+  ready: ReadyState,
+  stop: () => Promise<void>,
+): Pick<RunningServer, "ready" | "close"> {
+  let stopping = false;
+  const close = () => {
+    stopping = true;
+    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
+    ready.stopping = true;
+    return stop();
+  };
+  const started = engine.start().then(
+    () => {
+      // a browser that started while the server stops makes it ready no more
+      if (stopping) return;
+      ready.browserStarted = true;
+      log.write("info", "info", "ready: the browser started and passed its check");
+    },
+    async (error: unknown) => {
+      if (stopping) return;
+      const problem = describeError(error, branding);
+      const msg = problem?.message ?? "The browser did not start.";
+      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
+      // the reason the browser did not start, even if the stop fails as well
+      await stop().catch(() => undefined);
+      throw new Error(msg, { cause: error });
+    },
+  );
+  return { ready: started, close };
 }
 
 /**
@@ -158,7 +221,7 @@ function stopper(server: Server, engine: ChromiumEngine, limit: number): () => P
 export async function startServer(options: StartOptions): Promise<RunningServer | number> {
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const { settings, branding, logo } = config;
+  const { settings, log, branding, logo } = config;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false, stopping: false };
   const routes: Routes = {
@@ -169,6 +232,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     slots: new Slots(SLOTS),
     ready,
     openapi: openApiDocument(branding),
+    log,
   };
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
@@ -179,29 +243,15 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await listen(server, port, host);
   } catch (error) {
     const reason = (error as NodeJS.ErrnoException).code ?? "an error";
-    options.stderr.write(`The server cannot listen on ${host} port ${String(port)}: ${reason}.\n`);
+    const msg = `The server cannot listen on ${host} port ${String(port)}: ${reason}.`;
+    log.write("error", "error", msg, {}, true);
     await engine.close();
     return START_EXIT_CODE;
   }
-  const stop = stopper(server, engine, settings.jobTimeoutMs);
-  // a stop asked for while the browser starts ends that start: no failure to report
-  let stopping = false;
-  const close = () => {
-    stopping = true;
-    ready.stopping = true;
-    return stop();
-  };
-  const started = engine.start().then(
-    () => {
-      ready.browserStarted = true;
-    },
-    async (error: unknown) => {
-      if (stopping) return;
-      // the reason the browser did not start, even if the stop fails as well
-      await stop().catch(() => undefined);
-      const problem = describeError(error, branding);
-      throw new Error(problem?.message ?? "The browser did not start.", { cause: error });
-    },
-  );
-  return { url: urlOf(server), ready: started, close };
+  const url = urlOf(server);
+  const { level, address } = settings.log;
+  const fields = { url, logLevel: level, logFormat: log.format, logAddress: address };
+  log.write("info", "info", "started", fields, true);
+  const stop = stopper(server, engine, settings.jobTimeoutMs, log);
+  return { url, ...startBrowser(routes, ready, stop) };
 }

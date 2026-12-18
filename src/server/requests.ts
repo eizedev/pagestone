@@ -1,0 +1,117 @@
+// The log line of each request (docs/reference/operations.md#lines): its own id, which the answer
+// carries as X-Request-Id and every problem as `requestId`, the trace id of a W3C traceparent, the
+// route, the status, the outcome, the problem's code and the time it took. A line never holds the
+// path, the query, a header's value other than traceparent's trace id, or anything of the body:
+// a caller types those, and they may hold a report's data. The health probes write no line.
+import { randomBytes } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Fields, Level, Log } from "./log.ts";
+
+/** A request as the log knows it, from its first byte to its answer. */
+export interface RequestScope {
+  /** 11 random characters, in the answer's X-Request-Id and every problem it answers with. */
+  readonly requestId: string;
+  /** 32 hex characters: the trace id of a valid traceparent header, else a new one. */
+  readonly traceId: string;
+  /** The socket's peer, unless `log.address` is `off`. */
+  readonly address: string | undefined;
+  /** When it came, for `ms`. */
+  readonly start: number;
+}
+
+/**
+ * A W3C traceparent (Trace Context, level 1): version, trace id, parent id and flags, each lower-case
+ * hex. Version 00 has these four fields only; a later version may add more after a dash.
+ */
+const TRACEPARENT = /^([\da-f]{2})-([\da-f]{32})-([\da-f]{16})-([\da-f]{2})(-.*)?$/;
+
+/**
+ * The trace id of a valid traceparent, or undefined. An id of zeros is invalid, as is version ff.
+ * @internal exported for its test, which checks headers a fetch would not send.
+ */
+export function traceIdOf(header: string | string[] | undefined): string | undefined {
+  if (typeof header !== "string") return undefined;
+  const match = TRACEPARENT.exec(header.trim());
+  if (match === null) return undefined;
+  const [, version, traceId = "", parentId = "", , rest] = match;
+  if (version === "ff" || (version === "00" && rest !== undefined)) return undefined;
+  if (/^0+$/.test(traceId) || /^0+$/.test(parentId)) return undefined;
+  return traceId;
+}
+
+/** The scope of a request that just came, with the address only when `address` is true. */
+export function scopeOf(message: IncomingMessage, address: boolean): RequestScope {
+  return {
+    requestId: randomBytes(8).toString("base64url"),
+    traceId: traceIdOf(message.headers.traceparent) ?? randomBytes(16).toString("hex"),
+    address: address ? message.socket.remoteAddress : undefined,
+    start: performance.now(),
+  };
+}
+
+/** The scope's fields on each of its lines. */
+export function scopeFields(scope: RequestScope): Fields {
+  return { requestId: scope.requestId, traceId: scope.traceId, address: scope.address };
+}
+
+/** The level of a request's line by its status: info, warn for 4xx, error for 5xx. */
+const levelOfStatus = (status: number): Level =>
+  status >= 500 ? "error" : status >= 400 ? "warn" : "info";
+
+/** What a request's line says beside its scope: the route it reached, if any, and its problem's code. */
+export interface Outcome {
+  /** The route, such as `POST /v1/render`: a fixed text, never the path the caller sent. */
+  readonly route?: string | undefined;
+  /** The code of the problem it answered with. */
+  readonly code?: string | undefined;
+  /** For a request that reached no route: why, such as `not_found`. */
+  readonly reason?: string | undefined;
+}
+
+/** What a request's handler notes for its line while it runs. */
+export type Said = { -readonly [K in keyof Outcome]: Outcome[K] };
+
+/**
+ * Writes the line of a request once its answer is written or its connection closed: `request` for
+ * one that reached a route, `refused` for one that did not, at debug for a path or method nobody
+ * serves. A caller that went away before its answer ended gets `outcome` `error`, no status and
+ * the reason `gone` at warn; an answer the server broke off, the reason `broken` at error.
+ * `outcome` gives undefined for a request that writes no line: a health probe.
+ */
+export function logOnClose(
+  log: Log,
+  scope: RequestScope,
+  response: ServerResponse,
+  outcome: () => Outcome | undefined,
+): void {
+  response.once("close", () => {
+    const said = outcome();
+    if (said === undefined) return;
+    const { route, code, reason } = said;
+    const finished = response.writableFinished;
+    const status = finished ? response.statusCode : undefined;
+    const failed = status === undefined || status >= 400;
+    const event = route === undefined ? "refused" : "request";
+    const level =
+      status === undefined
+        ? reason === "broken"
+          ? "error"
+          : "warn"
+        : reason === "not_found" || reason === "method_not_allowed"
+          ? "debug"
+          : levelOfStatus(status);
+    const what = route ?? "request refused";
+    const msg = finished
+      ? `${what}: ${String(status)}${code === undefined ? "" : ` ${code}`}`
+      : `${what}: ${reason === "broken" ? "the answer broke off" : "the caller went away"}`;
+    log.write(level, event, msg, {
+      ...scopeFields(scope),
+      route,
+      status,
+      outcome: failed ? "error" : "ok",
+      code: failed ? code : undefined,
+      reason: finished ? reason : (reason ?? "gone"),
+      ms: Math.round(performance.now() - scope.start),
+    });
+  });
+}

@@ -185,3 +185,40 @@ suite("the server's settings", () => {
     assert.equal(file.problems.length, 2);
   });
 });
+
+suite("the log's settings", () => {
+  test("log every request at info, in the format auto picks, with the address, by default", () => {
+    assert.deepEqual(settingsWith().log, { level: "info", format: "auto", address: "on" });
+  });
+
+  test("take one of their words, from a variable or the file", () => {
+    const env = settingsFromEnvironment({
+      PAGESTONE_LOG_LEVEL: "warn",
+      PAGESTONE_LOG_FORMAT: "json",
+      PAGESTONE_LOG_ADDRESS: "off",
+    });
+    assert.deepEqual(settingsOf(env).log, { level: "warn", format: "json", address: "off" });
+    const file = settingsFromObject({ log: { level: "off" } }, "config.json");
+    assert.deepEqual(settingsOf(file).log, { level: "off", format: "auto", address: "on" });
+  });
+
+  test("refuse any other word, its case too, and a value that is no text", () => {
+    const env = settingsFromEnvironment({
+      PAGESTONE_LOG_LEVEL: "verbose",
+      PAGESTONE_LOG_FORMAT: "JSON",
+      PAGESTONE_LOG_ADRESS: "off",
+    });
+    assert.deepEqual(
+      env.problems.map(({ source, message }) => `${source}: ${message}`),
+      [
+        'PAGESTONE_LOG_LEVEL: "verbose" is not one of debug, info, warn, error, off.',
+        'PAGESTONE_LOG_FORMAT: "JSON" is not one of auto, text, json.',
+        "PAGESTONE_LOG_ADRESS: There is no such setting. Did you mean PAGESTONE_LOG_ADDRESS?",
+      ],
+    );
+    const file = settingsFromObject({ log: { address: true } }, "c");
+    assert.deepEqual(file.problems, [
+      { source: "c, log.address", message: "true is not one of on, off." },
+    ]);
+  });
+});
