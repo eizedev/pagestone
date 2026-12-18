@@ -16,6 +16,8 @@ service and its PDFs take your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
 
 <picture>
+  <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
+  <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
   <img src="docs/images/flow-light.svg" alt="Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.">
 </picture>
