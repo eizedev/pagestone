@@ -76,7 +76,7 @@ suite("the value axis", () => {
     assert.ok(Number(line[0]) >= 99, line.join(", "));
     assert.ok(axis({ chart: "bar" }).includes("0"));
     assert.ok(axis({ chart: "line", area: true }).includes("0"));
-    // values all the same still get a scale around them
+    // values all the same have no span to fit: their axis starts at zero
     const flat: Table = {
       columns: ["month", "uptime"],
       rows: [
@@ -90,7 +90,7 @@ suite("the value axis", () => {
         data: () => flat,
       }),
     ).filter((text) => /^\d/.test(text ?? ""));
-    assert.ok(ticks.length > 1, ticks.join(", "));
+    assert.ok(ticks.length > 1 && ticks.includes("0"), ticks.join(", "));
   });
 });
 
