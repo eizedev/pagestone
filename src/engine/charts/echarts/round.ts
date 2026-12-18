@@ -29,7 +29,8 @@ export function checkPercentPie(
   if (format?.style !== "percent") return;
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   if (Math.abs(whole - 100) > PERCENT_SLACK) {
-    const message = `The slices add up to ${String(Math.round(whole))} %, not 100, so each label shows a percentage its slice does not have.`;
+    const message =
+      "The slices do not add up to 100, so each label shows a percentage its slice does not have.";
     // the chart's number format, which a chart block names in its field `number`
     warn(warning("pie-percent-sum", message, "/number"));
   }

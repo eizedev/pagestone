@@ -1,6 +1,6 @@
 // Heatmaps: values in a grid of two category axes, as shades from the subtle surface to the accent.
 import type { HeatmapSeriesOption } from "echarts/charts";
-import { categoryText } from "../formats.ts";
+import { categoryKey, categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
 import { axisLabels, labelWidth } from "./labels.ts";
@@ -55,10 +55,24 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
   const text = (each: HeatmapChart["x"]) => each.map((c) => categoryText(c, ctx.formats));
   const [columns, rows] = [text(chart.x), text(chart.y)];
   const rowBand = plotHeight(ctx, chart.title, 1) / Math.max(rows.length, 1);
-  const y = axisLabels(rows, { band: rowBand, stacked: true, side }, size, "/y", ctx.warn);
+  const y = axisLabels(
+    rows,
+    { band: rowBand, stacked: true, side },
+    size,
+    "/y",
+    ctx.warn,
+    chart.y.map(categoryKey),
+  );
   const left = Math.max(0, ...y.labels.map((label) => labelWidth(label, size))) + LABEL_MARGIN;
   const band = (ctx.width - ctx.theme.gap.medium - left) / Math.max(columns.length, 1);
-  const x = axisLabels(columns, { band, stacked: false, side }, size, "/x", ctx.warn);
+  const x = axisLabels(
+    columns,
+    { band, stacked: false, side },
+    size,
+    "/x",
+    ctx.warn,
+    chart.x.map(categoryKey),
+  );
   return { x, y };
 }
 

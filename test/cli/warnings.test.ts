@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { pagestone, problem } from "./run.ts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { pagestone, problem, scratch } from "./run.ts";
 
 /** A request whose pie has only slices of 0: it prints, with the warning pie-all-zero. */
 const ZERO_PIE = JSON.stringify({
@@ -73,6 +75,25 @@ suite("warnings", () => {
     assert.equal(result.code, EXIT_CODES.input);
     assert.match(result.stderr, /\(render-warnings\)/);
   });
+});
+
+test("render writes the PDF, then the warnings; --fail-on warning writes no PDF", async () => {
+  const work = scratch();
+  try {
+    const pdf = join(work.dir, "report.pdf");
+    const printed = await pagestone(["render", "-o", pdf], { stdin: ZERO_PIE });
+    assert.equal(printed.code, EXIT_CODES.ok, printed.stderr);
+    assert.ok(existsSync(pdf));
+    assert.match(printed.stderr, /\(pie-all-zero\)/);
+    const strict = join(work.dir, "strict.pdf");
+    const failed = await pagestone(["render", "--fail-on", "warning", "-o", strict], {
+      stdin: ZERO_PIE,
+    });
+    assert.equal(failed.code, EXIT_CODES.input);
+    assert.ok(!existsSync(strict));
+  } finally {
+    work.remove();
+  }
 });
 
 suite("explain", () => {

@@ -22,6 +22,10 @@ No release has a breaking change yet.
 Who is affected: MCP clients. The descriptions of `validate_report`, `render_report` and `get_job`,
 and their output schemas, now name the report's [warnings](reference/mcp.md#warnings).
 
+`validate_report` now checks a request as `POST /v1/validate` does, data and blocks too. Over
+HTTP it takes its turn in the wait list, so it can answer `server-busy` and `job-timeout` as a
+render does.
+
 What to do: reconnect the client, so it reads the new descriptions.
 
 <!-- The first break adds a section "In the next release { #next }" above the releases; RELEASING.md

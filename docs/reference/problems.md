@@ -54,7 +54,7 @@ the command line, in Problem Details.
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="chart-labels-ambiguous"></span>`chart-labels-ambiguous` | warning | Two different names, such as categories or series, print as the same label once shortened to their room, so a reader cannot tell them apart. | Shorten the names so they differ early on, or give the chart more room. [more](../concepts/charts.md#labels-are-text) |
+| <span id="chart-labels-ambiguous"></span>`chart-labels-ambiguous` | warning | Two different categories, rows, columns or series print as the same label, once formatted, such as two hours of one day in a date format, or shortened to their room. A reader cannot tell them apart. | Shorten the names so they differ early on, or give dates a format that tells them apart, such as one with the hour. [more](../concepts/charts.md#labels-are-text) |
 | <span id="chart-labels-skipped"></span>`chart-labels-skipped` | warning | The axis has no room for every label, so only every k-th label prints. | Show fewer categories, such as weeks instead of days, or a table for this many. [more](../concepts/charts.md#labels-are-text) |
 | <span id="pie-all-zero"></span>`pie-all-zero` | warning | Every slice of a pie is 0, so the pie draws no slice. | Check the data set; a pie shows shares of a whole above 0. [more](../concepts/charts.md#pie) |
 | <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
@@ -90,7 +90,7 @@ the command line, in Problem Details.
 | <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#errors) |
 | <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#errors) |
 | <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
-| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. [more](../concepts/data.md#errors) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#errors) |
 
 ## Blocks, charts, text and diagrams
 

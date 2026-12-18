@@ -95,6 +95,22 @@ suite("labels that print as the same text", () => {
     assert.deepEqual(await warningsOf(bar(short)), []);
     assert.ok((await barTexts(short)).includes("six"));
   });
+});
+
+suite("dates that format as the same text", () => {
+  test("such as two hours of one day as dates, warn too", async () => {
+    const hour = 3_600_000;
+    const day = (ms: number) => ({ kind: "date", ms });
+    const chart = (categories: unknown[]) => ({
+      type: "line",
+      categories,
+      series: [{ name: "s", values: categories.map((_, i) => i + 1) }],
+    });
+    assert.deepEqual(await warningsOf(chart([day(0), day(hour), day(2 * hour)])), [
+      { code: "chart-labels-ambiguous", path: "/categories" },
+    ]);
+    assert.deepEqual(await warningsOf(chart([day(0), day(24 * hour)])), []);
+  });
 
   test("of a heatmap's rows and columns, and of a legend, warn the same way", async () => {
     const long = (n: string) => `${"Long row name of a heatmap ".repeat(3)}${n}`;

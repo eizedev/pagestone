@@ -202,11 +202,10 @@ Every category, every row and column of a heatmap, and every series in the legen
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
-label print, with the warning `chart-labels-ambiguous` at the field that holds them, such as
-`category`, `x`, `y` or `series`: shorten them so they differ early on. A dense axis that prints
-every k-th label warns with `chart-labels-skipped`. At 480 points wide, six categories have
-room for about 15 characters on each line, fewer beside wide value labels.
+font, Inter, as the PDF prints it; see [fonts](#fonts). At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels. Two names or dates that
+print alike, shortened or formatted, warn with `chart-labels-ambiguous` at their field, such as
+`category`; a dense axis warns with `chart-labels-skipped` ([problems](../reference/problems.md)).
 
 ## Numbers and dates
 

@@ -38,6 +38,13 @@ export function chartFormats(
 }
 
 /** A category as the text its axis shows. */
+/**
+ * What tells two categories apart, whatever they print as: a text, or a date by its instant, so
+ * two hours that a date-only format prints alike stay two.
+ */
+export const categoryKey = (category: Category): string =>
+  typeof category === "string" ? `text:${category}` : `date:${String(category.ms)}`;
+
 export function categoryText(category: Category, formats: ChartFormats): string {
   return typeof category === "string" ? category : formats.date(category);
 }

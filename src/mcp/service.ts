@@ -14,6 +14,8 @@ export interface ToolProblem {
   readonly detail: string;
   readonly hint?: string;
   readonly retryAfterSeconds?: number;
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
   readonly [field: string]: unknown;
 }
 

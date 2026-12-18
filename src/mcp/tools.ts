@@ -182,8 +182,17 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
  * The text of a problem for the model: its code, detail and hint in a line, then all of it as
  * JSON, so a client that shows only the text still has every schema error.
  */
-const problemText = (problem: ToolProblem) =>
-  `${problem.code}: ${problem.detail}${problem.hint === undefined ? "" : ` ${problem.hint}`}\n${JSON.stringify(problem)}`;
+function problemText(problem: ToolProblem): string {
+  const hint = problem.hint === undefined ? "" : ` ${problem.hint}`;
+  const lines = (problem.warnings ?? []).map(warningLine);
+  return [`${problem.code}: ${problem.detail}${hint}`, ...lines, JSON.stringify(problem)].join(
+    "\n",
+  );
+}
+
+/** One warning as a line the model reads: its code, place, message and hint. */
+const warningLine = ({ code, path, message, hint }: RenderWarning) =>
+  `- ${code}${path === undefined ? "" : ` at ${path}`}: ${message} ${hint}`;
 
 /**
  * The warnings of a result for the model, before anything else: how many, that the user must
@@ -197,10 +206,7 @@ function warningsText(value: object): string | undefined {
     "valid" in value
       ? `Valid, but it would print with ${count}. Fix the request, or tell the user before rendering it:`
       : `Printed with ${count}. Check them and tell the user before using the PDF:`;
-  const lines = warnings.map(
-    ({ code, path, message, hint }) =>
-      `- ${code}${path === undefined ? "" : ` at ${path}`}: ${message} ${hint}`,
-  );
+  const lines = warnings.map(warningLine);
   return [lead, ...lines].join("\n");
 }
 

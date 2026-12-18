@@ -155,6 +155,7 @@ export function axisLabels(
   size: number,
   path: string,
   warn: Warn,
+  keys: readonly string[] = names,
 ): AxisLabels {
   const line = lineHeight(size);
   const room1 = room.band - size / 2;
@@ -163,7 +164,7 @@ export function axisLabels(
     const width = room.stacked ? room.side : room1;
     const lines = room.stacked ? Math.min(2, Math.floor(room1 / line)) : 2;
     const shown = names.map((name) => fitLabel(name, width, size, lines));
-    return { labels: distinctLabels(names, shown, path, warn), interval: 0 };
+    return { labels: distinctLabels(keys, shown, path, warn), interval: 0 };
   }
   const count = Math.max(names.length, 1);
   const first = names.map((name) => fitLabel(name, room.side, size, 1));
@@ -178,5 +179,5 @@ export function axisLabels(
     const message = `The axis has no room for all ${String(names.length)} labels: one in every ${String(every)} prints.`;
     warn(warning("chart-labels-skipped", message, path));
   }
-  return { labels: distinctLabels(names, shown, path, warn, every), interval: every - 1 };
+  return { labels: distinctLabels(keys, shown, path, warn, every), interval: every - 1 };
 }

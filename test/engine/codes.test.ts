@@ -61,6 +61,12 @@ suite("the catalogue of codes", () => {
     }
   });
 
+  test("exactly the warnings have the level warning", () => {
+    for (const [code, entry] of Object.entries(CODES)) {
+      assert.equal(entry.level === "warning", entry.area === "warnings", code);
+    }
+  });
+
   test("a docs page's address is the one the site publishes", () => {
     assert.equal(sitePage("concepts/printing.md#the-sandbox"), "concepts/printing/#the-sandbox");
     assert.equal(sitePage("concepts/index.md#the-time-limit"), "concepts/#the-time-limit");

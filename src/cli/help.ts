@@ -28,7 +28,9 @@ started, 5 an unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
-const JSON_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
+const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
+
+const JSON_WARNINGS_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
                       error.`;
 
 const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
@@ -52,7 +54,7 @@ Options:
                       to standard output, unless that is a terminal.
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
-${JSON_OPTION}
+${JSON_WARNINGS_OPTION}
   -h, --help          Show this help.
 
 Examples:
@@ -64,13 +66,12 @@ const VALIDATE = `Usage: {name} validate [request] [options]
 Checks a render request against the schemas and lists every error. Then reads its data
 sets and renders its blocks as render does, charts included, and stops at the first error.
 It prints nothing, but lists the warnings. Diagrams, which it does not draw or measure,
-and the template are left
-to render. ${REQUEST}
+and the template are left to render. ${REQUEST}
 
 Options:
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
-${JSON_OPTION}
+${JSON_WARNINGS_OPTION}
   -h, --help          Show this help.
 
 Examples:

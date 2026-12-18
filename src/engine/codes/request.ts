@@ -4,8 +4,8 @@ import { entry, inArea } from "./entry.ts";
 export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "chart-labels-ambiguous": entry(
     "warning",
-    "Two different names, such as categories or series, print as the same label once shortened to their room, so a reader cannot tell them apart.",
-    "Shorten the names so they differ early on, or give the chart more room.",
+    "Two different categories, rows, columns or series print as the same label, once formatted, such as two hours of one day in a date format, or shortened to their room. A reader cannot tell them apart.",
+    "Shorten the names so they differ early on, or give dates a format that tells them apart, such as one with the hour.",
     {
       example:
         'Two categories "Customer portal reporting north" and "... south" in a narrow bar chart.',
@@ -156,6 +156,6 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
   content: entry(
     "critical",
     "A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
-    "Give each data set its content once, by its name.",
+    "Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template.",
   ),
 });
