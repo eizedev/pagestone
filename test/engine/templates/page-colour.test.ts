@@ -57,12 +57,17 @@ async function coloursInPage(input: {
   });
 }
 
-/** Near each corner of the sheet, in the margins, as shares of its width and height. */
-const CORNERS = [
+/**
+ * Points in the margins, as shares of the sheet's width and height: near each corner, and in the
+ * top and bottom margins beside the header and the page number, clear of their text.
+ */
+const MARGIN_POINTS = [
   [0.01, 0.01],
   [0.99, 0.01],
   [0.01, 0.99],
   [0.99, 0.99],
+  [0.7, 0.05],
+  [0.7, 0.975],
 ] as const;
 
 let engine: ChromiumEngine;
@@ -78,12 +83,12 @@ after(async () => {
   await closeChromium(browser);
 });
 
-/** The colours near the corners of every page of a request printed with the dark design. */
-async function cornersOf(request: RenderRequest): Promise<number[][][]> {
+/** The colours in the margins of every page of a request printed with the dark design. */
+async function marginColours(request: RenderRequest): Promise<number[][][]> {
   const pdf = await renderPdf({ ...request, tokens: darkDesign }, { engine });
   const drawn = await drawPages(page, pdf, [], { scale: 1, threshold: 0 });
   return Promise.all(
-    drawn.map(({ png }) => page.evaluate(coloursInPage, { png, points: [...CORNERS] })),
+    drawn.map(({ png }) => page.evaluate(coloursInPage, { png, points: [...MARGIN_POINTS] })),
   );
 }
 
@@ -93,8 +98,8 @@ suite("the page colour in print", () => {
     test(`${name}: the margins of every page take the design's page colour`, async () => {
       const request = examples().get(name);
       assert.ok(request, name);
-      for (const [index, corners] of (await cornersOf(request)).entries()) {
-        for (const rgb of corners) {
+      for (const [index, colours] of (await marginColours(request)).entries()) {
+        for (const rgb of colours) {
           // pdf.js may round a channel by one
           const off = Math.max(...rgb.map((channel, i) => Math.abs(channel - (DARK[i] ?? 0))));
           assert.ok(off <= 1, `page ${String(index + 1)}: ${rgb.join(", ")}`);

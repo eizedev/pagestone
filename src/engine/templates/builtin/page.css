@@ -2,8 +2,8 @@
  * The page of the built-in templates, from the design tokens: its size, margins and colour, the
  * report's title at the top of each page (set in document.liquid, the one place that reads it) and
  * the page number of all pages at the foot. A cover's page (the CSS page ps-cover, blocks.css) has
- * neither. The number has no words, so it reads the same in
- * every language. A margin box inherits nothing from the body: it names its font itself.
+ * neither. The number has no words, so it reads the same in every language. A margin box inherits
+ * nothing from the body: it names its font itself.
  */
 @page {
   size: var(--ps-page-width) var(--ps-page-height);
