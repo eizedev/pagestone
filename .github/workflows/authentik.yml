@@ -2,7 +2,7 @@
 # test/authentik/compose.yaml. It proves that the server reads Authentik's own access tokens, which
 # the tests with a local issuer cannot. It runs for a pull request that changes the sign-in, every
 # week for a new Authentik, and by hand. Not a required check: Authentik's start takes minutes and
-# depends on its images.
+# depends on its images. Read its result before you merge a change to the sign-in.
 name: Authentik
 
 on:

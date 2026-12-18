@@ -212,10 +212,9 @@ touches none of them, look at what changed on the runner, such as its Ubuntu ima
 - The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
   page title repeats the site name.
 - `whole-change`: the description answers the template's whole-change check
-  ([pull request](#pull-request)), read by
-  [`scripts/whole-change.ts`](scripts/whole-change.ts). Its own workflow,
-  [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the description is
-  edited.
+  ([pull request](#pull-request)), read by [`scripts/whole-change.ts`](scripts/whole-change.ts). Its
+  own workflow, [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the
+  description is edited.
 - `done`, the one check a merge requires. It passes only when every other job passed.
 
 A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
@@ -235,10 +234,7 @@ so no update is merged before its checks ran on what was read.
   when started by hand, on all of `src/` on main, and keeps the open issue "Mutation testing: missed
   mutants on main" up to date: turn a real gap there into a test. It runs on a pull request only
   when someone adds the label `mutation`, and never holds up a merge.
-- [`authentik.yml`](.github/workflows/authentik.yml) signs in with a real Authentik's access tokens
-  ([`authentik.check.ts`](test/authentik/authentik.check.ts)): for a pull request that changes the
-  sign-in, every Monday and by hand. Authentik takes minutes to start, so it is not part of `done`:
-  read its result before you merge a change to the sign-in.
+- [`authentik.yml`](.github/workflows/authentik.yml) checks the sign-in against a real Authentik.
 
 ## Changelog and commits
 
