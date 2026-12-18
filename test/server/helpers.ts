@@ -147,6 +147,20 @@ export async function started(
   return Object.assign(result, { server: running, engine });
 }
 
+/** A line of a started server's log, parsed. */
+export type LogLine = Record<string, unknown>;
+
+/** The JSON lines a started server wrote, each parsed; a line that is no JSON fails. */
+export function linesOf(running: Pick<Started, "stderr">): LogLine[] {
+  return running.stderr
+    .split("\n")
+    .filter((text) => text !== "")
+    .map((text) => JSON.parse(text) as LogLine);
+}
+
+/** Waits until an answer's connection closed and its line is written. */
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
 /** A valid render request: the invoice example, with nothing to read from elsewhere. */
 export function invoice(): RenderRequest {
   return JSON.parse(readExample("invoice.json")) as RenderRequest;
