@@ -115,11 +115,11 @@ export const VENDORED_BUDGET_KIB = 7000;
  * The most the container image (docker/Dockerfile) may take, in MiB: its files, as `du` counts
  * them inside the image IMAGE_TAG (measureImage says why not Docker's own numbers). Most of it is
  * the base image, the print browser and the dependencies; the budget catches a build tool, a cache
- * or a second browser that should not be in it. Measured on CI after the image left out what
- * printing never reads (#243): 553.8 MiB on amd64 and 575.5 MiB on arm64. The budget leaves about
- * 10 % above the larger.
+ * or a second browser that should not be in it. Measured on CI after the package carried ECharts'
+ * one build (#226): 529 MiB on amd64 and 550.8 MiB on arm64. The budget leaves about 10 % above
+ * the larger.
  */
-const IMAGE_BUDGET_MIB = 635;
+const IMAGE_BUDGET_MIB = 606;
 
 /** The image's name in docker/compose.yaml, which CI builds and checks (ci.yml, job "image"). */
 const IMAGE_TAG = "pagestone";
