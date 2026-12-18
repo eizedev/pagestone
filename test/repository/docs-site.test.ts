@@ -55,5 +55,6 @@ test("robots.txt names the sitemap at the site's address", () => {
   const site = /^site_url = "([^"]+)"$/m.exec(config)?.[1] ?? "";
   assert.ok(site.startsWith("https://"), "zensical.toml has no https site_url");
   const robots = readFileSync(new URL("docs/robots.txt", root), "utf8");
-  assert.match(robots, new RegExp(`^Sitemap: ${site.replace(/[.]/g, "\\.")}sitemap\\.xml$`, "m"));
+  const sitemaps = robots.split("\n").filter((line) => line.startsWith("Sitemap:"));
+  assert.deepEqual(sitemaps, [`Sitemap: ${new URL("sitemap.xml", site).href}`]);
 });
