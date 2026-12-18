@@ -101,10 +101,11 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
       {
         type: "pie",
         silent: true,
-        // slices that add up to 0 draw nothing, not equal slices of what is not there
-        stillShowZeroSum: false,
         ...pieLayout(ctx, chart),
-        data: chart.slices.map((slice, i) => {
+        // slices that add up to 0 draw nothing: not equal slices, lines where slices would be or
+        // the circle ECharts draws for a pie of no slices
+        showEmptyCircle: false,
+        data: (whole === 0 ? [] : chart.slices).map((slice, i) => {
           const colour = seriesColour(theme, i);
           return {
             name: slice.label,

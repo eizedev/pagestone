@@ -179,6 +179,20 @@ each setting, and `server.publicUrl` above.
 
 <!-- End of the written table. -->
 
+## The render's settings
+
+From which level every render fails instead of printing: `critical`, the default, prints with
+warnings; `warning` fails on any warning. A request's `failOn` and the command line's `--fail-on`
+can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
+
+<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `render.failOn` | `PAGESTONE_RENDER_FAIL_ON` | `critical` | `critical`, `warning` | [why](../reference/problems.md#failing-on-warnings) |
+
+<!-- End of the written table. -->
+
 ## The server's sign-in
 
 `auth.tokens` is the list of static tokens the REST server signs callers in with, and

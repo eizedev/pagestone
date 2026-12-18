@@ -2,7 +2,7 @@
 // labels a chart had to skip. A warning does not stop a render; the PDF prints and the caller gets
 // the list beside it. The operator's `render.failOn` sets from which level a render fails instead,
 // and a request or a command may only make that stricter (decision on #330). Each code is public
-// interface, listed with its meaning on docs/reference/warnings.md.
+// interface, listed with its meaning on docs/reference/problems.md.
 
 /** The levels a render may fail from: `critical` fails only on errors, `warning` on any warning. */
 export const FAIL_ON = Object.freeze(["critical", "warning"] as const);
@@ -21,7 +21,7 @@ const HINTS = {
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
 } as const;
 
-/** The code of a warning, as docs/reference/warnings.md lists it. */
+/** The code of a warning, as docs/reference/problems.md lists it. */
 export type WarningCode = keyof typeof HINTS;
 
 /** One warning, in the shape of an error's item: its code, what happened, where, and what to do. */

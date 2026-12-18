@@ -347,7 +347,12 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
-  choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, "reference/warnings.md#failing-on-warnings"),
+  choice(
+    "render.failOn",
+    FAIL_ON,
+    RENDER_DEFAULTS.failOn,
+    "reference/problems.md#failing-on-warnings",
+  ),
   Object.freeze({
     kind: "boolean",
     key: "webhooks.enabled",

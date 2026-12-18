@@ -1,5 +1,5 @@
 // What the server says of a report's warnings beside the answer itself
-// (docs/reference/warnings.md): the headers of a PDF from /v1/render, and the codes on a log line.
+// (docs/reference/problems.md): the headers of a PDF from /v1/render, and the codes on a log line.
 // The full list, with messages and hints, is in /v1/validate, the job and its webhook.
 import type { RenderWarning } from "../engine/index.ts";
 

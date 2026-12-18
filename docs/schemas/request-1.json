@@ -128,6 +128,11 @@
         }
       },
       "required": []
+    },
+    "failOn": {
+      "type": "string",
+      "description": "The level this render fails from: `warning` fails it on any warning, with no PDF. It can only make the operator's setting render.failOn stricter, never looser. Default: the operator's setting, which is `critical` unless set.",
+      "enum": ["critical", "warning"]
     }
   },
   "required": ["schemaVersion", "report"]

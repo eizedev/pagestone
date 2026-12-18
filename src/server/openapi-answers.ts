@@ -11,7 +11,7 @@ export type Operation = { responses: object; [field: string]: unknown };
 /** The operations of the document, by path and method. */
 export type Paths = Record<string, Record<string, Operation>>;
 
-/** A report's warnings (docs/reference/warnings.md): what prints, but looks poor. */
+/** A report's warnings (docs/reference/problems.md): what prints, but looks poor. */
 export const WARNINGS: Schema = {
   type: "array",
   items: {
