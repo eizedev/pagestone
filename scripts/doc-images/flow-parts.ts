@@ -1,0 +1,117 @@
+// The parts both flow diagrams draw: the wide one, with columns from left to right, and the narrow
+// one for phones, from top to bottom. Each part is drawn at the position it is given, so the two
+// layouts differ only in where the parts go and how the arrows run between them.
+import type { Palette } from "./palette.ts";
+import { closed, polygon, rect, stroke, text } from "./svg.ts";
+
+/** The text sizes: a box's title and its quieter second line. */
+export const TITLE = 16;
+export const SUB = 13.5;
+
+/** One sentence for both diagrams: their SVG title and the alt text where they are shown. */
+export const FLOW_TITLE =
+  "Scripts, applications and AI clients send data, text, a report schema and design tokens in " +
+  "one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.";
+
+export interface Area {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A part's heading above its boxes. */
+export function heading(s: string, x: number, y: number, c: Palette): string {
+  return text(s, { x, y, size: 13, weight: 600, fill: c.sub });
+}
+
+/** A box's two lines: a title and a quieter line below it. */
+export function lines(title: string, sub: string, x: number, y: number, c: Palette): string {
+  return (
+    text(title, { x, y, size: TITLE, weight: 600, fill: c.text }) +
+    text(sub, { x, y: y + 21, size: SUB, fill: c.sub })
+  );
+}
+
+/** The senders: title and how they call. */
+export const SENDER_LIST: readonly (readonly [string, string])[] = [
+  ["Scripts", "command line or REST"],
+  ["Applications", "REST"],
+  ["AI clients", "an LLM over MCP"],
+];
+
+/** The four rows of the one call inside its box: data and text, the schema and the tokens. */
+export function callRows(box: Area, c: Palette): string[] {
+  const rows: [string, string, string][] = [
+    ["Data", "JSON or CSV", c.green],
+    ["Text", "Markdown or HTML", c.green],
+    ["Report schema", "which blocks go where", c.blue],
+    ["Design tokens", "how it looks", c.yellow],
+  ];
+  const pad = 10;
+  const gap = 8;
+  const height = (box.height - 2 * pad - 3 * gap) / 4;
+  return rows.flatMap(([title, sub, colour], i) => {
+    const y = box.y + pad + i * (height + gap);
+    return [
+      rect({ x: box.x + pad, y, width: 6, height, radius: 3, fill: colour }),
+      lines(title, sub, box.x + pad + 18, y + 23, c),
+    ];
+  });
+}
+
+/** The engine's three lines, the first baseline at `y`. */
+export function engineLines(x: number, y: number, c: Palette): string[] {
+  return [
+    text("Engine", { x, y, size: TITLE, weight: 600, fill: c.text }),
+    text("lays out the blocks", { x, y: y + 21, size: SUB, fill: c.sub }),
+    text("draws charts and diagrams", { x, y: y + 41, size: SUB, fill: c.sub }),
+  ];
+}
+
+/** The sandbox with the Chromium that prints in it. */
+export function sandbox(box: Area, c: Palette): string[] {
+  return [
+    rect({ ...box, radius: 8, stroke: c.sub, dash: "5 4" }),
+    lines("Chromium", "headless, sandboxed", box.x + 16, box.y + 34, c),
+    text("prints the PDF", { x: box.x + 16, y: box.y + 75, size: SUB, fill: c.sub }),
+  ];
+}
+
+/** The finished PDF in the style of the Pagestone icon. */
+export function pdfIcon(box: Area & { fold: number }, c: Palette): string[] {
+  const { x, y, width: w, height: h, fold } = box;
+  const light = c.name === "light";
+  const outline: [number, number][] = [
+    [x, y],
+    [x + w - fold, y],
+    [x + w, y + fold],
+    [x + w, y + h],
+    [x, y + h],
+  ];
+  const bars = [0.45, 0.75, 0.55, 0.95].map((v, i) =>
+    rect({
+      x: x + 14 + i * 16,
+      y: y + 76 - 38 * v,
+      width: 10,
+      height: 38 * v,
+      radius: 2,
+      fill: c.green,
+    }),
+  );
+  return [
+    polygon(outline, light ? c.bg : c.text),
+    light ? stroke(closed(outline), c.text) : "",
+    polygon(
+      [
+        [x + w - fold, y],
+        [x + w - fold, y + fold],
+        [x + w, y + fold],
+      ],
+      light ? c.text : c.sub,
+    ),
+    rect({ x: x + 14, y: y + 16, width: 36, height: 7, radius: 2, fill: c.blue }),
+    ...bars,
+    rect({ x: x + 14, y: y + h - 24, width: w - 28, height: 10, radius: 3, fill: c.yellow }),
+  ];
+}
