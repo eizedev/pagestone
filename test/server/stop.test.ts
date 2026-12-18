@@ -5,20 +5,47 @@ import assert from "node:assert/strict";
 import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
-import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import {
+  FAKE_PDF,
+  fakeEngine,
+  freePort,
+  invoice,
+  postJson,
+  started,
+  type Started,
+} from "./helpers.ts";
+
+/**
+ * Holds the next print of `running` until `finish` is called: `printing` settles when the print
+ * has begun.
+ */
+function heldPrint(running: Started): { printing: Promise<void>; finish: () => void } {
+  let finish: () => void = () => {
+    throw new Error("finish before the print began");
+  };
+  const printing = new Promise<void>((begun) => {
+    running.engine.print = () =>
+      new Promise((resolve) => {
+        finish = () => {
+          resolve(FAKE_PDF);
+        };
+        begun();
+      });
+  });
+  return {
+    printing,
+    finish: () => {
+      finish();
+    },
+  };
+}
 
 test("a stop lets the render that runs finish and answer", async () => {
   const running = await started();
-  let finish: () => void = () => undefined;
-  running.engine.print = () =>
-    new Promise(
-      (resolve) =>
-        (finish = () => {
-          resolve(FAKE_PDF);
-        }),
-    );
+  const { printing, finish } = heldPrint(running);
   const answer = postJson(running.server, "/v1/render", invoice());
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  // the stop begins once the render prints, however long the way there takes on a busy machine
+  await printing;
   let stopped = false;
   const stop = running.server.close().then(() => (stopped = true));
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -31,22 +58,16 @@ test("a stop lets the render that runs finish and answer", async () => {
 
 test("a caller that leaves while it waits is never rendered", async () => {
   const running = await started();
-  let prints = 0;
-  let finish: () => void = () => undefined;
-  running.engine.print = () => {
-    prints += 1;
-    return prints === 1
-      ? new Promise(
-          (resolve) =>
-            (finish = () => {
-              resolve(FAKE_PDF);
-            }),
-        )
-      : Promise.resolve(FAKE_PDF);
-  };
+  const { printing, finish } = heldPrint(running);
   try {
     const first = postJson(running.server, "/v1/render", invoice());
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await printing;
+    // the prints after the held one
+    let prints = 0;
+    running.engine.print = () => {
+      prints += 1;
+      return Promise.resolve(FAKE_PDF);
+    };
     const leaving = new AbortController();
     const second = fetch(new URL("/v1/render", running.server.url), {
       method: "POST",
@@ -61,7 +82,7 @@ test("a caller that leaves while it waits is never rendered", async () => {
     finish();
     assert.equal((await first).status, 200);
     assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);
-    assert.equal(prints, 2);
+    assert.equal(prints, 1);
   } finally {
     await running.server.close();
   }
