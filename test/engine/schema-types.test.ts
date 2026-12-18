@@ -132,7 +132,7 @@ test("a report typed in TypeScript is one the schema accepts", () => {
     sections: [{ blocks: [{ type: "heading", text: "Overview", level: 2 }] }],
   };
   // @ts-expect-error a block type the schema does not have is no Report either
-  const unknown: Report = { schemaVersion: 1, sections: [{ blocks: [{ type: "chart" }] }] };
+  const unknown: Report = { schemaVersion: 1, sections: [{ blocks: [{ type: "map" }] }] };
   assert.equal(validateReport(report).valid, true);
   assert.equal(validateReport(unknown).valid, false);
 });

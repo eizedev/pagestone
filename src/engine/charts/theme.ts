@@ -4,7 +4,9 @@
 // attributes. Lengths become CSS pixels, the unit
 // ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
-import { srgb } from "../tokens/dtcg.ts";
+import { cssValues, type CssValues } from "../tokens/css.ts";
+import { resolveTokens, srgb, type TokenGroup } from "../tokens/dtcg.ts";
+import { aliases, tokens } from "../tokens/generated/default.ts";
 import { cssPixels, type DimensionUnit } from "../tokens/values.ts";
 import { ChartError } from "./limits.ts";
 
@@ -28,6 +30,44 @@ export interface ChartDesign {
   };
   readonly space: { readonly "3": string; readonly "4": string };
   readonly border: { readonly width: string; readonly "width-strong": string };
+}
+
+/**
+ * The design a chart of a report is drawn with: the default design's tokens with the request's in
+ * their place, as the stylesheet has them. A default alias the request does not set follows its
+ * target, as its `var()` does. chartTheme checks every value it reads.
+ */
+export function chartDesign(tree?: TokenGroup): ChartDesign {
+  if (tree === undefined) return tokens;
+  let values: CssValues;
+  try {
+    values = cssValues(tree, tokens);
+  } catch {
+    // such as a group where the default design has a token: `color.accent.hover`
+    design("The design cannot be laid over the default design, such as a token inside a token.");
+  }
+  const own = new Set(resolveTokens(tree).map(({ path }) => path.join(".")));
+  // the default design's aliases point at tokens that are no aliases themselves
+  for (const [path, target] of Object.entries(aliases)) {
+    if (!own.has(path)) setValue(values, path, valueAt(values, target));
+  }
+  return values as unknown as ChartDesign;
+}
+
+/** The text at a dotted path of nested values, or "" where there is none. */
+function valueAt(values: CssValues, path: string): string {
+  let node: CssValues | string | undefined = values;
+  for (const name of path.split(".")) node = typeof node === "object" ? node[name] : undefined;
+  return typeof node === "string" ? node : "";
+}
+
+/** Sets the text at a dotted path of nested values whose groups exist. */
+function setValue(values: CssValues, path: string, text: string): void {
+  const names = path.split(".");
+  let group: CssValues | string | undefined = values;
+  for (const name of names.slice(0, -1))
+    group = typeof group === "object" ? group[name] : undefined;
+  if (typeof group === "object") group[names.at(-1) ?? ""] = text;
 }
 
 /** The values a chart is drawn with: colours as six-digit hex, lengths in CSS pixels. */
@@ -113,7 +153,9 @@ export function chartTheme(tokens: ChartDesign): ChartTheme {
 
 function readTheme(tokens: ChartDesign): ChartTheme {
   const { color, font } = tokens;
+  // the series colours are the numbered tokens, 1 and up; a design that names others has them ignored
   const series = Object.keys(color.chart)
+    .filter((key) => /^[1-9]\d*$/.test(key))
     .sort((a, b) => Number(a) - Number(b))
     .map((key) => colour(color.chart[key] ?? "", `color.chart.${key}`));
   if (series.length === 0) design("color.chart has no colours.");

@@ -28,7 +28,7 @@ function builtin(
   name: string,
   version: string,
   own: readonly string[],
-  extra: Pick<Template, "blockLimits"> = {},
+  extra: Pick<Template, "blockLimits" | "page"> = {},
 ): Template {
   const entry = `${name}.liquid`;
   return {
@@ -37,6 +37,8 @@ function builtin(
     fields: FIELDS,
     entry,
     files: files(entry, ...own, ...SHARED),
+    // their CSS prints a table's rows as the design's tokens make them (page-room.ts)
+    page: "portrait",
     ...extra,
   };
 }
@@ -49,6 +51,7 @@ const BUILTIN = (): Template[] => [
   // a portrait page.
   builtin("report-landscape", "0.1.0", ["landscape.css"], {
     blockLimits: { pivotValueColumns: 18 },
+    page: "landscape",
   }),
   builtin("sla", "0.1.0", ["sla.css"]),
   builtin("invoice", "0.1.0", ["invoice.css"]),

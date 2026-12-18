@@ -6,13 +6,20 @@
 // (LiquidJS's outputEscape would write the markup as text). The strings are plain data, so they
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
-import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
+import {
+  besideOthers,
+  ReportTooLargeError,
+  type BudgetCounter,
+  type CountedSetting,
+} from "../budget.ts";
+import { ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
-import type { Block, ContentBlock } from "../schema/types.ts";
+import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
+import { renderChartBlock } from "./chart.ts";
 import { columnShares, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
@@ -29,6 +36,14 @@ type Renderers = {
   [T in Block["type"]]: (block: Extract<Block, { type: T }>, context: BlockContext) => Html;
 };
 
+/** A diagram block's image, drawn before the blocks render; a block nobody drew is a caller's mistake. */
+function renderDiagram(block: DiagramBlock, context: BlockContext): Html {
+  const image = context.diagram?.(block);
+  if (image === undefined) throw new TypeError("The diagram block was not drawn.");
+  // renderDiagramBlock made the <img> from the checked SVG, with every attribute escaped
+  return markup`<div class="ps-image">${trustedHtml(image)}</div>`;
+}
+
 const RENDERERS: Renderers = {
   heading: renderHeading,
   text: (block, { budget }) =>
@@ -41,8 +56,12 @@ const RENDERERS: Renderers = {
   address: renderAddress,
   keyvalue: renderKeyValue,
   lineitems: renderLineItems,
-  columns: (block, context) =>
-    renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
+  diagram: renderDiagram,
+  chart: renderChartBlock,
+  columns: (block, context) => {
+    const beside = inColumn(context);
+    return renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, beside)));
+  },
   pagebreak: renderPagebreak,
   cover: renderCover,
 };
@@ -52,10 +71,10 @@ const RENDERERS: Renderers = {
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels and
  * bytes of an image, and the drawing cost and bytes of a drawing, in blocks/image/image.ts. A
- * columns block counts the blocks in its columns. Every type is named, so a new block type cannot
+ * columns block counts nothing itself: countReport counts the blocks in its columns. Every type is named, so a new block type cannot
  * leave the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -66,15 +85,17 @@ const COUNTS: Record<Block["type"], CountedSetting | "inner" | undefined> = {
   address: undefined,
   keyvalue: undefined,
   lineitems: undefined,
-  columns: "inner",
+  diagram: "diagrams",
+  chart: "charts",
+  columns: undefined,
   pagebreak: undefined,
   cover: undefined,
 };
 
 /**
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
- * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's is the
- * block's own; each leaves with the block's place in front, so a caller can name the field. The
+ * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's or a
+ * ChartError's is the block's own; each leaves with the block's place in front, so a caller can name the field. The
  * same error goes on, so a PivotViewError's issues get the place too. Work that returns a
  * promise has its rejection placed the same way.
  */
@@ -95,29 +116,56 @@ export function inBlock<T>(place: string, work: () => T): T {
 /** `error`, with `place` in front of its path when it is an error of a block (inBlock). */
 function placed(place: string, error: unknown): unknown {
   if (error instanceof BlockError) error.placeIn(place);
-  else if (error instanceof TextLimitError || error instanceof ReportTooLargeError) {
+  else if (
+    error instanceof ChartError ||
+    error instanceof TextLimitError ||
+    error instanceof ReportTooLargeError
+  ) {
     error.path = place + error.path;
   }
   return error;
 }
 
-/**
- * Counts what `block` places as a whole against the report's print budget, with the blocks in its
- * columns. renderDocument counts every block of a report this way before any block renders, so a
- * report with too many diagrams fails before the first is drawn.
- */
-export function countBlock(block: Block, budget: BudgetCounter): void {
-  // an own property only, as for the renderers
-  const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-  if (counts === "inner" && block.type === "columns") {
-    block.columns.forEach((column, i) => {
-      column.blocks.forEach((inner, j) => {
-        inBlock(`/columns/${String(i)}/blocks/${String(j)}`, () => {
-          countBlock(inner, budget);
-        });
-      });
+/** Calls `visit` with `block`, then with each block in its columns, with its place under `block`. */
+function walk(block: Block, place: string, visit: (block: Block, place: string) => void): void {
+  visit(block, place);
+  if (block.type !== "columns") return;
+  block.columns.forEach((column, i) => {
+    column.blocks.forEach((inner, j) => {
+      walk(inner, `${place}/columns/${String(i)}/blocks/${String(j)}`, visit);
     });
-  } else if (counts !== undefined && counts !== "inner") budget.count(counts, 1);
+  });
+}
+
+/**
+ * Calls `visit` with every block of the report, a columns block before the blocks in its columns,
+ * each with its place in the report as a JSON Pointer.
+ */
+export function eachBlock(report: Report, visit: (block: Block, place: string) => void): void {
+  report.sections.forEach(({ blocks }, index) => {
+    blocks.forEach((block, at) => {
+      walk(block, blockPlace(index, at), visit);
+    });
+  });
+}
+
+/** The place of a block of a section, as a JSON Pointer into the report. */
+export const blockPlace = (section: number, at: number) =>
+  `/sections/${String(section)}/blocks/${String(at)}`;
+
+/**
+ * Counts what each block of the report places as a whole against its print budget, the blocks in
+ * columns too. renderDocument counts this way before any block renders, so a report with too many
+ * diagrams fails before the first is drawn. The error names the place of the block that went over.
+ */
+export function countReport(report: Report, budget: BudgetCounter): void {
+  eachBlock(report, (block, place) => {
+    inBlock(place, () => {
+      // an own property only, as for the renderers
+      const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
+      if (counts !== undefined) budget.count(counts, 1);
+    });
+  });
 }
 
 /**
@@ -145,6 +193,7 @@ export async function renderBlockInTurns(
   }
   // the widths first, as renderColumns checks them before it renders a block
   columnShares(block);
+  const beside = inColumn(context);
   const rendered = new Map<string, Html>();
   for (const [i, column] of block.columns.entries()) {
     for (const [j, inner] of column.blocks.entries()) {
@@ -152,7 +201,7 @@ export async function renderBlockInTurns(
       await turn();
       rendered.set(
         place,
-        inBlock(place, () => renderOne(inner, context)),
+        inBlock(place, () => renderOne(inner, beside)),
       );
     }
   }
@@ -160,6 +209,12 @@ export async function renderBlockInTurns(
   const html = renderColumns(block, (_inner, place) => rendered.get(place) ?? markup``);
   checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
   return html.text;
+}
+
+/** The context of a block in a column: its rows share their height with the blocks beside it. */
+function inColumn(context: BlockContext): BlockContext {
+  const { budget } = context;
+  return budget === undefined ? context : { ...context, budget: besideOthers(budget) };
 }
 
 /** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */

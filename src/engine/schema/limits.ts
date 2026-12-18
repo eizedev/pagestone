@@ -9,6 +9,7 @@
 
 import { BLOCK_LIMITS, base64Length } from "../blocks/limits.ts";
 import { DATA_LIMITS } from "../data/limits.ts";
+import { DIAGRAM_LIMITS } from "../diagram/limits.ts";
 import { LOCALE_LIMITS } from "../locale/resolve.ts";
 import { TEXT_LIMITS } from "../text/limits.ts";
 
@@ -69,6 +70,11 @@ export const LIMITS = Object.freeze({
    * drawing the renderer reads. The renderer checks the bytes.
    */
   svg: BLOCK_LIMITS.svgBytes,
+  /**
+   * A diagram block's source, in characters: its byte limit (DIAGRAM_LIMITS), so the schema refuses
+   * no source the renderer reads. The renderer checks the bytes.
+   */
+  diagram: DIAGRAM_LIMITS.sourceBytes,
   /** The name of a template a request picks, in characters. */
   template: 64,
   /** The `$schema` address of a document, in characters. */

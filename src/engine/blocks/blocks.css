@@ -34,6 +34,45 @@ h3.ps-heading {
 .ps-kpi-missed {
   border-left-color: var(--ps-color-status-bad);
 }
+/* the mark stays on the line of the number it follows */
+.ps-kpi-deviation {
+  white-space: nowrap;
+}
+/* a check for a met target, a cross for a missed one, drawn in the target's text colour, so the
+   state reads without colour and needs no font */
+.ps-kpi-mark {
+  display: inline-block;
+  position: relative;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-start: 0.4em;
+  vertical-align: -0.05em;
+}
+.ps-kpi-mark::before,
+.ps-kpi-mark::after {
+  content: "";
+  position: absolute;
+}
+.ps-kpi-met .ps-kpi-mark::before {
+  left: 0.28em;
+  top: 0;
+  width: 0.25em;
+  height: 0.55em;
+  border: solid currentColor;
+  border-width: 0 0.14em 0.14em 0;
+  transform: rotate(45deg);
+}
+.ps-kpi-missed .ps-kpi-mark::before,
+.ps-kpi-missed .ps-kpi-mark::after {
+  left: 0.34em;
+  top: 0;
+  height: 0.8em;
+  border-left: 0.14em solid currentColor;
+  transform: rotate(45deg);
+}
+.ps-kpi-missed .ps-kpi-mark::after {
+  transform: rotate(-45deg);
+}
 .ps-kpi-label,
 .ps-kpi-target {
   font-size: var(--ps-font-size-small);
@@ -82,6 +121,17 @@ h3.ps-heading {
 .ps-pivot-subtotal td,
 .ps-table .ps-pivot-total {
   font-weight: var(--ps-font-weight-bold);
+}
+
+/* a chart at the size it was drawn at, scaled down to the room it has, in a column too */
+.ps-chart {
+  margin: 0 0 var(--ps-space-4);
+  break-inside: avoid;
+}
+.ps-chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 /* a picture or drawing at its own size, never wider than its room nor taller than a page */

@@ -1,6 +1,6 @@
 ---
 title: Charts
-description: How Pagestone draws line, bar, pie, gauge and heatmap charts on the server as SVG with ECharts - what a chart holds, how it takes the design and the locale, why labels stay text, and its limits.
+description: How Pagestone draws line, bar, pie, gauge and heatmap charts of a data set on the server as SVG with ECharts - what a chart shows, how it takes the design and the locale, why labels stay text, and its limits.
 ---
 
 # Charts
@@ -9,41 +9,61 @@ A chart shows numbers from the report as lines, bars, a pie, a gauge or a heatma
 it on the server with [ECharts](https://echarts.apache.org/) and places the finished SVG in the
 page. The print page runs no script, so nothing is drawn there.
 
-A caller sends what the chart shows: a type, labels and numbers. Pagestone decides how it looks.
-ECharts options, formatter functions and template strings are not part of a chart, and a chart
-with any field it does not know is refused.
+A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
+how it looks. ECharts options, formatter functions and template strings are not part of a chart,
+and a chart block with any field it does not know is refused.
 
 ```json
 {
-  "type": "bar",
+  "type": "chart",
+  "chart": "bar",
+  "data": "tickets",
   "title": "Tickets per quarter",
-  "categories": ["Q1", "Q2", "Q3"],
+  "category": "quarter",
   "series": [
-    { "name": "Opened", "values": [120, 98, 143] },
-    { "name": "Closed", "values": [110, 102, null] }
+    { "column": "opened", "label": "Opened" },
+    { "column": "closed", "label": "Closed" }
   ],
   "labels": true
 }
 ```
 
-The report schema's chart block ([#14](https://github.com/eizedev/pagestone/issues/14)) takes
-these fields and adds where the values come from in the data.
+The [blocks page](../reference/blocks.md#chart) has an example with the data set it reads.
+
+## Fields
+
+| Field | Chart types | What it is |
+| --- | --- | --- |
+| `chart` | all, required | `line`, `bar`, `pie`, `gauge` or `heatmap` |
+| `data` | all, required | the name of a data set of the request |
+| `title` | all | a title above the chart; a report usually prints a heading block instead |
+| `category` | line, bar, pie: required | the column of the categories or slices, text or dates |
+| `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
+| `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
+| `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default |
+| `label` | gauge | a word under the value, such as Availability |
+| `area` | line | fill the area under each line |
+| `stacked`, `horizontal` | bar | stack the series; bars from left to right |
+| `donut` | pie | a ring with a hole in the middle |
+| `labels` | line, bar, heatmap | print each value |
+| `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
+| `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
 
 ## Chart types
 
-| Type | Fields | Options |
-| --- | --- | --- |
-| `line` | `categories`, `series` | `area`: fill under each line; `labels`: print each value |
-| `bar` | `categories`, `series` | `stacked`, `horizontal`, `labels` |
-| `pie` | `slices`, each with `label` and `value` | `donut`: a ring |
-| `gauge` | `value` | `min` (default 0), `max` (default 100), `label`: a word under the value |
-| `heatmap` | `x`, `y`, `values`: one row per `y`, one value per `x` | `labels` |
+- **Line and bar.** One category per row of the data set, in the order of the data, and one series
+  per value column. Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty
+  value is a gap: no bar, a break in the line. A line or bar chart with more than one series has a
+  legend.
+- **Pie.** One slice per row, labelled with its category. A slice has no negative value. A pie
+  labels each slice instead of a legend.
+- **Gauge.** The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by
+  default. `min` is less than `max`.
+- **Heatmap.** One row of the data set per cell, with its column, its row and its value. Columns
+  and rows come in the order they first appear; a cell nobody gives stays empty.
 
-- Every type takes a `title`. A template usually prints the block's heading instead.
-- A series has a `name` and one value per category. `null` is a gap: no bar, a break in the line.
-- A category is text or a date. A date is shown in the request's date format.
-- A pie slice has no negative value, and a gauge's `min` is less than its `max`.
-- A line or bar chart with more than one series has a legend. A pie labels each slice instead.
+A category is text, a date, or a whole number such as a year, shown as its digits.
 
 ## Labels are text
 
@@ -59,9 +79,8 @@ widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
 A chart shows numbers and dates in the request's [locale](locale.md), with the same
 [formats](locale.md#formats) as tables and KPIs. Every number, on an axis, on a bar, in a gauge or
 on the scale of a heatmap, takes one number format, such as a percentage or a currency. Categories
-that are dates take one date format. The chart block of the report schema will name both
-([#14](https://github.com/eizedev/pagestone/issues/14)). Neither ECharts' own formats nor the
-machine's locale or time zone ever show.
+that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats
+nor the machine's locale or time zone ever show.
 
 ## Design
 
@@ -69,7 +88,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 
 | What | Token |
 | --- | --- |
-| Series, in order; the ninth starts again at the first | `color.chart.1` to `color.chart.8` |
+| Series, in order; after the last, the first again | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
@@ -120,7 +139,9 @@ The print page is the other layer: it runs without JavaScript and loads nothing 
 ## Limits
 
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
-out a chart in one step that no timeout can stop, so the limits are checked before it starts.
+out a chart in one step that no timeout can stop, so the limits are checked before it starts. A
+report draws at most 20 charts, counted before the first: that is part of its
+[print budget](limits.md#the-print-budget).
 
 | Limit | Default | Why |
 | --- | --- | --- |
@@ -129,11 +150,12 @@ out a chart in one step that no timeout can stop, so the limits are checked befo
 | Categories | 1,000 per axis, or slices per pie | a label each needs room, and most would be hidden |
 | Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
 | SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
-| Size | 36 to 1,200 points wide and high | from a small inline chart to an A3 page |
 | Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
 
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,
 `chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. A value or date format the locale module cannot use fails with its own
-`format` or `currency` error ([locale](locale.md#formats)).
+`chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
+cause is the request's design, it is the first chart that read it. What the block itself
+names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
+value that is no number, or a number or date format that cannot be used.

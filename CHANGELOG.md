@@ -8,11 +8,35 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
-- The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
-  4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
-  the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
-  A report with more SVG than that now fails with `report-too-large`
-  ([#186](https://github.com/eizedev/pagestone/issues/186)).
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
+- The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
+  heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
+  with the request's design and stands in a section or a column. The print budget's new setting
+  `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
+  `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
+  per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
+  object stream is read from its own part of the stream. All cross-reference streams together may
+  declare as many entries as the object limit allows, and each must hold the entries it declares.
+  A PDF over a limit, with such a stream in a filter other than `FlateDecode`, or with an object
+  stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
+  no such streams
+  ([#93](https://github.com/eizedev/pagestone/issues/93)).
+- The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
+  diagram from its source, in a section or in a column. Pagestone draws each diagram before the
+  blocks render, within the time limit of the render, whose `job-timeout` error then names the
+  step `diagrams`. A report draws at most 20 diagrams, counted before the first is drawn. Code
+  that calls `renderPdf` passes what draws them in its new option `mermaid`, such as the Chromium
+  engine; a report with a diagram fails without it
+  ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- The bytes of all SVG blocks and of the SVG drawn for every diagram count against the new budget
+  setting `totalSvgBytes`, 4 MiB by default, each before its check. The check runs in Node.js and
+  its time grows with the bytes, so many drawings could hold up the server for seconds even within
+  their drawing cost. A report with more SVG than that now fails with `report-too-large` at the
+  block that went over ([#186](https://github.com/eizedev/pagestone/issues/186),
+  [#207](https://github.com/eizedev/pagestone/issues/207)).
 - The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
   of each template's example, the reference images the tests compare every print with
   ([#189](https://github.com/eizedev/pagestone/issues/189)).
@@ -43,12 +67,18 @@ All notable changes to Pagestone are listed here. The format follows
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   The HTML elements of all text blocks count against 20,000, since laying out text costs
   Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  The sanitised HTML of all text blocks counts against 2 MiB, since long paragraphs cost memory
+  by their bytes with few elements ([#205](https://github.com/eizedev/pagestone/issues/205)).
   A report over the budget fails with `report-too-large` before Chromium is touched, naming the
-  setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults come from measurements, mostly in a container, so that one job fits in a
-  slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
-  most 20,000 table cells, in HTML as in Markdown
-  ([#100](https://github.com/eizedev/pagestone/issues/100)).
+  setting, its limit and what was counted. The rows of tables and pivots count towards the pages
+  first, each at least one line of the design's body text high. A report whose rows alone fill
+  more pages than the limit fails before Chromium too. A template opts in with its `page` field
+  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page
+  past the page limit. The defaults come from measurements, mostly in a container, so that one job
+  fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows,
+  and a text block at most 20,000 table cells, in HTML as in Markdown
+  ([#100](https://github.com/eizedev/pagestone/issues/100),
+  [#129](https://github.com/eizedev/pagestone/issues/129)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
