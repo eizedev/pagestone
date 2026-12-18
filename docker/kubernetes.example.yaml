@@ -1,0 +1,228 @@
+# An example for Kubernetes (docs/getting-started/kubernetes.md, which explains every part): the REST
+# server of the container image in the namespace pagestone, one replica, behind an Ingress, with
+# NetworkPolicies that let it reach nothing. CI does not apply it to a cluster: it is untested.
+# Before applying it, replace:
+#   - <version> with a release of the image (e.g. 0.1), or a digest;
+#   - reports.example.com with the host name clients use;
+#   - the sha256 of the token in the Secret pagestone-config with one of your own;
+#   - the namespace of your ingress controller in the NetworkPolicy pagestone;
+#   - where needed: the Ingress's ingressClassName and its TLS Secret pagestone-tls.
+# Every node the pod may run on needs the seccomp profile docker/seccomp.json as
+# <kubelet root>/seccomp/pagestone/seccomp.json (docs/getting-started/kubernetes.md#seccomp).
+# The --8<-- lines mark the parts the docs page shows.
+# --8<-- [start:namespace]
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pagestone
+  labels:
+    # every pod here must meet the restricted Pod Security Standard
+    pod-security.kubernetes.io/enforce: restricted
+# --8<-- [end:namespace]
+---
+# --8<-- [start:config]
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pagestone-config
+  namespace: pagestone
+stringData:
+  # the configuration file: the tokens that sign callers in (docs/reference/tokens.md), and any
+  # setting that should not be a variable
+  config.json: |
+    {
+      "auth": {
+        "tokens": [
+          {
+            "name": "reports",
+            "sha256": "<the sha256 that token new prints>",
+            "scopes": ["render"]
+          }
+        ]
+      }
+    }
+type: Opaque
+# --8<-- [end:config]
+---
+# --8<-- [start:deployment]
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pagestone
+  namespace: pagestone
+  labels:
+    app.kubernetes.io/name: pagestone
+spec:
+  # a job lives in the server that took it: another pod answers 404 for it
+  # (docs/getting-started/kubernetes.md#replicas)
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pagestone
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pagestone
+    spec:
+      # Pagestone calls no Kubernetes API
+      automountServiceAccountToken: false
+      # no variables for the Services of the namespace in the container
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        # Docker's default profile with what Chromium's sandbox needs, from every node's kubelet
+        seccompProfile:
+          type: Localhost
+          localhostProfile: pagestone/seccomp.json
+      # a stop lets the renders that run finish: the time limit of 60 s and the server's 5 s
+      terminationGracePeriodSeconds: 70
+      containers:
+        - name: pagestone
+          image: ghcr.io/eizedev/pagestone:<version>
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PAGESTONE_CONFIG
+              value: /etc/pagestone/config.json
+            - name: PAGESTONE_SERVER_PUBLIC_URL
+              value: https://reports.example.com
+            # the names clients inside the cluster call it by
+            - name: PAGESTONE_SERVER_ALLOWED_HOSTS
+              value: pagestone,pagestone.pagestone.svc,pagestone.pagestone.svc.cluster.local
+            # a folder the server makes itself, with mode 0700, on the volume jobs
+            - name: PAGESTONE_JOBS_DIR
+              value: /var/lib/pagestone/jobs/files
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # the slots follow the memory limit: 300 MiB for the server and 450 MiB for each, up to
+          # the CPUs it sees (docs/reference/operations.md#capacity)
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 2Gi
+          # ready once the browser started and passed its check, within limits.browserStartMs
+          startupProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          # the process answers; a browser with work past its time leaves the Service by
+          # readiness, not by a restart
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/pagestone
+              readOnly: true
+            - name: jobs
+              mountPath: /var/lib/pagestone/jobs
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          secret:
+            secretName: pagestone-config
+        # the PDFs of jobs and the requests that wait, on the node's disk: up to jobs.maxStoredBytes
+        # (256 MiB) and jobs.maxQueued (20) requests of limits.requestBytes (64 MiB). A pod past
+        # the size limit is evicted. A PersistentVolumeClaim works the same way
+        - name: jobs
+          emptyDir:
+            sizeLimit: 2Gi
+        # Chromium's profile and shared memory, and the temporary files of a render: memory, which
+        # counts against the memory limit
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+# --8<-- [end:deployment]
+---
+# --8<-- [start:service]
+apiVersion: v1
+kind: Service
+metadata:
+  name: pagestone
+  namespace: pagestone
+spec:
+  selector:
+    app.kubernetes.io/name: pagestone
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+# --8<-- [end:service]
+---
+# --8<-- [start:ingress]
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pagestone
+  namespace: pagestone
+spec:
+  # ingressClassName: the class of your controller, where the cluster has no default class
+  tls:
+    - hosts: ["reports.example.com"]
+      secretName: pagestone-tls
+  rules:
+    - host: reports.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pagestone
+                port:
+                  name: http
+# --8<-- [end:ingress]
+---
+# --8<-- [start:networkpolicy]
+# Nothing in the namespace talks to anything unless a policy below allows it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: pagestone
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# Requests from the ingress controller only, and nothing going out: Pagestone needs no network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pagestone
+  namespace: pagestone
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pagestone
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-controller
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress: []
+# --8<-- [end:networkpolicy]

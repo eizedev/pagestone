@@ -228,10 +228,8 @@ Where the folder lives is your choice:
     Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
     user on the host; on a host with SELinux, the mount needs `:z`.
 
-- **A persistent volume on Kubernetes.** Run the server's container as the user 10001
-  (`runAsUser`), and let an init container that runs as root (`runAsUser: 0`) run
-  `chown 10001:10001` and `chmod 700` on the volume. Leave out `fsGroup`: it gives the folder group
-  permissions, and the server refuses to start on it.
+- **A volume on Kubernetes**, an `emptyDir` or a PersistentVolumeClaim, with `jobs.dir` a
+  subfolder the server creates itself ([Kubernetes](kubernetes.md#writable)).
 
 The server removes the job files it finds there when it starts, so the folder holds nothing worth a
 backup. Remote storage such as S3 is not supported yet
@@ -251,7 +249,7 @@ Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
 profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
 tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
-their own settings, untested.
+their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
 
 Check a host once, before the first report:
 
