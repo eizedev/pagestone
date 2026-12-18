@@ -1,8 +1,9 @@
-// The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer is
-// marked not to be stored (answer.ts), since a PDF or a problem belongs to the one request that
-// asked for it, except the schemas, which a cache may keep (schemas.ts); each carries the request's id as X-Request-Id. Every error becomes Problem Details
-// (problem.ts) with that id; nothing else reaches the caller. Each request but a health probe
-// writes one log line (requests.ts). The routes of the jobs are in jobs/routes.ts.
+// The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer
+// carries the request's id as X-Request-Id, and is marked not to be stored (answer.ts), since a PDF
+// or a problem belongs to the one request that asked for it; only the schemas, which a cache may
+// keep (schemas.ts), are not. Every error becomes Problem Details (problem.ts) with that id;
+// nothing else reaches the caller. Each request but a health probe writes one log line
+// (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
