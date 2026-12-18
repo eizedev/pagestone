@@ -12,9 +12,9 @@
 // - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
 // - Code that runs in the browser page (passed to Playwright's page.evaluate) is wrapped in
 //   `// Stryker disable all` and `// Stryker restore all`: the page has no StrykerJS counters, so a
-//   mutant there would fail every print, and no coverage could be read from it anyway. StrykerJS
-//   reads such a comment only before a statement, not before a closing brace;
-//   test/repository/mutation.test.ts checks both.
+//   mutant there would fail every print, and no coverage could be read from it anyway. A comment
+//   before a closing brace leads nothing, and StrykerJS does not read it. The test in
+//   test/repository/mutation.test.ts accepts them only before a statement, and checks the wrapping.
 // - Coverage is read in the test's own thread: code that runs only in a worker or a child process,
 //   such as the template worker, reports "no coverage" even when a test reaches it. The summary
 //   names such a file once.

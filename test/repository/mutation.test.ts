@@ -92,44 +92,44 @@ test("a run the time limit stopped says so, names the files not reached and blam
   assert.doesNotMatch(summary(report), /Stopped|Not in the report/);
 });
 
-/** Playwright's calls that run a function they are given in the browser page. */
+/**
+ * Playwright's calls that run a function they are given in the browser page, the ones `src/` uses
+ * and their kin. Any call of these names counts, whatever its object.
+ */
 const IN_PAGE = new Set(["evaluate", "evaluateHandle", "waitForFunction", "addInitScript"]);
 
 /**
  * The parts of a file StrykerJS leaves alone: from a `// Stryker disable all` to the next
- * `// Stryker restore all`, as [start, end) offsets. StrykerJS reads such a comment only where it
- * leads a statement or a declaration, not before a closing brace, so only those count here; any
- * other directive comment is returned in `unread`.
+ * `// Stryker restore all`, as [start, end) offsets. Only those two comments count, and only where
+ * they lead a statement or a class member, where StrykerJS is sure to read them. Any other
+ * `// Stryker` comment, and a disable without its restore, is returned in `wrong`.
  */
 function leftAlone(source: ts.SourceFile) {
   const text = source.text;
-  const read = new Set<number>();
+  const leading = new Set<number>();
   const visit = (node: ts.Node) => {
     if (ts.isStatement(node) || ts.isClassElement(node)) {
       for (const range of ts.getLeadingCommentRanges(text, node.getFullStart()) ?? []) {
-        read.add(range.pos);
+        leading.add(range.pos);
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(source);
   const ranges: [number, number][] = [];
-  const unread: number[] = [];
+  const wrong: number[] = [];
   let from: number | undefined;
-  for (const match of text.matchAll(/\/\/ Stryker (disable|restore)\b[^\n]*/g)) {
-    if (!read.has(match.index)) {
-      unread.push(match.index);
-      continue;
-    }
-    const kind = match[0].startsWith("// Stryker disable all") ? "disable" : match[1];
-    if (kind === "disable" && from === undefined) from = match.index;
-    if (kind === "restore" && from !== undefined) {
+  for (const match of text.matchAll(/\/\/ Stryker\b[^\n]*/g)) {
+    const kind = /^\/\/ Stryker (disable|restore) all\b/.exec(match[0])?.[1];
+    if (kind === undefined || !leading.has(match.index)) wrong.push(match.index);
+    else if (kind === "disable" && from === undefined) from = match.index;
+    else if (kind === "restore" && from !== undefined) {
       ranges.push([from, match.index]);
       from = undefined;
-    }
+    } else wrong.push(match.index);
   }
-  if (from !== undefined) ranges.push([from, text.length]);
-  return { ranges, unread };
+  if (from !== undefined) wrong.push(from);
+  return { ranges, wrong };
 }
 
 test("code that runs in the browser page is left alone by StrykerJS", () => {
@@ -142,10 +142,12 @@ test("code that runs in the browser page is left alone by StrykerJS", () => {
   for (const file of files) {
     const text = readFileSync(fileURLToPath(new URL(file, root)), "utf8");
     const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    const { ranges, unread } = leftAlone(source);
+    const { ranges, wrong } = leftAlone(source);
     const line = (offset: number) => source.getLineAndCharacterOfPosition(offset).line + 1;
-    for (const offset of unread) {
-      assert.fail(`${file}:${String(line(offset))}: StrykerJS does not read this comment here`);
+    for (const offset of wrong) {
+      assert.fail(
+        `${file}:${String(line(offset))}: use // Stryker disable all before a statement, and its // Stryker restore all after it`,
+      );
     }
     const covered = (node: ts.Node) =>
       ranges.some(([start, end]) => start <= node.getStart() && node.getEnd() <= end);
