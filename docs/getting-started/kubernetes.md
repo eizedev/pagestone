@@ -20,7 +20,10 @@ checked:
 - the probes' timing on a slow node;
 - the size limits of the two `emptyDir` volumes, and the slots the server works out from the pod's
   memory limit;
-- the NetworkPolicies, which need a network plugin that enforces them.
+- what happens when the pod runs out of memory: under cgroup v2, the kill may end the whole
+  container and every render in it ([capacity](../reference/operations.md#capacity));
+- the NetworkPolicies, which need a network plugin that enforces them, and which assume the plugin
+  lets the kubelet's probes from the node through.
 
 Check each on your cluster before the first report ([check it](#check)).
 
@@ -57,15 +60,16 @@ The server reads the file when it starts, so a changed token takes effect with
 ```bash
 kubectl -n pagestone rollout status deployment/pagestone
 kubectl -n pagestone exec deploy/pagestone -- pagestone install-browser --check
-kubectl -n pagestone port-forward deploy/pagestone 8080:8080
+kubectl -n pagestone port-forward deploy/pagestone 8080:8080 &
 curl --fail-with-body --json @examples/invoice.json \
   --header "Authorization: Bearer <token>" http://127.0.0.1:8080/v1/render --output invoice.pdf
+kill %1
 ```
 
 The pod becomes ready once the browser started and passed its check. `install-browser --check`
 starts the browser the way every print does, and exits with 4 and the code `sandbox` when the node
 does not let Chromium set up its sandbox ([printing](../concepts/printing.md#the-sandbox)). The
-last two commands send a request through a port of your machine; `localhost` passes the
+last three commands send a request through a port of your machine; `localhost` passes the
 [Host check](../reference/rest-api.md#host-and-origin).
 
 ## The Deployment { #deployment }
@@ -76,19 +80,22 @@ last two commands send a request through a port of your machine; `localhost` pas
 
 - **User and file system.** The pod runs as the user 10001 of the image, with a read-only root,
   no capabilities and no privilege escalation, as the restricted Pod Security Standard of the
-  namespace demands. It needs no service account token and no variables for the namespace's
-  Services.
+  namespace demands. It needs no service account token, and no variables for the namespace's
+  Services, which can stop the start
+  ([starting the server](../reference/rest-api.md#starting-the-server)).
 - **Probes.** The startup and readiness probes ask `/readyz`: ready once the browser started, and
   not ready while the browser has work that ran past its time limit, or the server stops. The
-  startup probe allows 60 s, twice `limits.browserStartMs`. The liveness probe asks `/healthz`,
+  startup probe allows 60 s, twice `limits.browserStartMs`; raise its `failureThreshold` with
+  that setting. The liveness probe asks `/healthz`,
   which answers while the process does. So a pod whose browser is stuck leaves the Service but is
   not restarted; with sign-in by OpenID Connect, a pod whose issuers' keys are not read yet is not
   restarted either. The probes are not subject to the Host check.
-- **Memory and slots.** With the memory limit of 2 GiB, the server takes as many slots as fit, up
-  to the CPUs it sees ([capacity](../reference/operations.md#capacity)). Keep the request equal to
+- **Memory and slots.** With the memory limit of 2 GiB, three slots fit
+  ([capacity](../reference/operations.md#capacity)). The server takes no more than the CPUs it
+  sees, which without a CPU limit are the node's. Keep the request equal to
   the limit, so the pod is not the first to go when the node runs short.
-- **Stop.** `terminationGracePeriodSeconds` lets the renders that run finish: the time limit of
-  60 s, and the server's 5 s.
+- **Stop.** `terminationGracePeriodSeconds` lets the renders of `/v1/render` that run finish: the
+  time limit of 60 s, and the server's 5 s. Running jobs are cancelled at once.
 
 ### Seccomp { #seccomp }
 
@@ -115,13 +122,18 @@ The root is read-only, so the pod writes to two `emptyDir` volumes:
 volume, which the restricted standard would not let run as root.
 
 Where the jobs' volume comes from is your choice. A PersistentVolumeClaim works the same way:
-mount it at `/var/lib/pagestone/jobs`, and keep `jobs.dir` a subfolder the server creates. Jobs
+mount it at `/var/lib/pagestone/jobs`, and keep `jobs.dir` a subfolder the server creates. A
+claim that only one node may mount (`ReadWriteOnce`) needs `strategy: Recreate` in the Deployment,
+or the new pod of an update waits for the old one's volume. Jobs
 do not survive a restart either way: the server removes the job files it finds when it starts.
 
 ## Service, Ingress and the Host check { #service }
 
 ```yaml
 --8<-- "docker/kubernetes.example.yaml:service"
+```
+
+```yaml
 --8<-- "docker/kubernetes.example.yaml:ingress"
 ```
 
@@ -130,6 +142,10 @@ Deployment sets `server.publicUrl` to that address: the server names it in the l
 and its host passes the [Host check](../reference/rest-api.md#host-and-origin). Clients inside the
 cluster call the Service as `http://pagestone.pagestone.svc:8080`, a name `server.allowedHosts`
 lists with its short and full forms. Add the name of any other route to the server there.
+
+A request may be up to `limits.requestBytes` (64 MiB) and take up to `limits.jobTimeoutMs` (60 s)
+and its wait for a slot. Raise your ingress controller's limits on the body size and the read
+timeout above those, or it refuses or cuts off larger and slower reports.
 
 ## NetworkPolicy { #networkpolicy }
 
@@ -162,5 +178,5 @@ use `/v1/render` only.
 ## Update { #update }
 
 Change the image's tag or digest and apply again. The new pod starts its browser and becomes
-ready; the old one finishes its renders within the grace period. The jobs of the old pod are gone
-with it.
+ready; the old one finishes its renders of `/v1/render` within the grace period. Its jobs are
+cancelled and gone with it, so their callers get 404.
