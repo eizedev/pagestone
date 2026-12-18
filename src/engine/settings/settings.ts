@@ -1,8 +1,9 @@
 // The operator's settings: one table of every key with its default, the values it allows, its
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
-// sign-in) are a number, a host and a yes or no; the API tokens (#34) are a list, set only in the
-// configuration file, since a list does not fit a variable. The check of what an operator set
+// sign-in) are a number, a host and a yes or no; its log's settings are each one of a few words;
+// the API tokens (#34) are a list, set only in the configuration file, since a list does not fit
+// a variable. The check of what an operator set
 // (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
 // default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
@@ -63,7 +64,15 @@ interface TokensSetting extends SettingBase {
   readonly default: null;
 }
 
-export type Setting = IntegerSetting | BooleanSetting | HostSetting | TokensSetting;
+/** A setting that is one of a few words, such as the log's level. */
+interface ChoiceSetting extends SettingBase {
+  readonly kind: "choice";
+  readonly variable: string;
+  readonly default: string;
+  readonly values: readonly string[];
+}
+
+export type Setting = IntegerSetting | BooleanSetting | HostSetting | ChoiceSetting | TokensSetting;
 
 /** The value of a setting, of its kind. */
 export type SettingValue = number | boolean | string | readonly TokenEntry[];
@@ -83,6 +92,8 @@ export interface Settings {
   readonly blockLimits: Partial<BlockLimits>;
   /** How the REST server listens. */
   readonly server: ServerSettings;
+  /** What the REST server logs, and how. */
+  readonly log: LogSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
 }
@@ -107,6 +118,22 @@ export interface ServerSettings {
   readonly allowUnauthenticated: boolean;
 }
 
+/** The levels of `log.level`, least to most severe; `off` writes nothing. */
+const LOG_LEVELS = Object.freeze(["debug", "info", "warn", "error", "off"] as const);
+
+/** The formats of `log.format`: `auto` is text on a terminal and JSON otherwise. */
+const LOG_FORMATS = Object.freeze(["auto", "text", "json"] as const);
+
+/** The values of `log.address`: whether a request's line names the client's address. */
+const LOG_ADDRESS = Object.freeze(["on", "off"] as const);
+
+/** What the REST server logs, and how (docs/reference/operations.md). */
+export interface LogSettings {
+  readonly level: (typeof LOG_LEVELS)[number];
+  readonly format: (typeof LOG_FORMATS)[number];
+  readonly address: (typeof LOG_ADDRESS)[number];
+}
+
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
@@ -117,6 +144,7 @@ const GROUP = "limits";
 export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
   limits: "PAGESTONE_LIMITS_",
   server: "PAGESTONE_SERVER_",
+  log: "PAGESTONE_LOG_",
 });
 
 /**
@@ -189,6 +217,25 @@ const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
 /** Where the server's settings are explained. */
 const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
 
+/**
+ * The log of a server that sets none: every request and change at `info`, as text on a terminal
+ * and JSON otherwise, the same settings and defaults as pivotkit's, so one collector reads both.
+ */
+const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on" };
+
+/** Where the log's settings are explained. */
+const LOG_DOCS = "reference/operations.md#settings";
+
+const choice = (name: keyof LogSettings, values: readonly string[]): ChoiceSetting =>
+  Object.freeze({
+    kind: "choice",
+    key: `log.${name}`,
+    variable: variableOf(`log.${name}`),
+    default: LOG_DEFAULTS[name],
+    values,
+    docs: LOG_DOCS,
+  });
+
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
 
@@ -254,6 +301,9 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
+  choice("level", LOG_LEVELS),
+  choice("format", LOG_FORMATS),
+  choice("address", LOG_ADDRESS),
   Object.freeze({
     kind: "tokens",
     key: "auth.tokens",
@@ -295,6 +345,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
       ),
     ),
     server: group("server", SERVER_DEFAULTS),
+    log: group("log", LOG_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
     }),

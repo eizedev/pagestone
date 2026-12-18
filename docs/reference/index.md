@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: The reference for the schemas, the blocks, the templates, the command line, the REST API and the settings of Pagestone.
+description: The reference for the schemas, the blocks, the templates, the command line, the REST API, its log and the settings of Pagestone.
 ---
 
 # Reference
@@ -17,6 +17,8 @@ This section holds the exact details of each interface:
 - the [REST API](rest-api.md) under `/v1`: its routes, bodies, answers and OpenAPI document
 - the [tokens](tokens.md) that sign callers in to the REST server: scopes, entries, answers and
   rotation
+- [operations and logs](operations.md): the REST server's log, its settings and fields, and how
+  to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`
   environment variables, each with its default and the values it allows
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their

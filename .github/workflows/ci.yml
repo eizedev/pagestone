@@ -210,6 +210,17 @@ jobs:
           test "$user" = "pagestone:pagestone" || { echo "::error::The image runs as '$user'"; exit 1; }
           docker run --rm --entrypoint sh pagestone -c \
             'for tool in npm npx corepack yarn yarnpkg; do if command -v "$tool"; then exit 1; fi; done'
+      - name: The browser finds every library it links
+        # libgbm1 is installed without its dependencies (docker/Dockerfile): what it links must be there
+        run: |
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            bin=$(ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell)
+            test -x "$bin"
+            libraries=$(ldd "$bin")
+            echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
+            if echo "$libraries" | grep "not found"; then exit 1; fi
+          ' || { echo "::error::The browser lacks a library it links"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The server becomes healthy and renders
@@ -232,6 +243,21 @@ jobs:
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
+      - name: A report in another language prints
+        # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
+        # another language still prints, also when the environment asks Chromium for German
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const request = JSON.parse(fs.readFileSync("examples/report.json", "utf8"));
+            request.locale = { tag: "de-DE", timeZone: "Europe/Berlin" };
+            fs.writeFileSync("examples/report-de.json", JSON.stringify(request));
+          '
+          docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone \
+            --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
+            render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
+          test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
+          echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
         # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start

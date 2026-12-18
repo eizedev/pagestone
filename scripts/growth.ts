@@ -100,7 +100,7 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come.
  * It is wide until the release; #43 sets the final value from the measured package.
  */
-export const PACKAGE_BUDGET_KIB = 959;
+export const PACKAGE_BUDGET_KIB = 979;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
@@ -114,10 +114,11 @@ export const VENDORED_BUDGET_KIB = 7000;
  * The most the container image (docker/Dockerfile) may take, in MiB: its files, as `du` counts
  * them inside the image IMAGE_TAG (measureImage says why not Docker's own numbers). Most of it is
  * the base image, the print browser and the dependencies; the budget catches a build tool, a cache
- * or a second browser that should not be in it. Measured on CI when the image was added: 1069 MiB
- * on amd64 and 1071 MiB on arm64. The budget leaves about 10 % above that.
+ * or a second browser that should not be in it. Measured on CI after the image left out what
+ * printing never reads (#243): 553.8 MiB on amd64 and 575.5 MiB on arm64. The budget leaves about
+ * 10 % above the larger.
  */
-const IMAGE_BUDGET_MIB = 1180;
+const IMAGE_BUDGET_MIB = 635;
 
 /** The image's name in docker/compose.yaml, which CI builds and checks (ci.yml, job "image"). */
 const IMAGE_TAG = "pagestone";

@@ -120,7 +120,9 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 
 An expired token gets the same answer as an unknown one, so the answer does not tell whether a
-guessed token once existed. Neither the answer nor the server's output names the token or its hash.
+guessed token once existed. Neither the answer nor the server's log names the token or its hash.
+The line of each request names the token's `name` in its field `token`
+([operations and logs](operations.md)).
 
 ## Expiry, rotation and removal
 
@@ -128,7 +130,7 @@ The server reads `auth.tokens` when it starts. A change takes effect with the ne
 ends the renders that run.
 
 - **Expiry.** A token is valid through its last day, in UTC, and gets 401 from the next day on. At
-  the start, the server writes one line to standard error for each expired entry, with its name,
+  the start, the server logs a `token_expired` line at `warn` for each expired entry, with its name,
   and starts. Remove or renew the entry.
 - **Rotation without a gap.** Make a new token under a new name, such as `reports-2027`, add its
   entry with the same scopes and restart. Give the new token to the application, then remove the

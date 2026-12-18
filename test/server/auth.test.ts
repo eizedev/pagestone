@@ -37,6 +37,13 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
+/** The JSON lines a started server wrote, each parsed. */
+const linesOf = (started: Started) =>
+  started.stderr
+    .split("\n")
+    .filter((text) => text !== "")
+    .map((text) => JSON.parse(text) as Record<string, unknown>);
+
 /** The server with TOKENS, which the first three suites share. */
 let running: Started;
 
@@ -47,7 +54,7 @@ before(async () => {
     { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
     { name: "last", sha256: sha256(TOKENS.last), scopes: ["render"], expires: "2999-12-31" },
   ]);
-  running = await started({ PAGESTONE_CONFIG: config });
+  running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_LOG_FORMAT: "json" });
 });
 after(() => running.server.close());
 
@@ -83,8 +90,24 @@ suite("a server with tokens lets through", () => {
 
 suite("a server with tokens tells", () => {
   test("warns of the expired token at the start, by its name and never its hash", () => {
-    assert.match(running.stderr, /The token "old" expired after 2000-01-31; it gets 401/);
-    assert.ok(!running.stderr.includes(sha256(TOKENS.old)));
+    const expired = linesOf(running).filter((line) => line.event === "token_expired");
+    assert.deepEqual(
+      expired.map(({ level, token }) => [level, token]),
+      [["warn", "old"]],
+    );
+    assert.match(String(expired[0]?.msg), /The token "old" expired after 2000-01-31; it gets 401/);
+  });
+
+  test("names the token of each request by its name, and never the token or its hash", async () => {
+    const response = await post(running, "/v1/validate", bearer(TOKENS.render));
+    await response.arrayBuffer();
+    // the line is written once the answer's connection closed
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const line = linesOf(running).findLast((each) => each.event === "request");
+    assert.deepEqual([line?.route, line?.token], ["POST /v1/validate", "reports"]);
+    for (const secret of Object.values(TOKENS).flatMap((token) => [token, sha256(token)])) {
+      assert.ok(!running.stderr.includes(secret));
+    }
   });
 
   test("lists the token in its OpenAPI document", async () => {
@@ -119,7 +142,10 @@ suite("a server with tokens refuses", () => {
     ]) {
       const response = await post(running, "/v1/render", authorization);
       assert.equal(response.headers.get("www-authenticate"), 'Bearer error="invalid_token"');
-      answers.push([response.status, await response.json()]);
+      // each answer carries its own request's id; the rest must be the same
+      const { requestId, ...body } = (await response.json()) as Record<string, unknown>;
+      assert.equal(typeof requestId, "string");
+      answers.push([response.status, body]);
     }
     assert.deepEqual(answers[0], answers[1]);
     assert.deepEqual(answers[1], answers[2]);
@@ -188,7 +214,7 @@ suite("the start with tokens", () => {
     );
     const running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_SERVER_HOST: "0.0.0.0" });
     try {
-      assert.equal(running.stderr, "");
+      assert.doesNotMatch(running.stderr, /does not start/);
       assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
         401,
         "unauthenticated",

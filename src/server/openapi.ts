@@ -12,7 +12,7 @@ const PROBLEM = {
   // every field the server may send, and no other: a field that leaks into an answer fails the
   // contract test
   additionalProperties: false,
-  required: ["type", "title", "status", "code", "detail"],
+  required: ["type", "title", "status", "code", "detail", "requestId"],
   properties: {
     type: { const: "about:blank" },
     title: { type: "string" },
@@ -23,6 +23,11 @@ const PROBLEM = {
     },
     detail: { type: "string" },
     path: { type: "string", description: "Where in the request, as a JSON Pointer." },
+    requestId: {
+      type: "string",
+      description:
+        "The request's id: the same as the answer's X-Request-Id header and the server's log line.",
+    },
     hint: { type: "string" },
     docs: { type: "string", format: "uri" },
     errors: {

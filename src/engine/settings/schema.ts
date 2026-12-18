@@ -16,6 +16,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
   server:
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
+  log: "What the REST server logs on standard error, and how.",
   auth: "How the REST server signs callers in.",
 };
 
@@ -94,6 +95,8 @@ function leaf(setting: Setting): Node {
         description: `${description} An IP address or a host name.`,
         default: setting.default,
       };
+    case "choice":
+      return { type: "string", description, enum: setting.values, default: setting.default };
   }
 }
 
@@ -129,6 +132,7 @@ export function configSchema(): object {
       },
       limits: group("limits"),
       server: group("server"),
+      log: group("log"),
       auth: group("auth"),
     },
   };

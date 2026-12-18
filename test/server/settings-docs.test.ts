@@ -22,6 +22,7 @@ test("the example of a server that does not start is what it writes", () => {
       settingsFromObject({ limits: { budget: { page: 100 } } }, "config.json"),
       settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }),
     ],
+    { PAGESTONE_LOG_FORMAT: "text" },
     { write: (text: string) => (written += text) },
   );
   assert.equal(shown, written);

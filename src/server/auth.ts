@@ -33,14 +33,9 @@ export function signInOf(tokens: readonly TokenEntry[] | null): SignIn | undefin
   };
 }
 
-/** The warning of each token that has expired at `now`, one line each, for the start. */
-export function expiredTokens(signIn: SignIn | undefined, now: Date): string[] {
-  return (signIn?.keys ?? [])
-    .filter(({ entry }) => isExpired(entry, now))
-    .map(
-      ({ entry }) =>
-        `The token "${entry.name}" expired after ${String(entry.expires)}; it gets 401 until its entry is removed or renewed.\n`,
-    );
+/** The entries whose token has expired at `now`, for the start's warnings. */
+export function expiredTokens(signIn: SignIn | undefined, now: Date): TokenEntry[] {
+  return (signIn?.keys ?? []).map(({ entry }) => entry).filter((entry) => isExpired(entry, now));
 }
 
 /** A bearer token as RFC 6750 writes it (b64token), after the scheme. */
@@ -82,17 +77,18 @@ function keyOf(message: IncomingMessage, signIn: SignIn): Key {
 }
 
 /**
- * Lets `message` through to a route that needs `scope`, or throws its problem: 401 without a
- * known, valid token, 403 with one that lacks the scope. Without sign-in, every caller is let
- * through.
+ * Lets `message` through to a route that needs `scope` and returns the name of its token, or
+ * throws its problem: 401 without a known, valid token, 403 with one that lacks the scope.
+ * Without sign-in, every caller is let through, without a name.
  */
 export function authorize(
   message: IncomingMessage,
   signIn: SignIn | undefined,
   scope: Scope,
-): void {
-  if (signIn === undefined) return;
-  if (keyOf(message, signIn).scopes.has(scope)) return;
+): string | undefined {
+  if (signIn === undefined) return undefined;
+  const key = keyOf(message, signIn);
+  if (key.scopes.has(scope)) return key.entry.name;
   throw new HttpProblem(
     403,
     {
