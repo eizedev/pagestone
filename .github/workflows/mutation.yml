@@ -176,12 +176,16 @@ jobs:
           path: reports/mutation/
           if-no-files-found: ignore
           retention-days: 30
+          # a re-run of the job replaces its report
+          overwrite: true
 
   # The weekly run's issue, on main only: one open issue with the label "mutation", opened or updated.
   # Its body lists the missed mutants the previous run on main did not have; the list it compares
   # with is an artifact of that run, kept 90 days. A run that lost a part (no report) still updates
   # the issue, but keeps the previous list, so the lost part's mutants do not turn up as new next
-  # time. A cancelled run, and one without any report, leaves the issue as it is.
+  # time. A part the time limit stopped counts as reported: its partial list becomes the one to
+  # compare with, as the issue says. A cancelled run, and one without any report, leaves the issue
+  # as it is.
   issue:
     needs: [plan, mutate]
     if: >-
@@ -241,7 +245,11 @@ jobs:
             # every planned part left a report: its list can be the next run's to compare with
             echo "complete=$([ "$reported" -eq "$planned" ] && echo true || echo false)"
           } >> "$GITHUB_OUTPUT"
-          echo "$reported of $planned parts left a report." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$reported" -lt "$planned" ]; then
+            note="Only $reported of $planned parts left a report: the run's log says why the others did not."
+            printf '%s\n\n' "$note" >> "$RUNNER_TEMP/body.md"
+            echo "$note" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Open or update the issue
         if: steps.body.outputs.any == 'true'
         env:
@@ -269,3 +277,4 @@ jobs:
           name: mutation-missed
           path: ${{ runner.temp }}/missed.json
           retention-days: 90
+          overwrite: true
