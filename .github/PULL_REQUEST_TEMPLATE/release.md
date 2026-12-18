@@ -23,5 +23,5 @@ After the merge:
 
 - [ ] 3. Tag `v<version>` on the merge commit pushed; one run of "Release"
 - [ ] 4. Staged tarball downloaded, its integrity equal to the run's summary, then approved on npm
-- [ ] Container image approved in the environment `ghcr`; `cosign verify` passes; for 0.1.0, the package made public
+- [ ] Container image approved in the environment `ghcr`; `cosign verify` passes; its scan listed in code scanning; for 0.1.0, the package made public
 - [ ] 5. GitHub release published; README on npm and the docs site looked at
