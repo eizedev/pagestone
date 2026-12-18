@@ -284,7 +284,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const engine =
     options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   const ready = startingState(engine, readyOf(config.signIn));
-  const capacity = await slotLimitsOf(settings.concurrency);
+  const capacity = await slotLimitsOf(settings);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
