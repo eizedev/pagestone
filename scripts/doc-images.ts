@@ -7,6 +7,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { flow } from "./doc-images/flow.ts";
 import { flowNarrow } from "./doc-images/flow-narrow.ts";
+import { pageImage } from "./doc-images/page.ts";
+import { pageNarrow } from "./doc-images/page-narrow.ts";
 import { PALETTES, type Palette } from "./doc-images/palette.ts";
 import { document } from "./doc-images/svg.ts";
 
@@ -21,7 +23,7 @@ export interface DocImage {
   draw: (c: Palette) => string;
 }
 
-export const IMAGES: readonly DocImage[] = [flow, flowNarrow];
+export const IMAGES: readonly DocImage[] = [flow, flowNarrow, pageImage, pageNarrow];
 
 /** Where the images land, so the README and the docs site can both reach them. */
 export const DIRECTORY = new URL("../docs/images/", import.meta.url);

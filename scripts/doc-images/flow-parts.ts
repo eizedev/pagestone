@@ -5,7 +5,7 @@ import type { Palette } from "./palette.ts";
 import { closed, head, path, polygon, rect, stroke, text } from "./svg.ts";
 
 /** The text sizes: a box's title and its quieter second line. */
-const TITLE = 16;
+export const TITLE = 16;
 export const SUB = 13.5;
 
 /** One sentence for both diagrams: their SVG title and the alt text where they are shown. */
@@ -38,11 +38,19 @@ export function heading(s: string, x: number, y: number, c: Palette): string {
   return text(s, { x, y, size: 13, weight: 600, fill: c.sub });
 }
 
-/** A box's two lines: a title and a quieter line below it. */
-export function lines(title: string, sub: string, x: number, y: number, c: Palette): string {
+/** A box's two lines: a title and a quieter line below it; `anchor` aligns both. */
+export function lines(
+  title: string,
+  sub: string,
+  x: number,
+  y: number,
+  c: Palette,
+  anchor?: "start" | "middle" | "end",
+): string {
+  const align = anchor === undefined ? {} : { anchor };
   return (
-    text(title, { x, y, size: TITLE, weight: 600, fill: c.text }) +
-    text(sub, { x, y: y + 21, size: SUB, fill: c.sub })
+    text(title, { x, y, size: TITLE, weight: 600, fill: c.text, ...align }) +
+    text(sub, { x, y: y + 21, size: SUB, fill: c.sub, ...align })
   );
 }
 
@@ -93,17 +101,32 @@ export function engineWithSandbox(engine: Area, top: number, sandbox: Area, c: P
   ];
 }
 
+type Point = [number, number];
+
+/** A sheet of paper with its top right corner folded: its outline and the folded corner. */
+export function sheet(box: Area & { fold: number }): { outline: Point[]; corner: Point[] } {
+  const { x, y, width: w, height: h, fold } = box;
+  return {
+    outline: [
+      [x, y],
+      [x + w - fold, y],
+      [x + w, y + fold],
+      [x + w, y + h],
+      [x, y + h],
+    ],
+    corner: [
+      [x + w - fold, y],
+      [x + w - fold, y + fold],
+      [x + w, y + fold],
+    ],
+  };
+}
+
 /** The finished PDF in the style of the Pagestone icon. */
 export function pdfIcon(box: Area & { fold: number }, c: Palette): string[] {
-  const { x, y, width: w, height: h, fold } = box;
+  const { x, y, width: w, height: h } = box;
   const light = c.name === "light";
-  const outline: [number, number][] = [
-    [x, y],
-    [x + w - fold, y],
-    [x + w, y + fold],
-    [x + w, y + h],
-    [x, y + h],
-  ];
+  const { outline, corner } = sheet(box);
   const bars = [0.45, 0.75, 0.55, 0.95].map((v, i) =>
     rect({
       x: x + 14 + i * 16,
@@ -117,14 +140,7 @@ export function pdfIcon(box: Area & { fold: number }, c: Palette): string[] {
   return [
     polygon(outline, light ? c.bg : c.text),
     light ? stroke(closed(outline), c.text) : "",
-    polygon(
-      [
-        [x + w - fold, y],
-        [x + w - fold, y + fold],
-        [x + w, y + fold],
-      ],
-      light ? c.text : c.sub,
-    ),
+    polygon(corner, light ? c.text : c.sub),
     rect({ x: x + 14, y: y + 16, width: 36, height: 7, radius: 2, fill: c.blue }),
     ...bars,
     rect({ x: x + 14, y: y + h - 24, width: w - 28, height: 10, radius: 3, fill: c.yellow }),

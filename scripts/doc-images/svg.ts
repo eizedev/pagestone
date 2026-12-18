@@ -6,6 +6,8 @@
  * text uses the reader's system font, like the docs site.
  */
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+/** The fonts of code, such as a JSON snippet: the reader's system monospace font. */
+const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
 
 /** A number as SVG writes it: up to two decimals, no trailing zeros. */
 function num(n: number): string {
@@ -64,6 +66,8 @@ export interface Label {
   fill: string;
   weight?: number;
   anchor?: "start" | "middle" | "end";
+  /** Set in the monospace font, as code. */
+  mono?: boolean;
 }
 
 /** One line of text. */
@@ -74,8 +78,14 @@ export function text(s: string, l: Label): string {
     "font-size": l.size,
     "font-weight": l.weight,
     "text-anchor": l.anchor,
+    "font-family": l.mono === true ? MONO : undefined,
     fill: l.fill,
   })}>${escape(s)}</text>`;
+}
+
+/** A filled circle around (x, y). */
+export function circle(x: number, y: number, r: number, fill: string): string {
+  return `<circle${attrs({ cx: x, cy: y, r, fill })}/>`;
 }
 
 /** SVG path data with its numbers written by `num`: path`M${x} ${y} H${x2}`. */

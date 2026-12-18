@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="832" viewBox="0 0 360 832" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>A page of a PDF from Pagestone and where each part comes from. The design comes from the template and design tokens. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.</title>
+<path d="M80 14 L255 14 L280 39 L280 280.67 L80 280.67 Z" fill="#ffffff"/>
+<path d="M80 14 L255 14 L280 39 L280 280.67 L80 280.67 Z" fill="none" stroke="#1f2430" stroke-width="2" stroke-linecap="round"/>
+<path d="M255 14 L255 39 L280 39 Z" fill="#1f2430"/>
+<rect x="95" y="32.33" width="100" height="8.33" fill="#c18401"/>
+<rect x="95" y="45.67" width="53.33" height="4.17" fill="#c8ccd4"/>
+<rect x="95" y="62.33" width="93.33" height="3.33" fill="#c8ccd4"/>
+<rect x="95" y="70.67" width="86.67" height="3.33" fill="#c8ccd4"/>
+<rect x="95" y="79" width="73.33" height="3.33" fill="#c8ccd4"/>
+<rect x="205" y="55.67" width="60" height="36.67" fill="none" stroke="#5c6370" stroke-width="1.5"/>
+<path d="M206.67 90.67 L226.67 72.33 L238.33 82.33 L248.33 75.67 L263.33 90.67 Z" fill="#5c6370"/>
+<circle cx="251.67" cy="65.67" r="4.17" fill="#c18401"/>
+<rect x="95" y="104" width="51.67" height="28.33" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="101.67" y="111.5" width="25" height="5.83" fill="#50a14f"/>
+<rect x="101.67" y="122.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<rect x="152.5" y="104" width="51.67" height="28.33" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="159.17" y="111.5" width="25" height="5.83" fill="#1f2430"/>
+<rect x="159.17" y="122.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<rect x="210" y="104" width="51.67" height="28.33" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
+<rect x="216.67" y="111.5" width="25" height="5.83" fill="#1f2430"/>
+<rect x="216.67" y="122.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<rect x="95" y="144" width="170" height="6.67" fill="#5c6370"/>
+<rect x="95" y="157.33" width="50" height="2.5" fill="#c8ccd4"/>
+<rect x="231.67" y="157.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<path d="M95 162.33 H265" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="95" y="167.33" width="50" height="2.5" fill="#c8ccd4"/>
+<rect x="231.67" y="167.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<path d="M95 172.33 H265" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="95" y="177.33" width="50" height="2.5" fill="#c8ccd4"/>
+<rect x="231.67" y="177.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<path d="M95 182.33 H265" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="95" y="187.33" width="50" height="2.5" fill="#c8ccd4"/>
+<rect x="231.67" y="187.33" width="33.33" height="2.5" fill="#c8ccd4"/>
+<path d="M95 192.33 H265" fill="none" stroke="#c8ccd4" stroke-width="1" stroke-linecap="round"/>
+<rect x="95" y="235.67" width="10" height="25" fill="#50a14f"/>
+<rect x="110" y="222.33" width="10" height="38.33" fill="#50a14f"/>
+<rect x="125" y="229" width="10" height="31.67" fill="#50a14f"/>
+<rect x="140" y="212.33" width="10" height="48.33" fill="#50a14f"/>
+<rect x="155" y="219" width="10" height="41.67" fill="#50a14f"/>
+<path d="M91.67 262.33 H173.33" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="188.33" y="210.67" width="33.33" height="15" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<rect x="231.67" y="210.67" width="33.33" height="15" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<rect x="210" y="240.67" width="33.33" height="15" fill="none" stroke="#4078f2" stroke-width="1.5"/>
+<path d="M221.67 218.17 L231.67 218.17" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M205 225.67 L218.33 240.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M248.33 225.67 L235 240.67" fill="none" stroke="#4078f2" stroke-width="1.5" stroke-linecap="round"/>
+<text x="180" y="275.67" font-size="7.5" text-anchor="middle" fill="#5c6370">1 / 4</text>
+<path d="M58 36.5 L95 36.5" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="58" cy="36.5" r="10" fill="#1f2430"/>
+<text x="58" y="40.5" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<path d="M58 64 L95 64" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="58" cy="64" r="10" fill="#1f2430"/>
+<text x="58" y="68" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<path d="M302 74 L265 74" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="302" cy="74" r="10" fill="#1f2430"/>
+<text x="302" y="78" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<path d="M302 118.17 L261.67 118.17" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="302" cy="118.17" r="10" fill="#1f2430"/>
+<text x="302" y="122.17" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<path d="M58 165.67 L95 165.67" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="58" cy="165.67" r="10" fill="#1f2430"/>
+<text x="58" y="169.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<path d="M302 218.17 L265 218.17" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="302" cy="218.17" r="10" fill="#1f2430"/>
+<text x="302" y="222.17" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<path d="M58 235.67 L95 235.67" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="58" cy="235.67" r="10" fill="#1f2430"/>
+<text x="58" y="239.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<circle cx="24" cy="320.67" r="10" fill="#1f2430"/>
+<text x="24" y="324.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+<text x="44" y="325.67" font-size="16" font-weight="600" fill="#1f2430">Your design</text>
+<text x="44" y="345.67" font-size="13.5" fill="#5c6370">template and design tokens</text>
+<circle cx="24" cy="362.67" r="10" fill="#1f2430"/>
+<text x="24" y="366.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+<text x="44" y="367.67" font-size="16" font-weight="600" fill="#1f2430">Text</text>
+<text x="44" y="387.67" font-size="13.5" fill="#5c6370">from Markdown or HTML</text>
+<circle cx="24" cy="404.67" r="10" fill="#1f2430"/>
+<text x="24" y="408.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+<text x="44" y="409.67" font-size="16" font-weight="600" fill="#1f2430">Pictures</text>
+<text x="44" y="429.67" font-size="13.5" fill="#5c6370">PNG, JPEG or SVG,</text>
+<text x="44" y="449.67" font-size="13.5" fill="#5c6370">sent in the report</text>
+<circle cx="24" cy="466.67" r="10" fill="#1f2430"/>
+<text x="24" y="470.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+<text x="44" y="471.67" font-size="16" font-weight="600" fill="#1f2430">Key figures</text>
+<text x="44" y="491.67" font-size="13.5" fill="#5c6370">a value you send,</text>
+<text x="44" y="511.67" font-size="13.5" fill="#5c6370">with an optional target</text>
+<circle cx="24" cy="528.67" r="10" fill="#1f2430"/>
+<text x="24" y="532.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+<text x="44" y="533.67" font-size="16" font-weight="600" fill="#1f2430">Tables and pivots</text>
+<text x="44" y="553.67" font-size="13.5" fill="#5c6370">from JSON or CSV data</text>
+<circle cx="24" cy="570.67" r="10" fill="#1f2430"/>
+<text x="24" y="574.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+<text x="44" y="575.67" font-size="16" font-weight="600" fill="#1f2430">Diagrams</text>
+<text x="44" y="595.67" font-size="13.5" fill="#5c6370">drawn from Mermaid</text>
+<circle cx="24" cy="612.67" r="10" fill="#1f2430"/>
+<text x="24" y="616.67" font-size="12" font-weight="700" text-anchor="middle" fill="#ffffff">7</text>
+<text x="44" y="617.67" font-size="16" font-weight="600" fill="#1f2430">Charts</text>
+<text x="44" y="637.67" font-size="13.5" fill="#5c6370">line, bar, pie, gauge, heatmap</text>
+<text x="44" y="657.67" font-size="13.5" fill="#5c6370">from JSON or CSV data</text>
+<rect x="14" y="668.67" width="332" height="159" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="28" y="692.67" font-size="13.5" fill="#5c6370">In the report, the content is made of blocks:</text>
+<text x="28" y="716.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;text&quot;, ... },</text>
+<text x="28" y="733.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;image&quot;, ... },</text>
+<text x="28" y="750.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;svg&quot;, ... },</text>
+<text x="28" y="767.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;kpi&quot;, ... },</text>
+<text x="28" y="784.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;table&quot;, ... },</text>
+<text x="28" y="801.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;chart&quot;, ... },</text>
+<text x="28" y="818.67" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430">{ &quot;type&quot;: &quot;diagram&quot;, ... }</text>
+</svg>

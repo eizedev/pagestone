@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { DIRECTORY, IMAGES, render } from "../../scripts/doc-images.ts";
+import { CALLOUTS, EXCERPT } from "../../scripts/doc-images/page-callouts.ts";
+import { BLOCK_TYPES } from "../../src/engine/schema/blocks/index.ts";
 
 const root = new URL("../../", import.meta.url);
 const drawn = render();
@@ -34,8 +36,8 @@ test("each image comes light and dark in one fixed size", () => {
 
 // Where an image is shown, its alt text is the image's title, word for word.
 const pages: Record<string, string[]> = {
-  "README.md": ["flow", "flow-narrow"],
-  "docs/index.md": ["flow", "flow-narrow"],
+  "README.md": ["flow", "flow-narrow", "page", "page-narrow"],
+  "docs/index.md": ["flow", "flow-narrow", "page", "page-narrow"],
 };
 
 for (const [page, names] of Object.entries(pages)) {
@@ -47,28 +49,45 @@ for (const [page, names] of Object.entries(pages)) {
       for (const variant of ["light", "dark"]) {
         assert.ok(markdown.includes(`${name}-${variant}.svg`), `${page}: ${name}-${variant}.svg`);
       }
-      // Markdown images and HTML <img> tags that show a doc image
-      const alts = [
-        ...[...markdown.matchAll(/!\[([^\]]*)\]\([^)]*images\//g)].map((m) => m[1]),
-        ...[...markdown.matchAll(/<img [^>]*images\/[^>]*>/g)].map(
-          (m) => /alt="([^"]*)"/.exec(m[0])?.[1],
-        ),
-      ];
-      assert.ok(alts.length > 0, `${page}: no alt text`);
-      for (const alt of alts) assert.equal(alt, image.title, `${page}: alt text`);
+    }
+    // Markdown images and HTML <img> tags that show a doc image: each alt text is its own image's
+    const shown = [
+      ...[...markdown.matchAll(/!\[([^\]]*)\]\([^)]*images\/([\w-]+)-(?:light|dark)\.svg/g)].map(
+        (m) => [m[2], m[1]],
+      ),
+      ...[...markdown.matchAll(/<img [^>]*images\/([\w-]+)-(?:light|dark)\.svg[^>]*>/g)].map(
+        (m) => [m[1], /alt="([^"]*)"/.exec(m[0])?.[1]],
+      ),
+    ];
+    assert.ok(shown.length > 0, `${page}: no alt text`);
+    for (const [name, alt] of shown) {
+      const image = IMAGES.find((i) => i.name === name);
+      assert.ok(image, `${page}: ${String(name)} is no doc image`);
+      assert.equal(alt, image.title, `${page}: alt text of ${String(name)}`);
     }
   });
 }
 
-// The start page shows both layouts of the flow diagram; its stylesheet hides the one that does not
-// fit the width, or the page shows both, one above the other.
-test("the docs site's stylesheet hides the flow layout that does not fit the width", () => {
-  const css = readFileSync(new URL("docs/stylesheets/flow.css", root), "utf8");
+// The start page shows both layouts of each image; its stylesheet hides the one that does not fit
+// the width, or the page shows both, one above the other.
+test("the docs site's stylesheet hides the image layout that does not fit the width", () => {
+  const css = readFileSync(new URL("docs/stylesheets/layouts.css", root), "utf8");
   // one boundary for both: the wide layout up to it, the narrow one above it
   const hides = (query: string, layout: string) =>
     new RegExp(`@media ${query} \\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`);
-  assert.match(css, hides("\\(max-width: 53\\.75em\\)", "flow-wide"));
-  assert.match(css, hides("not all and \\(max-width: 53\\.75em\\)", "flow-narrow"));
+  assert.match(css, hides("\\(max-width: 53\\.75em\\)", "layout-wide"));
+  assert.match(css, hides("not all and \\(max-width: 53\\.75em\\)", "layout-narrow"));
   const toml = readFileSync(new URL("zensical.toml", root), "utf8");
-  assert.match(toml, /extra_css = \[[^\]]*"stylesheets\/flow\.css"/);
+  assert.match(toml, /extra_css = \[[^\]]*"stylesheets\/layouts\.css"/);
+});
+
+// The page image names the blocks behind its parts, in its callouts and its excerpt of a report:
+// each one is a block of the report schema, so the image cannot show a block that is gone.
+test("the page image names only block types of the report schema", () => {
+  const excerpt = EXCERPT.map((row) => /"type": "([^"]+)"/.exec(row)?.[1]);
+  const named = [...excerpt, ...CALLOUTS.flatMap((callout) => callout.blocks)];
+  assert.ok(excerpt.length === EXCERPT.length && named.length > EXCERPT.length);
+  for (const type of named) {
+    assert.ok((BLOCK_TYPES as readonly unknown[]).includes(type), String(type));
+  }
 });
