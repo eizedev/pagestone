@@ -212,9 +212,14 @@ jobs:
       - name: The browser finds every library it links
         # libgbm1 is installed without its dependencies (docker/Dockerfile): what it links must be there
         run: |
-          missing=$(docker run --rm --pull never --network none --entrypoint sh pagestone -c \
-            'ldd /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell | grep "not found" || true')
-          test -z "$missing" || { echo "::error::Missing libraries: $missing"; exit 1; }
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            bin=$(ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell)
+            test -x "$bin"
+            libraries=$(ldd "$bin")
+            echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
+            if echo "$libraries" | grep "not found"; then exit 1; fi
+          ' || { echo "::error::The browser lacks a library it links"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T pagestone install-browser --check
       - name: Every example prints
@@ -228,7 +233,7 @@ jobs:
           done
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
-        # another language, with its numbers and dates, still prints
+        # another language still prints, also when the environment asks Chromium for German
         run: |
           node -e '
             const fs = require("node:fs");
@@ -236,7 +241,8 @@ jobs:
             request.locale = { tag: "de-DE", timeZone: "Europe/Berlin" };
             fs.writeFileSync("examples/report-de.json", JSON.stringify(request));
           '
-          docker compose --file docker/compose.yaml run --rm -T pagestone \
+          docker compose --file docker/compose.yaml run --rm -T \
+            --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
             render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
