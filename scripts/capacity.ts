@@ -2,8 +2,9 @@
 // with nothing to do, one render at the print budget's defaults, ten requests at once, synchronous
 // and as jobs, and charts at the limit of one chart, in a container limited by cgroups. The
 // workflow capacity.yml runs it on GitHub's runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB;
-// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
-// peak is its own; each runs `--runs` times, and the summary gives the median and the range.
+// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each
+// scenario runs in a fresh container, so its memory peak is its own; each runs `--runs` times, and
+// the summary gives the median and the range.
 //
 //   docker build --file docker/Dockerfile --tag pagestone .
 //   node scripts/capacity.ts --image pagestone --cpus 1 --memory 1g --runs 3 --out capacity
@@ -57,6 +58,8 @@ interface Measured {
   throttledMs: number;
   /** The longest GET /healthz took while the scenario ran, asked every 100 ms. */
   healthMs: number;
+  /** The health requests that got no answer, such as those to a container that was killed. */
+  healthFailed: number;
   requests: Seen[];
   ms: number;
 }
@@ -204,23 +207,31 @@ function startedLine(id: string): Record<string, unknown> {
 }
 
 /**
- * Asks GET /healthz every 100 ms until `done` settles, and gives the longest answer in ms: the
- * health check of the image must keep answering while a render holds the server's thread.
+ * Asks GET /healthz every 100 ms until `done` settles: the health check of the image must keep
+ * answering while a render holds the server's thread. Gives the longest answer in ms, and how many
+ * requests got none; a request waits at most 30 s.
  */
-async function slowestHealth(url: string, done: Promise<unknown>): Promise<number> {
+async function slowestHealth(
+  url: string,
+  done: Promise<unknown>,
+): Promise<{ healthMs: number; healthFailed: number }> {
   const state = { finished: false };
   void done.finally(() => (state.finished = true));
   let slowest = 0;
+  let failed = 0;
   while (!state.finished) {
     const begun = performance.now();
-    await fetch(`${url}/healthz`).then(
-      (response) => response.arrayBuffer(),
-      () => undefined,
-    );
-    slowest = Math.max(slowest, performance.now() - begun);
+    const answered = await fetch(`${url}/healthz`, { signal: AbortSignal.timeout(30_000) })
+      .then((response) => response.arrayBuffer())
+      .then(
+        () => true,
+        () => false,
+      );
+    if (answered) slowest = Math.max(slowest, performance.now() - begun);
+    else failed += 1;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  return Math.round(slowest);
+  return { healthMs: Math.round(slowest), healthFailed: failed };
 }
 
 /** Runs one scenario in a fresh container, after one small render to warm it up. */
@@ -245,7 +256,7 @@ async function measure(scenario: string): Promise<Measured> {
         })),
       ),
     );
-    const [seen, healthMs] = await Promise.all([all, slowestHealth(url, all)]);
+    const [seen, health] = await Promise.all([all, slowestHealth(url, all)]);
     const ms = Math.round(performance.now() - begun);
     const started = startedLine(id);
     return {
@@ -256,7 +267,7 @@ async function measure(scenario: string): Promise<Measured> {
       peakMib: Math.round(Number(cgroup(id, "memory.peak")) / MIB),
       oomKills: field(cgroup(id, "memory.events"), "oom_kill"),
       throttledMs: Math.round(field(cgroup(id, "cpu.stat"), "throttled_usec") / 1000),
-      healthMs,
+      ...health,
       requests: seen,
       ms,
     };
@@ -270,6 +281,12 @@ function spread(values: number[]): string {
   const sorted = [...values].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
   return `${String(median)} (${String(sorted[0])} to ${String(sorted.at(-1))})`;
+}
+
+/** The health requests of `runs` that got no answer, as text after their times, or nothing. */
+function failures(runs: Measured[]): string {
+  const failed = runs.reduce((sum, run) => sum + run.healthFailed, 0);
+  return failed > 0 ? `, ${String(failed)} unanswered` : "";
 }
 
 /** One summary line of a scenario over its runs. */
@@ -290,7 +307,7 @@ function summaryLine(scenario: string, runs: Measured[]): string {
     spread(runs.map((run) => run.ms)),
     retry.join(", ") || "-",
     spread(runs.map((run) => run.throttledMs)),
-    spread(runs.map((run) => run.healthMs)),
+    spread(runs.map((run) => run.healthMs)) + failures(runs),
     String(runs.reduce((sum, run) => sum + run.oomKills, 0)),
     ok[0]?.bytes ? String(Math.round(ok[0].bytes / 1024)) : "-",
   ].join(" | ");

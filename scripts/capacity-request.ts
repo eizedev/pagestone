@@ -33,7 +33,8 @@ export function budgetRequest(times = 1): object {
 
 /**
  * A render request of `charts` heatmaps, each at the limit of one chart: a square of
- * `CHART_LIMITS.values` labelled cells. One fills `PRINT_BUDGET.chartValues`; more need it raised.
+ * `CHART_LIMITS.values` cells with labels asked for, which print only where every one fits. One
+ * fills `PRINT_BUDGET.chartValues`; more need it raised.
  */
 export function chartRequest(charts = 1): object {
   const side = Math.floor(Math.sqrt(CHART_LIMITS.values));

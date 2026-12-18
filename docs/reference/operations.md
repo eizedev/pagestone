@@ -105,8 +105,9 @@ mean, so for a while more synchronous requests are refused when all slots are bu
 The workflow [`capacity.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/capacity.yml)
 measures the container image on GitHub's runners (ubuntu-24.04, cgroup v2), with the hardening of
 the Compose file. It limits the container to 1 CPU and 1 GiB, then to 2 CPUs and 2 GiB. Each
-scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over 88 pages, at the
-print budget's defaults. All requests come from one address, so ten callers are measured with
+scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over
+88 pages, at the print budget's defaults; in the last two rows, heatmaps of 10,000 cells. While
+each scenario runs, `/healthz` is asked every 100 ms. All requests come from one address, so ten callers are measured with
 `limits.concurrency.waitPerCaller` at 4. The medians of one run:
 
 | | 1 CPU, 1 GiB | 2 CPUs, 2 GiB |
@@ -124,9 +125,9 @@ print budget's defaults. All requests come from one address, so ten callers are 
 A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
 defaults in 1 GiB: the kernel ended a process of their render, the job failed, and the server
-went on. The rows of the heatmaps come from a later run. A heatmap at the limit of one chart adds
-about 230 MiB, and holds up the server's thread while it is drawn
-([chart values](../concepts/limits.md#the-print-budget)).
+went on. The rows of the heatmaps come from a later run, which had 221 and 240 MiB with nothing
+to render. Each heatmap is at the limit of one chart, and the server answers no other request
+while it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
 Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
 
 ### The defaults and their reasons

@@ -94,10 +94,12 @@ with [OpenID Connect issuers](../reference/tokens.md#the-issuers-keys) and no st
 healthy only once it read an issuer's keys, so start the provider first, or also set a static
 token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, else 8080, so set the
 port with that variable rather than in the configuration file, change the published port with it,
-and keep `PAGESTONE_SERVER_HOST` an address that includes loopback. While a chart is drawn, the
-server answers no request: at the [limit of one chart](../concepts/limits.md#the-print-budget) and
-on 1 CPU, the check waited up to 3 s of its 5 s. Give the container at least 1 CPU, or a longer
-`--health-timeout`.
+and keep `PAGESTONE_SERVER_HOST` an address that includes loopback. While a chart or an SVG
+drawing is drawn or checked, the server answers no request, `/readyz` included. With 1 CPU, a
+chart at the [limit of one chart](../concepts/limits.md#the-print-budget) held `/healthz` up to
+3 s of the check's 5 s timeout ([capacity](../reference/operations.md#capacity)). Each chart holds
+it on its own, so more charts do not lengthen the wait. A container with less than 1 CPU needs a
+longer `--health-timeout`.
 
 The server serves these docs under `/docs/`, built from the same commit as the image:
 `http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
