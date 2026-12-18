@@ -71,7 +71,6 @@ hint. A tag Pagestone cannot use fails with `locale`, a time zone with `time-zon
   `und` have none.
 - A time zone is an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or
   `UTC`, or a fixed offset such as `+01:00`.
-
 - A tag Node.js has no data for would quietly format in the machine's locale. That is why
   Pagestone refuses it.
 - A region or variant without data of its own falls back to its language, as BCP 47 lookup does:

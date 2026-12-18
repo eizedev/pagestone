@@ -173,10 +173,9 @@ checked release. A template from a caller needs a separate process;
 
 ## Errors
 
-A render that fails ends with one of the codes above, or one of the
-[templates](../reference/problems.md#templates) on the problems page, each with what it means and
-what to do.
-
+A render that fails ends with one of the codes above, or another code of the
+[templates](../reference/problems.md#templates) section of the problems page, which says what each
+means and what to do.
 
 The message is Pagestone's own text with the template file, line and column. It holds no value from
 the data and no path of the machine.
