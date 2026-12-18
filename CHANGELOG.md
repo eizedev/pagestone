@@ -24,6 +24,12 @@ All notable changes to Pagestone are listed here. The format follows
   stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
   no such streams
   ([#93](https://github.com/eizedev/pagestone/issues/93)).
+- A browser that cannot set up its sandbox fails with the new error code `sandbox` and links the
+  [sandbox section](https://pagestone.dev/concepts/printing/#the-sandbox). That section now names
+  what a Linux host must allow: a kernel with user namespaces, a container seccomp profile that
+  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `launch` and a hint to install
+  the browser, which does not help there. A script that matched `launch` for this case matches
+  `sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
@@ -248,7 +254,7 @@ All notable changes to Pagestone are listed here. The format follows
   no longer run. A container that restarts often collected one profile per kill before
   ([#84](https://github.com/eizedev/pagestone/issues/84)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
-  jobs fail at once with the same `launch` error for a second, a wait that doubles with each
+  jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles with each
   failure in a row up to a minute. A browser refused with `unsafe` stays refused until the process
   restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
   request ([#82](https://github.com/eizedev/pagestone/issues/82)).

@@ -104,9 +104,10 @@ browsers in that folder stay. A proxy is set with `HTTPS_PROXY`, a mirror with
 `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
 
 At the end, and with `--check`, the command starts the browser once the way every print does, with
-its sandbox. If that fails, it exits with 4 and the code `launch`: the browser is missing, or the
-host does not let it set up its sandbox ([printing](../concepts/printing.md#the-sandbox)). A
-failed download exits with 4 and the code `browser-install`.
+its sandbox. If that fails, it exits with 4: with the code `sandbox` when the host does not let
+the browser set up its sandbox ([printing](../concepts/printing.md#the-sandbox)), and with `launch`
+for any other reason, such as a missing browser. A failed download exits with 4 and the code
+`browser-install`.
 
 ## Errors
 
@@ -146,7 +147,7 @@ With `--json`, the same error is one JSON object on one line:
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
-| `docs` | for `launch` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
+| `docs` | for `launch`, `sandbox` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
 The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the
 [data](../concepts/data.md#errors), the [blocks](blocks.md), the
