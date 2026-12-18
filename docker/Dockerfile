@@ -57,8 +57,11 @@ COPY --from=build /opt/pagestone /opt/pagestone
 # the command `pagestone`, as npm would link it
 RUN chmod 0755 /opt/pagestone/dist/cli/bin.js \
   && ln -s /opt/pagestone/dist/cli/bin.js /usr/local/bin/pagestone
+# the REST server's log as JSON lines, also where `docker run -t` gives it a terminal
+# (docs/reference/operations.md); the command line ignores it
 ENV NODE_ENV=production \
-  HOME=/tmp
+  HOME=/tmp \
+  PAGESTONE_LOG_FORMAT=json
 USER pagestone:pagestone
 WORKDIR /tmp
 # The command line until the REST service arrives (#31), which brings its port and health check.

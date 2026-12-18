@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: The operator's settings - the configuration file and its schema, the environment variables, which wins, the limits of a render and the REST server's settings with their defaults and allowed values, and how they are checked before a render or a start.
+description: The operator's settings - the configuration file and its schema, the environment variables, which wins, the limits of a render, the REST server's settings and its log's with their defaults and allowed values, and how they are checked before a render or a start.
 ---
 
 # Configuration
@@ -8,13 +8,13 @@ description: The operator's settings - the configuration file and its schema, th
 The settings are the operator's. A request cannot change them. They are the limits of a render
 (the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
-[limits of each block](../concepts/limits.md#the-limits-of-each-block)) and how the
-[REST server](rest-api.md) listens. Further settings are tracked in
+[limits of each block](../concepts/limits.md#the-limits-of-each-block)), how the
+[REST server](rest-api.md) listens and what it [logs](operations.md). Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md) and the REST server read the same configuration, and the MCP server
 will too, so the same request gives the same PDF on every interface. The command line ignores the
-server's settings, but checks them like every other.
+server's settings and those of its log, but checks them like every other.
 
 ## Where the settings come from
 
@@ -109,6 +109,21 @@ How the REST server listens. It refuses to start on an address beyond loopback u
 
 <!-- End of the written table. -->
 
+## The log's settings
+
+What the REST server writes to standard error, and in which format. The lines, their fields and
+what the settings do are on [operations and logs](operations.md).
+
+<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `log.level` | `PAGESTONE_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, `off` | [why](../reference/operations.md#settings) |
+| `log.format` | `PAGESTONE_LOG_FORMAT` | `auto` | `auto`, `text`, `json` | [why](../reference/operations.md#settings) |
+| `log.address` | `PAGESTONE_LOG_ADDRESS` | `on` | `on`, `off` | [why](../reference/operations.md#settings) |
+
+<!-- End of the written table. -->
+
 ## Checked before the start
 
 Every setting is checked before a render and before the server starts, the server's settings by
@@ -127,7 +142,7 @@ The command line reports the same problems as the error
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
-- A variable that starts with `PAGESTONE_LIMITS_` or `PAGESTONE_SERVER_` but names no setting is a
+- A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_` or `PAGESTONE_LOG_` but names no setting is a
   problem, so a typo after the prefix does not leave a setting at its default unnoticed. Other
   `PAGESTONE_` variables are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control

@@ -67,6 +67,9 @@ an optional field, a route or a flag, is not breaking.
 - **The command line**: the command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages
   (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
+- **The server's log**: the names of its events and fields, and the values of `level`,
+  `severity`, `outcome` and `reason` ([operations and logs](reference/operations.md)). A new event
+  or field is no break; the wording of `msg` is a message.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
 - **Settings**: the environment variables with the prefix `PAGESTONE_`, with the unit and meaning
