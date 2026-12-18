@@ -21,6 +21,7 @@ test("names the service, its MCP endpoint and its links, and nothing that runs",
     assert.ok(page.includes(`${new URL("/mcp", running.server.url).href}</code>`), page);
     assert.match(page, /href="\/v1\/openapi.json"/);
     assert.match(page, /href="\/docs\/"/);
+    assert.ok(page.includes(`${new URL("/docs/llms.txt", running.server.url).href}</code>`), page);
     assert.doesNotMatch(page, /<script/i);
     assert.doesNotMatch(page, /Authorization/, "no token header without sign-in");
     assert.ok(!page.includes(packageVersion()));
@@ -56,6 +57,36 @@ test("shows the operator's name in place of Pagestone, and no docs link without 
     assert.match(page, /<h1>Acme &lt;Reports&gt;<\/h1>/);
     assert.doesNotMatch(page, /pagestone/i);
     assert.doesNotMatch(page, /\/docs\//);
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("links under the path of server.publicUrl, as a proxy serves the server there", async () => {
+  const site = docsSite();
+  const running = await started(
+    { PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example/pagestone/" },
+    undefined,
+    site,
+  );
+  try {
+    const page = await (await fetch(new URL("/", running.server.url))).text();
+    assert.match(page, /href="\/pagestone\/v1\/openapi.json"/);
+    assert.match(page, /href="\/pagestone\/docs\/"/);
+    assert.ok(page.includes("<code>https://reports.example/pagestone/docs/llms.txt</code>"), page);
+  } finally {
+    await running.server.close();
+    rmSync(dirname(site), { recursive: true, force: true });
+  }
+});
+
+test("never links to another host from a path of server.publicUrl that starts with two slashes", async () => {
+  const running = await started({
+    PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example//other.example",
+  });
+  try {
+    const page = await (await fetch(new URL("/", running.server.url))).text();
+    assert.match(page, /href="\/other.example\/v1\/openapi.json"/);
   } finally {
     await running.server.close();
   }
