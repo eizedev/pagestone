@@ -1,6 +1,7 @@
 // Line and bar charts: series of values over a category axis.
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
+import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, textOn } from "../theme.ts";
 import {
@@ -65,6 +66,29 @@ function barSeries(ctx: Context, chart: BarChart): BarSeriesOption[] {
   });
 }
 
+/** The labels a fitted axis needs to tell apart: its ends and the steps between, about five. */
+const FIT_LABELS = 6;
+
+/**
+ * Whether a plain line's axis can span its values and still be read: the values differ by at least
+ * CHART_VALUE_MIN, below which ECharts can show no labels, and the number format shows each step of
+ * a fifth of the span as a label of its own. Otherwise the axis starts at zero, as an area's does,
+ * so values that differ only by rounding, such as 0.3 and 0.1 + 0.2, draw a flat line (#263).
+ */
+function fitsValues(ctx: Context, chart: LineChart): boolean {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of chart.series.flatMap((series) => series.values)) {
+    if (value === null) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  const span = max - min;
+  if (!(span >= CHART_VALUE_MIN)) return false;
+  const steps = Array.from({ length: FIT_LABELS }, (_, k) => min + (span * k) / (FIT_LABELS - 1));
+  return new Set(steps.map((value) => ctx.formats.number(value))).size === FIT_LABELS;
+}
+
 /** The option of a line or a bar chart. A single series needs no legend. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = chart.series.map((series) => series.name);
@@ -73,8 +97,12 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     ctx,
     chart.categories.map((c) => categoryText(c, ctx.formats)),
   );
-  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not
-  const values = valueAxis(ctx, chart.type === "line" && chart.area !== true);
+  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
+  // where its axis can be read
+  const values = valueAxis(
+    ctx,
+    chart.type === "line" && chart.area !== true && fitsValues(ctx, chart),
+  );
   const horizontal = chart.type === "bar" && chart.horizontal === true;
   return {
     ...base(ctx, chart.title),

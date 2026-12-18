@@ -286,6 +286,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A plain line chart's value axis spans its values only where the chart's number format shows a
+  label of its own at each fifth of the span. Otherwise it starts at zero, as a bar's does. Before,
+  values close together compared with the format, such as 0.3 and 0.1 + 0.2, got an axis whose
+  labels were all the same. Very small differences, such as between 1e-10 and 1e-10 + 1e-20, got
+  no labels where `NODE_ENV` was `production`
+  ([#263](https://github.com/eizedev/pagestone/issues/263)).
 - A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
   1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
   failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was
