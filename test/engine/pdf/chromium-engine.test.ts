@@ -164,20 +164,20 @@ suite("the check at start", () => {
   });
 });
 
-suite("a browser that does not start", () => {
-  /** An engine whose launcher always fails, how often it was called, and its clock. */
-  function brokenEngine() {
-    const state = { launches: 0, now: 0 };
-    const engine = createChromiumEngine({
-      launch: () => {
-        state.launches += 1;
-        return Promise.reject(new Error("no browser here"));
-      },
-      now: () => state.now,
-    });
-    return { engine, state };
-  }
+/** An engine whose launcher always fails, how often it was called, and its clock. */
+function brokenEngine() {
+  const state = { launches: 0, now: 0 };
+  const engine = createChromiumEngine({
+    launch: () => {
+      state.launches += 1;
+      return Promise.reject(new Error("no browser here"));
+    },
+    now: () => state.now,
+  });
+  return { engine, state };
+}
 
+suite("a browser that does not start", () => {
   test("ten jobs start it once, and fail at once with the same error", async () => {
     const { engine, state } = brokenEngine();
     const errors: unknown[] = [];
@@ -210,7 +210,9 @@ suite("a browser that does not start", () => {
     );
     await engine.close();
   });
+});
 
+suite("the wait after a failed start", () => {
   test("the wait doubles with each failure in a row, up to a minute", async () => {
     const { engine, state } = brokenEngine();
     const waits: number[] = [];

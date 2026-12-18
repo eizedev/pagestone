@@ -7,8 +7,15 @@
 // one where the browser was installed, prints again within that minute.
 import { PdfEngineError } from "../pdf-engine.ts";
 
-/** How long jobs fail at once after the first failed start, and the longest wait, in ms. */
+/**
+ * How long jobs fail at once after the first failed start, in ms.
+ * @internal exported for its tests
+ */
 export const FIRST_WAIT_MS = 1_000;
+/**
+ * The longest wait, in ms.
+ * @internal exported for its tests
+ */
 export const LONGEST_WAIT_MS = 60_000;
 
 export class StartFailures {
