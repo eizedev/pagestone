@@ -17,8 +17,9 @@ name Pagestone.
 
 ## The settings
 
-The command line reads each setting from its environment variable. They are not settings of the
-server yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
+The command line and the [REST server](rest-api.md) read each setting from its environment
+variable. They are not keys of the [configuration file](configuration.md) yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
 
 | Setting | Environment variable | Default | What it changes |
 | --- | --- | --- | --- |

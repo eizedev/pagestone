@@ -69,7 +69,9 @@ const problem = (description: string) => ({
 
 /** The answers every route that reads a request body can give. */
 const BODY_PROBLEMS = {
-  "400": problem("The body is not JSON, or its multipart cannot be read: request-syntax."),
+  "400": problem(
+    "The body is not JSON in UTF-8, its multipart cannot be read, or a part sent as text is not UTF-8: request-syntax.",
+  ),
   "413": problem("The body is over limits.requestBytes: request-too-large."),
   "415": problem("The body is neither JSON nor multipart: request-media-type."),
   "422": problem("The request is not valid (request-invalid), or cannot be rendered as sent."),

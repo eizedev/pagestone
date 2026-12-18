@@ -83,9 +83,11 @@ answered by Node.js itself, without a body. Health probes use `GET`: `HEAD` answ
   [request schema](schemas.md) describes it, data sets inline in `content`.
 - **Multipart**, with `Content-Type: multipart/form-data`: the request as JSON in a part named
   `request`, and the content of each data set without `content` in a part named after it
-  ([data](../concepts/data.md)). A name may have only one part. A part sent as text, without a
-  file name, must be UTF-8, or the answer is 400 `request-syntax`; send other data as a file part,
-  which the data's own check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the
+  ([data](../concepts/data.md)). A name may have only one part, and a data set named `request`
+  sends its content inline. A part sent as text, without a file name, must be UTF-8 and hold no
+  replacement character (U+FFFD), or the answer is 400 `request-syntax`: the server cannot tell the
+  two apart. Send such data, and the request too if it must, as a file part, which the data's own
+  check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the
   code `content` for a part whose name the request does not have, and for a data set without
   content or part.
 
@@ -132,7 +134,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 | Status | When |
 | --- | --- |
-| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request` or a name twice: `request-syntax` |
+| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax` |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
