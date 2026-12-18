@@ -5,52 +5,30 @@ import assert from "node:assert/strict";
 import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
-import {
-  FAKE_PDF,
-  fakeEngine,
-  freePort,
-  invoice,
-  postJson,
-  started,
-  type Started,
-} from "./helpers.ts";
+import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import { holdPrints } from "./jobs-helpers.ts";
 
-/**
- * Holds the next print of `running` until `finish` is called: `printing` settles when the print
- * has begun.
- */
-function heldPrint(running: Started): { printing: Promise<void>; finish: () => void } {
-  let finish: () => void = () => {
-    throw new Error("finish before the print began");
-  };
-  const printing = new Promise<void>((begun) => {
-    running.engine.print = () =>
-      new Promise((resolve) => {
-        finish = () => {
-          resolve(FAKE_PDF);
-        };
-        begun();
-      });
-  });
-  return {
-    printing,
-    finish: () => {
-      finish();
-    },
-  };
-}
+/** Whether the server logged a request whose caller went away: outcome `error`, no status. */
+const callerLeft = (stderr: string) =>
+  stderr
+    .split("\n")
+    .filter((line) => line.startsWith("{"))
+    .map((line) => JSON.parse(line) as { event?: string; outcome?: string; status?: number })
+    .some(
+      (line) => line.event === "request" && line.outcome === "error" && line.status === undefined,
+    );
 
 test("a stop lets the render that runs finish and answer", async () => {
   const running = await started();
-  const { printing, finish } = heldPrint(running);
+  const held = holdPrints(running.engine);
   const answer = postJson(running.server, "/v1/render", invoice());
   // the stop begins once the render prints, however long the way there takes on a busy machine
-  await printing;
+  await held.printing();
   let stopped = false;
   const stop = running.server.close().then(() => (stopped = true));
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(stopped, false);
-  finish();
+  held.finish();
   assert.equal((await answer).status, 200);
   await stop;
   assert.ok(running.engine.closed);
@@ -58,11 +36,11 @@ test("a stop lets the render that runs finish and answer", async () => {
 
 test("a caller that leaves while it waits is never rendered", async () => {
   const running = await started();
-  const { printing, finish } = heldPrint(running);
+  const held = holdPrints(running.engine);
   try {
     const first = postJson(running.server, "/v1/render", invoice());
-    await printing;
-    // the prints after the held one
+    await held.printing();
+    // the held print keeps the one place; from here on, count the prints that follow it
     let prints = 0;
     running.engine.print = () => {
       prints += 1;
@@ -75,11 +53,15 @@ test("a caller that leaves while it waits is never rendered", async () => {
       body: JSON.stringify(invoice()),
       signal: leaving.signal,
     });
+    // time for the second request to reach the wait list; were it slower, the test checks less
     await new Promise((resolve) => setTimeout(resolve, 200));
     leaving.abort();
     await assert.rejects(second);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    finish();
+    // the place comes free only once the server has seen the caller go: its request line
+    while (!callerLeft(running.stderr)) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    held.finish();
     assert.equal((await first).status, 200);
     assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);
     assert.equal(prints, 1);
