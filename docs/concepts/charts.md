@@ -188,7 +188,10 @@ A chart shows numbers and dates in the request's [locale](locale.md), with the s
 [formats](locale.md#formats) as tables and KPIs. Every number, on an axis, on a bar, in a gauge or
 on the scale of a heatmap, takes one number format, such as a percentage or a currency. Categories
 that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats
-nor the machine's locale or time zone ever show.
+nor the machine's locale or time zone ever show. A value axis whose steps need more fraction
+digits than the format shows gets them, also with a fixed `digits`. Values from 0.001 to 0.002
+read 0, 0.0005 and so on up to 0.002. A large currency amount prints in full on the axis: `compact`
+shortens it.
 
 ## Design
 

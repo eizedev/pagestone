@@ -82,6 +82,46 @@ function niceStep(rough: number): number {
   return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
 }
 
+interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
+/**
+ * The smallest and the largest value the value axis spans: of a stacked bar chart the sums per
+ * category, positive and negative ones apart, as ECharts stacks them.
+ */
+function extentOf(chart: LineChart | BarChart): Extent {
+  let min = Infinity;
+  let max = -Infinity;
+  const stacked = chart.type === "bar" && chart.stacked === true;
+  chart.categories.forEach((_, i) => {
+    let below = 0;
+    let above = 0;
+    for (const series of chart.series) {
+      const value = series.values[i];
+      if (value === null || value === undefined) continue;
+      if (!stacked) [min, max] = [Math.min(min, value), Math.max(max, value)];
+      else if (value < 0) below += value;
+      else above += value;
+    }
+    if (stacked) [min, max] = [Math.min(min, below), Math.max(max, above)];
+  });
+  return { min, max };
+}
+
+/**
+ * The fraction digits the labels of the axis need to tell its steps apart: those of ECharts' step
+ * over the span, from zero unless the axis is fitted. With fewer, the labels of values such as
+ * 0.001 to 0.002 repeat (#282).
+ */
+function axisDigits({ min, max }: Extent, fitted: boolean): number {
+  const span = fitted ? max - min : Math.max(max, 0) - Math.min(min, 0);
+  if (!(span > 0)) return 0;
+  // a step is 1, 2, 3 or 5 times a power of ten; the tolerance keeps log10 of 0.001 at 3
+  return Math.max(0, Math.ceil(-Math.log10(niceStep(span / AXIS_SPLITS)) - 1e-9));
+}
+
 /**
  * Whether a plain line's axis can span its values and still be read: the values differ by at least
  * CHART_VALUE_MIN, below which ECharts can show no labels, and the number format shows each label
@@ -89,16 +129,7 @@ function niceStep(rough: number): number {
  * area's does, so values that differ only by rounding, such as 0.3 and 0.1 + 0.2, draw a flat line
  * (#263).
  */
-function fitsValues(ctx: Context, chart: LineChart): boolean {
-  let min = Infinity;
-  let max = -Infinity;
-  for (const series of chart.series) {
-    for (const value of series.values) {
-      if (value === null) continue;
-      min = Math.min(min, value);
-      max = Math.max(max, value);
-    }
-  }
+function fitsValues(ctx: Context, { min, max }: Extent): boolean {
   const span = max - min;
   if (!(span >= CHART_VALUE_MIN)) return false;
   const step = niceStep(span / AXIS_SPLITS);
@@ -122,10 +153,9 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   );
   // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
   // where its axis can be read
-  const values = valueAxis(
-    ctx,
-    chart.type === "line" && chart.area !== true && fitsValues(ctx, chart),
-  );
+  const extent = extentOf(chart);
+  const fitted = chart.type === "line" && chart.area !== true && fitsValues(ctx, extent);
+  const values = valueAxis(ctx, fitted, axisDigits(extent, fitted));
   const horizontal = chart.type === "bar" && chart.horizontal === true;
   return {
     ...base(ctx, chart.title),
