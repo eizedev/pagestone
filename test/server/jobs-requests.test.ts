@@ -106,6 +106,7 @@ test("a request the folder cannot take creates no job and answers 503", async ()
   const full: JobStore = {
     put: (record) => kept.put(record),
     get: (id) => kept.get(id),
+    update: (id, change) => kept.update(id, change),
     all: () => kept.all(),
     putRequest: () => Promise.reject(new Error("ENOSPC")),
     takeRequest: (id) => kept.takeRequest(id),
