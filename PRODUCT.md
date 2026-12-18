@@ -3,9 +3,10 @@
 The short description is at the top of the [README](README.md).
 
 Pagestone turns prepared data into a finished document. A script, an application or an AI client
-sends the data, some text, a report schema that says which blocks go where, and design tokens that
-say how it looks. Pagestone sends back a branded PDF with several pages. It serves any domain:
-reports, SLA reports, invoices, documentation. This page says what Pagestone is for, what it is not,
+sends its content: data, text and pictures. It adds a description of the report (the report schema:
+which blocks go where) and, optionally, a design (design tokens and a template: how it looks).
+Pagestone sends back a branded PDF with several pages. It serves any domain: reports, SLA reports,
+invoices, documentation. This page says what Pagestone is for, what it is not,
 and what we expect of a change.
 
 ## Who it is for

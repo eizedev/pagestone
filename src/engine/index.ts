@@ -196,8 +196,8 @@ export {
 } from "./auth/tokens.ts";
 // OpenID Connect issuers (#35): what an entry of auth.issuers holds, and its check
 export { ISSUER_LIMITS, type IssuerEntry } from "./auth/issuers.ts";
-// the version every interface reports
-export { packageVersion } from "./version.ts";
+// the version every interface reports, and the versions of the libraries the package carries
+export { bundledVersions, packageVersion, type BundledVersions } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

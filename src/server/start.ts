@@ -12,6 +12,7 @@
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
+  bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   brandingFromEnvironment,
@@ -311,6 +312,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, log } = config;
+  // read before the server listens: a package without its manifests fails here, as it would without the builds
+  const bundled = bundledVersions();
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine =
@@ -354,6 +357,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     docs: config.docsState,
     webhooks: settings.webhooks.enabled ? "on" : "off",
     ...slotFields(capacity),
+    // the libraries the package carries, which npm ls and npm audit cannot see
+    ...bundled,
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };

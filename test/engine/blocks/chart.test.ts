@@ -2,7 +2,13 @@
 // values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { renderBlock, type Block, type Table } from "../../../src/engine/index.ts";
+import {
+  ChartError,
+  renderBlock,
+  type Block,
+  type Cell,
+  type Table,
+} from "../../../src/engine/index.ts";
 import type { ChartBlock } from "../../../src/engine/schema/types.ts";
 import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
 import { fails } from "./helpers.ts";
@@ -164,6 +170,39 @@ suite("the values of the columns", () => {
     );
   });
 
+  test("a value that is no number names its row, and text names the types", () => {
+    const message = (cell: Cell) => {
+      try {
+        renderBlock(bar({ category: "m", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => ({
+            columns: ["m", "v"],
+            rows: [
+              ["Jan", 10],
+              ["Feb", cell],
+            ],
+          }),
+        });
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return assert.fail("the chart rendered");
+    };
+    const types = "Give the column the type number in the data set's types";
+    // a CSV column, or JSON numbers written as text, hold text until types says number
+    assert.equal(message("10.5"), `Row 2 holds text, not a number. ${types}.`);
+    assert.equal(
+      message(""),
+      `Row 2 holds empty text, not a number. ${types}: an empty cell is then a gap.`,
+    );
+    assert.equal(message(true), "Row 2 holds true or false, not a number.");
+    assert.equal(message({ kind: "date", ms: 0 }), "Row 2 holds a date, not a number.");
+    assert.equal(
+      message({ kind: "datetime", ms: 0 }),
+      "Row 2 holds a date and time, not a number.",
+    );
+  });
+
   test("text in a column of values fails; an empty value is a gap", () => {
     fails(() => render(bar({ series: [{ column: "note" }] })), "block-value", "/series/0/column");
     // Q3's closed is empty: no bar and no label, where a 0 would print one
@@ -173,6 +212,47 @@ suite("the values of the columns", () => {
       ).length;
     const zero: Table = { ...QUARTERS, rows: [...QUARTERS.rows.slice(0, 2), ["Q3", 143, 0, "c"]] };
     assert.equal(zeros(QUARTERS) + 1, zeros(zero));
+  });
+});
+
+suite("labels that look the same", () => {
+  test("fail at the block's field", () => {
+    const long = (n: number) =>
+      `${"Customer self-service portal reporting ".repeat(4)}${String(n)}`;
+    const table: Table = {
+      columns: ["c", "x", "v"],
+      rows: [1, 2].map((n) => [long(n), long(n), n]),
+    };
+    const at = (block: Block) => {
+      try {
+        renderBlock(block, { ...context, data: () => table });
+      } catch (error) {
+        assert.ok(error instanceof ChartError && error.code === "chart-labels-ambiguous");
+        return error.path;
+      }
+      return assert.fail("the chart rendered");
+    };
+    assert.equal(at(bar({ category: "c", series: [{ column: "v" }] })), "/category");
+    const heatmap: Block = {
+      type: "chart",
+      chart: "heatmap",
+      data: "d",
+      x: "x",
+      y: "c",
+      value: "v",
+    };
+    assert.equal(at({ ...heatmap, x: "v" }), "/y");
+    const legend: Table = { columns: [long(1), long(2), "c"], rows: [[1, 2, "a"]] };
+    try {
+      renderBlock(bar({ category: "c", series: [{ column: long(1) }, { column: long(2) }] }), {
+        ...context,
+        data: () => legend,
+      });
+      assert.fail("the chart rendered");
+    } catch (error) {
+      assert.ok(error instanceof ChartError);
+      assert.equal(error.path, "/series");
+    }
   });
 });
 
