@@ -117,20 +117,23 @@ test("a chunk of a long table starts with three rows under its repeated header",
   const long = rowsOf(TABLE_CHUNK_ROWS + 10);
   const [last, first, second, third] = long.slice(TABLE_CHUNK_ROWS - 1).map((row) => row.name);
   let atFoot = 0;
-  // line by line, the text moves the end of the first chunk across the foot of a page; at a step
-  // of two, the line where only the repeated header fits is skipped
+  // line by line, the text moves the end of the first chunk across the foot of a page; without the
+  // rule for every chunk, at 17 lines the repeated header and one row stood at the foot of a page
   for (let lines = 10; lines <= 24; lines++) {
     const pages = await linesOf(await renderPdf(request(lines, long), { engine }));
     const on = pagesOf(pages, [last ?? "", first ?? "", second ?? "", third ?? ""]);
     const start = on.get(first ?? "");
     assert.ok(start !== undefined, `${String(lines)} lines: the second chunk is missing`);
-    // its first three rows on one page, and no page ends with a header alone
+    // its first three rows on one page
     assert.equal(on.get(second ?? ""), start, `${String(lines)} lines`);
     assert.equal(on.get(third ?? ""), start, `${String(lines)} lines`);
+    // a header is followed by a row on its page; the page number may come after both
     for (const [index, page] of pages.entries()) {
+      const header = page.findLastIndex((line) => line.startsWith("Name"));
+      const row = page.findLastIndex((line) => /^row\d{4}/u.test(line));
       assert.ok(
-        !page.at(-1)?.startsWith("Name"),
-        `${String(lines)} lines: page ${String(index + 1)}`,
+        header < row,
+        `${String(lines)} lines: a header alone on page ${String(index + 1)}`,
       );
     }
     if (on.get(last ?? "") !== start) atFoot += 1;

@@ -1,12 +1,12 @@
 // Rows as printed tables, for every block that prints a table (the table and the pivot block). The
-// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, the last up to two more, with the
-// same column widths and the header repeated: Chromium lays out one table as a whole, and in a measurement one table of
-// 50,000 rows failed to print at all, as did one table with a tbody per 500 rows. In chunks, 50,000
-// rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
-// that starts in the middle of a page shows the header there once more, with its first rows. A cell never spans rows,
-// so no cell crosses from one chunk into the next. Before the first chunk is made, the table's
-// cells count against the report's print budget (budget.ts), and each chunk's rows towards its
-// pages.
+// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, the last up to two more, with
+// the same column widths and the header repeated: Chromium lays out one table as a whole, and in
+// a measurement one table of 50,000 rows failed to print at all, as did one table with a tbody
+// per 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8, with a peak of
+// 3.6 and 4.5 GB in Chromium. A chunk that starts in the middle of a page shows the header there
+// once more, with its first rows. A cell never spans rows, so no cell crosses from one chunk into
+// the next. Before the first chunk is made, the table's cells count against the report's print
+// budget (budget.ts).
 import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
