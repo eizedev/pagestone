@@ -53,7 +53,7 @@ What you set:
 Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
 `shm_size`.
 
-Without Compose, `docker run` takes the same settings:
+Without Compose, `docker run` takes the same settings, with the image built above:
 
 ```bash
 docker run --rm --user 10001:10001 --read-only \
