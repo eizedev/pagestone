@@ -171,7 +171,8 @@ that switch too.
   next job gets a fresh one.
 - Each browser keeps its profile in a folder of its own in the system's temporary folder (`TMPDIR`),
   `print-browser-<host>-<process id>-<random>`. It is removed when the browser closes or
-  crashes. When the process itself is killed, the folder stays until a browser starts again: each
+  crashes, and the engine's `close()` resolves once the folders of its browsers are gone. When the
+  process itself is killed, the folder stays until a browser starts again: each
   start removes the folders of this host's processes that no longer run. A folder of a process
   that still runs stays, so the command line and the service can print side by side. Containers
   that share a temporary folder need distinct host names.

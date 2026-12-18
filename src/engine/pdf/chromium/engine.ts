@@ -8,7 +8,7 @@ import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/render
 import { untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
-import { startChromium, type Launch } from "./launch.ts";
+import { closeChromium, startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
 import { StartFailures } from "./start-failures.ts";
@@ -158,7 +158,7 @@ class Engine implements ChromiumEngine {
   async #end(generation: Generation): Promise<void> {
     this.#forget(generation);
     const closing = generation.browser
-      .then((browser) => browser.close())
+      .then((browser) => closeChromium(browser))
       // a browser that did not start or is gone already needs no closing
       .catch(() => undefined);
     this.#closing.add(closing);
