@@ -55,7 +55,6 @@ suite("a server with server.publicUrl and an issuer", () => {
     assert.deepEqual(await answer.json(), {
       resource: `${base}mcp`,
       authorization_servers: [issuer.issuer],
-      scopes_supported: ["render"],
       bearer_methods_supported: ["header"],
       resource_name: "Pagestone",
     });

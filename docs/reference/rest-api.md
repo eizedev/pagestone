@@ -74,8 +74,10 @@ not check the `Host` header on its REST routes, so a page whose own name resolve
 can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
-`https://reports.example.com`: the server names it in the links it returns, in its
-[start page](mcp.md#the-start-page) and as its [sign-in resource](mcp.md#signing-in-from-an-mcp-client).
+`https://reports.example.com`, without a path: the server names it in the links it returns, in
+its [start page](mcp.md#the-start-page) and as its
+[sign-in resource](mcp.md#signing-in-from-an-mcp-client). The MCP endpoint
+[needs it](mcp.md#over-http) there.
 
 ## Routes
 
@@ -171,7 +173,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax`. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
-| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope` |
+| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on `/mcp`, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |

@@ -176,12 +176,12 @@ export class Jobs {
   }
 
   /**
-   * Keeps the PDF of a render that finished elsewhere, such as the MCP tool render_report, as a
-   * finished job of `owner`, so it is fetched, counted and removed as every job's PDF; refuses it
-   * past a limit, as a new job.
+   * Runs a render outside the job runner, such as the MCP tool render_report, as a job of `owner`
+   * that runs while its caller waits: it is refused past a limit before `work` starts, and its PDF
+   * is kept as every job's, fetched, counted and removed alike. A render that fails leaves no job.
    */
-  keep(owner: string, pdf: Uint8Array): Promise<JobRecord> {
-    const kept = this.#creating.then(async () => {
+  async keep(owner: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
+    const reserved = this.#creating.then(async () => {
       if (this.#closed) {
         throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
       }
@@ -190,10 +190,18 @@ export class Jobs {
       const now = this.#now();
       const id = randomBytes(16).toString("base64url");
       await this.#store.put({ id, owner, state: "running", createdAt: now, startedAt: now });
-      return this.#keep(id, pdf);
+      return id;
     });
-    this.#creating = kept.catch(() => undefined);
-    return kept;
+    this.#creating = reserved.catch(() => undefined);
+    const id = await reserved;
+    let pdf: Uint8Array;
+    try {
+      pdf = await work();
+    } catch (error) {
+      await this.#store.remove(id);
+      throw error;
+    }
+    return this.#keep(id, pdf);
   }
 
   /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */

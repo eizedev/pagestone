@@ -278,14 +278,15 @@ suite("the log's settings", () => {
 });
 
 suite("the public address", () => {
-  test("take the public address with a path, and refuse one with a query, a user or another scheme", () => {
+  test("take the public address, and refuse one with a path, a query, a user or another scheme", () => {
     const given = (publicUrl: string) =>
       settingsFromEnvironment({ PAGESTONE_SERVER_PUBLIC_URL: publicUrl });
-    for (const url of ["https://reports.example.com", "http://10.0.0.5:8080/pagestone/"]) {
+    for (const url of ["https://reports.example.com", "http://10.0.0.5:8080/"]) {
       assert.deepEqual(given(url).problems, [], url);
       assert.equal(settingsOf(given(url)).server.publicUrl, url);
     }
     for (const url of [
+      "http://10.0.0.5:8080/pagestone/",
       "https://a.example/?x=1",
       "https://user@a.example",
       "ftp://a.example",
@@ -293,7 +294,7 @@ suite("the public address", () => {
     ]) {
       assert.deepEqual(
         given(url).problems.map(({ message }) => message),
-        [`"${url}" is not an http or https address without a user, query or fragment.`],
+        [`"${url}" is not an http or https address without a user, path, query or fragment.`],
         url,
       );
     }

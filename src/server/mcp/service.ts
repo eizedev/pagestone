@@ -1,10 +1,11 @@
 // The MCP tools' service over HTTP, bound to one caller (src/mcp/service.ts): the same checks,
 // render, wait list and jobs as REST, so a model's call and a REST request share every limit.
-// A PDF is kept as a finished job of its caller; the link of render_report and of a job that
+// A render_report counts as a job of its caller from its start, and its PDF is kept as a finished job; the link of render_report and of a job that
 // succeeded opens it with a download key of its own, as a user's client has no token.
 import { JobTimeoutError } from "../../engine/index.ts";
 import {
   checkRequest,
+  validated,
   type JobStatus,
   type McpService,
   type Outcome,
@@ -26,6 +27,8 @@ export interface McpCaller {
   readonly origin: string;
   /** Aborts when the caller goes away or cancels the call. */
   readonly signal: AbortSignal;
+  /** Notes a failed call's problem code for the request's log line. */
+  readonly failed: (code: string) => void;
 }
 
 /** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
@@ -43,12 +46,18 @@ function toolProblem(error: unknown, routes: Routes): ToolProblem {
   };
 }
 
-/** The outcome of `work`, or the problem it threw. */
-async function outcome<T>(work: () => Promise<T>, routes: Routes): Promise<Outcome<T>> {
+/** The outcome of `work`, or the problem it threw, noted for the log by `at`. */
+async function outcome<T>(
+  work: () => Promise<T>,
+  routes: Routes,
+  at: McpCaller,
+): Promise<Outcome<T>> {
   try {
     return { value: await work() };
   } catch (error) {
-    return { problem: toolProblem(error, routes) };
+    const problem = toolProblem(error, routes);
+    at.failed(problem.code);
+    return { problem };
   }
 }
 
@@ -83,34 +92,43 @@ function sentOf(request: unknown, limit: number) {
 export function httpService(routes: Routes, at: McpCaller): McpService {
   const limit = routes.settings.requestBytes;
   const job = (work: () => Promise<JobRecord>) =>
-    outcome(async () => jobStatus(await work(), at.origin, routes), routes);
+    outcome(async () => jobStatus(await work(), at.origin, routes), routes, at);
   return {
-    validate: (request) => {
-      const checked = checkRequest(request, limit);
-      return Promise.resolve("problem" in checked ? checked : { value: { valid: true } as const });
+    validate: async (request) => {
+      const checked = await validated(request, limit);
+      if ("problem" in checked) at.failed(checked.problem.code);
+      return checked;
     },
     render: (request, signal) =>
-      outcome(async () => {
-        const gone = AbortSignal.any([signal, at.signal]);
-        const pdf = await render(sentOf(request, limit), routes, gone, at.caller, {
-          stopRender: true,
-        });
-        const record = await routes.jobs.keep(at.owner, pdf);
-        const { result } = jobStatus(record, at.origin, routes);
-        // the stored PDFs had no room for it: the problem a job would have recorded
-        if (result === undefined) throw problemError(record);
-        return result;
-      }, routes),
+      outcome(
+        async () => {
+          const gone = AbortSignal.any([signal, at.signal]);
+          const sent = sentOf(request, limit);
+          const record = await routes.jobs.keep(at.owner, () =>
+            render(sent, routes, gone, at.caller, { stopRender: true }),
+          );
+          const { result } = jobStatus(record, at.origin, routes);
+          // the stored PDFs had no room for it: the problem a job would have recorded
+          if (result === undefined) throw problemError(record);
+          return { ...result, jobId: record.id };
+        },
+        routes,
+        at,
+      ),
     jobs: {
       start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, limit))),
       get: (id) => job(() => routes.jobs.get(at.owner, id)),
       cancel: (id) =>
-        outcome(async () => {
-          const { state } = await routes.jobs.get(at.owner, id);
-          await routes.jobs.cancel(at.owner, id);
-          const waiting = state === "queued" || state === "running";
-          return { id, done: waiting ? ("cancelled" as const) : ("removed" as const) };
-        }, routes),
+        outcome(
+          async () => {
+            const { state } = await routes.jobs.get(at.owner, id);
+            await routes.jobs.cancel(at.owner, id);
+            const waiting = state === "queued" || state === "running";
+            return { id, done: waiting ? ("cancelled" as const) : ("removed" as const) };
+          },
+          routes,
+          at,
+        ),
     },
   };
 }

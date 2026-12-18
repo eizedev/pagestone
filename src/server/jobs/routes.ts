@@ -50,11 +50,16 @@ const status: Handler = async (_message, response, routes, { id, said }) => {
 };
 
 /** Writes a job's PDF. */
-function answerPdf(response: ServerResponse, { stream, bytes }: StoredResult): void {
+function answerPdf(
+  response: ServerResponse,
+  { stream, bytes }: StoredResult,
+  headers: Record<string, string> = {},
+): void {
   response.writeHead(200, {
     ...COMMON_HEADERS,
     "content-type": "application/pdf",
     "content-length": bytes,
+    ...headers,
   });
   // pipeline closes the file when the caller goes away mid-download, too
   pipeline(stream, response, () => undefined);
@@ -70,7 +75,8 @@ const result: Handler = async (_message, response, routes, { id, said }) => {
 const download: Handler = async (_message, response, routes, { id: key, said }) => {
   const { id, result: stored } = await routes.jobs.download(key);
   said.jobId = id;
-  answerPdf(response, stored);
+  // the browser shows it, and saves it under the name the tool result gave
+  answerPdf(response, stored, { "content-disposition": `inline; filename="report-${id}.pdf"` });
 };
 
 const cancel: Handler = async (_message, response, routes, { id, said }) => {

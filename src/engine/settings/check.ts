@@ -105,7 +105,7 @@ const TEXT_KINDS: Readonly<
   folder: { ok: isFolder, is: () => "the absolute path of a folder" },
   url: {
     ok: isPublicUrl,
-    is: () => "an http or https address without a user, query or fragment",
+    is: () => "an http or https address without a user, path, query or fragment",
   },
   choice: {
     ok: (value, setting) => (setting as ChoiceOf).values.includes(value),

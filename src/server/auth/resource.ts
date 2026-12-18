@@ -19,11 +19,16 @@ const trimmed = (publicUrl: string) => publicUrl.replace(/\/+$/, "");
 
 /**
  * The address callers reach the server at, for the links in its answers: server.publicUrl, else
- * the Host the request named.
+ * the Host the request named. A Host that is more than a name and a port, such as one with a user
+ * or a path, names nothing: the loopback name with the port the request came in on stands for it.
  */
 export function baseOf(message: IncomingMessage, { publicUrl }: ServerSettings): string {
   if (publicUrl !== "") return trimmed(publicUrl);
-  return `http://${message.headers.host ?? "localhost"}`;
+  const fallback = `http://localhost:${String(message.socket.localPort ?? 80)}`;
+  const host = message.headers.host ?? "";
+  // a name, an IPv4 or bracketed IPv6 address, and a port: no user, path, query or quote
+  if (!/^[\w.-]+(:\d+)?$|^\[[\da-f:.]+\](:\d+)?$/i.test(host)) return fallback;
+  return URL.canParse(`http://${host}`) ? new URL(`http://${host}`).origin : fallback;
 }
 
 /** The MCP resource a token's aud may name, on a server with server.publicUrl; else undefined. */
@@ -46,7 +51,7 @@ export const METADATA_ROUTE: Route = {
       json(response, 200, {
         resource: `${baseOf(message, routes.settings.server)}${MCP_PATH}`,
         authorization_servers: issuers.slice(0, 1).map(({ issuer }) => issuer),
-        scopes_supported: ["render"],
+        // no scopes_supported: the scopes are the server's, mapped from a claim, not the issuer's
         bearer_methods_supported: ["header"],
         resource_name: routes.branding.name,
       });

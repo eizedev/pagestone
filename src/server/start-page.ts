@@ -16,8 +16,11 @@ const CSP = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ance
 function pageOf(message: IncomingMessage, routes: Routes): string {
   const { name } = routes.branding;
   const endpoint = `${baseOf(message, routes.settings.server)}${MCP_PATH}`;
+  // with sign-in, the token goes into the Authorization header: the client asks its owner for it
+  const signIn =
+    routes.signIn === undefined ? {} : { headers: { Authorization: "Bearer <token>" } };
   const config = JSON.stringify(
-    { mcpServers: { [name]: { type: "http", url: endpoint } } },
+    { mcpServers: { [name]: { type: "http", url: endpoint, ...signIn } } },
     null,
     2,
   );
@@ -29,7 +32,7 @@ function pageOf(message: IncomingMessage, routes: Routes): string {
 <body><h1>${name}</h1>
 <p>This service renders reports to PDF from a render request: a report, its data and design tokens.</p>
 <h2>For an AI assistant</h2>
-<p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, with a token where the service needs one:</p>
+<p>Its MCP endpoint is <code>${endpoint}</code>. A client's configuration, here as Claude Code reads it:</p>
 <pre>${config}</pre>
 <h2>For a program</h2>
 <ul><li><a href="/v1/openapi.json">The OpenAPI document</a> of its REST API</li>${docs}</ul>

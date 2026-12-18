@@ -167,9 +167,10 @@ The line of a request adds:
 | `token` | The name of the static [token](tokens.md) it signed in with, on a server with sign-in, also on a 403; never the token or its hash |
 | `issuer`, `subject` | The issuer and the subject (`sub`) of the [access token](tokens.md#openid-connect) it signed in with, also on a 403; never the token. Some providers put an e-mail address in `sub`, which makes it personal data |
 | `jobId` | The [job](rest-api.md#jobs) the request created or reached, once it is the caller's: an id that names no job of the caller is not logged |
+| `tool` | The [MCP tool](mcp.md#the-tools) a call to `/mcp` named |
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
-| `outcome` | `ok` below 400, else `error` |
-| `code` | The [problem's code](rest-api.md#answers), on a failure |
+| `outcome` | `ok` below 400, else `error`; also `error` for an MCP tool call that failed, which answers 200 |
+| `code` | The [problem's code](rest-api.md#answers), on a failure, also of a failed tool call |
 | `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 

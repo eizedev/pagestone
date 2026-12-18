@@ -17,14 +17,18 @@ It runs two ways:
 - **Over HTTP**, at `/mcp` of the [REST server](rest-api.md), for clients on other machines. It
   has the REST server's sign-in, limits and jobs.
 
-Both speak the 2025 revisions of the protocol and 2026-07-28.
+Both speak the protocol revisions from 2024-11-05 to 2025-11-25, negotiated at the start, and
+2026-07-28.
 
 ## Over stdio
 
 `pagestone mcp --output <folder>` serves the tools on standard input and output until the client
 closes standard input. The folder must exist; each PDF goes into a new file there, named
 `report-<16 hex digits>.pdf`. `--config` names the [configuration](configuration.md) file, as for
-`render`. A client starts it like this, here in the JSON many clients read:
+`render`. It needs the [print browser](cli.md#the-print-browser), installed once with
+`pagestone install-browser`: without it, every render fails with its problem in the tool result.
+A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
+the same command and arguments in their own format:
 
 ```json
 {
@@ -44,7 +48,7 @@ the tools read no file.
 ## Over HTTP
 
 The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client is configured with the
-address and, with sign-in, a token:
+address and, with sign-in, a token in the `Authorization` header, here again in Claude Code's JSON:
 
 ```json
 {
@@ -65,24 +69,31 @@ address and, with sign-in, a token:
   ([tokens](tokens.md)). Its renders take their turn in the same wait list as REST, count against
   the same [limits](rest-api.md#the-time-limit), and its jobs are the token's jobs on REST too.
 - **The body** may have [`limits.requestBytes`](../concepts/limits.md#the-size-of-a-request) and
-  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read.
+  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. The endpoint holds
+  as many requests at once as the server renders and lets wait, and one more; the next gets 429
+  with `Retry-After`, unread.
 - **Host and Origin.** Before the sign-in and the body, the `Host` header must name the server:
   a loopback name, the address it listens on, or the host of `server.publicUrl`. A request with
   an `Origin` header, which a web page sends, is refused. Both get 403 (`host-refused`,
   `origin-refused`), so a page whose name resolves to the server cannot reach the tools.
-- **Cancelling.** A call whose client cancels it (`notifications/cancelled`) or closes the
-  connection stops its render, and its place comes free.
+- **Cancelling.** A call whose client closes the connection stops its render, and its place comes
+  free. So does `notifications/cancelled` for a call of the same caller from the same address.
+  Without sessions, two clients there may number their calls alike: a second call with the id of
+  one that runs is stopped only by its connection.
 
-Behind a proxy, set `server.publicUrl` to the address clients reach, such as
-`https://reports.example.com`: the links in the answers and the [resource](#signing-in-from-an-mcp-client)
-use it. Without it, they use the `Host` of the request and `http`.
+**`server.publicUrl` is needed** for any client that reaches the server by a name other than a
+loopback name or the address it listens on: behind a proxy, and on a server that listens on all
+addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`,
+without a path. The `Host` check lets its host through, and the links in the answers and the
+[resource](#signing-in-from-an-mcp-client) name it. Without it, the endpoint answers such a client
+with 403 `host-refused`.
 
 ## The tools
 
 | Tool | Over | What it does |
 | --- | --- | --- |
 | `validate_report` | both | Checks a render request against the schemas: `{ "valid": true }`, or the errors. |
-| `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). |
+| `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a job of the caller from its start. |
 | `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit. |
 | `get_job` | HTTP | The status of a job, with the link to its PDF once it succeeded. |
@@ -90,8 +101,8 @@ use it. Without it, they use the `Host` of the request and `http`.
 
 The tools that take a request describe it briefly; a model asks `get_schema` for what it needs.
 Their names and schemas are public interface ([versioning](../versioning.md)). A client may keep
-the list of tools for five minutes; a release that changes a tool's description or schema says
-so, and clients must reconnect to see it.
+the list of tools for five minutes. A release that changes a tool's description or schema says so;
+clients see it once their list expires or they reconnect.
 
 ## Results and errors
 
@@ -104,6 +115,8 @@ A request that fails is a tool result with `isError`, so the model reads why: it
 the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
 `retryAfterSeconds`, the seconds to wait before trying again. A render past the time limit fails
 with `job-timeout`; its hint says to use `start_job` over HTTP, or to raise the limit over stdio.
+A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
+default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.
 Only a request the protocol itself refuses, such as an unknown tool, is a JSON-RPC error.
 
 No result repeats a value of the request: the errors name places and rules, as the
@@ -121,8 +134,13 @@ the user.
 - **Over HTTP** the PDF is kept as a finished job of the caller, and the address is
   `/v1/downloads/<key>`: a key of its own, so the user's browser opens it without the token. A key
   is valid for an hour, never past its job's [`jobs.ttlMs`](rest-api.md#jobs), and stops at once
-  when the job is removed. Each answer makes a new key; the server keeps only its hash and logs
-  none. Treat the link like the PDF: whoever has it can open it until it expires.
+  when the job is removed. Each answer makes a new key and a job keeps its newest three; the
+  server keeps only their hashes, in memory, so a restart ends them, and logs none. Treat the link
+  like the PDF: whoever has it can open it until it expires.
+
+A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start:
+past `jobs.maxPerOwner` it is refused with `server-busy` before it renders. Its result names the
+job in `jobId`, and `cancel_job` removes it once the user has the PDF.
 
 ## Signing in from an MCP client
 
@@ -130,7 +148,10 @@ With [OpenID Connect issuers](tokens.md#openid-connect), the MCP endpoint is an 
 resource (RFC 9728): `<base>/mcp`, where the base is `server.publicUrl`. Its metadata at
 `/.well-known/oauth-protected-resource/mcp` names the first issuer as the authorisation server,
 and every 401 and 403 points at it in `WWW-Authenticate` (`resource_metadata`). A client finds
-there where to sign in, and asks the issuer for a token for the resource.
+there where to sign in, and asks the issuer for a token for the resource. The client signs in as
+an OAuth client the issuer knows: register it there, unless the issuer registers clients itself.
+The metadata names no scopes: the server maps a claim of the token to its scopes
+([the entries](tokens.md#openid-connect)).
 
 A token whose `aud` names the resource signs in on REST too. So with `server.publicUrl` set, an
 issuer needs no `audience` of its own; set one, or a list, for a provider that puts its own value
@@ -138,8 +159,10 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 
 ## The start page
 
-`GET /` shows a small page: what the service is, the address of its MCP endpoint with a client's
-configuration, and links to the [OpenAPI document](rest-api.md#the-openapi-document) and, where
-the server serves them, the [docs](rest-api.md#the-docs). It shows the name the
-[branding](branding.md) sets and no version, runs no script, and its content security policy
-allows nothing (`default-src 'none'`). `server.startPage` set to `off` makes `/` answer 404.
+`GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
+client's configuration, with the `Authorization` header where the server signs callers in. It
+links to the [OpenAPI document](rest-api.md#the-openapi-document) and, where the server serves
+them, to the [docs](rest-api.md#the-docs). It shows the name the [branding](branding.md) sets and
+no version, runs no script, and its content security policy allows nothing (`default-src 'none'`).
+`server.startPage` set to `off` makes `/` answer 404, and a browser that opens `/mcp` then gets
+405.

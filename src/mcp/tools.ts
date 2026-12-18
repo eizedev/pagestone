@@ -8,7 +8,7 @@ import type { Scope } from "../engine/index.ts";
 import { SCHEMA_DOCUMENTS, schemaOf, type SchemaDocument } from "./schema.ts";
 import type { McpServerInfo, McpService, Outcome, StoredPdf, ToolProblem } from "./service.ts";
 
-/** The scope every tool needs on a server with sign-in. */
+/** The scope every tool needs on a server with sign-in: the HTTP route asks for it. */
 export const TOOL_SCOPE: Scope = "render";
 
 /** What the model reads when it connects: the workflow in a few lines. */
@@ -37,6 +37,7 @@ const PDF: Json = {
     name: { type: "string" },
     bytes: { type: "integer" },
     expiresAt: { type: "string" },
+    jobId: { type: "string" },
   },
   required: ["uri", "name", "bytes"],
 };
@@ -91,7 +92,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   render_report: {
     title: "Render a report to PDF",
     description:
-      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do.",
+      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do. Where the server has jobs, the PDF is kept as a finished job that counts against your jobs until it expires: its jobId is in the result, and cancel_job removes it once the user has the PDF.",
     input: object({ request: REQUEST }, ["request"]),
     output: PDF,
     readOnly: false,
@@ -243,7 +244,7 @@ function run(
   signal: AbortSignal,
 ): Promise<Outcome<object>> | Outcome<object> {
   const { jobs } = service;
-  const jobId = String(args["jobId"]);
+  const jobId = args["jobId"] as string;
   switch (name) {
     case "validate_report":
       return service.validate(args["request"]);
@@ -272,12 +273,11 @@ const unknownTool = (): Outcome<object> => ({
 });
 
 /**
- * The names of the tools a caller may call: those whose host part `service` has, and with sign-in
- * only when its token has TOOL_SCOPE (decision on #40: a model does not plan with a tool it may
- * not call).
+ * The names of the tools `service` offers: the job tools only where its host has jobs. Every tool
+ * needs TOOL_SCOPE, which the HTTP route asks for, so a caller sees only tools it may call
+ * (decision on #40).
  */
-export function toolsFor(service: McpService, scopes: ReadonlySet<Scope> | null): string[] {
-  if (scopes !== null && !scopes.has(TOOL_SCOPE)) return [];
+function toolsOf(service: McpService): string[] {
   return Object.keys(TOOLS).filter((name) => service.jobs !== undefined || !TOOLS[name]?.jobs);
 }
 
@@ -288,11 +288,11 @@ export function mcpServerOf(service: McpService, info: McpServerInfo): McpServer
     { name: info.title, title: info.title, version: info.version },
     {
       instructions: INSTRUCTIONS,
-      // the list is the caller's own (its token's scopes), so only its client keeps it
+      // the list depends on the host and the caller's sign-in, so only its client keeps it
       cacheHints: { "tools/list": { ttlMs: TOOL_LIST_TTL_MS, cacheScope: "private" } },
     },
   );
-  for (const name of toolsFor(service, info.scopes)) {
+  for (const name of toolsOf(service)) {
     const tool = TOOLS[name] as ToolDefinition;
     server.registerTool(
       name,

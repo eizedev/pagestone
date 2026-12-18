@@ -76,6 +76,8 @@ export interface Outcome {
    * path that names no job of the caller is the caller's text and stays off the line.
    */
   readonly jobId?: string | undefined;
+  /** The MCP tool a call to /mcp named, one of the tools' fixed names; its problem is in `code`. */
+  readonly tool?: string | undefined;
 }
 
 /** What a request's handler notes for its line while it runs. */
@@ -97,10 +99,12 @@ export function logOnClose(
   response.once("close", () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, reason, caller, issuer, subject, jobId } = said;
+    const { route, code, reason, caller, issuer, subject, jobId, tool } = said;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
-    const failed = status === undefined || status >= 400;
+    // a tool call that failed answers 200 with its problem in the result
+    const failed =
+      status === undefined || status >= 400 || (tool !== undefined && code !== undefined);
     const event = route === undefined ? "refused" : "request";
     const level =
       status === undefined
@@ -121,6 +125,7 @@ export function logOnClose(
       issuer,
       subject,
       jobId,
+      tool,
       status,
       outcome: failed ? "error" : "ok",
       code: failed ? code : undefined,

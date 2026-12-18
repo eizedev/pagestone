@@ -1,8 +1,10 @@
 // The MCP endpoint under load and over time: a full wait list is a tool error with when to try
-// again, a call its client cancels stops its render and frees the place, and a download link
-// opens the PDF without a token until its job is removed.
+// again, requests past what the endpoint holds get 429 unread, a render counts against the
+// caller's jobs before it starts, a call its client cancels stops its render and frees the place,
+// and a download link opens the PDF without a token until its job is removed.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -34,6 +36,118 @@ test("answers a full wait list with server-busy and retryAfterSeconds", async ()
   } finally {
     await client.close();
     await busy.server.close();
+  }
+});
+
+test("logs the tool of a call and a failed call's code, and nothing of the request", async () => {
+  const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
+  const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+  try {
+    await call(client, "get_schema", { document: "request" });
+    await call(client, "validate_report", { request: { report: "secret-title" } });
+    await sleep(50);
+    const lines = running.stderr
+      .split("\n")
+      .filter((text) => text !== "")
+      .map((text) => JSON.parse(text) as Record<string, unknown>);
+    const calls = lines.filter((line) => line.tool !== undefined);
+    assert.deepEqual(
+      calls.map(({ tool, outcome, code }) => ({ tool, outcome, code })),
+      [
+        { tool: "get_schema", outcome: "ok", code: undefined },
+        { tool: "validate_report", outcome: "error", code: "request-invalid" },
+      ],
+    );
+    assert.ok(!running.stderr.includes("secret-title"));
+  } finally {
+    await client.close();
+    await running.server.close();
+  }
+});
+
+test("refuses a request past those it holds with 429, before reading its body", async () => {
+  const busy = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
+  const held = holdPrints(busy.engine);
+  const client = await httpClient(new URL("/mcp", busy.server.url), "modern");
+  // a body that never ends holds the endpoint's one place past the render
+  const slow = request(new URL("/mcp", busy.server.url), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+  });
+  slow.on("error", () => undefined);
+  try {
+    const first = call(client, "render_report", { request: invoice() });
+    await held.printing();
+    slow.write("{");
+    await sleep(50);
+    const refused = await fetch(new URL("/mcp", busy.server.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(refused.status, 429);
+    assert.ok(Number(refused.headers.get("retry-after")) >= 1);
+    assert.equal(((await refused.json()) as { code: string }).code, "server-busy");
+    held.finish();
+    assert.equal((await first).isError, false);
+  } finally {
+    slow.destroy();
+    await client.close();
+    await busy.server.close();
+  }
+});
+
+test("counts a render against the caller's jobs before it starts, and names the job", async () => {
+  const running = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
+  let prints = 0;
+  running.engine.print = () => {
+    prints += 1;
+    return Promise.resolve(FAKE_PDF);
+  };
+  const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+  try {
+    const kept = await call(client, "render_report", { request: invoice() });
+    const jobId = String(kept.data?.["jobId"]);
+    assert.equal(kept.data?.["name"], `report-${jobId}.pdf`);
+    const refused = await call(client, "render_report", { request: invoice() });
+    assert.equal(refused.data?.["code"], "server-busy", refused.text);
+    assert.equal(prints, 1, "a refused render does not print");
+    assert.equal((await call(client, "cancel_job", { jobId })).data?.["done"], "removed");
+    assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
+  } finally {
+    await client.close();
+    await running.server.close();
+  }
+});
+
+test("cancels only the first of two calls with one id from one caller", async () => {
+  const running = await started();
+  const held = holdPrints(running.engine);
+  const url = new URL("/mcp", running.server.url);
+  const [first, second] = [await httpClient(url, "legacy"), await httpClient(url, "legacy")];
+  try {
+    const controller = new AbortController();
+    const cancelled = first
+      .callTool(
+        { name: "render_report", arguments: { request: invoice() } },
+        { signal: controller.signal },
+      )
+      .catch((error: unknown) => error);
+    await held.printing();
+    // the same JSON-RPC id from another client of the same caller, waiting for the one place
+    const waiting = call(second, "render_report", { request: invoice() });
+    await sleep(50);
+    controller.abort();
+    await cancelled;
+    for (let tries = 0; tries < 200 && !held.aborted(); tries += 1) await sleep(10);
+    assert.equal(held.aborted(), true, "the first call's render stopped");
+    running.engine.print = () => Promise.resolve(FAKE_PDF);
+    const done = await waiting;
+    assert.equal(done.isError, false, done.text);
+  } finally {
+    await first.close();
+    await second.close();
+    await running.server.close();
   }
 });
 
@@ -80,8 +194,7 @@ test("opens a PDF by its link without a token, until its job is removed", async 
     const rendered = await call(client, "render_report", { request: invoice() });
     const uri = String(rendered.data?.["uri"]);
     assert.equal((await fetch(uri)).status, 200);
-    const jobId = /report-(.+)\.pdf$/.exec(String(rendered.data?.["name"]))?.[1];
-    assert.ok(jobId);
+    const jobId = String(rendered.data?.["jobId"]);
     const result = new URL(`/v1/jobs/${jobId}/result`, running.server.url);
     assert.equal((await fetch(result)).status, 401);
     assert.deepEqual((await call(client, "cancel_job", { jobId })).data, {

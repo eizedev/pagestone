@@ -9,20 +9,23 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { packageVersion } from "../../engine/index.ts";
-import { createMcpHttp, ENVELOPE_BYTES } from "../../mcp/index.ts";
+import { createMcpHttp, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
 import { COMMON_HEADERS } from "../answer.ts";
 import { readBody } from "../body.ts";
-import { HttpProblem } from "../problem.ts";
+import { busy, HttpProblem } from "../problem.ts";
+import { retryAfter } from "../render-times.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { baseOf, MCP_PATH } from "../auth/resource.ts";
 import { guardHeaders } from "./guard.ts";
 import { httpService } from "./service.ts";
 
-/** What a server's endpoint keeps: the SDK's handler and the calls that run, to cancel them. */
+/** What a server's endpoint keeps: the SDK's handler, the calls that run, and how many requests. */
 interface Mount {
   readonly http: ReturnType<typeof createMcpHttp>;
-  /** What stops each call that runs, by its caller and its JSON-RPC id. */
+  /** What stops each call that runs, by its caller, its address and its JSON-RPC id. */
   readonly running: Map<string, AbortController>;
+  /** The requests whose body is read or held now. */
+  inFlight: number;
 }
 
 /** The endpoint of each server, made at its first MCP request. */
@@ -35,10 +38,45 @@ function mountOf(routes: Routes): Mount {
     const http = createMcpHttp((error) => {
       routes.log.write("debug", "debug", `The MCP layer refused a request (${error.name}).`, {});
     });
-    mount = { http, running: new Map() };
+    mount = { http, running: new Map(), inFlight: 0 };
     mounts.set(routes, mount);
   }
   return mount;
+}
+
+/**
+ * Counts a request against the requests the endpoint holds at once, before its body is read: as
+ * many as the server renders and lets wait, since each may hold a body of limits.requestBytes,
+ * and one more, whose render reads the tool result server-busy. Past it, 429 with Retry-After,
+ * and the body is not read.
+ */
+function admitRequest(mount: Mount, routes: Routes, response: ServerResponse): void {
+  const { slots, times, settings } = routes;
+  if (mount.inFlight > slots.count + settings.concurrency.waitList) {
+    throw busy(
+      "The MCP endpoint holds as many requests as the server renders and lets wait.",
+      retryAfter(times.waitMs(0, slots.count, slots.full)),
+    );
+  }
+  mount.inFlight += 1;
+  response.once("close", () => {
+    mount.inFlight -= 1;
+  });
+}
+
+/** The longest JSON-RPC id a call may be cancelled by. */
+const ID_LENGTH = 200;
+
+/**
+ * The key of a call in `running`, or undefined for an id that cancels nothing: its caller, its
+ * address and its id, a text or a number. Without sessions, two clients of one token at one
+ * address may share an id; the second call then cannot be cancelled by notification (decision on
+ * #40: a closed connection still stops it).
+ */
+function callKey(owner: string, address: string | undefined, id: unknown): string | undefined {
+  if (typeof id !== "string" && typeof id !== "number") return undefined;
+  const text = JSON.stringify(id);
+  return text.length > ID_LENGTH ? undefined : JSON.stringify([owner, address ?? "", text]);
 }
 
 /** The body as JSON, or undefined for one that is not: the SDK answers that with its parse error. */
@@ -50,8 +88,13 @@ function parsed(bytes: Uint8Array): unknown {
   }
 }
 
-/** The key of a call in `running`: its caller and its JSON-RPC id, so nobody cancels another's. */
-const callKey = (owner: string, id: unknown) => `${owner}\n${JSON.stringify(id)}`;
+/** The tool a tools/call names, for the log: only one of the tools' names, never the caller's text. */
+function toolOf(message: unknown): string | undefined {
+  if (typeof message !== "object" || message === null) return undefined;
+  const { method, params } = message as { method?: unknown; params?: { name?: unknown } };
+  const name = method === "tools/call" ? params?.name : undefined;
+  return typeof name === "string" && Object.hasOwn(TOOLS, name) ? name : undefined;
+}
 
 /** The id of the call a notifications/cancelled names, or undefined for any other message. */
 function cancelledId(message: unknown): unknown {
@@ -67,29 +110,51 @@ function requestId(message: unknown): unknown {
 }
 
 /** The request as the SDK takes it: its method, headers and bytes, at the address it reached. */
-function webRequest(message: IncomingMessage, bytes: Uint8Array<ArrayBuffer>, origin: string) {
+function webRequest(
+  message: IncomingMessage,
+  bytes: Uint8Array<ArrayBuffer>,
+  origin: string,
+  signal: AbortSignal,
+) {
   const headers = new Headers();
   for (const [name, value] of Object.entries(message.headers)) {
     if (typeof value === "string") headers.set(name, value);
     else if (Array.isArray(value)) for (const each of value) headers.append(name, each);
   }
-  return new Request(`${origin}${MCP_PATH}`, { method: "POST", headers, body: bytes });
+  return new Request(`${origin}${MCP_PATH}`, { method: "POST", headers, body: bytes, signal });
 }
 
-/** Writes the SDK's answer, and calls `done` once it is written or its caller went away. */
-function write(response: ServerResponse, answer: Response, done: () => void): void {
+/** Writes the SDK's answer; a caller that goes away ends its stream, such as a subscription. */
+function write(response: ServerResponse, answer: Response): void {
   const headers = { ...COMMON_HEADERS, ...Object.fromEntries(answer.headers) };
   response.writeHead(answer.status, headers);
-  response.once("close", done);
-  if (answer.body === null) {
+  const { body } = answer;
+  if (body === null) {
     response.end();
     return;
   }
-  Readable.fromWeb(answer.body as NodeReadableStream<Uint8Array>).pipe(response);
+  response.once("close", () => {
+    body.cancel().catch(() => undefined);
+  });
+  Readable.fromWeb(body as NodeReadableStream<Uint8Array>).pipe(response);
+}
+
+/** Registers the call `key` as running until its answer is written or its caller left. */
+function register(
+  mount: Mount,
+  key: string | undefined,
+  gone: AbortController,
+  response: ServerResponse,
+) {
+  // a call with the same key keeps its place: an id that runs twice cancels only the first
+  if (key === undefined || mount.running.has(key)) return;
+  mount.running.set(key, gone);
+  response.once("close", () => mount.running.delete(key));
 }
 
 const post: Handler = async (message, response, routes, { said }) => {
   const mount = mountOf(routes);
+  admitRequest(mount, routes, response);
   const gone = new AbortController();
   response.once("close", () => {
     if (!response.writableFinished) gone.abort(new Error("The caller went away."));
@@ -97,32 +162,28 @@ const post: Handler = async (message, response, routes, { said }) => {
   const bytes = await readBody(message, routes.settings.requestBytes + ENVELOPE_BYTES);
   const body = parsed(bytes);
   const owner = routes.ownerOf(said);
-  const cancels = cancelledId(body);
-  if (cancels !== undefined) mount.running.get(callKey(owner, cancels))?.abort();
-  const id = requestId(body);
-  const key = id === undefined ? undefined : callKey(owner, id);
-  if (key !== undefined) mount.running.set(key, gone);
+  const address = message.socket.remoteAddress;
+  const cancels = callKey(owner, address, cancelledId(body));
+  if (cancels !== undefined) mount.running.get(cancels)?.abort();
+  register(mount, callKey(owner, address, requestId(body)), gone, response);
   const origin = baseOf(message, routes.settings.server);
+  said.tool = toolOf(body);
   const service = httpService(routes, {
     owner,
-    caller: routes.callerOf(message.socket.remoteAddress, said),
+    caller: routes.callerOf(address, said),
     origin,
     signal: gone.signal,
+    failed: (code) => {
+      said.code = code;
+    },
   });
   const info = {
     title: routes.branding.name,
     version: packageVersion(),
     schemaBase: routes.branding.schemaBaseUrl,
-    // the route needs a token with every scope the tools need, so a caller here may call them all
-    scopes: null,
   };
-  const answer = await mount.http.fetch(webRequest(message, bytes, origin), body, {
-    service,
-    info,
-  });
-  write(response, answer, () => {
-    if (key !== undefined && mount.running.get(key) === gone) mount.running.delete(key);
-  });
+  const request = webRequest(message, bytes, origin, gone.signal);
+  write(response, await mount.http.fetch(request, body, { service, info }));
 };
 
 /** Whether a GET is a browser opening the address, not an MCP client. */
@@ -143,15 +204,16 @@ const notAllowed = () =>
   );
 
 /** A browser that opens /mcp goes to the start page; an MCP client's GET has no stream here. */
-const get: Handler = (message, response) => {
-  if (!isBrowser(message)) throw notAllowed();
+const get: Handler = (message, response, routes) => {
+  // without the start page, a browser gets what any GET gets
+  if (!isBrowser(message) || routes.settings.server.startPage === "off") throw notAllowed();
   response.writeHead(302, { ...COMMON_HEADERS, location: "/" });
   response.end();
 };
 
 /** The route of the MCP endpoint: sign-in for POST; GET, which only redirects, and DELETE are open. */
 export const MCP_ROUTE: Route = {
-  scope: "render",
+  scope: TOOL_SCOPE,
   open: ["GET", "DELETE"],
   guard: guardHeaders,
   methods: {

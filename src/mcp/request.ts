@@ -26,3 +26,9 @@ export function checkRequest(request: unknown, limit: number): Outcome<RenderReq
     },
   };
 }
+
+/** What validate_report answers on every host: valid, or the problem of checkRequest. */
+export function validated(request: unknown, limit: number): Promise<Outcome<{ valid: true }>> {
+  const checked = checkRequest(request, limit);
+  return Promise.resolve("problem" in checked ? checked : { value: { valid: true } });
+}

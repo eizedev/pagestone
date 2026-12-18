@@ -14,10 +14,11 @@ All notable changes to Pagestone are listed here. The format follows
   them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
   jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
   failed request is a tool result with the problem REST would answer with; a full wait list has
-  `retryAfterSeconds`. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>`
-  with a key valid for an hour. With issuers, `/.well-known/oauth-protected-resource/mcp`
+  `retryAfterSeconds`. Over HTTP a `render_report` counts as a job of its caller from its start,
+  and its result names the job. A PDF is linked as a `resource_link`, over HTTP at
+  `/v1/downloads/<key>` with a key valid for an hour. The request log names the `tool`. With issuers, `/.well-known/oauth-protected-resource/mcp`
   publishes the endpoint as an OAuth protected resource (RFC 9728). `server.publicUrl` names the
-  address callers reach, and `/` shows a start page that `server.startPage` turns off. An
+  address callers reach, without a path, and `/` shows a start page that `server.startPage` turns off. An
   issuer's `audience` may be a list, and is optional with `server.publicUrl`. The
   [MCP tools](https://pagestone.dev/reference/mcp/) page describes them
   ([#40](https://github.com/eizedev/pagestone/issues/40)).

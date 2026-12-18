@@ -7,7 +7,10 @@ import { createHash, randomBytes } from "node:crypto";
 /** How long a download key is valid: an hour, the time a user takes to open a link they asked for. */
 const DOWNLOAD_KEY_MS = 60 * 60 * 1000;
 
-/** The most keys kept at once: one per stored PDF fits far below it (jobs.maxStoredBytes). */
+/** The most keys of one job: a client that asks get_job again and again pushes out its own keys. */
+const KEYS_PER_JOB = 3;
+
+/** The most keys kept at once, a last bound: KEYS_PER_JOB per job fits far below it. */
 const MAX_KEYS = 10_000;
 
 const hashOf = (key: string) => createHash("sha256").update(key).digest("base64url");
@@ -24,7 +27,9 @@ export class DownloadKeys {
   /** A new key for the PDF of job `id`, valid until DOWNLOAD_KEY_MS from now or `end`. */
   issue(id: string, end = Number.POSITIVE_INFINITY): { key: string; until: number } {
     this.#sweep();
-    // the oldest key gives way: a client asks for a new link with get_job
+    // the oldest key of the job gives way, and past MAX_KEYS the oldest of all: get_job makes a new one
+    const own = [...this.#keys].filter(([, entry]) => entry.id === id);
+    if (own.length >= KEYS_PER_JOB) this.#keys.delete(own[0]?.[0] ?? "");
     if (this.#keys.size >= MAX_KEYS) this.#keys.delete(this.#keys.keys().next().value ?? "");
     const key = randomBytes(32).toString("base64url");
     const until = Math.min(this.#now() + DOWNLOAD_KEY_MS, end);

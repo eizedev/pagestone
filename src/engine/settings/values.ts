@@ -29,7 +29,7 @@ const URL_LENGTH = 2048;
 
 /**
  * Whether `value` is the address callers reach the server at: an absolute http or https address,
- * with a path when a proxy serves it under one, without a user, a password, a query or a fragment.
+ * without a user, a password, a path, a query or a fragment.
  */
 export function isPublicUrl(value: string): boolean {
   if (value.length > URL_LENGTH || !URL.canParse(value)) return false;
@@ -38,6 +38,8 @@ export function isPublicUrl(value: string): boolean {
     (url.protocol === "https:" || url.protocol === "http:") &&
     url.username === "" &&
     url.password === "" &&
+    // the server's links name its routes from the root: a proxy that adds a path breaks them
+    url.pathname === "/" &&
     url.search === "" &&
     url.hash === "" &&
     !value.includes("?") &&

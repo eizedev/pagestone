@@ -2,7 +2,6 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
-import type { Scope } from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -29,6 +28,8 @@ export interface StoredPdf {
   readonly bytes: number;
   /** When it is removed, as ISO 8601; a file over stdio stays. */
   readonly expiresAt?: string;
+  /** The finished job that keeps it, where the host has jobs. */
+  readonly jobId?: string;
 }
 
 /** The status of a job, as GET /v1/jobs/{id} answers it, with its PDF once it succeeded. */
@@ -63,13 +64,11 @@ export interface McpService {
   readonly jobs?: McpJobs;
 }
 
-/** How a host presents the server: its title and icon from the branding, and the caller's scopes. */
+/** How a host presents the server: its title from the branding, its version and schemas. */
 export interface McpServerInfo {
   /** branding.name: the title a client shows. */
   readonly title: string;
   readonly version: string;
   /** The base of the schemas' $id, as the host serves them (schemaBaseUrl). */
   readonly schemaBase: string;
-  /** The scopes of the caller's token; null without sign-in, where every tool may be called. */
-  readonly scopes: ReadonlySet<Scope> | null;
 }

@@ -20,6 +20,7 @@ import {
 } from "../engine/index.ts";
 import {
   checkRequest,
+  validated,
   ENVELOPE_BYTES,
   mcpServerOf,
   type McpService,
@@ -80,10 +81,7 @@ function stdioService(
     }
   };
   const service: McpService = {
-    validate: (request) => {
-      const checked = checkRequest(request, settings.requestBytes);
-      return Promise.resolve("problem" in checked ? checked : { value: { valid: true } as const });
-    },
+    validate: (request) => validated(request, settings.requestBytes),
     render: (request, signal) => {
       const rendered = turn.then(() => renderNow(request, signal));
       turn = rendered.catch(() => undefined);
@@ -114,7 +112,6 @@ export async function serveMcp(
     title: shown.branding.name,
     version: packageVersion(),
     schemaBase: shown.branding.schemaBaseUrl,
-    scopes: null,
   });
   const handle = serveStdio(() => server, { transport });
   await ended;
