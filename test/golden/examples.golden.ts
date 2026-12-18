@@ -2,8 +2,8 @@
 // its pages drawn as an image and compared with its reference in test/golden/references/. A change
 // to Chromium, a template, the design tokens or the fonts that moves anything on a page fails here.
 // CI runs them with `npm run golden`; `npm test` does not, so the local checks stay fast.
-// `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: CONTRIBUTING.md says
-// when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
+// `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: test/golden/README.md
+// says when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { after, before, suite, test } from "node:test";

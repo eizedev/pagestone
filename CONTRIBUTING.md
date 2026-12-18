@@ -34,6 +34,8 @@ Node.js runs the TypeScript files as they are, so working on Pagestone needs no 
 npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
 install scripts and saves exact versions. For the docs you need [Vale](https://vale.sh/docs/install),
 and [`uv`](https://docs.astral.sh/uv/) to build the site.
+The webhook tests over TLS make their certificate with the `openssl` command; without it they are
+skipped locally, and CI runs them.
 
 ## Make a change
 
@@ -61,12 +63,10 @@ npm run growth   # the growth guards, below
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
-- The same file holds the locale rule in `src/`: every `Intl` call, `toLocale*` call and
-  `localeCompare` names its locale, and every `Intl.DateTimeFormat`, `toLocaleDateString`,
-  `toLocaleTimeString` and a date's `toLocaleString` writes `timeZone` in its options. Otherwise the
-  machine's locale or time zone decides, which [locale](https://pagestone.dev/concepts/locale/)
-  rules out. Use the formatters in `src/engine/locale/`. The rule reads the call's text, and the
-  type of the value `toLocaleString` is called on; its comments name what it cannot see.
+- The same file holds the locale rule in `src/`: a call that would fall back to the machine's
+  locale or time zone names them, which [locale](https://pagestone.dev/concepts/locale/) asks for.
+  Use the formatters in `src/engine/locale/`. Its comment lists the calls it reads and what it
+  cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
@@ -161,26 +161,9 @@ differs from the image's title. The script needs no network.
 ### Golden tests
 
 CI prints each example request in [`examples/`](examples/) and compares every page, drawn as an
-image, with its reference in `test/golden/references/`. A line that moves by a point, a changed
-digit or a changed colour fails. The edges of glyphs that anti-aliasing smooths do not count.
-`npm test` leaves these tests out, so the local checks stay fast; `npm run golden` runs them.
-
-The references are drawn on Linux, as CI runs. macOS draws the edges of glyphs differently, so the
-comparison fails there. When a change moves a page on purpose, such as a change to a template, a
-token, a font or Chromium:
-
-1. Push it. The `golden` job fails and uploads the artifact `golden-pages` to the run: each
-   differing page as printed (`-actual.png`), and with the differing pixels in red (`-diff.png`).
-2. Look at every diff. If each change is intended, copy each `-actual.png` over the reference of
-   the same name without `-actual`. Delete the references of pages an example no longer prints,
-   and of a removed or renamed example; the job names them.
-3. Commit the references and link the failed run in the pull request, so its review sees the diffs.
-
-On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` does steps 1 and 2 at once: it writes every
-reference and deletes those of removed examples. A new example fails until its references exist.
-Dependabot updates `playwright-core`, and with it Chromium, in a pull request of its own: its
-`golden` job shows what the new Chromium moves. When every page differs after a change that
-touches none of them, look at what changed on the runner, such as its Ubuntu image.
+image, with its reference. `npm test` leaves these tests out; `npm run golden` runs them. When a
+change moves a page on purpose, update the references as
+[`test/golden/README.md`](test/golden/README.md) says: they are drawn on Linux, as CI runs.
 
 ### What CI runs
 
