@@ -125,7 +125,7 @@ suite("chart contrast", () => {
         ...tokens,
         font: { ...tokens.font, family: { body: "Inter; fill:url(https://example.com)" } },
       },
-      { ...tokens, font: { ...tokens.font, size: { ...tokens.font.size, small: "calc(1em)" } } },
+      { ...tokens, font: { ...tokens.font, size: { ...tokens.font.size, chart: "calc(1em)" } } },
     ];
     for (const design of designs) {
       await assert.rejects(render(chart, { design }), (error: unknown) => {

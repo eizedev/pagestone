@@ -74,7 +74,8 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a check, as met.
+This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05%" with a
+check, as met, and "Target 99.90%".
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -88,15 +89,18 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a 
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
-- A met target is marked twice: by a check after the deviation and by a bar in the colour
-  `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
-  cross are drawn in the target's text colour and need no font, so they read in black and white and
-  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
-  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
-  the deviation stays in the text colour.
-- The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
-  cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
-  reader.
+- A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
+  by the triangle before it, in the colour `status.ok` of the design. A missed one gets a cross
+  and a triangle in `status.bad`.
+  The triangle points up for a value above the target and down for one below it; an exact zero
+  has none. The check and the cross are drawn in the deviation's text colour and need no font, so
+  they read in black and white and for readers who cannot tell the colours apart. They are
+  drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
+  colours are for graphics, not for text, so the deviation stays in the text colour.
+- The block has a thin border in `line.default` and no fill.
+- The deviation's sign and the triangle give the direction only. With `better: lower`, a plus and
+  a triangle pointing up are a miss: the cross and the red colour say so. A `label` that says which
+  way is better, such as `Target (at most)`, still helps the reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table
@@ -427,9 +431,10 @@ type with `not`. Text in a column of values fails the render with `block-value` 
 an empty value is a gap. A CSV column, or numbers written as JSON strings, need the type `number` in
 the data set's [`types`](../concepts/data.md#types).
 
-A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
-it has, in a column too. A report draws at most 20 charts, as its
-[print budget](../concepts/limits.md#the-print-budget) says.
+A chart is drawn at the width of its room, at 16:9: the text width of the page, 482 points on A4,
+or the width of its [column](layout-blocks.md#columns). A pie or a gauge in a column is higher.
+A chart is never scaled down, so its text prints at the size of the design's `font.size.chart`
+in a column too. A report draws at most 20 charts, as its [print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address
 
