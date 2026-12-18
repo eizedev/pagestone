@@ -31,6 +31,10 @@ export interface FixtureOptions {
   packed?: number[];
   /** More entries for the trailer, such as `/Info 4 0 R`. */
   trailer?: string;
+  /** Spaces after the packed objects, so the object stream inflates to that many bytes more. */
+  padding?: number;
+  /** The object stream's filter in place of `/FlateDecode`; its content stays deflated. */
+  filter?: string;
 }
 
 /** The catalogue, page tree and page of a one-page PDF, with extra entries in each. */
@@ -43,16 +47,21 @@ export function basics(catalog = "", page = ""): string[] {
 }
 
 /** Packs objects into one object stream, whose own number follows the last object. */
-function objectStream(objects: string[], packed: number[]): string {
+function objectStream(objects: string[], packed: number[], options: FixtureOptions): string {
   let offsets = "";
   let bodies = "";
   for (const number of packed) {
     offsets += `${String(number)} ${String(bodies.length)} `;
     bodies += `${objects[number - 1] ?? "null"}\n`;
   }
-  const data = deflateSync(Buffer.from(offsets + bodies, "latin1")).toString("latin1");
+  const content = Buffer.concat([
+    Buffer.from(offsets + bodies, "latin1"),
+    Buffer.alloc(options.padding ?? 0, 0x20),
+  ]);
+  const data = deflateSync(content).toString("latin1");
   const dict = `/Type /ObjStm /N ${String(packed.length)} /First ${String(offsets.length)}`;
-  return `<< ${dict} /Filter /FlateDecode /Length ${String(data.length)} >>\nstream\n${data}\nendstream`;
+  const filter = options.filter ?? "/FlateDecode";
+  return `<< ${dict} /Filter ${filter} /Length ${String(data.length)} >>\nstream\n${data}\nendstream`;
 }
 
 /** A cross-reference stream for the entries, written unpacked: type, 4 bytes, 2 bytes. */
@@ -86,7 +95,7 @@ export function buildPdf(objects: string[], options: FixtureOptions = {}): Uint8
   });
   if (packed.length > 0) {
     entries.push([1, file.length, 0]);
-    file += `${String(stream)} 0 obj\n${objectStream(objects, packed)}\nendobj\n`;
+    file += `${String(stream)} 0 obj\n${objectStream(objects, packed, options)}\nendobj\n`;
     const xref = entries.length;
     entries.push([1, file.length, 0]);
     file += `${String(xref)} 0 obj\n${xrefStream(entries, trailer)}\nendobj\n`;
