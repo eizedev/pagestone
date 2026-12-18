@@ -103,8 +103,8 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
 export const PACKAGE_BUDGET_KIB = 812;
 
 /**
- * The most the container image (docker/Dockerfile) may take, in MiB: its layers, uncompressed, as
- * `docker image save` writes them for the tag IMAGE_TAG (measureImage says why not inspect). Most of it is the base image, the print
+ * The most the container image (docker/Dockerfile) may take, in MiB: its files, as `du` counts
+ * them inside the image IMAGE_TAG (measureImage says why not Docker's own numbers). Most of it is the base image, the print
  * browser and the dependencies; the budget catches a build tool, a cache or a second browser that
  * should not be in it. Measured on CI when the image was added: IMAGE_MEASURED.
  */
@@ -160,8 +160,8 @@ function checkPackage(): Comparison {
 }
 
 /** The container image's size against its budget. */
-async function checkImage(): Promise<Comparison> {
-  const bytes = await measureImage(IMAGE_TAG);
+function checkImage(): Comparison {
+  const bytes = measureImage(IMAGE_TAG);
   const mib = Math.round((bytes / 1024 / 1024) * 10) / 10;
   console.log(`image: ${String(mib)} MiB, budget ${String(IMAGE_BUDGET_MIB)} MiB`);
   return { grew: bytes <= IMAGE_BUDGET_MIB * 1024 * 1024 ? [] : [`${String(mib)} MiB`], stale: [] };
@@ -203,7 +203,7 @@ const GUARDS: Record<string, Guard> = {
   image: {
     fixed: true,
     named: true,
-    run: async () => ({ result: await checkImage() }),
+    run: () => Promise.resolve({ result: checkImage() }),
   },
 };
 

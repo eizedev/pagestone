@@ -1,7 +1,7 @@
 // What the growth guards measure: ESLint's size and complexity rules, knip's unused exports, jscpd's
 // copied code, the lines of the docs pages, what npm would pack and the container image's size. Each function takes its limits
 // from scripts/growth.ts, the one place for them, so the tests can measure with small ones.
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -264,24 +264,26 @@ export function measurePackage(cwd: string): PackReport {
 }
 
 /**
- * The size of a local container image in bytes: its layers as `docker image save` writes them,
- * uncompressed. `docker image inspect` reports the packed size under Docker's containerd image
- * store and the unpacked size under its older store, so the same image measured 377 and 1101 MiB
- * on two runners; the saved layers are the same bytes under both.
+ * The size of a local container image in bytes: its files, as `du` counts them inside it. Docker's
+ * own numbers depend on its image store: `docker image inspect` and `docker image save` give the
+ * packed layers under the containerd store and the unpacked ones under the older store, so the
+ * same image measured 377 and 1120 MiB on two runners.
  */
-export function measureImage(tag: string): Promise<number> {
-  const docker = spawn("docker", ["image", "save", tag], { stdio: ["ignore", "pipe", "pipe"] });
-  let bytes = 0;
-  let stderr = "";
-  docker.stdout.on("data", (chunk: Buffer) => (bytes += chunk.length));
-  docker.stderr.setEncoding("utf8").on("data", (text: string) => (stderr += text));
-  return new Promise((resolve, reject) => {
-    docker.on("error", (error) => {
-      reject(new Error(`growth: Docker did not run: ${error.message}`));
-    });
-    docker.on("close", (code) => {
-      if (code === 0) resolve(bytes);
-      else reject(new Error(`growth: no image ${tag}; build it first:\n${stderr}`));
-    });
-  });
+export function measureImage(tag: string): number {
+  const result = spawnSync(
+    "docker",
+    ["run", "--rm", "--network", "none", "--entrypoint", "du", tag, "-sxb", "/"],
+    { encoding: "utf8" },
+  );
+  if (result.error) throw new Error(`growth: Docker did not run: ${result.error.message}`);
+  if (result.status !== 0) {
+    throw new Error(
+      `growth: could not measure the image ${tag}; build it first:\n${result.stderr}`,
+    );
+  }
+  const bytes = Number(/^(\d+)\s/.exec(result.stdout)?.[1]);
+  if (!Number.isSafeInteger(bytes) || bytes <= 0) {
+    throw new Error(`growth: du reported ${result.stdout.trim()} in ${tag}`);
+  }
+  return bytes;
 }
