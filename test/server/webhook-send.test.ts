@@ -144,3 +144,29 @@ test("a header Node refuses fails the attempt instead of throwing", async () => 
   const attempt = await send(URL_OF, { "user-agent": "bad\nvalue" }, "{}", means());
   assert.equal(attempt.outcome, "retry");
 });
+
+test("at most two lookups run at once, also those a timed-out attempt left behind", async () => {
+  // a resolver that answers only when the test says so
+  const waiting: ((error: Error) => void)[] = [];
+  const slow = {
+    ...means(),
+    lookup: ((_name: string, _options: unknown, callback: (error: Error) => void) => {
+      waiting.push(callback);
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  for (let index = 0; index < 2; index += 1) {
+    const attempt = await send(URL_OF, HEADERS, "{}", slow);
+    assert.equal(attempt.reason, "the receiver did not answer in time");
+  }
+  // both lookups still hold their threads: a third does not start
+  const busy = await send(URL_OF, HEADERS, "{}", slow);
+  assert.deepEqual(busy, {
+    outcome: "retry",
+    reason: "the host name cannot be looked up now",
+    code: "WEBHOOK_LOOKUP_BUSY",
+  });
+  assert.equal(waiting.length, 2);
+  for (const answer of waiting) answer(Object.assign(new Error("late"), { code: "EAI_AGAIN" }));
+  hooks.answer = { status: 200 };
+  assert.equal((await send(URL_OF, HEADERS, "{}", means())).outcome, "delivered");
+});

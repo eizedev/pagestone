@@ -2,7 +2,9 @@
 // The address is checked where the socket gets it: in the connection's own DNS lookup, so a name
 // that answers differently the second time (DNS rebinding) cannot pass; an IP address in the URL
 // before the request; and the socket's remote address once more after it connects. No redirect is
-// followed. Only the receiver's status counts: the attempt ends with its headers, unread.
+// followed. Only the receiver's status counts: the attempt ends with its headers, unread. The
+// lookup is the system's (dns.lookup, which reads /etc/hosts as every other connection does), on
+// the libuv thread pool; at most MAX_LOOKUPS of them run at once (#348).
 import { request as httpsRequest, type RequestOptions } from "node:https";
 import type { ClientRequest, IncomingMessage } from "node:http";
 import { isIP, type LookupFunction } from "node:net";
@@ -51,6 +53,20 @@ const refusedAttempt: Attempt = {
 /** An attempt the server's stop ended. */
 const stopped: Attempt = { outcome: "failed", reason: "the server stopped" };
 
+/** The code of an attempt whose lookup did not start: MAX_LOOKUPS run already. */
+const LOOKUP_BUSY = "WEBHOOK_LOOKUP_BUSY";
+
+/**
+ * How many webhook lookups may run at once. dns.lookup takes a thread of the libuv pool, 4 by
+ * default, which file access and the other lookups of the process share, and holds it until the
+ * resolver answers, past an attempt's time limit. Half the pool leaves the rest free however slow
+ * the receivers' DNS is.
+ */
+const MAX_LOOKUPS = 2;
+
+/** The webhook lookups that run, the process's: the pool is the process's too. */
+let lookups = 0;
+
 /** An error that marks a refused address, as the lookup and the socket check give it. */
 function refusal(): NodeJS.ErrnoException {
   return Object.assign(new Error("refused address"), { code: REFUSED });
@@ -62,7 +78,14 @@ function guardedLookup(
   allowed: (address: string) => boolean,
 ): LookupFunction {
   return (hostname, options, callback) => {
+    if (lookups >= MAX_LOOKUPS) {
+      callback(Object.assign(new Error("lookups busy"), { code: LOOKUP_BUSY }), "", 0);
+      return;
+    }
+    lookups += 1;
     lookup(hostname, { ...options, all: true }, (error, addresses: LookupAddress[]) => {
+      // the thread is free once the resolver answered, whether or not the attempt still waits
+      lookups -= 1;
       if (error) {
         callback(error, "", 0);
         return;
@@ -102,6 +125,7 @@ function failed(code: string | undefined): Attempt {
   }
   const known: Readonly<Record<string, string>> = {
     EAI_AGAIN: "the host name cannot be looked up now",
+    [LOOKUP_BUSY]: "the host name cannot be looked up now",
     ECONNREFUSED: "the connection was refused",
     ECONNRESET: "the connection was reset",
     ETIMEDOUT: "the receiver did not answer in time",
