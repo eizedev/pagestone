@@ -27,7 +27,10 @@ function tooLarge(limit: number): HttpProblem {
  * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
  * would reset the connection, and the caller would never see the answer (drain ends it).
  */
-function readBody(message: IncomingMessage, limit: number): Promise<Uint8Array<ArrayBuffer>> {
+export function readBody(
+  message: IncomingMessage,
+  limit: number,
+): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(message.headers["content-length"] ?? Number.NaN);
   if (declared > limit) return Promise.reject(tooLarge(limit));
   return new Promise((resolve, reject) => {

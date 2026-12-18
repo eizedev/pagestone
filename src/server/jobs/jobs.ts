@@ -1,8 +1,10 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
 // every render (slots.ts) with its request in the store, not in memory (#315), renders within
-// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. Only its owner
-// sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
+// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. A linked PDF,
+// the PDF of the MCP tool render_report kept for its download link only (keep), counts against
+// jobs.maxLinkedPerOwner instead of jobs.maxPerOwner and is kept for the link's hour at most. Only
+// its owner sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
 // has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one gets 429
 // with Retry-After. Its webhook (#36) starts through `onFinished`, its delivery comes back through
 // recordWebhook, and `onRemoved` stops it with the job. A job takes its turn in the wait list that
@@ -14,6 +16,7 @@ import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
+import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
 import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
@@ -60,6 +63,8 @@ export class Jobs {
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
+  /** The keys of the links to PDFs the MCP tools return. */
+  readonly downloads: DownloadKeys;
   /** Whether close() was called: a request still open then creates no job. */
   #closed = false;
   /** The creation that runs, so the next waits for it. */
@@ -73,6 +78,7 @@ export class Jobs {
     this.#renderer = options.renderer;
     this.#now = options.now ?? Date.now;
     this.#onFinished = options.onFinished ?? (() => undefined);
+    this.downloads = new DownloadKeys(this.#now);
     this.#onRemoved = options.onRemoved ?? (() => undefined);
     this.#sweeper = setInterval(
       () => {
@@ -130,22 +136,28 @@ export class Jobs {
   }
 
   /** Refuses a new job of `owner` past a limit, with when to try again. */
-  #checkLimits(owner: string, all: readonly JobRecord[]): void {
+  #checkLimits(owner: string, all: readonly JobRecord[], linked = false): void {
     const now = this.#now();
-    const { maxPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
+    const { maxPerOwner, maxLinkedPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
     // a job that runs or waits frees its room at the latest after its time limit; a finished one
     // when it expires
     const freed = (jobs: readonly JobRecord[]) =>
       Math.min(...jobs.map((job) => job.expiresAt ?? now + timeoutMs));
-    const own = all.filter((job) => job.owner === owner);
-    if (own.length >= maxPerOwner) {
+    // the jobs and the linked PDFs of an owner are counted apart, each against its own setting
+    const own = all.filter((job) => job.owner === owner && (job.linked === true) === linked);
+    const most = linked ? maxLinkedPerOwner : maxPerOwner;
+    if (own.length >= most) {
       throw busy(
-        `The caller holds ${String(maxPerOwner)} jobs, the most jobs.maxPerOwner allows.`,
+        linked
+          ? `The caller holds ${String(most)} linked PDFs, the most jobs.maxLinkedPerOwner allows.`
+          : `The caller holds ${String(most)} jobs, the most jobs.maxPerOwner allows.`,
         secondsUntil(freed(own), now),
+        REMOVE_HINT,
       );
     }
     const queued = all.filter((job) => job.state === "queued");
-    if (queued.length >= maxQueued) {
+    // a render whose caller waits does not wait in the job list, so its length does not refuse it
+    if (!linked && queued.length >= maxQueued) {
       // a waiting job starts, and frees its place, once a slot comes free
       const { slots, times } = this.#renderer;
       throw busy(
@@ -158,6 +170,7 @@ export class Jobs {
       throw busy(
         "The stored PDFs take all of jobs.maxStoredBytes.",
         secondsUntil(freed(stored), now),
+        REMOVE_HINT,
       );
     }
   }
@@ -200,24 +213,74 @@ export class Jobs {
     this.#onFinished(finished);
   }
 
+  /**
+   * Runs a render outside the job runner, such as the MCP tool render_report, as a job of `owner`
+   * that runs while its caller waits: it is refused past a limit before `work` starts, and its PDF
+   * is kept as every job's, fetched, counted and removed alike. A render that fails, or whose PDF
+   * finds no room, leaves no job; a stop waits for it as for every job.
+   */
+  async keep(owner: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
+    const reserved = this.#creating.then(async () => {
+      if (this.#closed) {
+        throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+      }
+      await this.sweep();
+      this.#checkLimits(owner, await this.#store.all(), true);
+      const now = this.#now();
+      const id = randomBytes(16).toString("base64url");
+      const record: JobRecord = { id, owner, state: "running", createdAt: now, linked: true };
+      await this.#store.put({ ...record, startedAt: now });
+      return id;
+    });
+    this.#creating = reserved.catch(() => undefined);
+    const kept = this.#kept(await reserved, work);
+    const settled = kept.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#runs.add(settled);
+    void settled.then(() => this.#runs.delete(settled));
+    return kept;
+  }
+
+  /** The reserved job `id` with the PDF of `work`; removed again on any failure. */
+  async #kept(id: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
+    try {
+      // kept for its download link only: as long as a link is valid, and never past jobs.ttlMs
+      const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
+      const record = await this.#keep(id, await work(), ttlMs);
+      if (record.problem !== undefined)
+        throw new HttpProblem(record.problem.status, record.problem);
+      return record;
+    } catch (error) {
+      // the failure is the caller's answer, also when the removal fails as well
+      await this.#store.remove(id).catch(() => undefined);
+      throw error;
+    }
+  }
+
   /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
-  async #keep(id: string, pdf: Uint8Array): Promise<JobRecord> {
+  async #keep(id: string, pdf: Uint8Array, ttlMs = this.#settings.ttlMs): Promise<JobRecord> {
     const all = await this.#store.all();
     const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
     if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
-      return this.#finish(id, { state: "failed", problem: storeFull() });
+      return this.#finish(id, { state: "failed", problem: storeFull() }, ttlMs);
     }
     await this.#store.putResult(id, pdf);
-    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength });
+    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength }, ttlMs);
   }
 
   /** Marks a job finished with `change`, and when it expires. */
-  #finish(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+  #finish(
+    id: string,
+    change: Partial<JobRecord>,
+    ttlMs = this.#settings.ttlMs,
+  ): Promise<JobRecord> {
     const finishedAt = this.#now();
     return this.#update(id, {
       ...change,
       finishedAt,
-      expiresAt: finishedAt + this.#settings.ttlMs,
+      expiresAt: finishedAt + ttlMs,
     });
   }
 
@@ -256,15 +319,25 @@ export class Jobs {
     });
   }
 
-  /** Cancels a job that waits or runs, or removes a finished one with its PDF. */
-  async cancel(owner: string, id: string): Promise<void> {
+  /** The PDF a download key opens, or 404 for a key that is not valid, as for a job of another. */
+  async download(key: string): Promise<{ id: string; result: StoredResult }> {
+    const id = this.downloads.resolve(key);
+    const record = id === undefined ? undefined : await this.#store.get(id);
+    if (record === undefined) throw notFound();
+    return { id: record.id, result: await this.result(record.owner, record.id) };
+  }
+
+  /** Cancels a job that waits or runs, or removes a finished one with its PDF; says which. */
+  async cancel(owner: string, id: string): Promise<"cancelled" | "removed"> {
     const record = await this.get(owner, id);
     if (FINISHED.has(record.state)) {
+      this.downloads.forget(id);
       this.#onRemoved(id);
       await this.#store.remove(id);
-      return;
+      return "removed";
     }
     this.#running.get(id)?.abort(new JobCancelled());
+    return "cancelled";
   }
 
   #expired(record: JobRecord): boolean {
@@ -278,6 +351,7 @@ export class Jobs {
       all
         .filter((job) => this.#expired(job))
         .map((job) => {
+          this.downloads.forget(job.id);
           this.#onRemoved(job.id);
           return this.#store.remove(job.id);
         }),
@@ -293,6 +367,10 @@ export class Jobs {
     await this.#store.close();
   }
 }
+
+/** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
+const REMOVE_HINT =
+  "A finished job frees its room once it is removed or expires, a waiting one once it ends.";
 
 /** Why a finished job has no PDF when the stored PDFs had no room for it. */
 function storeFull(): Problem {

@@ -49,12 +49,17 @@ export interface Slice {
   readonly value: number;
 }
 
-/** Shares of a whole. A slice with a negative value is refused: it has no size. */
+/**
+ * Shares of a whole. A slice with a negative value is refused: it has no size. So is a pie whose
+ * slices are all 0: it has no whole.
+ */
 export interface PieChart extends Titled {
   readonly type: "pie";
   readonly slices: readonly Slice[];
   /** A ring with a hole in the middle. */
   readonly donut?: boolean;
+  /** Each slice's share of the whole after its value. */
+  readonly share?: boolean;
 }
 
 /** One value on a scale, such as an availability against 100 %. */

@@ -23,9 +23,6 @@ string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the
 field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
-The [example](#example) after the chart types is a complete request with
-one chart of each type.
-
 ## Fields
 
 | Field | Chart types | What it is |
@@ -42,6 +39,7 @@ one chart of each type.
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
+| `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
 | `labels` | line, bar, heatmap | print each value |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
@@ -65,9 +63,13 @@ starts:
 
 ### Pie
 
-One slice per row, labelled with its category. A slice has no negative value. A pie labels each
-slice instead of a legend, so a slice whose colour comes again after the last one is still told
-apart.
+One slice per row, labelled with its category and value instead of a legend, and with its share
+with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+
+A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
+that are all 0, which share no whole. So do slices in the `percent` number format that do not add
+up to 100, give or take one point: each label would show a percentage its slice does not have. For
+shares of other values, use `share`.
 
 ### Gauge
 
@@ -197,13 +199,12 @@ Every category, every row and column of a heatmap, and every series in the legen
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
-wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it. Two labels side by side keep half a line
-apart. The room
-is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
-Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
-the field that holds them, such as `category`, `x`, `y` or `series`: shorten them so they differ
-early on. At 480 points wide, six categories have room for about 15 characters on each line,
-fewer beside wide value labels.
+wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
+Two labels side by side keep half a line apart. The room is measured with the widths of the body
+font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
+label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
+`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels.
 
 ## Numbers and dates
 
@@ -236,8 +237,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
 whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
 which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline: on a line chart,
-the points carry the outline, and they show while a series has 60 points or fewer.
+or `color.text.on-accent`, whichever stands out more. A line has no outline; its points carry one.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.
@@ -256,7 +256,7 @@ clearly in it, so a line chart does not rely on colour alone:
   third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
   share colour and shape, in a design with six chart colours or more.
 - Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
-  before it. A bar chart that needs more series apart takes a design with more chart colours.
+  before it, unless the design adds `color.chart.9` and up.
 
 ## Fonts
 
