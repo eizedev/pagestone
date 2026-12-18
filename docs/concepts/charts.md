@@ -154,6 +154,7 @@ together, each chart's counted before it is drawn. Both are part of its
 | Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
 | SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
 | Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Smallest value | 0, or at least 10<sup>-15</sup> either sign | the mirror of the largest; an axis of values below about 10<sup>-19</sup> could not show its labels |
 
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,

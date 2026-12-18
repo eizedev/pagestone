@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { checkChart } from "../../../src/engine/charts/check.ts";
-import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
+import { CHART_LIMITS, CHART_VALUE_MIN, ChartError } from "../../../src/engine/charts/limits.ts";
 
 const check = (chart: unknown) => checkChart(chart, CHART_LIMITS);
 const refused = (chart: unknown, code: string) => {
@@ -70,6 +70,26 @@ suite("checkChart: types and values", () => {
     refused({ type: "gauge", value: 1, min: 5, max: 5 }, "chart-value");
     refused({ type: "gauge", value: Infinity }, "chart-value");
     refused({ ...bar, categories: [{ kind: "date", ms: Number.NaN }, "b"] }, "chart-value");
+  });
+
+  test("refuses values other than 0 below the smallest it draws, of every chart type, itself", () => {
+    // ECharts refuses some of them only when NODE_ENV is not production (#261): the check does not
+    // rely on it
+    const tiny = CHART_VALUE_MIN / 10;
+    refused({ ...bar, series: [{ name: "s", values: [1e-300, 2e-300] }] }, "chart-value");
+    refused({ ...bar, series: [{ name: "s", values: [1, -tiny] }] }, "chart-value");
+    refused({ type: "heatmap", x: ["a"], y: ["b"], values: [[tiny]] }, "chart-value");
+    refused({ type: "pie", slices: [{ label: "a", value: tiny }] }, "chart-value");
+    refused({ type: "gauge", value: tiny, min: 0, max: 1 }, "chart-value");
+    refused({ type: "gauge", value: 0, min: -tiny, max: 1 }, "chart-value");
+    refused({ type: "gauge", value: 0, min: -1, max: tiny }, "chart-value");
+    // 0 and the smallest value itself are drawn
+    const drawn = check({ ...bar, series: [{ name: "s", values: [0, -CHART_VALUE_MIN] }] });
+    assert.equal(drawn.type, "bar");
+    assert.equal(
+      check({ type: "pie", slices: [{ label: "a", value: CHART_VALUE_MIN }] }).type,
+      "pie",
+    );
   });
 
   test("messages name the field, never the label or the value", () => {
