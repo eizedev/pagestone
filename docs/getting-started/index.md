@@ -19,8 +19,8 @@ The [milestones](https://github.com/eizedev/pagestone/milestones) show when each
 
 ## What it takes on disk
 
-Measured with the package built from the main branch, on macOS arm64. The sizes on other systems
-differ a little.
+Measured with the package as it builds today, installed with `npm install --omit=dev` on macOS
+arm64. The sizes change with each release and differ a little on other systems.
 
 | Part | About |
 | --- | --- |

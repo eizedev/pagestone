@@ -23,15 +23,25 @@ import { mermaidConfig } from "./mermaid-config.ts";
  */
 export const VENDORED_MERMAID = new URL("../../../vendor/mermaid/mermaid.min.js", import.meta.url);
 
+/** Where Mermaid's build is: the package's copy, or the repository's devDependency. */
+function mermaidFile(): URL | string {
+  if (existsSync(VENDORED_MERMAID)) return VENDORED_MERMAID;
+  try {
+    return import.meta.resolve("mermaid/dist/mermaid.min.js");
+  } catch {
+    // an installed package without its copy: say so, not that a package is missing
+    throw new Error(
+      "The package lacks Mermaid's browser build, dist/vendor/mermaid/mermaid.min.js.",
+    );
+  }
+}
+
 /** The bundled Mermaid script, with its hash for the policy; read once, when first needed. */
 let mermaidScript: { source: string; hash: string } | undefined;
 
 function script(): { source: string; hash: string } {
   if (mermaidScript === undefined) {
-    const file = existsSync(VENDORED_MERMAID)
-      ? VENDORED_MERMAID
-      : import.meta.resolve("mermaid/dist/mermaid.min.js");
-    const source = readFileSync(fileURLToPath(file), "utf8");
+    const source = readFileSync(fileURLToPath(mermaidFile()), "utf8");
     mermaidScript = { source, hash: createHash("sha256").update(source).digest("base64") };
   }
   return mermaidScript;

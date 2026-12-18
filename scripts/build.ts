@@ -34,7 +34,7 @@ export function releaseTsc(
 /**
  * The files of dependencies the package carries itself, from node_modules/ into the package, with
  * their licences. Mermaid's browser build is one self-contained file, and the engine reads only
- * that (pdf/chromium/mermaid-page.ts); the whole dependency would add about 200 MB and 117 packages
+ * that (pdf/chromium/mermaid-page.ts); the whole dependency would add about 200 MiB and 114 packages
  * to every installation (#101). Mermaid stays a devDependency, so updates and advisories still
  * reach the repository. The growth guard counts these files apart from the package's own.
  */

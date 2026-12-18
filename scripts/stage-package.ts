@@ -18,6 +18,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -133,6 +134,9 @@ async function checkInstalled(
     await import(pathToFileURL(join(installed, path)).href);
   }
   await renderInstalled(installed, request);
+  for (const { to } of VENDORED) {
+    if (statSync(join(installed, to)).size === 0) throw new Error(`${to} is empty`);
+  }
   // the package carries Mermaid's one file, so installing it pulls in no Mermaid (#101)
   if (existsSync(join(clean, "node_modules", "mermaid"))) {
     throw new Error("installing the package installed Mermaid, which it carries itself");
