@@ -28,6 +28,25 @@ import type { Problem } from "../problem.ts";
 /** Where a job is: waiting for a place, rendering, or finished in one of three ways. */
 export type JobState = "queued" | "running" | "succeeded" | "failed" | "cancelled";
 
+/**
+ * Where a job's webhook is (#36): waiting to be sent, delivered, failed for good, or skipped,
+ * as a cancelled job sends none.
+ */
+type WebhookState = "pending" | "delivered" | "failed" | "skipped";
+
+/** The webhook of a job: where it goes, and how its delivery went. */
+export interface JobWebhook {
+  /** The address the caller gave; only the server reads it. */
+  readonly url: string;
+  /** What a receiver verifies the signature with (webhooks/keys.ts). */
+  readonly endpointId: string;
+  readonly state: WebhookState;
+  /** The attempts made so far. */
+  readonly attempts: number;
+  /** Why the last attempt did not deliver it, in words; never the receiver's answer. */
+  readonly reason?: string;
+}
+
 /** A job as the store keeps it. Times are milliseconds since the epoch. */
 export interface JobRecord {
   /** 128 random bits, base64url: not to be guessed from another job's id. */
@@ -44,6 +63,13 @@ export interface JobRecord {
   readonly bytes?: number;
   /** Why a job failed: the problem /v1/render would have answered with. */
   readonly problem?: Problem;
+  /**
+   * A PDF of the MCP tool render_report, kept for its download link only: counted against
+   * jobs.maxLinkedPerOwner, not jobs.maxPerOwner, and kept for the link's hour.
+   */
+  readonly linked?: true;
+  /** The webhook the caller gave, if any. */
+  readonly webhook?: JobWebhook;
 }
 
 /** The PDF of a job, to be sent as it is read. */

@@ -168,9 +168,10 @@ The line of a request adds:
 | `token` | The name of the static [token](tokens.md) it signed in with, on a server with sign-in, also on a 403; never the token or its hash |
 | `issuer`, `subject` | The issuer and the subject (`sub`) of the [access token](tokens.md#openid-connect) it signed in with, also on a 403; never the token. Some providers put an e-mail address in `sub`, which makes it personal data |
 | `jobId` | The [job](rest-api.md#jobs) the request created or reached, once it is the caller's: an id that names no job of the caller is not logged |
+| `tool` | The [MCP tool](mcp.md#the-tools) a call to `/mcp` named |
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
-| `outcome` | `ok` below 400, else `error` |
-| `code` | The [problem's code](rest-api.md#answers), on a failure |
+| `outcome` | `ok` below 400, else `error`; also `error` for an MCP tool call that failed, which answers 200 |
+| `code` | The [problem's code](rest-api.md#answers), on a failure, also of a failed tool call |
 | `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
@@ -182,7 +183,7 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
@@ -190,7 +191,8 @@ characters.
 | `issuer_loaded` | At `info`: the keys of an [issuer](tokens.md#the-issuers-keys) are read for the first time (`issuer`, `keys`, their number) |
 | `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |
 | `request` | A request that reached a route |
-| `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code` on a failure, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId` |
+| `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code` on a failure, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId`. A [linked PDF](mcp.md#the-pdf) writes none: its request's line has the `jobId` |
+| `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
 | `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
@@ -219,7 +221,8 @@ trace id is made. A trace id is a hint to join lines, not proof of where a reque
 A line never holds what a caller sent:
 
 - the path and the query of a request: a line names the `route` from the server's own table
-- a header's value, other than the trace id of `traceparent`
+- a header's value, other than the trace id of `traceparent` and the host of a job's
+  [webhook](webhooks.md)
 - the body: the request, its data, its texts, its images and the names of its parts and files
 - a value from the request, such as the one a problem's `detail` quotes
 

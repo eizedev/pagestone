@@ -19,6 +19,8 @@ export interface ChartFormats {
   readonly axis: (digits: number) => (value: number) => string;
   /** Categories that are dates. */
   readonly date: (value: WallTime) => string;
+  /** A pie slice's share of the whole, in percent, with one fraction digit. */
+  readonly share: (percent: number) => string;
 }
 
 /** The formats of a chart; a LocaleError for a format the formatter module cannot use. */
@@ -31,6 +33,7 @@ export function chartFormats(
     number: numberFormat(locale, values),
     axis: (digits) => numberFormat(locale, values, { fractionDigits: digits }),
     date: wallTimeFormat(locale, dates),
+    share: numberFormat(locale, { style: "percent", digits: 1 }),
   };
 }
 

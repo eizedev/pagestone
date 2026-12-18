@@ -3,9 +3,10 @@
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
 // set server.allowUnauthenticated, and warns of each configured token that has expired. It listens
 // first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
-// its check. A browser that does not start ends the
-// server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
-// closes the browser. It serves the docs of the image under /docs/ while the operator wants them
+// its check. A browser that does not start ends the server. With webhooks on, it does not start
+// without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
+// run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
+// browser. It serves the docs of the image under /docs/ while the operator wants them
 // (docs.ts). From the moment its settings are read, everything it says goes through its
 // log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
@@ -16,7 +17,6 @@ import {
   BrandingError,
   brandingFromEnvironment,
   createChromiumEngine,
-  describeError,
   readBrandingLogo,
   readSettings,
   resolveBranding,
@@ -33,6 +33,7 @@ import {
   readyOf,
   signInOf,
 } from "./auth/sign-in.ts";
+import { publicResourceOf } from "./auth/resource.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
@@ -40,13 +41,16 @@ import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
-import { startingState, type ReadyState } from "./readiness.ts";
+import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
-import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { stopper } from "./stop.ts";
+import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
+import type { SigningKey } from "./webhooks/keys.ts";
+import type { SendMeans } from "./webhooks/send.ts";
+import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
@@ -60,6 +64,11 @@ export interface StartOptions {
   readonly engine?: ChromiumEngine;
   /** The folder of the docs site; by default DOCS_DIR, where the image puts it. */
   readonly docsDir?: string;
+  /**
+   * How webhooks reach the network; by default Node's https and DNS.
+   * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
+   */
+  readonly webhookMeans?: SendMeans;
 }
 
 /** A server that listens. */
@@ -130,6 +139,9 @@ interface Configured {
   readonly docs: DocsSite | undefined;
   /** What the `started` line says of them: `served`, `off`, or `none` where the site is missing. */
   readonly docsState: "served" | "off" | "none";
+  /** The keys that sign the webhooks; undefined while they are off. */
+  readonly webhookKeys: readonly SigningKey[] | undefined;
+  readonly webhookMeans: SendMeans | undefined;
 }
 
 /**
@@ -147,7 +159,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const signIn = signInOf(settings.auth, log);
+  const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
@@ -166,7 +178,11 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
       false,
     );
   }
-  return { settings, log, ...branded, signIn, ...(await docsOf(options, settings)) };
+  const webhookKeys = await webhookKeysOf(settings);
+  if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
+  const { webhookMeans } = options;
+  const docs = await docsOf(options, settings);
+  return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };
 }
 
 /**
@@ -208,7 +224,7 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo, signIn, docs }: Configured,
+  { settings, log, branding, logo, signIn, docs, webhookKeys, webhookMeans }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
@@ -222,59 +238,35 @@ function routesOf(
     slots: new Slots(slots),
     times: new RenderTimes(),
   };
+  const using = { settings, branding, log, means: webhookMeans };
+  const webhooks = webhooksOf(webhookKeys, using, (id, webhook) => {
+    jobs.recordWebhook(id, webhook).catch(() => undefined);
+  });
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
+    webhooks?.enqueue(record);
   };
+  const onRemoved = (id: string) => {
+    webhooks?.drop(id);
+  };
+  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
   return {
     ...renderer,
-    jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
+    jobs,
+    webhooks,
     ownerOf,
     callerOf,
     ready,
     openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
+      startPage: settings.server.startPage === "on",
+      webhooks: webhooks !== undefined,
     }),
     schemas: servedSchemas(branding.schemaBaseUrl),
     docs,
     log,
     signIn,
   };
-}
-
-/**
- * The browser's start on a listening server: ready once it passed its check, or the server stopped
- * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
- */
-function startBrowser(
-  { engine, log, branding }: Routes,
-  ready: ReadyState,
-  stop: () => Promise<void>,
-): Pick<RunningServer, "ready" | "close"> {
-  let stopping = false;
-  const close = () => {
-    stopping = true;
-    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
-    ready.stopping = true;
-    return stop();
-  };
-  const started = engine.start().then(
-    () => {
-      // a browser that started while the server stops makes it ready no more
-      if (stopping) return;
-      ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check");
-    },
-    async (error: unknown) => {
-      if (stopping) return;
-      const problem = describeError(error, branding);
-      const msg = problem?.message ?? "The browser did not start.";
-      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
-      // the reason the browser did not start, even if the stop fails as well
-      await stop().catch(() => undefined);
-      throw new Error(msg, { cause: error });
-    },
-  );
-  return { ready: started, close };
 }
 
 /**
@@ -328,6 +320,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logFormat: log.format,
     logAddress: address,
     docs: config.docsState,
+    webhooks: settings.webhooks.enabled ? "on" : "off",
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,

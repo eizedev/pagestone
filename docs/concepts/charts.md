@@ -22,9 +22,6 @@ string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the
 field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
-The [example](#example) after the chart types is a complete request with
-one chart of each type.
-
 ## Fields
 
 | Field | Chart types | What it is |
@@ -36,11 +33,12 @@ one chart of each type.
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
+| `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
 | `labels` | line, bar, heatmap | print each value |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
@@ -64,15 +62,18 @@ starts:
 
 ### Pie
 
-One slice per row, labelled with its category. A slice has no negative value. A pie labels each
-slice instead of a legend.
+One slice per row, labelled with its category and value instead of a legend, and with its share
+with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+
+A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
+that are all 0, which share no whole. So do slices in the `percent` number format that do not add
+up to 100, give or take one point: each label would show a percentage its slice does not have. For
+shares of other values, use `share`.
 
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`. A value above `max` fills the whole arc and prints with ▴ after it, such as 120 ▴
-for a budget spent beyond it; a value below `min` leaves the arc empty and prints with ▾. A value
-that prints as the end itself, such as 100.0004 as 100, gets no arrow.
+less than `max`.
 
 ### Heatmap
 
@@ -197,13 +198,12 @@ Every category, every row and column of a heatmap, and every series in the legen
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
-wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it. Two labels side by side keep half a line
-apart. The room
-is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
-Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
-the field that holds them, such as `category`, `x`, `y` or `series`: shorten them so they differ
-early on. At 480 points wide, six categories have room for about 15 characters on each line,
-fewer beside wide value labels.
+wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
+Two labels side by side keep half a line apart. The room is measured with the widths of the body
+font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
+label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
+`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels.
 
 ## Numbers and dates
 

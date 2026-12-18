@@ -3,7 +3,8 @@
 // numbers; the server's own settings (its port, address and whether it may listen without
 // sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
 // docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
-// lists, set only in the configuration file, since a list does not fit a variable. The check of
+// lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
+// key files and hosts (#36) are lists of plain names, which a variable separates. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. What a ceiling is, and that none is
@@ -12,88 +13,30 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
+import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
+import type {
+  ChoiceSetting,
+  IntegerSetting,
+  NamesSetting,
+  Setting,
+  SettingValue,
+} from "./kinds.ts";
+import {
+  MAX_ALLOWED_HOSTS,
+  MAX_KEY_FILES,
+  WEBHOOK_DEFAULTS,
+  WEBHOOK_DOCS,
+  type WebhookSettings,
+} from "./webhooks.ts";
 
-/** What every setting has, whatever its kind. */
-interface SettingBase {
-  /** The key in the configuration, such as `limits.budget.pages`. */
-  readonly key: string;
-  /**
-   * The environment variable that sets it, made from the key by variableOf; null for a setting
-   * set only in the configuration file.
-   */
-  readonly variable: string | null;
-  /** The docs page and section with the setting's reason, relative to docs/. */
-  readonly docs: string;
-}
-
-/** A setting that is a whole number in a range, such as every limit. */
-export interface IntegerSetting extends SettingBase {
-  readonly kind: "integer";
-  readonly variable: string;
-  readonly default: number;
-  readonly min: number;
-  /**
-   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
-   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
-   */
-  readonly max: number;
-  /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */
-  readonly maxReason: string | null;
-}
-
-/** A setting that is true or false; one of auth, set only in the file, has no variable. */
-interface BooleanSetting extends SettingBase {
-  readonly kind: "boolean";
-  readonly default: boolean;
-}
-
-/** A setting that names a host to listen on: an IP address or a host name. */
-interface HostSetting extends SettingBase {
-  readonly kind: "host";
-  readonly variable: string;
-  readonly default: string;
-}
-
-/**
- * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
- * and without a default: without both, the server has no sign-in.
- */
-interface ListSetting extends SettingBase {
-  readonly kind: "tokens" | "issuers";
-  readonly variable: null;
-  readonly default: null;
-}
-
-/**
- * A setting that names a folder by its absolute path. Its default is empty: the server then makes
- * a new folder under the system's temporary folder at each start.
- */
-interface FolderSetting extends SettingBase {
-  readonly kind: "folder";
-  readonly variable: string;
-  readonly default: "";
-}
-
-/** A setting that is one of a few words, such as the log's level. */
-interface ChoiceSetting extends SettingBase {
-  readonly kind: "choice";
-  readonly variable: string;
-  readonly default: string;
-  readonly values: readonly string[];
-}
-
-export type Setting =
-  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | ListSetting;
-
-/** The value of a setting, of its kind. */
-export type SettingValue =
-  number | boolean | string | readonly TokenEntry[] | readonly IssuerEntry[];
+export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
+export type { ServerSettings } from "./server.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -122,6 +65,8 @@ export interface Settings {
   readonly docs: DocsSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
+  /** The webhooks of the jobs (#36). */
+  readonly webhooks: WebhookSettings;
 }
 
 /**
@@ -135,17 +80,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** How the REST server listens: its port and address, and whether it may go without sign-in. */
-export interface ServerSettings {
-  readonly port: number;
-  readonly host: string;
-  /**
-   * Whether the server may listen on an address beyond loopback without sign-in: anyone who
-   * reaches the address can then render reports with the server's time and memory.
-   */
-  readonly allowUnauthenticated: boolean;
 }
 
 /** The levels of `log.level`, least to most severe; `off` writes nothing. */
@@ -188,6 +122,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
   docs: "PAGESTONE_DOCS_",
+  webhooks: "PAGESTONE_WEBHOOKS_",
 });
 
 /**
@@ -244,21 +179,8 @@ const TIMEOUT_BOUND: Bound = {
   reason: "the longest timer Node.js keeps",
 };
 
-/**
- * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
- * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
- */
-const SERVER_DEFAULTS: ServerSettings = {
-  port: 8080,
-  host: "127.0.0.1",
-  allowUnauthenticated: false,
-};
-
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
-/** Where the server's settings are explained. */
-const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
 
 /**
  * The log of a server that sets none: every request and change at `info`, as text on a terminal
@@ -282,7 +204,7 @@ const choice = (
   Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
 /** The list `auth.<kind>` of the sign-in, set only in the file. */
-const list = (kind: ListSetting["kind"], docs: string): ListSetting =>
+const list = (kind: "tokens" | "issuers", docs: string): Setting =>
   Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
@@ -291,6 +213,18 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imagePixels: "reference/blocks.md#image",
   svgBytes: "reference/blocks.md#svg-drawing",
 };
+
+/** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
+const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =>
+  Object.freeze({
+    kind: "names",
+    key,
+    variable: variableOf(key),
+    default: Object.freeze([]),
+    of,
+    max,
+    docs: WEBHOOK_DOCS,
+  });
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
 
@@ -353,6 +287,19 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
+  Object.freeze({
+    kind: "url",
+    key: "server.publicUrl",
+    variable: variableOf("server.publicUrl"),
+    default: "",
+    docs: SERVER_DOCS,
+  }),
+  choice(
+    "server.startPage",
+    ["on", "off"],
+    SERVER_DEFAULTS.startPage,
+    "reference/mcp.md#the-start-page",
+  ),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({
@@ -365,10 +312,20 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
+  setting("jobs.maxLinkedPerOwner", JOB_DEFAULTS.maxLinkedPerOwner, 1, "reference/mcp.md#the-pdf"),
   choice("log.level", LOG_LEVELS, LOG_DEFAULTS.level, LOG_DOCS),
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  Object.freeze({
+    kind: "boolean",
+    key: "webhooks.enabled",
+    variable: variableOf("webhooks.enabled"),
+    default: WEBHOOK_DEFAULTS.enabled,
+    docs: WEBHOOK_DOCS,
+  }),
+  names("webhooks.keyFiles", "path", MAX_KEY_FILES),
+  names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
   list("tokens", "reference/tokens.md"),
   list("issuers", "reference/tokens.md#openid-connect"),
   Object.freeze({
@@ -420,6 +377,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
+    webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
