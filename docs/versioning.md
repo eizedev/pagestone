@@ -52,9 +52,10 @@ an optional field, a route or a flag, is not breaking.
 - **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
   1.0.0 on, a break of the API needs a new path, `/v2`.
 - **Error codes**, on every interface: the `code` of each error and the names of the fields an
-  error carries. Each code keeps its exit code on the command line and its `status` in an RFC 9457
-  Problem Details answer. Match on `code`, not on the text. A new code for a new kind of failure is
-  no break. Renaming or removing a code, or changing its exit code or status, is one.
+  error carries. A code keeps the exit code it leads to on the command line, and the `status` of
+  the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside
+  the `errors` of `request-invalid`. Match on `code`, not on the text. A new code for a new kind
+  of failure is no break. Renaming or removing a code, or changing its exit code or status, is one.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
   design tokens and the data formats Pagestone reads.
   [Versions of a schema](#versions-of-a-schema) says what a change means.
@@ -64,9 +65,10 @@ an optional field, a route or a flag, is not breaking.
   (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
-- **Settings**: the environment variables with the prefix `PAGESTONE_` and the keys of the server
-  configuration, with the unit and meaning of each. A renamed setting is deprecated, and the old
-  name keeps working. A check that refuses a value the server started with before is a break.
+- **Settings**: the environment variables with the prefix `PAGESTONE_`, with the unit and meaning
+  of each, and the keys of the configuration file once its format is documented
+  ([#30](https://github.com/eizedev/pagestone/issues/30)). From 1.0.0, a renamed setting is
+  deprecated, and Pagestone still reads the old name.
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
 - **The lowest supported Node.js version.**
@@ -85,11 +87,12 @@ people will notice:
 
 ## Versions of a schema
 
-Each document Pagestone reads names the version of its schema in `schemaVersion`, and each version
-has a schema file of its own, such as `report-1.json` ([schemas](reference/schemas.md)).
+The request, the report and the design name the version of their schema in `schemaVersion`, and
+each version has a schema file of its own, such as `report-1.json` ([schemas](reference/schemas.md)).
 
-- A new optional field, or a new value of a list such as a new block type, comes without a new
-  `schemaVersion`. A document that uses it fails on an older Pagestone.
+- A new optional field, or a new allowed value such as a block type, comes without a new
+  `schemaVersion`. An older Pagestone refuses a document that uses it, with the code
+  `additionalProperties` or `enum`.
 - Renaming or removing a field, making a field required, or changing what a field or value means
   brings a new `schemaVersion` and a new file, such as `report-2.json`.
 
