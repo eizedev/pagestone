@@ -39,7 +39,7 @@ const allowed = ({ key, min, max }: Setting) =>
 function ceiling(setting: Setting): string {
   const issue = String(CEILINGS_ISSUE);
   const link = `[#${issue}](https://github.com/eizedev/pagestone/issues/${issue})`;
-  return ceilingOf(setting).replace("not measured yet", `not measured yet (${link})`);
+  return ceilingOf(setting, link);
 }
 
 /** The table: one row per setting, in the order of SETTINGS. */

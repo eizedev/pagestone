@@ -52,11 +52,11 @@ Every value is a whole number. A key that ends in `Bytes` counts bytes, one that
 milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
 the last column links.
 
-Each default can be raised up to the setting's ceiling: the point past which the engine would fail
-rather than slow down. Between the default and the ceiling, a render may be slow, but it ends with a
-clear error and does not take the server down. No ceiling is measured yet
-([#237](https://github.com/eizedev/pagestone/issues/237)). Until one is, a setting allows every
-value the engine accepts, so a value far above the default can run the server out of memory.
+No ceiling is measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)). Until one
+is, a setting allows every value the engine accepts, so a value far above the default can run the
+server out of memory. A measured ceiling will be the point past which the engine would fail rather
+than slow down. Between the default and the ceiling, a render may be slow, but it ends with a
+clear error and does not take the server down.
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of

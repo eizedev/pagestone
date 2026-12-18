@@ -2,9 +2,7 @@
 // environment variable and the docs page that gives its reason. The check of what an operator set
 // (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
-// default is defined once. Each default can be raised up to the setting's ceiling, the point past
-// which the engine would fail rather than slow down. No ceiling is measured yet (#237): until one
-// is, a range stops only where the engine refuses a value.
+// default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
@@ -20,8 +18,8 @@ export interface Setting {
   readonly default: number;
   readonly min: number;
   /**
-   * The most it can be: where the engine refuses a value, else UNBOUNDED. It is not the measured
-   * ceiling (#237): far below it, a render may run out of memory.
+   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
+   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
    */
   readonly max: number;
   /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */

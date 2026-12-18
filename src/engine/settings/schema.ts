@@ -3,7 +3,7 @@
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
 import { DRAFT } from "../schema/build.ts";
-import { SETTINGS, type Setting } from "./settings.ts";
+import { SETTINGS, UNBOUNDED, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
 
@@ -15,9 +15,12 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
 };
 
-/** What is known of a setting's ceiling, as the reference page and the schema state it. */
-export function ceilingOf({ maxReason }: Setting): string {
-  const open = "not measured yet";
+/**
+ * What is known of a setting's ceiling, as the reference page and the schema state it; `link`,
+ * such as the issue that measures it, follows "not measured yet" in brackets.
+ */
+export function ceilingOf({ maxReason }: Setting, link?: string): string {
+  const open = link === undefined ? "not measured yet" : `not measured yet (${link})`;
   return maxReason === null ? open : `${open}; the range stops at ${maxReason}`;
 }
 
@@ -29,7 +32,8 @@ function leaf(setting: Setting): Node {
     type: "integer",
     description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it. Its ceiling is ${ceilingOf(setting)}.`,
     minimum: setting.min,
-    maximum: setting.max,
+    // no maximum where nothing bounds a setting: a stand-in number would read as its ceiling
+    ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
     default: setting.default,
   };
 }
