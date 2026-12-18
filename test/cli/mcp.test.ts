@@ -172,6 +172,11 @@ for (const era of Object.keys(ERAS) as Era[]) {
       });
       assert.equal(strict.isError, true);
       assert.equal(strict.data?.["code"], "render-warnings");
+      const strictCheck = await call(client(), "validate_report", {
+        request: { ...ZERO_PIE, failOn: "warning" },
+      });
+      assert.equal(strictCheck.isError, true);
+      assert.match(strictCheck.text, /^render-warnings: .+\n- pie-all-zero at /);
     });
   });
 }

@@ -131,7 +131,9 @@ async function checked(
   signal: AbortSignal,
 ): Promise<Validity> {
   const sent = sentOf(request, routes.settings.requestBytes);
-  const warnings = await check(sent, routes, AbortSignal.any([signal, at.signal]), at.caller);
+  const stop = AbortSignal.any([signal, at.signal]);
+  // a check its client cancels stops, as a render does (decision on #40)
+  const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
   at.warned(warnings);
   return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
 }
