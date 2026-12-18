@@ -33,15 +33,23 @@ export function releaseTsc(
 
 /**
  * The files of dependencies the package carries itself, from node_modules/ into the package, with
- * their licences. Mermaid's browser build is one self-contained file, and the engine reads only
- * that (pdf/chromium/mermaid-page.ts); the whole dependency would add about 200 MiB and 114 packages
- * to every installation (#101). Mermaid stays a devDependency, so updates and advisories still
- * reach the repository. The growth guard counts these files apart from the package's own.
+ * their licences. Mermaid's browser build and ECharts' ESM build are each one self-contained file,
+ * and the engine reads only that (pdf/chromium/mermaid-page.ts, charts/echarts/library.ts); the
+ * whole dependencies would add about 200 MiB and 114 packages (Mermaid, #101) and 66 MiB (ECharts,
+ * #226) to every installation. Both stay devDependencies, so updates and advisories still reach
+ * the repository. The growth guard counts these files apart from the package's own.
  */
 export const VENDORED: readonly { readonly from: string; readonly to: string }[] = [
   { from: "mermaid/dist/mermaid.min.js", to: "dist/vendor/mermaid/mermaid.min.js" },
   { from: "mermaid/LICENSE", to: "dist/vendor/mermaid/LICENSE" },
   { from: "mermaid/THIRD_PARTY_NOTICES", to: "dist/vendor/mermaid/THIRD_PARTY_NOTICES" },
+  { from: "echarts/dist/echarts.esm.min.mjs", to: "dist/vendor/echarts/echarts.esm.min.mjs" },
+  { from: "echarts/LICENSE", to: "dist/vendor/echarts/LICENSE" },
+  { from: "echarts/NOTICE", to: "dist/vendor/echarts/NOTICE" },
+  // code from d3, which ECharts' LICENSE names and points to this file for
+  { from: "echarts/licenses/LICENSE-d3", to: "dist/vendor/echarts/licenses/LICENSE-d3" },
+  // ECharts' build holds zrender, under a licence of its own
+  { from: "zrender/LICENSE", to: "dist/vendor/echarts/zrender-LICENSE" },
 ];
 
 export function buildPackage(): void {

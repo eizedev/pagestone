@@ -156,9 +156,12 @@ async function checkInstalled(
   for (const { to } of VENDORED) {
     if (statSync(join(installed, to)).size === 0) throw new Error(`${to} is empty`);
   }
-  // the package carries Mermaid's one file, so installing it pulls in no Mermaid (#101)
-  if (existsSync(join(clean, "node_modules", "mermaid"))) {
-    throw new Error("installing the package installed Mermaid, which it carries itself");
+  // the package carries one file each of Mermaid and ECharts, so installing it pulls in neither
+  // (#101, #226)
+  for (const library of ["mermaid", "echarts", "zrender"]) {
+    if (existsSync(join(clean, "node_modules", library))) {
+      throw new Error(`installing the package installed ${library}, which it carries itself`);
+    }
   }
 }
 
