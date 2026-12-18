@@ -102,13 +102,14 @@ There are two layers:
   of all charts add up, each chart counted after its [own limits](charts.md#limits) and before
   ECharts draws it. In the [capacity measurement](../reference/operations.md#capacity), a report
   of one heatmap at the limit of one chart, 10,000 cells, took about 4 seconds in all on 1 CPU and
-  2 seconds on 2 CPUs. Meanwhile the server answered `/healthz` after up to 3 seconds on 1 CPU.
-  It added about 230 MiB to the server's memory, less than the 420 MiB of a render at the budget's
-  defaults. The time includes the print in Chromium; the server was held up for the 3 seconds of
-  drawing and checking. Its labels print only where every one fits, so it drew none. Labels add
-  little: on a laptop, drawing and checking took 0.4 seconds for 1 MiB of SVG, and 0.9 seconds for
-  3 MiB with every label drawn at 1,200 points wide. So the budget allows about one such chart, or the same
-  values spread over several. 10,000 values are also far more than a page shows readably.
+  2 seconds on 2 CPUs, the print in Chromium included. Meanwhile the server answered `/healthz`
+  after up to 3 seconds on 1 CPU and 1.3 seconds on 2 CPUs. It added about 230 MiB to the
+  server's memory, less than the 420 MiB of a render at the budget's defaults. On a laptop,
+  drawing and checking the heatmap alone took 0.4 seconds; how the runner's longer wait divides
+  between drawing, the data and Chromium on the same CPU is not measured. The heatmap's labels
+  print only where every one fits, so none were drawn. With every label drawn, at 1,200 points
+  wide, the laptop took 0.9 seconds for 3 MiB of SVG instead of 1 MiB. So the budget allows about
+  one such chart, or the same values spread over several. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from
 

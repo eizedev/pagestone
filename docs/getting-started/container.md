@@ -99,8 +99,8 @@ and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
 request, `/readyz` included. With 1 CPU, a chart at the
 [limit of one chart](../concepts/limits.md#the-print-budget) held `/healthz` up to 3 s, measured
-from outside the container ([capacity](../reference/operations.md#capacity)); the check's own
-start adds to that within its 5 s timeout. The container turns unhealthy only after three checks
+from outside the container ([capacity](../reference/operations.md#capacity)). The check starts
+Node.js on top of that and gives up after 4 s. The container turns unhealthy only after three checks
 in a row fail, 15 s apart, so one slow answer changes nothing. Less than 1 CPU is not measured;
 raise `--health-timeout` only if checks fail there repeatedly.
 

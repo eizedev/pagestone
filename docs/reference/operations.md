@@ -109,8 +109,8 @@ scenario runs three times in a fresh container. The report is a table of 20,000 
 88 pages, at the print budget's defaults. All requests come from one address, so ten callers are
 measured with `limits.concurrency.waitPerCaller` at 4. The last two rows come from a later run:
 they send heatmaps of 10,000 cells instead, one as a render and 20 as a job, and ask `/healthz`
-every 100 ms meanwhile. That run had 221 MiB (1 CPU) and 240 MiB (2 CPUs) with nothing to render.
-The medians of each run:
+every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) and 240 MiB
+(2 CPUs) in that run. The medians of each run:
 
 | | 1 CPU, 1 GiB | 2 CPUs, 2 GiB |
 | --- | --- | --- |
