@@ -176,7 +176,9 @@ suite("line contrast", () => {
       for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
     });
   }
+});
 
+suite("line casing", () => {
   test("gives a dashed line's casing the same dash", async () => {
     // the second round of colours draws dashed lines; its faint ones lie on casings
     const look = chartTheme(chartDesign(undefined));
