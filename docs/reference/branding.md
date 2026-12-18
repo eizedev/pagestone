@@ -41,12 +41,17 @@ character left gives the `User-Agent` `report-engine`.
 MCP and webhooks will use them, with the issues linked in the table.
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
-does not start, with exit code 2, when the file cannot be read or is no picture it can use. `render`
-reads the logo's file before the request, whether the request has a cover or not. A file
-that cannot be read, or is larger than an [image](blocks.md#image) may be, stops it with exit code
-3. A file that is no PNG or JPEG, or has more pixels than an image may have, stops it with the code
-`branding-invalid`. Both limits are the ones the renders use: the defaults, or what
-`limits.block.imageBytes` and `limits.block.imagePixels` set ([configuration](configuration.md#the-limits-of-a-render)).
+`render` reads it before the request, whether the request has a cover or not. Both read it the same
+way and refuse the same files with the code `branding-invalid`:
+
+- a file that cannot be read as a regular file
+- a file that is no PNG or JPEG
+- a file that is larger or has more pixels than an [image](blocks.md#image) may have
+
+The server then does not start, with exit code 2. `render` stops with exit code 3 for a file it
+cannot read, and with exit code 2 for the others. The limits are the ones the renders use: the
+defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
+([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
 more: one image, with its pixels and its bytes.
 
