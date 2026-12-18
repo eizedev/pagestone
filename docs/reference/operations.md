@@ -136,8 +136,9 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
   finish in about 12 s on one CPU. A waiting job keeps its request in `jobs.dir`, not in the
   server's memory: up to 20 requests of `limits.requestBytes` on the disk.
 - **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
-  hundreds at the budget's defaults. In the container image the PDFs and the waiting requests are
-  kept in memory unless `jobs.dir` has a volume ([container](../getting-started/container.md)).
+  hundreds at the budget's defaults. In a container, the PDFs and the waiting requests are kept
+  in memory unless `jobs.dir` is a volume, as the Compose file sets it
+  ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 
 A server whose print budget is raised needs fewer slots than its memory suggests: set
 `limits.concurrency.slots`.

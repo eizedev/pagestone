@@ -54,7 +54,7 @@ test("every block type has an example on the blocks pages that validates and ren
   assert.deepEqual([...shown.keys()].sort(), [...BLOCK_TYPES].sort());
 
   // what the page says the key figure and the table print
-  assert.match(shown.get("kpi") ?? "", /99\.95%.*Target 99\.90% .*\+0\.05%/);
+  assert.match(shown.get("kpi") ?? "", /99\.95%.*ps-kpi-up.*\+0\.05%.*Target 99\.90%/);
   const table = shown.get("table") ?? "";
   // the heading row and three rows of data, then the total row
   assert.equal(table.match(/<tr>/g)?.length, 4);

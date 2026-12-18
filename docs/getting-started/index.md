@@ -33,6 +33,8 @@ labels, comes as a warning beside the PDF. Only what cannot print as sent fails,
   `warning`, so a render with warnings fails with exit code 1 instead of printing. Use `--json` for
   output a program reads, a [webhook](../reference/webhooks.md) for jobs, and the codes on the
   [log line](../reference/operations.md#lines) for alerts.
+- **From an AI client.** The [MCP tools](../reference/mcp.md#warnings) put the warnings first in
+  their result and ask the model to tell the user before the PDF is used.
 
 ## What it takes on disk
 

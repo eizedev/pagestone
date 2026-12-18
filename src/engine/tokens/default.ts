@@ -61,8 +61,10 @@ export const defaultTokens = {
       mono: family("JetBrains Mono", "DejaVu Sans", "monospace"),
     },
     size: {
-      tiny: pt(6.5),
+      // the smallest text: captions, a KPI's label, the page's header and number
       small: pt(7.5),
+      // a chart's labels, axes and legend, drawn at the width of its column (charts/theme.ts)
+      chart: pt(7.5),
       code: pt(8),
       body: pt(9.5),
       h3: pt(10.5),

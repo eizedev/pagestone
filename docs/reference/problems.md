@@ -31,6 +31,7 @@ entry here (left out when docs links are off). No warning holds a value from the
 | [REST API](rest-api.md#answers) | `/v1/render`: the header `Report-Warnings-Count`, and `Report-Warnings` with the code and path of at most 20 of them. `/v1/validate` and a [job's](rest-api.md#jobs) status: the field `warnings` |
 | [webhook](webhooks.md#the-message) | `data.warnings` |
 | [log line](operations.md#lines) | `warnings`: the codes, without repeats |
+| [MCP tools](mcp.md#warnings) | the text starts with the warnings and asks the client to tell the user; `structuredContent.warnings` holds the same list |
 
 ## Failing on warnings
 
@@ -56,6 +57,7 @@ the command line, in Problem Details.
 | <span id="chart-labels-ambiguous"></span>`chart-labels-ambiguous` | warning | Two different categories, rows, columns or series print as the same label, once formatted, such as two hours of one day in a date format, or shortened to their room. A reader cannot tell them apart. | Shorten the names so they differ early on, or give dates a format that tells them apart, such as one with the hour. [more](../concepts/charts.md#labels-are-text) |
 | <span id="chart-labels-skipped"></span>`chart-labels-skipped` | warning | The axis has no room for every label, so only every k-th label prints. | Show fewer categories, such as weeks instead of days, or a line chart instead of bars. [more](../concepts/charts.md#labels-are-text) |
 | <span id="chart-data-empty"></span>`chart-data-empty` | warning | A line, bar or heatmap chart's data set has no rows, so it prints an empty plot with a dash. | Check the data set, or leave the chart out of a report without data. [more](blocks.md#chart) |
+| <span id="columns-stacked"></span>`columns-stacked` | warning | A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit. | Use as many columns as the message says would fit, or a landscape page, or give the block a wider column with `width`. [more](layout-blocks.md#when-columns-stack) |
 | <span id="gauge-above-max"></span>`gauge-above-max` | warning | A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it. | Give a `max` that holds the value, or check the value. [more](../concepts/charts.md#fields) |
 | <span id="gauge-below-min"></span>`gauge-below-min` | warning | A gauge's value is below its scale's `min`: the arc shows it empty, and an arrow after the value marks it. | Give a `min` that holds the value, or check the value. [more](../concepts/charts.md#fields) |
 | <span id="pie-all-zero"></span>`pie-all-zero` | warning | Every slice of a pie is 0, so the pie draws no slice. | Give at least one slice a value above 0, or check the data set. [more](../concepts/charts.md#pie) |
@@ -173,7 +175,7 @@ the command line, in Problem Details.
 | <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after `jobs.ttlMs`. [more](rest-api.md#jobs) |
 | <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds `Retry-After` names. [more](rest-api.md#jobs) |
 | <span id="job-no-result"></span>`job-no-result` | critical | The job has no PDF: it failed or was cancelled. Its status has the problem. | Read the job's problem, fix the request and start a new job. [more](rest-api.md#jobs) |
-| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`. [more](rest-api.md#jobs) |
+| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written. [more](rest-api.md#jobs) |
 | <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the server sends none. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is no `https` address the server can use. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The webhook's host is not one the operator allows. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
