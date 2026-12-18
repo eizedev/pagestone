@@ -1,6 +1,6 @@
 // Line and bar charts: series of values over a category axis.
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
-import { categoryText } from "../formats.ts";
+import { categoryKey, categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
@@ -244,7 +244,14 @@ const horizontalBars = (chart: LineChart | BarChart) =>
 function categoryLabels(ctx: Context, chart: LineChart | BarChart, band: number): AxisLabels {
   const names = chart.categories.map((c) => categoryText(c, ctx.formats));
   const room = { band, stacked: horizontalBars(chart), side: ctx.width / 4 };
-  return axisLabels(names, room, ctx.theme.size.label, "/categories");
+  return axisLabels(
+    names,
+    room,
+    ctx.theme.size.label,
+    "/categories",
+    ctx.warn,
+    chart.categories.map(categoryKey),
+  );
 }
 
 /**

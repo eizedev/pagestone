@@ -13,11 +13,12 @@ import { markup, trustedHtml, type Html } from "../html/html.ts";
 import { ALL_CHART_FIELDS, CHART_FIELDS, type ChartField } from "../schema/blocks/chart.ts";
 import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
-import { inBlockWords, type HeatmapRows } from "./chart-errors.ts";
+import { fieldOfPart, inBlockWords, type HeatmapRows } from "./chart-errors.ts";
 import { BlockError } from "./limits.ts";
 import { DEFAULT_ROOM } from "./room.ts";
 import { columnIndex } from "./table/rows.ts";
 import { dateFormatOf, formatOf, noNumber } from "./values.ts";
+import { warnMoved } from "../warnings.ts";
 
 /** A chart's height against its width. */
 const CHART_ASPECT = 9 / 16;
@@ -314,6 +315,8 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
         locale: context.locale,
         design: placement.design,
         budget: context.budget,
+        // a warning at the block's field rather than the chart's part, as an error
+        warn: warnMoved(context.warn, (path) => fieldOfPart(path, block)),
         ...defined({ valueFormat: block.number, dateFormat: block.date }),
       }),
     rows,

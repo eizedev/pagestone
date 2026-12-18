@@ -55,7 +55,7 @@ export type {
 
 // the blocks of a report as HTML fragments for a template, and the stylesheet of their classes
 export { blockStylesheet, renderBlock } from "./blocks/render.ts";
-export type { BlockContext, BlockWarning } from "./blocks/context.ts";
+export type { BlockContext } from "./blocks/context.ts";
 export {
   BLOCK_LIMITS,
   BlockError,
@@ -154,6 +154,14 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { checkRender, renderPdf, type CheckOptions, type RenderOptions } from "./render.ts";
+export {
+  failOnOf,
+  FAIL_ON,
+  RenderWarningsError,
+  type FailOn,
+  type RenderWarning,
+  type WarningCode,
+} from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
@@ -202,6 +210,19 @@ export { bundledVersions, packageVersion, type BundledVersions } from "./version
 // HTML with every value escaped, for the pages the server writes itself
 export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
+// every code with its level, meaning and what to do: the reference page and the links
+export {
+  CODE_AREAS,
+  CODES,
+  codeDocs,
+  codeEntry,
+  sitePage,
+  withCodeDocs,
+  type Code,
+  type CodeArea,
+  type CodeEntry,
+  type CodeLevel,
+} from "./codes/index.ts";
 export {
   JOB_LIMITS,
   JobTimeoutError,

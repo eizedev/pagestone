@@ -31,6 +31,7 @@ import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
 import { coverLogo, renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
+import { warnAt } from "../warnings.ts";
 
 type Renderers = {
   [T in Block["type"]]: (block: Extract<Block, { type: T }>, context: BlockContext) => Html;
@@ -58,10 +59,12 @@ const RENDERERS: Renderers = {
   lineitems: renderLineItems,
   diagram: renderDiagram,
   chart: renderChartBlock,
-  columns: (block, context) =>
-    renderColumns(block, columnLayout(block, inColumn(context)), (inner, place, beside) =>
-      inBlock(place, () => renderOne(inner, beside)),
-    ),
+  columns: (block, context) => {
+    const beside = inColumn(context);
+    return renderColumns(block, columnLayout(block, beside), (inner, place, column) =>
+      inBlock(place, () => renderOne(inner, warnedAt(column, place))),
+    );
+  },
   pagebreak: renderPagebreak,
   cover: renderCover,
 };
@@ -212,7 +215,7 @@ export async function renderBlockInTurns(
       await turn();
       rendered.set(
         place,
-        inBlock(place, () => renderOne(inner, beside)),
+        inBlock(place, () => renderOne(inner, warnedAt(beside, place))),
       );
     }
   }
@@ -226,6 +229,12 @@ export async function renderBlockInTurns(
 function inColumn(context: BlockContext): BlockContext {
   const { budget } = context;
   return budget === undefined ? context : { ...context, budget: besideOthers(budget) };
+}
+
+/** The context of the block at `place` in a block of `context`: its warnings name their place. */
+export function warnedAt(context: BlockContext, place: string): BlockContext {
+  const warn = warnAt(context.warn, place);
+  return warn === undefined ? context : { ...context, warn };
 }
 
 /** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */

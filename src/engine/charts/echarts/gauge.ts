@@ -1,6 +1,7 @@
 // Gauge charts: one value on a scale. The arc spans two thirds of a circle, open at the bottom;
 // the value and its label sit in that opening, between the arc's ends, never on the arc. The
 // arc's width is a share of its radius, so the gauge keeps its proportions at every width (#283).
+import { warning } from "../../warnings.ts";
 import { textWidth } from "../../fonts/metrics.ts";
 import type { GaugeChart } from "../spec.ts";
 import { lineHeight } from "./labels.ts";
@@ -44,8 +45,37 @@ function gaugeArc(ctx: Context, radius: number) {
 function beyond(ctx: Context, chart: GaugeChart, value: number): string {
   const { min = 0, max = 100 } = chart;
   const shown = ctx.formats.number(value);
-  if (value > max && shown !== ctx.formats.number(max)) return " ▴";
-  return value < min && shown !== ctx.formats.number(min) ? " ▾" : "";
+  if (value > max && shown !== ctx.formats.number(max)) return ABOVE;
+  return value < min && shown !== ctx.formats.number(min) ? BELOW : "";
+}
+
+/** The arrows after a gauge's value outside its scale. */
+const ABOVE = " \u25b4";
+const BELOW = " \u25be";
+
+/**
+ * Warns about a gauge whose value lies outside its scale, where beyond() prints an arrow: the arc
+ * shows it full or empty. At the block itself; the message holds neither the value nor the scale.
+ */
+function warnBeyond(ctx: Context, chart: GaugeChart): void {
+  const arrow = beyond(ctx, chart, chart.value);
+  if (arrow === ABOVE) {
+    ctx.warn(
+      warning(
+        "gauge-above-max",
+        "The value is above the scale's max, so the arc shows it full.",
+        "",
+      ),
+    );
+  } else if (arrow === BELOW) {
+    ctx.warn(
+      warning(
+        "gauge-below-min",
+        "The value is below the scale's min, so the arc shows it empty.",
+        "",
+      ),
+    );
+  }
 }
 
 /** The value as the gauge prints it, with its arrow outside the scale. */
@@ -128,6 +158,7 @@ type GaugeLayout = { radius: number; size: number };
 
 /** The option of a gauge: an arc from min to max, filled up to the value, the value below it. */
 export function gaugeOption(ctx: Context, chart: GaugeChart): EChartsOption {
+  warnBeyond(ctx, chart);
   // where nothing fits, the value at the label size and the arc in the room that leaves
   const layout = gaugeLayout(ctx, chart) ?? {
     size: ctx.theme.size.label,

@@ -5,7 +5,7 @@
 // columns block stacks it (#283). Print has no hover: every slice shows its figures somewhere.
 import { textWidth } from "../../fonts/metrics.ts";
 import type { NumberFormatSpec } from "../../locale/format.ts";
-import { ChartError } from "../limits.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import type { PieChart } from "../spec.ts";
 import { outline, seriesColour, textOn } from "../theme.ts";
 import { lineHeight } from "./labels.ts";
@@ -24,20 +24,53 @@ import {
 const PERCENT_SLACK = 1;
 
 /**
- * A ChartError for a pie in the percent format whose slices do not add up to 100: each label would
- * show a percentage its slice does not have, such as 10 % for seven tenths of the pie.
+ * The most slices a pie labels beside their slices. Measured at a chart block's 480 by 270 points,
+ * with labels of two 10 px lines: equal slices first push their labels together at the least
+ * distance ECharts keeps at 13 slices, slices of falling size (1/k) at 7, and those overlap from 20.
+ * @internal exported for the test that checks the catalogue's entry names the same number
  */
-export function checkPercentPie(chart: PieChart, format: NumberFormatSpec | undefined): void {
+export const PIE_SLICES_LABELLED = 12;
+
+/**
+ * A warning for a pie in the percent format whose slices do not add up to 100: each label shows a
+ * percentage its slice does not have, such as 10 % for seven tenths of the pie.
+ */
+export function checkPercentPie(
+  chart: PieChart,
+  format: NumberFormatSpec | undefined,
+  warn: Warn,
+): void {
   if (format?.style !== "percent") return;
   const whole = wholeOf(chart);
   if (Math.abs(whole - 100) > PERCENT_SLACK) {
-    const error = new ChartError(
-      "chart-value",
-      "A pie in the percent format needs slices that add up to 100, give or take one point. For shares of other values, use share.",
-    );
+    const message =
+      "The slices do not add up to 100, so each label shows a percentage its slice does not have.";
     // the chart's number format, which a chart block names in its field `number`
-    error.path = "/number";
-    throw error;
+    warn(warning("pie-percent-sum", message, "/number"));
+  }
+}
+
+/**
+ * Warns about slices of 0, which have no area and print no label: all of them leave the pie
+ * empty, some of them leave their categories out of the labels.
+ */
+function warnZeroSlices(ctx: Context, chart: PieChart): void {
+  const zero = chart.slices.filter((slice) => slice.value === 0).length;
+  if (zero === chart.slices.length) {
+    ctx.warn(warning("pie-all-zero", "Every slice is 0, so the pie draws no slice.", "/slices"));
+  } else if (zero > 0) {
+    const message = `${String(zero)} of ${String(chart.slices.length)} slices are 0: they have no area and print no label.`;
+    ctx.warn(warning("pie-slice-unlabelled", message, "/slices"));
+  }
+}
+
+/** Warns about a pie of more slices than it labels well, and about its slices of 0. */
+function warnSlices(ctx: Context, chart: PieChart): void {
+  warnZeroSlices(ctx, chart);
+  if (chart.slices.length > PIE_SLICES_LABELLED) {
+    const message = `The pie has more than ${String(PIE_SLICES_LABELLED)} slices, so their labels crowd and move away from their slices.`;
+    // at the block's data set, whose rows are the slices
+    ctx.warn(warning("pie-many-slices", message, "/data"));
   }
 }
 
@@ -218,10 +251,11 @@ function labelsOf(ctx: Context, chart: PieChart, { labels, entries }: Layout) {
 /**
  * The option of a pie in the layout that fits, or with its labels outside, cut to their room, at
  * a size where none fits. A slice of 0 has no area, so it gets no label and no line pointing at
- * nothing; its legend entry reads 0.
+ * nothing, and a warning; its legend entry reads 0.
  */
 export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { theme } = ctx;
+  warnSlices(ctx, chart);
   const layout = layoutFor(ctx, chart) ?? {
     labels: "outside" as const,
     ring: ringOf(ctx, chart, 1, "outside"),
@@ -230,9 +264,12 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { ring, labels } = layout;
   const hidden = { label: { show: false }, labelLine: { show: false } };
   const texts = new Map(layout.entries.map(({ name, text }) => [name, text]));
+  // a pie of no whole draws nothing, not even an empty legend
+  const empty = wholeOf(chart) === 0;
   return {
     ...base(ctx, chart.title),
     legend: {
+      show: !empty,
       ...legend(ctx),
       formatter: (name: string) => texts.get(name) ?? name,
       // an entry is cut only at a size where the pie does not fit (fit.ts)
@@ -249,7 +286,10 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
         center: [ctx.width / 2, ring.centre],
         radius: chart.donut === true ? [ring.inner, ring.outer] : ring.outer,
         ...labelsOf(ctx, chart, layout),
-        data: chart.slices.map((slice, i) => {
+        // slices that add up to 0 draw nothing: not equal slices, lines where slices would be or
+        // the circle ECharts draws for a pie of no slices
+        showEmptyCircle: false,
+        data: (empty ? [] : chart.slices).map((slice, i) => {
           const colour = seriesColour(theme, i);
           return {
             name: slice.label,

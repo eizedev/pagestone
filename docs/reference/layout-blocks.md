@@ -51,7 +51,10 @@ The address takes two thirds of the width, the invoice number one third.
 ### When columns stack
 
 When a block does not fit its column, the columns stack: each prints at the full width, one below
-the other. A block needs a column at least as wide as this table says:
+the other, and the render warns with
+[`columns-stacked`](problems.md#columns-stacked) at the block that did not fit. Its message says
+how many columns, or whether a landscape page, would fit. A block needs a column at least as wide
+as this table says:
 
 | Block | Narrowest column |
 | --- | --- |

@@ -4,7 +4,8 @@
 // that did not fit is reported as a warning: a block is never scaled down to fit (#283).
 import { markup, type Html } from "../html/html.ts";
 import type { ColumnsBlock, ContentBlock } from "../schema/types.ts";
-import type { BlockContext, BlockWarning } from "./context.ts";
+import { warning, type RenderWarning } from "../warnings.ts";
+import type { BlockContext } from "./context.ts";
 import { fitsColumn } from "./fit.ts";
 import { BlockError } from "./limits.ts";
 import { columnWidths, DEFAULT_ROOM, type BlockRoom } from "./room.ts";
@@ -35,15 +36,15 @@ function tooWide(block: ColumnsBlock, widths: readonly number[], context: BlockC
 }
 
 /**
- * The warning for `block` stacked at `path` in `room`: how many equally wide columns would hold
- * every one of its blocks, and whether the page turned would hold its columns as asked.
+ * The warning for `block` stacked at `path` in `room`, with what would fit instead: fewer equally
+ * wide columns that hold every one of its blocks, or the page turned for its columns as asked.
  */
 function stackedWarning(
   block: ColumnsBlock,
   path: string,
   room: BlockRoom,
   context: BlockContext,
-): BlockWarning {
+): RenderWarning {
   const count = block.columns.length;
   const all = block.columns.flatMap((column) => column.blocks);
   let fitting = 1;
@@ -59,7 +60,14 @@ function stackedWarning(
     turned !== undefined &&
     tooWide(block, columnWidths({ ...room, width: turned }, columnShares(block)), context) ===
       undefined;
-  return { code: "columns-stacked", path, columns: count, fitting, landscape };
+  const instead = [
+    ...(fitting > 1 ? [`${String(fitting)} columns would`] : []),
+    ...(landscape ? ["a landscape page would"] : []),
+  ];
+  const message =
+    `${String(count)} columns side by side do not fit this block, so they print one below the other` +
+    (instead.length > 0 ? `; ${instead.join(", or ")}.` : ".");
+  return warning("columns-stacked", message, path);
 }
 
 /** How a columns block lays out: the context of each column's blocks, and whether the columns stack. */
@@ -77,7 +85,6 @@ export function columnLayout(block: ColumnsBlock, context: BlockContext): Column
   const room = context.room ?? DEFAULT_ROOM;
   const widths = columnWidths(room, columnShares(block));
   const narrow = tooWide(block, widths, context);
-  // #330: the warning leaves through context.warn, which the warnings of a render connect to
   if (narrow !== undefined) context.warn?.(stackedWarning(block, narrow, room, context));
   const contexts = widths.map((width) => ({
     ...context,

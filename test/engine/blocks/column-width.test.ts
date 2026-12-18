@@ -3,21 +3,28 @@
 // than its column, or a chart that would lose its legend or cut its texts, stacks the columns.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import {
-  CHART_SIZE_PT,
-  renderBlock,
-  type BlockContext,
-  type BlockWarning,
-} from "../../../src/engine/index.ts";
+import { CHART_SIZE_PT, renderBlock, type BlockContext } from "../../../src/engine/index.ts";
 import { columnWidths, DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import type { ChartBlock, ContentBlock } from "../../../src/engine/schema/types.ts";
 import { bar, context, texts } from "./chart-helpers.ts";
 
 const PX_PER_PT = 4 / 3;
 
+/** The warning columns-stacked at `path`, for `columns` side by side, with what would fit instead. */
+const stacked = (path: string, columns: number, instead: string) => ({
+  code: "columns-stacked",
+  path,
+  message: `${String(columns)} columns side by side do not fit this block, so they print one below the other; ${instead}.`,
+});
+
+/** The warnings, without the hint that the catalogue of codes gives each code. */
+const shapes = (warnings: readonly RenderWarning[]) =>
+  warnings.map(({ code, path, message }) => ({ code, path, message }));
+
 /** The blocks in `count` equal columns, each column holding `block`, and the warnings it gave. */
 function inColumns(block: ContentBlock, count: number) {
-  const warnings: BlockWarning[] = [];
+  const warnings: RenderWarning[] = [];
   const columns = Array.from({ length: count }, () => ({ blocks: [block] }));
   const html = renderBlock({ type: "columns", columns }, {
     ...context,
@@ -111,17 +118,11 @@ suite("a chart that would lose what it needs", () => {
       renderBlock(many, { ...context, data, room: { ...DEFAULT_ROOM, width: 180 } }),
     );
     assert.ok(shown.includes(names[11] ?? ""), String(shown));
-    const warnings: BlockWarning[] = [];
+    const warnings: RenderWarning[] = [];
     const columns = [{ blocks: [many] }, { blocks: [many] }];
     renderBlock({ type: "columns", columns }, { ...context, data, warn: (w) => warnings.push(w) });
-    assert.deepEqual(warnings, [
-      {
-        code: "columns-stacked",
-        path: "/columns/0/blocks/0",
-        columns: 2,
-        fitting: 1,
-        landscape: true,
-      },
+    assert.deepEqual(shapes(warnings), [
+      stacked("/columns/0/blocks/0", 2, "a landscape page would"),
     ]);
   });
 });
@@ -132,14 +133,8 @@ suite("columns too narrow for a block", () => {
     assert.match(html, /<div class="ps-columns ps-columns-stacked">/);
     assert.doesNotMatch(html, /grid-template-columns/);
     // two bar charts fit a half, and three of them a third of the page turned
-    assert.deepEqual(warnings, [
-      {
-        code: "columns-stacked",
-        path: "/columns/0/blocks/0",
-        columns: 3,
-        fitting: 2,
-        landscape: true,
-      },
+    assert.deepEqual(shapes(warnings), [
+      stacked("/columns/0/blocks/0", 3, "2 columns would, or a landscape page would"),
     ]);
     assert.deepEqual(
       chartWidths(html).map((width) => width.toFixed(1)),
@@ -172,7 +167,7 @@ suite("the narrowest column", () => {
     assert.deepEqual(inColumns(gauge, 3).warnings, []);
     const six = { columns: ["a", "b", "c", "d", "e", "f"], rows: [[1, 2, 3, 4, 5, 6]] };
     const table: ContentBlock = { type: "table", data: "six" };
-    const warnings: BlockWarning[] = [];
+    const warnings: RenderWarning[] = [];
     renderBlock(
       {
         type: "columns",
@@ -184,14 +179,8 @@ suite("the narrowest column", () => {
         warn: (warning) => warnings.push(warning),
       },
     );
-    assert.deepEqual(warnings, [
-      {
-        code: "columns-stacked",
-        path: "/columns/1/blocks/0",
-        columns: 2,
-        fitting: 1,
-        landscape: true,
-      },
+    assert.deepEqual(shapes(warnings), [
+      stacked("/columns/1/blocks/0", 2, "a landscape page would"),
     ]);
   });
 });

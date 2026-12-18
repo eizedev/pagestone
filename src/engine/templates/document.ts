@@ -13,6 +13,7 @@ import {
   eachBlock,
   inBlock,
   renderBlockInTurns,
+  warnedAt,
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
@@ -169,9 +170,10 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
   for (const [index, { title, blocks }] of report.sections.entries()) {
     const html: string[] = [];
     for (const [at, block] of blocks.entries()) {
-      html.push(
-        await inBlock(blockPlace(index, at), () => renderBlockInTurns(block, context, turn)),
-      );
+      const place = blockPlace(index, at);
+      // a warning names its place in the request, as a caller's error does (errors.ts)
+      const placed = warnedAt(context, `/report${place}`);
+      html.push(await inBlock(place, () => renderBlockInTurns(block, placed, turn)));
     }
     sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
   }

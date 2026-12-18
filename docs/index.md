@@ -53,7 +53,8 @@ A page of the PDF, and where each part comes from: the content is made of [block
 [Concepts](concepts/index.md) shows the steps of one render inside Pagestone.
 
 Pagestone is for reports, SLA reports, invoices, documentation and any other document that starts
-as data. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)
+as data. It prints where it can, warns about what looks poor, and fails only on real problems,
+each with a [code](reference/problems.md) that says what to do. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)
 says more.
 
 ## Status

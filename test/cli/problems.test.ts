@@ -31,7 +31,11 @@ suite("problemOf", () => {
   test("an engine error keeps its code; the engine's own failure has an exit code of its own", () => {
     assert.deepEqual(problemOf(new TemplateError("template-unknown", "x")), {
       exit: EXIT_CODES.input,
-      problem: { code: "template-unknown", message: "x" },
+      problem: {
+        code: "template-unknown",
+        message: "x",
+        docs: "https://pagestone.dev/reference/problems/#template-unknown",
+      },
     });
     assert.equal(problemOf(new PdfEngineError("launch", "x")).exit, EXIT_CODES.engine);
   });

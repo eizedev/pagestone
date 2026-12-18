@@ -1,0 +1,193 @@
+// The codes of a report's warnings, of the request as a whole and of its data sets (entry.ts).
+import { entry, inArea } from "./entry.ts";
+
+export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
+  "chart-labels-ambiguous": entry(
+    "warning",
+    "Two different categories, rows, columns or series print as the same label, once formatted, such as two hours of one day in a date format, or shortened to their room. A reader cannot tell them apart.",
+    "Shorten the names so they differ early on, or give dates a format that tells them apart, such as one with the hour.",
+    {
+      example:
+        'Two categories "Customer portal reporting north" and "... south" in a narrow bar chart.',
+      see: "concepts/charts.md#labels-are-text",
+    },
+  ),
+  "chart-labels-skipped": entry(
+    "warning",
+    "The axis has no room for every label, so only every k-th label prints.",
+    "Show fewer categories, such as weeks instead of days, or a line chart instead of bars.",
+    { example: "A bar chart over 365 days.", see: "concepts/charts.md#labels-are-text" },
+  ),
+  "chart-data-empty": entry(
+    "warning",
+    "A line, bar or heatmap chart's data set has no rows, so it prints an empty plot with a dash.",
+    "Check the data set, or leave the chart out of a report without data.",
+    { see: "reference/blocks.md#chart" },
+  ),
+  "columns-stacked": entry(
+    "warning",
+    "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
+    "Use as many columns as the message says would fit, or a landscape page, or give the block a wider column with `width`.",
+    {
+      example: "Three bar charts side by side on an A4 page.",
+      see: "reference/layout-blocks.md#when-columns-stack",
+    },
+  ),
+  "gauge-above-max": entry(
+    "warning",
+    "A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it.",
+    "Give a `max` that holds the value, or check the value.",
+    { see: "concepts/charts.md#fields" },
+  ),
+  "gauge-below-min": entry(
+    "warning",
+    "A gauge's value is below its scale's `min`: the arc shows it empty, and an arrow after the value marks it.",
+    "Give a `min` that holds the value, or check the value.",
+    { see: "concepts/charts.md#fields" },
+  ),
+  "pie-all-zero": entry(
+    "warning",
+    "Every slice of a pie is 0, so the pie draws no slice.",
+    "Give at least one slice a value above 0, or check the data set.",
+  ),
+  "pie-many-slices": entry(
+    "warning",
+    "A pie has more than 12 slices: their labels crowd together and move away from their slices.",
+    "Show the data as a bar chart, or group the small slices into one slice in the data set.",
+  ),
+  "pie-percent-sum": entry(
+    "warning",
+    "A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have.",
+    "Give percentages that add up to 100, or plain values with share, which prints each slice's share.",
+    { example: "Slices of 4.2 and 10 with the number format percent." },
+  ),
+  "pie-slice-unlabelled": entry(
+    "warning",
+    "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
+    "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
+  ),
+});
+
+export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
+  "request-syntax": entry(
+    "critical",
+    "The request is not JSON in UTF-8, or its multipart body cannot be read.",
+    "Check the request with a JSON tool, such as jq.",
+  ),
+  "request-invalid": entry(
+    "critical",
+    "The request does not match the schemas. `errors` lists every error with its path, its code and a hint.",
+    "Fix each error at its path.",
+  ),
+  "request-too-large": entry(
+    "critical",
+    "The request is over `limits.requestBytes`.",
+    "Send less data, or ask the operator to raise `limits.requestBytes`.",
+    { see: "concepts/limits.md#the-size-of-a-request" },
+  ),
+  "request-media-type": entry(
+    "critical",
+    "The body is neither JSON nor multipart.",
+    "Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part.",
+    { see: "reference/rest-api.md#sending-a-request" },
+  ),
+  "render-warnings": entry(
+    "critical",
+    "The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them.",
+    "Fix each warning, or render without failing on warnings where the operator allows it.",
+    {
+      example: 'A request with "failOn": "warning" and a line chart over 365 days.',
+      see: "reference/problems.md#failing-on-warnings",
+    },
+  ),
+  "report-too-large": entry(
+    "critical",
+    "The report is over a limit of its print budget, such as its pages or the cells it prints. `budget` names the setting, its limit and what was counted.",
+    "Print less, such as fewer rows, or ask the operator to raise the setting `budget` names.",
+    { see: "concepts/limits.md#a-report-over-its-budget" },
+  ),
+  "job-timeout": entry(
+    "critical",
+    "The render took longer than its time limit. The message names the step that was running.",
+    "Render a smaller report, or send it to the REST API as a job, which has a longer limit.",
+    { see: "concepts/index.md#the-time-limit-of-a-render" },
+  ),
+  locale: entry(
+    "critical",
+    "A language tag that is not well formed, carries an extension, or has no locale data.",
+    "Give a BCP 47 tag such as de-CH, without extensions.",
+    { see: "concepts/locale.md" },
+  ),
+  "time-zone": entry(
+    "critical",
+    "A time zone that is neither an IANA time zone nor a fixed offset.",
+    "Give a zone such as Europe/Zurich or UTC, or an offset such as +01:00.",
+    { see: "concepts/locale.md" },
+  ),
+  currency: entry(
+    "critical",
+    "A currency format without a currency code, or with a code the locale data does not know.",
+    "Give an ISO 4217 code, such as EUR.",
+    { see: "concepts/locale.md" },
+  ),
+  format: entry(
+    "critical",
+    "A number or date format the formatters cannot use, such as too many fraction digits.",
+    "Correct the format the message names.",
+    { see: "reference/formats.md" },
+  ),
+});
+
+export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
+  "too-large": entry(
+    "critical",
+    "A data set is over its byte limit.",
+    "Send less data, or aggregate it before.",
+  ),
+  "too-many-rows": entry(
+    "critical",
+    "A data set has more rows than its limit.",
+    "Send fewer rows, or aggregate them before.",
+  ),
+  "too-many-columns": entry(
+    "critical",
+    "A data set has more columns than its limit.",
+    "Send only the columns the report shows.",
+  ),
+  "too-many-cells": entry(
+    "critical",
+    "A data set has more cells, rows times columns, than its limit.",
+    "Send fewer rows or columns.",
+  ),
+  encoding: entry("critical", "The bytes of a data set are not UTF-8.", "Save the data as UTF-8."),
+  syntax: entry(
+    "critical",
+    "A data set is no valid JSON, or its CSV has a quote not closed or text after a closing quote.",
+    "Check the data with a JSON or CSV tool; the message names the line.",
+  ),
+  shape: entry(
+    "critical",
+    "A data set is not a table: JSON that is no array of objects, a nested value, or a CSV row of another width.",
+    "Send one object per row with plain values, or CSV rows of one width.",
+  ),
+  header: entry(
+    "critical",
+    "A CSV column without a name, or two columns with the same name.",
+    "Give each column a name of its own.",
+  ),
+  value: entry(
+    "critical",
+    "A value does not have the form of its column's type, such as text in a number column.",
+    "Fix the value at the row and column the message names, or change the column's type.",
+  ),
+  option: entry(
+    "critical",
+    "An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have.",
+    "Fix the option the message names.",
+  ),
+  content: entry(
+    "critical",
+    "A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
+    "Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template.",
+  ),
+});

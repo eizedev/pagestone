@@ -124,6 +124,18 @@ test("delivers one signed message a receiver verifies with the public key and th
   await sender.close();
 });
 
+test("a job that printed with warnings sends them in data.warnings", async () => {
+  hooks.received.length = 0;
+  hooks.answer = { status: 200 };
+  const { sender, changes } = webhooks();
+  const warnings = [{ code: "pie-all-zero" as const, message: "m", hint: "h", path: "/report" }];
+  sender.enqueue({ ...job("succeeded"), warnings });
+  await until(() => changes.length === 1);
+  const body = JSON.parse(hooks.received[0]?.body ?? "{}") as { data: { warnings?: unknown } };
+  assert.deepEqual(body.data.warnings, warnings);
+  await sender.close();
+});
+
 test("without server.publicUrl, the status address is the path alone", async () => {
   hooks.received.length = 0;
   const { sender, changes } = webhooks({ publicUrl: "" });
