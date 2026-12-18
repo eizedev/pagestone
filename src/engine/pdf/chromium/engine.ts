@@ -121,9 +121,9 @@ class Engine implements ChromiumEngine {
   async renderMermaid(
     source: string,
     limits: DiagramLimits,
-    { signal }: RenderMermaidOptions = {},
+    { signal, theme }: RenderMermaidOptions = {},
   ): Promise<string> {
-    return this.#job((browser) => drawMermaid(browser, source, limits, signal), signal);
+    return this.#job((browser) => drawMermaid(browser, source, limits, { signal, theme }), signal);
   }
 
   stuck(): boolean {

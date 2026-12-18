@@ -84,19 +84,19 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "webhooks-off": entry(
     "critical",
-    "The job asks for a webhook, and the server sends none.",
+    "The job asks for a webhook, and the operator has not switched webhooks on.",
     "Leave out the `Webhook-Url` header and ask for the job's status instead.",
     { see: "reference/webhooks.md#asking-for-one" },
   ),
   "webhook-invalid": entry(
     "critical",
-    "The webhook's address is no `https` address the server can use.",
+    "The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches.",
     "Give an `https` address without a user name or password, of at most 2048 characters.",
     { see: "reference/webhooks.md#asking-for-one" },
   ),
   "webhook-host-not-allowed": entry(
     "critical",
-    "The webhook's host is not one the operator allows.",
+    "The operator allows only some webhook hosts, and this is not one of them.",
     "Use a host from `webhooks.allowedHosts`, or ask the operator to add it.",
     { see: "reference/webhooks.md#what-a-webhook-may-reach" },
   ),
@@ -127,6 +127,12 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
     "critical",
     "An unknown command or option, a missing value, or a `--data` without a name or a file.",
     "Run the command with `--help` for its usage.",
+  ),
+  "code-unknown": entry(
+    "critical",
+    "The command `explain` names no code. The hint names the nearest codes.",
+    "Give the code as an error or a warning names it.",
+    { example: "explain chart-label-skipped", see: "reference/cli.md#commands" },
   ),
   "branding-invalid": entry(
     "critical",

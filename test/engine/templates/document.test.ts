@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { suite, test } from "node:test";
 import { validateRequest } from "../../../src/engine/schema/validate.ts";
-import { fontStylesheet, symbolStylesheet } from "../../../src/engine/fonts/embed.ts";
+import { fontNeeds, fontStylesheet } from "../../../src/engine/fonts/embed.ts";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES } from "../../../src/engine/fonts/faces.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import {
@@ -284,7 +284,11 @@ suite("the symbol font in a template", () => {
 
   test("stays out of every built-in template's own files", () => {
     for (const template of Object.values(builtinTemplates())) {
-      assert.equal(symbolStylesheet("", Object.values(template.files)), "", template.name);
+      assert.deepEqual(
+        fontNeeds("", Object.values(template.files)),
+        { symbols: false, missing: 0 },
+        template.name,
+      );
     }
   });
 

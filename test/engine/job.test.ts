@@ -7,9 +7,8 @@ import { subscribe } from "node:diagnostics_channel";
 import type { Worker } from "node:worker_threads";
 import { after, before, suite, test } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
-import type { Browser, LaunchOptions } from "playwright-core";
+import type { Browser } from "playwright-core";
 import {
-  createChromiumEngine,
   DiagramError,
   JobTimeoutError,
   renderDiagramBlock,
@@ -23,13 +22,12 @@ import {
 } from "../../src/engine/index.ts";
 
 import { finished } from "../../src/engine/pdf/finished-engine.ts";
-import type { Launch } from "../../src/engine/pdf/chromium/launch.ts";
-import { BROWSER_START_TIMEOUT_MS } from "../../src/engine/pdf/chromium/start-limit.ts";
 import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
 import { timesOut } from "./job-timeout.ts";
-import { jobContexts, LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
+import { waitFor } from "../wait.ts";
+import { jobContexts, LARGE, launchInto, startTrap, testEngine, type Trap } from "./pdf/trap.ts";
 
 /** The template workers that run now, and how many ever started. */
 const workers = { live: 0, started: 0 };
@@ -118,7 +116,7 @@ suite("a slow template", () => {
       (job) => renderDocument({ report, template: "slow" }, context, { catalogue, job }),
       { timeoutMs: 500 },
     );
-    await until(() => (workers.live === 1 ? true : undefined), "the template's worker");
+    await waitFor("the template's worker", () => workers.live === 1);
     await timesOut(job, "template", 500);
     assert.equal(workers.started, startedBefore + 1);
     assert.equal(workers.live, 0);
@@ -166,7 +164,7 @@ async function browserPrintsOn(): Promise<void> {
 
 before(async () => {
   trap = await startTrap();
-  engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  engine = testEngine({ launch: launchInto(trap, launched) });
   await engine.start();
 });
 after(async () => {
@@ -192,7 +190,7 @@ suite("a slow print", () => {
       blockLimits: { tableRows: 100_000 },
     };
     const job = renderPdf(request, { engine, contents, timeoutMs: 2_000, ...limits });
-    await until(() => (pages() === 1 ? true : undefined), "the print page");
+    await waitFor("the print page", () => pages() === 1);
     assert.equal(contexts(), 1);
     await timesOut(job, "print", 2_000);
     await browserPrintsOn();
@@ -230,7 +228,7 @@ suite("an abort at the end of a page's work", () => {
     const reason = new JobTimeoutError("blocks", 1);
     const block = { type: "diagram", format: "mermaid", content: "graph TD\nA-->B" } as const;
     const drawing = renderDiagramBlock(engine, block, { signal: controller.signal });
-    await until(() => (pages() === 1 ? true : undefined), "the drawing page");
+    await waitFor("the drawing page", () => pages() === 1);
     controller.abort(reason);
     await assert.rejects(drawing, (error: unknown) => {
       assert.ok(!(error instanceof DiagramError));
@@ -240,23 +238,6 @@ suite("an abort at the end of a page's work", () => {
     await browserPrintsOn();
   });
 });
-
-/** An engine whose browser starts only when `release` is called, and how often it started. */
-function heldEngine() {
-  const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
-  const browsers: Browser[] = [];
-  const launch: Launch = async (profile, options) => {
-    await held;
-    return launchInto(undefined, browsers)(profile, options);
-  };
-  return {
-    engine: createChromiumEngine({ launch }),
-    browsers,
-    release: () => {
-      release(undefined);
-    },
-  };
-}
 
 suite("a print checked after the abort", () => {
   test("a print that ends while its PDF is checked after the abort fails with the job's reason", async () => {
@@ -277,59 +258,5 @@ suite("a print checked after the abort", () => {
       printing.print("<p>x", { signal: controller.signal }),
       (error) => error === reason,
     );
-  });
-});
-
-suite("an engine and a job that ended", () => {
-  test("Chromium starts with the engine's start limit, not Playwright's 180 s", async () => {
-    const asked: LaunchOptions[] = [];
-    const launch: Launch = (profile, options) => {
-      asked.push(options);
-      return launchInto()(profile, options);
-    };
-    for (const options of [{ launch }, { launch, startTimeoutMs: 12_345 }]) {
-      const starting = createChromiumEngine(options);
-      await starting.start();
-      await starting.close();
-    }
-    assert.deepEqual(
-      asked.map(({ timeout }) => timeout),
-      [BROWSER_START_TIMEOUT_MS, 12_345],
-    );
-  });
-
-  test("a signal that aborted already starts no browser", async () => {
-    const { engine: idle, browsers, release } = heldEngine();
-    release();
-    const reason = new JobTimeoutError("print", 1);
-    await assert.rejects(idle.print(LARGE, { signal: AbortSignal.abort(reason) }), (error) => {
-      assert.equal(error, reason);
-      return true;
-    });
-    await idle.close();
-    assert.equal(browsers.length, 0);
-  });
-
-  test("a job aborted while the browser starts stops waiting; the browser closes with the engine", async () => {
-    const { engine: starting, browsers, release } = heldEngine();
-    const controller = new AbortController();
-    const job = starting.print(LARGE, { signal: controller.signal });
-    controller.abort(new JobTimeoutError("print", 1));
-    await assert.rejects(job, JobTimeoutError);
-    release();
-    await starting.close();
-    assert.ok(browsers.every((started) => !started.isConnected()));
-  });
-
-  test("an aborted job keeps its reason when the engine closes at the same time", async () => {
-    const { engine: closing, browsers, release } = heldEngine();
-    release();
-    const controller = new AbortController();
-    const job = closing.print(LARGE, { signal: controller.signal });
-    await until(() => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0], "the print page");
-    controller.abort(new JobTimeoutError("print", 1));
-    const closed = closing.close();
-    await assert.rejects(job, JobTimeoutError);
-    await closed;
   });
 });

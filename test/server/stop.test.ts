@@ -6,6 +6,7 @@ import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
 import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
 /** Whether the server logged a request whose caller went away: outcome `error`, no status. */
@@ -58,9 +59,7 @@ test("a caller that leaves while it waits is never rendered", async () => {
     leaving.abort();
     await assert.rejects(second);
     // the place comes free only once the server has seen the caller go: its request line
-    while (!callerLeft(running.stderr)) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await waitFor("the request line of the caller who left", () => callerLeft(running.stderr));
     held.finish();
     assert.equal((await first).status, 200);
     assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);

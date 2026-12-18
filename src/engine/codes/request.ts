@@ -66,6 +66,12 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie.",
     "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
   ),
+  "text-glyph-missing": entry(
+    "warning",
+    "The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs.",
+    "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
+    { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
+  ),
 });
 
 export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
@@ -114,7 +120,7 @@ export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
   ),
   locale: entry(
     "critical",
-    "A language tag that is not well formed, carries an extension, or has no locale data.",
+    "A language tag that is not a BCP 47 tag, carries an extension (`-u-`, `-t-` or `-x-`), or names a language without locale data, such as `xx` or `und`.",
     "Give a BCP 47 tag such as de-CH, without extensions.",
     { see: "concepts/locale.md" },
   ),
@@ -187,7 +193,7 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
   ),
   content: entry(
     "critical",
-    "A data set without content, with content both inline and as an upload or a file, or an upload for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
+    "A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
     "Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template.",
   ),
 });

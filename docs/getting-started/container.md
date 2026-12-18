@@ -98,6 +98,14 @@ token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, els
 port with that variable rather than in the configuration file, change the published port with it,
 and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
+While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
+request, `/readyz` included. With 1 CPU, a chart at the [limit of one
+chart](../concepts/limits.md#the-print-budget) held `/healthz` up to 3 s, measured from outside the
+container ([capacity](../reference/operations.md#capacity)). The check starts Node.js on top of that
+and gives up after 4 s. The container turns unhealthy only after three checks in a row fail, 15 s
+apart, so one slow answer changes nothing. Less than 1 CPU is not measured; raise `--health-timeout`
+only if checks fail there repeatedly.
+
 The server serves these docs under `/docs/`, built from the same commit as the image:
 `http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
 set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
@@ -169,7 +177,7 @@ image hardened. Keep these settings when you write your own:
 | `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
-| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |

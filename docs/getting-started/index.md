@@ -24,7 +24,8 @@ The [milestones](https://github.com/eizedev/pagestone/milestones) show when each
 
 Pagestone prints where it can. What prints but looks poor, such as a chart that had to skip axis
 labels, comes as a warning beside the PDF. Only what cannot print as sent fails, with a code. The
-[problems](../reference/problems.md) page lists every code with what to do.
+[problems](../reference/problems.md) page lists every code with what to do, and
+`pagestone explain <code>` prints the same.
 
 - **At your desk.** Check a request first with `pagestone validate request.json`, then render it.
   Read the warnings on standard error: each names its code, its place in the request and what to

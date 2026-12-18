@@ -93,7 +93,12 @@ export {
 } from "./diagram/diagram-block.ts";
 export type { MermaidRenderer, RenderMermaidOptions } from "./diagram/renderer.ts";
 export { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
-export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from "./diagram/errors.ts";
+export {
+  DiagramDesignError,
+  DiagramError,
+  type DiagramErrorCode,
+  type DiagramErrorDetails,
+} from "./diagram/errors.ts";
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
@@ -210,12 +215,13 @@ export { bundledVersions, packageVersion, type BundledVersions } from "./version
 // HTML with every value escaped, for the pages the server writes itself
 export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
-// every code with its level, meaning and what to do: the reference page and the links
+// every code with its level, meaning and what to do: the reference page, explain and the links
 export {
   CODE_AREAS,
   CODES,
   codeDocs,
   codeEntry,
+  nearestCodes,
   sitePage,
   withCodeDocs,
   type Code,

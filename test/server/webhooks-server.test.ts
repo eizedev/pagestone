@@ -11,6 +11,7 @@ import { startServer } from "../../src/server/start.ts";
 import { endpointIdOf } from "../../src/server/webhooks/keys.ts";
 import { fakeEngine, freePort, invoice, problemOf, started, type Started } from "./helpers.ts";
 import { receiver } from "./webhook-helpers.ts";
+import { waitFor } from "../wait.ts";
 import { holdPrints, status, until, type Status } from "./jobs-helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pagestone-webhooks-server-"));
@@ -180,11 +181,12 @@ test("a job that succeeds delivers its webhook, and its status says so", async (
     const answer = await createWith(running, "https://hooks.example.com/pdf");
     const { id } = (await answer.json()) as Status;
     await until(running, id, "succeeded");
-    let webhook: { state?: string } = {};
-    for (let tries = 0; tries < 100 && webhook.state !== "delivered"; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      webhook = ((await (await status(running, id)).json()) as { webhook: object }).webhook;
-    }
+    const webhook = await waitFor("the webhook delivered", async () => {
+      const { webhook: shown } = (await (await status(running, id)).json()) as {
+        webhook: { state?: string };
+      };
+      return shown.state === "delivered" && shown;
+    });
     assert.deepEqual(webhook, {
       endpointId: endpointIdOf("https://hooks.example.com/pdf"),
       state: "delivered",

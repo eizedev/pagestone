@@ -14,14 +14,14 @@ import {
   type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
-import { launchInto, startTrap, trappedBrowser, type Trap } from "../pdf/trap.ts";
+import { launchInto, startTrap, testEngine, trappedBrowser, type Trap } from "../pdf/trap.ts";
 
 let trap: Trap;
 let engine: ChromiumEngine;
 
 before(async () => {
   trap = await startTrap();
-  engine = createChromiumEngine({ launch: launchInto(trap) });
+  engine = testEngine({ launch: launchInto(trap) });
 });
 after(async () => {
   await engine.close();
