@@ -151,16 +151,25 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   ([fonts](../concepts/templates.md#fonts)).
 - **The docs site.** The image build builds it as the docs site is built, from the repository and
   the pinned shared design, and the server serves it under `/docs/`.
-- **The licences.** Pagestone's own is `/opt/pagestone/LICENSE`. The npm packages keep their
-  licence files in `/opt/pagestone/node_modules/`, and the two libraries the package carries,
-  ECharts and Mermaid, keep theirs in `/opt/pagestone/dist/vendor/`. Debian's packages have theirs
-  in `/usr/share/doc/<package>/copyright`, and the print browser has `LICENSE.headless_shell` in
-  its folder in `/opt/pagestone/browsers/`. The [SBOM](#published-images) lists every package.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
+
+### The licences
+
+The image keeps the licence of each part it holds:
+
+- Pagestone: `/opt/pagestone/LICENSE`.
+- The npm packages, the three font packages among them: their licence files in
+  `/opt/pagestone/node_modules/`.
+- ECharts and Mermaid, which the package carries: `/opt/pagestone/dist/vendor/`.
+- Node.js, with what it bundles: `/usr/local/LICENSE`.
+- The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
+- Debian's packages: `/usr/share/doc/<package>/copyright`.
+
+The [SBOM](#published-images) of a published image lists the Debian and npm packages.
 
 ## What the Compose file sets
 

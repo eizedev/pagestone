@@ -68,13 +68,14 @@ jobs:
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
       - name: The image holds the licences the container page names
-        # docs/getting-started/container.md#what-the-image-holds says where they are
+        # docs/getting-started/container.md#the-licences says where they are
         run: |
           docker run --rm --pull never --network none --entrypoint sh pagestone -c '
             set -e
             for file in /opt/pagestone/LICENSE /opt/pagestone/node_modules/playwright-core/LICENSE \
               /opt/pagestone/node_modules/@fontsource/inter/LICENSE \
               /opt/pagestone/dist/vendor/echarts/LICENSE /opt/pagestone/dist/vendor/mermaid/LICENSE \
+              /usr/local/LICENSE \
               /usr/share/doc/libnss3/copyright /usr/share/doc/tini/copyright; do
               test -s "$file" || { echo "$file is missing"; exit 1; }
             done
