@@ -142,7 +142,8 @@ The print page is the other layer: it runs without JavaScript and loads nothing 
 
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
 out a chart in one step that no timeout can stop, so the limits are checked before it starts. A
-report draws at most 20 charts, counted before the first: that is part of its
+report draws at most 20 charts, counted before the first. Its charts draw at most 10,000 values
+together, each chart's counted before it is drawn. Both are part of its
 [print budget](limits.md#the-print-budget).
 
 | Limit | Default | Why |

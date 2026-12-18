@@ -174,3 +174,50 @@ suite("the print budget of charts", () => {
     });
   });
 });
+
+suite("the chart values of the print budget", () => {
+  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
+
+  test("the values of all charts add up, and the report fails at the chart that went over", async () => {
+    // a bar chart of two series over three quarters draws 6 values
+    const blocks: Block[] = [bar(), { type: "columns", columns: [{ blocks: [bar()] }] }];
+    await renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 12 } });
+    await assert.rejects(
+      renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 11 } }),
+      {
+        code: "report-too-large",
+        setting: "chartValues",
+        counted: 12,
+        path: "/sections/0/blocks/1/columns/0/blocks/0",
+      },
+    );
+  });
+
+  test("a pie counts its slices, a gauge its value and a heatmap its cells", async () => {
+    const blocks: Block[] = [
+      { type: "chart", chart: "pie", data: "quarters", category: "quarter", value: "opened" },
+      { type: "chart", chart: "gauge", data: "one", value: "uptime" },
+      { type: "chart", chart: "heatmap", data: "cells", x: "day", y: "team", value: "n" },
+    ];
+    // 3 slices, 1 value, and 2 days times 2 teams
+    await renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 8 } });
+    await assert.rejects(
+      renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 7 } }),
+      { code: "report-too-large", setting: "chartValues", path: "/sections/0/blocks/2" },
+    );
+  });
+
+  test("a chart over its own limit of values fails with that limit, not with the budget", async () => {
+    const columns = Array.from({ length: 11 }, (_, i) => `v${String(i)}`);
+    const wide: Table = {
+      columns: ["c", ...columns],
+      rows: Array.from({ length: 1000 }, (_, i) => [`c${String(i)}`, ...columns.map(() => i)]),
+    };
+    // 11 series times 1,000 categories, past the chart's 10,000 values and the default budget
+    const block = bar({ category: "c", series: columns.map((column) => ({ column })) });
+    await assert.rejects(
+      renderDocument({ report: report([block]) }, { ...context, data: () => wide }),
+      { code: "chart-too-many-values" },
+    );
+  });
+});
