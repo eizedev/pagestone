@@ -478,6 +478,15 @@ All notable changes to Pagestone are listed here. The format follows
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).
 
+### Changed
+
+- The REST server sizes its render slots for the image byte budget. A slot counts what a render
+  of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
+  render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
+  container of 2 GiB gets 2 slots instead of 3, and one of 4 GiB 5 instead of 8. A raised byte
+  budget gives fewer slots; `limits.concurrency.slots` still sets any number
+  ([#432](https://github.com/eizedev/pagestone/issues/432)).
+
 ### Fixed
 
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text

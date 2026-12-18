@@ -13,31 +13,51 @@ import { holdPrints } from "./jobs-helpers.ts";
 
 const MIB = 1024 * 1024;
 const DEFAULTS = settingsWith().concurrency;
+/** The image byte budget's default, 16 MiB. */
+const IMAGE_BYTES = settingsWith().budget.totalImageBytes;
 
 /** A cgroup with the files given, by their paths under /sys/fs/cgroup. */
 const cgroup = (files: Record<string, string>) => (path: string) =>
   Promise.resolve(files[path.replace("/sys/fs/cgroup/", "")]);
 
-/** The slots of a server without the setting, in a container with the cgroup files given. */
-async function slotsIn(files: Record<string, string>) {
-  const { limits, source } = await slotLimitsOf(DEFAULTS, cgroup(files));
+/**
+ * The slots of a server without the setting, with the image byte budget `imageBytes`, in a
+ * container with the cgroup files given.
+ */
+async function slotsIn(files: Record<string, string>, imageBytes = IMAGE_BYTES) {
+  const { limits, source } = await slotLimitsOf(DEFAULTS, imageBytes, cgroup(files));
   return { slots: limits.count, source };
 }
 
 /** The slots in a container with `mib` of memory and `cpus` CPUs, in cgroup v2's words. */
-const fits = async (mib: number, cpus = 8) =>
-  (await slotsIn({ "memory.max": String(mib * MIB), "cpu.max": `${String(cpus * 1e5)} 100000` }))
-    .slots;
+const fits = async (mib: number, cpus = 8, imageBytes = IMAGE_BYTES) =>
+  (
+    await slotsIn(
+      { "memory.max": String(mib * MIB), "cpu.max": `${String(cpus * 1e5)} 100000` },
+      imageBytes,
+    )
+  ).slots;
 
 suite("the slots", () => {
-  test("are as many as fit in the memory after the server's own 300 MiB, at 450 MiB each", async () => {
+  test("are as many as fit in the memory after the server's own 300 MiB, at 636 MiB each", async () => {
     const most = Math.min(8, availableParallelism());
     assert.equal(await fits(1024), 1);
-    assert.equal(await fits(2048), Math.min(3, most));
-    assert.equal(await fits(300 + 4 * 450), Math.min(4, most));
-    assert.equal(await fits(300 + 4 * 450 - 1), Math.min(3, most));
+    assert.equal(await fits(2048), Math.min(2, most));
+    assert.equal(await fits(300 + 4 * 636), Math.min(4, most));
+    assert.equal(await fits(300 + 4 * 636 - 1), Math.min(3, most));
     // a container too small for one still gets one: it renders, or fails as it would anyway
     assert.equal(await fits(512), 1);
+  });
+
+  test("are sized for the image byte budget, never below a render at the budget's defaults", async () => {
+    const most = Math.min(8, availableParallelism());
+    // 8 MiB of pictures take less than the table at the budget's defaults, 450 MiB
+    assert.equal(await fits(300 + 3 * 450, 8, 0), Math.min(3, most));
+    assert.equal(await fits(2048, 8, 8 * MIB), Math.min(3, most));
+    // each MiB past 8 MiB counts 32 MiB: 32 MiB of pictures take a slot of 1148 MiB
+    assert.equal(await fits(300 + 3 * 1148 - 1, 8, 32 * MIB), Math.min(2, most));
+    assert.equal(await fits(2048, 8, 32 * MIB), 1);
+    assert.equal(await fits(300 + 3 * 1148, 8, 32 * MIB), Math.min(3, most));
   });
 
   test("are no more than the CPUs, a part of a CPU rounded up", async () => {
@@ -58,7 +78,7 @@ suite("the slots", () => {
   test("are what the setting says, whatever the container holds", async () => {
     const set = settingsWith({ "limits.concurrency.slots": 5, "limits.concurrency.waitList": 9 });
     const two = cgroup({ "memory.max": String(2048 * MIB) });
-    assert.deepEqual(await slotLimitsOf(set.concurrency, two), {
+    assert.deepEqual(await slotLimitsOf(set.concurrency, set.budget.totalImageBytes, two), {
       limits: { count: 5, waitList: 9, waitPerCaller: 2 },
       source: "setting",
     });

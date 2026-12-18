@@ -75,11 +75,24 @@ v2, an out-of-memory kill may end the whole container and every render in it
 | `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller. Above `waitList`, `waitList` binds first. |
 
 With `limits.concurrency.slots` at 0, the server reads the container's memory limit and CPUs from
-its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and 450 MiB for each slot,
-and takes as many slots as fit, but no more than its CPUs. Without a memory limit it takes one
-slot. The `started` line names the number as `slots`, and where it came from as `slotsFrom`:
-`setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
-two CPUs gets two.
+its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and takes as many slots as
+fit, but no more than its CPUs. Without a memory limit it takes one slot. The `started` line names
+the number as `slots`, and where it came from as `slotsFrom`: `setting`, `container` or `default`.
+
+Each slot counts what one render may take: 450 MiB for a render at the print budget's defaults, or
+the memory of pictures at `limits.budget.totalImageBytes`, whichever is more. The bytes of pictures
+cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 32
+([image bytes](../concepts/limits.md#where-the-defaults-come-from)).
+
+| `totalImageBytes` | Each slot | 1 GiB | 2 GiB | 4 GiB |
+| --- | --- | --- | --- | --- |
+| 8 MiB or less | 450 MiB | 1 | 3 | 8 |
+| 16 MiB, the default | 636 MiB | 1 | 2 | 5 |
+| 32 MiB | 1148 MiB | 1 | 1 | 3 |
+
+Each count is at most the container's CPUs. To run another number of renders at once, set
+`limits.concurrency.slots` (`PAGESTONE_LIMITS_CONCURRENCY_SLOTS`): the server then takes that
+number whatever the container holds, and the slots together must still fit its memory.
 
 A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
 subject of its [access token](tokens.md#openid-connect), or its address on a server without
@@ -126,14 +139,16 @@ print budget's defaults. All requests come from one address, so ten callers are 
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
 | One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
 
-A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
+A render adds about 420 MiB, so the 300 and 450 MiB a slot at the print budget's defaults is
+counted with leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in
 1 GiB: the kernel ended a process of its render, the job failed, and the server went on.
 Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
 
 ### The defaults and their reasons
 
-- **The slots** fit the measured memory: what one render takes, counted with room to spare.
+- **The slots** fit the measured memory: what one render takes, counted with room to spare, and
+  larger when the image byte budget lets a render hold more pictures.
 - **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
   request is not read, but every request the server reads holds its body while it arrives.
@@ -147,8 +162,8 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
   in memory unless `jobs.dir` is a volume, as the Compose file sets it
   ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 
-A server whose print budget is raised needs fewer slots than its memory suggests: set
-`limits.concurrency.slots`.
+A server whose print budget is raised in another way than the image bytes needs fewer slots than
+its memory suggests: set `limits.concurrency.slots`.
 
 ## Lines { #lines }
 
