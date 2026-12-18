@@ -1,7 +1,7 @@
 // What the command line tells its caller when it cannot do what it was asked: an exit code, and a
 // problem with a code, a message and, where known, a hint, a place in the request and the schema
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
-// the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
+// the same codes the REST API's Problem Details carry (src/server/problem.ts). Its own codes are
 // about what only it does: arguments and files.
 import {
   BRANDING_VARIABLES,

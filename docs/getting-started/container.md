@@ -8,8 +8,8 @@ description: Build and run the Pagestone container image - hardened with a read-
 The container image holds everything Pagestone needs to print: Node.js 24 on Debian 13 (trixie)
 slim, the npm package `pagestone` with the dependencies of its lock file, and the print browser,
 Chrome Headless Shell. It downloads nothing when it runs. It runs the
-[command line](../reference/cli.md); the REST service joins it with
-[#31](https://github.com/eizedev/pagestone/issues/31), and with it a port and a health check.
+[command line](../reference/cli.md). The package in it holds the [REST server](../reference/rest-api.md)
+too, but the image does not start it yet: a port and a health check come with that.
 
 Pagestone has no release yet, so no image is published. Build it from the repository:
 

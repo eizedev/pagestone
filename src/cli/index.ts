@@ -3,7 +3,6 @@
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
-import { readFileSync } from "node:fs";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
@@ -14,6 +13,7 @@ import { settingsOf } from "./settings.ts";
 import {
   brandingFromEnvironment,
   DEFAULT_BRANDING,
+  packageVersion,
   resolveBranding,
   UNPRINTABLE,
   type Branding,
@@ -49,12 +49,6 @@ type Command = keyof typeof OPTIONS;
 
 const isCommand = (word: string | undefined): word is Command =>
   word !== undefined && Object.hasOwn(OPTIONS, word);
-
-/** The version of the package this file belongs to: package.json is two folders up in src/ and dist/. */
-function version(): string {
-  const manifest = readFileSync(new URL("../../package.json", import.meta.url), "utf8");
-  return (JSON.parse(manifest) as { version: string }).version;
-}
 
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 function report(problem: Problem, json: boolean, name: string): string {
@@ -154,7 +148,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     }
     branding = resolveBranding(settings);
     if (first === "--version") {
-      io.stdout.write(`${version()}\n`);
+      io.stdout.write(`${packageVersion()}\n`);
       return EXIT_CODES.ok;
     }
     if (first === "-h" || first === "--help") {

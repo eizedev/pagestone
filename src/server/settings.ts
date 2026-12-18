@@ -13,7 +13,7 @@ import {
 export const SETTINGS_EXIT_CODE = 2;
 
 /** The text a server that does not start writes: a first line, then one line per problem. */
-export function problemsText(problems: readonly SettingsProblem[]): string {
+function problemsText(problems: readonly SettingsProblem[]): string {
   const lines = problems.map(({ source, message }) => `${source}: ${message}`);
   return `The server does not start: ${wrongCount(problems)}\n${lines.join("\n")}\n`;
 }

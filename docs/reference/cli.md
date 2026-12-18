@@ -158,9 +158,8 @@ The codes of the engine pass through unchanged: those of [validation](schemas.md
 [print budget](../concepts/limits.md), and the
 [time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
 renders with the limits of the [configuration](configuration.md), the same settings the server
-reads. The REST API
-will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
-command line adds its own:
+reads. The [REST API](rest-api.md#answers) answers with the same codes. The command line adds
+its own:
 
 | Code | What went wrong |
 | --- | --- |
