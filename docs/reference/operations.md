@@ -95,8 +95,9 @@ request past the wait list, or one that could not finish within `limits.jobTimeo
 Those refused learn at once when to come back, and none waits in a long line only to time out.
 `Retry-After` estimates when the request's turn would come: the renders that start before it, in
 rounds of one render per slot, each as long as the mean of the last 20 renders. That mean
-includes jobs and renders that hit the time limit. For a caller past its own share, the wait is that of a new request, an upper bound. A few large jobs
-raise the mean, so for a while more synchronous requests are refused when all slots are busy.
+includes jobs, and a render that hit the time limit counts as at least a mean one. For a caller
+past its own share, the wait is that of a new request, an upper bound. A few large jobs raise the
+mean, so for a while more synchronous requests are refused when all slots are busy.
 
 ### The measurement
 

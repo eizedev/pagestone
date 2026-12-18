@@ -4,9 +4,8 @@
 import assert from "node:assert/strict";
 import { availableParallelism } from "node:os";
 import { suite, test } from "node:test";
-import { settingsWith } from "../../src/engine/index.ts";
+import { JobTimeoutError, settingsWith } from "../../src/engine/index.ts";
 import { slotLimitsOf } from "../../src/server/capacity.ts";
-import { JobTimeoutError } from "../../src/engine/index.ts";
 import { renderNow } from "../../src/server/render.ts";
 import { RenderTimes, retryAfter } from "../../src/server/render-times.ts";
 import { invoice, rendererOf, TYPICAL_RENDER_MS } from "./helpers.ts";
@@ -82,8 +81,19 @@ suite("the renders' times", () => {
     holdPrints(renderer.engine);
     const sent = { request: invoice(), contents: new Map<string, Uint8Array>() };
     await assert.rejects(renderNow(sent, renderer, 200), JobTimeoutError);
-    // the one render recorded, not the typical render of a server that finished none
-    assert.ok(renderer.times.mean >= 200 && renderer.times.mean < TYPICAL_RENDER_MS);
+    // the render counts as at least a mean one, the typical render of a server that finished none
+    assert.equal(renderer.times.mean, TYPICAL_RENDER_MS);
+    renderer.times.record(100);
+    await assert.rejects(renderNow(sent, renderer, 2500), JobTimeoutError);
+    // the one that ran 2.5 s counts as long as it ran: (1500 + 100 + about 2500) / 3
+    assert.ok(renderer.times.mean > 1300, String(renderer.times.mean));
+  });
+
+  test("count a timeout as at least a mean render: one that waited had less than the limit", () => {
+    const times = new RenderTimes();
+    times.record(1000);
+    times.recordTimedOut(200);
+    assert.equal(times.mean, 1000);
   });
 
   test("estimate a wait by the rounds of renders ahead, and none with a slot free", () => {

@@ -125,7 +125,7 @@ export async function renderNow(
   } catch (error) {
     // a render that hit the limit held its slot that long too: left out, the mean would be too
     // low under overload, and so would Retry-After (#314)
-    if (error instanceof JobTimeoutError) times.record(performance.now() - started);
+    if (error instanceof JobTimeoutError) times.recordTimedOut(performance.now() - started);
     throw error;
   }
 }
