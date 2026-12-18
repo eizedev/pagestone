@@ -1,6 +1,6 @@
 // Where Chromium keeps its files: each browser gets a fresh folder in the system's temporary
-// folder, named after the process that started it, with Chromium's profile and Playwright's
-// artifacts in it. Playwright removes the folders it creates itself, but only while Node.js runs:
+// folder, named after the process that started it, with Chromium's profile, its own temporary
+// files and Playwright's artifacts in it. Playwright removes the folders it creates itself, but only while Node.js runs:
 // after a SIGKILL or an out-of-memory kill of Node.js, they stay. So the engine creates the folder,
 // removes it when its browser closes or crashes, and before it starts a browser removes the
 // folders of processes that no longer run. A browser whose Node.js was killed ends on its own a
@@ -16,13 +16,18 @@ import { lstat, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** A browser's folder, with the two folders Playwright gets. */
+/** A browser's folder, with the folders Chromium and Playwright get. */
 export interface BrowserFolder {
   path: string;
   /** Chromium's profile, the user data directory. */
   profile: string;
   /** Playwright's artifacts, such as downloads, which the print page blocks. */
   artifacts: string;
+  /**
+   * Chromium's temporary folder, its TMPDIR: its shared memory, which it keeps in files there
+   * (`--disable-dev-shm-usage`), and other files it removes only when it ends normally.
+   */
+  temp: string;
 }
 
 /**
@@ -68,8 +73,14 @@ export async function removeLeftFolders(): Promise<void> {
 /** A fresh folder for one browser; only this user may open it. */
 export async function createBrowserFolder(): Promise<BrowserFolder> {
   const path = await mkdtemp(join(tmpdir(), `${folderStart()}${String(process.pid)}-`));
-  const folder = { path, profile: join(path, "profile"), artifacts: join(path, "artifacts") };
+  const folder = {
+    path,
+    profile: join(path, "profile"),
+    artifacts: join(path, "artifacts"),
+    temp: join(path, "temp"),
+  };
   await mkdir(folder.artifacts);
+  await mkdir(folder.temp);
   return folder;
 }
 

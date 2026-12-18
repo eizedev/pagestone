@@ -75,7 +75,8 @@ function launchOptions(timeoutMs: number): LaunchOptions {
     args: [
       ...BACKGROUND_SERVICES_OFF,
       ...WAYS_OUT_CLOSED,
-      // shared memory in the temporary folder rather than /dev/shm, which a container limits to
+      // shared memory in the browser's temporary folder (browser-folders.ts), inside the system's,
+      // rather than /dev/shm, which a container limits to
       // 64 MiB unless the operator sets a size, and Chromium fails when it runs out; the image's
       // /tmp is a memory file system with a size of its own (docs/getting-started/container.md).
       // Playwright passes it too; stated here so that a Playwright update cannot drop it unseen
@@ -113,6 +114,9 @@ export async function startChromium(
     context = await launch(folder.profile, {
       ...launchOptions(timeoutMs),
       artifactsDir: folder.artifacts,
+      // Chromium's own temporary files go into its folder, so that the removal of the folder takes
+      // them too, also after a kill; Playwright gives Chromium this environment instead of its own
+      env: { ...process.env, TMPDIR: folder.temp },
     });
   } catch (error) {
     await removeFolder(folder.path);
