@@ -6,8 +6,8 @@
 #   updates one issue with the mutants the tests missed, marking those the previous run did not have
 #   (scripts/mutation-issue.ts).
 # - On a pull request, when someone adds the label "mutation": the files of src/ it changes. The
-#   score and the missed mutants are in the job summary. A later push starts no run; add the label
-#   again for one.
+#   score and the missed mutants are in the job summary. A later push starts no run; remove the
+#   label and add it again for one.
 #
 # Each part's HTML and JSON report is an artifact of the run.
 name: Mutation testing
@@ -24,9 +24,11 @@ permissions:
   contents: read
 
 concurrency:
-  # one run per pull request, one per branch for the weekly and manual runs; a newer one replaces it
-  group: mutation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # On a pull request, a newer "mutation" label replaces a running run; another label's event has a
+  # group of its own and cancels nothing. A weekly or manual run on a branch waits for the one
+  # before it rather than cancel hours of work.
+  group: mutation-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # What to mutate: a pull request's changed files, or every part of src/. The parts split src/ by
@@ -36,6 +38,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.label.name == 'mutation'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # report-only, as the job "mutate" says
+    continue-on-error: true
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
     steps:
@@ -172,10 +176,14 @@ jobs:
 
   # The weekly run's issue, on main only: one open issue with the label "mutation", opened or updated.
   # Its body lists the missed mutants the previous run on main did not have; the list it compares
-  # with is an artifact of that run, kept 90 days.
+  # with is an artifact of that run, kept 90 days. A run that lost a part (no report) still updates
+  # the issue, but keeps the previous list, so the lost part's mutants do not turn up as new next
+  # time. A cancelled run writes nothing.
   issue:
-    needs: mutate
-    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [plan, mutate]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' && github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -191,6 +199,8 @@ jobs:
         with:
           node-version-file: .node-version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        # no artifact at all when every part failed: the next step says so in the issue
+        continue-on-error: true
         with:
           pattern: mutation-report-*
           path: ${{ runner.temp }}/reports
@@ -209,6 +219,8 @@ jobs:
           done
       - name: Write the issue
         id: body
+        env:
+          PLANNED: ${{ needs.plan.outputs.parts }}
         run: |
           # a folder per part, named after it; none when every part failed
           mkdir -p "$RUNNER_TEMP/reports"
@@ -218,11 +230,10 @@ jobs:
           fresh=$(node scripts/mutation-issue.ts "$RUNNER_TEMP/reports" "$RUNNER_TEMP/previous/missed.json" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/missed.json")
           echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: mutation-missed
-          path: ${{ runner.temp }}/missed.json
-          retention-days: 90
+          # whether every planned part left a report, so its list can be the next run's to compare with
+          reported=$(find "$RUNNER_TEMP/reports" -name 'mutation.json' -o -name 'incremental.json' | wc -l)
+          planned=$(jq length <<< "$PLANNED")
+          echo "complete=$([ "$reported" -eq "$planned" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Open or update the issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -241,3 +252,11 @@ jobs:
                 --body "$FRESH new missed mutants in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID: the list is above."
             fi
           fi
+      # after the issue, so a list is never compared with whose new mutants the issue did not get
+      - name: The list for the next run
+        if: steps.body.outputs.complete == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-missed
+          path: ${{ runner.temp }}/missed.json
+          retention-days: 90

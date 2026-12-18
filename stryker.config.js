@@ -1,8 +1,8 @@
 // Mutation testing with StrykerJS, report-only (#167). StrykerJS changes the code in small ways,
-// such as `<` for `<=`, and runs the tests that reach each change, a mutant. A mutant no test notices "survived": a test stays green while the code is wrong.
-// `npm run mutation -- <files>` runs it on files of src/ (scripts/mutation.ts).
-// .github/workflows/mutation.yml runs it weekly on all of src/, and on a pull request's changed files
-// when someone adds the label "mutation".
+// such as `<` for `<=`, and runs the tests that reach each change, a mutant. A mutant no test
+// notices "survived": a test stays green while the code is wrong. `npm run mutation -- <files>` runs
+// it on files of src/ (scripts/mutation.ts). .github/workflows/mutation.yml runs it weekly on all of
+// src/, and on a pull request's changed files when someone adds the label "mutation".
 //
 // Reading the result: the terminal and the job summary list the mutants that survived, and
 // reports/mutation/mutation.html shows them in the code. The first test run takes a few minutes,

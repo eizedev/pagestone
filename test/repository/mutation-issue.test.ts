@@ -1,8 +1,17 @@
 // The issue of the weekly mutation run (scripts/mutation-issue.ts): which missed mutants count as
 // new, and what the body says.
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { type Part, issueBody, missedKey, newMissed } from "../../scripts/mutation-issue.ts";
+import {
+  type Part,
+  issueBody,
+  loadParts,
+  missedKey,
+  newMissed,
+} from "../../scripts/mutation-issue.ts";
 import type { Missed } from "../../scripts/mutation.ts";
 
 const mutant = (status: string, line: number, replacement = "a < b") => ({
@@ -75,4 +84,26 @@ test("without a previous run every missed mutant is listed, and the list is capp
   assert.match(body, /^## Missed mutants: 160 \(no previous run to compare with\)$/m);
   assert.equal(body.split("\n").filter((line) => line.startsWith("- `src/")).length, 150);
   assert.match(body, /^- and 10 more in the run's reports$/m);
+});
+
+test("a part's full report is read before its incremental one, and a folder without either is left out", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-mutation-"));
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const write = (part: string, file: string, status: string) => {
+    mkdirSync(join(dir, part), { recursive: true });
+    const report = { files: { "src/a.ts": { mutants: [mutant(status, 1)] } } };
+    writeFileSync(join(dir, part, file), JSON.stringify(report));
+  };
+  write("b-full", "mutation.json", "Killed");
+  write("b-full", "incremental.json", "Survived");
+  write("a-stopped", "incremental.json", "Survived");
+  mkdirSync(join(dir, "c-failed"));
+  const parts = loadParts(dir);
+  assert.deepEqual(
+    parts.map(({ name, stopped }) => `${name} ${String(stopped)}`),
+    ["a-stopped true", "b-full false"],
+  );
+  assert.equal(parts[1]?.report.files["src/a.ts"]?.mutants[0]?.status, "Killed");
 });

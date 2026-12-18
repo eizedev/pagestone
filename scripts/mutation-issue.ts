@@ -81,7 +81,10 @@ export function issueBody(
       ...rows,
       "",
       ...(stopped
-        ? ["A stopped part reached its time limit: it counts only the mutants tested by then.", ""]
+        ? [
+            "A stopped part reached its time limit: it counts only the mutants tested by then. Mutants past that point can turn up as new in a later run that gets further.",
+            "",
+          ]
         : []),
       ...(notReached.length > 0
         ? [
@@ -101,7 +104,7 @@ export function issueBody(
 }
 
 /** The parts in a folder of reports, one folder each, in the order of their names. */
-function loadParts(folder: string): Part[] {
+export function loadParts(folder: string): Part[] {
   return readdirSync(folder, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)

@@ -1,7 +1,8 @@
 // Mutation testing on files of src/, report-only: `npm run mutation -- <file>...` runs StrykerJS
 // with stryker.config.js on the files given; .github/workflows/mutation.yml runs it on each part of
-// src/ every week, and on a pull request's changed files when someone asks with the label "mutation". A mutant is a small change to the code, such as `<` for `<=`; a mutant the
-// tests miss ("survived") marks a test that stays green when the code is wrong.
+// src/ every week, and on a pull request's changed files when someone asks with the label
+// "mutation". A mutant is a small change to the code, such as `<` for `<=`; a mutant the tests miss
+// ("survived") marks a test that stays green when the code is wrong.
 //
 // Files outside the config's `mutate` patterns are left out, so its exclusions hold here too. With
 // no file left it says so and exits 0. Inside GitHub Actions it writes the score and the mutants
