@@ -168,7 +168,8 @@ const noSuchPage = () =>
 
 /** The answer 308: the same path with a slash, in `Location`. No body. */
 const WITH_SLASH = {
-  description: "The same path with a slash, as the pages' relative links need: in Location.",
+  description:
+    "The same path with a slash, as the pages' relative links need, after the path of server.publicUrl: in Location.",
   headers: { location: { schema: { type: "string" } } },
 };
 
