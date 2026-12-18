@@ -160,6 +160,31 @@
               "default": 2097152
             }
           }
+        },
+        "concurrency": {
+          "type": "object",
+          "description": "limits.concurrency",
+          "additionalProperties": false,
+          "properties": {
+            "slots": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.slots; the environment variable PAGESTONE_LIMITS_CONCURRENCY_SLOTS wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 0
+            },
+            "waitList": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitList; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 4
+            },
+            "waitPerCaller": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitPerCaller; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER wins over it. Its ceiling is not measured yet.",
+              "minimum": 1,
+              "default": 2
+            }
+          }
         }
       }
     },

@@ -83,6 +83,8 @@ export interface Settings {
    * must not stand in for the rest.
    */
   readonly blockLimits: Partial<BlockLimits>;
+  /** How many renders the REST server runs at once, and how many may wait (#33). */
+  readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
   readonly server: ServerSettings;
   /** The jobs of the REST server (#32). */
@@ -105,6 +107,16 @@ export interface JobSettings {
   readonly maxStoredBytes: number;
   /** Jobs one owner holds at a time, whatever their state. */
   readonly maxPerOwner: number;
+}
+
+/** How many renders the REST server runs at once, and how many requests may wait for one. */
+export interface ConcurrencySettings {
+  /** Renders at the same time; 0 for as many as fit in the container (capacity.ts). */
+  readonly slots: number;
+  /** Requests with a connection that may wait for a slot. */
+  readonly waitList: number;
+  /** How many of those may come from one caller. */
+  readonly waitPerCaller: number;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -271,6 +283,17 @@ export function isFolder(value: string): boolean {
   return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
 }
 
+/**
+ * The concurrency of the REST server without a setting: the slots that fit in the container, and
+ * a short wait list (docs/reference/operations.md#capacity). A waiting request holds its body in
+ * memory, up to limits.requestBytes, so the list stays short; a caller who meets its end learns
+ * at once when to come back.
+ */
+const CONCURRENCY_DEFAULTS: ConcurrencySettings = { slots: 0, waitList: 4, waitPerCaller: 2 };
+
+/** Where the concurrency settings are explained. */
+const CONCURRENCY_DOCS = "reference/operations.md#capacity";
+
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imageBytes: "reference/blocks.md#image",
@@ -308,6 +331,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       1,
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
     ),
+  ),
+  setting(`${GROUP}.concurrency.slots`, CONCURRENCY_DEFAULTS.slots, 0, CONCURRENCY_DOCS),
+  setting(`${GROUP}.concurrency.waitList`, CONCURRENCY_DEFAULTS.waitList, 0, CONCURRENCY_DOCS),
+  setting(
+    `${GROUP}.concurrency.waitPerCaller`,
+    CONCURRENCY_DEFAULTS.waitPerCaller,
+    1,
+    CONCURRENCY_DOCS,
   ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
@@ -370,6 +401,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
+    concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),

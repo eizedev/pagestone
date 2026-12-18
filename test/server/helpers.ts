@@ -4,8 +4,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
-import type { ChromiumEngine, PdfJob, RenderRequest } from "../../src/engine/index.ts";
+import {
+  DEFAULT_BRANDING,
+  type ChromiumEngine,
+  type PdfJob,
+  type RenderRequest,
+  type Settings,
+} from "../../src/engine/index.ts";
 import { startServer, type RunningServer } from "../../src/server/index.ts";
+import type { Renderer } from "../../src/server/render.ts";
+import { RenderTimes } from "../../src/server/render-times.ts";
+import { Slots } from "../../src/server/slots.ts";
 
 /** The bytes the fake engine prints, unless a test says otherwise. */
 export const FAKE_PDF = new TextEncoder().encode("%PDF-1.7 fake");
@@ -58,9 +67,27 @@ export interface Started {
   stderr: string;
 }
 
+/** How long a render is taken to last before the server finished one. */
+export const TYPICAL_RENDER_MS = new RenderTimes().mean;
+
+/**
+ * A renderer with `settings`, one slot whatever the machine has, the default wait list and a
+ * fake engine, for tests that render without a server.
+ */
+export function rendererOf(
+  settings: Settings,
+  engine = fakeEngine(),
+): Renderer & {
+  engine: FakeEngine;
+} {
+  const slots = new Slots({ count: 1, waitList: 4, waitPerCaller: 2 });
+  return { engine, settings, branding: DEFAULT_BRANDING, slots, times: new RenderTimes() };
+}
+
 /**
  * Starts a server on a free port of loopback with `env` over a clean environment, and waits for
- * its browser; the caller closes it.
+ * its browser; the caller closes it. It has one slot, whatever the machine has, unless `env`
+ * sets another number.
  */
 export async function started(
   env: NodeJS.ProcessEnv = {},
@@ -68,7 +95,11 @@ export async function started(
 ): Promise<Started> {
   const result: { stderr: string } = { stderr: "" };
   const server = await startServer({
-    env: { PAGESTONE_SERVER_PORT: await freePort(), ...env },
+    env: {
+      PAGESTONE_SERVER_PORT: await freePort(),
+      PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1",
+      ...env,
+    },
     stderr: { write: (text: string) => (result.stderr += text) },
     engine,
   });

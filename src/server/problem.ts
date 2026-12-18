@@ -98,3 +98,8 @@ function internal(error: unknown): Problem {
     hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
 }
+
+/** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
+export function busy(detail: string, retryAfter: string): HttpProblem {
+  return new HttpProblem(429, { code: "server-busy", detail }, { "retry-after": retryAfter });
+}

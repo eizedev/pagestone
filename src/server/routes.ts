@@ -26,6 +26,8 @@ export interface Routes extends Renderer {
    * the server signs callers in (#34, #35) every caller is the same one.
    */
   readonly ownerOf: (message: IncomingMessage) => string;
+  /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
+  readonly callerOf: (message: IncomingMessage) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -65,7 +67,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
       // made before the body is read, so a caller that leaves between its last byte and its turn
       // is noticed too
       const gone = goneSignal(response);
-      const pdf = await render(await sent(message, routes), routes, gone).catch(
+      const caller = routes.callerOf(message);
+      const pdf = await render(await sent(message, routes), routes, gone, caller).catch(
         (error: unknown) => {
           throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
         },
