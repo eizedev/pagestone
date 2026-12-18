@@ -1,4 +1,4 @@
-// The charts page: its example is a complete request with one chart of each type, which passes
+// The chart example page: its request is a complete one with one chart of each type, which passes
 // validation and draws every chart from its own data set, as a render reads it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,9 +7,9 @@ import { parseRequest } from "../../../src/engine/schema/parse.ts";
 import { documentOf } from "../templates/examples.ts";
 import { jsonBlocks } from "../docs-pages.ts";
 
-const PAGE = "docs/concepts/charts.md";
+const PAGE = "docs/concepts/chart-example.md";
 
-test("the charts page's example renders one chart of each type, as written", async () => {
+test("the chart example renders one chart of each type, as written", async () => {
   const examples = await jsonBlocks(PAGE);
   assert.equal(examples.length, 1, "one example on the page");
   const parsed = parseRequest(new TextEncoder().encode(JSON.stringify(examples[0])));
