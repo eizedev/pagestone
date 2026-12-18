@@ -3,8 +3,8 @@
 // and one that closes or crashes has none left once close() resolves. A folder that may still be in use, or
 // that is not the engine's, stays. The test runs in a temporary folder of its own, as
 // clean-up.test.ts; each test counts only the folders it made. A browser whose Node.js was killed
-// ends on its own, and may write into its folder as it ends: a test that counts on the next start
-// waits until it has ended.
+// ends on its own, and may write into its folder as it ends, for seconds on a busy machine: a test
+// that counts on the next start kills it too, and waits until it has ended.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -73,8 +73,8 @@ const folderOf = (pid: number, host?: string) =>
   join(temp, `${folderStart(host)}${String(pid)}-AbCdEf`);
 
 test("the folder of a browser whose Node.js was killed is removed at the next start", async () => {
-  // a process that starts the engine's browser, says the browser's process id and is then killed,
-  // as the memory killer would
+  // a process that starts the engine's browser, says the browser's process id and is then killed
+  // with its browser, as a container's memory limit or stop kills all of its processes
   const child = spawn(
     process.execPath,
     [
@@ -106,6 +106,13 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
   assert.ok(Number.isInteger(browserId) && browserId > 0);
   child.kill("SIGKILL");
   await once(child, "exit");
+  try {
+    process.kill(-browserId, "SIGKILL");
+  } catch (error) {
+    // the browser has ended already, or is ending (groupEnded)
+    const { code } = error as NodeJS.ErrnoException;
+    if (code !== "ESRCH" && code !== "EPERM") throw error;
+  }
   await groupEnded(browserId);
   // the control: the killed process left its browser's files behind
   assert.ok(readdirSync(temp).length > 0);
