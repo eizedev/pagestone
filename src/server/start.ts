@@ -32,6 +32,7 @@ import {
   readyOf,
   signInOf,
 } from "./auth/sign-in.ts";
+import { publicResourceOf } from "./auth/resource.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
@@ -145,7 +146,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const signIn = signInOf(settings.auth, log);
+  const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;

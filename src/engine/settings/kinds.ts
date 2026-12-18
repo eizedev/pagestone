@@ -4,7 +4,7 @@ import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
 /** What every setting has, whatever its kind. */
-export interface SettingBase {
+interface SettingBase {
   /** The key in the configuration, such as `limits.budget.pages`. */
   readonly key: string;
   /**
@@ -32,13 +32,13 @@ export interface IntegerSetting extends SettingBase {
 }
 
 /** A setting that is true or false; one of auth, set only in the file, has no variable. */
-export interface BooleanSetting extends SettingBase {
+interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
   readonly default: boolean;
 }
 
 /** A setting that names a host to listen on: an IP address or a host name. */
-export interface HostSetting extends SettingBase {
+interface HostSetting extends SettingBase {
   readonly kind: "host";
   readonly variable: string;
   readonly default: string;
@@ -58,7 +58,7 @@ export interface ListSetting extends SettingBase {
  * A setting that names a folder by its absolute path. Its default is empty: the server then makes
  * a new folder under the system's temporary folder at each start.
  */
-export interface FolderSetting extends SettingBase {
+interface FolderSetting extends SettingBase {
   readonly kind: "folder";
   readonly variable: string;
   readonly default: "";
@@ -68,7 +68,7 @@ export interface FolderSetting extends SettingBase {
  * A setting that is the address callers reach the server at. Its default is empty: the server then
  * takes the Host a request names, and only loopback names pass its MCP endpoint's check.
  */
-export interface UrlSetting extends SettingBase {
+interface UrlSetting extends SettingBase {
   readonly kind: "url";
   readonly variable: string;
   readonly default: "";

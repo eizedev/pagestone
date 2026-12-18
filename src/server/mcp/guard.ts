@@ -35,13 +35,3 @@ export function guardHeaders(message: IncomingMessage, routes: Routes): void {
         : "Call the endpoint from an MCP client, not from a web page.",
   });
 }
-
-/**
- * The origin callers reach the server at, for the links in its answers: server.publicUrl, else
- * the Host the request named, which the guard checked.
- */
-export function originOf(message: IncomingMessage, { settings }: Routes): string {
-  const { publicUrl } = settings.server;
-  if (publicUrl !== "") return new URL(publicUrl).origin;
-  return `http://${message.headers.host ?? "localhost"}`;
-}

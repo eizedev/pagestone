@@ -14,11 +14,9 @@ import { COMMON_HEADERS } from "../answer.ts";
 import { readBody } from "../body.ts";
 import { HttpProblem } from "../problem.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
-import { guardHeaders, originOf } from "./guard.ts";
+import { baseOf, MCP_PATH } from "../auth/resource.ts";
+import { guardHeaders } from "./guard.ts";
 import { httpService } from "./service.ts";
-
-/** The path of the MCP endpoint. */
-export const MCP_PATH = "/mcp";
 
 /** What a server's endpoint keeps: the SDK's handler and the calls that run, to cancel them. */
 interface Mount {
@@ -104,7 +102,7 @@ const post: Handler = async (message, response, routes, { said }) => {
   const id = requestId(body);
   const key = id === undefined ? undefined : callKey(owner, id);
   if (key !== undefined) mount.running.set(key, gone);
-  const origin = originOf(message, routes);
+  const origin = baseOf(message, routes.settings.server);
   const service = httpService(routes, {
     owner,
     caller: routes.callerOf(message.socket.remoteAddress, said),

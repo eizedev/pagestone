@@ -68,7 +68,7 @@ const line = (max: number, description: string) => ({
 const ISSUER_ENTRY = {
   type: "object",
   additionalProperties: false,
-  required: ["issuer", "audience", "scopes"],
+  required: ["issuer", "scopes"],
   properties: {
     issuer: {
       ...line(
@@ -78,7 +78,20 @@ const ISSUER_ENTRY = {
       format: "uri",
       pattern: "^https?://",
     },
-    audience: line(ISSUER_LIMITS.textLength, "Must be one of a token's aud values."),
+    audience: {
+      description:
+        "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+      oneOf: [
+        line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        {
+          type: "array",
+          minItems: 1,
+          maxItems: ISSUER_LIMITS.audiences,
+          uniqueItems: true,
+          items: line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        },
+      ],
+    },
     scopes: {
       type: "object",
       additionalProperties: false,
