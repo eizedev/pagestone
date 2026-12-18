@@ -4,8 +4,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { conformsTo, type Document } from "./contract-helpers.ts";
-import { invoice, postJson, started, type Started } from "./helpers.ts";
+import { invoice, postJson, started, TYPICAL_RENDER_MS, type Started } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
+
+/** The hint of the problem `response` answers with. */
+const hintOf = async (response: Response) =>
+  ((await response.clone().json()) as { hint?: string }).hint;
 
 /** Checks `response` against the document `running` serves. */
 async function conforms(running: Started, method: string, path: string, response: Response) {
@@ -38,8 +42,6 @@ test("answers a render and a check the wait list has no room for as the OpenAPI 
   try {
     const first = postJson(busy.server, "/v1/render", invoice());
     await held.printing();
-    const hintOf = async (response: Response) =>
-      ((await response.clone().json()) as { hint?: string }).hint;
     const render = await postJson(busy.server, "/v1/render", invoice());
     assert.match((await hintOf(render)) ?? "", /^Send the request to \/v1\/jobs:/);
     await conforms(busy, "post", "/v1/render", render);
@@ -50,6 +52,25 @@ test("answers a render and a check the wait list has no room for as the OpenAPI 
     await conforms(busy, "post", "/v1/validate", check);
     held.finish();
     await conforms(busy, "post", "/v1/render", await first);
+  } finally {
+    await busy.server.close();
+  }
+});
+
+test("answers a render that could not finish in time with the way to a job, as the document says", async () => {
+  // one render runs, so the next would wait a mean render and render one more: past the limit
+  const limit = String(TYPICAL_RENDER_MS + TYPICAL_RENDER_MS / 2);
+  const busy = await started({ PAGESTONE_LIMITS_JOB_TIMEOUT_MS: limit });
+  const held = holdPrints(busy.engine);
+  try {
+    const first = postJson(busy.server, "/v1/render", invoice());
+    await held.printing();
+    const render = await postJson(busy.server, "/v1/render", invoice());
+    assert.equal(render.status, 429);
+    assert.match((await hintOf(render)) ?? "", /^Send the request to \/v1\/jobs:/);
+    await conforms(busy, "post", "/v1/render", render);
+    held.finish();
+    await first;
   } finally {
     await busy.server.close();
   }
