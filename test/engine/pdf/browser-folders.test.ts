@@ -49,7 +49,8 @@ async function endedProcess(): Promise<number> {
  * Waits until no process of the process group `group` runs. Playwright starts Chromium in a group
  * of its own, which Chromium's processes share, so the group's id is the browser's process id.
  * An ended process counts until it is reaped: in a container without an init that reaps orphans,
- * this waits until its deadline.
+ * this waits until its deadline. macOS answers EPERM, not ESRCH, while the group's last processes
+ * end and before they are reaped, so EPERM counts as still running too.
  */
 async function groupEnded(group: number): Promise<void> {
   const deadline = Date.now() + 30_000;
@@ -57,8 +58,9 @@ async function groupEnded(group: number): Promise<void> {
     try {
       process.kill(-group, 0);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
-      throw error;
+      const { code } = error as NodeJS.ErrnoException;
+      if (code === "ESRCH") return;
+      if (code !== "EPERM") throw error;
     }
     if (Date.now() > deadline) assert.fail(`the processes of group ${String(group)} still run`);
     await sleep(50);
