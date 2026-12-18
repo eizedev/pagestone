@@ -38,13 +38,14 @@ export type ChartField =
   | "stacked"
   | "horizontal"
   | "donut"
+  | "share"
   | "labels";
 
 /** The fields each chart type needs, then the ones it may have besides; it takes no other. */
 export const CHART_FIELDS = {
   line: { needs: ["category", "series"], may: ["area", "labels"] },
   bar: { needs: ["category", "series"], may: ["stacked", "horizontal", "labels"] },
-  pie: { needs: ["category", "value"], may: ["donut"] },
+  pie: { needs: ["category", "value"], may: ["donut", "share"] },
   gauge: { needs: ["value"], may: ["min", "max", "label"] },
   heatmap: { needs: ["x", "y", "value"], may: ["labels"] },
 } as const satisfies Record<
@@ -131,6 +132,7 @@ const block = object(
     stacked: flag("Bar: stack the series instead of placing them side by side. Default false."),
     horizontal: flag("Bar: bars from left to right. Default false."),
     donut: flag("Pie: a ring with a hole in the middle. Default false."),
+    share: flag("Pie: print each slice's share of the whole after its value. Default false."),
     labels: flag("Line, bar and heatmap: print each value. Default false."),
     number: numberFormat,
     date: dateFormat,

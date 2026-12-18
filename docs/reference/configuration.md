@@ -110,7 +110,8 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
-| `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | none | an `http:` or `https:` address without a query | [why](../reference/webhooks.md#settings) |
+| `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
+| `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
 
 <!-- End of the written table. -->
 
@@ -129,6 +130,7 @@ jobs the server holds at once.
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxLinkedPerOwner` | `PAGESTONE_JOBS_MAX_LINKED_PER_OWNER` | 5 | 1 or more | [why](../reference/mcp.md#the-pdf) |
 
 <!-- End of the written table. -->
 

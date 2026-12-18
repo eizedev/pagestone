@@ -8,6 +8,23 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The MCP server for AI clients, with the tools `validate_report`, `render_report` and
+  `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
+  <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
+  them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
+  jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
+  failed request is a tool result with the problem REST would answer with; a full wait list has
+  `retryAfterSeconds`. Over HTTP a `render_report` keeps its PDF for an hour as a linked PDF of
+  its caller, counted against `jobs.maxLinkedPerOwner` from its start, and its result names the
+  job. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>` with a key valid
+  for an hour. The request log names the `tool`. With issuers,
+  `/.well-known/oauth-protected-resource/mcp` publishes the endpoint as an OAuth protected
+  resource (RFC 9728). `server.publicUrl` also names the address in these links and the sign-in
+  resource, and `/` shows a start page that `server.startPage` turns off. An issuer's `audience` may be a list, and
+  is optional with `server.publicUrl`. The [MCP tools](https://pagestone.dev/reference/mcp/) page
+  describes them ([#40](https://github.com/eizedev/pagestone/issues/40)).
+- A pie block's `share` prints each slice's share of the whole below its value, such as 20.0%
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - Webhooks: a job created with a `Webhook-Url` header gets one signed `POST` there when it
   succeeds or fails, in the shape of Standard Webhooks, signed with Ed25519 (`v2a`). A receiver
   verifies it with the public keys at `GET /v1/webhook-keys` and the job's `webhook.endpointId`,
@@ -92,6 +109,10 @@ All notable changes to Pagestone are listed here. The format follows
   another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
   new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
   `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
+- The docs for AI agents and search engines: `llms.txt` lists the pages, `llms-full.txt` holds
+  them in one file, and each page has its Markdown beside it. Both the docs site and the server's
+  copy under `/docs/` have them, and the server's start page names the address. The docs site also
+  has a `robots.txt` that names its sitemap ([#363](https://github.com/eizedev/pagestone/issues/363)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
@@ -415,6 +436,18 @@ All notable changes to Pagestone are listed here. The format follows
   `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
   missing column says that names match exactly, and when only the case differs
   ([#288](https://github.com/eizedev/pagestone/issues/288)).
+- The default chart colours have different hues and lightness, so neighbouring series stay apart
+  for readers with a colour vision deficiency. Each line marks its points with its own shape, and
+  the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
+  24 series look alike. Bars take the colours again from the ninth series; the charts page says
+  so ([#284](https://github.com/eizedev/pagestone/issues/284)).
+- Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
+  the system's temporary folder. After a kill, the next start removes them with that folder
+  ([#358](https://github.com/eizedev/pagestone/issues/358)).
+- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
+  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
+  no longer gets a label with a line to nothing
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
   more memory than a small container has. The file is removed once the job starts to render or

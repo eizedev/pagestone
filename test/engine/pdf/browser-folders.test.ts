@@ -3,14 +3,22 @@
 // and one that closes or crashes has none left once close() resolves. A folder that may still be in use, or
 // that is not the engine's, stays. The test runs in a temporary folder of its own, as
 // clean-up.test.ts; each test counts only the folders it made. A browser whose Node.js was killed
-// ends on its own, and may write into its folder as it ends: a test that counts on the next start
-// waits until it has ended.
+// ends on its own, and may write into its folder as it ends, for seconds on a busy machine: a test
+// that counts on the next start kills it too, and waits until it has ended.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { platform, tmpdir } from "node:os";
+import { basename, dirname, join, relative } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
@@ -73,8 +81,8 @@ const folderOf = (pid: number, host?: string) =>
   join(temp, `${folderStart(host)}${String(pid)}-AbCdEf`);
 
 test("the folder of a browser whose Node.js was killed is removed at the next start", async () => {
-  // a process that starts the engine's browser, says the browser's process id and is then killed,
-  // as the memory killer would
+  // a process that starts the engine's browser, says the browser's process id and is then killed
+  // with its browser, as a container's memory limit or stop kills all of its processes
   const child = spawn(
     process.execPath,
     [
@@ -103,16 +111,29 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
     once(child, "exit").then(() => assert.fail("the process ended before its browser started")),
   ])) as [Buffer];
   const browserId = Number(said.toString());
-  assert.ok(Number.isInteger(browserId) && browserId > 0);
+  // never 1 or less: a kill of group -1 would reach every process of the user
+  assert.ok(Number.isInteger(browserId) && browserId > 1);
   child.kill("SIGKILL");
   await once(child, "exit");
+  try {
+    process.kill(-browserId, "SIGKILL");
+  } catch (error) {
+    // the browser has ended already, or is ending (groupEnded)
+    const { code } = error as NodeJS.ErrnoException;
+    if (code !== "ESRCH" && code !== "EPERM") throw error;
+  }
   await groupEnded(browserId);
   // the control: the killed process left its browser's files behind
   assert.ok(readdirSync(temp).length > 0);
 
   const engine = createChromiumEngine({ launch: launchInto(trap) });
   await engine.start();
-  assert.equal(readdirSync(temp).length, 1);
+  // only this process's browser folder is left, named so a failure shows what else stayed
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  assert.deepEqual(
+    readdirSync(temp).map((name) => (name.startsWith(ours) ? "ours" : name)),
+    ["ours"],
+  );
   await engine.close();
   assert.deepEqual(readdirSync(temp), []);
 });
@@ -145,6 +166,37 @@ test("a browser's folder is gone once close() resolves, also after Chromium wrot
     readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
     [],
   );
+});
+
+test("Chromium keeps its temporary files in its browser's folder", async () => {
+  const given: (string | undefined)[] = [];
+  const launched: Browser[] = [];
+  const engine = createChromiumEngine({
+    launch: async (profile, options) => {
+      const tmp = options.env?.TMPDIR;
+      given.push(tmp === undefined ? undefined : relative(dirname(profile), tmp));
+      return launchInto(trap, launched)(profile, options);
+    },
+  });
+  await engine.start();
+  try {
+    // a folder of its own beside the profile, removed with it
+    assert.deepEqual(given, ["temp"]);
+    const [browser] = launched;
+    assert.ok(browser);
+    if (platform() === "linux") {
+      // what the running browser got, read from its environment
+      const session = await browser.newBrowserCDPSession();
+      const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+      await session.detach();
+      const id = processInfo.find((info) => info.type === "browser")?.id;
+      const env = readFileSync(`/proc/${String(id)}/environ`, "utf8").split("\0");
+      const tmp = env.find((entry) => entry.startsWith("TMPDIR="))?.slice("TMPDIR=".length);
+      assert.equal(tmp === undefined ? undefined : basename(tmp), "temp");
+    }
+  } finally {
+    await engine.close();
+  }
 });
 
 test("a crashed browser's folder is gone once close() resolves", async () => {

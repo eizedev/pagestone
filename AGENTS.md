@@ -70,8 +70,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 ## Layout
 
 - `src/` - the TypeScript source in four parts: `engine` (data, schema and tokens in, PDF out),
-  `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others, and `cli`, `server`
-  and `mcp` do not import from each other: code two of them need goes into `engine`.
+  `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others. `mcp` imports only
+  `engine` and the SDK; `cli` and `server` may import `mcp`, not each other: code both need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
 - `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the

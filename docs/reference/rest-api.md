@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
+description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1 and for MCP clients, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
 ---
 
 # REST API
@@ -70,8 +70,15 @@ to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other 
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
 that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
 open in a browser on the same machine can send it requests and make it render. The server does
-not check the `Host` header, so a page whose own name resolves to `127.0.0.1` can read the answers
-too.
+not check the `Host` header on its REST routes, so a page whose own name resolves to `127.0.0.1`
+can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
+
+**Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
+`https://reports.example.com`, with the path the proxy serves the server under, if any. The server
+names it in the links it returns, in its [start page](mcp.md#the-start-page), in a
+[webhook](webhooks.md#the-message) and as its
+[sign-in resource](mcp.md#signing-in-from-an-mcp-client). The MCP endpoint
+[needs it](mcp.md#over-http) there.
 
 ## Routes
 
@@ -82,12 +89,16 @@ too.
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
+| `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
+| `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
 | `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
 | `GET /v1/webhook-keys` | open | The public keys that [verify a webhook](webhooks.md#verifying-a-webhook), where webhooks are on: `{ "keys": ["whpk_..."] }`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
+| `GET /` | open | The [start page](mcp.md#the-start-page), unless `server.startPage` is `off`. |
+| `GET /.well-known/oauth-protected-resource/mcp` | open | With issuers, the [resource's metadata](mcp.md#signing-in-from-an-mcp-client) (RFC 9728). |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started or has work that ran past its time limit. It also does so while no issuer's keys are read on a server without static tokens, and once the server shuts down. `detail` names which, in fixed words. |
 
@@ -164,7 +175,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax`. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
-| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope` |
+| 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on `/mcp`, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
@@ -240,7 +251,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Time.** A job renders within `jobs.timeoutMs`, 5 min by default; the wait for its turn does not
   count. `limits.jobTimeoutMs` stays the limit of `/v1/render`.
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
-  from its end. After that, every route of the job answers 404.
+  from its end; a [linked PDF](mcp.md#the-pdf) for at most an hour. After that, every route of the
+  job answers 404.
 - **Storage.** The PDFs, and the request of each job that waits, are files in `jobs.dir`, readable
   by the server's user only. A request's file is removed once its job starts to render or ends; the
   waiting requests take up to `jobs.maxQueued` times `limits.requestBytes`, beside the PDFs'
@@ -252,8 +264,9 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   container, give `jobs.dir` a volume of its own with mode 0700, owned by the server's user; on
   Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
-  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it expires
-  or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
+  together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
+  [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
+  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
   A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request cannot
   be written to `jobs.dir`, such as on a full disk. The defaults and the measurement behind them are
   on [capacity](operations.md#capacity). A job takes its turn with the other renders, as its caller,
@@ -313,6 +326,10 @@ An installation from npm has no docs to serve.
   set it to the server's address and `/docs/`, such as `https://reports.example/docs/`.
 - **Only the server's own origin**: every page carries a content security policy that lets it
   load nothing from another host. The pages' links to other sites, such as GitHub, stay links.
+- **For agents**: `/docs/llms.txt` lists the pages, `/docs/llms-full.txt` holds them all in one
+  file, and each page has its Markdown beside it, such as `/docs/reference/rest-api/index.md`. Their
+  links are relative, so they also hold behind a proxy that serves the server under a path. The
+  copy names no address as its home: its pages have no canonical link, and it has no sitemap.
 
 ## The OpenAPI document
 

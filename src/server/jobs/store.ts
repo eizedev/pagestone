@@ -63,6 +63,11 @@ export interface JobRecord {
   readonly bytes?: number;
   /** Why a job failed: the problem /v1/render would have answered with. */
   readonly problem?: Problem;
+  /**
+   * A PDF of the MCP tool render_report, kept for its download link only: counted against
+   * jobs.maxLinkedPerOwner, not jobs.maxPerOwner, and kept for the link's hour.
+   */
+  readonly linked?: true;
   /** The webhook the caller gave, if any. */
   readonly webhook?: JobWebhook;
 }
