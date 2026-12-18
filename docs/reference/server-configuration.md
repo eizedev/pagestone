@@ -16,7 +16,7 @@ The settings and their check exist, but no command reads them yet. The REST serv
 setting a variable changes nothing, and the command line renders with the defaults.
 
 Each key has an environment variable made from it: `PAGESTONE_`, then the key in capitals with an
-underscore between its words and parts. A key nests in the configuration file one name per level. So `limits.budget.totalImagePixels` is
+underscore between its words and parts. So `limits.budget.totalImagePixels` is
 `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. How the server reads its configuration file, and
 which source wins when both set a key, is still being decided
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
@@ -69,8 +69,7 @@ the configuration file, limits.budget.page: There is no such setting. Did you me
 - An empty variable, or one of only spaces, counts as not set.
 - A variable that starts with `PAGESTONE_LIMITS_` but names no setting is a problem, so a typo
   does not leave a limit at its default unnoticed.
-- A problem quotes at most 40 characters of a wrong value, without control characters.
-
-- A name with a dot in it, in the configuration file, is a problem: nest each part as an object.
+- A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
+  characters.
 
 What the check lets through, the engine accepts, so a render will never fail for a wrong setting.

@@ -44,6 +44,15 @@ function shown(value: unknown): string {
   return JSON.stringify(clean.length > QUOTED ? `${clean.slice(0, QUOTED)}...` : clean);
 }
 
+/** The longest name a problem shows, and looks for a near setting to. */
+const NAMED = 80;
+
+/** A name from a file or the environment as a problem shows it: short and printable. */
+function named(name: string): string {
+  const clean = name.replace(UNPRINTABLE, "");
+  return clean.length > NAMED ? `${clean.slice(0, NAMED)}...` : clean;
+}
+
 /** What a setting allows, in words. */
 function range({ min, max }: Setting): string {
   return max === UNBOUNDED
@@ -76,6 +85,7 @@ function distance(a: string, b: string): number {
 
 /** " Did you mean ...?" with the nearest name, or "" when none is near enough to be a typo. */
 function didYouMean(name: string, names: Iterable<string>): string {
+  if (name.length > NAMED) return "";
   let best = "";
   // up to three edits: a slip of a letter or two, not another word
   let bestDistance = 4;
@@ -98,9 +108,10 @@ const GROUPS = new Set(
 
 /**
  * The settings of a parsed configuration file, named `source` in problems. Its keys nest as the
- * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level: a name
- * with a dot in it is a problem, so a file has one shape. Each value must be a JSON number in its
- * setting's range. Reading and parsing the file is the caller's.
+ * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level. This
+ * shape is provisional until #30 settles the file's format; a name with a dot is refused so that no
+ * second shape becomes interface meanwhile. Each value must be a JSON number in its setting's
+ * range. Reading and parsing the file is the caller's.
  */
 export function settingsFromObject(object: unknown, source: string): SettingsLayer {
   const values: Record<string, number> = {};
@@ -108,7 +119,7 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
   const walk = (node: Record<string, unknown>, prefix: string) => {
     for (const [name, value] of Object.entries(node)) {
       const key = prefix === "" ? name : `${prefix}.${name}`;
-      const at = `${source}, ${key}`;
+      const at = `${source}, ${named(key)}`;
       const setting = BY_KEY.get(key);
       if (name.includes(".")) {
         problems.push({ source: at, message: "A name holds a dot; nest each part as an object." });
@@ -152,7 +163,7 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
     const setting = BY_VARIABLE.get(variable);
     if (setting === undefined) {
       const message = `There is no such setting.${didYouMean(variable, BY_VARIABLE.keys())}`;
-      problems.push({ source: variable, message });
+      problems.push({ source: named(variable), message });
       continue;
     }
     const value = /^\d+$/.test(text) ? Number(text) : Number.NaN;

@@ -7,6 +7,8 @@ import { checkBlockLimits } from "../../src/engine/blocks/limits.ts";
 import { printBudget } from "../../src/engine/budget.ts";
 import { BLOCK_LIMITS, JOB_LIMITS, PRINT_BUDGET, REQUEST_BYTES } from "../../src/engine/index.ts";
 import { checkTimeout } from "../../src/engine/job.ts";
+import { builtinTemplates } from "../../src/engine/templates/builtin.ts";
+import { findTemplate } from "../../src/engine/templates/catalogue.ts";
 import {
   settingsFromEnvironment,
   settingsFromObject,
@@ -61,15 +63,6 @@ suite("the table", () => {
     assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
   });
 
-  test("without any setting, the server renders with the engine's defaults", () => {
-    assert.deepEqual(renderOptionsOf(serverSettingsOf()), {
-      timeoutMs: JOB_LIMITS.timeoutMs,
-      budget: PRINT_BUDGET,
-      blockLimits: BLOCK_LIMITS,
-    });
-    assert.equal(serverSettingsOf().requestBytes, REQUEST_BYTES);
-  });
-
   test("the engine accepts every value the check lets through, and refuses those it refuses", () => {
     for (const setting of SETTINGS) {
       const edges = [setting.min - 1, setting.min, setting.max, setting.max + 1];
@@ -84,6 +77,28 @@ suite("the table", () => {
         if (passed) assert.equal(layer.values[setting.key], value);
       }
     }
+  });
+});
+
+suite("what renderPdf gets", () => {
+  test("without any setting, the server renders with the engine's defaults", () => {
+    assert.deepEqual(renderOptionsOf(serverSettingsOf()), {
+      timeoutMs: JOB_LIMITS.timeoutMs,
+      budget: PRINT_BUDGET,
+      blockLimits: {},
+    });
+    assert.equal(serverSettingsOf().requestBytes, REQUEST_BYTES);
+  });
+
+  test("passes only the block limits the operator set, so a template's own still apply", () => {
+    const set = settingsOf(settingsFromEnvironment({ PAGESTONE_LIMITS_BLOCK_TABLE_ROWS: "500" }));
+    const { blockLimits } = renderOptionsOf(set);
+    assert.deepEqual(blockLimits, { tableRows: 500 });
+    // what templates/document.ts makes of report-landscape's own limit and the operator's
+    const landscape = findTemplate(builtinTemplates(), "report-landscape");
+    const merged = { ...landscape.blockLimits, ...checkBlockLimits(blockLimits) };
+    assert.equal(merged.pivotValueColumns, 18);
+    assert.equal(BLOCK_LIMITS.pivotValueColumns, 12);
   });
 });
 

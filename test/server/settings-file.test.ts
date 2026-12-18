@@ -64,3 +64,13 @@ test("a name with a dot in it is a problem: a file has one shape", () => {
   ]);
   assert.deepEqual(layer.values, {});
 });
+
+test("shows a wrong name short and without control characters", () => {
+  const layer = settingsFromObject(
+    { [`\u001b[2J${"x".repeat(100)}`]: 1 },
+    "the configuration file",
+  );
+  assert.deepEqual(linesOf(layer), [
+    `the configuration file, [2J${"x".repeat(77)}...: There is no such setting.`,
+  ]);
+});

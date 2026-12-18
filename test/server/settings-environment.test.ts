@@ -2,7 +2,6 @@
 // setting, and each problem names the variable.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BLOCK_LIMITS } from "../../src/engine/index.ts";
 import { settingsFromEnvironment } from "../../src/server/settings-check.ts";
 import { linesOf, settingsOf } from "./helpers.ts";
 test("sets a limit; an empty variable counts as not set; spaces around are dropped", () => {
@@ -13,7 +12,7 @@ test("sets a limit; an empty variable counts as not set; spaces around are dropp
     }),
   );
   assert.equal(settings.budget.pages, 250);
-  assert.equal(settings.blockLimits.tableRows, BLOCK_LIMITS.tableRows);
+  assert.deepEqual(settings.blockLimits, {});
 });
 
 test("leaves the other PAGESTONE_ variables to their own readers", () => {

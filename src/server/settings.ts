@@ -34,7 +34,12 @@ export interface ServerSettings {
   /** The most milliseconds one render may take. */
   readonly jobTimeoutMs: number;
   readonly budget: PrintBudget;
-  readonly blockLimits: BlockLimits;
+  /**
+   * Only the block limits the operator set. A template's own block limits apply where the operator
+   * set none (checkBlockLimits), such as the 18 pivot columns of report-landscape, so the defaults
+   * must not stand in for the rest.
+   */
+  readonly blockLimits: Partial<BlockLimits>;
 }
 
 /** The group every key of this table is in. */
@@ -120,8 +125,9 @@ const DEFAULTS: SettingValues = Object.freeze(
 );
 
 /**
- * The settings as the server uses them: the checked values, the defaults in place of the rest. It
- * checks nothing: give it only values that resolveSettings (settings-check.ts) has checked.
+ * The settings as the server uses them: the checked values, the defaults in place of the rest,
+ * except the block limits, which hold only what was set. It checks nothing: give it only values
+ * that resolveSettings (settings-check.ts) has checked.
  */
 export function serverSettingsOf(values: SettingValues = {}): ServerSettings {
   const all = { ...DEFAULTS, ...values };
@@ -133,7 +139,13 @@ export function serverSettingsOf(values: SettingValues = {}): ServerSettings {
   return Object.freeze({
     ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
     budget: group("limits.budget", PRINT_BUDGET),
-    blockLimits: group("limits.block", BLOCK_LIMITS),
+    blockLimits: Object.freeze(
+      Object.fromEntries(
+        keysOf(BLOCK_LIMITS)
+          .filter((name) => Object.hasOwn(values, `limits.block.${name}`))
+          .map((name) => [name, values[`limits.block.${name}`]]),
+      ),
+    ),
   });
 }
 
