@@ -50,15 +50,22 @@ A render with the default settings makes no connection, whatever the template, c
 - Chromium's own background services, such as its update and safe-browsing checks, are switched
   off, and Pagestone refuses a browser that runs with one of them on. A test sees no request from
   Chromium while it starts, prints and idles ([printing](concepts/printing.md#background-services)).
-- Validation uses the JSON Schemas that come with Pagestone and never fetches one; a test fails on
-  any fetch ([#11](https://github.com/eizedev/pagestone/issues/11)). The server serves them under
-  `/v1/schemas/` itself ([#39](https://github.com/eizedev/pagestone/issues/39)).
+- Validation uses the JSON Schemas that come with Pagestone and never fetches one. The server
+  serves them under `/v1/schemas/` itself ([REST API](reference/rest-api.md#the-schemas)).
 - The docs and schema base URLs only appear in links and `$id` values. Pagestone never fetches them.
 - The docs the image serves under `/docs` load nothing from another host
   ([#38](https://github.com/eizedev/pagestone/issues/38)).
 
-An end-to-end test prints each default template in a container without network access
-([#39](https://github.com/eizedev/pagestone/issues/39)).
+Two tests hold this:
+
+- A test validates and renders a request with every block type, a diagram included, and the
+  example of each built-in template with the real print browser. While it runs, every fetch,
+  socket connection and DNS lookup of the process's main thread throws
+  ([`test/engine/offline.test.ts`](https://github.com/eizedev/pagestone/blob/main/test/engine/offline.test.ts)).
+- The container image's check in CI prints the example of each built-in template in a container
+  without a network, where no part of Pagestone can connect, its template worker and its browser
+  included. The server in that container serves its schemas and renders
+  ([`image-check.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/image-check.yml)).
 
 ## Targets the operator configures or switches on
 

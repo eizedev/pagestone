@@ -1,17 +1,7 @@
 // Charts with ECharts, rendered on the server to SVG without a browser: ECharts' server-side mode
-// (`ssr: true` with the SVG renderer). Only the chart types and components Pagestone uses are
-// registered. The chart is checked against its limits before ECharts sees it, ECharts gets an
-// option Pagestone built (never one from the caller), and its SVG passes the chart's profile of
-// the SVG check (svg/chart.ts).
-import { BarChart, GaugeChart, HeatmapChart, LineChart, PieChart } from "echarts/charts";
-import {
-  GridComponent,
-  LegendComponent,
-  TitleComponent,
-  VisualMapComponent,
-} from "echarts/components";
-import { init, use } from "echarts/core";
-import { SVGRenderer } from "echarts/renderers";
+// (`ssr: true` with the SVG renderer), from the build in library.ts. The chart is checked against
+// its limits before ECharts sees it, ECharts gets an option Pagestone built (never one from the
+// caller), and its SVG passes the chart's profile of the SVG check (svg/chart.ts).
 import { tokens } from "../../tokens/generated/default.ts";
 import { cssPixels } from "../../tokens/values.ts";
 import { checkChart } from "../check.ts";
@@ -27,12 +17,10 @@ import { SvgRefusal } from "../../svg/refusal.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
+import { init } from "./library.ts";
 import "./measure.ts";
 import type { Context, EChartsOption } from "./options.ts";
 import { gaugeOption, pieOption } from "./round.ts";
-
-use([BarChart, GaugeChart, HeatmapChart, LineChart, PieChart]);
-use([GridComponent, LegendComponent, TitleComponent, VisualMapComponent, SVGRenderer]);
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
 export interface ChartRenderOptions {

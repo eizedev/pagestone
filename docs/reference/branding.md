@@ -25,7 +25,7 @@ variable. They are not keys of the [configuration file](configuration.md) yet
 | --- | --- | --- | --- |
 | `name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI and MCP titles once they exist |
 | `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link |
-| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema, which the REST API's OpenAPI document refers to; the server serves the schemas with [#39](https://github.com/eizedev/pagestone/issues/39) |
+| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address, such as `https://reports.example/v1/schemas/`, points them to its copies |
 | `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the server and the MCP server: the path of a PNG file, read by them once [#40](https://github.com/eizedev/pagestone/issues/40) is built |
 | `logo` | `PAGESTONE_BRANDING_LOGO` | none | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name. `none` removes it |
 | `support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line that says where to get help: under the help of the command line and after an unexpected error. `none` removes it |
@@ -82,7 +82,7 @@ links or none:
 ```bash
 export PAGESTONE_BRANDING_NAME="Acme Reports"
 export PAGESTONE_BRANDING_DOCS_URL=none
-export PAGESTONE_BRANDING_SCHEMA_BASE_URL=https://reports.example/schemas/
+export PAGESTONE_BRANDING_SCHEMA_BASE_URL=https://reports.example/v1/schemas/
 export PAGESTONE_BRANDING_SUPPORT="Help: reports-team@example.com"
 ```
 
