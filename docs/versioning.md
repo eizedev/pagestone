@@ -69,9 +69,9 @@ an optional field, a route or a flag, is not breaking.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
 - **Settings**: the environment variables with the prefix `PAGESTONE_`, with the unit and meaning
-  of each, and the keys of the configuration file once its format is documented
-  ([#30](https://github.com/eizedev/pagestone/issues/30)). From 1.0.0, a renamed setting is
-  deprecated, and Pagestone still reads the old name.
+  of each, the `--config` option and `PAGESTONE_CONFIG`, and the keys of the configuration file
+  with its schema `config-1.json` ([configuration](reference/configuration.md)). From 1.0.0, a
+  renamed setting is deprecated, and Pagestone still reads the old name.
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
 - **Limits and defaults**: the [limits of a document](reference/schemas.md#limits), the fixed

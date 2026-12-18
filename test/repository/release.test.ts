@@ -5,10 +5,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { releaseTsc } from "../../scripts/build.ts";
+import { fileURLToPath } from "node:url";
+import { releaseTsc, VENDORED } from "../../scripts/build.ts";
 import { packProblems } from "../../scripts/stage-package.ts";
+import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
 
 const root = new URL("../../", import.meta.url);
+/** The files of dependencies the package carries, which every package must hold. */
+const CARRIED = VENDORED.map(({ to }) => to);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
   version: string;
   private?: boolean;
@@ -26,6 +30,7 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
         "dist/engine/index.d.ts",
         "dist/engine/tokens/generated/default.css",
         "dist/engine/templates/builtin/report.liquid",
+        ...CARRIED,
       ],
       [
         "src/engine/index.ts",
@@ -40,7 +45,14 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
 test("packProblems names sources, tests and anything else outside dist/", () => {
   assert.deepEqual(
     packProblems(
-      ["package.json", "dist/engine/index.js", "src/engine/index.ts", "dist/engine/x.ts", ".env"],
+      [
+        "package.json",
+        "dist/engine/index.js",
+        "src/engine/index.ts",
+        "dist/engine/x.ts",
+        ".env",
+        ...CARRIED,
+      ],
       [],
     ),
     [
@@ -57,7 +69,12 @@ test("packProblems names a file of src/ that is not TypeScript and is missing fr
     "src/engine/blocks/blocks.css",
     "src/engine/templates/builtin/report.liquid",
   ];
-  const packed = ["package.json", "dist/engine/index.js", "dist/engine/blocks/blocks.css"];
+  const packed = [
+    "package.json",
+    "dist/engine/index.js",
+    "dist/engine/blocks/blocks.css",
+    ...CARRIED,
+  ];
   assert.deepEqual(packProblems(packed, sources), [
     "dist/engine/templates/builtin/report.liquid is missing: src/engine/templates/builtin/report.liquid is not in the package",
   ]);
@@ -68,7 +85,21 @@ test("packProblems names a file of src/ that is not TypeScript and is missing fr
 });
 
 test("packProblems fails a package without a built module", () => {
-  assert.deepEqual(packProblems(["package.json", "README.md"], []), ["dist/ holds no module"]);
+  assert.deepEqual(packProblems(["package.json", "README.md", ...CARRIED], []), [
+    "dist/ holds no module",
+  ]);
+});
+
+test("the package carries Mermaid's browser build with its licences, where the engine reads it", () => {
+  const packed = ["package.json", "dist/engine/index.js"];
+  assert.deepEqual(
+    packProblems(packed, []),
+    CARRIED.map((path) => `${path} is missing: the build copies it from node_modules/`),
+  );
+  assert.ok(CARRIED.some((path) => path.endsWith("/LICENSE")));
+  // the engine's module sits in dist/ as in src/, so its address names the copy the build makes
+  const engineReads = fileURLToPath(VENDORED_MERMAID).replace(fileURLToPath(root), "");
+  assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
 });
 
 test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {

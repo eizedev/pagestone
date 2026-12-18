@@ -83,5 +83,5 @@ limit's code and points at the block's `content`, such as `/report/sections/0/bl
 
 The table cells of every text block also count towards the report's print budget, with those of its
 tables and pivots. So do the elements and the bytes of the sanitised HTML of every text block
-([text elements and bytes](limits.md#the-print-budget)). The server's settings will make these
-limits adjustable ([#30](https://github.com/eizedev/pagestone/issues/30)).
+([text elements and bytes](limits.md#the-print-budget)). The limits of each text block in the
+table above are not settings yet ([#237](https://github.com/eizedev/pagestone/issues/237)).

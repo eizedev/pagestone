@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
 ---
 
 # Limits
@@ -23,7 +23,7 @@ There are two layers:
 | `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
 | `totalTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the sanitised HTML of all text blocks of the report |
 | `pages` | 100 | the pages of the PDF |
-| `images` | 20 | the image and SVG blocks of the report |
+| `images` | 20 | the image and SVG blocks of the report, and each cover's logo |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |
@@ -67,20 +67,20 @@ There are two layers:
   the job fails.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
-  chart, also in a column of a `columns` block. Each block type names in one place what it counts,
-  so a new type cannot leave the budget out, and the blocks are counted before the first one
-  renders.
-- **Image pixels.** Each `image` block counts its pixels, read from its file's header before
-  anything decodes it. Unlike the count of images, they are counted as each block renders, since
-  only the file says them; Chromium is still not touched. 50 million pixels are two images at the
-  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it counts as an
-  image, with its drawing cost and its bytes.
+  chart, also in a column of a `columns` block. A cover with a logo, its own or the operator's,
+  counts as one image too. Each block type names in one place what it counts, so a new type cannot
+  leave the budget out, and the blocks are counted before the first one renders.
+- **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its file's
+  header before anything decodes it. Unlike the count of images, they are counted as each block
+  renders, since only the file says them; Chromium is still not touched. 50 million pixels are two
+  images at the [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it
+  counts as an image, with its drawing cost and its bytes.
 - **Image bytes.** The document carries each picture as text, and Node.js and Chromium hold that
   text several times on its way to the print. So the bytes cost memory of their own, which the
   pixels do not bound: a small picture that does not compress has few pixels and many bytes. Each
-  `image` block counts the bytes of its file as it renders. 16 MiB hold one picture at the
-  [limit of one image](../reference/blocks.md#image) of 10 MiB. The bytes of SVG drawings count
-  against `totalSvgBytes` instead.
+  `image` block and each cover's logo counts the bytes of its file as it renders. 16 MiB hold one
+  picture at the [limit of one image](../reference/blocks.md#image) of 10 MiB. The bytes of SVG
+  drawings count against `totalSvgBytes` instead.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
@@ -248,14 +248,27 @@ budget allows, and fails on it. An operator who raises the budget may need to ra
 
 The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) say more about each.
 
+## The size of a request
+
+A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
+such as a large log, costs no memory. The command line holds a request file to the same bound
+([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
+([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
+under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
+
 ## Setting the limits
 
-The limits are the operator's. A request cannot change them. The settings of the server's
-configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
-command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
-`blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts. A block limit must be a whole number of at least 1. A wrong value or an
-unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+The limits are the operator's. A request cannot change them. The settings set the size of a
+request, the time of a render, the print budget and the limits of each block, in a configuration
+file or in environment variables. The command line reads them, and the REST server will read the
+same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+[configuration](../reference/configuration.md) lists each with its key, its environment variable
+and its default. A budget limit
+must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
+be a whole number of at least 1. Code that calls the engine's
+`renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
+name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
@@ -268,4 +281,4 @@ Each step has limits on the page of its topic:
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
 - [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
 - [templates](templates.md#limits): time, memory and output of the template's worker
-- [schemas](../reference/schemas.md#limits): the size of the request itself
+- [schemas](../reference/schemas.md#limits): the nesting, values and lists of each document of a request

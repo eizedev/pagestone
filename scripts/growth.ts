@@ -45,7 +45,7 @@ import {
   measurePackage,
   measureUnused,
 } from "./growth/measure.ts";
-import { buildPackage } from "./build.ts";
+import { buildPackage, VENDORED } from "./build.ts";
 import {
   EMPTY_BASELINE,
   compareCounts,
@@ -100,7 +100,15 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * copied in. So it has room for the code to come.
  * It is wide until the release; #43 sets the final value from the measured package.
  */
-export const PACKAGE_BUDGET_KIB = 835;
+export const PACKAGE_BUDGET_KIB = 877;
+
+/**
+ * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
+ * so the package budget keeps watching the package's own files (VENDORED in scripts/build.ts).
+ * Mermaid's browser build with its licences takes 5,626 KiB with Mermaid 12.4.1; the room above it
+ * is for the bundled ECharts modules of #226, about 1.1 MiB more. Past that, a raise is a decision.
+ */
+export const VENDORED_BUDGET_KIB = 7000;
 
 /**
  * The most the container image (docker/Dockerfile) may take, in MiB: its files, as `du` counts
@@ -131,7 +139,7 @@ const ADVICE: Record<string, string> = {
     'Move the copied code into one function or module that both places import (AGENTS.md, "One place per fact"). If jscpd is wrong, a maintainer decides on an ignore in .jscpd.json.',
   docs: `The page grew. ${STOP} Then reshape it: move detail to a page of its own and link it, write a list or a table instead of prose, or move a section to the page that owns its topic. ${OR_RAISE} Lines per page: ${DOCS_LIMIT_TEXT}.`,
   image: `The container image is over its budget of ${String(IMAGE_BUDGET_MIB)} MiB. Look for what should not be in it, such as a build tool, a package cache or a second browser: \`docker history ${IMAGE_TAG}\` lists the size of each step. If all of it belongs, propose a raise of IMAGE_BUDGET_MIB in scripts/growth.ts with the measurement in the pull request; a maintainer decides (AGENTS.md, "Growth tolerance").`,
-  package: `The package is over its budget of ${String(PACKAGE_BUDGET_KIB)} KiB. Check the list above for files that should not ship, and the "files" list in package.json. If all of it belongs, raise PACKAGE_BUDGET_KIB in scripts/growth.ts within the growth tolerance in AGENTS.md, with the measurement in the pull request.`,
+  package: `The package is over its budget of ${String(PACKAGE_BUDGET_KIB)} KiB, or the files it carries from dependencies over theirs of ${String(VENDORED_BUDGET_KIB)} KiB. Check the list above for files that should not ship, and the "files" list in package.json. If all of it belongs, raise PACKAGE_BUDGET_KIB in scripts/growth.ts within the growth tolerance in AGENTS.md, with the measurement in the pull request; VENDORED_BUDGET_KIB is a maintainer's decision.`,
 };
 
 interface Guard {
@@ -145,19 +153,39 @@ interface Guard {
 
 const kib = (bytes: number) => Math.round((bytes / 1024) * 10) / 10;
 
-/** The package's size, with its largest files when it is over the budget. */
+/** The files of dependencies the package carries, counted against their own budget. */
+const CARRIED = new Set(VENDORED.map(({ to }) => to));
+
+/**
+ * The package's own size and that of the files it carries from dependencies, each against its
+ * budget, with the largest files of one that is over it.
+ */
 function checkPackage(): Comparison {
   // the package holds the release build, so the guard measures that, not an empty or stale dist/
   buildPackage();
-  const { unpackedSize, files } = measurePackage(root);
-  const size = `${String(kib(unpackedSize))} KiB in ${String(files.length)} files`;
-  console.log(`package: ${size}, budget ${String(PACKAGE_BUDGET_KIB)} KiB`);
-  if (unpackedSize <= PACKAGE_BUDGET_KIB * 1024) return { grew: [], stale: [] };
-  const largest = [...files].sort((a, b) => b.size - a.size).slice(0, 10);
-  return {
-    grew: [size, ...largest.map((f) => `  ${f.path}: ${String(kib(f.size))} KiB`)],
-    stale: [],
-  };
+  const { files } = measurePackage(root);
+  const parts = [
+    {
+      name: "package",
+      budget: PACKAGE_BUDGET_KIB,
+      files: files.filter((f) => !CARRIED.has(f.path)),
+    },
+    {
+      name: "carried",
+      budget: VENDORED_BUDGET_KIB,
+      files: files.filter((f) => CARRIED.has(f.path)),
+    },
+  ];
+  const grew: string[] = [];
+  for (const { name, budget, files: part } of parts) {
+    const bytes = part.reduce((sum, file) => sum + file.size, 0);
+    const size = `${String(kib(bytes))} KiB in ${String(part.length)} files`;
+    console.log(`${name}: ${size}, budget ${String(budget)} KiB`);
+    if (bytes <= budget * 1024) continue;
+    const largest = [...part].sort((a, b) => b.size - a.size).slice(0, 10);
+    grew.push(size, ...largest.map((f) => `  ${f.path}: ${String(kib(f.size))} KiB`));
+  }
+  return { grew, stale: [] };
 }
 
 /** The container image's size against its budget. */

@@ -13,32 +13,43 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   appendFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildPackage } from "./build.ts";
+import { buildPackage, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
 /** What the release build writes into dist/: modules, their type declarations, stylesheets, templates. */
 const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
 
+/** The files of dependencies the build copies into the package (VENDORED in build.ts). */
+const CARRIED = VENDORED.map(({ to }) => to);
+
 /**
- * Each path of the tarball that does not belong in it, an empty dist/, and each file of src/ that
- * is not TypeScript, such as a stylesheet or a template, but is missing from dist/: tsc copies
- * none of them, the build copies them beside the modules, and the engine reads them at run time.
+ * Each path of the tarball that does not belong in it, an empty dist/, each file of src/ that is
+ * not TypeScript, such as a stylesheet or a template, but is missing from dist/ (tsc copies none of
+ * them, the build copies them beside the modules, and the engine reads them at run time), and each
+ * file of a dependency the package carries but lacks.
  */
 export function packProblems(paths: readonly string[], sources: readonly string[]): string[] {
   const problems = paths
-    .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path))
+    .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path) && !CARRIED.includes(path))
     .map((path) => `${path} does not belong in the package`);
-  if (!paths.some((path) => path.endsWith(".js"))) problems.push("dist/ holds no module");
+  for (const path of CARRIED.filter((carried) => !paths.includes(carried))) {
+    problems.push(`${path} is missing: the build copies it from node_modules/`);
+  }
+  // Mermaid's script is no module of the package
+  const modules = paths.filter((path) => path.endsWith(".js") && !CARRIED.includes(path));
+  if (modules.length === 0) problems.push("dist/ holds no module");
   for (const source of sources.filter((path) => !path.endsWith(".ts"))) {
     const built = source.replace(/^src\//, "dist/");
     if (!paths.includes(built))
@@ -123,6 +134,13 @@ async function checkInstalled(
     await import(pathToFileURL(join(installed, path)).href);
   }
   await renderInstalled(installed, request);
+  for (const { to } of VENDORED) {
+    if (statSync(join(installed, to)).size === 0) throw new Error(`${to} is empty`);
+  }
+  // the package carries Mermaid's one file, so installing it pulls in no Mermaid (#101)
+  if (existsSync(join(clean, "node_modules", "mermaid"))) {
+    throw new Error("installing the package installed Mermaid, which it carries itself");
+  }
 }
 
 interface Packed {

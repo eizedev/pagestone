@@ -207,7 +207,7 @@ export async function renderDocument(
   let sections: Section[] = [];
   if (placesBlocks) {
     // what each block places is counted first, so a report with too many diagrams draws none
-    countReport(input.report, budget);
+    countReport(input.report, budget, context);
     const drawn = await job.step("diagrams", (signal) =>
       drawDiagrams(input.report, options.mermaid, budget, signal),
     );

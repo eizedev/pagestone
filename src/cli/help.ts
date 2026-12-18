@@ -19,13 +19,17 @@ Options:
   -h, --help          Show this help, or a command's with "{command} <command> --help".
   --version           Show the version.
 
-Exit codes: 0 done, 1 the request cannot be rendered as sent, 2 wrong usage, 3 a file
-cannot be read or written, 4 the print browser cannot be installed or started, 5 an
-unexpected error.`;
+Exit codes: 0 done, 1 the request cannot be rendered as sent, 2 wrong usage or a wrong
+setting, 3 a file cannot be read or written, 4 the print browser cannot be installed or
+started, 5 an unexpected error.`;
 
 const REQUEST = `The request is a JSON file, or standard input when it is "-" or left out.`;
 
 const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
+
+const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
+                      file PAGESTONE_CONFIG names, if any. A variable such as
+                      PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
 
 const RENDER = `Usage: {name} render [request] [options]
 
@@ -39,6 +43,7 @@ Options:
                       without content. Once per data set.
   --root <folder>     The folder every --data file must lie in. Default: the request
                       file's folder; for standard input, the current folder.
+${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
@@ -48,6 +53,7 @@ Checks a render request against the schemas and lists every error, without print
 ${REQUEST}
 
 Options:
+${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 

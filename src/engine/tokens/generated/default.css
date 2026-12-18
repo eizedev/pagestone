@@ -49,4 +49,6 @@
   --ps-page-margin-bottom: 20mm;
   --ps-page-margin-inside: 20mm;
   --ps-page-margin-outside: 20mm;
+  --ps-logo-width: 60mm;
+  --ps-logo-height: 18mm;
 }
