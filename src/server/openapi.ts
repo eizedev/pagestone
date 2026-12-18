@@ -58,6 +58,11 @@ const GET_PATHS = {
   },
 };
 
+/** The answer of a render or a check the server has no room or no time for. */
+const BUSY = problem(
+  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
+);
+
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
   return {
@@ -72,6 +77,7 @@ function postPaths(schema: string) {
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
+          "429": BUSY,
           "503": problem("The print engine failed on its own; try again later."),
         },
       },
@@ -79,7 +85,8 @@ function postPaths(schema: string) {
     "/v1/validate": {
       post: {
         operationId: "validate",
-        summary: "Check a request against the schemas without rendering it.",
+        summary:
+          "Check a request against the schemas, then read its data and render its blocks as a render does, without printing.",
         requestBody: requestBody(schema),
         responses: {
           "200": jsonAnswer("The request is valid.", {
@@ -88,6 +95,7 @@ function postPaths(schema: string) {
             properties: { valid: { const: true } },
           }),
           ...BODY_PROBLEMS,
+          "429": BUSY,
         },
       },
     },

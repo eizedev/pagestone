@@ -15,7 +15,7 @@ import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { check, render, type Renderer } from "./render.ts";
+import { admit, check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 
@@ -39,6 +39,8 @@ export interface Routes extends Renderer {
    * and the only one who sees them. Without sign-in every caller is the same one.
    */
   readonly ownerOf: (said: Said) => string;
+  /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
+  readonly callerOf: (message: IncomingMessage, said: Said) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -77,20 +79,35 @@ export interface Route {
 /** The health probes, which write no log line. */
 const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
 
+/**
+ * What `work` makes of the request in the body, a render or a check, in the caller's turn. A
+ * request the server has no room for is refused before its body is read, and past the time limit
+ * the answer is `job-timeout`.
+ */
+async function inTurn<T>(
+  message: IncomingMessage,
+  response: ServerResponse,
+  routes: Routes,
+  said: Said,
+  work: (sent: Sent, routes: Routes, gone: AbortSignal, caller: string) => Promise<T>,
+): Promise<T> {
+  // made before the body is read, so a caller that leaves between its last byte and its turn is
+  // noticed too
+  const gone = goneSignal(response);
+  const caller = routes.callerOf(message, said);
+  admit(routes, caller);
+  return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
+    throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
+  });
+}
+
 /** Each route without a part of its own, by its path, with its methods. */
 const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
     scope: "render",
     methods: {
-      POST: async (message, response, routes) => {
-        // made before the body is read, so a caller that leaves between its last byte and its turn
-        // is noticed too
-        const gone = goneSignal(response);
-        const pdf = await render(await sent(message, routes), routes, gone).catch(
-          (error: unknown) => {
-            throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
-          },
-        );
+      POST: async (message, response, routes, { said }) => {
+        const pdf = await inTurn(message, response, routes, said, render);
         response.writeHead(200, {
           ...COMMON_HEADERS,
           "content-type": "application/pdf",
@@ -103,11 +120,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/validate": {
     scope: "render",
     methods: {
-      POST: async (message, response, routes) => {
-        const gone = goneSignal(response);
-        await check(await sent(message, routes), routes, gone).catch((error: unknown) => {
-          throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
-        });
+      POST: async (message, response, routes, { said }) => {
+        await inTurn(message, response, routes, said, check);
         json(response, 200, { valid: true });
       },
     },
