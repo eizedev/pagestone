@@ -3,12 +3,14 @@
 // only by scripts/tokens.ts); every other file of src/, such as the generated token stylesheet,
 // is copied beside it, since tsc copies nothing. dist/ starts empty: tsc leaves the output of
 // deleted sources behind. The files of a dependency the package carries itself (VENDORED) are
-// copied into dist/vendor/. scripts/stage-package.ts and the growth guard's package budget build
-// through here.
+// copied into dist/vendor/; ECharts' build gets plainNames on the way
+// (src/engine/charts/echarts/plain-names.ts). scripts/stage-package.ts and the growth guard's
+// package budget build through here.
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { plainNames } from "../src/engine/charts/echarts/plain-names.ts";
 import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -40,11 +42,20 @@ export function releaseTsc(
  * #226) to every installation. Both stay devDependencies, so updates and advisories still reach
  * the repository. The growth guard counts these files apart from the package's own.
  */
-export const VENDORED: readonly { readonly from: string; readonly to: string }[] = [
+export const VENDORED: readonly {
+  readonly from: string;
+  readonly to: string;
+  /** A change the copy gets, which fails the build when it does not fit the file. */
+  readonly patch?: (source: string) => string;
+}[] = [
   { from: "mermaid/dist/mermaid.min.js", to: "dist/vendor/mermaid/mermaid.min.js" },
   { from: "mermaid/LICENSE", to: "dist/vendor/mermaid/LICENSE" },
   { from: "mermaid/THIRD_PARTY_NOTICES", to: "dist/vendor/mermaid/THIRD_PARTY_NOTICES" },
-  { from: "echarts/dist/echarts.esm.min.mjs", to: "dist/vendor/echarts/echarts.esm.min.mjs" },
+  {
+    from: "echarts/dist/echarts.esm.min.mjs",
+    to: "dist/vendor/echarts/echarts.esm.min.mjs",
+    patch: plainNames,
+  },
   { from: "echarts/LICENSE", to: "dist/vendor/echarts/LICENSE" },
   { from: "echarts/NOTICE", to: "dist/vendor/echarts/NOTICE" },
   // code from d3, which ECharts' LICENSE names and points to this file for
@@ -92,9 +103,11 @@ export function buildPackage(): void {
     recursive: true,
     filter: (path) => !path.endsWith(".ts"),
   });
-  for (const { from, to } of VENDORED) {
+  for (const { from, to, patch } of VENDORED) {
     mkdirSync(dirname(join(root, to)), { recursive: true });
-    cpSync(join(root, "node_modules", from), join(root, to));
+    const source = join(root, "node_modules", from);
+    if (patch === undefined) cpSync(source, join(root, to));
+    else writeFileSync(join(root, to), patch(readFileSync(source, "utf8")));
   }
   writeManifests();
 }

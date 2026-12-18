@@ -86,21 +86,44 @@ const ENTRY = /^dist\/[^/]+\/index\.js$/;
  * Renders a small report's HTML with the installed engine, as renderPdf does before it prints, so
  * no Chromium is needed: the template worker starts, the templates and stylesheets are read from
  * dist/, and the bundled fonts from the installed Fontsource packages. The print itself is not
- * checked here; the tests print in Chromium.
+ * checked here; the tests print in Chromium. The report's chart draws with the package's copy of
+ * ECharts.
  */
 async function renderInstalled(installed: string, request: object): Promise<void> {
   const engine = (await import(
     pathToFileURL(join(installed, "dist/engine/index.js")).href
   )) as typeof import("../src/engine/index.ts");
+  const before = builtins();
   const checked = engine.validateRequest(request);
   if (!checked.valid) throw new Error("the installed engine refuses the staging request");
+  const locale = engine.resolveLocale(checked.value.locale);
+  const tables = engine.readDataSets(checked.value.data, { timeZone: locale.timeZone });
   const html = await engine.renderDocument(checked.value, {
-    locale: engine.resolveLocale(checked.value.locale),
-    data: () => undefined,
+    locale,
+    data: (name) => tables.get(name),
   });
-  for (const expected of ['font-family: "Inter"', 'font-family: "JetBrains Mono"', "Staged"]) {
+  for (const expected of [
+    'font-family: "Inter"',
+    'font-family: "JetBrains Mono"',
+    "Staged",
+    "__proto__",
+  ]) {
     if (!html.includes(expected)) throw new Error(`the rendered HTML lacks ${expected}`);
   }
+  if (builtins() !== before) throw new Error("drawing the chart changed Object.prototype");
+}
+
+/** The own field names of Object.prototype and of its functions, to see a field added to them. */
+function builtins(): string {
+  const prototype = Object.prototype as Record<string, unknown>;
+  const names = Object.getOwnPropertyNames(prototype);
+  return JSON.stringify([
+    names,
+    ...names.map((name) => {
+      const each = Object.getOwnPropertyDescriptor(prototype, name)?.value as unknown;
+      return typeof each === "function" ? Object.getOwnPropertyNames(each) : [];
+    }),
+  ]);
 }
 
 /**
@@ -163,8 +186,20 @@ async function checkInstalled(
   });
   run("npx", ["--no", "pagestone", "--version"], clean);
   const heading = { type: "heading", text: "Staged" };
-  const report = { schemaVersion: 1, title: "Staged", sections: [{ blocks: [heading] }] };
-  const request = { schemaVersion: 1, report };
+  // a chart from the package's copy of ECharts, its categories named as Object.prototype's fields
+  const chart = {
+    type: "chart",
+    chart: "bar",
+    data: "names",
+    category: "name",
+    series: [{ column: "n" }],
+  };
+  const names = "name,n\n__proto__,1\ntoString,2\n";
+  const report = { schemaVersion: 1, title: "Staged", sections: [{ blocks: [heading, chart] }] };
+  const data = [
+    { name: "names", format: "csv", content: names, types: [{ column: "n", type: "number" }] },
+  ];
+  const request = { schemaVersion: 1, report, data };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
   run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
