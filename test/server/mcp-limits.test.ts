@@ -162,6 +162,27 @@ test("answers subscriptions/listen with an error instead of a stream that stays 
     const reply = (await answer.json()) as { id: number; error: { code: number } };
     assert.equal(reply.id, 7);
     assert.equal(reply.error.code, -32601);
+    const listen = (body: string) =>
+      fetch(new URL("/mcp", running.server.url), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": "2026-07-28",
+        },
+        body: Buffer.from(body, "latin1"),
+        signal: AbortSignal.timeout(5000),
+      });
+    // a byte that is not UTF-8 must not make the check read other JSON than the SDK
+    const hidden = await listen(
+      '{"jsonrpc":"2.0","id":1,"method":"subscriptions/listen","params":{"x":"\xff"}}',
+    );
+    assert.equal(hidden.status, 400);
+    assert.equal(((await hidden.json()) as { code: string }).code, "request-syntax");
+    const notification = await listen(
+      '{"jsonrpc":"2.0","method":"subscriptions/listen","params":{}}',
+    );
+    assert.equal(notification.status, 202);
   } finally {
     await running.server.close();
   }

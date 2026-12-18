@@ -42,9 +42,7 @@ function toolProblem(error: unknown, routes: Routes): ToolProblem {
   const hint =
     error instanceof JobTimeoutError
       ? "Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
-      : problem.code === "server-busy"
-        ? "Try again after retryAfterSeconds. Finished jobs count until they expire: cancel_job removes one whose PDF the user has."
-        : problem.hint;
+      : problem.hint;
   return {
     ...problem,
     ...(hint === undefined ? {} : { hint }),
@@ -112,7 +110,7 @@ async function renderKept(
   at.reached(record.id);
   if (gone.aborted) {
     // nobody gets its link: it holds no room until it expires
-    await routes.jobs.cancel(at.owner, record.id);
+    await routes.jobs.cancel(at.owner, record.id).catch(() => undefined);
     throw gone.reason;
   }
   // a kept job always has its PDF (Jobs.keep)
@@ -139,11 +137,9 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
     cancel: (id) =>
       outcome(
         async () => {
-          const { state } = await routes.jobs.get(at.owner, id);
+          const done = await routes.jobs.cancel(at.owner, id);
           at.reached(id);
-          await routes.jobs.cancel(at.owner, id);
-          const waiting = state === "queued" || state === "running";
-          return { id, done: waiting ? ("cancelled" as const) : ("removed" as const) };
+          return { id, done };
         },
         routes,
         at,

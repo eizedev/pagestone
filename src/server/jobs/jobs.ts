@@ -125,6 +125,7 @@ export class Jobs {
       throw busy(
         `The caller holds ${String(maxPerOwner)} jobs, the most jobs.maxPerOwner allows.`,
         secondsUntil(freed(own), now),
+        REMOVE_HINT,
       );
     }
     const queued = all.filter((job) => job.state === "queued");
@@ -142,6 +143,7 @@ export class Jobs {
       throw busy(
         "The stored PDFs take all of jobs.maxStoredBytes.",
         secondsUntil(freed(stored), now),
+        REMOVE_HINT,
       );
     }
   }
@@ -277,15 +279,16 @@ export class Jobs {
     return { id: record.id, result: await this.result(record.owner, record.id) };
   }
 
-  /** Cancels a job that waits or runs, or removes a finished one with its PDF. */
-  async cancel(owner: string, id: string): Promise<void> {
+  /** Cancels a job that waits or runs, or removes a finished one with its PDF; says which. */
+  async cancel(owner: string, id: string): Promise<"cancelled" | "removed"> {
     const record = await this.get(owner, id);
     if (FINISHED.has(record.state)) {
       this.downloads.forget(id);
       await this.#store.remove(id);
-      return;
+      return "removed";
     }
     this.#running.get(id)?.abort(new JobCancelled());
+    return "cancelled";
   }
 
   #expired(record: JobRecord): boolean {
@@ -314,6 +317,10 @@ export class Jobs {
     await this.#store.close();
   }
 }
+
+/** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
+const REMOVE_HINT =
+  "Remove a finished job whose PDF you no longer need, or wait until one expires.";
 
 /** Why a finished job has no PDF when the stored PDFs had no room for it. */
 function storeFull(): Problem {

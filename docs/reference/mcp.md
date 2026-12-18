@@ -146,7 +146,8 @@ the user.
   server keeps only their hashes, in memory, so a restart ends them, and logs none. Treat the link
   like the PDF: whoever has it can open it until it expires.
 
-A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start.
+A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start
+until its job expires after `jobs.ttlMs` or is removed.
 Past `jobs.maxPerOwner` or `jobs.maxStoredBytes`, it is refused with `server-busy` before it
 renders; it does not wait in the job list, so the list's length does not refuse it. Its result
 names the job in `jobId`. `cancel_job` removes the job and its link, so a model calls it only once

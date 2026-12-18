@@ -79,10 +79,20 @@ function callKey(owner: string, address: string | undefined, id: unknown): strin
   return text.length > ID_LENGTH ? undefined : JSON.stringify([owner, address ?? "", text]);
 }
 
-/** The body as JSON, or undefined for one that is not: the SDK answers that with its parse error. */
+/**
+ * The body as JSON, or undefined when it is no JSON: the SDK answers that with a JSON-RPC parse
+ * error. A body that is not UTF-8 gets 400 here, so the SDK, which decodes leniently, never reads
+ * other JSON than the checks before it did.
+ */
 function parsed(bytes: Uint8Array): unknown {
+  let text: string;
   try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new HttpProblem(400, { code: "request-syntax", detail: "The body is not UTF-8." });
+  }
+  try {
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
@@ -149,8 +159,15 @@ function write(response: ServerResponse, answer: Response): void {
  * open would hold one of the endpoint's places for as long as its client keeps it.
  */
 function noSubscriptions(response: ServerResponse, id: unknown): void {
+  if (id === undefined) {
+    // a notification gets no answer
+    response.writeHead(202, COMMON_HEADERS);
+    response.end();
+    return;
+  }
   const error = { code: -32601, message: "This server has no subscriptions." };
-  json(response, 200, { jsonrpc: "2.0", id: id ?? null, error });
+  const echoed = typeof id === "string" || typeof id === "number" ? id : null;
+  json(response, 200, { jsonrpc: "2.0", id: echoed, error });
 }
 
 /** Registers the call `key` as running until its answer is written or its caller left. */
