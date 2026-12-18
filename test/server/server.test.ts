@@ -1,7 +1,6 @@
 // The REST server as a caller meets it: its routes, the status and code of each problem, and how it
 // starts and refuses to. The print engine is a fake (helpers.ts); render.test.ts prints for real.
 import assert from "node:assert/strict";
-import { request as httpRequest } from "node:http";
 import { after, before, suite, test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
 import { isLoopback, startServer } from "../../src/server/start.ts";
@@ -11,6 +10,7 @@ import {
   freePort,
   invoice,
   postJson,
+  problemOf,
   readExample,
   started,
   type Started,
@@ -69,69 +69,12 @@ suite("the routes", () => {
   });
 });
 
-/** The status and code of the problem `response` answers with. */
-async function problemOf(response: Response): Promise<[number, string]> {
-  const body = (await response.json()) as { code: string; type: string; status: number };
-  assert.equal(body.type, "about:blank");
-  assert.equal(body.status, response.status);
-  return [response.status, body.code];
-}
-
-/** Posts `count` chunks of `size` bytes without a Content-Length; the status and code answered. */
-function postInChunks(url: URL, count: number, size: number): Promise<[number, string]> {
-  return new Promise((resolve, reject) => {
-    const sent = httpRequest(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-    });
-    sent.on("response", (response) => {
-      let text = "";
-      response.on("data", (chunk: Buffer) => (text += chunk.toString()));
-      response.on("end", () => {
-        resolve([response.statusCode ?? 0, (JSON.parse(text) as { code: string }).code]);
-      });
-    });
-    sent.on("error", reject);
-    for (let i = 0; i < count; i += 1) sent.write("x".repeat(size));
-    sent.end();
-  });
-}
-
-suite("the problems", () => {
+suite("the problems of a render", () => {
   let running: Started;
   before(async () => {
-    running = await started({ PAGESTONE_LIMITS_REQUEST_BYTES: "4096" });
+    running = await started();
   });
   after(() => running.server.close());
-
-  test("a body that is not JSON is request-syntax, 400", async () => {
-    const response = await postJson(running.server, "/v1/render", "{ not json");
-    assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
-  });
-
-  test("a request the schemas refuse is request-invalid, 422, with every error", async () => {
-    const response = await postJson(running.server, "/v1/validate", { schemaVersion: 1 });
-    const body = (await response.clone().json()) as { errors: unknown[] };
-    assert.deepEqual(await problemOf(response), [422, "request-invalid"]);
-    assert.ok(body.errors.length > 0);
-  });
-
-  test("a body of another type is request-media-type, 415", async () => {
-    const response = await fetch(new URL("/v1/render", running.server.url), {
-      method: "POST",
-      headers: { "content-type": "text/plain" },
-      body: "{}",
-    });
-    assert.deepEqual(await problemOf(response), [415, "request-media-type"]);
-  });
-
-  test("a body over limits.requestBytes is request-too-large, 413, with or without its length", async () => {
-    const declared = await postJson(running.server, "/v1/render", "x".repeat(5000));
-    assert.deepEqual(await problemOf(declared), [413, "request-too-large"]);
-    // a body sent in chunks has no Content-Length: it is counted as it arrives
-    const streamed = await postInChunks(new URL("/v1/render", running.server.url), 5, 1000);
-    assert.deepEqual(streamed, [413, "request-too-large"]);
-  });
 
   test("a failure of the print engine is 503 with its code", async () => {
     running.engine.print = () =>
@@ -149,56 +92,58 @@ suite("the problems", () => {
     assert.doesNotMatch(text, /Globex|srv/);
     assert.match(text, /TypeError/);
   });
+
+  test("a body that is not JSON, or data that cannot be read, quotes nothing of it", async () => {
+    const secret = "Globex-4711";
+    const broken = await postJson(running.server, "/v1/render", `{ "report": "${secret}" `);
+    assert.doesNotMatch(await broken.text(), /Globex/);
+    const data = {
+      ...invoice(),
+      report: {
+        schemaVersion: 1,
+        title: "T",
+        sections: [{ blocks: [{ type: "table", data: "rows" }] }],
+      },
+      data: [{ name: "rows", format: "json", content: `[{"a": "${secret}"}, {"a": ` }],
+    };
+    const unreadable = await postJson(running.server, "/v1/render", data);
+    const text = await unreadable.text();
+    assert.equal(unreadable.status, 422);
+    assert.doesNotMatch(text, /Globex/);
+  });
 });
 
-suite("multipart", () => {
-  let running: Started;
-  before(async () => {
-    running = await started();
-  });
-  after(() => running.server.close());
-
-  /** A request whose table reads the data set `services`, which has no content of its own. */
-  const services = {
-    schemaVersion: 1,
-    report: {
-      schemaVersion: 1,
-      title: "Services",
-      sections: [{ blocks: [{ type: "table", data: "services" }] }],
-    },
-    data: [{ name: "services", format: "csv" }],
-  };
-
-  /** Posts `parts` as multipart to /v1/render. */
-  function post(parts: Record<string, string>): Promise<Response> {
-    const form = new FormData();
-    for (const [name, value] of Object.entries(parts)) form.append(name, value);
-    return fetch(new URL("/v1/render", running.server.url), { method: "POST", body: form });
-  }
-
-  test("takes the request in the part request and each data set in a part of its name", async () => {
-    let html = "";
-    running.engine.print = (document) => {
-      html = document;
-      return Promise.resolve(FAKE_PDF);
+suite("renders in turn", () => {
+  test("a second render waits until the first has finished", async () => {
+    const running = await started();
+    const order: string[] = [];
+    let finish: () => void = () => undefined;
+    running.engine.print = () => {
+      order.push("print");
+      return order.length === 1
+        ? new Promise(
+            (resolve) =>
+              (finish = () => {
+                resolve(FAKE_PDF);
+              }),
+          )
+        : Promise.resolve(FAKE_PDF);
     };
-    const response = await post({
-      request: JSON.stringify(services),
-      services: "name,uptime\nmail,99.9\n",
-    });
-    assert.equal(response.status, 200);
-    assert.match(html, /mail/);
-  });
-
-  test("refuses a body without the part request, and a part no data set names", async () => {
-    const missing = await post({ services: "name\nmail\n" });
-    assert.deepEqual(await problemOf(missing), [400, "request-syntax"]);
-    const unknown = await post({
-      request: JSON.stringify(services),
-      services: "name\nmail\n",
-      other: "x",
-    });
-    assert.equal(unknown.status, 422);
+    try {
+      const first = postJson(running.server, "/v1/render", invoice());
+      const second = postJson(running.server, "/v1/render", invoice());
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.deepEqual(order, ["print"]);
+      finish();
+      const answers = await Promise.all([first, second]);
+      assert.deepEqual(
+        answers.map(({ status }) => status),
+        [200, 200],
+      );
+      assert.deepEqual(order, ["print", "print"]);
+    } finally {
+      await running.server.close();
+    }
   });
 });
 

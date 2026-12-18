@@ -1,11 +1,21 @@
 // The contract: every answer of the server, for every route and every problem a caller can meet, is
 // one the OpenAPI document lists for its route, with the media type and the body it describes.
-// A route or a status the document leaves out fails here.
+// A route or a status the document leaves out fails here, and so does a field of a problem that
+// its schema does not name. A path the document does not list answers 404, which no path can list.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { Validator, type Schema } from "@cfworker/json-schema";
-import { PdfEngineError } from "../../src/engine/index.ts";
-import { FAKE_PDF, invoice, postJson, started, type Started } from "./helpers.ts";
+import { JobTimeoutError, PdfEngineError } from "../../src/engine/index.ts";
+import {
+  FAKE_PDF,
+  fakeEngine,
+  freePort,
+  invoice,
+  postJson,
+  started,
+  type Started,
+} from "./helpers.ts";
+import { startServer } from "../../src/server/index.ts";
 
 type Operation = {
   responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
@@ -47,10 +57,12 @@ async function conforms(method: string, path: string, response: Response): Promi
   const content = documented.content?.[type];
   assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
   if (type.endsWith("json") && content.schema !== undefined) {
-    const result = new Validator(resolved(content.schema), "2020-12").validate(
-      await response.json(),
-    );
+    const body: unknown = await response.json();
+    const result = new Validator(resolved(content.schema), "2020-12").validate(body);
     assert.ok(result.valid, `${method} ${path}: ${JSON.stringify(result.errors)}`);
+    if (type === "application/problem+json") {
+      assert.equal((body as { status: number }).status, response.status);
+    }
   }
 }
 
@@ -86,6 +98,15 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     "/v1/render",
     await fetch(new URL("/v1/render", running.server.url), { method: "POST", body: "x" }),
   ],
+  "a wrong method": async () => [
+    "post",
+    "/v1/render",
+    await fetch(new URL("/v1/render", running.server.url)),
+  ],
+  "a render the input cannot finish": async () => {
+    running.engine.print = () => Promise.reject(new JobTimeoutError("print", 1));
+    return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
+  },
   "a failed engine": async () => {
     running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
     return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
@@ -119,5 +140,21 @@ test("lists every status it answers with a problem as Problem Details", () => {
         assert.ok(answer.content?.["application/problem+json"], `${method} ${path} ${status}`);
       }
     }
+  }
+});
+
+test("answers a server that is not ready as the OpenAPI document says", async () => {
+  const engine = fakeEngine();
+  engine.start = () => new Promise(() => undefined);
+  const server = await startServer({
+    env: { PAGESTONE_SERVER_PORT: await freePort() },
+    stderr: { write: () => true },
+    engine,
+  });
+  assert.ok(typeof server !== "number");
+  try {
+    await conforms("get", "/readyz", await fetch(new URL("/readyz", server.url)));
+  } finally {
+    await server.close();
   }
 });

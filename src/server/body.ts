@@ -4,7 +4,7 @@
 // over the limit is refused unread; a body without one is counted as it arrives. Images stay
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
-import { validateRequest, type RenderRequest } from "../engine/index.ts";
+import { parseRequest, type RenderRequest } from "../engine/index.ts";
 import { HttpProblem } from "./problem.ts";
 
 /** A render request as a body brings it, with the content of its data sets sent as parts. */
@@ -22,21 +22,37 @@ function tooLarge(limit: number): HttpProblem {
   });
 }
 
-/** The bytes of the body, at most `limit`; refused unread when its Content-Length says more. */
-export async function readBody(
+/**
+ * The bytes of the body, at most `limit`; refused unread when its Content-Length says more. A body
+ * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
+ * would reset the connection, and the caller would never see the answer (routes.ts closes it).
+ */
+export function readBody(
   message: IncomingMessage,
   limit: number,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(message.headers["content-length"] ?? Number.NaN);
-  if (declared > limit) throw tooLarge(limit);
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of message as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > limit) throw tooLarge(limit);
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
+  if (declared > limit) return Promise.reject(tooLarge(limit));
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const collect = (chunk: Buffer) => {
+      size += chunk.length;
+      if (size <= limit) {
+        chunks.push(chunk);
+        return;
+      }
+      message.off("data", collect);
+      message.resume();
+      chunks.length = 0;
+      reject(tooLarge(limit));
+    };
+    message.on("data", collect);
+    message.once("end", () => {
+      if (size <= limit) resolve(Buffer.concat(chunks));
+    });
+    message.once("error", reject);
+  });
 }
 
 /** The problem of a body that is not what its content type says. */
@@ -52,36 +68,34 @@ function syntax(detail: string, hint?: string): HttpProblem {
 const notJson = () =>
   syntax("The request is not JSON in UTF-8.", "Check it with a JSON tool, such as jq.");
 
-/** The media type of a Content-Type, in lower case, without its parameters. */
-const mediaType = (header: string | undefined) => header?.split(";")[0]?.trim().toLowerCase();
-
-/** The render request in `text`, parsed and checked against the schemas. */
-function parsedRequest(text: string): RenderRequest {
-  let document: unknown;
-  try {
-    document = JSON.parse(text);
-  } catch {
-    // the parser's message quotes the text near the error, which may be data: it is not shown
-    throw notJson();
-  }
-  const checked = validateRequest(document);
-  if (!checked.valid) {
-    throw new HttpProblem(422, {
-      code: "request-invalid",
-      detail: "The request is not a valid render request.",
-      errors: checked.errors,
-    });
-  }
-  return checked.value;
+/** The render request in `bytes`, parsed and checked against the schemas. */
+function parsedRequest(bytes: Uint8Array): RenderRequest {
+  const parsed = parseRequest(bytes);
+  if ("request" in parsed) return parsed.request;
+  if (parsed.code === "request-syntax") throw notJson();
+  throw new HttpProblem(422, {
+    code: parsed.code,
+    detail: "The request is not a valid render request.",
+    errors: parsed.errors,
+  });
 }
 
-/** UTF-8 text of `bytes`, or the problem of a body that is not. */
-function utf8(bytes: Uint8Array): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    throw notJson();
-  }
+/** The forms of a body the server reads, by their media type. */
+type Form = "json" | "multipart";
+
+/**
+ * The form of a body with the Content-Type `contentType`, or the problem of one the server does
+ * not read: checked before the body is read, so such a body is never read at all.
+ */
+export function formOf(contentType: string | undefined): Form {
+  const type = contentType?.split(";")[0]?.trim().toLowerCase();
+  if (type === "application/json") return "json";
+  if (type === "multipart/form-data") return "multipart";
+  throw new HttpProblem(415, {
+    code: "request-media-type",
+    detail: "The body is neither application/json nor multipart/form-data.",
+    hint: "Send the request as JSON, or as multipart with the request in a part named request.",
+  });
 }
 
 /** The parts of a multipart body, by name; a name given twice is refused. */
@@ -109,33 +123,25 @@ async function partsOf(
 }
 
 /**
- * The render request of a body with the Content-Type `contentType`: JSON, or multipart with the
- * request in the part `request`. Every other part is the content of the data set of its name; the
- * engine refuses a part no data set names, as it refuses an unknown upload.
+ * The render request of a body of `form` with the Content-Type `contentType`: JSON, or multipart
+ * with the request in the part `request`. Every other part is the content of the data set of its
+ * name; the engine refuses a part no data set names when it renders, as it refuses an unknown
+ * upload.
  */
 export async function sentRequest(
   bytes: Uint8Array<ArrayBuffer>,
-  contentType: string | undefined,
+  form: Form,
+  contentType: string,
 ): Promise<Sent> {
-  const type = mediaType(contentType);
-  if (type === "application/json") {
-    return { request: parsedRequest(utf8(bytes)), contents: new Map() };
+  if (form === "json") return { request: parsedRequest(bytes), contents: new Map() };
+  const parts = await partsOf(bytes, contentType);
+  const request = parts.get("request");
+  if (request === undefined) {
+    throw syntax(
+      "The multipart body has no part named request.",
+      "Send the render request as JSON in a part named request.",
+    );
   }
-  if (type === "multipart/form-data" && contentType !== undefined) {
-    const parts = await partsOf(bytes, contentType);
-    const request = parts.get("request");
-    if (request === undefined) {
-      throw syntax(
-        "The multipart body has no part named request.",
-        "Send the render request as JSON in a part named request.",
-      );
-    }
-    parts.delete("request");
-    return { request: parsedRequest(utf8(request)), contents: parts };
-  }
-  throw new HttpProblem(415, {
-    code: "request-media-type",
-    detail: "The body is neither application/json nor multipart/form-data.",
-    hint: "Send the request as JSON, or as multipart with the request in a part named request.",
-  });
+  parts.delete("request");
+  return { request: parsedRequest(request), contents: parts };
 }

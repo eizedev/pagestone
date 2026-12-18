@@ -23,7 +23,8 @@ export interface Renderer {
 
 /**
  * The PDF of a checked request, rendered once a place is free and within the time limit from the
- * moment it was asked for. `signal` aborts the wait when the caller goes away.
+ * moment it was asked for. `signal` aborts the wait when the caller goes away; a render that has
+ * started runs to its end, as renderPdf takes no signal of a caller.
  */
 export async function render(
   { request, contents }: Sent,
@@ -43,8 +44,10 @@ export async function render(
     clearTimeout(timeout);
   }
   try {
-    // the time left after the wait, at least a millisecond, as renderPdf takes no less
-    const left = Math.max(1, Math.floor(limit - (performance.now() - asked)));
+    // a caller that left while its place came free, or a wait that used all the time
+    signal.throwIfAborted();
+    const left = Math.floor(limit - (performance.now() - asked));
+    if (left < 1) throw new JobTimeoutError("queue", limit);
     return await renderPdf(request, {
       ...renderOptionsOf(settings),
       timeoutMs: left,

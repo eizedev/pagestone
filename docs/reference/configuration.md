@@ -35,7 +35,8 @@ So a variable changes one setting for one container without a change to the file
   "limits": {
     "jobTimeoutMs": 60000,
     "budget": { "pages": 200 }
-  }
+  },
+  "server": { "port": 8080 }
 }
 ```
 
@@ -102,18 +103,18 @@ How the REST server listens. It refuses to start on an address beyond loopback u
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
-| `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#starting-the-server) |
-| `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#starting-the-server) |
-| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#starting-the-server) |
+| `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
+| `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
 
 <!-- End of the written table. -->
 
 ## Checked before the start
 
-Every setting is checked before a render. When one is wrong, nothing renders: every problem is
-reported at once, each with where the value was set (the variable, or the file and the key in it)
-and what is allowed. The server will not start: it will write the problems to standard error and
-exit with code 2.
+Every setting is checked before a render and before the server starts, the server's settings by
+the command line too. When one is wrong, nothing renders: every problem is reported at once, each
+with where the value was set (the variable, or the file and the key in it) and what is allowed.
+The server does not start: it writes the problems to standard error and exits with code 2.
 
 ```text
 The server does not start: 2 settings are wrong.
@@ -126,9 +127,9 @@ The command line reports the same problems as the error
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
-- A variable that starts with `PAGESTONE_LIMITS_` but names no setting is a problem, so a typo
-  after the prefix does not leave a limit at its default unnoticed. Other `PAGESTONE_` variables
-  are not checked here.
+- A variable that starts with `PAGESTONE_LIMITS_` or `PAGESTONE_SERVER_` but names no setting is a
+  problem, so a typo after the prefix does not leave a setting at its default unnoticed. Other
+  `PAGESTONE_` variables are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

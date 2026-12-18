@@ -34,6 +34,8 @@ suite("the places to render in", () => {
     const third = slots.take(never).then((release) => (order.push("third"), release));
     first();
     first(); // giving it back twice frees no second place
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(order, ["second"]);
     (await second)();
     (await third)();
     assert.deepEqual(order, ["second", "third"]);
@@ -66,24 +68,28 @@ suite("a render", () => {
   });
 
   test("has only the time the wait left, and names the limit the operator set", async () => {
-    const shared = renderer(600);
-    // a print that runs until its job's time is up
+    const shared = renderer(2000);
+    // a print that runs until its job's time is up, and says when it started
+    let printed = 0;
     shared.engine.print = (_html: string, job?: PdfJob) =>
       new Promise((_resolve, reject) => {
+        printed = performance.now();
         job?.signal?.addEventListener("abort", () => {
           reject(job.signal?.reason as Error);
         });
       });
     const held = await shared.slots.take(never);
-    setTimeout(held, 300);
+    setTimeout(held, 1000);
     const begun = performance.now();
     await assert.rejects(render(sent(), shared, never), (error: unknown) => {
       assert.ok(error instanceof JobTimeoutError);
-      assert.deepEqual([error.step, error.limit], ["print", 600]);
+      assert.deepEqual([error.step, error.limit], ["print", 2000]);
       return true;
     });
-    // 600 ms in all, not 300 of waiting and 600 more of printing
-    assert.ok(performance.now() - begun < 850, String(performance.now() - begun));
+    // 2 s in all: the print had the 1 s the wait left, not 2 s more
+    const ended = performance.now();
+    assert.ok(printed - begun >= 990, "the render waited for its place");
+    assert.ok(ended - begun < 2600, `ended after ${String(ended - begun)} ms`);
   });
 });
 

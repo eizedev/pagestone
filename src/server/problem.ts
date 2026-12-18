@@ -3,7 +3,6 @@
 // always `about:blank`: the code in `code` is what a caller matches on, the same on every
 // installation (decision on #31). Nothing from the request reaches an answer the engine did not
 // put there itself: an error the server does not know is `internal`, with its kind only.
-import { STATUS_CODES } from "node:http";
 import {
   describeError,
   type Branding,
@@ -46,9 +45,24 @@ export class HttpProblem extends Error {
   }
 }
 
+/**
+ * The title of each status the server answers with, as RFC 9110 names it. A table of its own, so
+ * a title does not change with the Node.js version.
+ */
+const TITLES: Readonly<Record<number, string>> = {
+  400: "Bad Request",
+  404: "Not Found",
+  405: "Method Not Allowed",
+  413: "Content Too Large",
+  415: "Unsupported Media Type",
+  422: "Unprocessable Content",
+  500: "Internal Server Error",
+  503: "Service Unavailable",
+};
+
 /** The problem of `status` with `fields`, titled after the status. */
 export function problemOf(status: number, fields: Fields): Problem {
-  return { type: "about:blank", title: STATUS_CODES[status] ?? "Error", status, ...fields };
+  return { type: "about:blank", title: TITLES[status] ?? "Error", status, ...fields };
 }
 
 /** The status of a request that cannot be rendered as sent, and of a print engine that failed. */
@@ -77,6 +91,6 @@ function internal(error: unknown): Problem {
   return problemOf(500, {
     code: "internal",
     detail: `An unexpected error (${kind}) stopped the request.`,
-    hint: "This is a bug. Report it to the operator with the time of the request.",
+    hint: "This is a bug in the server. Report it with the time of the request.",
   });
 }

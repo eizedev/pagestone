@@ -8,7 +8,12 @@ const server = await startServer({ env: process.env, stderr: process.stderr });
 if (typeof server === "number") {
   process.exitCode = server;
 } else {
-  const stop = () => void server.close();
+  const stop = () => {
+    server.close().catch((error: unknown) => {
+      process.stderr.write(`The server did not stop cleanly: ${(error as Error).message}\n`);
+      process.exitCode = START_EXIT_CODE;
+    });
+  };
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
   process.stderr.write(`Listening on ${server.url}\n`);

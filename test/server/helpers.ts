@@ -96,3 +96,11 @@ export function postJson(server: RunningServer, path: string, body: unknown): Pr
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
+
+/** The status and code of the problem `response` answers with. */
+export async function problemOf(response: Response): Promise<[number, string]> {
+  const body = (await response.json()) as { code: string; type: string; status: number };
+  assert.equal(body.type, "about:blank");
+  assert.equal(body.status, response.status);
+  return [response.status, body.code];
+}

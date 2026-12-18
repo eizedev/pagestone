@@ -110,8 +110,15 @@ async function configured(
   return { settings, branding };
 }
 
-/** The stop of a listening server: once, however often it is called. */
-function stopper(server: Server, engine: ChromiumEngine): () => Promise<void> {
+/** How long past the time limit a stop waits for a connection before it ends it. */
+const STOP_GRACE_MS = 5000;
+
+/**
+ * The stop of a listening server: once, however often it is called. It takes no new connection
+ * and waits for the requests that run or wait, each at most the time limit; a connection still
+ * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
+ */
+function stopper(server: Server, engine: ChromiumEngine, limit: number): () => Promise<void> {
   let closing: Promise<void> | undefined;
   return () =>
     (closing ??= (async () => {
@@ -121,7 +128,11 @@ function stopper(server: Server, engine: ChromiumEngine): () => Promise<void> {
         });
       });
       server.closeIdleConnections();
+      const deadline = setTimeout(() => {
+        server.closeAllConnections();
+      }, limit + STOP_GRACE_MS);
       await closed;
+      clearTimeout(deadline);
       await engine.close();
     })());
 }
@@ -154,13 +165,14 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await engine.close();
     return START_EXIT_CODE;
   }
-  const close = stopper(server, engine);
+  const close = stopper(server, engine, settings.jobTimeoutMs);
   const started = engine.start().then(
     () => {
       ready.browserStarted = true;
     },
     async (error: unknown) => {
-      await close();
+      // the reason the browser did not start, even if the stop fails as well
+      await close().catch(() => undefined);
       const problem = describeError(error, branding);
       throw new Error(problem?.message ?? "The browser did not start.", { cause: error });
     },

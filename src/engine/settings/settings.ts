@@ -141,14 +141,21 @@ const TIMEOUT_BOUND: Bound = {
   reason: "the longest timer Node.js keeps",
 };
 
-/** The port the REST server listens on by default (#31). */
-const DEFAULT_PORT = 8080;
+/**
+ * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
+ * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
+ */
+const SERVER_DEFAULTS: ServerSettings = {
+  port: 8080,
+  host: "127.0.0.1",
+  allowUnauthenticated: false,
+};
 
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
 
 /** Where the server's settings are explained. */
-const SERVER_DOCS = "reference/rest-api.md#starting-the-server";
+const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
 
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
@@ -200,19 +207,19 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
     ),
   ),
-  setting("server.port", DEFAULT_PORT, 1, SERVER_DOCS, PORT_BOUND),
+  setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
     kind: "host",
     key: "server.host",
     variable: variableOf("server.host"),
-    default: "127.0.0.1",
+    default: SERVER_DEFAULTS.host,
     docs: SERVER_DOCS,
   }),
   Object.freeze({
     kind: "boolean",
     key: "server.allowUnauthenticated",
     variable: variableOf("server.allowUnauthenticated"),
-    default: false,
+    default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
 ]);
@@ -246,7 +253,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
-    server: group("server", { port: DEFAULT_PORT, host: "", allowUnauthenticated: false }),
+    server: group("server", SERVER_DEFAULTS),
   });
 }
 

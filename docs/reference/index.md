@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: The reference for the schemas, the command line, the REST API, the MCP tools and the settings of Pagestone, added as each part is built.
+description: The reference for the schemas, the blocks, the templates, the command line, the REST API and the settings of Pagestone.
 ---
 
 # Reference
@@ -20,5 +20,5 @@ This section holds the exact details of each interface:
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
   `PAGESTONE_BRANDING_` environment variables
 
-The MCP tools come with the pull request that builds them. Until then, [versioning](../versioning.md) says what counts as the public interface, and the
+[Versioning](../versioning.md) says what counts as the public interface, and the
 [decision records](../decisions/index.md) hold the decisions behind it.

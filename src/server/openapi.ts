@@ -8,6 +8,9 @@ import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts"
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 const PROBLEM = {
   type: "object",
+  // every field the server may send, and no other: a field that leaks into an answer fails the
+  // contract test
+  additionalProperties: false,
   required: ["type", "title", "status", "code", "detail"],
   properties: {
     type: { const: "about:blank" },
@@ -169,19 +172,38 @@ function postPaths(schema: string) {
   };
 }
 
-/** The OpenAPI document for the operator's `branding`. */
+/** The answer of a route asked with a method it does not take. */
+const WRONG_METHOD = problem("The route takes another method: method-not-allowed, with Allow.");
+
+/** `paths` with the answer 405 added to the one operation of each. */
+function withWrongMethod(paths: Record<string, Record<string, { responses: object }>>) {
+  return Object.fromEntries(
+    Object.entries(paths).map(([path, operations]) => [
+      path,
+      Object.fromEntries(
+        Object.entries(operations).map(([method, operation]) => [
+          method,
+          { ...operation, responses: { ...operation.responses, "405": WRONG_METHOD } },
+        ]),
+      ),
+    ]),
+  );
+}
+
+/** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
 export function openApiDocument(branding: Branding): object {
   return {
     openapi: "3.1.0",
     info: {
       title: branding.name,
       version: packageVersion(),
-      description: "Turns a render request into a PDF.",
+      description:
+        "Turns a render request into a PDF. A path this document does not list answers 404 with the code not-found.",
     },
-    paths: {
+    paths: withWrongMethod({
       ...postPaths(buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id),
       ...GET_PATHS,
-    },
+    }),
     components: { schemas: { Problem: PROBLEM } },
   };
 }
