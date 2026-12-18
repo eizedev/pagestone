@@ -41,7 +41,7 @@ async function facts(pdf: Uint8Array) {
 const PAGES: Readonly<Record<string, number>> = {
   report: 1,
   "report-landscape": 1,
-  sla: 2,
+  sla: 3,
   invoice: 1,
   documentation: 4,
 };

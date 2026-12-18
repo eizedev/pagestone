@@ -54,6 +54,46 @@ suite("charts of categories from columns of a data set", () => {
   });
 });
 
+suite("the value axis", () => {
+  test("a line's value axis spans its values; a bar's and an area's start at zero", () => {
+    const months: Table = {
+      columns: ["month", "uptime"],
+      rows: [
+        ["Jul", 99.95],
+        ["Aug", 99.71],
+        ["Sep", 99.98],
+      ],
+    };
+    const axis = (change: Partial<ChartBlock>) =>
+      texts(
+        renderBlock(bar({ category: "month", series: [{ column: "uptime" }], ...change }), {
+          ...context,
+          data: () => months,
+        }),
+      ).filter((text) => /^\d/.test(text ?? ""));
+    const line = axis({ chart: "line" });
+    assert.ok(!line.includes("0"), line.join(", "));
+    assert.ok(Number(line[0]) >= 99, line.join(", "));
+    assert.ok(axis({ chart: "bar" }).includes("0"));
+    assert.ok(axis({ chart: "line", area: true }).includes("0"));
+    // values all the same still get a scale around them
+    const flat: Table = {
+      columns: ["month", "uptime"],
+      rows: [
+        ["Jul", 100],
+        ["Aug", 100],
+      ],
+    };
+    const ticks = texts(
+      renderBlock(bar({ chart: "line", category: "month", series: [{ column: "uptime" }] }), {
+        ...context,
+        data: () => flat,
+      }),
+    ).filter((text) => /^\d/.test(text ?? ""));
+    assert.ok(ticks.length > 1, ticks.join(", "));
+  });
+});
+
 suite("charts of one value or of cells", () => {
   test("a gauge: the value of the data set's one row, in the block's number format", () => {
     const gauge: Block = {
