@@ -24,15 +24,13 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildPackage, VENDORED } from "./build.ts";
+import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
+import { buildPackage, CARRIED, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
 /** What the release build writes into dist/: modules, their type declarations, stylesheets, templates. */
 const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
-
-/** The files of dependencies the build copies into the package (VENDORED in build.ts). */
-const CARRIED = VENDORED.map(({ to }) => to);
 
 /**
  * Each path of the tarball that does not belong in it, an empty dist/, each file of src/ that is
@@ -45,7 +43,7 @@ export function packProblems(paths: readonly string[], sources: readonly string[
     .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path) && !CARRIED.includes(path))
     .map((path) => `${path} does not belong in the package`);
   for (const path of CARRIED.filter((carried) => !paths.includes(carried))) {
-    problems.push(`${path} is missing: the build copies it from node_modules/`);
+    problems.push(`${path} is missing: the build makes it from node_modules/`);
   }
   // Mermaid's script is no module of the package
   const modules = paths.filter((path) => path.endsWith(".js") && !CARRIED.includes(path));
@@ -147,6 +145,29 @@ function checkServerCommand(clean: string): void {
 }
 
 /**
+ * The installed package reads the version of each library it carries from its own manifest, the
+ * version of the devDependency it was built from: no copy of the library is installed to fall back on.
+ */
+async function checkBundledVersions(installed: string): Promise<void> {
+  const version = (await import(pathToFileURL(join(installed, "dist/engine/version.js")).href)) as {
+    bundledVersions: () => Record<string, string>;
+  };
+  const read = version.bundledVersions();
+  for (const name of BUNDLED_LIBRARIES) {
+    const built = (
+      JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")) as {
+        version: string;
+      }
+    ).version;
+    if (read[name] !== built) {
+      throw new Error(
+        `the installed package names ${name} ${String(read[name])}, built from ${built}`,
+      );
+    }
+  }
+}
+
+/**
  * Runs each command of the installed package as people run it, through npm's link, imports the
  * entry of each part (ENTRY) and renders a report's HTML with the installed engine.
  */
@@ -191,6 +212,7 @@ async function checkInstalled(
   for (const { to } of VENDORED) {
     if (statSync(join(installed, to)).size === 0) throw new Error(`${to} is empty`);
   }
+  await checkBundledVersions(installed);
   // the package carries one file each of Mermaid and ECharts, so installing it pulls in neither
   // (#101, #226)
   for (const library of ["mermaid", "echarts", "zrender"]) {

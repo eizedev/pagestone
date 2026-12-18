@@ -21,6 +21,10 @@ All notable changes to Pagestone are listed here. The format follows
 - The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
   check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
   starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
+- The server's `started` log line names the versions of ECharts and Mermaid, in the fields
+  `echarts` and `mermaid`. The package carries their builds in `dist/vendor/`, now each with a
+  `package.json` that names its version and licence, so Grype and the container image's SBOM find
+  them ([#297](https://github.com/eizedev/pagestone/issues/297)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
