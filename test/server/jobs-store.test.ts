@@ -66,7 +66,7 @@ test("a stop cancels the jobs that wait or run", async () => {
 
 /** Jobs of their own, with a store in a new folder, for what the routes cannot show yet. */
 async function ownJobs(
-  told: Pick<JobsOptions, "onFinished" | "onRemoved"> = {},
+  told: Pick<JobsOptions, "onFinished" | "onRemoved" | "now"> = {},
   values: Record<string, number> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
@@ -128,20 +128,27 @@ test("each finished job is told once, where its webhook starts", async () => {
 test("a job removed or expired is told, so its webhook stops with it", async () => {
   const finished: string[] = [];
   const removed: string[] = [];
-  const told = {
-    onFinished: (record: JobRecord) => finished.push(record.id),
-    onRemoved: (id: string) => removed.push(id),
-  };
-  const { jobs, close } = await ownJobs(told, { "jobs.ttlMs": 200 });
+  const bothFinished = Promise.withResolvers<undefined>();
+  // the jobs' clock moves only where the test says, so no job expires while the other renders
+  let now = Date.now();
+  const { jobs, close } = await ownJobs(
+    {
+      onFinished: (record) => {
+        finished.push(record.id);
+        if (finished.length === 2) bothFinished.resolve(undefined);
+      },
+      onRemoved: (id) => removed.push(id),
+      now: () => now,
+    },
+    { "jobs.ttlMs": 200 },
+  );
   try {
     const deleted = await jobs.create("alice", sent());
     const expiring = await jobs.create("alice", sent());
-    for (let tries = 0; finished.length < 2 && tries < 200; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await bothFinished.promise;
     await jobs.cancel("alice", deleted.id);
     assert.deepEqual(removed, [deleted.id]);
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    now += 200;
     await jobs.sweep();
     assert.deepEqual(removed, [deleted.id, expiring.id]);
   } finally {
