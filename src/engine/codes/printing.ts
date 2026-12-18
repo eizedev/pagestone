@@ -48,7 +48,7 @@ export const TEMPLATE_CODES = inArea("templates", "concepts/templates.md#errors"
     see: "concepts/templates.md#limits",
   }),
   "template-crash": entry(
-    "fault",
+    "critical",
     "The template's worker ended without a result.",
     "Render again; if it stays, report it with the request's id.",
   ),
@@ -61,7 +61,7 @@ export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
   launch: entry(
     "fault",
     "The print browser did not start, for example because it is not installed.",
-    "Install it with the command install-browser, and check that the host has what it needs.",
+    "Install it with the command `install-browser`, and check that the host has what it needs.",
   ),
   sandbox: entry(
     "fault",

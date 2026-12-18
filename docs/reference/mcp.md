@@ -100,7 +100,7 @@ either, the endpoint answers with 403 `host-refused`.
 
 | Tool | Over | What it does |
 | --- | --- | --- |
-| `validate_report` | both | Checks a render request against the schemas: `{ "valid": true }`, or the errors. Unlike `POST /v1/validate`, it renders no block, so it needs no turn in the wait list. |
+| `validate_report` | both | Checks a render request as `POST /v1/validate` does: the schemas, then its data and its blocks, without printing. `{ "valid": true }` with any [warnings](#warnings), or the errors. Over HTTP it takes its turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
 | `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit. |
@@ -126,6 +126,23 @@ with `job-timeout`; its hint says to use `start_job` over HTTP, or to raise the 
 A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
 default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.
 Only a request the protocol itself refuses, such as an unknown tool, is a JSON-RPC error.
+
+### Warnings
+
+A report can print and still mislead: a chart that skips axis labels, a pie of percentages that do
+not add up to 100. Then the text of `render_report`, `validate_report` and `get_job` starts with
+the warnings, before the JSON and the link:
+
+```text
+Printed with 1 warning. Check them and tell the user before using the PDF:
+- chart-labels-skipped at /report/sections/0/blocks/1/category: The axis has no room for all 365 labels: one in every 4 prints. Show fewer categories, such as weeks instead of days, or a table for this many.
+```
+
+`structuredContent.warnings` holds the same list, each with `code`, `message`, `path`, `hint` and
+`docs`, as the [problems](problems.md) page describes. The result is no error: `isError` stays
+`false`, unless the render fails on its warnings ([failing on warnings](problems.md#failing-on-warnings)),
+which ends it with `render-warnings`. The tools' descriptions tell the model that a warning means
+the PDF may mislead, and that it fixes the request or tells the user.
 
 No result repeats a value of the request: the errors name places and rules, as the
 [schemas page](schemas.md#errors) describes. Data is never read as instructions.

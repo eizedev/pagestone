@@ -4,9 +4,10 @@
 // them, and a warning's hint is its entry's action.
 
 /**
- * How bad a code is. `warning`: the PDF prints, but something looks poor or differs from the
- * request. `critical`: the request or its data cannot be printed as sent, or a protective limit
- * stops it; no PDF. `fault`: Pagestone itself failed, or the host does not let it work; no PDF.
+ * How bad a code is; a render without any is `ok`. `warning`: the PDF prints, but something looks
+ * poor or differs from the request. `critical`: no PDF, because of the request or its data, or a
+ * limit stops it: exit code 1 or 2 or 3, or a 4xx answer. `fault`: no PDF, because Pagestone itself failed
+ * or the host does not let it work: exit code 4 or 5, or a 5xx answer.
  */
 export type CodeLevel = "warning" | "critical" | "fault";
 

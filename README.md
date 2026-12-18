@@ -14,6 +14,8 @@ server, and you call it by REST, the command line or MCP. MIT.
 Pagestone works offline (the container image needs no download), [connects only where its operator says](docs/network-requests.md), and the
 service and its PDFs take your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
+It prints where it can, warns about what looks poor, and fails only on real problems, each with a
+code [explained in the docs](docs/reference/problems.md).
 
 How a report is made:
 

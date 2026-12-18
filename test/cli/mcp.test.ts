@@ -133,6 +133,27 @@ for (const era of Object.keys(ERAS) as Era[]) {
       );
     });
 
+    test("returns a block type's part of the report schema, or what it knows", async () => {
+      const table = await call(client(), "get_schema", {
+        document: "report",
+        block: "table",
+      });
+      assert.equal(table.isError, false);
+      assert.equal(table.data?.["block"], "table");
+      const unknown = await call(client(), "get_schema", {
+        document: "report",
+        block: "nope",
+      });
+      assert.equal(unknown.isError, true);
+      assert.equal(unknown.data?.["code"], "schema-block-unknown");
+      assert.match(unknown.text, /table, /);
+      assert.doesNotMatch(unknown.text, /nope/);
+    });
+  });
+
+  describe(`warnings over stdio, ${era}`, () => {
+    const client = connected(era);
+
     test("puts the warnings before the link, and fails on them when the request asks", async () => {
       const result = await call(client(), "render_report", { request: ZERO_PIE });
       assert.equal(result.isError, false, result.text);
@@ -151,23 +172,6 @@ for (const era of Object.keys(ERAS) as Era[]) {
       });
       assert.equal(strict.isError, true);
       assert.equal(strict.data?.["code"], "render-warnings");
-    });
-
-    test("returns a block type's part of the report schema, or what it knows", async () => {
-      const table = await call(client(), "get_schema", {
-        document: "report",
-        block: "table",
-      });
-      assert.equal(table.isError, false);
-      assert.equal(table.data?.["block"], "table");
-      const unknown = await call(client(), "get_schema", {
-        document: "report",
-        block: "nope",
-      });
-      assert.equal(unknown.isError, true);
-      assert.equal(unknown.data?.["code"], "schema-block-unknown");
-      assert.match(unknown.text, /table, /);
-      assert.doesNotMatch(unknown.text, /nope/);
     });
   });
 }

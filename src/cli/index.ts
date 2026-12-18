@@ -171,9 +171,30 @@ async function run(
     const settings = await settingsOf(config, io.env);
     return serveMcp(output, io, { branding, settings });
   }
-  if (positionals.length > 1) throw usageError("Give one request.", usage);
-  const request = positionals[0] ?? "-";
-  const given = values as { root?: string; data?: string[]; "fail-on"?: string; json?: boolean };
+  return runRequest(command, { values, positionals }, io, { name, branding });
+}
+
+/** The options of render and validate, as parsed. */
+interface RequestValues {
+  root?: string;
+  data?: string[];
+  "fail-on"?: string;
+  json?: boolean;
+  config?: string;
+  output?: string;
+}
+
+/** Runs render or validate with the request its arguments name, or standard input. */
+async function runRequest(
+  command: "render" | "validate",
+  parsed: { values: object; positionals: string[] },
+  io: Io,
+  { name, branding }: Shown,
+): Promise<ExitCode> {
+  const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
+  if (parsed.positionals.length > 1) throw usageError("Give one request.", usage);
+  const request = parsed.positionals[0] ?? "-";
+  const given = parsed.values as RequestValues;
   const flags: DataFlags = {
     root: given.root,
     data: given.data,
@@ -182,15 +203,10 @@ async function run(
       io.stderr.write(warningsText(warnings, given.json === true, name));
     },
   };
-  const settings = await settingsOf((values as { config?: string }).config, io.env);
-  switch (command) {
-    case "validate":
-      return validate(request, flags, io, { branding, settings });
-    case "render": {
-      const { output } = values as { output?: string };
-      return render(request, { ...flags, output }, io, { branding, settings });
-    }
-  }
+  const settings = await settingsOf(given.config, io.env);
+  return command === "validate"
+    ? validate(request, flags, io, { branding, settings })
+    : render(request, { ...flags, output: given.output }, io, { branding, settings });
 }
 
 /**

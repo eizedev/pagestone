@@ -38,7 +38,7 @@ export function codeEntry(code: string): CodeEntry | undefined {
 }
 
 /** The anchor of a code on the reference page, below the docs base. */
-export const codePage = (code: string) => `reference/problems/#${code}`;
+const codePage = (code: string) => `reference/problems/#${code}`;
 
 /** The address of a docs page as the site publishes it: `concepts/printing/#the-sandbox`. */
 export const sitePage = (see: string) => see.replace(/(?:\/index)?\.md(?=#|$)/, "/");

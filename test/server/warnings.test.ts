@@ -2,7 +2,7 @@
 // job's status in `warnings`, the log line by their codes, and the operator's render.failOn is a
 // floor a request cannot lower.
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
+import { test } from "node:test";
 import { postJson, problemOf, started } from "./helpers.ts";
 import { until } from "./jobs-helpers.ts";
 
@@ -25,84 +25,79 @@ const ZERO_PIE = {
 
 const PATH = "/report/sections/0/blocks/0/value";
 
-suite("warnings on the REST server", () => {
-  test("a render answers the PDF with the warnings in headers, and the log names their codes", async () => {
-    const running = await started();
-    try {
-      const answer = await postJson(running.server, "/v1/render", ZERO_PIE);
-      assert.equal(answer.status, 200);
-      assert.equal(answer.headers.get("report-warnings-count"), "1");
-      assert.equal(answer.headers.get("report-warnings"), `pie-all-zero;path="${PATH}"`);
-      await answer.arrayBuffer();
-      assert.match(running.stderr, /"warnings":"pie-all-zero"/);
-      // a request without warnings has no such header
-      const plain = await postJson(running.server, "/v1/render", {
-        ...ZERO_PIE,
-        data: [{ ...ZERO_PIE.data[0], content: "k,v\na,1\n" }],
-      });
-      assert.equal(plain.headers.get("report-warnings-count"), null);
-      await plain.arrayBuffer();
-    } finally {
-      await running.server.close();
-    }
-  });
+test("a render answers the PDF with the warnings in headers, and the log names their codes", async () => {
+  const running = await started();
+  try {
+    const answer = await postJson(running.server, "/v1/render", ZERO_PIE);
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers.get("report-warnings-count"), "1");
+    assert.equal(answer.headers.get("report-warnings"), `pie-all-zero;path="${PATH}"`);
+    await answer.arrayBuffer();
+    assert.match(running.stderr, /"warnings":"pie-all-zero"/);
+    // a request without warnings has no such header
+    const plain = await postJson(running.server, "/v1/render", {
+      ...ZERO_PIE,
+      data: [{ ...ZERO_PIE.data[0], content: "k,v\na,1\n" }],
+    });
+    assert.equal(plain.headers.get("report-warnings-count"), null);
+    await plain.arrayBuffer();
+  } finally {
+    await running.server.close();
+  }
+});
 
-  test("validate and a job's status list the warnings with their links", async () => {
-    const running = await started();
-    try {
-      const checked = await postJson(running.server, "/v1/validate", ZERO_PIE);
-      const body = (await checked.json()) as { valid: boolean; warnings: { docs: string }[] };
-      assert.equal(body.valid, true);
-      assert.equal(
-        body.warnings[0]?.docs,
-        "https://pagestone.dev/reference/problems/#pie-all-zero",
-      );
-      const created = await postJson(running.server, "/v1/jobs", ZERO_PIE);
-      const { id } = (await created.json()) as { id: string };
-      const done = (await until(running, id, "succeeded")) as { warnings?: { code: string }[] };
-      assert.deepEqual(
-        done.warnings?.map(({ code }) => code),
-        ["pie-all-zero"],
-      );
-    } finally {
-      await running.server.close();
-    }
-  });
+test("validate and a job's status list the warnings with their links", async () => {
+  const running = await started();
+  try {
+    const checked = await postJson(running.server, "/v1/validate", ZERO_PIE);
+    const body = (await checked.json()) as { valid: boolean; warnings: { docs: string }[] };
+    assert.equal(body.valid, true);
+    assert.equal(body.warnings[0]?.docs, "https://pagestone.dev/reference/problems/#pie-all-zero");
+    const created = await postJson(running.server, "/v1/jobs", ZERO_PIE);
+    const { id } = (await created.json()) as { id: string };
+    const done = (await until(running, id, "succeeded")) as { warnings?: { code: string }[] };
+    assert.deepEqual(
+      done.warnings?.map(({ code }) => code),
+      ["pie-all-zero"],
+    );
+  } finally {
+    await running.server.close();
+  }
+});
 
-  test("render.failOn warning fails the render with render-warnings; a request cannot lower it", async () => {
-    const running = await started({ PAGESTONE_RENDER_FAIL_ON: "warning" });
-    let prints = 0;
-    running.engine.print = () => {
-      prints += 1;
-      return Promise.reject(new Error("no print on warnings"));
-    };
-    try {
-      const answer = await postJson(running.server, "/v1/render", {
-        ...ZERO_PIE,
-        failOn: "critical",
-      });
-      const body = (await answer.clone().json()) as { warnings?: { code: string }[] };
-      assert.deepEqual(await problemOf(answer), [422, "render-warnings"]);
-      assert.deepEqual(
-        body.warnings?.map(({ code }) => code),
-        ["pie-all-zero"],
-      );
-      assert.equal(prints, 0);
-    } finally {
-      await running.server.close();
-    }
-  });
+test("render.failOn warning fails the render with render-warnings; a request cannot lower it", async () => {
+  const running = await started({ PAGESTONE_RENDER_FAIL_ON: "warning" });
+  let prints = 0;
+  running.engine.print = () => {
+    prints += 1;
+    return Promise.reject(new Error("no print on warnings"));
+  };
+  try {
+    const answer = await postJson(running.server, "/v1/render", {
+      ...ZERO_PIE,
+      failOn: "critical",
+    });
+    const body = (await answer.clone().json()) as { warnings?: { code: string }[] };
+    assert.deepEqual(await problemOf(answer), [422, "render-warnings"]);
+    assert.deepEqual(
+      body.warnings?.map(({ code }) => code),
+      ["pie-all-zero"],
+    );
+    assert.equal(prints, 0);
+  } finally {
+    await running.server.close();
+  }
+});
 
-  test("a request may make the default stricter", async () => {
-    const running = await started();
-    try {
-      const answer = await postJson(running.server, "/v1/validate", {
-        ...ZERO_PIE,
-        failOn: "warning",
-      });
-      assert.deepEqual(await problemOf(answer), [422, "render-warnings"]);
-    } finally {
-      await running.server.close();
-    }
-  });
+test("a request may make the default stricter", async () => {
+  const running = await started();
+  try {
+    const answer = await postJson(running.server, "/v1/validate", {
+      ...ZERO_PIE,
+      failOn: "warning",
+    });
+    assert.deepEqual(await problemOf(answer), [422, "render-warnings"]);
+  } finally {
+    await running.server.close();
+  }
 });

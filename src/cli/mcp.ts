@@ -51,6 +51,23 @@ async function outputFolder(output: string | undefined): Promise<string> {
   return folder;
 }
 
+/** A request checked as `pagestone validate` checks it: the data and the blocks too, without the browser. */
+async function checkNow(
+  request: unknown,
+  signal: AbortSignal,
+  { branding, settings }: { branding: Branding; settings: Settings },
+): Promise<{ value: Validity } | { problem: ToolProblem }> {
+  const checked = checkRequest(request, settings.requestBytes);
+  if ("problem" in checked) return checked;
+  try {
+    const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
+    const warnings = await checkRender(checked.value, options);
+    return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
+  } catch (error) {
+    return { problem: toolProblem(error, branding) };
+  }
+}
+
 /** The tools' service over stdio: checks, and renders into `folder`, one render at a time. */
 function stdioService(
   folder: string,
@@ -87,23 +104,8 @@ function stdioService(
       return { problem: toolProblem(error, branding) };
     }
   };
-  // as `pagestone validate` checks: the data and the blocks too, without the browser
-  const checkNow = async (
-    request: unknown,
-    signal: AbortSignal,
-  ): Promise<{ value: Validity } | { problem: ToolProblem }> => {
-    const checked = checkRequest(request, settings.requestBytes);
-    if ("problem" in checked) return checked;
-    try {
-      const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
-      const warnings = await checkRender(checked.value, options);
-      return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
-    } catch (error) {
-      return { problem: toolProblem(error, branding) };
-    }
-  };
   const service: McpService = {
-    validate: checkNow,
+    validate: (request, signal) => checkNow(request, signal, { branding, settings }),
     render: (request, signal) => {
       const rendered = turn.then(() => renderNow(request, signal));
       turn = rendered.catch(() => undefined);

@@ -8,6 +8,20 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Warnings: a render that prints, but looks poor or differs from the request, says so beside the
+  PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
+  link. The first codes are `chart-labels-ambiguous`, `chart-labels-skipped`, `pie-all-zero`,
+  `pie-percent-sum` and `pie-slice-unlabelled`. The command line writes them to standard error,
+  `/v1/render` names them in the headers `Report-Warnings` and `Report-Warnings-Count`,
+  `/v1/validate`, a job's status and its webhook list them in `warnings`, and the log line names
+  their codes. The MCP tools put them first in their text and ask the model to tell the user. The
+  operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`) set to `warning` makes such a render
+  fail with `render-warnings`; a request's `failOn` and `--fail-on` may only make it stricter
+  ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
+  a warning with its level, what happened and what to do, and every problem links its code's
+  entry in `docs`. `pagestone explain <code>` prints the same entry, and names the nearest codes
+  for a name that is no code ([#330](https://github.com/eizedev/pagestone/issues/330)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
@@ -425,10 +439,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
-  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
-  no longer gets a label with a line to nothing
-  ([#292](https://github.com/eizedev/pagestone/issues/292)).
+- A pie that would mislead warns: one whose slices are all 0, which drew two equal halves and now
+  draws none (`pie-all-zero`), and one in the `percent` format whose slices do not add up to 100
+  (`pie-percent-sum`). A slice of 0 no longer gets a label with a line to nothing
+  (`pie-slice-unlabelled`) ([#292](https://github.com/eizedev/pagestone/issues/292),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
   more memory than a small container has. The file is removed once the job starts to render or
@@ -440,9 +455,10 @@ All notable changes to Pagestone are listed here. The format follows
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
-  label fail the chart with the new code `chart-labels-ambiguous` at their field. An axis too
-  dense for that prints every k-th label in full, at a fixed interval
-  ([#281](https://github.com/eizedev/pagestone/issues/281)).
+  label warn with `chart-labels-ambiguous` at their field. An axis too dense for that prints every
+  k-th label in full, at a fixed interval, and warns with `chart-labels-skipped`
+  ([#281](https://github.com/eizedev/pagestone/issues/281),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

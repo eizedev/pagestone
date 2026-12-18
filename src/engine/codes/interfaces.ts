@@ -8,7 +8,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   unauthenticated: entry(
     "critical",
     "The server has sign-in, and the request has no token, or an unknown or expired one.",
-    "Send a valid token in the Authorization header.",
+    "Send a valid token in the `Authorization` header.",
     { see: "reference/tokens.md#answers" },
   ),
   "insufficient-scope": entry(
@@ -19,14 +19,14 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "host-refused": entry(
     "critical",
-    "A call to /mcp names a Host the server does not take.",
-    "Set server.publicUrl to the address clients reach; a proxy passes on the Host the client sent.",
+    "A call to `/mcp` names a `Host` the server does not take.",
+    "Set `server.publicUrl` to the address clients reach; a proxy passes on the `Host` the client sent.",
     { see: "reference/mcp.md#over-http" },
   ),
   "origin-refused": entry(
     "critical",
-    "A call to /mcp carries an Origin header, as a web page's call does.",
-    "Call /mcp from an MCP client, not from a web page.",
+    "A call to /mcp carries an `Origin` header, as a web page's call does.",
+    "Call `/mcp` from an MCP client, not from a web page.",
     { see: "reference/mcp.md#over-http" },
   ),
   "not-found": entry(
@@ -37,37 +37,37 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   "method-not-allowed": entry(
     "critical",
     "The route does not take the method. `Allow` names the methods it takes.",
-    "Use a method the Allow header names.",
+    "Use a method the `Allow` header names.",
   ),
   "server-busy": entry(
     "critical",
     "The wait list has no room, the request could not finish in time, or a limit of the jobs is reached.",
-    "Send it again after the seconds Retry-After names, or as a job.",
+    "Send it again after the seconds `Retry-After` names, or as a job.",
     { see: "reference/rest-api.md#the-time-limit" },
   ),
   "not-ready": entry(
     "fault",
     "The server does not take renders: its browser has not started, it stops, or no issuer's keys are read yet.",
-    "Wait until /readyz answers ready.",
+    "Wait until `/readyz` answers `ready`.",
     { see: "reference/rest-api.md#routes" },
   ),
   stopping: entry("fault", "The server is stopping.", "Send the request again once it is back."),
   "sign-in-unavailable": entry(
     "fault",
     "The keys of the token's issuer have not been read yet.",
-    "Send the request again after the seconds Retry-After names.",
+    "Send the request again after the seconds `Retry-After` names.",
     { see: "reference/tokens.md#the-issuers-keys" },
   ),
   "job-not-found": entry(
     "critical",
     "No such job of the caller: it does not exist, has expired or is another caller's.",
-    "Check the id; a finished job is removed after jobs.ttlMs.",
+    "Check the id; a finished job is removed after `jobs.ttlMs`.",
     { see: "reference/rest-api.md#jobs" },
   ),
   "job-not-finished": entry(
     "critical",
     "The job has no PDF yet: it waits or renders.",
-    "Ask for its status again after the seconds Retry-After names.",
+    "Ask for its status again after the seconds `Retry-After` names.",
     { see: "reference/rest-api.md#jobs" },
   ),
   "job-no-result": entry(
@@ -77,27 +77,27 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
     { see: "reference/rest-api.md#jobs" },
   ),
   "jobs-store-full": entry(
-    "critical",
+    "fault",
     "The job's PDF, or its request, finds no room in the jobs' storage.",
-    "Remove finished jobs with DELETE, or ask the operator to raise jobs.maxStoredBytes.",
+    "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`.",
     { see: "reference/rest-api.md#jobs" },
   ),
   "webhooks-off": entry(
     "critical",
     "The job asks for a webhook, and the server sends none.",
-    "Leave out the Webhook-Url header and ask for the job's status instead.",
+    "Leave out the `Webhook-Url` header and ask for the job's status instead.",
     { see: "reference/webhooks.md#asking-for-one" },
   ),
   "webhook-invalid": entry(
     "critical",
-    "The webhook's address is no https address the server can use.",
-    "Give an https address without a user name or password, of at most 2048 characters.",
+    "The webhook's address is no `https` address the server can use.",
+    "Give an `https` address without a user name or password, of at most 2048 characters.",
     { see: "reference/webhooks.md#asking-for-one" },
   ),
   "webhook-host-not-allowed": entry(
     "critical",
     "The webhook's host is not one the operator allows.",
-    "Use a host from webhooks.allowedHosts, or ask the operator to add it.",
+    "Use a host from `webhooks.allowedHosts`, or ask the operator to add it.",
     { see: "reference/webhooks.md#what-a-webhook-may-reach" },
   ),
   "tool-unknown": entry(
@@ -108,8 +108,8 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   ),
   "schema-block-unknown": entry(
     "critical",
-    "get_schema names a block type the schema does not have.",
-    "Ask get_schema for the report schema, which lists the block types.",
+    "`get_schema` names a block type the schema does not have.",
+    "Ask `get_schema` for the report schema, which lists the block types.",
     { see: "reference/mcp.md#the-tools" },
   ),
   internal: entry(
@@ -125,18 +125,18 @@ const FILE = "Check the path and the file's permissions.";
 export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   usage: entry(
     "critical",
-    "An unknown command or option, a missing value, or a --data without a name or a file.",
-    "Run the command with --help for its usage.",
+    "An unknown command or option, a missing value, or a `--data` without a name or a file.",
+    "Run the command with `--help` for its usage.",
   ),
   "code-unknown": entry(
     "critical",
-    "The command explain names no code. The hint names the nearest codes.",
+    "The command `explain` names no code. The hint names the nearest codes.",
     "Give the code as an error or a warning names it.",
     { example: "explain chart-label-skipped", see: "reference/problems.md" },
   ),
   "branding-invalid": entry(
     "critical",
-    "A PAGESTONE_BRANDING_ variable holds a value its rules refuse, or names a logo file that cannot be used.",
+    "A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used.",
     "Correct the variable, or leave it unset for the default.",
     { see: "reference/branding.md" },
   ),
@@ -149,15 +149,15 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   "file-not-found": entry("critical", "A file does not exist.", FILE),
   "file-outside-root": entry(
     "critical",
-    "A data file lies outside the root folder, uses .., or links outside.",
-    "Move the file under the root, or give another root with --root.",
+    "A data file lies outside the root folder, uses `..`, or links outside.",
+    "Move the file under the root, or give another root with `--root`.",
   ),
   "file-not-regular": entry("critical", "A file is a folder, a device or a named pipe.", FILE),
   "file-not-folder": entry("critical", "The root is not a folder.", FILE),
   "file-too-large": entry(
     "critical",
     "A file, standard input or the data files together are over their limit.",
-    "Send less data, or ask the operator to raise limits.requestBytes.",
+    "Send less data, or ask the operator to raise `limits.requestBytes`.",
   ),
   "file-unreadable": entry(
     "critical",

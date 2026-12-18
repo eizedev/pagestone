@@ -63,12 +63,13 @@ starts:
 ### Pie
 
 One slice per row, labelled with its category and value instead of a legend, and with its share
-with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+with [`share`](#fields). A slice of 0 has no area, so it gets no label, and the render
+[warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing.
 
-A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
-that are all 0, which share no whole. So do slices in the `percent` number format that do not add
-up to 100, give or take one point: each label would show a percentage its slice does not have. For
-shares of other values, use `share`.
+A negative slice, which has no size, fails with `chart-value`. A pie that prints but may mislead
+warns. Slices that are all 0 share no whole, so they draw no pie (`pie-all-zero`). Slices in the
+`percent` number format that do not add up to 100, give or take one point, show percentages their
+slices do not have (`pie-percent-sum`). For shares of other values, use `share`.
 
 ### Gauge
 
@@ -201,8 +202,9 @@ A label wraps at spaces, and its last line ends with an ellipsis when more would
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
 font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
-label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
-`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
+label print, with the warning `chart-labels-ambiguous` at the field that holds them, such as
+`category`, `x`, `y` or `series`: shorten them so they differ early on. A dense axis that prints
+every k-th label warns with `chart-labels-skipped`. At 480 points wide, six categories have
 room for about 15 characters on each line, fewer beside wide value labels.
 
 ## Numbers and dates
@@ -291,10 +293,8 @@ together, each chart's counted before it is drawn. Both are part of its
 | Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
-An error has a code and names the field and the limit, never a label or a value from the data:
-`chart-shape`, `chart-value`, `chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
-`chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
+An error has a code and names the field and the limit, never a label or a value from the data;
+the [problems](../reference/problems.md#blocks-charts-text-and-diagrams) page lists the codes. Its path is the block's place in the report; for `chart-design`, whose
 cause is the request's design, it is the first chart that read it. What the block itself
 names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
 value that is no number, with its row, or a number or date format that cannot be used.

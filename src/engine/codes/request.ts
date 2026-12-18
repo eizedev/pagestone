@@ -1,7 +1,7 @@
 // The codes of a report's warnings, of the request as a whole and of its data sets (entry.ts).
 import { entry, inArea } from "./entry.ts";
 
-export const WARNING_CODES = inArea("warnings", "concepts/charts.md", {
+export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "chart-labels-ambiguous": entry(
     "warning",
     "Two different names, such as categories or series, print as the same label once shortened to their room, so a reader cannot tell them apart.",
@@ -49,19 +49,19 @@ export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
   ),
   "request-too-large": entry(
     "critical",
-    "The request is over limits.requestBytes.",
-    "Send less data, or ask the operator to raise limits.requestBytes.",
+    "The request is over `limits.requestBytes`.",
+    "Send less data, or ask the operator to raise `limits.requestBytes`.",
     { see: "concepts/limits.md#the-size-of-a-request" },
   ),
   "request-media-type": entry(
     "critical",
     "The body is neither JSON nor multipart.",
-    "Send Content-Type application/json, or multipart/form-data with the request as a part.",
+    "Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part.",
     { see: "reference/rest-api.md#sending-a-request" },
   ),
   "render-warnings": entry(
     "critical",
-    "The report has warnings, and the render fails on warnings: render.failOn, the request's failOn or --fail-on is warning. `warnings` lists them.",
+    "The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them.",
     "Fix each warning, or render without failing on warnings where the operator allows it.",
     {
       example: 'A request with "failOn": "warning" and a line chart over 365 days.',

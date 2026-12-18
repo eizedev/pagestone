@@ -10,6 +10,8 @@ import {
   DEFAULT_BRANDING,
   describeError,
   nearestCodes,
+  PdfEngineError,
+  type PdfEngineErrorCode,
   resolveBranding,
   sitePage,
   TemplateError,
@@ -49,6 +51,13 @@ suite("the catalogue of codes", () => {
       const [page = "", anchor] = (entry.see ?? "").split("#");
       assert.ok(page.endsWith(".md"), `${code}: ${page}`);
       if (anchor !== undefined) assert.ok(anchors(page).has(anchor), `${code}: ${entry.see ?? ""}`);
+    }
+  });
+
+  test("a print engine's code is a fault exactly when the engine failed on its own", () => {
+    for (const [code, entry] of Object.entries(CODES).filter(([, e]) => e.area === "printing")) {
+      const cause = describeError(new PdfEngineError(code as PdfEngineErrorCode, "x"))?.cause;
+      assert.equal(entry.level === "fault", cause === "engine", code);
     }
   });
 

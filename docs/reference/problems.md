@@ -12,11 +12,12 @@ every installation: match on the code, not on the message. This page lists every
 
 ## Levels
 
-| Level | What happens | Who acts |
-| --- | --- | --- |
-| `warning` | The PDF prints, but something in it looks poor or differs from the request, such as axis labels a chart had to skip. | whoever sends the request: fix it, or tell the reader |
-| `critical` | No PDF: the request or its data cannot be printed as sent, or a protective limit stops it. | whoever sends the request, or the operator for a limit |
-| `fault` | No PDF: Pagestone itself failed, or the host does not let it work. | the operator; a later request may succeed |
+| Level | What happens | Exit code, status | Who acts |
+| --- | --- | --- | --- |
+| `ok` | The PDF prints, with no warning. | 0, 200 | nobody |
+| `warning` | The PDF prints, but something in it looks poor or differs from the request, such as axis labels a chart had to skip. | 0, 200 | whoever sends the request: fix it, or tell the reader |
+| `critical` | No PDF: the request or its data cannot be printed as sent, or a protective limit stops it. | 1, 2 or 3, a 4xx status | whoever sends the request, or the operator for a limit |
+| `fault` | No PDF: Pagestone itself failed, or the host does not let it work. | 4 or 5, a 5xx status | the operator; a later request may succeed |
 
 ## How warnings arrive
 
@@ -55,9 +56,9 @@ the command line, in Problem Details.
 | --- | --- | --- | --- |
 | <span id="chart-labels-ambiguous"></span>`chart-labels-ambiguous` | warning | Two different names, such as categories or series, print as the same label once shortened to their room, so a reader cannot tell them apart. | Shorten the names so they differ early on, or give the chart more room. [more](../concepts/charts.md#labels-are-text) |
 | <span id="chart-labels-skipped"></span>`chart-labels-skipped` | warning | The axis has no room for every label, so only every k-th label prints. | Show fewer categories, such as weeks instead of days, or a table for this many. [more](../concepts/charts.md#labels-are-text) |
-| <span id="pie-all-zero"></span>`pie-all-zero` | warning | Every slice of a pie is 0, so the pie draws no slice. | Check the data set; a pie shows shares of a whole above 0. [more](../concepts/charts.md) |
-| <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md) |
-| <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md) |
+| <span id="pie-all-zero"></span>`pie-all-zero` | warning | Every slice of a pie is 0, so the pie draws no slice. | Check the data set; a pie shows shares of a whole above 0. [more](../concepts/charts.md#pie) |
+| <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
+| <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md#pie) |
 
 ## The request
 
@@ -65,9 +66,9 @@ the command line, in Problem Details.
 | --- | --- | --- | --- |
 | <span id="request-syntax"></span>`request-syntax` | critical | The request is not JSON in UTF-8, or its multipart body cannot be read. | Check the request with a JSON tool, such as jq. [more](schemas.md#errors) |
 | <span id="request-invalid"></span>`request-invalid` | critical | The request does not match the schemas. `errors` lists every error with its path, its code and a hint. | Fix each error at its path. [more](schemas.md#errors) |
-| <span id="request-too-large"></span>`request-too-large` | critical | The request is over limits.requestBytes. | Send less data, or ask the operator to raise limits.requestBytes. [more](../concepts/limits.md#the-size-of-a-request) |
-| <span id="request-media-type"></span>`request-media-type` | critical | The body is neither JSON nor multipart. | Send Content-Type application/json, or multipart/form-data with the request as a part. [more](rest-api.md#sending-a-request) |
-| <span id="render-warnings"></span>`render-warnings` | critical | The report has warnings, and the render fails on warnings: render.failOn, the request's failOn or --fail-on is warning. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |
+| <span id="request-too-large"></span>`request-too-large` | critical | The request is over `limits.requestBytes`. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](../concepts/limits.md#the-size-of-a-request) |
+| <span id="request-media-type"></span>`request-media-type` | critical | The body is neither JSON nor multipart. | Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part. [more](rest-api.md#sending-a-request) |
+| <span id="render-warnings"></span>`render-warnings` | critical | The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |
 | <span id="report-too-large"></span>`report-too-large` | critical | The report is over a limit of its print budget, such as its pages or the cells it prints. `budget` names the setting, its limit and what was counted. | Print less, such as fewer rows, or ask the operator to raise the setting `budget` names. [more](../concepts/limits.md#a-report-over-its-budget) |
 | <span id="job-timeout"></span>`job-timeout` | critical | The render took longer than its time limit. The message names the step that was running. | Render a smaller report, or send it to the REST API as a job, which has a longer limit. [more](../concepts/index.md#the-time-limit-of-a-render) |
 | <span id="locale"></span>`locale` | critical | A language tag that is not well formed, carries an extension, or has no locale data. | Give a BCP 47 tag such as de-CH, without extensions. [more](../concepts/locale.md) |
@@ -136,13 +137,13 @@ the command line, in Problem Details.
 | <span id="template-memory"></span>`template-memory` | critical | The template's worker ran out of its heap. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-timeout"></span>`template-timeout` | critical | The template's render took longer than its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-output"></span>`template-output` | critical | The template's HTML grew past its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
-| <span id="template-crash"></span>`template-crash` | fault | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#errors) |
+| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#errors) |
 
 ## Printing
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="launch"></span>`launch` | fault | The print browser did not start, for example because it is not installed. | Install it with the command install-browser, and check that the host has what it needs. [more](../concepts/printing.md) |
+| <span id="launch"></span>`launch` | fault | The print browser did not start, for example because it is not installed. | Install it with the command `install-browser`, and check that the host has what it needs. [more](../concepts/printing.md) |
 | <span id="sandbox"></span>`sandbox` | fault | The print browser did not start because the host does not let it set up its sandbox. | Allow unprivileged user namespaces on the host. [more](../concepts/printing.md#the-sandbox) |
 | <span id="unsafe"></span>`unsafe` | fault | The print browser would run without its sandbox or with a background service on. | Remove the switch that turns the sandbox off. [more](../concepts/printing.md#the-sandbox) |
 | <span id="navigation"></span>`navigation` | critical | The document tried to leave the print page, for example with a meta refresh. | Leave out what navigates, such as a meta refresh in a template. [more](../concepts/printing.md) |
@@ -156,40 +157,40 @@ the command line, in Problem Details.
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="unauthenticated"></span>`unauthenticated` | critical | The server has sign-in, and the request has no token, or an unknown or expired one. | Send a valid token in the Authorization header. [more](tokens.md#answers) |
+| <span id="unauthenticated"></span>`unauthenticated` | critical | The server has sign-in, and the request has no token, or an unknown or expired one. | Send a valid token in the `Authorization` header. [more](tokens.md#answers) |
 | <span id="insufficient-scope"></span>`insufficient-scope` | critical | The token lacks the scope the route needs. `scope` names it. | Use a token with that scope. [more](tokens.md#scopes) |
-| <span id="host-refused"></span>`host-refused` | critical | A call to /mcp names a Host the server does not take. | Set server.publicUrl to the address clients reach; a proxy passes on the Host the client sent. [more](mcp.md#over-http) |
-| <span id="origin-refused"></span>`origin-refused` | critical | A call to /mcp carries an Origin header, as a web page's call does. | Call /mcp from an MCP client, not from a web page. [more](mcp.md#over-http) |
+| <span id="host-refused"></span>`host-refused` | critical | A call to `/mcp` names a `Host` the server does not take. | Set `server.publicUrl` to the address clients reach; a proxy passes on the `Host` the client sent. [more](mcp.md#over-http) |
+| <span id="origin-refused"></span>`origin-refused` | critical | A call to /mcp carries an `Origin` header, as a web page's call does. | Call `/mcp` from an MCP client, not from a web page. [more](mcp.md#over-http) |
 | <span id="not-found"></span>`not-found` | critical | The server has no such path. | Check the path against the routes. [more](rest-api.md#answers) |
-| <span id="method-not-allowed"></span>`method-not-allowed` | critical | The route does not take the method. `Allow` names the methods it takes. | Use a method the Allow header names. [more](rest-api.md#answers) |
-| <span id="server-busy"></span>`server-busy` | critical | The wait list has no room, the request could not finish in time, or a limit of the jobs is reached. | Send it again after the seconds Retry-After names, or as a job. [more](rest-api.md#the-time-limit) |
-| <span id="not-ready"></span>`not-ready` | fault | The server does not take renders: its browser has not started, it stops, or no issuer's keys are read yet. | Wait until /readyz answers ready. [more](rest-api.md#routes) |
+| <span id="method-not-allowed"></span>`method-not-allowed` | critical | The route does not take the method. `Allow` names the methods it takes. | Use a method the `Allow` header names. [more](rest-api.md#answers) |
+| <span id="server-busy"></span>`server-busy` | critical | The wait list has no room, the request could not finish in time, or a limit of the jobs is reached. | Send it again after the seconds `Retry-After` names, or as a job. [more](rest-api.md#the-time-limit) |
+| <span id="not-ready"></span>`not-ready` | fault | The server does not take renders: its browser has not started, it stops, or no issuer's keys are read yet. | Wait until `/readyz` answers `ready`. [more](rest-api.md#routes) |
 | <span id="stopping"></span>`stopping` | fault | The server is stopping. | Send the request again once it is back. [more](rest-api.md#answers) |
-| <span id="sign-in-unavailable"></span>`sign-in-unavailable` | fault | The keys of the token's issuer have not been read yet. | Send the request again after the seconds Retry-After names. [more](tokens.md#the-issuers-keys) |
-| <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after jobs.ttlMs. [more](rest-api.md#jobs) |
-| <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds Retry-After names. [more](rest-api.md#jobs) |
+| <span id="sign-in-unavailable"></span>`sign-in-unavailable` | fault | The keys of the token's issuer have not been read yet. | Send the request again after the seconds `Retry-After` names. [more](tokens.md#the-issuers-keys) |
+| <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after `jobs.ttlMs`. [more](rest-api.md#jobs) |
+| <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds `Retry-After` names. [more](rest-api.md#jobs) |
 | <span id="job-no-result"></span>`job-no-result` | critical | The job has no PDF: it failed or was cancelled. Its status has the problem. | Read the job's problem, fix the request and start a new job. [more](rest-api.md#jobs) |
-| <span id="jobs-store-full"></span>`jobs-store-full` | critical | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with DELETE, or ask the operator to raise jobs.maxStoredBytes. [more](rest-api.md#jobs) |
-| <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the server sends none. | Leave out the Webhook-Url header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
-| <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is no https address the server can use. | Give an https address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
-| <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The webhook's host is not one the operator allows. | Use a host from webhooks.allowedHosts, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
+| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`. [more](rest-api.md#jobs) |
+| <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the server sends none. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is no `https` address the server can use. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The webhook's host is not one the operator allows. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
 | <span id="tool-unknown"></span>`tool-unknown` | critical | An MCP call names a tool the server does not offer. | List the tools again; the job tools need the REST server. [more](mcp.md#the-tools) |
-| <span id="schema-block-unknown"></span>`schema-block-unknown` | critical | get_schema names a block type the schema does not have. | Ask get_schema for the report schema, which lists the block types. [more](mcp.md#the-tools) |
+| <span id="schema-block-unknown"></span>`schema-block-unknown` | critical | `get_schema` names a block type the schema does not have. | Ask `get_schema` for the report schema, which lists the block types. [more](mcp.md#the-tools) |
 | <span id="internal"></span>`internal` | fault | An error nobody planned for, in the server or the command line. It names only the kind of error. | This is a bug. Report it with the request's id, or the command and the version. [more](rest-api.md#answers) |
 
 ## The command line
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a --data without a name or a file. | Run the command with --help for its usage. [more](cli.md#errors) |
-| <span id="code-unknown"></span>`code-unknown` | critical | The command explain names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more]() |
-| <span id="branding-invalid"></span>`branding-invalid` | critical | A PAGESTONE_BRANDING_ variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
+| <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
+| <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more]() |
+| <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
 | <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses .., or links outside. | Move the file under the root, or give another root with --root. [more](cli.md#errors) |
+| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#errors) |
 | <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#errors) |
 | <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise limits.requestBytes. [more](cli.md#errors) |
+| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#errors) |
 | <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#errors) |
 | <span id="file-unwritable"></span>`file-unwritable` | critical | The PDF cannot be written to the output file, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
 | <span id="browser-install"></span>`browser-install` | fault | The print browser cannot be downloaded or installed. | Check the network and the free disk space. [more](../concepts/printing.md) |

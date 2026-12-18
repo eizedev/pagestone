@@ -75,7 +75,9 @@ suite("category labels", () => {
     const lines = shown.filter((text) => names[0]?.includes(text.replace("\u2026", "")));
     assert.equal(lines.length, 2, shown.join(" | "));
   });
+});
 
+suite("labels that print as the same text", () => {
   test("that print as the same text print with a warning at the field", async () => {
     const prefix = "Customer self-service portal reporting ";
     const names = ["one", "two", "three", "four", "five", "six"].map((n) => prefix + n);
@@ -117,24 +119,24 @@ suite("category labels", () => {
   });
 });
 
+/** The printed labels among `names`, by their place, of `chart`. */
+async function printed(chart: unknown, names: string[]): Promise<number[]> {
+  const shown = texts(await render(chart));
+  return names.flatMap((name, i) => (shown.includes(name) ? [i] : []));
+}
+
+/** Asserts that `places` are 0, k, 2k and so on, for a k above 1, and returns k. */
+function everyKth(places: number[]): number {
+  const every = places[1] ?? 0;
+  assert.ok(every > 1, places.join(", "));
+  assert.deepEqual(
+    places,
+    places.map((_, i) => i * every),
+  );
+  return every;
+}
+
 suite("a dense axis", () => {
-  /** The printed labels among `names`, by their place, of `chart`. */
-  async function printed(chart: unknown, names: string[]): Promise<number[]> {
-    const shown = texts(await render(chart));
-    return names.flatMap((name, i) => (shown.includes(name) ? [i] : []));
-  }
-
-  /** Asserts that `places` are 0, k, 2k and so on, for a k above 1, and returns k. */
-  function everyKth(places: number[]): number {
-    const every = places[1] ?? 0;
-    assert.ok(every > 1, places.join(", "));
-    assert.deepEqual(
-      places,
-      places.map((_, i) => i * every),
-    );
-    return every;
-  }
-
   test("of a line over 50 weeks prints every k-th week in full, with a warning", async () => {
     const weeks = Array.from({ length: 50 }, (_, i) => `W${String(i + 1).padStart(2, "0")}`);
     const values = weeks.map((_, i) => i);
@@ -152,7 +154,9 @@ suite("a dense axis", () => {
     assert.deepEqual(await printed(chart, months), [0, 1, 2, 3, 4, 5]);
     assert.deepEqual(await warningsOf(chart), []);
   });
+});
 
+suite("a dense axis of wide labels or of a heatmap", () => {
   test("of wide labels prints the first, then every k-th", async () => {
     const names = Array.from(
       { length: 100 },

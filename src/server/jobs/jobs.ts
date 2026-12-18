@@ -13,19 +13,12 @@
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
-import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
+import { busy, HttpProblem, problemOfError } from "../problem.ts";
+import { JobCancelled, notFound, REMOVE_HINT, storeFull } from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
 import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
-
-/** Why a job stopped before its end: its owner cancelled it, or the server stops. */
-class JobCancelled extends Error {
-  constructor() {
-    super("The job was cancelled.");
-    this.name = "JobCancelled";
-  }
-}
 
 /** The states of a job that has finished, one way or another. */
 const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancelled"]);
@@ -33,10 +26,6 @@ const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancell
 /** How often expired jobs are removed: every minute, or every jobs.ttlMs, but at most every second. */
 const SWEEP_MS = 60_000;
 const SWEEP_FLOOR_MS = 1000;
-
-/** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
-const notFound = () =>
-  new HttpProblem(404, { code: "job-not-found", detail: "There is no such job." });
 
 /** Seconds from `now` until `at`, at least 1, as Retry-After takes them. */
 const secondsUntil = (at: number, now: number) => String(Math.max(1, Math.ceil((at - now) / 1000)));
@@ -380,17 +369,4 @@ export class Jobs {
     await Promise.allSettled([...this.#runs]);
     await this.#store.close();
   }
-}
-
-/** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
-const REMOVE_HINT =
-  "A finished job frees its room once it is removed or expires, a waiting one once it ends.";
-
-/** Why a finished job has no PDF when the stored PDFs had no room for it. */
-function storeFull(): Problem {
-  return new HttpProblem(503, {
-    code: "jobs-store-full",
-    detail: "The PDF was not kept: the stored PDFs take all of jobs.maxStoredBytes.",
-    hint: "Send the request again later, or remove finished jobs with DELETE.",
-  }).problem;
 }
