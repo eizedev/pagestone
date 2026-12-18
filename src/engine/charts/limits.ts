@@ -81,15 +81,33 @@ export type ChartErrorCode =
  * A chart Pagestone refuses to draw. The message names the field and the limit, never a label or a
  * value: both can be customer data, and messages reach logs and answers. A chart block's error
  * carries the block's place in the report in `path`, which renderDocument puts in front; a chart
- * drawn on its own has "".
+ * drawn on its own has "", or the part of the chart that failed, such as `/series/0/values/2`.
  */
 export class ChartError extends Error {
   readonly code: ChartErrorCode;
   path = "";
+  /**
+   * For an error in one part of the chart, what is wrong with it, without naming the part: the
+   * chart block puts the field and the row in front (blocks/chart-errors.ts). "" otherwise.
+   */
+  fault = "";
 
   constructor(code: ChartErrorCode, message: string) {
     super(message);
     this.name = "ChartError";
     this.code = code;
+  }
+}
+
+/**
+ * A design token a chart cannot use (chart-design). Its path is the token's place in the request,
+ * such as `/tokens/tokens/color/chart/1`, or `/tokens` for the design as a whole: a token is no
+ * place in the report, so no block's place goes in front.
+ */
+export class ChartDesignError extends ChartError {
+  constructor(message: string, token?: string) {
+    super("chart-design", message);
+    this.name = "ChartDesignError";
+    this.path = token === undefined ? "/tokens" : `/tokens/tokens/${token.replaceAll(".", "/")}`;
   }
 }

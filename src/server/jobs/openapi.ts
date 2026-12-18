@@ -136,7 +136,10 @@ export const jobPaths = (schema: string): Paths => ({
           ...jobAnswer("The job is created and waits for its turn."),
           headers: {
             ...jobAnswer("").headers,
-            Location: { description: "The job's status route.", schema: { type: "string" } },
+            Location: {
+              description: "The job's status route, after the path of server.publicUrl.",
+              schema: { type: "string" },
+            },
           },
         },
         ...BODY_PROBLEMS,

@@ -8,7 +8,7 @@ import { BlockError } from "./blocks/limits.ts";
 import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
 import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
-import { ChartError } from "./charts/limits.ts";
+import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
 import { JobTimeoutError } from "./job.ts";
@@ -75,11 +75,21 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
 
 const CODED = [JobTimeoutError, LocaleError, TemplateError] as const;
 
+/** An input problem at `path` in the request, or without a path where it is "". */
+function atPath(code: Code, message: string, path: string) {
+  return path === ""
+    ? ({ code, message, cause: "input" } as const)
+    : ({ code, message, path, cause: "input" } as const);
+}
+
+/** The path in the request of a place in the report, or "" for none. */
+const inReport = (path: string) => (path === "" ? "" : `/report${path}`);
+
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
- * the data set, or the place of a block in the report, prefixed with `/report`. Undefined for any
- * other error. Every problem links a docs page under `branding`'s docs base: the page of the fix
- * for a problem of the PDF engine that has one, else its code's entry (codes/).
+ * the data set, a design token, or the place of a block in the report, prefixed with `/report`.
+ * Undefined for any other error. Every problem links a docs page under `branding`'s docs base: the
+ * page of the fix for a problem of the PDF engine that has one, else its code's entry (codes/).
  */
 export function describeError(
   error: unknown,
@@ -91,17 +101,17 @@ export function describeError(
 
 /** The problem of an engine error, as describeError says, without the link to its code's entry. */
 function describeCoded(error: unknown, branding: Branding): EngineProblem | undefined {
+  // the data set in the request, or "" for data read without a request; a design error's token
+  if (error instanceof DataError || error instanceof ChartDesignError) {
+    return atPath(error.code, error.message, error.path);
+  }
   if (
     error instanceof BlockError ||
     error instanceof ChartError ||
     error instanceof DiagramError ||
     error instanceof TextLimitError
   ) {
-    const { code, message, path } = error;
-    const problem =
-      path === ""
-        ? ({ code, message, cause: "input" } as const)
-        : ({ code, message, path: `/report${path}`, cause: "input" } as const);
+    const problem = atPath(error.code, error.message, inReport(error.path));
     if (!(error instanceof PivotViewError)) return problem;
     const issues = error.issues.map((issue) => ({
       code: issue.code,
@@ -111,10 +121,7 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
   }
   if (error instanceof ReportTooLargeError) {
     const { code, message, path, setting, limit, counted } = error;
-    const budget = { setting, limit, counted };
-    return path === ""
-      ? { code, message, cause: "input", budget }
-      : { code, message, path: `/report${path}`, cause: "input", budget };
+    return { ...atPath(code, message, inReport(path)), budget: { setting, limit, counted } };
   }
   if (error instanceof PdfEngineError) {
     const cause = ENGINE_CAUSES.has(error.code) ? "engine" : "input";
@@ -122,13 +129,6 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
     const docs = page === undefined ? undefined : docsLink(branding, page);
     const problem = { code: error.code, message: error.message, cause } as const;
     return docs === undefined ? problem : { ...problem, docs };
-  }
-  if (error instanceof DataError) {
-    // the data set in the request, or "" for data read without a request
-    const { code, message, path } = error;
-    return path === ""
-      ? { code, message, cause: "input" }
-      : { code, message, path, cause: "input" };
   }
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;

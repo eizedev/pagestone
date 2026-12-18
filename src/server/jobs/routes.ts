@@ -4,6 +4,7 @@
 import type { ServerResponse } from "node:http";
 import { pipeline } from "node:stream";
 import { COMMON_HEADERS, json } from "../answer.ts";
+import { publicPathOf } from "../auth/resource.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { webhookOf } from "../webhooks/target.ts";
@@ -51,7 +52,8 @@ const create: Handler = async (message, response, routes: Routes, { said }) => {
   const sent = await readSent(message, routes.settings.requestBytes);
   const record = await routes.jobs.create(routes.ownerOf(said), sent, webhook);
   said.jobId = record.id;
-  answerStatus(response, 202, record, { location: `/v1/jobs/${record.id}` });
+  const path = publicPathOf(routes.settings.server);
+  answerStatus(response, 202, record, { location: `${path}/v1/jobs/${record.id}` });
 };
 
 const status: Handler = async (_message, response, routes, { id, said }) => {

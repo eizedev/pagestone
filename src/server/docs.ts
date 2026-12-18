@@ -124,15 +124,17 @@ function redirect(response: ServerResponse, location: string): void {
 
 /**
  * Answers the request for `after`, the part of the path after `/docs`, from `site`: a folder by
- * its `index.html`, a folder without its slash by a redirect, and anything else with 404.
+ * its `index.html`, a folder without its slash by a redirect, and anything else with 404. `prefix`
+ * is the path a proxy serves the server under (publicPathOf), put in front of the redirects.
  */
 export async function answerDocs(
   response: ServerResponse,
   site: DocsSite,
   after: string,
+  prefix: string,
 ): Promise<void> {
   if (after === "") {
-    redirect(response, DOCS_PATH);
+    redirect(response, `${prefix}${DOCS_PATH}`);
     return;
   }
   const rest = after.slice(1);
@@ -142,7 +144,7 @@ export async function answerDocs(
   const path = site.files.get(file);
   if (path === undefined) {
     if (site.files.has(`${name}/index.html`)) {
-      redirect(response, `${DOCS_PATH}${rest}/`);
+      redirect(response, `${prefix}${DOCS_PATH}${rest}/`);
       return;
     }
     throw noSuchPage();
@@ -166,7 +168,8 @@ const noSuchPage = () =>
 
 /** The answer 308: the same path with a slash, in `Location`. No body. */
 const WITH_SLASH = {
-  description: "The same path with a slash, as the pages' relative links need: in Location.",
+  description:
+    "The same path with a slash, as the pages' relative links need, after the path of server.publicUrl: in Location.",
   headers: { location: { schema: { type: "string" } } },
 };
 

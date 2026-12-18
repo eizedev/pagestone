@@ -241,8 +241,9 @@ contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 as
 line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
 `color.text.default` or `color.text.on-accent`, whichever stands out more.
 
-A colour token must be six-digit hex, and the font family plain names. A design with any other
-value fails the chart with `chart-design`.
+A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
+`/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows
+through. So does a font family that is not plain names.
 
 ### Telling series apart
 
@@ -283,18 +284,17 @@ report draws at most 20 charts, counted before the first. Its charts draw at mos
 together, each chart's counted before it is drawn. Both are part of its
 [print budget](limits.md#the-print-budget).
 
-| Limit | Default | Why |
-| --- | --- | --- |
-| Label | 200 characters | a title, label, category or series name; longer text would be shortened anyway |
-| Series | 24 per chart | a legend with more is not readable on a page |
-| Categories | 1,000 per axis, or slices per pie | a label each needs room, and most would be hidden |
-| Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
-| SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
-| Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
-| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
+| Limit | Default | Code | Why |
+| --- | --- | --- | --- |
+| Label | 200 characters | `chart-label-too-long` | a title, label, category or series name; longer text would be shortened anyway |
+| Series | 24 per chart | `chart-too-many-series` | a legend with more is not readable on a page |
+| Categories | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
+| Values | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
+| SVG | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
+| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
-An error has a code and names the field and the limit, never a label or a value from the data;
-the [problems](../reference/problems.md#blocks-charts-text-and-diagrams) page lists the codes. Its path is the block's place in the report; for `chart-design`, whose
-cause is the request's design, it is the first chart that read it. What the block itself
-names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
-value that is no number, with its row, or a number or date format that cannot be used.
+An error names the block's field and, for a value from the data, its row, counted from 1:
+`Row 3: The value must be a number from ...` at `/series/1/column`, never a label, a value or a
+column from the data. A value that is no number or a missing column is a
+[block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).
