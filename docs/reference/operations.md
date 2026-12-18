@@ -15,6 +15,12 @@ lines below.
 The format is pivotkit's ([its operations page](https://pivotkit.eize.dev/reference/operations/)), so one
 collector reads both.
 
+The host must let the print browser create user namespaces for its sandbox: the kernel, a
+container's seccomp profile and AppArmor ([the sandbox](../concepts/printing.md#the-sandbox),
+[what a container's host needs](../getting-started/container.md#what-the-host-needs)). Where it does
+not, the server stops at its start with an `error` line whose `code` is `sandbox`, and the
+[problems page](problems.md#sandbox) says what to do.
+
 ## Settings { #settings }
 
 The three settings are in the [configuration](configuration.md#the-logs-settings), each as a key of
