@@ -78,9 +78,9 @@ The server connects to these. Each connection to a host name starts with a DNS l
   on another host. At the start, every hour, and at most once a minute for an unknown key. Only
   `https`, or plain `http` to loopback for a test issuer; no redirects, at most 256 KiB and
   10 seconds per answer ([the issuer's keys](reference/tokens.md#the-issuers-keys))
-- the webhook a caller gives a job, sent when the job finishes or fails. Webhooks are off by
-  default; the operator switches them on. A webhook refuses private, loopback, link-local and cloud
-  metadata addresses and follows no redirects ([#36](https://github.com/eizedev/pagestone/issues/36)).
+- the webhook a caller gives a job, sent when the job succeeds or fails. Webhooks are off by
+  default; the operator switches them on. A webhook never reaches the server's own network
+  ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
 
 Later:
 

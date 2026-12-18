@@ -22,6 +22,8 @@ export const STARTS = {
   jobs: "<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->",
   log: "<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->",
   docs: "<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->",
+  webhooks:
+    "<!-- The webhooks' table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -52,6 +54,7 @@ const range = ({ key, min, max }: IntegerSetting) =>
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
   if (setting.kind === "folder") return "a new folder under the system's temporary folder";
+  if (setting.kind === "names" || setting.kind === "url") return "none";
   return `\`${String(setting.default)}\``;
 }
 
@@ -68,6 +71,12 @@ function allowed(setting: Setting): string {
       return setting.values.map((value) => `\`${value}\``).join(", ");
     case "folder":
       return "the absolute path of a folder";
+    case "names":
+      return setting.of === "path"
+        ? "absolute paths, in a variable separated as in `PATH`"
+        : "host names, in a variable separated by commas";
+    case "url":
+      return "an `http:` or `https:` address without a query";
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";

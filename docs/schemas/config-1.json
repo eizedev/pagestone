@@ -216,6 +216,11 @@
           "type": "boolean",
           "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
           "default": false
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. An http or https address without a query; empty for none.",
+          "default": ""
         }
       }
     },
@@ -393,6 +398,32 @@
           "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
           "enum": ["auto", "on", "off"],
           "default": "auto"
+        }
+      }
+    },
+    "webhooks": {
+      "type": "object",
+      "description": "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The setting webhooks.enabled; the environment variable PAGESTONE_WEBHOOKS_ENABLED wins over it.",
+          "default": false
+        },
+        "keyFiles": {
+          "type": "array",
+          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does.",
+          "maxItems": 4,
+          "items": { "type": "string", "description": "An absolute path." },
+          "default": []
+        },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting webhooks.allowedHosts; the environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
         }
       }
     }
