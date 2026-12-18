@@ -1,5 +1,6 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// and `install-browser` installs the print browser once. The operator's branding comes from the
+// `install-browser` installs the print browser once, and `token new` makes an API token for the
+// REST server. The operator's branding comes from the
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
@@ -9,6 +10,7 @@ import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
+import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsOf } from "./settings.ts";
 import {
   brandingFromEnvironment,
@@ -42,6 +44,12 @@ const OPTIONS = {
     ...COMMON,
     "dry-run": { type: "boolean" },
     check: { type: "boolean" },
+  },
+  token: {
+    ...COMMON,
+    name: { type: "string" },
+    scope: { type: "string", multiple: true },
+    expires: { type: "string" },
   },
 } as const satisfies Record<string, ParseArgsConfig["options"]>;
 
@@ -116,6 +124,12 @@ async function run(
       throw usageError("Give --check or --dry-run, not both.", usage);
     }
     return installBrowser({ check: check === true, dryRun: dryRun === true }, io, name);
+  }
+  if (command === "token") {
+    if (positionals.length !== 1 || positionals[0] !== "new") {
+      throw usageError('The command is "token new".', usage);
+    }
+    return tokenNew(values as TokenOptions, io);
   }
   if (positionals.length > 1) throw usageError("Give one request.", usage);
   const request = positionals[0] ?? "-";

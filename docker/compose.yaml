@@ -41,5 +41,5 @@ services:
     environment:
       # the server has no sign-in here: only the host and this Compose network reach it, web pages
       # open on the host too; set auth.tokens before it is published further
-      # (docs/reference/rest-api.md#where-it-listens)
+      # (docs/getting-started/container.md#the-server-in-the-image)
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"

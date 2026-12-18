@@ -66,6 +66,8 @@ export interface Outcome {
   readonly code?: string | undefined;
   /** For a request that reached no route: why, such as `not_found`. */
   readonly reason?: string | undefined;
+  /** The name of the token it signed in with; never the token or its hash. */
+  readonly caller?: string | undefined;
   /**
    * The job a request created or reached, once the server knows it is the caller's: an id from a
    * path that names no job of the caller is the caller's text and stays off the line.
@@ -92,7 +94,7 @@ export function logOnClose(
   response.once("close", () => {
     const said = outcome();
     if (said === undefined) return;
-    const { route, code, reason, jobId } = said;
+    const { route, code, reason, caller, jobId } = said;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
     const failed = status === undefined || status >= 400;
@@ -112,6 +114,7 @@ export function logOnClose(
     log.write(level, event, msg, {
       ...scopeFields(scope),
       route,
+      token: caller,
       jobId,
       status,
       outcome: failed ? "error" : "ok",

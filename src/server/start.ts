@@ -1,8 +1,9 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
-// refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
-// server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
-// browser; /readyz says ready once that passed its check. A browser that does not start ends the
+// refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
+// set server.allowUnauthenticated, and warns of each configured token that has expired. It listens
+// first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
+// its check. A browser that does not start ends the
 // server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
 // closes the browser. From the moment its settings are read, everything it says goes through its
 // log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
@@ -22,6 +23,7 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
+import { expiredTokens, signInOf, type SignIn } from "./auth.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
@@ -29,6 +31,7 @@ import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
 import type { ReadyState } from "./readiness.ts";
+import type { Said } from "./requests.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
@@ -38,8 +41,11 @@ import { Slots, type SlotLimits } from "./slots.ts";
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
 
-/** The owner of every job while the server signs no caller in (#34, #35): the job id is the secret. */
+/** The owner of every job on a server without sign-in: the job id is the secret. */
 const ANYONE = "anyone";
+
+/** The owner of a request's jobs: the name of the token it signed in with, or without sign-in ANYONE. */
+const ownerOf = (said: Said) => (said.caller === undefined ? ANYONE : `token:${said.caller}`);
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -113,6 +119,7 @@ interface Configured {
   readonly log: Log;
   readonly branding: Branding;
   readonly logo: Picture | undefined;
+  readonly signIn: SignIn | undefined;
 }
 
 /**
@@ -130,14 +137,24 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
+  const signIn = signInOf(settings.auth.tokens);
   const { host, allowUnauthenticated } = settings.server;
-  if (!isLoopback(host) && !allowUnauthenticated) {
+  if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     return refuse(
-      `it has no sign-in yet, and ${host} may be reached from other machines. ` +
-        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
+      `it has no sign-in, and ${host} may be reached from other machines. ` +
+        "Set auth.tokens, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
-  return { settings, log, ...branded };
+  for (const { name, expires } of expiredTokens(signIn, new Date())) {
+    log.write(
+      "warn",
+      "token_expired",
+      `The token "${name}" expired after ${String(expires)}; it gets 401 until its entry is removed or renewed.`,
+      { token: name },
+      false,
+    );
+  }
+  return { settings, log, ...branded, signIn };
 }
 
 /** How long past the time limit a stop waits for a connection before it ends it. */
@@ -211,7 +228,7 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo }: Configured,
+  { settings, log, branding, logo, signIn }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
@@ -231,13 +248,15 @@ function routesOf(
   return {
     ...renderer,
     jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
-    ownerOf: () => ANYONE,
+    ownerOf,
     // without sign-in, callers take their turns by address
-    callerOf: (message) => message.socket.remoteAddress ?? ANYONE,
+    callerOf: (message, said) =>
+      said.caller === undefined ? (message.socket.remoteAddress ?? ANYONE) : ownerOf(said),
     ready,
-    openapi: openApiDocument(branding),
+    openapi: openApiDocument(branding, signIn !== undefined),
     schemas: servedSchemas(branding.schemaBaseUrl),
     log,
+    signIn,
   };
 }
 

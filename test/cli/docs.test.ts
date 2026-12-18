@@ -31,7 +31,7 @@ test("the page lists every exit code, in order", async () => {
 
 test("the page lists every option of the help", async () => {
   const listed = (await table("Options")).map(([option]) => option).join(" ");
-  const help = ["overview", "render", "validate", "install-browser"] as const;
+  const help = ["overview", "render", "validate", "install-browser", "token"] as const;
   const options = new Set(
     help.flatMap((topic) => helpText(topic, "x").match(/--[a-z][a-z-]*/g) ?? []),
   );

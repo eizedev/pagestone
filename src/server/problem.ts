@@ -28,6 +28,8 @@ export interface Problem {
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
   /** The request's id, as its X-Request-Id and its log line give it. */
   readonly requestId?: string;
+  /** For `insufficient-scope`: the scope the route needs. */
+  readonly scope?: string;
 }
 
 /** The fields of a problem besides those its status gives. */
@@ -53,6 +55,8 @@ export class HttpProblem extends Error {
  */
 const TITLES: Readonly<Record<number, string>> = {
   400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   405: "Method Not Allowed",
   409: "Conflict",
