@@ -193,6 +193,8 @@ export {
   type Scope,
   type TokenEntry,
 } from "./auth/tokens.ts";
+// OpenID Connect issuers (#35): what an entry of auth.issuers holds, and its check
+export { ISSUER_LIMITS, type IssuerEntry } from "./auth/issuers.ts";
 // the version every interface reports
 export { packageVersion } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
