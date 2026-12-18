@@ -18,8 +18,9 @@ renders.
 
 A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
 string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
-`number`, as the [example](#example) does. Without it, the chart fails with `block-value` at that
-series and names the first row that holds text.
+`number`, as the [example](#example) does. Without it, the chart fails with `block-value` at the
+field that names the column, a series' `column` or `value`, and names the first row that holds
+text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
 The [example](#example) after the chart types is a complete request with
 one chart of each type.

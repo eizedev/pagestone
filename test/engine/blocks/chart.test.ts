@@ -165,23 +165,36 @@ suite("the values of the columns", () => {
   });
 
   test("a value that is no number names its row, and text names the types", () => {
-    const jan: Cell[] = ["Jan", 10];
-    const feb: Cell[] = ["Feb", "10.5"];
-    const mar: Cell[] = ["Mar", { kind: "date", ms: 0 }];
-    const message = (rows: Table["rows"]) => {
+    const message = (cell: Cell) => {
       try {
         renderBlock(bar({ category: "m", series: [{ column: "v" }] }), {
           ...context,
-          data: () => ({ columns: ["m", "v"], rows }),
+          data: () => ({
+            columns: ["m", "v"],
+            rows: [
+              ["Jan", 10],
+              ["Feb", cell],
+            ],
+          }),
         });
       } catch (error) {
         return (error as Error).message;
       }
       return assert.fail("the chart rendered");
     };
-    // as a CSV column, or JSON numbers written as text, hold them until types says number
-    assert.match(message([jan, feb]), /^Row 2 holds text, not a number\. .*types/);
-    assert.match(message([jan, mar]), /^Row 2 holds a date, not a number\.$/);
+    const types = "Give the column the type number in the data set's types";
+    // a CSV column, or JSON numbers written as text, hold text until types says number
+    assert.equal(message("10.5"), `Row 2 holds text, not a number. ${types}.`);
+    assert.equal(
+      message(""),
+      `Row 2 holds empty text, not a number. ${types}: an empty cell is then a gap.`,
+    );
+    assert.equal(message(true), "Row 2 holds true or false, not a number.");
+    assert.equal(message({ kind: "date", ms: 0 }), "Row 2 holds a date, not a number.");
+    assert.equal(
+      message({ kind: "datetime", ms: 0 }),
+      "Row 2 holds a date and time, not a number.",
+    );
   });
 
   test("text in a column of values fails; an empty value is a gap", () => {

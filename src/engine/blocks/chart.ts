@@ -76,18 +76,23 @@ function checkRows(table: Table): void {
 
 /**
  * A cell as a value: a number, or null for an empty cell, which leaves a gap. Text is what a CSV
- * column, or numbers written as JSON strings, hold until the data set's types say number (#287).
+ * column, or numbers written as JSON strings, hold until the data set's types say number; a blank
+ * cell of such a column is empty text, and a gap only once the column is a number.
  */
 function value(cell: Cell, path: string, row: number): number | null {
   if (cell === null || typeof cell === "number") return cell;
-  const at = `Row ${String(row + 1)}`;
-  throw new BlockError(
-    "block-value",
-    typeof cell === "string"
-      ? `${at} holds text, not a number. Give the column the type number in the data set's types.`
-      : `${at} holds ${typeof cell === "boolean" ? "true or false" : "a date"}, not a number.`,
-    path,
-  );
+  throw new BlockError("block-value", `Row ${String(row + 1)} ${noNumber(cell)}`, path);
+}
+
+/** What a cell that is no number holds, and what to do where a type helps. */
+function noNumber(cell: string | boolean | WallTime): string {
+  const types = "Give the column the type number in the data set's types";
+  if (cell === "") return `holds empty text, not a number. ${types}: an empty cell is then a gap.`;
+  if (typeof cell === "string") return `holds text, not a number. ${types}.`;
+  if (typeof cell === "boolean") return "holds true or false, not a number.";
+  return cell.kind === "date"
+    ? "holds a date, not a number."
+    : "holds a date and time, not a number.";
 }
 
 /** The values of a named column, one per row. */
