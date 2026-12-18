@@ -219,8 +219,14 @@
         },
         "publicUrl": {
           "type": "string",
-          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. An http or https address without a query; empty for none.",
+          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
           "default": ""
+        },
+        "startPage": {
+          "type": "string",
+          "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
+          "enum": ["on", "off"],
+          "default": "on"
         }
       }
     },
@@ -264,6 +270,12 @@
           "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
           "minimum": 1,
           "default": 10
+        },
+        "maxLinkedPerOwner": {
+          "type": "integer",
+          "description": "The setting jobs.maxLinkedPerOwner; the environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over it.",
+          "minimum": 1,
+          "default": 5
         }
       }
     },
@@ -337,7 +349,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["issuer", "audience", "scopes"],
+            "required": ["issuer", "scopes"],
             "properties": {
               "issuer": {
                 "type": "string",
@@ -348,10 +360,27 @@
                 "pattern": "^https?://"
               },
               "audience": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 256,
-                "description": "Must be one of a token's aud values."
+                "description": "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "A value of a token's aud."
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "A value of a token's aud."
+                    }
+                  }
+                ]
               },
               "scopes": {
                 "type": "object",

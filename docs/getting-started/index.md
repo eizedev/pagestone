@@ -14,7 +14,8 @@ This section will hold one path per way in, each ending with a first PDF:
 - the command line, for scripts and CI
 - the REST service, for applications: started with `pagestone-server`
   ([REST API](../reference/rest-api.md#starting-the-server))
-- the MCP server, for AI clients
+- the MCP server, for AI clients: `pagestone mcp`, or `/mcp` of the REST service
+  ([MCP tools](../reference/mcp.md))
 
 The [milestones](https://github.com/eizedev/pagestone/milestones) show when each one arrives.
 

@@ -13,6 +13,7 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
+import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
@@ -36,6 +37,7 @@ import {
 } from "./webhooks.ts";
 
 export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
+export type { ServerSettings } from "./server.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -89,19 +91,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** How the REST server listens: its port and address, and whether it may go without sign-in. */
-export interface ServerSettings {
-  readonly port: number;
-  readonly host: string;
-  /**
-   * Whether the server may listen on an address beyond loopback without sign-in: anyone who
-   * reaches the address can then render reports with the server's time and memory.
-   */
-  readonly allowUnauthenticated: boolean;
-  /** The address callers reach the server at, for the status address in a webhook; empty for none. */
-  readonly publicUrl: string;
 }
 
 /** The levels of `log.level`, least to most severe; `off` writes nothing. */
@@ -202,22 +191,8 @@ const TIMEOUT_BOUND: Bound = {
   reason: "the longest timer Node.js keeps",
 };
 
-/**
- * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
- * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
- */
-const SERVER_DEFAULTS: ServerSettings = {
-  port: 8080,
-  host: "127.0.0.1",
-  allowUnauthenticated: false,
-  publicUrl: "",
-};
-
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
-/** Where the server's settings are explained. */
-const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
 
 /**
  * The log of a server that sets none: every request and change at `info`, as text on a terminal
@@ -329,8 +304,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     key: "server.publicUrl",
     variable: variableOf("server.publicUrl"),
     default: "",
-    docs: WEBHOOK_DOCS,
+    docs: SERVER_DOCS,
   }),
+  choice(
+    "server.startPage",
+    ["on", "off"],
+    SERVER_DEFAULTS.startPage,
+    "reference/mcp.md#the-start-page",
+  ),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({
@@ -343,6 +324,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
+  setting("jobs.maxLinkedPerOwner", JOB_DEFAULTS.maxLinkedPerOwner, 1, "reference/mcp.md#the-pdf"),
   choice("log.level", LOG_LEVELS, LOG_DEFAULTS.level, LOG_DOCS),
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),

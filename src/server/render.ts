@@ -1,5 +1,5 @@
 // The one render of the server: what /v1/render answers with, what the jobs of #32 run
-// (jobs/jobs.ts), and what the MCP server will run; and the check /v1/validate runs, which renders
+// (jobs/jobs.ts), and what the MCP tools run; and the check /v1/validate runs, which renders
 // the blocks without printing, in a place as a render does. A synchronous render waits for a place
 // (slots.ts), and the wait counts against its time limit, limits.jobTimeoutMs, so a caller waits at
 // most that long for an answer. Past it, the render fails with `job-timeout`, the same code whether
@@ -67,7 +67,8 @@ export function admit({ settings, slots, times }: Renderer, caller: string): voi
 /**
  * The PDF of a checked request of `caller`, rendered once it is the caller's turn and a place is
  * free, within the time limit from the moment it was asked for. `signal` aborts the wait when the
- * caller goes away; a render that has started runs to its end. Past the limit it fails with a
+ * caller goes away; a render that has started runs to its end, unless `stopRender` says the
+ * signal stops it too, as an MCP call its client cancels (decision on #40). Past the limit it fails with a
  * JobTimeoutError. Throws a 429 problem at once when the wait list has no room for it, or when
  * its wait and a mean render would pass the limit.
  */
@@ -76,8 +77,11 @@ export function render(
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
+  { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<Rendered> {
-  return inPlace(renderer, signal, caller, (left) => renderNow(sent, renderer, left));
+  return inPlace(renderer, signal, caller, (left) =>
+    renderNow(sent, renderer, left, stopRender ? signal : undefined),
+  );
 }
 
 /**

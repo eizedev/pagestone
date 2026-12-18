@@ -17,7 +17,6 @@ import {
   BrandingError,
   brandingFromEnvironment,
   createChromiumEngine,
-  describeError,
   readBrandingLogo,
   readSettings,
   resolveBranding,
@@ -34,6 +33,7 @@ import {
   readyOf,
   signInOf,
 } from "./auth/sign-in.ts";
+import { publicResourceOf } from "./auth/resource.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
@@ -41,7 +41,7 @@ import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
-import { startingState, type ReadyState } from "./readiness.ts";
+import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { stopper } from "./stop.ts";
@@ -159,7 +159,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const signIn = signInOf(settings.auth, log);
+  const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
@@ -259,6 +259,7 @@ function routesOf(
     ready,
     openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
+      startPage: settings.server.startPage === "on",
       webhooks: webhooks !== undefined,
     }),
     schemas: servedSchemas(branding.schemaBaseUrl),
@@ -266,42 +267,6 @@ function routesOf(
     log,
     signIn,
   };
-}
-
-/**
- * The browser's start on a listening server: ready once it passed its check, or the server stopped
- * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
- */
-function startBrowser(
-  { engine, log, branding }: Routes,
-  ready: ReadyState,
-  stop: () => Promise<void>,
-): Pick<RunningServer, "ready" | "close"> {
-  let stopping = false;
-  const close = () => {
-    stopping = true;
-    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
-    ready.stopping = true;
-    return stop();
-  };
-  const started = engine.start().then(
-    () => {
-      // a browser that started while the server stops makes it ready no more
-      if (stopping) return;
-      ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check");
-    },
-    async (error: unknown) => {
-      if (stopping) return;
-      const problem = describeError(error, branding);
-      const msg = problem?.message ?? "The browser did not start.";
-      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
-      // the reason the browser did not start, even if the stop fails as well
-      await stop().catch(() => undefined);
-      throw new Error(msg, { cause: error });
-    },
-  );
-  return { ready: started, close };
 }
 
 /**

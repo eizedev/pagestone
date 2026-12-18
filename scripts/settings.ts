@@ -56,7 +56,8 @@ const range = ({ key, min, max }: IntegerSetting) =>
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
   if (setting.kind === "folder") return "a new folder under the system's temporary folder";
-  if (setting.kind === "names" || setting.kind === "url") return "none";
+  if (setting.kind === "names") return "none";
+  if (setting.kind === "url") return "the Host a request names";
   return `\`${String(setting.default)}\``;
 }
 

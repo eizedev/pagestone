@@ -1,8 +1,8 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, and `token new` makes an API token for the
-// REST server. The operator's branding comes from the
+// `install-browser` installs the print browser once, `token new` makes an API token for the
+// REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
-// It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
+// It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
@@ -10,6 +10,7 @@ import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
+import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsOf } from "./settings.ts";
 import {
@@ -49,6 +50,7 @@ const OPTIONS = {
     output: { type: "string", short: "o" },
   },
   validate: { ...COMMON, ...SETTINGS, ...DATA },
+  mcp: { ...COMMON, ...SETTINGS, output: { type: "string", short: "o" } },
   "install-browser": {
     ...COMMON,
     "dry-run": { type: "boolean" },
@@ -172,6 +174,12 @@ async function run(
       throw usageError('The command is "token new".', usage);
     }
     return tokenNew(values as TokenOptions, io);
+  }
+  if (command === "mcp") {
+    if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
+    const { output, config } = values as { output?: string; config?: string };
+    const settings = await settingsOf(config, io.env);
+    return serveMcp(output, io, { branding, settings });
   }
   if (positionals.length > 1) throw usageError("Give one request.", usage);
   const request = positionals[0] ?? "-";

@@ -54,6 +54,8 @@ export const isJwt = (token: string) => token.split(".").length === 3;
 export interface IssuerOptions {
   /** Plain http to a loopback address, for a test issuer only. */
   readonly insecureLoopback: boolean;
+  /** The MCP resource (RFC 9728) a token's aud may name besides the entry's audience. */
+  readonly resource?: string | undefined;
   readonly log: Pick<Log, "write">;
   readonly now?: () => number;
 }
@@ -69,11 +71,18 @@ class Issuer {
   #reading: Promise<boolean> | undefined;
   #timer: NodeJS.Timeout | undefined;
   #closed = false;
+  /** The values of which a token's aud must hold one: the entry's audience and the resource. */
+  readonly #audiences: string[];
 
   constructor(entry: IssuerEntry, options: IssuerOptions) {
     this.entry = entry;
     this.#options = options;
     this.#now = options.now ?? Date.now;
+    const { audience = [] } = entry;
+    this.#audiences = [
+      ...(typeof audience === "string" ? [audience] : audience),
+      ...(options.resource === undefined ? [] : [options.resource]),
+    ];
   }
 
   /** Reads its keys, once at a time; true when they were read. */
@@ -132,7 +141,7 @@ class Issuer {
     if (this.keys === undefined) throw new errors.JWKSNoMatchingKey();
     const { payload } = await jwtVerify(token, this.keys, {
       algorithms: [...ISSUER_RULES.algorithms],
-      audience: this.entry.audience,
+      audience: this.#audiences,
       clockTolerance: ISSUER_RULES.clockToleranceSec,
       currentDate: new Date(this.#now()),
       issuer: this.entry.issuer,

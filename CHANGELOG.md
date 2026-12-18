@@ -8,6 +8,21 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The MCP server for AI clients, with the tools `validate_report`, `render_report` and
+  `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
+  <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
+  them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
+  jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
+  failed request is a tool result with the problem REST would answer with; a full wait list has
+  `retryAfterSeconds`. Over HTTP a `render_report` keeps its PDF for an hour as a linked PDF of
+  its caller, counted against `jobs.maxLinkedPerOwner` from its start, and its result names the
+  job. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>` with a key valid
+  for an hour. The request log names the `tool`. With issuers,
+  `/.well-known/oauth-protected-resource/mcp` publishes the endpoint as an OAuth protected
+  resource (RFC 9728). `server.publicUrl` also names the address in these links and the sign-in
+  resource, and `/` shows a start page that `server.startPage` turns off. An issuer's `audience` may be a list, and
+  is optional with `server.publicUrl`. The [MCP tools](https://pagestone.dev/reference/mcp/) page
+  describes them ([#40](https://github.com/eizedev/pagestone/issues/40)).
 - A pie block's `share` prints each slice's share of the whole below its value, such as 20.0%
   ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - Webhooks: a job created with a `Webhook-Url` header gets one signed `POST` there when it
