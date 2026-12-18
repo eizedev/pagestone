@@ -1,11 +1,12 @@
 // Where Chromium keeps its files: each browser gets a fresh folder in the system's temporary
 // folder, named after the process that started it, with Chromium's profile, its own temporary
-// files and Playwright's artifacts in it. Playwright removes the folders it creates itself, but only while Node.js runs:
-// after a SIGKILL or an out-of-memory kill of Node.js, they stay. So the engine creates the folder,
-// removes it when its browser closes or crashes, and before it starts a browser removes the
-// folders of processes that no longer run. A browser whose Node.js was killed ends on its own a
-// moment later and may write into its folder as it ends; a folder removed in that moment can come
-// back, and the next browser's start removes it.
+// files and Playwright's artifacts in it. Playwright removes the folders it creates itself, but
+// only while Node.js runs: after a SIGKILL or an out-of-memory kill of Node.js, they stay, and so
+// do Chromium's own temporary files. So the engine creates the folder, removes it when its
+// browser closes or crashes, and before it starts a browser removes the folders of processes that
+// no longer run. A browser whose Node.js was killed ends on its own a moment later and may write
+// into its folder as it ends; a folder removed in that moment can come back, and the next
+// browser's start removes it.
 //
 // One shared folder cleared at start would take the files of another engine that runs at the same
 // time, such as the command line beside the service. A folder is left behind when its process no
