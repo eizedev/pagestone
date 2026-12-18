@@ -19,6 +19,7 @@ import {
   type Started,
 } from "./helpers.ts";
 import { startServer } from "../../src/server/index.ts";
+import { holdPrints } from "./jobs-helpers.ts";
 
 type Operation = {
   responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
@@ -284,6 +285,20 @@ test("answers a job past a limit and a job that runs as the OpenAPI document say
     const result = new URL(`${created.headers.get("location") ?? ""}/result`, busy.server.url);
     await conforms("get", "/v1/jobs/{id}/result", await fetch(result));
     await conforms("post", "/v1/jobs", await postJson(busy.server, "/v1/jobs", invoice()));
+  } finally {
+    await busy.server.close();
+  }
+});
+
+test("answers a render the wait list has no room for as the OpenAPI document says", async () => {
+  const busy = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
+  const held = holdPrints(busy.engine);
+  try {
+    const first = postJson(busy.server, "/v1/render", invoice());
+    await held.printing();
+    await conforms("post", "/v1/render", await postJson(busy.server, "/v1/render", invoice()));
+    held.finish();
+    await conforms("post", "/v1/render", await first);
   } finally {
     await busy.server.close();
   }
