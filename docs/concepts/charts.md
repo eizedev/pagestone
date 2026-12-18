@@ -234,10 +234,10 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
-whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
-which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline; its points carry one.
+Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
+contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
+line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
+`color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
 `/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows

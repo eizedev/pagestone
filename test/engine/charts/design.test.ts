@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { ChartError } from "../../../src/engine/charts/limits.ts";
-import { chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
+import { chartDesign, chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../../../src/engine/tokens/contrast.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
@@ -125,6 +125,82 @@ suite("chart contrast", () => {
         assert.equal(error.code, "chart-design");
         return true;
       });
+    }
+  });
+});
+
+/** A dark page, laid over the default design as a request's tokens: its colours swapped round. */
+const DARK = {
+  color: {
+    surface: { page: { $type: "color", $value: srgb(tokens.color.text.default) } },
+    line: { strong: { $type: "color", $value: srgb(tokens.color.line.default) } },
+    text: { default: { $type: "color", $value: srgb(tokens.color.surface.page) } },
+  },
+} as const;
+
+suite("line contrast", () => {
+  for (const [page, tree] of [
+    ["a white page", undefined],
+    ["a dark page", DARK],
+  ] as const) {
+    test(`lays a casing under every line that lacks contrast against ${page}`, async () => {
+      const design = chartDesign(tree);
+      const look = chartTheme(design);
+      // one series per colour of the default design, light and dark ones, the middle value a gap
+      const series = look.series.map((_, i) => ({
+        name: `series ${String(i + 1)}`,
+        values: [i, null, i + 1, i],
+      }));
+      const svg = await render(
+        { type: "line", categories: ["a", "b", "c", "d"], series, area: true },
+        { design },
+      );
+      const lines = elements(svg).filter(({ attrs }) => attrs.fill === "none" && attrs.d);
+      const width = String(look.stroke.strong + 2 * look.stroke.thin);
+      const faint = look.series.filter(
+        (colour) => contrastRatio(srgb(colour), srgb(look.page)) < MIN_CONTRAST.graphic,
+      );
+      assert.ok(faint.length > 0, `the default colours have faint ones on ${page}`);
+      assert.ok(
+        contrastRatio(srgb(look.lineStrong), srgb(look.page)) >= MIN_CONTRAST.graphic,
+        `the casing stands out from ${page}`,
+      );
+      // each faint line lies on a casing: the same path in the strong line colour, drawn earlier
+      for (const colour of look.series) {
+        const line = lines.findLastIndex((l) => l.attrs.stroke === colour);
+        const under = lines.findIndex(
+          (l, k) =>
+            k < line &&
+            l.attrs.stroke === look.lineStrong &&
+            l.attrs["stroke-width"] === width &&
+            l.attrs.d === lines[line]?.attrs.d,
+        );
+        assert.equal(under >= 0, faint.includes(colour), `casing under ${colour}`);
+      }
+      // the legend names the series only, not their casings
+      for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
+    });
+  }
+});
+
+suite("line casing", () => {
+  test("gives a dashed line's casing the same dash", async () => {
+    // the second round of colours draws dashed lines; its faint ones lie on casings
+    const look = chartTheme(chartDesign(undefined));
+    const series = Array.from({ length: 2 * look.series.length }, (_, i) => ({
+      name: `series ${String(i + 1)}`,
+      values: [i, i + 1],
+    }));
+    const svg = await render({ type: "line", categories: ["a", "b"], series });
+    const casings = elements(svg).filter(
+      ({ attrs }) => attrs.fill === "none" && attrs.stroke === look.lineStrong && attrs.d,
+    );
+    const lines = elements(svg).filter(({ attrs }) => attrs.fill === "none" && attrs.d);
+    const dashed = casings.filter(({ attrs }) => attrs["stroke-dasharray"] !== undefined);
+    assert.ok(dashed.length > 0, "a dashed casing");
+    for (const casing of dashed) {
+      const line = lines.find((l) => l !== casing && l.attrs.d === casing.attrs.d);
+      assert.equal(casing.attrs["stroke-dasharray"], line?.attrs["stroke-dasharray"]);
     }
   });
 });

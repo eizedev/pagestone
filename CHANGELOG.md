@@ -436,6 +436,10 @@ All notable changes to Pagestone are listed here. The format follows
   `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
   missing column says that names match exactly, and when only the case differs
   ([#288](https://github.com/eizedev/pagestone/issues/288)).
+- A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
+  line in `color.line.strong`, as bars, slices and points already had an outline. Light series
+  colours on a white page and dark ones on a dark page no longer fade into it
+  ([#285](https://github.com/eizedev/pagestone/issues/285)).
 - The default chart colours have different hues and lightness, so neighbouring series stay apart
   for readers with a colour vision deficiency. Each line marks its points with its own shape, and
   the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
