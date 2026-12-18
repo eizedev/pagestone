@@ -11,8 +11,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
   each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
   OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server
-  lives and takes renders. The server has no command name yet: `node` runs its program
-  `dist/server/bin.js`. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  lives and takes renders. The command `pagestone-server` starts it. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- `/readyz` answers 503 while the server shuts down
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
   that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).
@@ -62,8 +63,13 @@ All notable changes to Pagestone are listed here. The format follows
 - The [container image](https://pagestone.dev/getting-started/container/), built from the
   repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
-  seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
-  builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
+  seccomp profile that lets Chromium's sandbox create namespaces. CI builds and checks it on amd64
+  and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)). It runs the REST server,
+  `pagestone-server`, on port 8080 of every address of the container, with a health check on
+  `/readyz`; the command line runs in it with `--entrypoint pagestone`. Without sign-in, the server
+  in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
+  file sets it and publishes the port on the host's loopback only
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
@@ -316,6 +322,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A plain line chart's value axis spans its values only where the chart's number format shows each
+  label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
+  one value or equal values. Before, values close together compared with the format, such as 0.3 and
+  0.1 + 0.2, got an axis whose labels were all the same. Very small differences, such as between
+  1e-10 and 1e-10 + 1e-20, got no labels where `NODE_ENV` was `production`
+  ([#263](https://github.com/eizedev/pagestone/issues/263)).
 - A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
   1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
   failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was

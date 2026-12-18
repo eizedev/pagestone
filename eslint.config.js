@@ -162,8 +162,8 @@ export default defineConfig(
     },
   },
   {
-    // this file is JavaScript, outside the TypeScript project
-    files: ["**/*.js"],
+    // JavaScript, outside the TypeScript project: this file and the container's health check
+    files: ["**/*.js", "**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
   },
   // the locale rule for a file of src/ outside the areas; the areas' objects repeat its selectors,

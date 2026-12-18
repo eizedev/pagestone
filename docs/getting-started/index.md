@@ -12,7 +12,8 @@ This section will hold one path per way in, each ending with a first PDF:
 
 - the [container image](container.md), for operators, built from the repository until the release
 - the command line, for scripts and CI
-- the REST service, for applications
+- the REST service, for applications: started with `pagestone-server`
+  ([REST API](../reference/rest-api.md#starting-the-server))
 - the MCP server, for AI clients
 
 The [milestones](https://github.com/eizedev/pagestone/milestones) show when each one arrives.
@@ -27,7 +28,7 @@ arm64. The sizes change with each release and differ a little on other systems.
 | the npm package, packed | 1.8 MiB |
 | the package installed with its dependencies | 163 MiB, in 57 packages |
 | Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
-| the [container image](container.md), its files counted inside it | 900 MiB, on amd64 and arm64 |
+| the [container image](container.md), its files counted inside it | 554 MiB on amd64, 576 MiB on arm64 |
 
 Mermaid's browser build comes inside the package, so installing it pulls in no Mermaid package.
 The image's size is measured by CI's `image` job on Linux.
