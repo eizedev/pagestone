@@ -6,7 +6,10 @@ import { DEFAULT_BRANDING } from "../branding.ts";
 import { finishPdf } from "./finish/finish.ts";
 import type { PdfEngine, PdfJob } from "./pdf-engine.ts";
 
-/** The mark of a wrapped engine: no other module can name it, so only finished() or a copy of its result carries it. */
+/**
+ * The mark of a wrapped engine: no other module can name it, so only finished() or a copy of its
+ * result carries it.
+ */
 const CHECKED = Symbol("checked");
 
 /**
