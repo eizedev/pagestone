@@ -195,6 +195,22 @@ suite("a browser that does not start", () => {
     await engine.close();
   });
 
+  test("jobs that start together share one start, and an aborted job keeps its reason", async () => {
+    const { engine, state } = brokenEngine();
+    const results = await Promise.allSettled([engine.print(DOCUMENT), engine.print(DOCUMENT)]);
+    assert.equal(state.launches, 1);
+    assert.equal(
+      new Set(results.map((result): unknown => result.status === "rejected" && result.reason)).size,
+      1,
+    );
+    const reason = new Error("the job's own reason");
+    await assert.rejects(
+      engine.print(DOCUMENT, { signal: AbortSignal.abort(reason) }),
+      (error) => error === reason,
+    );
+    await engine.close();
+  });
+
   test("the wait doubles with each failure in a row, up to a minute", async () => {
     const { engine, state } = brokenEngine();
     const waits: number[] = [];
