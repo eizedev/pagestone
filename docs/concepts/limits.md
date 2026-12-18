@@ -97,14 +97,16 @@ There are two layers:
   many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
   bytes count once.
 - **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
-  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
-  Both take time that grows with the values the chart draws. So the values of all charts add up,
-  each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. It was
-  measured on a laptop with a bar chart and a heatmap at the limit of one chart, 10,000 values with
-  their labels. ECharts drew about 4 MiB of SVG for each, about 3 MiB after the check. Each took
-  about 0.3 to 0.75 seconds to draw and 1.7 to 2.4 seconds to check, about 0.4 to 0.6 seconds per
-  MiB. So the budget allows about one such chart, or the same values spread over several, in about 3
-  seconds. 10,000 values are also far more than a page shows readably.
+  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs and
+  its health check too. Both take time that grows with the values the chart draws. So the values
+  of all charts add up, each chart counted after its [own limits](charts.md#limits) and before
+  ECharts draws it. The [capacity measurement](../reference/operations.md#capacity) renders a
+  heatmap at the limit of one chart, 10,000 cells with their labels. It took about 4 seconds on
+  1 CPU and 2 seconds on 2 CPUs, and added about 230 MiB to the server's memory, less than the
+  table of the budget's defaults. Meanwhile `/healthz` answered within 3 seconds on 1 CPU. Labels
+  that do not fit their cell are left out, so the SVG held about 1 MiB; with every label drawn it
+  holds about 3 MiB and takes longer. So the budget allows about one such chart, or the
+  same values spread over several. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from
 

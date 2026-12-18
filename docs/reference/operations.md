@@ -118,10 +118,15 @@ print budget's defaults. All requests come from one address, so ten callers are 
 | Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
 | One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
+| One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
+| 20 such heatmaps as a job, with `chartValues` raised to 200,000 | killed out of memory | 29.8 s, 1525 MiB |
 
 A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
-The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in
-1 GiB: the kernel ended a process of its render, the job failed, and the server went on.
+The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
+defaults in 1 GiB: the kernel ended a process of their render, the job failed, and the server
+went on. The rows of the heatmaps come from a later run. A heatmap at the limit of one chart adds
+about 230 MiB, and holds up the server's thread while it is drawn
+([chart values](../concepts/limits.md#the-print-budget)).
 Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
 
 ### The defaults and their reasons
