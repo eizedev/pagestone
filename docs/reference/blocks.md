@@ -542,16 +542,8 @@ A block that passed the schema can still fail when it is rendered. The error nam
 block as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/columns/1/column`. It
 never repeats a value or a column name from the data, since both can be customer data.
 
-| Code | What it means |
-| --- | --- |
-| `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
-| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs |
-| `block-value` | a value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist, or a tax rate above 100. Also a line items block with a taxed line but without the words for its tax |
-| `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
-| `block-format` | a format cannot be used, such as `currency` without a known currency code, or a pair with both a number and a date format |
-| `block-too-large` | the block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's |
-| `block-view` | a pivot's view has an issue pivotkit counts as an error |
-| `block-column-case` | a pivot's data set has column names that differ only in case, which a pivot reads as one |
+Its code starts with `block-`; the [problems](problems.md#blocks-charts-text-and-diagrams) page
+lists each with what it means and what to do.
 
 A block can also take the whole report over its print budget. The report then fails with
 `report-too-large` at that block's path ([limits](../concepts/limits.md#a-report-over-its-budget)).
