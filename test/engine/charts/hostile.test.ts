@@ -156,6 +156,16 @@ suite("output size", () => {
     );
     assertContained(svg);
     assert.ok(Buffer.byteLength(svg) <= CHART_LIMITS.outputBytes);
+    // 400 categories do not fit side by side: every k-th prints, in full, from the first
+    const shown = texts(svg)
+      .filter((text) => /^c\d+$/.test(text))
+      .map((text) => Number(text.slice(1)));
+    const every = shown[1] ?? 0;
+    assert.ok(every > 1, shown.join(", "));
+    assert.deepEqual(
+      shown,
+      shown.map((_, i) => i * every),
+    );
   });
 
   test("refuse SVG over the output limit", async () => {

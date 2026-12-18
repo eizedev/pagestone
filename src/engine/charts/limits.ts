@@ -7,8 +7,8 @@
 export interface ChartLimits {
   /**
    * The most characters a title, a label, a category or a series name may have. A label that is
-   * too long for its room is shortened with an ellipsis in the chart; this limit keeps the text
-   * that is measured and shortened small.
+   * too long for its room is wrapped and shortened with an ellipsis in the chart; this limit keeps
+   * the text that is measured and shortened small.
    */
   readonly labelLength: number;
   /** The most series of a line or bar chart. A legend with more is not readable on a page. */
@@ -64,6 +64,11 @@ export type ChartErrorCode =
   | "chart-value"
   /** A title, label, category or series name over `labelLength`. */
   | "chart-label-too-long"
+  /**
+   * Two different categories, heatmap rows or columns, or series names that print as the same
+   * label once shortened to their room.
+   */
+  | "chart-labels-ambiguous"
   /** More series than `series`. */
   | "chart-too-many-series"
   /** More categories or slices than `categories`. */

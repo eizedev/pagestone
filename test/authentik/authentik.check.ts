@@ -38,13 +38,18 @@ async function api(path: string, body?: object): Promise<Record<string, unknown>
 }
 
 /**
- * The `pk` of the first result of a list `path` of the API. Authentik's worker makes the default
- * flows, scope mappings and certificate after the server answers ready, so it asks for two minutes.
+ * The `pk` of the first result of a list `path` of the API that `matches`. Authentik's worker makes
+ * the default flows, scope mappings and certificate after the server answers ready, so it asks for
+ * two minutes.
  */
-async function first(path: string): Promise<string> {
+async function first(
+  path: string,
+  matches: (result: Record<string, unknown>) => boolean = () => true,
+): Promise<string> {
   for (let tries = 0; tries < 60; tries += 1) {
-    const results = (await api(path))["results"] as { pk: string }[];
-    if (results[0] !== undefined) return results[0].pk;
+    const results = (await api(path))["results"] as ({ pk: string } & Record<string, unknown>)[];
+    const found = results.find(matches);
+    if (found !== undefined) return found.pk;
     await sleep(2000);
   }
   throw new Error(`${path} found nothing`);
@@ -66,8 +71,13 @@ async function authentikReady(): Promise<void> {
 /** Creates the provider and the application Pagestone's tokens come from. */
 async function createApplication(): Promise<void> {
   const flow = (slug: string) => first(`flows/instances/?slug=${slug}`);
+  // matched here, not with the `managed` filter: for a value no mapping has yet, the API answers 400
+  // ("Select a valid choice"), so the filter failed at once instead of waiting for the worker
   const scope = (name: string) =>
-    first(`propertymappings/provider/scope/?managed=goauthentik.io/providers/oauth2/scope-${name}`);
+    first(
+      "propertymappings/provider/scope/?page_size=100",
+      ({ managed }) => managed === `goauthentik.io/providers/oauth2/scope-${name}`,
+    );
   const provider = await api("providers/oauth2/", {
     name: SLUG,
     authorization_flow: await flow("default-provider-authorization-implicit-consent"),

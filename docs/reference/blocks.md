@@ -176,7 +176,9 @@ the request does not have fails validation with `block-data-missing` at the bloc
 
 The total row adds up the rows the table shows, after `limit`. The values are added as exact
 decimals, so 0.1 and 0.2 add up to 0.3. Each column in `total.columns` must be shown and hold only
-numbers or empty values. The sum shows in the column's number format. If every column is added up,
+numbers or empty values. A CSV column, or numbers written as JSON strings, hold text until the data
+set's `types` give the type `number`; then an empty cell is left out. A total over text fails with
+the first row shown that holds text, numbered as in the data set. The sum shows in the column's number format. If every column is added up,
 the row has no room for its label.
 
 ### Long tables
@@ -419,7 +421,9 @@ prints a bar for each service, with its number of incidents on it. The
 Each row of the data set is one category, one slice or one cell, in the order of the data. The
 chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks fails
 validation with `required` at that field, and a field of another chart type with `not`. Text in a
-column of values fails the render with `block-value`: an empty value is a gap.
+column of values fails the render with `block-value` and names its row; an empty value is a gap.
+A CSV column, or numbers written as JSON strings, need the type `number` in the data set's
+[`types`](../concepts/data.md#types).
 
 A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
 it has, in a column too. A report draws at most 20 charts, as its

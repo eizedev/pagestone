@@ -5,7 +5,7 @@
 [project]
 site_name = "Pagestone"
 # The README's tagline and first paragraph, as the GitHub description says it.
-site_description = "Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. REST, CLI and MCP. MIT."
+site_description = "Self-hosted report engine: send your content, a description of the report and your design, and get back a branded multi-page PDF. REST, CLI and MCP. MIT."
 site_url = "https://pagestone.dev/"
 repo_url = "https://github.com/eizedev/pagestone"
 repo_name = "eizedev/pagestone"
