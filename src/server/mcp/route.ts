@@ -15,7 +15,7 @@ import { readBody } from "../body.ts";
 import { busy, HttpProblem } from "../problem.ts";
 import { retryAfter } from "../render-times.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
-import { baseOf, MCP_PATH } from "../auth/resource.ts";
+import { baseOf, MCP_PATH, publicPathOf } from "../auth/resource.ts";
 import { httpService } from "./service.ts";
 
 /** What a server's endpoint keeps: the SDK's handler, the calls that run, and how many requests. */
@@ -246,7 +246,10 @@ const notAllowed = () =>
 const get: Handler = (message, response, routes) => {
   // without the start page, a browser gets what any GET gets
   if (!isBrowser(message) || routes.settings.server.startPage === "off") throw notAllowed();
-  response.writeHead(302, { ...COMMON_HEADERS, location: "/" });
+  response.writeHead(302, {
+    ...COMMON_HEADERS,
+    location: `${publicPathOf(routes.settings.server)}/`,
+  });
   response.end();
 };
 

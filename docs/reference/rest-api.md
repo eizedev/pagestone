@@ -76,7 +76,8 @@ there cannot ([Host and Origin](#host-and-origin)).
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
 names it in the links it returns, in its [start page](mcp.md#the-start-page), in a
 [webhook](webhooks.md#the-message) and as its
-[sign-in resource](mcp.md#signing-in-from-an-mcp-client), and lets its host through the
+[sign-in resource](mcp.md#signing-in-from-an-mcp-client). Its path also comes first in a new job's
+`Location` and in the redirects of `/mcp` and of the docs. Its host passes the
 [Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
 with `proxy_set_header Host $host`, not its own name for the server.
 
@@ -248,7 +249,8 @@ curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>
 curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>/result --output report.pdf
 ```
 
-`POST /v1/jobs` answers 202 with `Location: /v1/jobs/<id>` and the job's status. The status names
+`POST /v1/jobs` answers 202 with `Location: /v1/jobs/<id>` and the job's status. Behind a proxy,
+the path of [`server.publicUrl`](#where-it-listens) comes first in `Location`. The status names
 the job's `state`: `queued`, `running`, then `succeeded`, `failed` or `cancelled`. While the job
 waits or runs, the answer has `Retry-After` with the seconds to wait before asking again.
 

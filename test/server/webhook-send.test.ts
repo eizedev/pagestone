@@ -144,3 +144,62 @@ test("a header Node refuses fails the attempt instead of throwing", async () => 
   const attempt = await send(URL_OF, { "user-agent": "bad\nvalue" }, "{}", means());
   assert.equal(attempt.outcome, "retry");
 });
+
+test("at most two lookups run at once; the others wait their turn within their time limit", async () => {
+  // a resolver that answers only when the test says so
+  const waiting: ((error: Error | null, addresses?: unknown) => void)[] = [];
+  const slow = {
+    ...means(),
+    totalMs: 2000,
+    lookup: ((_name: string, _options: unknown, callback: (error: Error | null) => void) => {
+      waiting.push(callback);
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  hooks.answer = { status: 200 };
+  const attempts = [1, 2, 3].map(() => send(URL_OF, HEADERS, "{}", slow));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  // two lookups run, the third waits for one of them instead of failing
+  assert.equal(waiting.length, 2);
+  waiting[0]?.(null, [{ address: "127.0.0.1", family: 4 }]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(waiting.length, 3);
+  waiting[1]?.(null, [{ address: "127.0.0.1", family: 4 }]);
+  waiting[2]?.(null, [{ address: "127.0.0.1", family: 4 }]);
+  const outcomes = (await Promise.all(attempts)).map(({ outcome }) => outcome);
+  assert.deepEqual(outcomes, ["delivered", "delivered", "delivered"]);
+});
+
+test("a lookup a timed-out attempt left behind still counts until the resolver answers", async () => {
+  const waiting: ((error: Error) => void)[] = [];
+  const hung = {
+    ...means(),
+    lookup: ((_name: string, _options: unknown, callback: (error: Error) => void) => {
+      waiting.push(callback);
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  for (let index = 0; index < 3; index += 1) {
+    const attempt = await send(URL_OF, HEADERS, "{}", hung);
+    assert.equal(attempt.reason, "the receiver did not answer in time");
+  }
+  // the third attempt never got a lookup: the first two still hold theirs
+  assert.equal(waiting.length, 2);
+  for (const answer of waiting) answer(Object.assign(new Error("late"), { code: "EAI_AGAIN" }));
+  // the parked lookup of the attempt that ended is skipped, not started
+  assert.equal(waiting.length, 2);
+  hooks.answer = { status: 200 };
+  assert.equal((await send(URL_OF, HEADERS, "{}", means())).outcome, "delivered");
+});
+
+test("a lookup that throws frees its place", async () => {
+  const throwing = {
+    ...means(),
+    lookup: (() => {
+      throw Object.assign(new TypeError("bad arguments"), { code: "ERR_INVALID_ARG_TYPE" });
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  for (let index = 0; index < 3; index += 1) {
+    assert.equal((await send(URL_OF, HEADERS, "{}", throwing)).outcome, "retry");
+  }
+  hooks.answer = { status: 200 };
+  assert.equal((await send(URL_OF, HEADERS, "{}", means())).outcome, "delivered");
+});

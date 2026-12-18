@@ -32,8 +32,10 @@ All notable changes to Pagestone are listed here. The format follows
   15 minutes; the job's status shows the delivery. A webhook reaches public addresses only and
   follows no redirect. Webhooks are off by default: `webhooks.enabled`, `webhooks.keyFiles` and
   `webhooks.allowedHosts` set them up, and `server.publicUrl` gives the status address in the
-  message. The [webhooks](https://pagestone.dev/reference/webhooks/) page describes them
-  ([#36](https://github.com/eizedev/pagestone/issues/36)).
+  message. At most 2 of their DNS lookups run at once, so slow resolvers hold at most 2 of the
+  threads the server's file access shares. The [webhooks](https://pagestone.dev/reference/webhooks/) page
+  describes them ([#36](https://github.com/eizedev/pagestone/issues/36),
+  [#348](https://github.com/eizedev/pagestone/issues/348)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
@@ -436,6 +438,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's error names the chart block's field and the data row, counted from 1, instead of the
+  chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
+  `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
+  rows. A design token a chart cannot use fails at the token, such as
+  `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
+  missing column says that names match exactly, and when only the case differs
+  ([#288](https://github.com/eizedev/pagestone/issues/288)).
 - A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series
   colours on a white page and dark ones on a dark page no longer fade into it
@@ -458,8 +467,10 @@ All notable changes to Pagestone are listed here. The format follows
   ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
-  more memory than a small container has. The file is removed once the job starts to render or
-  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
+  more memory than a small container has. The file is removed once the job starts to render, or, for a job
+  cancelled while it waits, before it shows as cancelled
+  ([#315](https://github.com/eizedev/pagestone/issues/315),
+  [#349](https://github.com/eizedev/pagestone/issues/349)).
 - A render that hits its time limit now counts in the mean render time, as long as it ran and at
   least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
   short and requests that could not finish in time were let in
