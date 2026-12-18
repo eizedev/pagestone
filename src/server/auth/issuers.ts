@@ -6,24 +6,12 @@
 // so made-up `kid` values cannot make the server ask the provider again and again. There is no
 // revocation list: a token works until it expires.
 import { createLocalJWKSet, decodeJwt, errors, jwtVerify, type JWTPayload } from "jose";
+import type { IssuerEntry, Scope } from "../../engine/index.ts";
 import type { Log } from "../log.ts";
 import { readIssuerKeys } from "./discovery.ts";
 
-/** One issuer of auth.issuers. */
-export interface IssuerEntry {
-  /** Matched exactly against a token's `iss`, a trailing slash included. */
-  readonly issuer: string;
-  /** Must be one of a token's `aud` values. */
-  readonly audience: string;
-  /** The values of one claim, mapped to scopes; a value the map does not name gives none. */
-  readonly scopes: {
-    readonly claim: string;
-    readonly map: Readonly<Record<string, readonly string[]>>;
-  };
-}
-
 /** The rules of the check and the timing of the reads. */
-export const ISSUER_RULES = Object.freeze({
+const ISSUER_RULES = Object.freeze({
   /** No `none` and no HMAC, so a public key can never act as a shared secret. */
   algorithms: ["RS256", "PS256", "ES256", "EdDSA"],
   clockToleranceSec: 60,
@@ -34,12 +22,12 @@ export const ISSUER_RULES = Object.freeze({
 });
 
 /** What the check of a token found. */
-export type Verdict =
+type Verdict =
   | {
       readonly kind: "signed-in";
       readonly issuer: string;
       readonly subject: string;
-      readonly scopes: readonly string[];
+      readonly scopes: readonly Scope[];
     }
   /** Its issuer is configured, but its keys have not been read yet. */
   | { readonly kind: "not-loaded"; readonly issuer: string; readonly retryAfterSec: number }
@@ -48,6 +36,10 @@ export type Verdict =
 
 /** The issuers the server accepts tokens of. */
 export interface Issuers {
+  /** How many are configured. */
+  readonly size: number;
+  /** Starts reading each issuer's keys; the server calls it once it listens. */
+  start(): void;
   verify(token: string): Promise<Verdict>;
   /** The configured issuers whose keys are not loaded, in the order of the configuration. */
   notLoaded(): string[];
@@ -66,20 +58,109 @@ export interface IssuerOptions {
   readonly now?: () => number;
 }
 
-/** One issuer as the server keeps it. */
-interface State {
+/** One issuer as the server keeps it: its entry, its keys once read, and when it reads them. */
+class Issuer {
   readonly entry: IssuerEntry;
   keys: ReturnType<typeof createLocalJWKSet> | undefined;
+  readonly #options: IssuerOptions;
+  readonly #now: () => number;
   /** When its keys were last asked for, read or not. */
-  readAt: number;
-  reading: Promise<boolean> | undefined;
-  timer: NodeJS.Timeout | undefined;
+  #readAt = 0;
+  #reading: Promise<boolean> | undefined;
+  #timer: NodeJS.Timeout | undefined;
+  #closed = false;
+
+  constructor(entry: IssuerEntry, options: IssuerOptions) {
+    this.entry = entry;
+    this.#options = options;
+    this.#now = options.now ?? Date.now;
+  }
+
+  /** Reads its keys, once at a time; true when they were read. */
+  read(): Promise<boolean> {
+    this.#reading ??= this.#readOnce().finally(() => {
+      this.#reading = undefined;
+    });
+    return this.#reading;
+  }
+
+  /** Stops its reads. */
+  close(): void {
+    this.#closed = true;
+    clearTimeout(this.#timer);
+  }
+
+  async #readOnce(): Promise<boolean> {
+    this.#readAt = this.#now();
+    clearTimeout(this.#timer);
+    const { issuer } = this.entry;
+    const { log, insecureLoopback } = this.#options;
+    try {
+      const set = await readIssuerKeys(issuer, insecureLoopback);
+      if (this.keys === undefined) {
+        log.write("info", "issuer_loaded", "The issuer's keys are loaded.", {
+          issuer,
+          keys: set.keys.length,
+        });
+      }
+      this.keys = createLocalJWKSet(set);
+      this.#schedule(ISSUER_RULES.refreshMs);
+      return true;
+    } catch (error) {
+      log.write(
+        "warn",
+        "issuer_unavailable",
+        this.keys === undefined
+          ? "The issuer's keys could not be read; its tokens get 503 until they are."
+          : "The issuer's keys could not be read again; the keys read before stay in use.",
+        { issuer, error: error instanceof Error ? error.message : String(error) },
+        true,
+      );
+      this.#schedule(ISSUER_RULES.retryMs);
+      return false;
+    }
+  }
+
+  #schedule(ms: number): void {
+    if (this.#closed) return;
+    this.#timer = setTimeout(() => void this.read(), ms);
+    this.#timer.unref();
+  }
+
+  /** The claims of `token` when it passes every check with its keys. */
+  async #check(token: string): Promise<JWTPayload> {
+    if (this.keys === undefined) throw new errors.JWKSNoMatchingKey();
+    const { payload } = await jwtVerify(token, this.keys, {
+      algorithms: [...ISSUER_RULES.algorithms],
+      audience: this.entry.audience,
+      clockTolerance: ISSUER_RULES.clockToleranceSec,
+      currentDate: new Date(this.#now()),
+      issuer: this.entry.issuer,
+      requiredClaims: ["exp", "sub"],
+    });
+    return payload;
+  }
+
+  /**
+   * The claims of `token`, or undefined when it fails a check. A `kid` not among the keys makes it
+   * read them once more, at most once per ISSUER_RULES.unknownKeyMs.
+   */
+  async claimsOf(token: string): Promise<JWTPayload | undefined> {
+    try {
+      return await this.#check(token);
+    } catch (error) {
+      const unknownKey = error instanceof errors.JWKSNoMatchingKey;
+      if (!unknownKey || this.#now() - this.#readAt < ISSUER_RULES.unknownKeyMs) return undefined;
+    }
+    if (!(await this.read())) return undefined;
+    return this.#check(token).catch(() => undefined);
+  }
 }
 
 const REFUSED: Verdict = { kind: "refused" };
 
 /** The scopes the values of a claim map to: an array's strings, or a text's space-separated words. */
-export function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): string[] {
+function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): Scope[] {
   const values = Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : typeof value === "string"
@@ -89,130 +170,48 @@ export function scopesOf(value: unknown, map: IssuerEntry["scopes"]["map"]): str
   return [...new Set(scopes)].sort();
 }
 
-/** The issuers of `entries`, each starting to read its keys now. */
-export function startIssuers(entries: readonly IssuerEntry[], options: IssuerOptions): Issuers {
-  const now = options.now ?? Date.now;
-  const states = new Map<string, State>(
-    entries.map((entry) => [
-      entry.issuer,
-      { entry, keys: undefined, readAt: 0, reading: undefined, timer: undefined },
-    ]),
-  );
-  let closed = false;
-
-  /** Reads the keys of `state` once at a time; true when they were read. */
-  function read(state: State): Promise<boolean> {
-    state.reading ??= readOnce(state).finally(() => {
-      state.reading = undefined;
-    });
-    return state.reading;
+/** The issuer `token` names, if it is a configured one: the name only picks the issuer. */
+function issuerOf(token: string, issuers: ReadonlyMap<string, Issuer>): Issuer | undefined {
+  try {
+    const { iss } = decodeJwt(token);
+    return typeof iss === "string" ? issuers.get(iss) : undefined;
+  } catch {
+    return undefined;
   }
+}
 
-  async function readOnce(state: State): Promise<boolean> {
-    state.readAt = now();
-    clearTimeout(state.timer);
-    const { issuer } = state.entry;
-    try {
-      const set = await readIssuerKeys(issuer, options.insecureLoopback);
-      const first = state.keys === undefined;
-      state.keys = createLocalJWKSet(set);
-      if (first) {
-        options.log.write("info", "issuer_loaded", "The issuer's keys are loaded.", {
-          issuer,
-          keys: set.keys.length,
-        });
-      }
-      schedule(state, ISSUER_RULES.refreshMs);
-      return true;
-    } catch (error) {
-      options.log.write(
-        "warn",
-        "issuer_unavailable",
-        state.keys === undefined
-          ? "The issuer's keys could not be read; its tokens get 503 until they are."
-          : "The issuer's keys could not be read again; the keys read before stay in use.",
-        { issuer, error: error instanceof Error ? error.message : String(error) },
-        true,
-      );
-      schedule(state, ISSUER_RULES.retryMs);
-      return false;
-    }
+/** What the check of `token` finds, with the keys of the issuer it names. */
+async function verdictOf(token: string, issuers: ReadonlyMap<string, Issuer>): Promise<Verdict> {
+  const issuer = issuerOf(token, issuers);
+  if (issuer === undefined) return REFUSED;
+  const { entry } = issuer;
+  if (issuer.keys === undefined) {
+    return { kind: "not-loaded", issuer: entry.issuer, retryAfterSec: ISSUER_RULES.retryMs / 1000 };
   }
-
-  function schedule(state: State, ms: number): void {
-    if (closed) return;
-    state.timer = setTimeout(() => void read(state), ms);
-    state.timer.unref();
-  }
-
-  /** The claims of `token` when it passes every check with the keys of `state`. */
-  async function check(state: State, token: string): Promise<JWTPayload> {
-    const keys = state.keys;
-    if (keys === undefined) throw new errors.JWKSNoMatchingKey();
-    const { payload } = await jwtVerify(token, keys, {
-      algorithms: [...ISSUER_RULES.algorithms],
-      audience: state.entry.audience,
-      clockTolerance: ISSUER_RULES.clockToleranceSec,
-      currentDate: new Date(now()),
-      issuer: state.entry.issuer,
-      requiredClaims: ["exp", "sub"],
-    });
-    return payload;
-  }
-
-  /** The claims of `token`, after one more read of the keys when its `kid` is not among them. */
-  async function checkWithRead(state: State, token: string): Promise<JWTPayload | undefined> {
-    try {
-      return await check(state, token);
-    } catch (error) {
-      const unknownKey = error instanceof errors.JWKSNoMatchingKey;
-      if (!unknownKey || now() - state.readAt < ISSUER_RULES.unknownKeyMs) return undefined;
-    }
-    if (!(await read(state))) return undefined;
-    try {
-      return await check(state, token);
-    } catch {
-      return undefined;
-    }
-  }
-
-  async function verify(token: string): Promise<Verdict> {
-    let iss: unknown;
-    try {
-      iss = decodeJwt(token).iss;
-    } catch {
-      return REFUSED;
-    }
-    const state = typeof iss === "string" ? states.get(iss) : undefined;
-    if (state === undefined) return REFUSED;
-    if (state.keys === undefined) {
-      return {
-        kind: "not-loaded",
-        issuer: state.entry.issuer,
-        retryAfterSec: ISSUER_RULES.retryMs / 1000,
-      };
-    }
-    const payload = await checkWithRead(state, token);
-    if (payload === undefined || typeof payload.sub !== "string" || payload.sub === "") {
-      return REFUSED;
-    }
-    const { claim, map } = state.entry.scopes;
-    return {
-      kind: "signed-in",
-      issuer: state.entry.issuer,
-      subject: payload.sub,
-      scopes: scopesOf(payload[claim], map),
-    };
-  }
-
-  for (const state of states.values()) void read(state);
+  const claims = await issuer.claimsOf(token);
+  if (claims === undefined || typeof claims.sub !== "string" || claims.sub === "") return REFUSED;
+  const { claim, map } = entry.scopes;
   return {
-    verify,
+    kind: "signed-in",
+    issuer: entry.issuer,
+    subject: claims.sub,
+    scopes: scopesOf(claims[claim], map),
+  };
+}
+
+/** The issuers of `entries`, which read their keys once started. */
+export function issuersOf(entries: readonly IssuerEntry[], options: IssuerOptions): Issuers {
+  const issuers = new Map(entries.map((entry) => [entry.issuer, new Issuer(entry, options)]));
+  return {
+    size: issuers.size,
+    start() {
+      for (const issuer of issuers.values()) void issuer.read();
+    },
+    verify: (token) => verdictOf(token, issuers),
     notLoaded: () =>
-      [...states.values()].filter((s) => s.keys === undefined).map((s) => s.entry.issuer),
+      [...issuers.values()].filter((i) => i.keys === undefined).map((i) => i.entry.issuer),
     close() {
-      closed = true;
-      for (const state of states.values()) clearTimeout(state.timer);
+      for (const issuer of issuers.values()) issuer.close();
     },
   };
 }

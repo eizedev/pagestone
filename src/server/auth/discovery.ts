@@ -35,7 +35,7 @@ export function addressProblem(address: string, insecureLoopback: boolean): stri
 }
 
 /** The address of an issuer's metadata: OpenID Connect Discovery appends to the issuer as written. */
-export const metadataAddress = (issuer: string) =>
+const metadataAddress = (issuer: string) =>
   `${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`;
 
 /** The body of `response`, refused once it passes ISSUER_FETCH.bytes. */

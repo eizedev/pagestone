@@ -2,8 +2,8 @@
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
 // sign-in) are a number, a host and a yes or no; its log's settings are each one of a few words;
-// the API tokens (#34) are a list, set only in the configuration file, since a list does not fit
-// a variable. The check of what an operator set
+// the API tokens (#34) and the OpenID Connect issuers (#35) are lists, set only in the
+// configuration file, since a list does not fit a variable. The check of what an operator set
 // (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
 // default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
@@ -14,6 +14,7 @@ import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import type { RenderOptions } from "../render.ts";
+import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
 /** What every setting has, whatever its kind. */
@@ -44,10 +45,9 @@ export interface IntegerSetting extends SettingBase {
   readonly maxReason: string | null;
 }
 
-/** A setting that is true or false. */
+/** A setting that is true or false; one of auth, set only in the file, has no variable. */
 interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
-  readonly variable: string;
   readonly default: boolean;
 }
 
@@ -58,9 +58,12 @@ interface HostSetting extends SettingBase {
   readonly default: string;
 }
 
-/** The list of static API tokens: only in the file, and without a default, which means no sign-in. */
-interface TokensSetting extends SettingBase {
-  readonly kind: "tokens";
+/**
+ * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
+ * and without a default: without both, the server has no sign-in.
+ */
+interface ListSetting extends SettingBase {
+  readonly kind: "tokens" | "issuers";
   readonly variable: null;
   readonly default: null;
 }
@@ -84,10 +87,11 @@ interface ChoiceSetting extends SettingBase {
 }
 
 export type Setting =
-  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | TokensSetting;
+  IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting | ListSetting;
 
 /** The value of a setting, of its kind. */
-export type SettingValue = number | boolean | string | readonly TokenEntry[];
+export type SettingValue =
+  number | boolean | string | readonly TokenEntry[] | readonly IssuerEntry[];
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -112,13 +116,17 @@ export interface Settings {
   readonly auth: AuthSettings;
 }
 
-/** How the REST server signs callers in (docs/reference/tokens.md). */
+/**
+ * How the REST server signs callers in (docs/reference/tokens.md). It has sign-in once tokens or
+ * issuers are set, even as an empty list, which lets no caller in.
+ */
 interface AuthSettings {
-  /**
-   * The static API tokens, or null when none are set: the server then has no sign-in. An empty
-   * list is sign-in without a token, so every route but the open ones answers 401.
-   */
+  /** The static API tokens, or null when none are set. */
   readonly tokens: readonly TokenEntry[] | null;
+  /** The OpenID Connect issuers whose access tokens sign in, or null when none are set. */
+  readonly issuers: readonly IssuerEntry[] | null;
+  /** Plain http to an issuer on a loopback address: for a test issuer only. */
+  readonly allowInsecureIssuers: boolean;
 }
 
 /** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
@@ -267,6 +275,10 @@ const choice = (name: keyof LogSettings, values: readonly string[]): ChoiceSetti
     docs: LOG_DOCS,
   });
 
+/** The list `auth.<kind>` of the sign-in, set only in the file. */
+const list = (kind: ListSetting["kind"], docs: string): ListSetting =>
+  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
+
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
 
@@ -375,12 +387,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("level", LOG_LEVELS),
   choice("format", LOG_FORMATS),
   choice("address", LOG_ADDRESS),
+  list("tokens", "reference/tokens.md"),
+  list("issuers", "reference/tokens.md#openid-connect"),
   Object.freeze({
-    kind: "tokens",
-    key: "auth.tokens",
+    kind: "boolean",
+    key: "auth.allowInsecureIssuers",
     variable: null,
-    default: null,
-    docs: "reference/tokens.md",
+    default: false,
+    docs: "reference/tokens.md#a-test-issuer",
   }),
 ]);
 
@@ -420,6 +434,8 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
+      issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
+      allowInsecureIssuers: all["auth.allowInsecureIssuers"] as boolean,
     }),
   });
 }

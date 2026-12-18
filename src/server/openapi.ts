@@ -46,11 +46,21 @@ const GET_PATHS = {
     get: {
       operationId: "ready",
       summary:
-        "Whether the server takes renders: its browser started, and it is not shutting down.",
+        "Whether the server takes renders: its browser started, it is not shutting down, and with issuers the keys of at least one are read.",
       responses: {
-        "200": jsonAnswer("The server takes renders.", STATUS),
+        "200": jsonAnswer("The server takes renders.", {
+          ...STATUS,
+          properties: {
+            ...STATUS.properties,
+            issuersNotLoaded: {
+              type: "array",
+              items: { type: "string" },
+              description: "The OpenID Connect issuers whose keys have not been read yet.",
+            },
+          },
+        }),
         "503": problem(
-          "The server does not take renders: its browser has not started, or it shuts down. not-ready.",
+          "The server does not take renders: its browser has not started, it shuts down, or no issuer's keys have been read yet. not-ready.",
         ),
       },
     },
@@ -129,11 +139,29 @@ const SIGNED_IN = {
   },
 };
 
+/** Why a route with a scope answers 503 on a server with issuers, besides its own reasons. */
+const ISSUER_NOT_LOADED =
+  "The keys of the token's issuer have not been read yet: sign-in-unavailable, with Retry-After.";
+
+/** The answers of an operation with a scope, with the 503 of a server with issuers added. */
+function withIssuers(responses: object): object {
+  const own = (responses as Record<string, { description?: string } | undefined>)["503"];
+  const description =
+    own?.description === undefined
+      ? ISSUER_NOT_LOADED
+      : `${own.description} Or: ${ISSUER_NOT_LOADED}`;
+  return { ...responses, "503": { ...problem(description) } };
+}
+
 /**
  * The OpenAPI document for the operator's `branding`, and with the token on the routes that need
- * one when the server has sign-in. A path it does not list answers 404.
+ * one when the server has sign-in: `issuers` when OpenID Connect issuers sign in too. A path it
+ * does not list answers 404.
  */
-export function openApiDocument(branding: Branding, signIn: boolean): object {
+export function openApiDocument(
+  branding: Branding,
+  signIn: { readonly issuers: boolean } | undefined,
+): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
   const scoped = { ...postPaths(schema), ...jobPaths(schema) };
@@ -151,7 +179,10 @@ export function openApiDocument(branding: Branding, signIn: boolean): object {
           ? eachOperation(scoped, (operation) => ({
               ...operation,
               security: SIGNED_IN.security,
-              responses: { ...operation.responses, ...SIGNED_IN.responses },
+              responses: {
+                ...(signIn.issuers ? withIssuers(operation.responses) : operation.responses),
+                ...SIGNED_IN.responses,
+              },
             }))
           : scoped),
         ...GET_PATHS,

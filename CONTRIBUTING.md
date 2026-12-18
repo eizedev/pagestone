@@ -235,6 +235,10 @@ so no update is merged before its checks ran on what was read.
   when started by hand, on all of `src/` on main, and keeps the open issue "Mutation testing: missed
   mutants on main" up to date: turn a real gap there into a test. It runs on a pull request only
   when someone adds the label `mutation`, and never holds up a merge.
+- [`authentik.yml`](.github/workflows/authentik.yml) signs in with a real Authentik's access tokens
+  ([`authentik.check.ts`](test/authentik/authentik.check.ts)): for a pull request that changes the
+  sign-in, every Monday and by hand. Authentik takes minutes to start, so it is not part of `done`:
+  read its result before you merge a change to the sign-in.
 
 ## Changelog and commits
 

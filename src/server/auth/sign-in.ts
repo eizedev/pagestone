@@ -1,0 +1,174 @@
+// Sign-in of the REST server (docs/reference/tokens.md): static API tokens (#34) and the access
+// tokens of OpenID Connect issuers (#35, issuers.ts). Once the configuration sets auth.tokens or
+// auth.issuers, every route that names a scope needs a token with that scope, on loopback too; the
+// open routes (the health routes, the OpenAPI document and the schemas) need none. A token with
+// three dot-separated parts is read as an issuer's JWT when issuers are set, any other as a static
+// one. Without sign-in, start.ts allows only loopback, unless the operator set
+// server.allowUnauthenticated. An answer never names the token or its hash.
+import { timingSafeEqual } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+import {
+  hashBytes,
+  isExpired,
+  tokenHash,
+  type Scope,
+  type TokenEntry,
+} from "../../engine/index.ts";
+import { HttpProblem } from "../problem.ts";
+import type { Said } from "../requests.ts";
+import { isJwt, type Issuers } from "./issuers.ts";
+
+/** One configured token, ready to compare: its entry, the bytes of its hash and its scopes. */
+interface Key {
+  readonly entry: TokenEntry;
+  readonly hash: Buffer;
+  readonly scopes: ReadonlySet<Scope>;
+}
+
+/** The server's sign-in: every configured static token, and the issuers when set. */
+export interface SignIn {
+  readonly keys: readonly Key[];
+  readonly issuers: Issuers | undefined;
+}
+
+/**
+ * The sign-in of the configured `tokens` and `issuers`, or undefined when neither is set: no
+ * sign-in.
+ */
+export function signInOf(
+  tokens: readonly TokenEntry[] | null,
+  issuers: Issuers | undefined,
+): SignIn | undefined {
+  if (tokens === null && issuers === undefined) return undefined;
+  return {
+    issuers,
+    keys: (tokens ?? []).map((entry) => {
+      const hash = hashBytes(entry.sha256);
+      // the check of the settings lets only a hash of 32 bytes through
+      if (hash === undefined) throw new RangeError(`the token ${entry.name} has no checked hash`);
+      return { entry, hash, scopes: new Set(entry.scopes) };
+    }),
+  };
+}
+
+/** The entries whose token has expired at `now`, for the start's warnings. */
+export function expiredTokens(signIn: SignIn | undefined, now: Date): TokenEntry[] {
+  return (signIn?.keys ?? []).map(({ entry }) => entry).filter((entry) => isExpired(entry, now));
+}
+
+/** A bearer token as RFC 6750 writes it (b64token), after the scheme. */
+const BEARER = /^Bearer +([A-Za-z0-9._~+/-]+=*) *$/i;
+
+/** The problem of a request without a known, valid token; `sent` when it sent one. */
+function unauthenticated(sent: boolean): HttpProblem {
+  return new HttpProblem(
+    401,
+    {
+      code: "unauthenticated",
+      detail: sent
+        ? "The token is not known, or it has expired."
+        : "The route needs a token: send it as Authorization: Bearer <token>.",
+    },
+    { "www-authenticate": sent ? 'Bearer error="invalid_token"' : "Bearer" },
+  );
+}
+
+/** The bearer token `message` sends, or a 401. */
+function bearerOf(message: IncomingMessage): string {
+  const header = message.headers.authorization;
+  if (header === undefined) throw unauthenticated(false);
+  const token = BEARER.exec(header)?.[1];
+  if (token === undefined) throw unauthenticated(true);
+  return token;
+}
+
+/**
+ * The configured static token `token` is, or a 401. Its hash is compared with every configured
+ * hash in constant time, the loop never ends early, so the answer takes as long whichever entry
+ * matches, or none. An expired token gets the same answer as an unknown one, so the answer does
+ * not tell whether a guessed token once existed.
+ */
+function keyOf(token: string, signIn: SignIn): Key {
+  const hash = tokenHash(token);
+  let found: Key | undefined;
+  for (const key of signIn.keys) {
+    const equal = timingSafeEqual(hash, key.hash);
+    if (equal && found === undefined) found = key;
+  }
+  if (found === undefined || isExpired(found.entry, new Date())) throw unauthenticated(true);
+  return found;
+}
+
+/**
+ * The scopes of an issuer's access token, with its issuer and subject in `said`; 401 for a token
+ * no issuer signs in, 503 while its issuer's keys have not been read.
+ */
+async function issuerScopes(token: string, issuers: Issuers, said: Said): Promise<Set<Scope>> {
+  const verdict = await issuers.verify(token);
+  if (verdict.kind === "refused") throw unauthenticated(true);
+  if (verdict.kind === "not-loaded") {
+    throw new HttpProblem(
+      503,
+      {
+        code: "sign-in-unavailable",
+        detail: "The keys of the token's issuer have not been read yet; try again later.",
+      },
+      { "retry-after": String(verdict.retryAfterSec) },
+    );
+  }
+  said.issuer = verdict.issuer;
+  said.subject = verdict.subject;
+  return new Set(verdict.scopes);
+}
+
+/**
+ * Lets `message` through to a route that needs `scope`, or throws its problem: 401 without a
+ * known, valid token, 403 with one that lacks the scope, 503 while the keys of its issuer have not
+ * been read. Who signed in goes into `said` for the request's log line and the owner of its jobs,
+ * a 403's too: a static token's name, or an issuer's token's issuer and subject. Without sign-in,
+ * every caller is let through.
+ */
+export async function authorize(
+  message: IncomingMessage,
+  signIn: SignIn | undefined,
+  scope: Scope,
+  said: Said,
+): Promise<void> {
+  if (signIn === undefined) return;
+  const token = bearerOf(message);
+  let scopes: ReadonlySet<Scope>;
+  if (signIn.issuers !== undefined && isJwt(token)) {
+    scopes = await issuerScopes(token, signIn.issuers, said);
+  } else {
+    const key = keyOf(token, signIn);
+    said.caller = key.entry.name;
+    scopes = key.scopes;
+  }
+  if (scopes.has(scope)) return;
+  throw new HttpProblem(
+    403,
+    {
+      code: "insufficient-scope",
+      detail: `The token does not have the scope ${scope}, which the route needs.`,
+      scope,
+    },
+    { "www-authenticate": `Bearer error="insufficient_scope", scope="${scope}"` },
+  );
+}
+
+/**
+ * Refuses a token in the address, as RFC 6750's `access_token` parameter: proxies log addresses,
+ * so a token there is no longer secret. It is refused on every route, with or without sign-in,
+ * so the caller learns it at once.
+ */
+export function refuseTokenInQuery(url: URL): void {
+  if (!url.searchParams.has("access_token")) return;
+  throw new HttpProblem(
+    400,
+    {
+      code: "request-syntax",
+      detail: "A token goes in the Authorization header, never in the address.",
+    },
+    { "www-authenticate": 'Bearer error="invalid_request"' },
+  );
+}

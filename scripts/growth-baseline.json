@@ -5,7 +5,9 @@
     "functionLines": {}
   },
   "docs": {
-    "pages": {}
+    "pages": {
+      "CONTRIBUTING.md": [304]
+    }
   },
   "unused": []
 }

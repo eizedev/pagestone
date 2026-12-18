@@ -23,7 +23,9 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
-import { expiredTokens, signInOf, type SignIn } from "./auth.ts";
+import { addressProblem } from "./auth/discovery.ts";
+import { issuersOf } from "./auth/issuers.ts";
+import { expiredTokens, signInOf, type SignIn } from "./auth/sign-in.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
@@ -45,8 +47,16 @@ const SLOTS = 1;
 /** The owner of every job on a server without sign-in: the job id is the secret. */
 const ANYONE = "anyone";
 
-/** The owner of a request's jobs: the name of the token it signed in with, or without sign-in ANYONE. */
-const ownerOf = (said: Said) => (said.caller === undefined ? ANYONE : `token:${said.caller}`);
+/**
+ * The owner of a request's jobs: the name of the static token it signed in with, the issuer and
+ * subject of an issuer's token, or without sign-in ANYONE. The prefixes keep the three apart.
+ */
+function ownerOf({ caller, issuer, subject }: Said): string {
+  if (caller !== undefined) return `token:${caller}`;
+  if (issuer !== undefined && subject !== undefined)
+    return `oidc:${JSON.stringify([issuer, subject])}`;
+  return ANYONE;
+}
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -138,12 +148,27 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const signIn = signInOf(settings.auth.tokens);
+  const { tokens, issuers, allowInsecureIssuers } = settings.auth;
+  for (const { issuer } of issuers ?? []) {
+    const problem = addressProblem(issuer, allowInsecureIssuers);
+    if (problem !== undefined) {
+      return refuse(
+        `the issuer ${issuer} ${problem}; see auth.allowInsecureIssuers for a test issuer.`,
+        "settings-invalid",
+      );
+    }
+  }
+  const signIn = signInOf(
+    tokens,
+    issuers === null
+      ? undefined
+      : issuersOf(issuers, { insecureLoopback: allowInsecureIssuers, log }),
+  );
   const { host, allowUnauthenticated } = settings.server;
   if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     return refuse(
       `it has no sign-in, and ${host} may be reached from other machines. ` +
-        "Set auth.tokens, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
+        "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
@@ -169,11 +194,12 @@ const STOP_GRACE_MS = 5000;
  */
 function stopper(
   server: Server,
-  { engine, jobs, log }: Pick<Routes, "engine" | "jobs" | "log">,
+  { engine, jobs, log, signIn }: Pick<Routes, "engine" | "jobs" | "log" | "signIn">,
   limit: number,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
   const stop = async () => {
+    signIn?.issuers?.close();
     const closed = new Promise<void>((resolve) => {
       server.close(() => {
         resolve();
@@ -243,7 +269,7 @@ function routesOf(
     jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
     ownerOf,
     ready,
-    openapi: openApiDocument(branding, signIn !== undefined),
+    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }),
     schemas: servedSchemas(branding.schemaBaseUrl),
     log,
     signIn,
@@ -297,7 +323,11 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false, stopping: false };
+  const ready: ReadyState = {
+    browserStarted: false,
+    stopping: false,
+    issuers: config.signIn?.issuers,
+  };
   const routes = routesOf(config, store, engine, ready);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
@@ -323,6 +353,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await stop().catch(() => undefined);
     return code;
   }
+  // the issuers are read once the server listens, so a server that cannot start asks none
+  config.signIn?.issuers?.start();
   const url = urlOf(server);
   const { level, address } = settings.log;
   const fields = { url, logLevel: level, logFormat: log.format, logAddress: address };

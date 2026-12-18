@@ -7,7 +7,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
-import { authorize, refuseTokenInQuery, type SignIn } from "./auth.ts";
+import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
@@ -127,7 +127,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       GET: (_message, response, routes) => {
         const because = notReadyBecause(routes.ready);
-        if (because === undefined) json(response, 200, { status: "ready" });
+        // the issuers whose keys are not loaded, named while the others sign in
+        const notLoaded = routes.ready.issuers?.notLoaded() ?? [];
+        const named = notLoaded.length === 0 ? {} : { issuersNotLoaded: notLoaded };
+        if (because === undefined) json(response, 200, { status: "ready", ...named });
         else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
       },
     },
@@ -252,7 +255,7 @@ export async function handle(
   try {
     const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
     probe = isProbe;
-    if (needs !== "open") authorize(message, routes.signIn, needs, said);
+    if (needs !== "open") await authorize(message, routes.signIn, needs, said);
     await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and
