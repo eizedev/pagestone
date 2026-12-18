@@ -90,7 +90,7 @@ suite("the value axis", () => {
         data: () => flat,
       }),
     ).filter((text) => /^\d/.test(text ?? ""));
-    assert.ok(ticks.length > 1, ticks.join(", "));
+    assert.ok(ticks.length > 1 && ticks.includes("0"), ticks.join(", "));
   });
 });
 

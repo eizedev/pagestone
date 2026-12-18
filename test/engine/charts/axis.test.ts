@@ -2,17 +2,22 @@
 // at zero (#263). The values are the measurements of the issue, in German numbers (fixtures.ts).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import type { ChartRenderOptions } from "../../../src/engine/charts/echarts/renderer.ts";
 import { render } from "./fixtures.ts";
 
 /** The value axis's labels of a line chart of `values`, in order. */
-async function axis(values: number[], options: { digits?: number } = {}): Promise<string[]> {
+async function axis(
+  values: (number | null)[],
+  valueFormat?: ChartRenderOptions["valueFormat"],
+): Promise<string[]> {
+  const categories = values.map((_, i) => `c${String(i)}`);
   const svg = await render(
-    { type: "line", categories: ["a", "b"], series: [{ name: "s", values }] },
-    options.digits === undefined ? {} : { valueFormat: { digits: options.digits } },
+    { type: "line", categories, series: [{ name: "s", values }] },
+    valueFormat === undefined ? {} : { valueFormat },
   );
   return [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
     .map(([, text]) => text ?? "")
-    .filter((text) => text !== "a" && text !== "b");
+    .filter((text) => !/^c\d+$/.test(text));
 }
 
 suite("a line's value axis", () => {
@@ -24,6 +29,14 @@ suite("a line's value axis", () => {
     const fine = await axis([1, 1.001], { digits: 6 });
     assert.ok(!fine.includes("0,000000"), fine.join(", "));
     assert.equal(new Set(fine).size, fine.length, fine.join(", "));
+  });
+
+  test("spans close values at the steps ECharts takes, negative ones and gaps too", async () => {
+    // a step of 0.01 shows in two decimals, though a fifth of the span, 0.008, would not
+    const close = await axis([99.9, 99.94], { style: "percent", digits: 2 });
+    assert.ok(close.includes("99,90&nbsp;%") && close.includes("99,94&nbsp;%"), close.join(", "));
+    const crossing = await axis([-1, null, 1]);
+    assert.ok(crossing.includes("-1") && !crossing.includes("-2"), crossing.join(", "));
   });
 
   test("starts at zero where its format would show the same label at every step", async () => {
@@ -49,6 +62,7 @@ suite("a line's value axis", () => {
       [1e-14, 1e-14 + 1e-25],
     ]) {
       const labels = await axis(values);
+      // labels from zero, each "0" in a format of three decimals: the axis is there to read
       assert.ok(labels.length > 1, `${values.join(", ")}: ${labels.join(", ")}`);
     }
   });

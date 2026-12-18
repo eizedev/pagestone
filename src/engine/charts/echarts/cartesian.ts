@@ -66,27 +66,44 @@ function barSeries(ctx: Context, chart: BarChart): BarSeriesOption[] {
   });
 }
 
-/** The labels a fitted axis needs to tell apart: its ends and the steps between, about five. */
-const FIT_LABELS = 6;
+/** The intervals ECharts divides a value axis into, about. */
+const AXIS_SPLITS = 5;
+
+/**
+ * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, rounded as its
+ * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems).
+ */
+function niceStep(rough: number): number {
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const f = rough / power;
+  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
+}
 
 /**
  * Whether a plain line's axis can span its values and still be read: the values differ by at least
- * CHART_VALUE_MIN, below which ECharts can show no labels, and the number format shows each step of
- * a fifth of the span as a label of its own. Otherwise the axis starts at zero, as an area's does,
- * so values that differ only by rounding, such as 0.3 and 0.1 + 0.2, draw a flat line (#263).
+ * CHART_VALUE_MIN, below which ECharts can show no labels, and the number format shows each label
+ * of that axis, at ECharts' steps, as a text of its own. Otherwise the axis starts at zero, as an
+ * area's does, so values that differ only by rounding, such as 0.3 and 0.1 + 0.2, draw a flat line
+ * (#263).
  */
 function fitsValues(ctx: Context, chart: LineChart): boolean {
   let min = Infinity;
   let max = -Infinity;
-  for (const value of chart.series.flatMap((series) => series.values)) {
-    if (value === null) continue;
-    min = Math.min(min, value);
-    max = Math.max(max, value);
+  for (const series of chart.series) {
+    for (const value of series.values) {
+      if (value === null) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
   }
   const span = max - min;
   if (!(span >= CHART_VALUE_MIN)) return false;
-  const steps = Array.from({ length: FIT_LABELS }, (_, k) => min + (span * k) / (FIT_LABELS - 1));
-  return new Set(steps.map((value) => ctx.formats.number(value))).size === FIT_LABELS;
+  const step = niceStep(span / AXIS_SPLITS);
+  const first = Math.floor(min / step);
+  const labels = new Set<string>();
+  const last = Math.ceil(max / step);
+  for (let i = first; i <= last; i += 1) labels.add(ctx.formats.number(i * step));
+  return labels.size === last - first + 1;
 }
 
 /** The option of a line or a bar chart. A single series needs no legend. */
