@@ -45,7 +45,11 @@ export interface JobsOptions {
   readonly now?: () => number;
   /** Called once a job has finished, with its record: where its log line and webhook start. */
   readonly onFinished?: (record: JobRecord) => void;
-  /** Called with the id of a job that was removed or expired: its webhook stops with it. */
+  /**
+   * Called with the id of a job that was removed or expired: its webhook stops with it. Two
+   * removals of one job at once (two deletes, or a delete as it expires) can each call it, so it
+   * must allow a second call.
+   */
   readonly onRemoved?: (id: string) => void;
 }
 
@@ -67,6 +71,8 @@ export class Jobs {
   #creating: Promise<unknown> = Promise.resolve();
   /** Each job's run, so a stop can wait for them. */
   readonly #runs = new Set<Promise<void>>();
+  /** The sweep that runs, so the next starts after it and reads the store anew. */
+  #sweeping: Promise<unknown> = Promise.resolve();
 
   constructor(options: JobsOptions) {
     this.#store = options.store;
@@ -347,8 +353,18 @@ export class Jobs {
     return record.expiresAt !== undefined && record.expiresAt <= this.#now();
   }
 
-  /** Removes the jobs that expired, with their PDFs. */
-  async sweep(): Promise<void> {
+  /**
+   * Removes the jobs that expired, with their PDFs. One sweep at a time: the timer's and a caller's
+   * would otherwise both find an expired job and tell its removal twice. A later sweep reads the
+   * store and the clock when its turn comes.
+   */
+  sweep(): Promise<void> {
+    const swept = this.#sweeping.then(() => this.#sweep());
+    this.#sweeping = swept.catch(() => undefined);
+    return swept;
+  }
+
+  async #sweep(): Promise<void> {
     const all = await this.#store.all();
     await Promise.all(
       all
@@ -367,6 +383,7 @@ export class Jobs {
     clearInterval(this.#sweeper);
     for (const controller of this.#running.values()) controller.abort(new JobCancelled());
     await Promise.allSettled([...this.#runs]);
+    await this.#sweeping;
     await this.#store.close();
   }
 }
