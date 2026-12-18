@@ -17,18 +17,29 @@ test("the file on the configuration page is valid, and the check takes it", () =
   assert.deepEqual(settingsFromObject(shown, "config.json").problems, []);
 });
 
-test("holds every setting with its range and default, nested as its key", () => {
+/** The node of the schema at a setting's key. */
+function nodeOf(key: string): Record<string, unknown> {
+  let node = configSchema() as { properties?: Record<string, unknown> };
+  for (const part of key.split(".")) node = node.properties?.[part] as typeof node;
+  return node;
+}
+
+test("holds every setting with its kind, range and default, nested as its key", () => {
   for (const setting of SETTINGS) {
-    let node = configSchema() as { properties?: Record<string, unknown> };
-    for (const part of setting.key.split(".")) node = node.properties?.[part] as typeof node;
+    const expected =
+      setting.kind === "integer"
+        ? {
+            type: "integer",
+            minimum: setting.min,
+            ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
+            default: setting.default,
+          }
+        : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
     assert.deepEqual(
-      { ...node, description: undefined },
+      { ...nodeOf(setting.key), description: undefined },
       {
-        type: "integer",
+        ...expected,
         description: undefined,
-        minimum: setting.min,
-        ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
-        default: setting.default,
       },
       setting.key,
     );

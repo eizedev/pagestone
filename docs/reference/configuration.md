@@ -1,18 +1,20 @@
 ---
 title: Configuration
-description: The operator's settings - the configuration file and its schema, the environment variables, which wins, every setting with its default and allowed values, and how they are checked before a render.
+description: The operator's settings - the configuration file and its schema, the environment variables, which wins, the limits of a render and the REST server's settings with their defaults and allowed values, and how they are checked before a render or a start.
 ---
 
 # Configuration
 
-The settings are the operator's. A request cannot change them. Today they are the limits of a
-render: the size of a request, the time of a render, the
+The settings are the operator's. A request cannot change them. They are the limits of a render
+(the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
-[limits of each block](../concepts/limits.md#the-limits-of-each-block). Further settings are tracked in [#237](https://github.com/eizedev/pagestone/issues/237).
+[limits of each block](../concepts/limits.md#the-limits-of-each-block)) and how the
+[REST server](rest-api.md) listens. Further settings are tracked in
+[#237](https://github.com/eizedev/pagestone/issues/237).
 
-The [command line](cli.md) reads them today. The REST server
-([#31](https://github.com/eizedev/pagestone/issues/31)) and the MCP server will read the same
-configuration, so the same request gives the same PDF on every interface.
+The [command line](cli.md) and the REST server read the same configuration, and the MCP server
+will too, so the same request gives the same PDF on every interface. The command line ignores the
+server's settings, but checks them like every other.
 
 ## Where the settings come from
 
@@ -45,7 +47,7 @@ Pagestone ignores `$schema`. The file is at most 1 MiB of UTF-8 text.
 underscore between its words and parts. So `limits.budget.totalImagePixels` is
 `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`.
 
-## The settings
+## The limits of a render
 
 Every value is a whole number. A key that ends in `Bytes` counts bytes, one that ends in `Ms`
 milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
@@ -87,6 +89,22 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
 | `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#svg-drawing) |
+
+<!-- End of the written table. -->
+
+## The server's settings
+
+How the REST server listens. It refuses to start on an address beyond loopback unless
+`server.allowUnauthenticated` is `true`, since it has no sign-in yet
+([starting the server](rest-api.md#starting-the-server)).
+
+<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#starting-the-server) |
+| `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#starting-the-server) |
+| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#starting-the-server) |
 
 <!-- End of the written table. -->
 
