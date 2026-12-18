@@ -62,9 +62,9 @@ function webhooks(options: Partial<WebhooksOptions> = {}) {
   return { sender, changes, lines };
 }
 
-/** Waits until `ready` holds, or fails after a second. */
+/** Waits until `ready` holds, or fails after 5 s: room for a loaded runner, gone once it holds. */
 async function until(ready: () => boolean): Promise<void> {
-  for (let tries = 0; tries < 100 && !ready(); tries += 1) {
+  for (let tries = 0; tries < 500 && !ready(); tries += 1) {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   assert.ok(ready(), "the condition never held");
@@ -233,13 +233,13 @@ test("callers take turns: one whose receivers hang holds up no other caller", as
 });
 
 test("removing a job drops its delivery: one that waits for a slot, for its next attempt, or runs", async () => {
+  // each drop comes at a moment the test makes sure of, never after a guessed time
   hooks.received.length = 0;
   hooks.answer = { status: 200, never: true };
   const queued = webhooks({ delaysMs: [] });
   for (let index = 0; index < 5; index += 1)
     queued.sender.enqueue(job("succeeded", `q${String(index)}`));
-  await until(() => hooks.received.length === 4);
-  // the fifth waits for a slot; dropped, it never goes
+  // four run at once, so the fifth waits for a slot; dropped now, it never goes
   queued.sender.drop("q4");
   await until(() => queued.changes.length === 4);
   await new Promise((resolve) => setTimeout(resolve, 100));
@@ -248,18 +248,33 @@ test("removing a job drops its delivery: one that waits for a slot, for its next
 
   hooks.received.length = 0;
   hooks.answer = { status: 503 };
-  const { sender, changes } = webhooks({ delaysMs: [50, 50, 50, 50] });
-  sender.enqueue(job("succeeded"));
+  const changes: JobWebhook[] = [];
+  const later = webhooks({
+    delaysMs: [50, 50, 50, 50],
+    // dropped right after its first attempt, before the next one's timer can fire
+    onChange: (id, webhook) => {
+      changes.push(webhook);
+      setImmediate(() => {
+        later.sender.drop(id);
+      });
+    },
+  });
+  later.sender.enqueue(job("succeeded"));
   await until(() => changes.length === 1);
-  sender.drop("G7nqkK2v1wq0b8Qy4m3ZrA");
   await new Promise((resolve) => setTimeout(resolve, 150));
   assert.equal(hooks.received.length, 1);
+  await later.sender.close();
+
+  hooks.received.length = 0;
   hooks.answer = { status: 503, never: true };
-  sender.enqueue(job("succeeded", "running"));
-  await until(() => hooks.received.length === 2);
-  sender.drop("running");
+  // an attempt that runs long enough for the test to drop it while it runs
+  const running = webhooks({ delaysMs: [50], means: { ...hooks.means(), totalMs: 1000 } });
+  running.sender.enqueue(job("succeeded", "running"));
+  await until(() => hooks.received.length === 1);
+  running.sender.drop("running");
   // the attempt that ran times out, and no next one follows
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  assert.equal(hooks.received.length, 2);
-  await sender.close();
+  await new Promise((resolve) => setTimeout(resolve, 1300));
+  assert.equal(hooks.received.length, 1);
+  assert.deepEqual(running.changes, []);
+  await running.sender.close();
 });
