@@ -2,13 +2,16 @@
 // temporary folder, and the next start removes it. A browser that does not start removes its own,
 // and one that closes or crashes has none left once close() resolves. A folder that may still be in use, or
 // that is not the engine's, stays. The test runs in a temporary folder of its own, as
-// clean-up.test.ts; each test counts only the folders it made.
+// clean-up.test.ts; each test counts only the folders it made. A browser whose Node.js was killed
+// ends on its own, and may write into its folder as it ends: a test that counts on the next start
+// waits until it has ended.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine } from "../../../src/engine/index.ts";
@@ -23,6 +26,7 @@ const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
 process.env.TMPDIR = temp;
 
 const engineModule = new URL("../../../src/engine/index.ts", import.meta.url).href;
+const playwrightModule = import.meta.resolve("playwright-core");
 
 let trap: Trap;
 before(async () => {
@@ -41,30 +45,63 @@ async function endedProcess(): Promise<number> {
   return child.pid;
 }
 
+/**
+ * Waits until no process of the process group `group` runs. Playwright starts Chromium in a group
+ * of its own, which Chromium's processes share, so the group's id is the browser's process id.
+ */
+async function groupEnded(group: number): Promise<void> {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      process.kill(-group, 0);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+      throw error;
+    }
+    if (Date.now() > deadline) assert.fail(`the processes of group ${String(group)} still run`);
+    await sleep(50);
+  }
+}
+
 /** A folder named as the engine names a browser's folder, for `pid` on `host`. */
 const folderOf = (pid: number, host?: string) =>
   join(temp, `${folderStart(host)}${String(pid)}-AbCdEf`);
 
 test("the folder of a browser whose Node.js was killed is removed at the next start", async () => {
-  // a process that starts the engine's browser and is then killed, as the memory killer would
+  // a process that starts the engine's browser, says the browser's process id and is then killed,
+  // as the memory killer would
   const child = spawn(
     process.execPath,
     [
       "--input-type=module",
       "-e",
-      `const { createChromiumEngine } = await import(${JSON.stringify(engineModule)});
-      await createChromiumEngine().start();
-      console.log("started");
+      `const { chromium } = await import(${JSON.stringify(playwrightModule)});
+      const { createChromiumEngine } = await import(${JSON.stringify(engineModule)});
+      let browserId;
+      await createChromiumEngine({
+        launch: async (profile, options) => {
+          const context = await chromium.launchPersistentContext(profile, options);
+          const session = await context.browser().newBrowserCDPSession();
+          const { processInfo } = await session.send("SystemInfo.getProcessInfo");
+          await session.detach();
+          browserId = processInfo.find((info) => info.type === "browser").id;
+          return context;
+        },
+      }).start();
+      console.log(browserId);
       setInterval(() => {}, 1000);`,
     ],
     { env: { ...process.env, TMPDIR: temp }, stdio: ["ignore", "pipe", "inherit"] },
   );
-  await Promise.race([
+  const [said] = (await Promise.race([
     once(child.stdout, "data"),
     once(child, "exit").then(() => assert.fail("the process ended before its browser started")),
-  ]);
+  ])) as [Buffer];
+  const browserId = Number(said.toString());
+  assert.ok(Number.isInteger(browserId) && browserId > 0);
   child.kill("SIGKILL");
   await once(child, "exit");
+  await groupEnded(browserId);
   // the control: the killed process left its browser's files behind
   assert.ok(readdirSync(temp).length > 0);
 
