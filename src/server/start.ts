@@ -1,11 +1,12 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
-// set server.allowUnauthenticated, and warns of each configured token that has expired. It listens first, so /healthz answers at once, then starts the
-// browser; /readyz says ready once that passed its check. A browser that does not start ends the
-// server. Stopping lets the renders that run finish, then closes the browser. From the moment its
-// settings are read, everything it says goes through its log (log.ts): the problems of a wrong
-// setting come first, before there is a log, as plain lines.
+// set server.allowUnauthenticated, and warns of each configured token that has expired. It listens
+// first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
+// its check. A browser that does not start ends the
+// server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
+// closes the browser. From the moment its settings are read, everything it says goes through its
+// log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
@@ -23,9 +24,13 @@ import {
   type Settings,
 } from "../engine/index.ts";
 import { expiredTokens, signInOf, type SignIn } from "./auth.ts";
+import { Jobs } from "./jobs/jobs.ts";
+import { logJob } from "./jobs/log.ts";
+import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import type { ReadyState } from "./readiness.ts";
+import type { Said } from "./requests.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { Slots } from "./slots.ts";
@@ -35,6 +40,12 @@ export const START_EXIT_CODE = 1;
 
 /** How many renders run at once, until #33 sets it from the server's memory. */
 const SLOTS = 1;
+
+/** The owner of every job on a server without sign-in: the job id is the secret. */
+const ANYONE = "anyone";
+
+/** The owner of a request's jobs: the name of the token it signed in with, or without sign-in ANYONE. */
+const ownerOf = (said: Said) => (said.caller === undefined ? ANYONE : `token:${said.caller}`);
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -157,9 +168,8 @@ const STOP_GRACE_MS = 5000;
  */
 function stopper(
   server: Server,
-  engine: ChromiumEngine,
+  { engine, jobs, log }: Pick<Routes, "engine" | "jobs" | "log">,
   limit: number,
-  log: Log,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
   const stop = async () => {
@@ -174,7 +184,11 @@ function stopper(
     }, limit + STOP_GRACE_MS);
     await closed;
     clearTimeout(deadline);
-    await engine.close();
+    try {
+      await jobs.close();
+    } finally {
+      await engine.close();
+    }
   };
   return () =>
     (closing ??= (async () => {
@@ -188,6 +202,50 @@ function stopper(
       }
       log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
     })());
+}
+
+/** The store of the jobs in jobs.dir, or the exit code after it logged why it cannot use it. */
+async function openStore(
+  settings: Settings,
+  log: Log,
+): Promise<FolderStore | typeof START_EXIT_CODE> {
+  try {
+    return await FolderStore.open(settings.jobs.dir === "" ? undefined : settings.jobs.dir);
+  } catch (error) {
+    return folderTrouble(error, log);
+  }
+}
+
+/** Logs why the folder of jobs.dir cannot be used, and returns the exit code. */
+function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
+  const reason =
+    error instanceof FolderError
+      ? error.message
+      : `${(error as NodeJS.ErrnoException).code ?? "an error"}.`;
+  log.write("error", "error", `The server cannot use the folder of jobs.dir: ${reason}`, {}, true);
+  return START_EXIT_CODE;
+}
+
+/** What the routes of a server share, with its jobs in `store`. */
+function routesOf(
+  { settings, log, branding, logo, signIn }: Configured,
+  store: FolderStore,
+  engine: ChromiumEngine,
+  ready: Readonly<ReadyState>,
+): Routes {
+  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  const onFinished = (record: Parameters<typeof logJob>[1]) => {
+    logJob(log, record);
+  };
+  return {
+    ...renderer,
+    jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
+    ownerOf,
+    ready,
+    openapi: openApiDocument(branding, signIn !== undefined),
+    log,
+    signIn,
+  };
 }
 
 /**
@@ -233,20 +291,12 @@ function startBrowser(
 export async function startServer(options: StartOptions): Promise<RunningServer | number> {
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
-  const { settings, log, branding, logo, signIn } = config;
+  const { settings, log } = config;
+  const store = await openStore(settings, log);
+  if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false, stopping: false };
-  const routes: Routes = {
-    engine,
-    settings,
-    branding,
-    logo,
-    slots: new Slots(SLOTS),
-    ready,
-    openapi: openApiDocument(branding, signIn !== undefined),
-    log,
-    signIn,
-  };
+  const routes = routesOf(config, store, engine, ready);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
@@ -258,13 +308,22 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     const reason = (error as NodeJS.ErrnoException).code ?? "an error";
     const msg = `The server cannot listen on ${host} port ${String(port)}: ${reason}.`;
     log.write("error", "error", msg, {}, true);
+    await routes.jobs.close();
     await engine.close();
     return START_EXIT_CODE;
+  }
+  const stop = stopper(server, routes, settings.jobTimeoutMs);
+  try {
+    await store.claim();
+  } catch (error) {
+    // the reason first, then the stop's own line; a stop that fails as well changes no exit code
+    const code = folderTrouble(error, log);
+    await stop().catch(() => undefined);
+    return code;
   }
   const url = urlOf(server);
   const { level, address } = settings.log;
   const fields = { url, logLevel: level, logFormat: log.format, logAddress: address };
   log.write("info", "info", "started", fields, true);
-  const stop = stopper(server, engine, settings.jobTimeoutMs, log);
   return { url, ...startBrowser(routes, ready, stop) };
 }

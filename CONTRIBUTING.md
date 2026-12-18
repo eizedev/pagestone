@@ -197,8 +197,8 @@ touches none of them, look at what changed on the runner, such as its Ubuntu ima
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.
   It also fails when the installed commands do not run, or the installed engine cannot render a
   small report's HTML with its bundled fonts. Its header names what else it checks.
-- `image`: builds the [container image](docs/getting-started/container.md) on amd64 and arm64 and runs
-  it under `docker/compose.yaml`, as the job's comment says. It needs Docker, so it runs in CI only.
+- `image`: builds the [container image](docs/getting-started/container.md) on amd64 and arm64, runs
+  it under `docker/compose.yaml` and scans it, as `image-check.yml` says. It needs Docker: CI only.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of

@@ -1,6 +1,6 @@
 // Sign-in with static API tokens, as a caller meets it: which routes need a token and which
 // scope, the answers 401 and 403 with their WWW-Authenticate, an expired token, a token in the
-// address, and what the start says. The print engine is a fake (helpers.ts).
+// address, whose jobs a caller sees, and what the start says. The print engine is a fake (helpers.ts).
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -186,6 +186,35 @@ suite("a server with tokens refuses", () => {
       const body = JSON.parse(text) as { status: number; code: string; scope: string };
       assert.deepEqual([body.status, body.code, body.scope], [403, "insufficient-scope", "render"]);
     }
+  });
+});
+
+suite("the jobs of a server with tokens", () => {
+  test("belong to the token that created them: another token gets 404 for each", async () => {
+    const created = await post(running, "/v1/jobs", bearer(TOKENS.render));
+    assert.equal(created.status, 202);
+    await created.arrayBuffer();
+    const job = new URL(created.headers.get("location") ?? "", running.server.url);
+    const result = new URL(`${job.pathname}/result`, running.server.url);
+    const asks: [URL, string][] = [
+      [job, "GET"],
+      [result, "GET"],
+      [job, "DELETE"],
+    ];
+    for (const [url, method] of asks) {
+      const other = await fetch(url, { method, headers: bearer(TOKENS.last) });
+      assert.deepEqual(await problemOf(other), [404, "job-not-found"], `${method} ${url.pathname}`);
+    }
+    const own = await fetch(job, { headers: bearer(TOKENS.render) });
+    assert.equal(own.status, 200);
+    await own.arrayBuffer();
+  });
+
+  test("need a token with the scope render", async () => {
+    const none = await post(running, "/v1/jobs");
+    assert.deepEqual(await problemOf(none), [401, "unauthenticated"]);
+    const scopeless = await post(running, "/v1/jobs", bearer(TOKENS.none));
+    assert.deepEqual(await problemOf(scopeless), [403, "insufficient-scope"]);
   });
 });
 

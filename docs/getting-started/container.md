@@ -11,7 +11,8 @@ Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the
 [command line](../reference/cli.md) runs in it with `--entrypoint pagestone`.
 
-Pagestone has no release yet, so no image is published. Build it from the repository:
+Pagestone has no release yet, so no image is published; [published images](#published-images)
+says how each release will be. Until then, build it from the repository:
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git
@@ -96,6 +97,33 @@ address that includes loopback.
 by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file's
 `stop_grace_period: 70s` does, or `docker stop --time 70`.
 
+## Published images
+
+Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64, under
+three tags:
+
+| Tag | What it names |
+| --- | --- |
+| `0.1.0` | The image of that release, built from its tag after its checks. It never moves. |
+| `0.1` | The latest release of 0.1. |
+| `latest` | The latest release. |
+
+The latest release is rebuilt every week with Debian's fixes, and its `0.1` and `latest` move to
+the rebuild. Take `0.1.0`, or a digest, for the image that was released, and `latest` or the tag
+of the latest minor version for Debian's fixes between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
+critical or high one with a fix leads to a rebuild, or to a patch release when a rebuild does not
+fix it.
+
+Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
+digest with cosign, without a key. Check the signature and read the SBOM:
+
+```bash
+cosign verify ghcr.io/eizedev/pagestone:0.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/eizedev/pagestone/\.github/workflows/image-publish\.yml@refs/(tags/v.+|heads/main)$'
+docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json .SBOM }}'
+```
+
 ## What the image holds
 
 - **The base: Node.js on Debian 13 slim.** Debian 13 has regular security support. The slim image
@@ -107,6 +135,8 @@ by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file'
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
+- **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
+  order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
@@ -120,7 +150,7 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. |
+| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`: give them a volume of their own. |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |

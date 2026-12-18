@@ -5,8 +5,8 @@ same steps as boxes to tick.
 
 A release is one npm package, `pagestone`, from one tag, `v<version>`. The release workflow
 ([`release.yml`](.github/workflows/release.yml)) stages the package on npm. A maintainer approves
-the staged version on npm with two-factor authentication. Then it goes live. The container image
-joins this flow with [#37](https://github.com/eizedev/pagestone/issues/37). Staged publishing and
+the staged version on npm with two-factor authentication. Then it goes live. The same tag publishes
+the [container image](#the-container-image). Staged publishing and
 trusted publishers are described by `npm help stage` and `npm help trust`.
 
 The first release needs the [one-time setup](#one-time-setup) first. Prerelease versions such as
@@ -138,11 +138,37 @@ and an unapproved version never goes live. After the approval,
 
 ## The container image
 
-CI builds and checks the image on every pull request (`docker/`,
-[container image](docs/getting-started/container.md)). Publishing it on ghcr.io, signed and with an
-SBOM, is still open in [#37](https://github.com/eizedev/pagestone/issues/37): its workflow will start
-from the same `v*` tag, and its steps join this page then. Before a release, compare
-`docker/seccomp.json` with the latest `seccomp/` tag of
+The tag also publishes the [container image](docs/getting-started/container.md) as
+`ghcr.io/eizedev/pagestone`, in the jobs `image-check` and `image` of `release.yml`:
+
+- `image-check` runs CI's checks of the image at the tag, on amd64 and arm64, with the
+  vulnerability scan (`image-check.yml`).
+- `image` waits for a reviewer of the environment `ghcr`. Approve it once the `build` job passed and
+  you staged or approved the npm version; reject it when you rejected that version. It refuses a
+  version that is on GHCR already, builds both platforms, pushes `<version>`, `<major>.<minor>` and
+  `latest` with provenance and SBOM, starts the pushed image on both platforms, signs its digest
+  with cosign and scans it (`image-publish.yml`).
+
+After the first push, `cosign verify` as on the container page shows the signature.
+
+`latest` moves only with the highest release: a patch of an older line pushes `<version>` and
+`<major>.<minor>`.
+
+Every Monday, `image.yml` rebuilds the highest release from its tag. The Dockerfile's
+`apt-get upgrade` brings Debian's fixes. The rebuild is checked like a release and waits for the
+same approval, then moves `<major>.<minor>` and `latest`; `<version>` stays. It pushes nothing for
+a release that is not on GHCR, or once a newer one is tagged. It runs the tag's files, its scanner
+included. GitHub disables a scheduled workflow after 60 days without activity in the repository:
+check in Actions that it still runs.
+
+The scans of main, the releases and the rebuilds go to code scanning, which lists them to
+maintainers only. A pull request's scan shows counts on its log, as code scanning would show its
+findings to every reader; run Grype on the image yourself to see them. A critical or high finding
+with a fix that a rebuild does not remove, such as one in Chromium or an npm package, needs a patch
+release. Grype is a pinned download in `.github/actions/scan-image/action.yml`: raise its version
+and checksums there by hand.
+
+Before a release, compare `docker/seccomp.json` with the latest `seccomp/` tag of
 [moby/profiles](https://github.com/moby/profiles): the profile is Docker's default with one entry
 added, and a newer default replaces it whole, with the hash in `test/repository/container.test.ts`.
 
@@ -187,6 +213,13 @@ On GitHub:
 3. The repository variable `NPM_RELEASE_ENABLED` set to `true`, after step 2 on npm:
    `gh variable set NPM_RELEASE_ENABLED --body true`. Until then a tag starts a run of "Release"
    whose jobs are all skipped: a skipped run releases nothing.
+4. The environment `ghcr`, with the maintainers as required reviewers, deploying from tags `v*` and
+   the branch `main` (the weekly rebuild runs from main).
+5. The repository variable `IMAGE_RELEASE_ENABLED` set to `true`:
+   `gh variable set IMAGE_RELEASE_ENABLED --body true`. Until then neither a release nor the
+   weekly rebuild publishes an image.
+6. After the first push: make the package `pagestone` public in its settings on GitHub (GHCR
+   creates it private), and check that it is linked to this repository.
 
 ## Why the setup looks like this
 

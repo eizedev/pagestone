@@ -27,10 +27,7 @@ function tooLarge(limit: number): HttpProblem {
  * that grows past the limit is refused at once, and the rest of it flows on unread: stopping it
  * would reset the connection, and the caller would never see the answer (drain ends it).
  */
-export function readBody(
-  message: IncomingMessage,
-  limit: number,
-): Promise<Uint8Array<ArrayBuffer>> {
+function readBody(message: IncomingMessage, limit: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(message.headers["content-length"] ?? Number.NaN);
   if (declared > limit) return Promise.reject(tooLarge(limit));
   return new Promise((resolve, reject) => {
@@ -108,7 +105,7 @@ type Form = "json" | "multipart";
  * The form of a body with the Content-Type `contentType`, or the problem of one the server does
  * not read: checked before the body is read, so such a body is never read at all.
  */
-export function formOf(contentType: string | undefined): Form {
+function formOf(contentType: string | undefined): Form {
   const type = contentType?.split(";")[0]?.trim().toLowerCase();
   if (type === "application/json") return "json";
   if (type === "multipart/form-data") return "multipart";
@@ -157,7 +154,7 @@ async function partsOf(
  * name; the engine refuses a part no data set names when it renders, as it refuses an unknown
  * upload.
  */
-export async function sentRequest(
+async function sentRequest(
   bytes: Uint8Array<ArrayBuffer>,
   form: Form,
   contentType: string,
@@ -173,4 +170,12 @@ export async function sentRequest(
   }
   parts.delete("request");
   return { request: parsedRequest(request), contents: parts };
+}
+
+/** The render request of `message`'s body: its type checked first, then read within `limit`. */
+export async function readSent(message: IncomingMessage, limit: number): Promise<Sent> {
+  const contentType = message.headers["content-type"] ?? "";
+  const form = formOf(contentType);
+  const bytes = await readBody(message, limit);
+  return sentRequest(bytes, form, contentType);
 }

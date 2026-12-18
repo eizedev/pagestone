@@ -20,7 +20,7 @@ A scope says what a token allows. A token without a scope reaches only the open 
 
 | Scope | What it allows |
 | --- | --- |
-| `render` | `POST /v1/render` and `POST /v1/validate` |
+| `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the token that created it: any other token gets 404 for it |
 
 The open routes need no token: `GET /healthz`, `GET /readyz` and `GET /v1/openapi.json`. The
 OpenAPI document holds no customer data, and a client reads it before it has a token.

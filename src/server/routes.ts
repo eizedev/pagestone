@@ -1,61 +1,42 @@
 // The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer is
-// marked not to be stored, since a PDF or a problem belongs to the one request that asked for it,
-// and carries the request's id as X-Request-Id. Every error becomes Problem Details (problem.ts)
-// with that id; nothing else reaches the caller. Each request but a health probe writes one log
-// line (requests.ts).
+// marked not to be stored (answer.ts), since a PDF or a problem belongs to the one request that
+// asked for it, and carries the request's id as X-Request-Id. Every error becomes Problem Details
+// (problem.ts) with that id; nothing else reaches the caller. Each request but a health probe
+// writes one log line (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Scope } from "../engine/index.ts";
+import { JobTimeoutError, type Scope } from "../engine/index.ts";
+import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth.ts";
-import { drain, formOf, readBody, sentRequest } from "./body.ts";
+import { drain, readSent, type Sent } from "./body.ts";
+import type { Jobs } from "./jobs/jobs.ts";
+import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
-import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
+import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 
-/** What the routes share: the renderer, the readiness, the OpenAPI document, the log and the sign-in. */
+/**
+ * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the log and
+ * the sign-in.
+ */
 export interface Routes extends Renderer {
   readonly ready: Readonly<ReadyState>;
   readonly openapi: object;
   readonly log: Log;
+  readonly jobs: Jobs;
   /** The configured tokens; undefined without sign-in. */
   readonly signIn: SignIn | undefined;
+  /**
+   * Who sends a request, from what its sign-in noted in `said`: the owner of the jobs it creates
+   * and the only one who sees them. Without sign-in every caller is the same one.
+   */
+  readonly ownerOf: (said: Said) => string;
 }
 
-const COMMON_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
-
-/** Writes `body` as JSON with `status`. */
-function json(response: ServerResponse, status: number, body: unknown, type = "application/json") {
-  const text = JSON.stringify(body);
-  response.writeHead(status, {
-    ...COMMON_HEADERS,
-    "content-type": `${type}; charset=utf-8`,
-    "content-length": Buffer.byteLength(text),
-  });
-  response.end(text);
-}
-
-/** The header that carries a request's id, set on every answer before anything else (handle). */
-const REQUEST_ID = "x-request-id";
-
-/** Writes a problem with the request's id, and the headers it needs. */
-function answerProblem(
-  response: ServerResponse,
-  problem: Problem,
-  headers: Readonly<Record<string, string>> = {},
-) {
-  for (const [name, value] of Object.entries(headers)) response.setHeader(name, value);
-  const requestId = String(response.getHeader(REQUEST_ID));
-  json(response, problem.status, { ...problem, requestId }, "application/problem+json");
-}
-
-/** The render request of `message`'s body: its type checked first, then read within the limit. */
-async function sent(message: IncomingMessage, routes: Routes) {
-  const contentType = message.headers["content-type"] ?? "";
-  const form = formOf(contentType);
-  const bytes = await readBody(message, routes.settings.requestBytes);
-  return sentRequest(bytes, form, contentType);
-}
+/** The render request of `message`'s body, within the operator's limit. */
+const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
+  readSent(message, routes.settings.requestBytes);
 
 /** A signal that aborts when the caller goes away before the answer is written. */
 function goneSignal(response: ServerResponse): AbortSignal {
@@ -66,72 +47,98 @@ function goneSignal(response: ServerResponse): AbortSignal {
   return controller.signal;
 }
 
-type Handler = (message: IncomingMessage, response: ServerResponse, routes: Routes) => unknown;
+/**
+ * What answers a request on a route. `id` is the part of the path a route names `{id}`; `said`
+ * takes what the request's log line needs, such as the id of the job it reached.
+ */
+export type Handler = (
+  message: IncomingMessage,
+  response: ServerResponse,
+  routes: Routes,
+  at: { readonly id: string; readonly said: Said },
+) => unknown;
 
 /**
- * A route: its method, the scope a token needs for it, its handler, and whether it is a health
- * probe, which writes no log line. The scope is required, so a new route is open only when it says
- * so.
+ * A route: the scope a token needs for it, and what answers each method it takes. The scope is
+ * required, so a new route is open only when it says so.
  */
-interface Route {
-  readonly method: "GET" | "POST";
+export interface Route {
   readonly scope: Scope | "open";
-  readonly handle: Handler;
-  readonly probe?: true;
+  readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
 }
 
-/** Each route, by its path. */
+/** The health probes, which write no log line. */
+const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
+
+/** Each route without a part of its own, by its path, with its methods. */
 const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
-    method: "POST",
     scope: "render",
-    handle: async (message, response, routes) => {
-      // made before the body is read, so a caller that leaves between its last byte and its turn
-      // is noticed too
-      const gone = goneSignal(response);
-      const pdf = await render(await sent(message, routes), routes, gone);
-      response.writeHead(200, {
-        ...COMMON_HEADERS,
-        "content-type": "application/pdf",
-        "content-length": pdf.byteLength,
-      });
-      response.end(pdf);
+    methods: {
+      POST: async (message, response, routes) => {
+        // made before the body is read, so a caller that leaves between its last byte and its turn
+        // is noticed too
+        const gone = goneSignal(response);
+        const pdf = await render(await sent(message, routes), routes, gone).catch(
+          (error: unknown) => {
+            throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
+          },
+        );
+        response.writeHead(200, {
+          ...COMMON_HEADERS,
+          "content-type": "application/pdf",
+          "content-length": pdf.byteLength,
+        });
+        response.end(pdf);
+      },
     },
   },
   "/v1/validate": {
-    method: "POST",
     scope: "render",
-    handle: async (message, response, routes) => {
-      await sent(message, routes);
-      json(response, 200, { valid: true });
+    methods: {
+      POST: async (message, response, routes) => {
+        await sent(message, routes);
+        json(response, 200, { valid: true });
+      },
     },
   },
   "/v1/openapi.json": {
-    method: "GET",
     scope: "open",
-    handle: (_message, response, routes) => {
-      json(response, 200, routes.openapi);
+    methods: {
+      GET: (_message, response, routes) => {
+        json(response, 200, routes.openapi);
+      },
     },
   },
   "/healthz": {
-    method: "GET",
     scope: "open",
-    probe: true,
-    handle: (_message, response) => {
-      json(response, 200, { status: "ok" });
+    methods: {
+      GET: (_message, response) => {
+        json(response, 200, { status: "ok" });
+      },
     },
   },
   "/readyz": {
-    method: "GET",
     scope: "open",
-    probe: true,
-    handle: (_message, response, routes) => {
-      const because = notReadyBecause(routes.ready);
-      if (because === undefined) json(response, 200, { status: "ready" });
-      else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
+    methods: {
+      GET: (_message, response, routes) => {
+        const because = notReadyBecause(routes.ready);
+        if (because === undefined) json(response, 200, { status: "ready" });
+        else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
+      },
     },
   },
 };
+
+/** The problem of a render past its limit, with the way to render it anyway: a job. */
+function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
+  const problem = problemOfError(error, routes.branding);
+  // every field of the problem, its type, title and status the same again
+  return new HttpProblem(problem.status, {
+    ...problem,
+    hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
+  });
+}
 
 /**
  * A request target as an address: its path names the route, its query changes nothing but a
@@ -150,27 +157,45 @@ function targetOf(target = "/"): URL {
   }
 }
 
-/** The route of `message`, or the problem it answers with; notes in `said` what the log needs. */
+/** The route of `path`: its path as the route table names it, and the part `{id}` of it. */
+function found(path: string): { route: Route; named: string; id: string } | undefined {
+  if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
+  for (const { pattern, path: named, route } of JOB_ROUTES) {
+    const id = pattern.exec(path)?.[1];
+    if (id !== undefined) return { route, named, id };
+  }
+  return undefined;
+}
+
+/**
+ * The handler of `message` and the part `{id}` of its path, or the problem it answers with; notes
+ * in `said` what the log needs.
+ */
 function routeOf(message: IncomingMessage, said: Said) {
   const target = targetOf(message.url);
   refuseTokenInQuery(target);
-  const path = target.pathname;
-  const route = Object.hasOwn(ROUTES, path) ? ROUTES[path] : undefined;
-  if (route === undefined) {
+  const at = found(target.pathname);
+  if (at === undefined) {
     said.reason = "not_found";
     throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
   }
-  if (message.method !== route.method) {
+  const method = message.method ?? "";
+  const { methods } = at.route;
+  const handler = Object.hasOwn(methods, method)
+    ? methods[method as keyof typeof methods]
+    : undefined;
+  if (handler === undefined) {
     said.reason = "method_not_allowed";
+    const allow = Object.keys(methods).join(", ");
     throw new HttpProblem(
       405,
-      { code: "method-not-allowed", detail: `The route takes ${route.method} only.` },
-      { allow: route.method },
+      { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
+      { allow },
     );
   }
   // a fixed text of the route table, never the path as the caller sent it
-  said.route = `${route.method} ${path}`;
-  return route;
+  said.route = `${method} ${at.named}`;
+  return { handler, id: at.id, probe: PROBES.has(at.named), scope: at.route.scope };
 }
 
 /** Writes the `error` line of an error nobody planned for: its kind, its message only at debug. */
@@ -203,10 +228,10 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const route = routeOf(message, said);
-    probe = route.probe === true;
-    if (route.scope !== "open") authorize(message, routes.signIn, route.scope, said);
-    await route.handle(message, response, routes);
+    const { handler, id, probe: isProbe, scope: needs } = routeOf(message, said);
+    probe = isProbe;
+    if (needs !== "open") authorize(message, routes.signIn, needs, said);
+    await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and
     // no fault of the server's

@@ -10,8 +10,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz` and `/v1/openapi.json` needs a token with its scope,
-  sent as `Authorization: Bearer`. The one scope so far, `render`, allows `/v1/render` and
-  `/v1/validate`. A missing, unknown or expired token gets 401 `unauthenticated`, a token without
+  sent as `Authorization: Bearer`. The one scope so far, `render`, allows `/v1/render`,
+  `/v1/validate` and the jobs; a job belongs to the token that created it. A missing, unknown or expired token gets 401 `unauthenticated`, a token without
   the scope 403 `insufficient-scope`, a token in the address 400. With tokens, the server may
   listen beyond loopback. The log line of a request names its token's name in `token`, and an
   expired entry is a `token_expired` line at the start. `pagestone token new` makes a token and
@@ -34,6 +34,17 @@ All notable changes to Pagestone are listed here. The format follows
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
+  202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
+  `DELETE /v1/jobs/{id}` cancels or removes it. With sign-in, only the token that created a job
+  sees it; without, its id is the secret. The
+  new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
+  `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
+  and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
+  of `/v1/render` points to the jobs. The log names a job by its `jobId` on the lines of its
+  requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
+  new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
+  them ([#32](https://github.com/eizedev/pagestone/issues/32)).
 - The REST server logs one line per event to standard error, in pivotkit's format. It writes a
   line when it starts, is ready and stops, one per request but the health probes, and why it
   does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as
@@ -78,6 +89,11 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
+  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
+  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  process, and CI scans every image for vulnerabilities
+  ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
@@ -275,7 +291,10 @@ All notable changes to Pagestone are listed here. The format follows
   drawn by ECharts on the server as SVG in the colours and font of the design tokens. A caller
   sends labels and numbers, never ECharts options; labels stay text, numbers and dates take the
   request's formats, and the SVG passes an allowlist. Limits on labels, series, categories, values
-  and SVG size ([#16](https://github.com/eizedev/pagestone/issues/16)).
+  and SVG size. The package carries ECharts' one ESM file with the licences of ECharts,
+  `zrender` and d3, so installing Pagestone pulls in no ECharts and loads the renderer faster
+  ([#16](https://github.com/eizedev/pagestone/issues/16),
+  [#226](https://github.com/eizedev/pagestone/issues/226)).
 - [Text blocks](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, both
   sanitised against one allowlist: no scripts, styles, forms, frames or images, and links only to
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
