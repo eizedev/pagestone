@@ -64,6 +64,8 @@ suite("key figures", () => {
     );
     const lower = render({ ...uptime, target: { value: 99.9, label: "Target", better: "lower" } });
     assert.match(lower, /^<div class="ps-kpi ps-kpi-missed">/);
+    // above a target where lower is better: the triangle points up, in the colour of a miss
+    assert.match(lower, /"ps-kpi-arrow ps-kpi-up"/);
     const equal = render({ ...uptime, value: "99.90" });
     assert.match(equal, /ps-kpi-met.*"ps-kpi-deviation">0\.00%</);
     // a miss that rounds to zero keeps its minus, so the figure says what the mark says

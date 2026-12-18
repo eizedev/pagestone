@@ -92,14 +92,14 @@ check, as met, and "Target 99.90%".
 - A met target is marked twice: by a check after the deviation and by the triangle before it, in
   the colour `status.ok` of the design. A missed one gets a cross and a triangle in `status.bad`.
   The triangle points up for a value above the target and down for one below it; an exact zero
-  has none. The check and the cross are drawn in the target's text colour and need no font, so
+  has none. The check and the cross are drawn in the deviation's text colour and need no font, so
   they read in black and white and for readers who cannot tell the colours apart. They are
   drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
   colours are for graphics, not for text, so the deviation stays in the text colour.
 - The block has a thin border in `line.default` and no fill.
-- The deviation's sign and the triangle give the direction only: with `better: lower`, a plus and
-  a triangle up are a miss, which the cross and the red show. A `label` that says which way is better, such as `Target (at most)`, still helps the
-  reader.
+- The deviation's sign and the triangle give the direction only. With `better: lower`, a plus and
+  a triangle pointing up are a miss: the cross and the red colour say so. A `label` that says which
+  way is better, such as `Target (at most)`, still helps the reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table
