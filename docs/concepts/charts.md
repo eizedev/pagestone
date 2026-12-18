@@ -234,8 +234,8 @@ A chart takes its look from the [design tokens](design-tokens.md):
 Some chart colours are light, so that neighbouring series stand apart. A bar, a slice, a point or
 a line whose colour has less than 3:1 contrast against the page gets an outline in
 `color.line.strong`, as WCAG 2.2 asks for graphics. A line gets a wider line of that colour beneath
-it. The default design's `color.line.strong` has 3:1 against its page; a design of your own, such
-as a dark one, keeps that pair too. A value printed on a fill takes `color.text.default` or
+it. The default design's `color.line.strong` has 3:1 against its page. Pagestone does not check that
+pair in a design of your own, such as a dark one: give it 3:1 against `color.surface.page`. A value printed on a fill takes `color.text.default` or
 `color.text.on-accent`, whichever stands out more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other

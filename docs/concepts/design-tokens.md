@@ -77,8 +77,8 @@ renaming or removing one is a break ([versioning](../versioning.md#what-is-publi
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
 colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart
-colours are lighter, so that neighbouring series stand apart: a chart outlines them in
-`color.line.strong` ([charts](charts.md#design)).
+colours are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices,
+points and lines in `color.line.strong` ([charts](charts.md#design)).
 
 ## What a design must keep
 

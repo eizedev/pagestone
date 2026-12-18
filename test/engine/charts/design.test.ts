@@ -156,6 +156,10 @@ suite("line contrast", () => {
         (colour) => contrastRatio(srgb(colour), srgb(look.page)) < MIN_CONTRAST.graphic,
       );
       assert.ok(faint.length > 0, `the default colours have faint ones on ${page}`);
+      assert.ok(
+        contrastRatio(srgb(look.lineStrong), srgb(look.page)) >= MIN_CONTRAST.graphic,
+        `the casing stands out from ${page}`,
+      );
       // each faint line lies on a casing: the same path in the strong line colour, drawn earlier
       for (const colour of look.series) {
         const line = lines.findLastIndex((l) => l.attrs.stroke === colour);
