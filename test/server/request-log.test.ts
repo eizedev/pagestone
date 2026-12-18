@@ -198,16 +198,28 @@ test("nothing a caller sent reaches the log, even at debug: path, query, headers
     form.append(canary, new Blob([`name\n${canary}\n`]), `${canary}.csv`);
     const multipart = await fetch(url, { method: "POST", body: form });
     assert.equal(multipart.status, 422);
-    // a request the schema refuses, at the field that holds the canary
-    const invalid = await postJson(running.server, "/v1/validate", {
-      schemaVersion: 1,
-      report: { schemaVersion: 1, title: canary, [canary]: canary, sections: [] },
-    });
-    assert.equal(invalid.status, 422);
+    // requests the schema refuses at a place a caller named: a property, a data set, a token group
+    for (const refused of [
+      { report: { ...report.report, [canary]: canary } },
+      { report: report.report, data: [{ name: canary, format: "csv", [canary]: 1 }] },
+      { report: report.report, tokens: { schemaVersion: 1, tokens: { [canary]: { $value: 1 } } } },
+    ]) {
+      const invalid = await postJson(running.server, "/v1/validate", {
+        schemaVersion: 1,
+        ...refused,
+      });
+      assert.equal(invalid.status, 422);
+    }
     const syntax = await postJson(running.server, "/v1/validate", `{"${canary}":`);
     assert.equal(syntax.status, 400);
     await settle();
-    assert.equal(eventsSince(running, from, "request").length, 4);
+    const lines = eventsSince(running, from, "request");
+    assert.equal(lines.length, 6);
+    // the refused requests' lines name the place, with the caller's names as *
+    assert.deepEqual(
+      lines.slice(2, 5).map((line) => line.path),
+      ["/report/*", "/data/0/*", "/tokens/tokens/*"],
+    );
     assert.ok(!running.stderr.includes(canary), running.stderr);
     // the id the caller sent never replaces the server's own
     assert.notEqual(json.headers.get("x-request-id"), canary);

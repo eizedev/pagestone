@@ -203,6 +203,7 @@ export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,
+  JOB_STEPS,
   JobTimeoutError,
   runJob,
   type Job,

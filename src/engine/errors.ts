@@ -11,7 +11,7 @@ import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
-import { JobTimeoutError } from "./job.ts";
+import { JobTimeoutError, type JobStep } from "./job.ts";
 import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
@@ -38,6 +38,8 @@ export interface EngineProblem {
    * request. pivotkit's messages are left out: they name columns of the data.
    */
   readonly issues?: readonly ViewIssue[];
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
 }
 
 /** Which limit of the print budget a report is over, and by how much. */
@@ -66,7 +68,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   unsafe: "concepts/printing/#the-sandbox",
 };
 
-const CODED = [JobTimeoutError, LocaleError, TemplateError] as const;
+const CODED = [LocaleError, TemplateError] as const;
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
@@ -115,6 +117,15 @@ export function describeError(
     return path === ""
       ? { code, message, cause: "input" }
       : { code, message, path, cause: "input" };
+  }
+  return coded(error);
+}
+
+/** The problem of an error that has a code and nothing else, but a timeout's step. */
+function coded(error: unknown): EngineProblem | undefined {
+  if (error instanceof JobTimeoutError) {
+    const { code, message, step } = error;
+    return { code, message, cause: "input", step };
   }
   if (CODED.some((type) => error instanceof type)) {
     const { code, message } = error as InstanceType<(typeof CODED)[number]>;

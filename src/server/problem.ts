@@ -7,6 +7,7 @@ import {
   describeError,
   type Branding,
   type BudgetProblem,
+  type JobStep,
   type SchemaError,
 } from "../engine/index.ts";
 
@@ -30,6 +31,8 @@ export interface Problem {
   readonly requestId?: string;
   /** For `insufficient-scope`: the scope the route needs. */
   readonly scope?: string;
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
 }
 
 /** The fields of a problem besides those its status gives. */

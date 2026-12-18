@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
+  failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
+  job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
+  ([#344](https://github.com/eizedev/pagestone/issues/344)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves

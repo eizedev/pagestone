@@ -19,7 +19,14 @@ import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
-import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
+import {
+  logOnClose,
+  noteProblem,
+  scopeFields,
+  scopeOf,
+  type RequestScope,
+  type Said,
+} from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 
@@ -344,7 +351,7 @@ export async function handle(
     const headers: Record<string, string> =
       error instanceof HttpProblem ? { ...error.headers } : {};
     const problem = problemOfError(error, routes.branding);
-    said.code = problem.code;
+    noteProblem(said, problem);
     // a target that is no path reached no route and named none
     if (said.route === undefined) said.reason ??= "bad_request";
     if (problem.code === "internal") logUnexpected(routes, scope, said.route, error);

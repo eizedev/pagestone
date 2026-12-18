@@ -43,8 +43,8 @@ It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
 ([configuration](../reference/configuration.md)). A [job](../reference/rest-api.md#jobs) of the
 REST server has a limit of its own, `jobs.timeoutMs`, and its wait does not count against it.
 
-When the time runs out, the render fails with `job-timeout`, and the error names the step that was
-running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
+When the time runs out, the render fails with `job-timeout`, and the error's `step` names the step
+that was running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
 once: the template's worker ends, and the browser context of the print or of a diagram closes with
 its page.
 The browser itself stays and serves the next render. A job its caller cancels stops the same way; code that calls

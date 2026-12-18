@@ -53,6 +53,21 @@ test("a job's requests and its end are logged with its id and nothing of the req
   }
 });
 
+test("a job past its time limit is logged with the step that ran out of time", async () => {
+  const running = await started({ PAGESTONE_LOG_FORMAT: "json", PAGESTONE_JOBS_TIMEOUT_MS: "50" });
+  try {
+    holdPrints(running.engine);
+    const { id } = (await (await create(running)).json()) as Status;
+    const status = await until(running, id, "failed");
+    assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
+    await settle();
+    const job = linesOf(running).find((line) => line.event === "job");
+    assert.deepEqual([job?.code, job?.step, job?.path], ["job-timeout", "print", undefined]);
+  } finally {
+    await running.server.close();
+  }
+});
+
 test("a failed job is logged at the level of its problem, a cancelled one at info", async () => {
   const running = await started({ PAGESTONE_LOG_FORMAT: "json" });
   try {

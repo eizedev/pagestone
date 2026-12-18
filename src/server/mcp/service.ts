@@ -30,8 +30,8 @@ export interface McpCaller {
   readonly origin: string;
   /** Aborts when the caller goes away or cancels the call. */
   readonly signal: AbortSignal;
-  /** Notes a failed call's problem code for the request's log line. */
-  readonly failed: (code: string) => void;
+  /** Notes a failed call's problem for the request's log line. */
+  readonly failed: (problem: ToolProblem) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
   readonly reached: (jobId: string) => void;
 }
@@ -61,7 +61,7 @@ async function outcome<T>(
     return { value: await work() };
   } catch (error) {
     const problem = toolProblem(error, routes);
-    at.failed(problem.code);
+    at.failed(problem);
     return { problem };
   }
 }
@@ -153,7 +153,7 @@ export function httpService(routes: Routes, at: McpCaller): McpService {
   return {
     validate: async (request) => {
       const checked = await validated(request, routes.settings.requestBytes);
-      if ("problem" in checked) at.failed(checked.problem.code);
+      if ("problem" in checked) at.failed(checked.problem);
       return checked;
     },
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),

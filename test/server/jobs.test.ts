@@ -171,14 +171,22 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
   }
 });
 
-test("a synchronous render past its limit points to the jobs", async () => {
+test("a synchronous render past its limit names its step and points to the jobs", async () => {
   const running = await started({ PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "50" });
   holdPrints(running.engine);
   try {
     const answer = await postJson(running.server, "/v1/render", invoice());
-    const body = (await answer.json()) as { code: string; hint: string; status: number };
-    assert.deepEqual([body.status, body.code], [422, "job-timeout"]);
+    const body = (await answer.json()) as {
+      code: string;
+      hint: string;
+      status: number;
+      step: string;
+    };
+    assert.deepEqual([body.status, body.code, body.step], [422, "job-timeout", "print"]);
     assert.match(body.hint, /\/v1\/jobs/);
+    // its log line names the step too
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.match(running.stderr, /"code":"job-timeout","step":"print"/);
   } finally {
     await running.server.close();
   }
