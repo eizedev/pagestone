@@ -33,8 +33,8 @@ Chromium itself refuses to start when it cannot set up its sandbox.
 
 On Linux, the sandbox needs unprivileged user namespaces; the headless shell has no `setuid` helper
 to fall back on. Where it cannot create one, Chromium does not start ("No usable sandbox!", which
-Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code `sandbox`. The host must allow user namespaces in each of
-these places:
+Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code
+`sandbox`. The host must allow user namespaces in each of these places:
 
 - **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
   NAS appliances, cannot run the print browser at all.
