@@ -146,23 +146,32 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
     "Correct each setting.",
     { see: "reference/configuration.md" },
   ),
-  "file-not-found": entry("critical", "A file does not exist.", FILE),
+  "file-not-found": entry("critical", "A file does not exist.", FILE, {
+    see: "reference/cli.md#data-files-and-the-root-folder",
+  }),
   "file-outside-root": entry(
     "critical",
     "A data file lies outside the root folder, uses `..`, or links outside.",
     "Move the file under the root, or give another root with `--root`.",
+    { see: "reference/cli.md#data-files-and-the-root-folder" },
   ),
-  "file-not-regular": entry("critical", "A file is a folder, a device or a named pipe.", FILE),
-  "file-not-folder": entry("critical", "The root is not a folder.", FILE),
+  "file-not-regular": entry("critical", "A file is a folder, a device or a named pipe.", FILE, {
+    see: "reference/cli.md#data-files-and-the-root-folder",
+  }),
+  "file-not-folder": entry("critical", "The root is not a folder.", FILE, {
+    see: "reference/cli.md#data-files-and-the-root-folder",
+  }),
   "file-too-large": entry(
     "critical",
     "A file, standard input or the data files together are over their limit.",
     "Send less data, or ask the operator to raise `limits.requestBytes`.",
+    { see: "reference/cli.md#data-files-and-the-root-folder" },
   ),
   "file-unreadable": entry(
     "critical",
     "A file cannot be read: for lack of permission, a loop of symbolic links, or another error.",
     FILE,
+    { see: "reference/cli.md#data-files-and-the-root-folder" },
   ),
   "file-unwritable": entry(
     "critical",

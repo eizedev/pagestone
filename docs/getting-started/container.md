@@ -98,6 +98,14 @@ token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, els
 port with that variable rather than in the configuration file, change the published port with it,
 and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
+While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
+request, `/readyz` included. With 1 CPU, a chart at the [limit of one
+chart](../concepts/limits.md#the-print-budget) held `/healthz` up to 3 s, measured from outside the
+container ([capacity](../reference/operations.md#capacity)). The check starts Node.js on top of that
+and gives up after 4 s. The container turns unhealthy only after three checks in a row fail, 15 s
+apart, so one slow answer changes nothing. Less than 1 CPU is not measured; raise `--health-timeout`
+only if checks fail there repeatedly.
+
 The server serves these docs under `/docs/`, built from the same commit as the image:
 `http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
 set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
@@ -169,7 +177,7 @@ image hardened. Keep these settings when you write your own:
 | `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
-| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
@@ -228,10 +236,8 @@ Where the folder lives is your choice:
     Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
     user on the host; on a host with SELinux, the mount needs `:z`.
 
-- **A persistent volume on Kubernetes.** Run the server's container as the user 10001
-  (`runAsUser`), and let an init container that runs as root (`runAsUser: 0`) run
-  `chown 10001:10001` and `chmod 700` on the volume. Leave out `fsGroup`: it gives the folder group
-  permissions, and the server refuses to start on it.
+- **A volume on Kubernetes**, an `emptyDir` or a PersistentVolumeClaim, with `jobs.dir` a
+  subfolder the server creates itself ([Kubernetes](kubernetes.md#writable)).
 
 The server removes the job files it finds there when it starts, so the folder holds nothing worth a
 backup. Remote storage such as S3 is not supported yet
@@ -251,7 +257,7 @@ Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
 profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
 tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
-their own settings, untested.
+their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
 
 Check a host once, before the first report:
 

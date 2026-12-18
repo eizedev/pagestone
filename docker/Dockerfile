@@ -72,8 +72,9 @@ RUN python3 -m venv /tmp/zensical \
 COPY zensical.toml ./
 COPY overrides/ overrides/
 COPY docs/ docs/
-# the templates page includes the example requests
+# the templates page includes the example requests, the Kubernetes page the example manifest
 COPY examples/ examples/
+COPY docker/kubernetes.example.yaml docker/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
