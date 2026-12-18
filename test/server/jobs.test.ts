@@ -172,10 +172,16 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
 });
 
 test("a synchronous render past its limit names its step and points to the jobs", async () => {
-  const running = await started({ PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "50" });
-  holdPrints(running.engine);
+  // time for the steps before the print, also on a busy machine: the time runs out in the print
+  const running = await started({
+    PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2000",
+    PAGESTONE_LOG_FORMAT: "json",
+  });
+  const held = holdPrints(running.engine);
   try {
-    const answer = await postJson(running.server, "/v1/render", invoice());
+    const answering = postJson(running.server, "/v1/render", invoice());
+    await held.printing();
+    const answer = await answering;
     const body = (await answer.json()) as {
       code: string;
       hint: string;

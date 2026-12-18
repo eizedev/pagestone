@@ -54,10 +54,16 @@ test("a job's requests and its end are logged with its id and nothing of the req
 });
 
 test("a job past its time limit is logged with the step that ran out of time", async () => {
-  const running = await started({ PAGESTONE_LOG_FORMAT: "json", PAGESTONE_JOBS_TIMEOUT_MS: "50" });
+  // time for the steps before the print, also on a busy machine: the time runs out in the print
+  const running = await started({
+    PAGESTONE_LOG_FORMAT: "json",
+    PAGESTONE_JOBS_TIMEOUT_MS: "2000",
+  });
   try {
-    holdPrints(running.engine);
+    const held = holdPrints(running.engine);
     const { id } = (await (await create(running)).json()) as Status;
+    await held.printing();
+    await new Promise((resolve) => setTimeout(resolve, 2000));
     const status = await until(running, id, "failed");
     assert.deepEqual([status.problem?.code, status.problem?.step], ["job-timeout", "print"]);
     await settle();
