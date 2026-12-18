@@ -37,25 +37,21 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-/** The server with TOKENS, which the first two suites share. */
+/** The server with TOKENS, which the first three suites share. */
 let running: Started;
 
+before(async () => {
+  const config = configWith([
+    { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
+    { name: "no-scope", sha256: sha256(TOKENS.none), scopes: [] },
+    { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
+    { name: "last", sha256: sha256(TOKENS.last), scopes: ["render"], expires: "2999-12-31" },
+  ]);
+  running = await started({ PAGESTONE_CONFIG: config });
+});
+after(() => running.server.close());
+
 suite("a server with tokens lets through", () => {
-  before(async () => {
-    const config = configWith([
-      { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
-      { name: "no-scope", sha256: sha256(TOKENS.none), scopes: [] },
-      { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
-      { name: "last", sha256: sha256(TOKENS.last), scopes: ["render"], expires: "2999-12-31" },
-    ]);
-    running = await started({ PAGESTONE_CONFIG: config });
-  });
-
-  test("warns of the expired token at the start, by its name and never its hash", () => {
-    assert.match(running.stderr, /The token "old" expired after 2000-01-31; it gets 401/);
-    assert.ok(!running.stderr.includes(sha256(TOKENS.old)));
-  });
-
   test("renders and validates with a token that has the scope render", async () => {
     for (const path of ["/v1/render", "/v1/validate"]) {
       const response = await post(running, path, bearer(TOKENS.render));
@@ -83,6 +79,13 @@ suite("a server with tokens lets through", () => {
       await response.arrayBuffer();
     }
   });
+});
+
+suite("a server with tokens tells", () => {
+  test("warns of the expired token at the start, by its name and never its hash", () => {
+    assert.match(running.stderr, /The token "old" expired after 2000-01-31; it gets 401/);
+    assert.ok(!running.stderr.includes(sha256(TOKENS.old)));
+  });
 
   test("lists the token in its OpenAPI document", async () => {
     const response = await fetch(new URL("/v1/openapi.json", running.server.url));
@@ -99,8 +102,6 @@ suite("a server with tokens lets through", () => {
 });
 
 suite("a server with tokens refuses", () => {
-  after(() => running.server.close());
-
   test("answers 401 without a token, with WWW-Authenticate Bearer", async () => {
     for (const path of ["/v1/render", "/v1/validate"]) {
       const response = await post(running, path);
