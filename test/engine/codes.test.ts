@@ -71,7 +71,7 @@ suite("the catalogue of codes", () => {
     // the errors sections of these pages only point to the problems page for what each code means
     const back = new Set(["concepts/diagrams.md#errors", "concepts/templates.md#errors"]);
     for (const [code, entry] of Object.entries(CODES)) {
-      assert.ok(entry.see === undefined || !back.has(entry.see), code);
+      assert.ok(!back.has(entry.see ?? ""), code);
     }
   });
 

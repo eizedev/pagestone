@@ -85,17 +85,17 @@ the command line, in Problem Details.
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="too-large"></span>`too-large` | critical | A data set is over its byte limit. | Send less data, or aggregate it before. [more](../concepts/data.md#errors) |
-| <span id="too-many-rows"></span>`too-many-rows` | critical | A data set has more rows than its limit. | Send fewer rows, or aggregate them before. [more](../concepts/data.md#errors) |
-| <span id="too-many-columns"></span>`too-many-columns` | critical | A data set has more columns than its limit. | Send only the columns the report shows. [more](../concepts/data.md#errors) |
-| <span id="too-many-cells"></span>`too-many-cells` | critical | A data set has more cells, rows times columns, than its limit. | Send fewer rows or columns. [more](../concepts/data.md#errors) |
+| <span id="too-large"></span>`too-large` | critical | A data set is over its byte limit. | Send less data, or aggregate it before. [more](../concepts/data.md#limits) |
+| <span id="too-many-rows"></span>`too-many-rows` | critical | A data set has more rows than its limit. | Send fewer rows, or aggregate them before. [more](../concepts/data.md#limits) |
+| <span id="too-many-columns"></span>`too-many-columns` | critical | A data set has more columns than its limit. | Send only the columns the report shows. [more](../concepts/data.md#limits) |
+| <span id="too-many-cells"></span>`too-many-cells` | critical | A data set has more cells, rows times columns, than its limit. | Send fewer rows or columns. [more](../concepts/data.md#limits) |
 | <span id="encoding"></span>`encoding` | critical | The bytes of a data set are not UTF-8. | Save the data as UTF-8. [more](../concepts/data.md#errors) |
 | <span id="syntax"></span>`syntax` | critical | A data set is no valid JSON, or its CSV has a quote not closed or text after a closing quote. | Check the data with a JSON or CSV tool; the message names the line. [more](../concepts/data.md#errors) |
 | <span id="shape"></span>`shape` | critical | A data set is not a table: JSON that is no array of objects, a nested value, or a CSV row of another width. | Send one object per row with plain values, or CSV rows of one width. [more](../concepts/data.md#errors) |
-| <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#errors) |
-| <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#errors) |
+| <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#csv) |
+| <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#types) |
 | <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
-| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#errors) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#data-sets-in-a-request) |
 
 ## Blocks, charts, text and diagrams
 
