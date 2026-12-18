@@ -24,6 +24,8 @@ const SECURE = [
   ...["theme", "themeVariables", "themeCSS", "fontFamily", "altFontFamily", "fontSize", "darkMode"],
   // the same drawing for the same request: random looks and ids stay fixed
   ...["look", "handDrawnSeed", "deterministicIds", "deterministicIDSeed", "layout"],
+  // text in a <foreignObject>, which the SVG check refuses
+  "textPlacement",
   // markers addressed through the page's own address, which the SVG check refuses
   "arrowMarkerAbsolute",
 ];
@@ -58,6 +60,11 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Merma
       lineColor: theme.line,
       textColor: theme.text,
     },
+    // a journey's text as SVG text, not in a <foreignObject>, Mermaid's default
+    journey: { textPlacement: "tspan" },
+    // and in the design's text colour: Mermaid writes its sections and tasks in white, which does
+    // not show on the design's fill, and its setting for that colour does not reach the drawing
+    themeCSS: `text.journey-section, text.task { fill: ${theme.text}; }`,
     secure: SECURE,
   };
 }

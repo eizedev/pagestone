@@ -485,6 +485,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The same diagram gives the same image. Class, requirement, git and architecture diagrams drew
+  differently on each render, and the ids of a git diagram's commits, which print as labels,
+  changed each time. A Gantt chart draws its line at today's date only where it asks for one with
+  `todayMarker`. Journey diagrams draw instead of failing with `diagram-content`
+  ([#438](https://github.com/eizedev/pagestone/issues/438)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).

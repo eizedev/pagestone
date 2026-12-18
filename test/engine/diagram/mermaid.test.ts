@@ -15,6 +15,7 @@ import {
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
 import { launchInto, startTrap, testEngine, trappedBrowser, type Trap } from "../pdf/trap.ts";
+import { GANTT_TODAY, KINDS } from "./kinds.ts";
 
 let trap: Trap;
 let engine: ChromiumEngine;
@@ -75,23 +76,18 @@ suite("a diagram becomes an image", () => {
     assert.match(svg, /font-size:\s*12\.6\d*px/);
   });
 
-  test("the common kinds of diagram draw without HTML", async () => {
-    const kinds = [
-      "sequenceDiagram\n  Alice->>Bob: Hello",
-      "classDiagram\n  class Order\n  Order : +total()",
-      "stateDiagram-v2\n  [*] --> Open\n  Open --> Closed",
-      "erDiagram\n  CUSTOMER ||--o{ ORDER : places",
-      "gantt\n  dateFormat YYYY-MM-DD\n  section A\n  Task :a1, 2026-01-01, 3d",
-      'pie\n  "Up" : 99\n  "Down" : 1',
-      "mindmap\n  root\n    A\n    B",
-      "timeline\n  2025 : Start\n  2026 : Release",
-    ];
-    for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
+  test("every kind of diagram draws without HTML, the same image each time", async () => {
+    for (const [kind, source] of Object.entries(KINDS)) {
+      const image = await draw(source);
+      assert.match(svgOf(image), /^<svg /, kind);
+      assert.equal(await draw(source), image, kind);
+    }
   });
 
-  test("the same diagram gives the same image", async () => {
-    const source = "flowchart TD\n  A --> B\n  B --> C";
-    assert.equal(await draw(source), await draw(source));
+  test("a gantt chart draws its line at today's date only where it asks for it", async () => {
+    assert.doesNotMatch(svgOf(await draw(GANTT_TODAY)), /class="today"/);
+    const asked = GANTT_TODAY.replace("\n", "\n  todayMarker opacity:1\n");
+    assert.match(svgOf(await draw(asked)), /class="today"/);
   });
 
   test("the image shows in the print page, where JavaScript is off", async () => {

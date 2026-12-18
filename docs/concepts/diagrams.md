@@ -37,7 +37,11 @@ A diagram takes the report's design and holds no way out. So:
 - `click` and links fail the block: an image in a PDF has no links.
 - An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
   a style, which could spell an address.
-- The same source gives the same image: ids are counted, not random.
+- The same source gives the same image. Ids are counted, and where Mermaid draws at random, such
+  as the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart draws no line
+  at today's date unless it asks for one with `todayMarker`. A task whose start or end Mermaid
+  cannot work out from its dates or other tasks starts or ends today, so that chart changes from
+  day to day.
 
 ## The design
 
