@@ -61,6 +61,13 @@ test("a loopback name and the host of server.publicUrl pass", async () => {
   }
 });
 
+test("a browser's page load and link, which send no Origin, pass", async () => {
+  for (const path of ["/", "/v1/openapi.json"]) {
+    const [status] = await sent("GET", path, { host: "localhost:8080" });
+    assert.equal(status, 200, path);
+  }
+});
+
 test("an Origin is refused, also the server's own", async () => {
   const body = JSON.stringify(invoice());
   for (const origin of ["https://attacker.example", "https://reports.example.com", "null"]) {

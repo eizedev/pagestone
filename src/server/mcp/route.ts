@@ -1,7 +1,7 @@
 // The MCP endpoint of the REST server (docs/reference/mcp.md#over-http): POST /mcp, Streamable
 // HTTP without sessions, with the same sign-in, limits, wait list and jobs as REST. The Host and
-// Origin are checked before the sign-in and the body, as on every route (../guard.ts); the body is read within
-// limits.requestBytes and the JSON-RPC envelope before the SDK sees it. A browser that opens
+// Origin are checked before the sign-in and the body, as on every route (../guard.ts); the body
+// is read within limits.requestBytes and the JSON-RPC envelope before the SDK sees it. A browser that opens
 // /mcp is sent to the start page; any other GET, and DELETE, get 405, as a server without
 // sessions answers. A call ends when its caller goes away or cancels it with
 // notifications/cancelled, and its render with it, so its place in the wait list comes free.

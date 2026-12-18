@@ -85,11 +85,13 @@ with `proxy_set_header Host $host`, not its own name for the server.
 Every route but the health probes `/healthz` and `/readyz` checks two headers, before the sign-in
 and the body, and the checks cannot be turned off:
 
-- The `Host` must name the server: a loopback name, the address it listens on unless that is all
-  addresses (`0.0.0.0`), or the host of `server.publicUrl`. Ports are not compared.
+- The `Host` must name the server: `localhost`, `127.0.0.1`, `[::1]`, the address it listens on
+  unless that is all addresses (`0.0.0.0`), or the host of `server.publicUrl`, written as there:
+  without a trailing dot. Ports are not compared.
 - A request with an `Origin` header, which a browser sends with a page's request, is refused.
 
-Both get 403 (`host-refused`, `origin-refused`). So a web page's request is refused before it
+Both get 403 (`host-refused`, `origin-refused`); only a path the server does not have, or a
+method a route does not take, is answered first, with 404 or 405. So a web page's request is refused before it
 renders, and a page whose own name resolves to the server's address cannot read the answers. The checks
 keep browsers out, not programs: a program sets the `Host` it likes, and only
 [sign-in](tokens.md) tells callers apart. A caller that names the server otherwise, such as by its
