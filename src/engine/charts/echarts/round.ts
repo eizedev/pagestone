@@ -147,9 +147,21 @@ function gaugeTexts(ctx: Context, chart: GaugeChart, radius: number) {
       color: theme.text,
       fontSize: theme.size.value,
       fontWeight: theme.bold,
-      formatter: (value: number) => ctx.formats.number(value),
+      formatter: (value: number) => `${ctx.formats.number(value)}${beyond(ctx, chart, value)}`,
     },
   };
+}
+
+/**
+ * The arrow after a gauge's value outside its scale: up above `max`, where the arc is full, and
+ * down below `min`, where it is empty. Nothing within the scale, nor for a value that prints as
+ * the end it lies beyond, such as 100.0004 that shows as 100.
+ */
+function beyond(ctx: Context, chart: GaugeChart, value: number): string {
+  const { min = 0, max = 100 } = chart;
+  const shown = ctx.formats.number(value);
+  if (value > max && shown !== ctx.formats.number(max)) return " \u25b4";
+  return value < min && shown !== ctx.formats.number(min) ? " \u25be" : "";
 }
 
 /** The option of a gauge: an arc from min to max, filled up to the value, the value in its middle. */
