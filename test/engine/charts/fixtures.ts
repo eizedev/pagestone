@@ -17,10 +17,14 @@ export function charts(label = (place: string) => place): ChartSpec[] {
     { name: label("series a"), values: [1, 2] },
     { name: label("series b"), values: [3, null] },
   ];
+  const axes = {
+    valueAxis: { title: label("value axis") },
+    categoryAxis: { title: label("category axis") },
+  };
   return [
     { type: "line", title: label("line title"), categories, series, area: true, labels: true },
     { type: "bar", title: label("bar title"), categories, series, stacked: true, labels: true },
-    { type: "bar", categories, series, horizontal: true, labels: true },
+    { type: "bar", categories, series, horizontal: true, labels: true, ...axes },
     {
       type: "pie",
       title: label("pie title"),

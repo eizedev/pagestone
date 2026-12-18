@@ -5,6 +5,7 @@
 import type { ComposeOption } from "echarts/core";
 import type {
   BarSeriesOption,
+  CustomSeriesOption,
   GaugeSeriesOption,
   HeatmapSeriesOption,
   LineSeriesOption,
@@ -26,6 +27,7 @@ import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.
 export type EChartsOption = ComposeOption<
   | LineSeriesOption
   | BarSeriesOption
+  | CustomSeriesOption
   | PieSeriesOption
   | GaugeSeriesOption
   | HeatmapSeriesOption

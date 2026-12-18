@@ -6,6 +6,7 @@ import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import { cartesianLabelled } from "./value-labels.ts";
+import { axisTitle, brokenFoot, fixedEnds, horizontalBars, spanOf, titleRoom } from "./axes.ts";
 import {
   base,
   categoryAxis,
@@ -158,8 +159,8 @@ function extentOf(chart: LineChart | BarChart): Extent {
  * over the span, from zero unless the axis is fitted. With fewer, the labels of values such as
  * 0.001 to 0.002 repeat (#282).
  */
-function axisDigits({ min, max }: Extent, fitted: boolean): number {
-  const span = fitted ? max - min : Math.max(max, 0) - Math.min(min, 0);
+function axisDigits({ min, max }: Extent): number {
+  const span = max - min;
   if (!(span > 0)) return 0;
   // a step is 1, 2, 3 or 5 times a power of ten; the tolerance keeps log10 of 0.001 at 3
   return Math.max(0, Math.ceil(-Math.log10(niceStep(span / AXIS_SPLITS)) - 1e-9));
@@ -187,8 +188,7 @@ function fitsValues(ctx: Context, { min, max }: Extent): boolean {
 }
 
 /** The widest label of the value axis, at ECharts' steps over its span. */
-function valueLabelWidth(ctx: Context, { min, max }: Extent, fitted: boolean, digits: number) {
-  const [low, high] = fitted ? [min, max] : [Math.min(min, 0), Math.max(max, 0)];
+function valueLabelWidth(ctx: Context, { min: low, max: high }: Extent, digits: number) {
   const format = ctx.formats.axis(digits);
   const size = ctx.theme.size.label;
   if (!(high > low)) return labelWidth(format(high), size);
@@ -213,12 +213,18 @@ function categoryBand(
 ): number {
   const count = Math.max(chart.categories.length, 1);
   return horizontalBars(chart)
-    ? plotHeight(ctx, chart.title, rows) / count
-    : (ctx.width - ctx.theme.gap.medium - valueWidth - LABEL_MARGIN) / count;
+    ? plotOf(ctx, chart, rows) / count
+    : plotWidth(ctx, chart, valueWidth) / count;
 }
 
-const horizontalBars = (chart: LineChart | BarChart) =>
-  chart.type === "bar" && chart.horizontal === true;
+/**
+ * The plot's width, about: the chart's, less the labels of the axis up its side, which beside
+ * horizontal bars take up to a quarter of it.
+ */
+function plotWidth(ctx: Context, chart: LineChart | BarChart, valueWidth: number): number {
+  const side = horizontalBars(chart) ? ctx.width / 4 : valueWidth;
+  return ctx.width - ctx.theme.gap.medium - side - LABEL_MARGIN;
+}
 
 /**
  * The categories as their axis prints them (axisLabels): below the plot each with its share of the
@@ -247,11 +253,17 @@ function valueUnit(ctx: Context, chart: LineChart | BarChart, rows: number, span
   const { gap } = ctx.theme;
   const length = horizontalBars(chart)
     ? (ctx.width * 3) / 4 - gap.medium - LABEL_MARGIN
-    : plotHeight(ctx, chart.title, rows);
+    : plotOf(ctx, chart, rows);
   const range = span.max - span.min;
   if (!(range > 0)) return Infinity;
   const step = niceStep(range / AXIS_SPLITS);
   return length / (Math.ceil(span.max / step) * step - Math.floor(span.min / step) * step);
+}
+
+/** The plot's height, about, with the room of the axis titles taken off. */
+function plotOf(ctx: Context, chart: LineChart | BarChart, rows: number): number {
+  const { above, below } = titleRoom(ctx, chart);
+  return plotHeight(ctx, chart.title, rows) - above - below;
 }
 
 /** The rows of the legend: none for a single series. */
@@ -268,7 +280,7 @@ export function legendFits(ctx: Context, chart: LineChart | BarChart): boolean {
     ctx,
     chart.series.map((series) => series.name),
   );
-  return plotHeight(ctx, chart.title, legendRowsOf(ctx, names)) >= ctx.height / 3;
+  return plotOf(ctx, chart, legendRowsOf(ctx, names)) >= ctx.height / 3;
 }
 
 /**
@@ -281,6 +293,52 @@ function legendItems(ctx: Context, chart: LineChart | BarChart, names: readonly 
   );
 }
 
+/**
+ * The span of the value axis. A bar's or an area's size shows its value, so its axis keeps zero; a
+ * plain line's position does not, so its axis spans the values where it can be read. Each end the
+ * caller set takes its place (spanOf).
+ */
+function valueSpan(ctx: Context, chart: LineChart | BarChart, values: Extent): Extent {
+  const fits = chart.type === "line" && chart.area !== true && fitsValues(ctx, values);
+  const fromZero = { min: Math.min(values.min, 0), max: Math.max(values.max, 0) };
+  return spanOf(chart, values, fits ? values : fromZero);
+}
+
+/**
+ * Both axes: the value axis over `span`, at its steps, with the ends the caller set; the category
+ * axis with its labels; each with its title. An axis that does not start at 0 leaves out the base
+ * line, as brokenFoot marks it instead.
+ */
+function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Extent) {
+  const values = extentOf(chart);
+  const broken = span.min > 0 || span.max < 0;
+  const digits = axisDigits(span);
+  const width = valueLabelWidth(ctx, span, digits);
+  const band = categoryBand(ctx, chart, rows, width);
+  const horizontal = horizontalBars(chart);
+  const category = categoryAxis(ctx, categoryLabels(ctx, chart, band));
+  const across = plotWidth(ctx, chart, width);
+  return {
+    band,
+    broken,
+    value: {
+      ...valueAxis(ctx, broken, digits),
+      ...fixedEnds(chart, values),
+      ...axisTitle(ctx, chart.valueAxis?.title, { up: !horizontal, width: across }),
+    },
+    category: {
+      ...category,
+      ...(broken ? { axisLine: { show: false } } : {}),
+      ...(horizontal ? { inverse: true } : {}),
+      ...axisTitle(ctx, chart.categoryAxis?.title, {
+        up: horizontal,
+        width: across,
+        inverse: horizontal,
+      }),
+    },
+  };
+}
+
 /** The option of a line or a bar chart. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = legendNames(
@@ -288,30 +346,29 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     chart.series.map((series) => series.name),
   );
   const rows = legendRowsOf(ctx, names);
-  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
-  // where its axis can be read
-  const extent = extentOf(chart);
-  const fitted = chart.type === "line" && chart.area !== true && fitsValues(ctx, extent);
-  const digits = axisDigits(extent, fitted);
-  const values = valueAxis(ctx, fitted, digits);
-  const valueWidth = valueLabelWidth(ctx, extent, fitted, digits);
-  const band = categoryBand(ctx, chart, rows, valueWidth);
-  const categories = categoryAxis(ctx, categoryLabels(ctx, chart, band));
+  const span = valueSpan(ctx, chart, extentOf(chart));
+  const { band, broken, value, category } = axes(ctx, chart, rows, span);
   const horizontal = horizontalBars(chart);
-  const span = fitted ? extent : { min: Math.min(extent.min, 0), max: Math.max(extent.max, 0) };
   const unit = valueUnit(ctx, chart, rows, span);
   const shown = cartesianLabelled(ctx, chart, { band, unit, horizontal });
+  const room = titleRoom(ctx, chart);
+  const plot = grid(ctx, chart.title, rows);
+  const series =
+    chart.type === "line"
+      ? lineSeries(ctx, chart, names, shown)
+      : barSeries(ctx, chart, names, shown);
   return {
     ...base(ctx, chart.title),
-    grid: grid(ctx, chart.title, rows),
+    grid: {
+      ...plot,
+      top: Number(plot.top) + room.above,
+      bottom: Number(plot.bottom) + room.below,
+    },
     // the legend names the series with their markers; a line's casing has no name and stays out of it
     ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
-    xAxis: horizontal ? values : categories,
-    yAxis: horizontal ? { ...categories, inverse: true } : values,
-    series:
-      chart.type === "line"
-        ? lineSeries(ctx, chart, names, shown)
-        : barSeries(ctx, chart, names, shown),
+    xAxis: horizontal ? value : category,
+    yAxis: horizontal ? category : value,
+    series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
   };
 }
