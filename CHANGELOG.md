@@ -248,6 +248,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
+  start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
+  drops an id that starts so. Before, a text with an id such as
+  `chart-1-...` before a chart could turn a reference inside the chart, such as its clip path, to
+  the text's element ([#211](https://github.com/eizedev/pagestone/issues/211)).
 - A browser whose Node.js process was killed, for example by a container's memory limit, no
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that

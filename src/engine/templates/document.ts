@@ -19,6 +19,7 @@ import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
+import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
@@ -148,7 +149,7 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
       design ??= chartDesign(tokens?.tokens);
       return design;
     },
-    nextId: () => `chart-${String((charts += 1))}`,
+    nextId: () => `${ENGINE_ID_PREFIX}chart-${String((charts += 1))}`,
   };
 }
 

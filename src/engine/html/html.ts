@@ -8,6 +8,13 @@
 
 const brand: unique symbol = Symbol("Html");
 
+/**
+ * The start of every id the engine gives an element of the print page, such as a chart's. A
+ * caller's text may not use it (text/sanitise.ts), so a reference inside a chart cannot resolve to
+ * an element of the caller's.
+ */
+export const ENGINE_ID_PREFIX = "ps-";
+
 /** A piece of HTML built from escaped values. Its `text` is ready to place in a document. */
 export interface Html {
   readonly [brand]: true;
