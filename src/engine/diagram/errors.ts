@@ -1,5 +1,6 @@
 // The error of a diagram block. Its message names the block's place and what went wrong, never the
 // diagram's text: Mermaid's own messages quote the source, and an error may go into a log.
+import { tokenPath } from "../tokens/drawing.ts";
 
 /** What went wrong with a diagram block. */
 export type DiagramErrorCode =
@@ -72,6 +73,6 @@ export class DiagramDesignError extends Error {
   constructor(message: string, token?: string) {
     super(message);
     this.name = "DiagramDesignError";
-    this.path = token === undefined ? "/tokens" : `/tokens/tokens/${token.replaceAll(".", "/")}`;
+    this.path = tokenPath(token);
   }
 }

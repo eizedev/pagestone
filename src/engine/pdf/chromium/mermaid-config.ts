@@ -1,7 +1,8 @@
 // Mermaid's settings for every diagram: its strictest security level, no HTML in labels, and the
-// look of the report's design tokens (diagram/theme.ts). A diagram can carry settings of its own, in a `%%{init}%%`
-// directive or in front matter; Mermaid drops each key named in `secure` from them, at any depth,
-// so a diagram cannot loosen the security level, bring HTML labels or CSS, or change the design.
+// look of the report's design tokens (diagram/theme.ts). A diagram can carry settings of its own,
+// in a `%%{init}%%` directive or in front matter; Mermaid drops each key named in `secure` from
+// them, at any depth, so a diagram cannot loosen the security level, bring HTML labels or CSS, or
+// change the design.
 import type { MermaidConfig } from "mermaid";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { DiagramTheme } from "../../diagram/theme.ts";

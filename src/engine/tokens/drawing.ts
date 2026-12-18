@@ -3,6 +3,13 @@
 // name goes into a drawing's SVG. Each kind of drawing refuses a value with an error of its own.
 import { cssPixels, type DimensionUnit } from "./values.ts";
 
+/**
+ * The place of the token `name`, such as `color.chart.1`, in a request: `/tokens/tokens/color/chart/1`,
+ * or `/tokens` for the design as a whole. A refused token's error carries it as its path.
+ */
+export const tokenPath = (name?: string): string =>
+  name === undefined ? "/tokens" : `/tokens/tokens/${name.replaceAll(".", "/")}`;
+
 /** Refuses the value of the token `name`, such as `color.chart.1`, or the design as a whole. */
 export type Refuse = (message: string, name?: string) => never;
 

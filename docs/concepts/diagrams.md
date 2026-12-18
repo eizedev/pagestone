@@ -52,9 +52,13 @@ as the page's are, so it matches the tables and charts beside it:
 | lines, arrows and the borders of nodes | `color.line.strong` |
 | the font and its size | `font.family.body`, `font.size.body` |
 
+Some kinds of diagram keep Mermaid's own sizes for parts of their text, such as the actors and
+messages of a sequence diagram. Parts the table does not name, such as notes, keep Mermaid's own
+colours.
+
 A colour with alpha, or a font name with other characters than letters, digits, spaces, `_` and
 `-`, fails the request with `diagram-design` at the token, as a chart refuses it with
-`chart-design`. A check refuses it too, though it draws no diagram.
+`chart-design`. A check fails it as well, without drawing.
 
 The diagram is measured and drawn in the body font, and the image carries the bundled Inter with
 it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only:

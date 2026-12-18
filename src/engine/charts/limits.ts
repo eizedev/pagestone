@@ -2,6 +2,7 @@
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
 // these limits are checked before ECharts sees anything. They are not server settings
 // yet (#237); these are the values every render uses.
+import { tokenPath } from "../tokens/drawing.ts";
 
 /** The limits one chart is checked against. */
 export interface ChartLimits {
@@ -108,6 +109,6 @@ export class ChartDesignError extends ChartError {
   constructor(message: string, token?: string) {
     super("chart-design", message);
     this.name = "ChartDesignError";
-    this.path = token === undefined ? "/tokens" : `/tokens/tokens/${token.replaceAll(".", "/")}`;
+    this.path = tokenPath(token);
   }
 }

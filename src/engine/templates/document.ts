@@ -94,7 +94,6 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
 /** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-/**
 /** A diagram block with its place in the report. */
 interface PlacedDiagram {
   readonly block: DiagramBlock;
