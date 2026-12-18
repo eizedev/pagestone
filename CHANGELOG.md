@@ -286,10 +286,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A chart value other than 0 must now be at least 1e-15 in size, the mirror of the
-  largest value, or the chart fails with `chart-value`. Before, a chart of smaller values, such as
-  1e-300, failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image,
-  it was drawn without labels on its value axis
+- A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
+  1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
+  failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was
+  drawn without labels on its value axis. A small value beside larger ones draws as before
   ([#261](https://github.com/eizedev/pagestone/issues/261)).
 - A table, a pivot or line items no longer start at the foot of a page with their heading, header
   and one row, nor leave their total row alone on a new page. A table starts and ends with at least

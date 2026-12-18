@@ -71,16 +71,6 @@ function finite(value: unknown, what: string, max = CHART_VALUE_MAX): number {
   );
 }
 
-/** A value a chart draws: within CHART_VALUE_MAX, and 0 or at least CHART_VALUE_MIN in size. */
-function amount(value: unknown, what: string): number {
-  const checked = finite(value, what);
-  if (checked === 0 || Math.abs(checked) >= CHART_VALUE_MIN) return checked;
-  throw new ChartError(
-    "chart-value",
-    `${what} must be 0 or at least ${String(CHART_VALUE_MIN)} in size.`,
-  );
-}
-
 // C0 and C1 control characters, apart from the line break, which starts a new line in a label
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g;
@@ -117,7 +107,7 @@ function values(value: unknown, what: string, length: number): (number | null)[]
   const items = list(value, what, length, "chart-shape");
   if (items.length !== length) shape(`${what} must have one value per category.`);
   return items.map((item, i) =>
-    item === null ? null : amount(item, `${what}, value ${String(i + 1)}`),
+    item === null ? null : finite(item, `${what}, value ${String(i + 1)}`),
   );
 }
 
@@ -179,7 +169,7 @@ function pie(input: Fields, limits: ChartLimits): ChartSpec {
   const slices = items.map((item, i): Slice => {
     const what = `slice ${String(i + 1)}`;
     const { label, value } = fields(item, what, ["label", "value"]);
-    const size = amount(value, `The value of ${what}`);
+    const size = finite(value, `The value of ${what}`);
     if (size < 0) throw new ChartError("chart-value", `The value of ${what} is negative.`);
     return { label: text(label, `The label of ${what}`, limits), value: size };
   });
@@ -187,10 +177,10 @@ function pie(input: Fields, limits: ChartLimits): ChartSpec {
 }
 
 function gauge(input: Fields, limits: ChartLimits): ChartSpec {
-  const min = input.min === undefined ? 0 : amount(input.min, "min");
-  const max = input.max === undefined ? 100 : amount(input.max, "max");
+  const min = input.min === undefined ? 0 : finite(input.min, "min");
+  const max = input.max === undefined ? 100 : finite(input.max, "max");
   if (!(min < max)) throw new ChartError("chart-value", "min must be less than max.");
-  const value = amount(input.value, "value");
+  const value = finite(input.value, "value");
   const label = input.label === undefined ? undefined : text(input.label, "label", limits);
   return { type: "gauge", value, min, max, ...defined({ label }) };
 }
@@ -207,6 +197,38 @@ function heatmap(input: Fields, limits: ChartLimits): ChartSpec {
 }
 
 const CHECKERS: Readonly<Record<ChartType, Checker>> = { line, bar, pie, gauge, heatmap };
+
+/** Every number a chart's scale spans: its values, and a gauge's ends. */
+function scaleValues(chart: ChartSpec): (number | null | undefined)[] {
+  switch (chart.type) {
+    case "line":
+    case "bar":
+      return chart.series.flatMap((series) => series.values);
+    case "pie":
+      return chart.slices.map((slice) => slice.value);
+    case "gauge":
+      return [chart.min, chart.max, chart.value];
+    case "heatmap":
+      return chart.values.flat();
+  }
+}
+
+/**
+ * Refuses a chart whose values are all 0 or smaller than CHART_VALUE_MIN, but not all 0: its scale
+ * could show no labels. A small value beside larger ones, such as the remainder of a sum, draws.
+ */
+function checkScale(chart: ChartSpec): void {
+  const largest = scaleValues(chart).reduce<number>(
+    (most, value) => Math.max(most, Math.abs(value ?? 0)),
+    0,
+  );
+  if (largest > 0 && largest < CHART_VALUE_MIN) {
+    throw new ChartError(
+      "chart-value",
+      `The values of the chart must reach at least ${String(CHART_VALUE_MIN)} in size, or all be 0.`,
+    );
+  }
+}
 
 /** The fields that are set; exactOptionalPropertyTypes keeps `undefined` out of an optional field. */
 function defined<T extends Record<string, unknown>>(
@@ -227,6 +249,7 @@ export function checkChart(input: unknown, limits: ChartLimits): ChartSpec {
     shape("The chart type is not one of the types that can be drawn.");
   const known = fields(input, "A chart", FIELDS[type as ChartType]);
   const chart = CHECKERS[type as ChartType](known, limits);
+  checkScale(chart);
   const title = known.title === undefined ? undefined : text(known.title, "title", limits);
   return { ...chart, ...defined({ title }) };
 }

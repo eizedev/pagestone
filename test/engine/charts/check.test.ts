@@ -72,26 +72,6 @@ suite("checkChart: types and values", () => {
     refused({ ...bar, categories: [{ kind: "date", ms: Number.NaN }, "b"] }, "chart-value");
   });
 
-  test("refuses values other than 0 below the smallest it draws, of every chart type, itself", () => {
-    // ECharts refuses some of them only when NODE_ENV is not production (#261): the check does not
-    // rely on it
-    const tiny = CHART_VALUE_MIN / 10;
-    refused({ ...bar, series: [{ name: "s", values: [1e-300, 2e-300] }] }, "chart-value");
-    refused({ ...bar, series: [{ name: "s", values: [1, -tiny] }] }, "chart-value");
-    refused({ type: "heatmap", x: ["a"], y: ["b"], values: [[tiny]] }, "chart-value");
-    refused({ type: "pie", slices: [{ label: "a", value: tiny }] }, "chart-value");
-    refused({ type: "gauge", value: tiny, min: 0, max: 1 }, "chart-value");
-    refused({ type: "gauge", value: 0, min: -tiny, max: 1 }, "chart-value");
-    refused({ type: "gauge", value: 0, min: -1, max: tiny }, "chart-value");
-    // 0 and the smallest value itself are drawn
-    const drawn = check({ ...bar, series: [{ name: "s", values: [0, -CHART_VALUE_MIN] }] });
-    assert.equal(drawn.type, "bar");
-    assert.equal(
-      check({ type: "pie", slices: [{ label: "a", value: CHART_VALUE_MIN }] }).type,
-      "pie",
-    );
-  });
-
   test("messages name the field, never the label or the value", () => {
     const secret = "customer 4711";
     for (const chart of [
@@ -103,5 +83,34 @@ suite("checkChart: types and values", () => {
         (error: unknown) => error instanceof Error && !error.message.includes(secret),
       );
     }
+    // nor a number from the data
+    assert.throws(
+      () => check({ ...bar, series: [{ name: "s", values: [1.2345e-300, null] }] }),
+      (error: unknown) => error instanceof ChartError && !error.message.includes("1.2345"),
+    );
+  });
+});
+
+suite("checkChart: the scale", () => {
+  test("refuses a chart whose largest value is below the smallest it draws, but not 0, itself", () => {
+    // ECharts refuses some of them only when NODE_ENV is not production (#261): the check does not
+    // rely on it
+    const tiny = CHART_VALUE_MIN / 10;
+    refused({ ...bar, series: [{ name: "s", values: [1e-300, 2e-300] }] }, "chart-value");
+    refused({ ...bar, series: [{ name: "s", values: [-tiny, null] }] }, "chart-value");
+    refused({ type: "heatmap", x: ["a"], y: ["b"], values: [[tiny]] }, "chart-value");
+    refused({ type: "pie", slices: [{ label: "a", value: tiny }] }, "chart-value");
+    refused({ type: "gauge", value: 0, min: -tiny, max: tiny }, "chart-value");
+    // the largest value at the smallest size, all values 0, and a gauge whose end reaches it draw
+    const drawn = (chart: unknown) =>
+      assert.equal(check(chart).type, (chart as { type: string }).type);
+    drawn({ ...bar, series: [{ name: "s", values: [tiny, -CHART_VALUE_MIN] }] });
+    drawn({ ...bar, series: [{ name: "s", values: [0, null] }] });
+    drawn({ type: "gauge", value: tiny, min: 0, max: CHART_VALUE_MIN });
+  });
+
+  test("draws a small value beside larger ones, such as the remainder of a sum", () => {
+    const chart = { ...bar, series: [{ name: "s", values: [100, 0.1 + 0.2 - 0.3] }] };
+    assert.deepEqual(check(chart), chart);
   });
 });
