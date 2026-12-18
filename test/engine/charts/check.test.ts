@@ -102,8 +102,9 @@ suite("checkChart: the scale", () => {
     refused({ type: "pie", slices: [{ label: "a", value: tiny }] }, "chart-value");
     refused({ type: "gauge", value: 0, min: -tiny, max: tiny }, "chart-value");
     // the largest value at the smallest size, all values 0, and a gauge whose end reaches it draw
-    const drawn = (chart: unknown) =>
+    const drawn = (chart: unknown) => {
       assert.equal(check(chart).type, (chart as { type: string }).type);
+    };
     drawn({ ...bar, series: [{ name: "s", values: [tiny, -CHART_VALUE_MIN] }] });
     drawn({ ...bar, series: [{ name: "s", values: [0, null] }] });
     drawn({ type: "gauge", value: tiny, min: 0, max: CHART_VALUE_MIN });
