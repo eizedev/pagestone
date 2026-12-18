@@ -69,3 +69,24 @@ pymdownx.superfences = {}
 pymdownx.inlinehilite = {}
 # the reference pages include the example requests from examples/, which the tests render
 pymdownx.snippets = { base_path = ["."], check_paths = true }
+
+# llms.txt and llms-full.txt, so agents can read the docs: built from the pages on every build, with a
+# Markdown file next to each page. Every page belongs to exactly one section below, else it is missing
+# from both files (test/repository/docs-site.test.ts). The container image builds them too, with
+# relative links (docker/Dockerfile).
+[project.plugins.llmstxt]
+full_output = "llms-full.txt"
+markdown_description = """
+Pagestone renders a branded multi-page PDF from a render request: a report (blocks of text, tables,
+charts, diagrams, pictures and key figures), its data and design tokens. It comes as the npm package
+`pagestone` with the command line `pagestone`, a REST service and an MCP server, and as a container
+image. The request's JSON Schemas are on the page "Schemas"; the MCP tools on "MCP tools".
+llms-full.txt holds every page listed here in one file.
+"""
+
+[project.plugins.llmstxt.sections]
+"Start" = ["index.md", "getting-started/*.md"]
+"Concepts" = ["concepts/*.md"]
+"Reference" = ["reference/*.md"]
+"Operating and upgrading" = ["network-requests.md", "versioning.md", "upgrading.md"]
+"Decisions" = ["decisions/*.md"]

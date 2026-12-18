@@ -42,7 +42,7 @@ Pagestone is in early development. Nothing is released yet; 0.1.0 is the first r
 
 ## Learn more
 
-- [Documentation](https://pagestone.dev)
+- [Documentation](https://pagestone.dev), and for AI agents [llms.txt](https://pagestone.dev/llms.txt)
 - [What Pagestone is and is not](PRODUCT.md)
 - [Versioning](docs/versioning.md) and [decision records](docs/decisions/index.md)
 - [Network requests](docs/network-requests.md): every connection Pagestone makes
