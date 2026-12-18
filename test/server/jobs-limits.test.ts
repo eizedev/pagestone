@@ -130,6 +130,7 @@ test(
       );
       assert.equal(line["error"], "EACCES");
       assert.doesNotMatch(await refused.clone().text(), /EACCES/);
+      assert.equal(running.stderr.includes(parent), false, "no line names the folder");
       const answer = await fetch(new URL("/v1/openapi.json", running.server.url));
       const document = (await answer.json()) as Document;
       await conformsTo(document, "post", "/v1/jobs", refused);
