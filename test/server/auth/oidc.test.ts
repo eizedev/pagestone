@@ -11,6 +11,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../../src/engine/index.ts";
 import { callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
 import { startServer } from "../../../src/server/index.ts";
+import { conformsTo, type Document } from "../contract-helpers.ts";
 import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
 import { startIssuer, type LocalIssuer } from "./issuer.ts";
 
@@ -110,6 +111,8 @@ suite("a server with an issuer", () => {
   test("answers 503 with Retry-After for an issuer not read yet, and stays ready", async () => {
     const response = await post(running, "/v1/validate", bearer(await down.sign()));
     assert.equal(response.headers.get("retry-after"), "30");
+    const answer = await fetch(new URL("/v1/openapi.json", running.server.url));
+    await conformsTo((await answer.json()) as Document, "post", "/v1/validate", response.clone());
     assert.deepEqual(await problemOf(response), [503, "sign-in-unavailable"]);
     const ready = await readyWith(running, 1);
     assert.equal(JSON.stringify(await ready.json()).includes(down.issuer), false);
@@ -149,7 +152,9 @@ suite("what a server with an issuer keeps and tells", () => {
     assert.equal(line.subject, "carol");
     assert.ok(!running.stderr.includes(token));
   });
+});
 
+suite("what the OpenAPI document of a server with an issuer says", () => {
   test("lists 503 for an issuer not read yet in its OpenAPI document", async () => {
     const document = (await (
       await fetch(new URL("/v1/openapi.json", running.server.url))
@@ -164,6 +169,17 @@ suite("what a server with an issuer keeps and tells", () => {
       document.paths["/v1/render"]?.post?.responses["503"]?.description ?? "",
       /print engine.*sign-in-unavailable/,
     );
+    // its Retry-After, required where it is the route's one 503
+    type Headers = Record<string, { required: boolean; schema: object }>;
+    const header = (path: string) =>
+      (document.paths[path]?.post?.responses["503"] as { headers?: Headers } | undefined)
+        ?.headers?.["Retry-After"];
+    assert.deepEqual(header("/v1/validate"), {
+      description: "With sign-in-unavailable: seconds until it is worth sending the request again.",
+      required: true,
+      schema: { type: "integer", minimum: 1 },
+    });
+    assert.equal(header("/v1/render")?.required, false);
   });
 });
 
