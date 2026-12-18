@@ -24,7 +24,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "types": "tsc",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --test --test-timeout=60000 --test-force-exit \"test/**/*.test.ts\"",
     "tokens": "node scripts/tokens.ts",
     "schemas": "node scripts/schemas.ts",
     "growth": "node scripts/growth.ts",
@@ -33,7 +33,7 @@
     "decisions": "node scripts/decisions.ts",
     "build": "node scripts/build.ts",
     "fonts": "node scripts/font-metrics.ts",
-    "golden": "node --test \"test/golden/*.golden.ts\""
+    "golden": "node --test --test-timeout=60000 --test-force-exit \"test/golden/*.golden.ts\""
   },
   "prettier": {
     "printWidth": 100
