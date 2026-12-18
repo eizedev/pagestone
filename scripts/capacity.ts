@@ -1,8 +1,8 @@
-// Measures what the REST server in its container image can carry (#33, #277): the memory with
-// nothing to do, one render at the print budget's defaults, and ten requests at once, synchronous
-// and as jobs, in a container limited by cgroups. The workflow capacity.yml runs it on GitHub's
-// runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB; docs/reference/operations.md#capacity has the
-// results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
+// Measures what the REST server in its container image can carry (#33, #277, #181): the memory
+// with nothing to do, one render at the print budget's defaults, ten requests at once, synchronous
+// and as jobs, and pictures at and past the image budgets, in a container limited by cgroups. The
+// workflow capacity.yml runs it on GitHub's runners at 1 CPU / 1 GiB and at 2 CPUs / 2 GiB;
+// docs/reference/operations.md#capacity has the results and the defaults taken from them. Each scenario runs in a fresh container, so its memory
 // peak is its own; each runs `--runs` times, and the summary gives the median and the range.
 //
 //   docker build --file docker/Dockerfile --tag pagestone .
@@ -11,6 +11,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { bytesRequest, pixelsRequest } from "./capacity-images.ts";
 import { budgetRequest } from "./capacity-request.ts";
 
 const { values: options } = parseArgs({
@@ -28,6 +29,17 @@ const AT_ONCE = 10;
 const BUDGET = JSON.stringify(budgetRequest());
 /** The report five times over: 100,000 printed cells, for a print budget raised to fit it. */
 const FIVEFOLD = JSON.stringify(budgetRequest(5));
+/**
+ * Pictures of 25 million pixels each, the limit of one image: one, two (the pixel budget's default
+ * of 50 million) and four. Pictures of noise of about 2 MiB each: 8 MiB, 16 MiB (the byte budget's
+ * default) and 32 MiB (#181).
+ */
+const PIXELS_25M = JSON.stringify(pixelsRequest(1));
+const PIXELS_50M = JSON.stringify(pixelsRequest(2));
+const PIXELS_100M = JSON.stringify(pixelsRequest(4));
+const BYTES_8M = JSON.stringify(bytesRequest(4));
+const BYTES_16M = JSON.stringify(bytesRequest(8));
+const BYTES_32M = JSON.stringify(bytesRequest(16));
 const INVOICE = readFileSync(new URL("../examples/invoice.json", import.meta.url), "utf8");
 
 /** What one request saw. */
@@ -172,6 +184,18 @@ const SCENARIOS: Record<string, Scenario> = {
       "PAGESTONE_LIMITS_BUDGET_PAGES=500",
     ],
     send: (url) => [job(url, FIVEFOLD)],
+  },
+  "pixels-25m": { env: [], send: (url) => [send(url, "/v1/render", PIXELS_25M)] },
+  "pixels-50m": { env: [], send: (url) => [send(url, "/v1/render", PIXELS_50M)] },
+  "pixels-100m": {
+    env: ["PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS=100000000"],
+    send: (url) => [job(url, PIXELS_100M)],
+  },
+  "bytes-8m": { env: [], send: (url) => [send(url, "/v1/render", BYTES_8M)] },
+  "bytes-16m": { env: [], send: (url) => [send(url, "/v1/render", BYTES_16M)] },
+  "bytes-32m": {
+    env: ["PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES=33554432"],
+    send: (url) => [job(url, BYTES_32M)],
   },
 };
 
