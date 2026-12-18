@@ -1,6 +1,7 @@
 // What the tests of the jobs share: a print that waits until a test lets it finish, and the
 // routes of a job asked until it reaches a state.
 import { fstatSync, readdirSync, statSync } from "node:fs";
+import { waitFor } from "../wait.ts";
 import type { PdfJob } from "../../src/engine/index.ts";
 import { FAKE_PDF, invoice, postJson, type FakeEngine, type Started } from "./helpers.ts";
 
@@ -59,26 +60,12 @@ export async function status(running: Started, id: string): Promise<Response> {
   return fetch(new URL(`/v1/jobs/${id}`, running.server.url));
 }
 
-/** Waits until `holds` is true, asked every few milliseconds; throws after about two seconds. */
-export async function waitFor(
-  what: string,
-  holds: () => boolean | Promise<boolean>,
-): Promise<void> {
-  for (let tries = 0; tries < 200; tries += 1) {
-    if (await holds()) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`never: ${what}`);
-}
-
 /** The status of job `id` once it is in `state`. */
-export async function until(running: Started, id: string, state: string): Promise<Status> {
-  let body: Status | undefined;
-  await waitFor(`job ${id} became ${state}`, async () => {
-    body = (await (await status(running, id)).json()) as Status;
-    return body.state === state;
+export function until(running: Started, id: string, state: string): Promise<Status> {
+  return waitFor(`job ${id} became ${state}`, async () => {
+    const body = (await (await status(running, id)).json()) as Status;
+    return body.state === state && body;
   });
-  return body as Status;
 }
 
 /** This process's open file descriptors on `path`, read from /dev/fd as Linux and macOS have it. */

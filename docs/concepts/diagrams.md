@@ -116,13 +116,7 @@ A diagram that cannot be drawn fails with a `DiagramError`. It names the block's
 report as a JSON Pointer, such as `/sections/0/blocks/2`, and a code. Its message never quotes the
 diagram's text, so it can go into a log.
 
-| Code | What it means |
-| --- | --- |
-| `diagram-source-too-large` | the source is over its limit |
-| `diagram-too-many-edges` | the diagram has more edges than its limit |
-| `diagram-output-too-large` | the SVG is over its limit |
-| `diagram-timeout` | drawing took longer than its limit |
-| `diagram-syntax` | Mermaid cannot read the source; the error names the line when Mermaid does |
-| `diagram-content` | the SVG holds something a report does not take, such as a link |
-| `diagram-aborted` | the page that drew the diagram crashed or navigated away |
-| `diagram-design` | a design token the diagram cannot use, as a `DiagramDesignError`; its path is the token's, such as `/tokens/tokens/color/line/strong`, not the block's ([the design](#the-design)) |
+Its code starts with `diagram-`; the
+[problems](../reference/problems.md#blocks-charts-text-and-diagrams) page lists each with what it
+means and what to do. A design token a diagram cannot use fails as a `DiagramDesignError`, with
+the token's path, such as `/tokens/tokens/color/line/strong` ([the design](#the-design)).
