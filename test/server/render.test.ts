@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { JobTimeoutError, settingsWith, type PdfJob } from "../../src/engine/index.ts";
 import { HttpProblem } from "../../src/server/problem.ts";
 import { render } from "../../src/server/render.ts";
+import { objectNamesRequest } from "../engine/charts/fixtures.ts";
 import { invoice, postJson, rendererOf, started } from "./helpers.ts";
 
 /** A renderer with one slot, a fake engine, the time limit `limit`, and renders of `mean` ms. */
@@ -117,3 +118,22 @@ test("the server prints a request with Chromium", { timeout: 120_000 }, async ()
     await running.server.close();
   }
 });
+
+test(
+  "names Object.prototype has print in charts, and the server prints on",
+  { timeout: 120_000 },
+  async () => {
+    const { createChromiumEngine } = await import("../../src/engine/index.ts");
+    const running = await started({}, Object.assign(createChromiumEngine(), { closed: false }));
+    try {
+      for (const body of [objectNamesRequest(), invoice()]) {
+        const response = await postJson(running.server, "/v1/render", body);
+        assert.equal(response.status, 200, await response.clone().text());
+        const pdf = Buffer.from(await response.arrayBuffer());
+        assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+      }
+    } finally {
+      await running.server.close();
+    }
+  },
+);

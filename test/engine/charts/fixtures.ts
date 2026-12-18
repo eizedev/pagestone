@@ -55,3 +55,42 @@ export const options: ChartRenderOptions = {
 export function render(chart: unknown, replace: Partial<ChartRenderOptions> = {}): Promise<string> {
   return echartsRenderer.render(chart as ChartSpec, { ...options, ...replace });
 }
+
+/** Names Object.prototype has, which a chart must treat as any other text. */
+export const OBJECT_NAMES = ["__proto__", "constructor", "toString", "hasOwnProperty"] as const;
+
+/**
+ * A render request whose data set has OBJECT_NAMES as its column names and its categories, drawn
+ * as a bar, a line and a pie chart with those names as labels, for the command line and the server.
+ */
+export function objectNamesRequest(): unknown {
+  const [category, ...values] = OBJECT_NAMES;
+  const rows = OBJECT_NAMES.map((name, i) => [name, ...values.map((_, j) => String(i + j))]);
+  const content = [OBJECT_NAMES, ...rows].map((row) => row.join(",")).join("\n");
+  const series = values.map((column, i) => ({ column, label: OBJECT_NAMES[i] }));
+  const chart = { type: "chart", data: "names", category, series };
+  return {
+    schemaVersion: 1,
+    report: {
+      schemaVersion: 1,
+      title: "Names",
+      sections: [
+        {
+          blocks: [
+            { ...chart, chart: "bar", title: category },
+            { ...chart, chart: "line", labels: true },
+            { type: "chart", chart: "pie", data: "names", category, value: values[0] },
+          ],
+        },
+      ],
+    },
+    data: [
+      {
+        name: "names",
+        format: "csv",
+        content,
+        types: values.map((column) => ({ column, type: "number" })),
+      },
+    ],
+  };
+}
