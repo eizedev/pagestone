@@ -174,8 +174,9 @@ test("keeps the docs open on a server with sign-in", async () => {
     const document = (await (await get(running, "/v1/openapi.json")).json()) as {
       paths: Record<string, { get?: { security?: unknown } }>;
     };
-    assert.ok(document.paths["/docs/{page}"]?.get !== undefined);
-    assert.equal(document.paths["/docs/{page}"]?.get?.security, undefined);
+    const operation = document.paths["/docs/{page}"]?.get;
+    assert.ok(operation !== undefined);
+    assert.equal(operation.security, undefined);
   } finally {
     await running.server.close();
   }
