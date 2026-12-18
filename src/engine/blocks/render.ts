@@ -28,7 +28,7 @@ import { renderKeyValue } from "./keyvalue.ts";
 import { renderKpi } from "./kpi.ts";
 import { renderLineItems } from "./lineitems/lineitems.ts";
 import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
-import { renderCover, renderPagebreak } from "./page.ts";
+import { coverLogo, renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
 
@@ -70,11 +70,12 @@ const RENDERERS: Renderers = {
  * What one block of each type counts against the report's print budget as a whole: an image or a
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels and
- * bytes of an image, and the drawing cost and bytes of a drawing, in blocks/image/image.ts. A
- * columns block counts nothing itself: countReport counts the blocks in its columns. Every type is named, so a new block type cannot
- * leave the budget out unseen.
+ * bytes of an image, also of a cover's logo, and the drawing cost and bytes of a drawing, in
+ * blocks/image/image.ts. A cover counts one image when it shows a logo. A columns block counts
+ * nothing itself: countReport counts the blocks in its columns. Every type is named, so a new block
+ * type cannot leave the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | "logo" | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -89,7 +90,7 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   chart: "charts",
   columns: undefined,
   pagebreak: undefined,
-  cover: undefined,
+  cover: "logo",
 };
 
 /**
@@ -157,13 +158,22 @@ export const blockPlace = (section: number, at: number) =>
  * Counts what each block of the report places as a whole against its print budget, the blocks in
  * columns too. renderDocument counts this way before any block renders, so a report with too many
  * diagrams fails before the first is drawn. The error names the place of the block that went over.
+ * `context` holds the operator's logo, which a cover without a logo of its own shows.
  */
-export function countReport(report: Report, budget: BudgetCounter): void {
+export function countReport(
+  report: Report,
+  budget: BudgetCounter,
+  context: Pick<BlockContext, "logo"> = {},
+): void {
   eachBlock(report, (block, place) => {
     inBlock(place, () => {
       // an own property only, as for the renderers
       const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-      if (counts !== undefined) budget.count(counts, 1);
+      if (counts === "logo") {
+        if (block.type === "cover" && coverLogo(block, context) !== undefined) {
+          budget.count("images", 1);
+        }
+      } else if (counts !== undefined) budget.count(counts, 1);
     });
   });
 }

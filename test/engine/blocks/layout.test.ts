@@ -1,6 +1,6 @@
-// The layout blocks: columns of content blocks, a page break and a cover. A block in a column
-// renders as it would in a section, counts against the same print budget, and an error in it names
-// its place through the column.
+// The layout blocks: columns of content blocks, a page break and a cover with its logo. A block in
+// a column renders as it would in a section, counts against the same print budget, and an error in
+// it names its place through the column.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { countReport } from "../../../src/engine/blocks/render.ts";
@@ -14,12 +14,13 @@ import {
   type Block,
   type BlockContext,
   type ColumnsBlock,
+  type Report,
   type Table,
   validateReport,
   validateRequest,
 } from "../../../src/engine/index.ts";
 import { LIMITS } from "../../../src/engine/schema/limits.ts";
-import { fails } from "./helpers.ts";
+import { fails, pngHeader } from "./helpers.ts";
 
 const services: Table = { columns: ["service"], rows: [["Web"], ["Mail"]] };
 const context: BlockContext = {
@@ -142,6 +143,90 @@ suite("page break and cover", () => {
     assert.equal(budget.room("printedCells"), 0);
     const bad = { type: "cover", title: "x", details: [{ label: "a", value: "x", number: {} }] };
     fails(() => render(bad as Block), "block-value", "/details/0/value");
+  });
+});
+
+/** A cover's own logo, and the operator's. */
+const logo = { mediaType: "image/png", content: PNG, alt: "Acme <Ltd>" } as const;
+const operator = { mediaType: "image/png", content: PNG, alt: "Operator" } as const;
+
+suite("a cover's logo", () => {
+  const head = (alt: string) =>
+    `<div class="ps-cover"><div class="ps-cover-head"><img class="ps-cover-logo" src="data:image/png;base64,${PNG}" alt="${alt}"><h1 class="ps-cover-title">Report</h1></div></div>`;
+
+  test("stands above the title as an <img> with a checked data: address and its alternative text", () => {
+    assert.equal(render({ type: "cover", title: "Report", logo }), head("Acme &lt;Ltd&gt;"));
+  });
+
+  test("is the cover's own, else the operator's, else none", () => {
+    assert.equal(
+      render({ type: "cover", title: "Report", logo }, { logo: operator }),
+      head("Acme &lt;Ltd&gt;"),
+    );
+    assert.equal(render({ type: "cover", title: "Report" }, { logo: operator }), head("Operator"));
+    assert.doesNotMatch(render({ type: "cover", title: "Report" }), /<img/);
+  });
+
+  test("passes the checks of an image block, and a fault of the cover's own logo names its field", () => {
+    const cover = (content: string) =>
+      ({ type: "cover", title: "x", logo: { ...logo, content } }) as Block;
+    fails(() => render(cover("not base64!")), "block-image", "/logo/content");
+    fails(() => render(cover(pngHeader(10_000, 10_000))), "block-too-large", "/logo/content");
+    const jpeg = { type: "cover", title: "x", logo: { ...logo, mediaType: "image/jpeg" } };
+    fails(() => render(jpeg as Block), "block-image", "/logo/content");
+  });
+
+  test("is a picture in the schema as an image block's, without a width", () => {
+    const paths = (given: unknown) => {
+      const report = {
+        schemaVersion: 1,
+        sections: [{ blocks: [{ type: "cover", title: "x", logo: given }] }],
+      };
+      const result = validateReport(report);
+      return result.valid ? [] : result.errors.map((error) => error.path);
+    };
+    assert.deepEqual(paths(logo), []);
+    const at = "/sections/0/blocks/0/logo";
+    assert.ok(paths({ ...logo, mediaType: "image/svg+xml" }).includes(`${at}/mediaType`));
+    assert.ok(paths({ ...logo, content: "a b" }).includes(`${at}/content`));
+    assert.ok(paths({ mediaType: "image/png", content: PNG }).includes(`${at}/alt`));
+    assert.ok(paths({ ...logo, width: 50 }).includes(`${at}/width`));
+  });
+});
+
+suite("a cover's logo and the print budget", () => {
+  test("counts as one image, and its pixels and bytes with those of every image", () => {
+    const count = (block: Block, given: Partial<BlockContext> = {}) => {
+      const budget = budgetCounter(printBudget({ images: 1 }));
+      countReport({ schemaVersion: 1, sections: [{ blocks: [block] }] }, budget, given);
+      return budget.room("images");
+    };
+    assert.equal(count({ type: "cover", title: "x", logo }), 0);
+    assert.equal(count({ type: "cover", title: "x" }, { logo: operator }), 0);
+    assert.equal(count({ type: "cover", title: "x" }), 1);
+    const budget = budgetCounter(printBudget({ totalImagePixels: 2 }));
+    render({ type: "cover", title: "x" }, { logo: operator, budget });
+    assert.equal(budget.room("totalImagePixels"), 0);
+    // and its bytes with those of every image
+    const size = Buffer.from(operator.content, "base64").length;
+    const bytes = budgetCounter(printBudget({ totalImageBytes: size }));
+    render({ type: "cover", title: "x" }, { logo: operator, budget: bytes });
+    assert.equal(bytes.room("totalImageBytes"), 0);
+  });
+
+  test("an operator's logo on a report with images already up to the budget fails before any block renders", async () => {
+    const image: Block = { type: "image", mediaType: "image/png", content: PNG, alt: "" };
+    const report: Report = {
+      schemaVersion: 1,
+      sections: [{ blocks: [{ type: "cover", title: "x" }, image] }],
+    };
+    await assert.rejects(
+      renderDocument({ report }, { ...context, logo: operator }, { budget: { images: 1 } }),
+      (error: unknown) =>
+        error instanceof ReportTooLargeError && error.path === "/sections/0/blocks/1",
+    );
+    // without the operator's logo, the same report fits
+    await renderDocument({ report }, context, { budget: { images: 1 } });
   });
 });
 

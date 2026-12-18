@@ -1,12 +1,13 @@
 ---
 title: Branding
-description: The branding settings of Pagestone - the name, the docs and schema links, the icon, the support line, the PDF producer and the webhook User-Agent - so an operator can run it under their own name.
+description: The branding settings of Pagestone - the name, the docs and schema links, the icon, the logo on covers, the support line, the PDF producer and the webhook User-Agent - so an operator can run it under their own name.
 ---
 
 # Branding
 
 An operator can run Pagestone under their own name. The branding settings replace the name and
-the links people see. Today that is the command line's help and messages and every PDF's metadata.
+the links people see, and can put a logo on covers. Today that is the command line's help and
+messages, every PDF's metadata and its covers.
 The server, its answers and the MCP server follow once they exist. Each setting has a default that says
 Pagestone and links its docs. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what
 an operator can rename and what stays fixed, and
@@ -24,6 +25,7 @@ server yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
 | `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link |
 | `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema the server serves ([#39](https://github.com/eizedev/pagestone/issues/39)) |
 | `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the server and the MCP server: the path of a PNG file, read by them ([#31](https://github.com/eizedev/pagestone/issues/31), [#40](https://github.com/eizedev/pagestone/issues/40)) |
+| `logo` | `PAGESTONE_BRANDING_LOGO` | none | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name. `none` removes it |
 | `support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line that says where to get help: under the help of the command line and after an unexpected error. `none` removes it |
 | `pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
 | `webhookUserAgent` | `PAGESTONE_BRANDING_WEBHOOK_USER_AGENT` | the name, in ASCII | the `User-Agent` header of webhook requests ([#36](https://github.com/eizedev/pagestone/issues/36)) |
@@ -36,17 +38,24 @@ character left gives the `User-Agent` `report-engine`.
 `icon`, `schemaBaseUrl` and `webhookUserAgent` are checked when the command line starts, but only
 the server, MCP and webhooks use them. They come with the issues linked in the table.
 
+`render` reads the logo's file before the request, whether the request has a cover or not. A file
+that cannot be read, or is larger than an [image](blocks.md#image) may be, stops it with exit code
+3. A file that is no PNG or JPEG, or has more pixels than an image may have, stops it with the code
+`branding-invalid`. Both limits are the ones the renders use: the defaults, or what
+`limits.block.imageBytes` and `limits.block.imagePixels` set ([configuration](configuration.md#the-settings)).
+
 ## Values
 
 - An empty variable counts as not set.
 - A name is one line of at most 64 characters, and so is the producer. The support line and the
-  `User-Agent` hold at most 200 characters, an address or the icon's path at most 2,000.
+  `User-Agent` hold at most 200 characters, an address or the path of the icon or the logo at most
+  2,000.
 - No setting may hold a control or formatting character.
 - `docsUrl` and `schemaBaseUrl` are absolute `http` or `https` addresses that end with `/`, without
   a query, a fragment, a user name or a password. Pages are found below them, such as
   `reference/cli/` below `docsUrl`.
 - `webhookUserAgent` is visible ASCII, as a header value is.
-- `none` switches off `docsUrl`, `icon` and `support`. For any other setting it is a value.
+- `none` switches off `docsUrl`, `icon`, `logo` and `support`. For any other setting it is a value.
 
 A value that breaks a rule stops the command line with the code `branding-invalid` and exit code 2,
 before it does anything else. The message names the setting, and the hint the variable. In text

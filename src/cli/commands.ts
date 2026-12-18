@@ -2,6 +2,8 @@
 // the request the same way, from a file or standard input, bounded before it is parsed.
 import { dirname, resolve } from "node:path";
 import {
+  BLOCK_LIMITS,
+  brandingLogo,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
@@ -9,6 +11,7 @@ import {
   validateRequest,
   renderOptionsOf,
   type Branding,
+  type Picture,
   type Settings,
   type RenderRequest,
 } from "../engine/index.ts";
@@ -119,7 +122,20 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s producer. */
+/**
+ * The operator's logo from the file the branding setting `logo` names, checked against the image
+ * limits the renders use; none without one.
+ */
+async function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+  if (branding.logo === null) return undefined;
+  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
+  return brandingLogo(await readGivenFile(branding.logo, limits.imageBytes), branding, limits);
+}
+
+/**
+ * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
+ * producer and logo.
+ */
 export async function render(
   request: string,
   flags: RenderFlags,
@@ -134,6 +150,8 @@ export async function render(
     );
   }
   const files = dataFiles(flags);
+  // the operator's file first: a wrong one stops every render, whatever the request
+  const logo = await readLogo(branding, settings);
   const parsed = await readRequest(request, io, settings.requestBytes);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
@@ -146,6 +164,7 @@ export async function render(
       mermaid: engine,
       contents,
       branding,
+      ...(logo === undefined ? {} : { logo }),
     });
   } finally {
     await engine.close();
