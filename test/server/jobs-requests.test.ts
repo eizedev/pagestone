@@ -10,11 +10,12 @@ import { Jobs } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobStore } from "../../src/server/jobs/store.ts";
 import type { HttpProblem } from "../../src/server/problem.ts";
 import { invoice, rendererOf } from "./helpers.ts";
-import { holdPrints, waitFor } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
+import { holdPrints } from "./jobs-helpers.ts";
 
 /** Waits until `jobs` shows the job `id` of alice in `state`. */
-function until(jobs: Jobs, id: string, state: string): Promise<void> {
-  return waitFor(
+async function until(jobs: Jobs, id: string, state: string): Promise<void> {
+  await waitFor(
     `job ${id} became ${state}`,
     async () => (await jobs.get("alice", id)).state === state,
   );
