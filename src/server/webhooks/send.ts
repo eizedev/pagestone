@@ -75,7 +75,11 @@ function whenFree(start: () => void, ended: () => boolean): void {
   if (lookups < MAX_LOOKUPS) {
     lookups += 1;
     start();
-  } else parked.push({ start, ended });
+  } else {
+    // drop the parked lookups of attempts that ended, so a hung resolver gathers none
+    const waiting = parked.filter((each) => !each.ended());
+    parked.splice(0, parked.length, ...waiting, { start, ended });
+  }
 }
 
 /** Frees a lookup, and starts the next parked one whose attempt still waits. */

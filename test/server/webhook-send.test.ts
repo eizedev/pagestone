@@ -189,3 +189,17 @@ test("a lookup a timed-out attempt left behind still counts until the resolver a
   hooks.answer = { status: 200 };
   assert.equal((await send(URL_OF, HEADERS, "{}", means())).outcome, "delivered");
 });
+
+test("a lookup that throws frees its place", async () => {
+  const throwing = {
+    ...means(),
+    lookup: (() => {
+      throw Object.assign(new TypeError("bad arguments"), { code: "ERR_INVALID_ARG_TYPE" });
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  for (let index = 0; index < 3; index += 1) {
+    assert.equal((await send(URL_OF, HEADERS, "{}", throwing)).outcome, "retry");
+  }
+  hooks.answer = { status: 200 };
+  assert.equal((await send(URL_OF, HEADERS, "{}", means())).outcome, "delivered");
+});
