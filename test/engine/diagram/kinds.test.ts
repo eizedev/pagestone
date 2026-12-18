@@ -13,6 +13,7 @@ suite("every kind of diagram", () => {
     test(`${kind}: draws without HTML, the same image each time`, async () => {
       const image = await draw(source);
       assert.match(svgOf(image), /^<svg /);
+      assert.doesNotMatch(svgOf(image), /<foreignObject/i);
       assert.equal(await draw(source), image);
     });
   }

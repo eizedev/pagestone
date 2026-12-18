@@ -39,7 +39,7 @@ A diagram takes the report's design and holds no way out. So:
   a style, which could spell an address.
 - The same source gives the same image. Ids are counted, and where Mermaid draws at random, such as
   the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart draws no line at
-  today's date unless it asks for one with `todayMarker`; such a chart changes from day to day. A
+  today's date unless it asks for one with `todayMarker`, which then changes from day to day. A
   task whose start or end Mermaid cannot work out from its dates or other tasks starts or ends
   today, and changes too.
 
