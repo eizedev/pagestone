@@ -22,6 +22,35 @@ const texts = (svg: string) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].
 /** The zigzags of the break mark. */
 const zigzags = (svg: string) => svg.match(/<polyline /g)?.length ?? 0;
 
+/** Where `text` prints: its anchor point and its anchor. */
+function place(svg: string, text: string) {
+  const found = new RegExp(
+    `<text[^>]*text-anchor="(\\w+)"[^>]*?(?:y="(-?[\\d.]+)")?[^>]*translate\\(([\\d.]+) ([\\d.]+)\\)[^>]*>${text}<`,
+  ).exec(svg);
+  assert.ok(found, `${text} prints`);
+  const [, anchor, dy, x, y] = found;
+  return { anchor, x: Number(x), y: Number(y) + Number(dy ?? 0) };
+}
+
+/** The plot's edges, from its grid lines: the first and last of either direction. */
+function plotOf(svg: string) {
+  const lines = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)" fill="none"/g)];
+  const across = lines
+    .filter(([, , y1, , y2]) => y1 === y2)
+    .map(([, x1, y, x2]) => [Number(x1), Number(y), Number(x2)]);
+  const up = lines
+    .filter(([, x1, , x2]) => x1 === x2)
+    .map(([, x, y1, , y2]) => [Number(x), Number(y1), Number(y2)]);
+  const ys = across.map(([, y]) => y ?? 0);
+  const xs = up.map(([x]) => x ?? 0);
+  return {
+    top: ys.length > 0 ? Math.min(...ys) : Math.min(...up.map(([, y1]) => y1 ?? 0)),
+    foot: ys.length > 0 ? Math.max(...ys) : Math.max(...up.map(([, , y2]) => y2 ?? 0)),
+    left: xs.length > 0 ? Math.min(...xs) : Math.min(...across.map(([x1]) => x1 ?? 0)),
+    right: xs.length > 0 ? Math.max(...xs) : Math.max(...across.map(([, , x2]) => x2 ?? 0)),
+  };
+}
+
 /** Asserts that checking `chart` fails at `path`. */
 function refusedAt(chart: unknown, path: string): void {
   assert.throws(
@@ -91,6 +120,33 @@ suite("axis titles", () => {
   });
 });
 
+suite("axis title places", () => {
+  const axes = { valueAxis: { title: "Value" }, categoryAxis: { title: "Category" } };
+
+  test("up the chart: above the plot, from the axis on; across: centred below the labels", async () => {
+    for (const [chart, up, across] of [
+      [line([1, 2, 3], axes), "Value", "Category"],
+      [bar([1, 2, 3], { ...axes, horizontal: true }), "Category", "Value"],
+    ] as const) {
+      const svg = await render(chart);
+      const plot = plotOf(svg);
+      const above = place(svg, up);
+      const below = place(svg, across);
+      assert.equal(above.anchor, "start", up);
+      assert.ok(
+        above.y < plot.top && Math.abs(above.x - plot.left) < 2,
+        JSON.stringify({ above, plot }),
+      );
+      assert.equal(below.anchor, "middle", across);
+      assert.ok(below.y > plot.foot, JSON.stringify({ below, plot }));
+      assert.ok(
+        Math.abs(below.x - (plot.left + plot.right) / 2) < 2,
+        JSON.stringify({ below, plot }),
+      );
+    }
+  });
+});
+
 suite("the ends of the value axis", () => {
   test("start and end where the caller set them", async () => {
     const shown = texts(
@@ -109,6 +165,11 @@ suite("the ends of the value axis", () => {
     assert.equal(new Set(numbers).size, numbers.length, numbers.join(", "));
   });
 
+  test("always print, a step label close to them gives way", async () => {
+    const shown = texts(await render(line([60, 80, 100], { valueAxis: { min: 49 } })));
+    assert.equal(shown.at(0), "49", shown.join(", "));
+  });
+
   test("give way to a value beyond them: it extends the axis", async () => {
     const shown = texts(await render(line([5, 50, 120], { valueAxis: { min: 10, max: 100 } })));
     const numbers = shown.filter((t) => /^\d/.test(t ?? "")).map(Number);
@@ -120,6 +181,12 @@ suite("the break mark", () => {
   test("stands at the foot of a value axis that does not start at 0, in place of the base line", async () => {
     assert.equal(zigzags(await render(line([99.7, 100, 99.9]))), 2);
     assert.equal(zigzags(await render(line([1, 2, 3], { valueAxis: { min: 0.5 } }))), 2);
+    // apart from the lowest label, which ends left of it
+    const svg = await render(line([99.7, 100, 99.9]));
+    const mark = Number(/<polyline points="([\d.]+)/.exec(svg)?.[1]);
+    const label = place(svg, "99,70");
+    assert.equal(label.anchor, "end");
+    assert.ok(mark - label.x >= 4, `${String(mark)} after ${String(label.x)}`);
   });
 
   test("is not there where the axis holds 0", async () => {

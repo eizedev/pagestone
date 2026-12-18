@@ -336,7 +336,7 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Ext
     band,
     broken,
     value: {
-      ...valueAxis(ctx, fitted, digits),
+      ...valueAxis(ctx, fitted, digits, ends),
       ...ends,
       ...axisTitle(ctx, chart.valueAxis?.title, { up: !horizontal, width: across }),
     },
@@ -377,6 +377,6 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? value : category,
     yAxis: horizontal ? category : value,
-    series: broken ? [...series, brokenFoot(ctx, extentOf(chart).min)] : series,
+    series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
   };
 }

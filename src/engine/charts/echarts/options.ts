@@ -210,8 +210,14 @@ export function niceStep(rough: number): number {
  * An axis of values, with grid lines and the axis number format, which shows exactly `digits`
  * fraction digits on every label. It starts at zero, unless `fit`: then it spans the values, so a
  * line of values close together, such as availability between 99.7 and 100 %, shows how they change.
+ * `ends` are the ends the caller set, whose labels always print.
  */
-export function valueAxis(ctx: Context, fit: boolean, digits: number) {
+export function valueAxis(
+  ctx: Context,
+  fit: boolean,
+  digits: number,
+  ends: { min?: number; max?: number } = {},
+) {
   const { theme } = ctx;
   return {
     type: "value" as const,
@@ -224,6 +230,9 @@ export function valueAxis(ctx: Context, fit: boolean, digits: number) {
       fontSize: theme.size.label,
       margin: LABEL_MARGIN,
       hideOverlap: true,
+      // an end the caller set always prints; a step label too close to it gives way
+      ...(ends.min === undefined ? {} : { showMinLabel: true }),
+      ...(ends.max === undefined ? {} : { showMaxLabel: true }),
       formatter: ctx.formats.axis(digits),
     },
   };

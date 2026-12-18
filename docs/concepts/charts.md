@@ -76,15 +76,28 @@ Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails
 at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
 a small break mark at its foot shows that the lowest grid line is not zero.
 
-An axis title prints in one line in the chart's label colour, shortened with an ellipsis where it
-is wider than the plot. The title of the axis that runs up the chart is not turned: it stands above
-the axis and starts at it. The title of the axis across stands centred below its labels. Beside horizontal bars the categories run up the chart, so their
-title stands above them. Both titles take their line from the plot. A value axis set as in the
-[availability example](#line-and-bar) above:
+An end set with `min` or `max` always has its label; a step label too close to it gives way.
+
+#### Axis titles
+
+`valueAxis.title` and `categoryAxis.title` name what an axis counts and its unit, such as
+Downtime (min). Each title prints in one line in the chart's label colour, shortened with an
+ellipsis where it is wider than the plot. The title of the axis that runs up the chart is not
+turned: it stands above the axis and starts at it. The title of the axis across stands centred
+below its labels. Beside horizontal bars the categories run up the chart, so their title stands
+above them. Each title takes one line of height from the plot; the chart keeps its size.
 
 ```json
-"valueAxis": { "title": "Availability", "min": 99, "max": 100 },
-"categoryAxis": { "title": "Month" }
+{
+  "type": "chart",
+  "chart": "line",
+  "data": "availability",
+  "category": "month",
+  "series": [{ "column": "availability", "label": "Availability" }],
+  "number": { "style": "percent", "digits": 2 },
+  "valueAxis": { "title": "Availability", "min": 99, "max": 100 },
+  "categoryAxis": { "title": "Month" }
+}
 ```
 
 ### Pie

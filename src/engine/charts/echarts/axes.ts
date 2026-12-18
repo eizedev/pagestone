@@ -54,6 +54,9 @@ function digitsOf(value: number | undefined): number {
 export const endDigits = ({ min, max }: { min?: number; max?: number }): number =>
   Math.max(digitsOf(min), digitsOf(max));
 
+/** Whether a title prints anything: an empty one, or one of spaces, is none and takes no room. */
+const shown = (title: string | undefined) => title !== undefined && title.trim() !== "";
+
 /** The room of an axis title: its line and the gap that sets it apart. */
 const titleLine = (ctx: Context) => lineHeight(ctx.theme.size.label) + ctx.theme.gap.small;
 
@@ -65,8 +68,8 @@ export function titleRoom(ctx: Context, chart: Cartesian): { above: number; belo
   const across = horizontalBars(chart) ? chart.valueAxis : chart.categoryAxis;
   const up = horizontalBars(chart) ? chart.categoryAxis : chart.valueAxis;
   return {
-    above: up?.title ? titleLine(ctx) : 0,
-    below: across?.title ? titleLine(ctx) : 0,
+    above: shown(up?.title) ? titleLine(ctx) : 0,
+    below: shown(across?.title) ? titleLine(ctx) : 0,
   };
 }
 
@@ -81,8 +84,7 @@ export function axisTitle(
   text: string | undefined,
   { up, width, inverse = false }: { up: boolean; width: number; inverse?: boolean },
 ) {
-  // an empty title is none, as titleRoom leaves it no room
-  if (!text) return {};
+  if (text === undefined || !shown(text)) return {};
   const { theme } = ctx;
   const title = fitLabel(text, width, theme.size.label, 1);
   const style = { color: theme.muted, fontSize: theme.size.label };
