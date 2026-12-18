@@ -161,6 +161,7 @@ export {
   VARIABLE_PREFIXES,
   variableOf,
   type IntegerSetting,
+  type JobSettings,
   type ServerSettings,
   type Setting,
   type Settings,

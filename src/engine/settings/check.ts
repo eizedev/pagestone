@@ -7,6 +7,7 @@
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
+  isFolder,
   isHost,
   SETTINGS,
   settingsWith,
@@ -105,6 +106,10 @@ function checked(
       return typeof given === "string" && isHost(given)
         ? { value: given }
         : { wrong: `${shown(given)} is not an IP address or a host name.` };
+    case "folder":
+      return typeof given === "string" && isFolder(given)
+        ? { value: given }
+        : { wrong: `${shown(given)} is not the absolute path of a folder.` };
   }
 }
 

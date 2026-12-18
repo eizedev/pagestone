@@ -109,6 +109,24 @@ How the REST server listens. It refuses to start on an address beyond loopback u
 
 <!-- End of the written table. -->
 
+## The jobs' settings
+
+How long a [job](rest-api.md#jobs) may render, how long its PDF is kept and where, and how many
+jobs the server holds at once.
+
+<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
+| `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 1,073,741,824 (1024 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
+
+<!-- End of the written table. -->
+
 ## Checked before the start
 
 Every setting is checked before a render and before the server starts, the server's settings by
@@ -127,9 +145,9 @@ The command line reports the same problems as the error
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
-- A variable that starts with `PAGESTONE_LIMITS_` or `PAGESTONE_SERVER_` but names no setting is a
-  problem, so a typo after the prefix does not leave a setting at its default unnoticed. Other
-  `PAGESTONE_` variables are not checked here.
+- A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_` or `PAGESTONE_JOBS_` but
+  names no setting is a problem, so a typo after the prefix does not leave a setting at its default
+  unnoticed. Other `PAGESTONE_` variables are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

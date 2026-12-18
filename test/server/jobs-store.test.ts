@@ -1,0 +1,136 @@
+// Where the jobs keep their PDFs, what a stop does to them, and who sees a job (#32). The server
+// signs nobody in yet (#34, #35), so a second owner is tested on the jobs themselves.
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { DEFAULT_BRANDING, settingsWith } from "../../src/engine/index.ts";
+import { Jobs } from "../../src/server/jobs/jobs.ts";
+import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
+import { Slots } from "../../src/server/slots.ts";
+import { startServer } from "../../src/server/index.ts";
+import { fakeEngine, freePort, invoice, started } from "./helpers.ts";
+import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
+
+test("the PDFs are readable by the server's user only, and an operator's folder keeps its other files", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const left = join(dir, "AAAAAAAAAAAAAAAAAAAAAA.pdf");
+  const other = join(dir, "keep.txt");
+  writeFileSync(left, "old");
+  writeFileSync(other, "mine");
+  const running = await started({ PAGESTONE_JOBS_DIR: dir });
+  try {
+    assert.ok(!existsSync(left), "a job file of an earlier process is removed at the start");
+    const { id } = (await (await create(running)).json()) as Status;
+    await until(running, id, "succeeded");
+    if (process.platform !== "win32") {
+      assert.equal(statSync(dir).mode & 0o777, 0o700);
+      assert.equal(statSync(join(dir, `${id}.pdf`)).mode & 0o777, 0o600);
+    }
+  } finally {
+    await running.server.close();
+  }
+  assert.deepEqual(readdirSync(dir), ["keep.txt"], "the stop removes the PDFs, nothing else");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("a store without jobs.dir makes a folder of its own and removes it at the stop", async () => {
+  const store = await FolderStore.open();
+  const other = await FolderStore.open();
+  try {
+    assert.notEqual(store.dir, other.dir);
+    if (process.platform !== "win32") assert.equal(statSync(store.dir).mode & 0o777, 0o700);
+  } finally {
+    await store.close();
+    await other.close();
+  }
+  assert.ok(!existsSync(store.dir));
+});
+
+test("a stop cancels the jobs that wait or run", async () => {
+  const running = await started();
+  const held = holdPrints(running.engine);
+  await create(running);
+  await held.printing();
+  await running.server.close();
+  assert.ok(held.aborted());
+});
+
+/** Jobs of their own, with a store in a new folder, for what the routes cannot show yet. */
+async function ownJobs(onFinished?: (record: JobRecord) => void) {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const engine = fakeEngine();
+  const settings = settingsWith();
+  const jobs = new Jobs({
+    store: await FolderStore.open(dir),
+    settings: settings.jobs,
+    renderer: { engine, settings, branding: DEFAULT_BRANDING, slots: new Slots(1) },
+    ...(onFinished === undefined ? {} : { onFinished }),
+  });
+  const close = async () => {
+    await jobs.close();
+    rmSync(dir, { recursive: true, force: true });
+  };
+  return { jobs, close };
+}
+
+const sent = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+
+test("another owner's job answers as one that does not exist", async () => {
+  // the server signs nobody in yet (#34, #35); its jobs take the owner from the routes
+  const { jobs, close } = await ownJobs();
+  try {
+    const record = await jobs.create("alice", sent());
+    assert.equal((await jobs.get("alice", record.id)).id, record.id);
+    for (const call of [
+      () => jobs.get("bob", record.id),
+      () => jobs.result("bob", record.id),
+      () => jobs.cancel("bob", record.id),
+    ]) {
+      await assert.rejects(call, (error: { problem?: { status: number; code: string } }) => {
+        assert.equal(error.problem?.status, 404);
+        assert.equal(error.problem.code, "job-not-found");
+        return true;
+      });
+    }
+  } finally {
+    await close();
+  }
+});
+
+test("each finished job is told once, where webhooks will start", async () => {
+  const told: JobRecord[] = [];
+  const { jobs, close } = await ownJobs((record) => told.push(record));
+  try {
+    const record = await jobs.create("alice", sent());
+    for (let tries = 0; told.length === 0 && tries < 200; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    assert.deepEqual(
+      told.map(({ id, state }) => [id, state]),
+      [[record.id, "succeeded"]],
+    );
+  } finally {
+    await close();
+  }
+});
+
+test("a jobs.dir the server cannot use stops the start with exit code 1", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const file = join(dir, "a-file");
+  writeFileSync(file, "");
+  let stderr = "";
+  const engine = fakeEngine();
+  try {
+    const code = await startServer({
+      env: { PAGESTONE_SERVER_PORT: await freePort(), PAGESTONE_JOBS_DIR: file },
+      stderr: { write: (text: string) => (stderr += text) },
+      engine,
+    });
+    assert.equal(code, 1);
+    assert.match(stderr, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.\n$/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

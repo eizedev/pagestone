@@ -15,6 +15,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   "limits.block": "The limits of each block. Leave one out to keep a template's own value.",
   server:
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
+  jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
 };
 
 /**
@@ -52,6 +53,12 @@ function leaf(setting: Setting): Node {
         description: `${description} An IP address or a host name.`,
         default: setting.default,
       };
+    // no default: the server's own folder is no value an operator could write
+    case "folder":
+      return {
+        type: "string",
+        description: `${description} The absolute path of a folder; without it, a new folder under the system's temporary folder at each start.`,
+      };
   }
 }
 
@@ -87,6 +94,7 @@ export function configSchema(): object {
       },
       limits: group("limits"),
       server: group("server"),
+      jobs: group("jobs"),
     },
   };
 }

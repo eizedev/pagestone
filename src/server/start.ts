@@ -3,7 +3,8 @@
 // refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
 // server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
 // browser; /readyz says ready once that passed its check. A browser that does not start ends the
-// server. Stopping lets the renders that run finish, then closes the browser.
+// server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
+// closes the browser.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
@@ -20,6 +21,8 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
+import { Jobs } from "./jobs/jobs.ts";
+import { FolderStore } from "./jobs/store.ts";
 import { openApiDocument } from "./openapi.ts";
 import type { ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
@@ -31,6 +34,9 @@ export const START_EXIT_CODE = 1;
 
 /** How many renders run at once, until #33 sets it from the server's memory. */
 const SLOTS = 1;
+
+/** The owner of every job while the server signs no caller in (#34, #35): the job id is the secret. */
+const ANYONE = "anyone";
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -132,7 +138,11 @@ const STOP_GRACE_MS = 5000;
  * and waits for the requests that run or wait, each at most the time limit; a connection still
  * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
  */
-function stopper(server: Server, engine: ChromiumEngine, limit: number): () => Promise<void> {
+function stopper(
+  server: Server,
+  { engine, jobs }: Pick<Routes, "engine" | "jobs">,
+  limit: number,
+): () => Promise<void> {
   let closing: Promise<void> | undefined;
   return () =>
     (closing ??= (async () => {
@@ -147,8 +157,23 @@ function stopper(server: Server, engine: ChromiumEngine, limit: number): () => P
       }, limit + STOP_GRACE_MS);
       await closed;
       clearTimeout(deadline);
+      await jobs.close();
       await engine.close();
     })());
+}
+
+/** The store of the jobs in jobs.dir, or the exit code after it wrote why it cannot use it. */
+async function openStore(
+  settings: Settings,
+  stderr: StartOptions["stderr"],
+): Promise<FolderStore | typeof START_EXIT_CODE> {
+  try {
+    return await FolderStore.open(settings.jobs.dir === "" ? undefined : settings.jobs.dir);
+  } catch (error) {
+    const reason = (error as NodeJS.ErrnoException).code ?? "an error";
+    stderr.write(`The server cannot use the folder of jobs.dir: ${reason}.\n`);
+    return START_EXIT_CODE;
+  }
 }
 
 /**
@@ -159,14 +184,16 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, branding, logo } = config;
+  const store = await openStore(settings, options.stderr);
+  if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false };
+  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  const jobs = new Jobs({ store, settings: settings.jobs, renderer });
   const routes: Routes = {
-    engine,
-    settings,
-    branding,
-    logo,
-    slots: new Slots(SLOTS),
+    ...renderer,
+    jobs,
+    ownerOf: () => ANYONE,
     ready,
     openapi: openApiDocument(branding),
   };
@@ -180,10 +207,11 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   } catch (error) {
     const reason = (error as NodeJS.ErrnoException).code ?? "an error";
     options.stderr.write(`The server cannot listen on ${host} port ${String(port)}: ${reason}.\n`);
+    await jobs.close();
     await engine.close();
     return START_EXIT_CODE;
   }
-  const stop = stopper(server, engine, settings.jobTimeoutMs);
+  const stop = stopper(server, routes, settings.jobTimeoutMs);
   // a stop asked for while the browser starts ends that start: no failure to report
   let stopping = false;
   const close = () => {

@@ -23,6 +23,15 @@ All notable changes to Pagestone are listed here. The format follows
   server listens. It refuses an address beyond loopback while it has no sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
+  202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
+  `DELETE /v1/jobs/{id}` cancels or removes it. Only the caller that created a job sees it. The
+  new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
+  `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
+  and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
+  of `/v1/render` points to the jobs. Library users can stop `renderPdf` with the new option
+  `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes them
+  ([#32](https://github.com/eizedev/pagestone/issues/32)).
 - A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
   title: its own, in the new field `logo`, else the operator's, from the new
   [branding setting](https://pagestone.dev/reference/branding/) `logo`

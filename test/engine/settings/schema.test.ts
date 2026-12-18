@@ -34,7 +34,9 @@ test("holds every setting with its kind, range and default, nested as its key", 
             ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
             default: setting.default,
           }
-        : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
+        : setting.kind === "folder"
+          ? { type: "string" }
+          : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
     assert.deepEqual(
       { ...nodeOf(setting.key), description: undefined },
       {

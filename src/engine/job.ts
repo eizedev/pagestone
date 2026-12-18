@@ -84,6 +84,15 @@ export interface Job {
   step<T>(name: JobStep, work: (signal: AbortSignal) => T | Promise<T>): Promise<T>;
 }
 
+/** How a job is run: its limit, and a signal of the caller that stops it before the limit. */
+export interface JobOptions extends Partial<JobLimits> {
+  /**
+   * Stops the job when it aborts, as the deadline does: each step ends what it started, and the
+   * job rejects with the signal's reason. A REST job that its caller cancels gives one (#32).
+   */
+  readonly signal?: AbortSignal | undefined;
+}
+
 /**
  * The result of `work`, run as one job within the limit. A step that does not give the event loop
  * back, such as reading the data, cannot be stopped while it runs: the deadline is checked again
@@ -91,12 +100,17 @@ export interface Job {
  */
 export async function runJob<T>(
   work: (job: Job) => Promise<T>,
-  limits: Partial<JobLimits> = {},
+  options: JobOptions = {},
 ): Promise<T> {
-  const { timeoutMs } = { ...JOB_LIMITS, ...limits };
+  const { timeoutMs } = { ...JOB_LIMITS, ...options };
   checkTimeout("timeoutMs", timeoutMs);
+  options.signal?.throwIfAborted();
   const controller = new AbortController();
   const { signal } = controller;
+  const stop = () => {
+    if (!signal.aborted) controller.abort(options.signal?.reason);
+  };
+  options.signal?.addEventListener("abort", stop, { once: true });
   const deadline = performance.now() + timeoutMs;
   let current: JobStep = "data";
   const expire = () => {
@@ -128,6 +142,7 @@ export async function runJob<T>(
     return await work(job);
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener("abort", stop);
   }
 }
 
