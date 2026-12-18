@@ -58,7 +58,7 @@ function shareText(ctx: Context, percent: number): string {
   return ctx.formats.share(percent);
 }
 
-/** A slice's value, and with `share` its share of the whole after it: `96 (19.2%)`. */
+/** A slice's value, and with `share` its share of the whole after it, on one line: `96 (19.2%)`. */
 function figures(ctx: Context, chart: PieChart, value: number): string {
   const shown = valueText(ctx, value);
   return chart.share === true ? `${shown} (${shareOf(ctx, chart, value)})` : shown;
@@ -73,6 +73,24 @@ const onSliceText = (ctx: Context, chart: PieChart, value: number) =>
 
 const width = (ctx: Context, text: string) => textWidth(text, ctx.theme.size.label, "regular");
 
+/**
+ * Whether a share has room on a line of its own outside: ECharts hides a label that would overlap
+ * another, so a crowded pie keeps two lines a label, the share after the value.
+ */
+function shareLine(ctx: Context, chart: PieChart): boolean {
+  const labelled = chart.slices.filter((slice) => slice.value > 0).length;
+  // small slices side by side put their labels in one column, so each label counts in full
+  const tall = labelled * 3 * lineHeight(ctx.theme.size.label);
+  return tall <= ctx.height - top(ctx, chart.title);
+}
+
+/** The lines of a slice's label outside: its name, its value, and with `share` its share. */
+function outsideLines(ctx: Context, chart: PieChart, name: string, value: number): string[] {
+  if (chart.share !== true) return [name, valueText(ctx, value)];
+  if (!shareLine(ctx, chart)) return [name, figures(ctx, chart, value)];
+  return [name, valueText(ctx, value), shareOf(ctx, chart, value)];
+}
+
 /** Half the chart's height below its title: a pie less wide across is too small to read. */
 const halfRoom = (ctx: Context, chart: PieChart) => (ctx.height - top(ctx, chart.title)) / 2;
 
@@ -86,11 +104,11 @@ function ringOf(ctx: Context, chart: PieChart, rows: number, labels: Labels) {
   const room = ctx.height - above - legendRoom(ctx, rows);
   const line = lineHeight(theme.size.label);
   // labels outside need, on each side, a line in two pieces and the label, a quarter wide, and
-  // above and below the pie the two lines of a label
+  // above and below the pie the three lines of a label
   const outer = Math.max(
     0,
     labels === "outside"
-      ? Math.min(ctx.width / 4 - 2 * theme.gap.medium, room / 2 - 2 * line)
+      ? Math.min(ctx.width / 4 - 2 * theme.gap.medium, room / 2 - 3 * line)
       : Math.min(ctx.width, room) / 2 - theme.gap.small,
   );
   return { centre: above + room / 2, outer, inner: chart.donut === true ? outer * 0.6 : 0 };
@@ -116,15 +134,16 @@ function entriesOf(ctx: Context, chart: PieChart, ring: Ring, labels: Labels) {
       value > 0 &&
       (labels === "outside" ||
         fitsOn(ctx, onSliceText(ctx, chart, value), (value / whole) * 2 * Math.PI, ring));
-    return { name: label, shown, text: shown ? label : `${label} ${figures(ctx, chart, value)}` };
+    // a slice of 0 prints its value in the legend, without a share of nothing
+    const own = value === 0 ? valueText(ctx, value) : figures(ctx, chart, value);
+    return { name: label, shown, text: shown ? label : `${label} ${own}` };
   });
 }
 
 /** Whether every label outside, its name and its figures, fits a quarter of the chart's width. */
 const outsideUncut = (ctx: Context, chart: PieChart) =>
-  chart.slices.every(
-    ({ label, value }) =>
-      Math.max(width(ctx, label), width(ctx, figures(ctx, chart, value))) <= ctx.width / 4,
+  chart.slices.every(({ label, value }) =>
+    outsideLines(ctx, chart, label, value).every((line) => width(ctx, line) <= ctx.width / 4),
   );
 
 /**
@@ -186,7 +205,7 @@ function labelsOf(ctx: Context, chart: PieChart, { labels, entries }: Layout) {
       width: ctx.width / 4,
       overflow: "truncate" as const,
       formatter: ({ name, value }: { name: string; value: unknown }) =>
-        `${name}\n${figures(ctx, chart, typeof value === "number" ? value : 0)}`,
+        outsideLines(ctx, chart, name, typeof value === "number" ? value : 0).join("\n"),
     },
     labelLine: {
       length: theme.gap.medium,
@@ -213,7 +232,16 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const texts = new Map(layout.entries.map(({ name, text }) => [name, text]));
   return {
     ...base(ctx, chart.title),
-    legend: { ...legend(ctx), formatter: (name: string) => texts.get(name) ?? name },
+    legend: {
+      ...legend(ctx),
+      formatter: (name: string) => texts.get(name) ?? name,
+      // an entry is cut only at a size where the pie does not fit (fit.ts)
+      textStyle: {
+        ...legend(ctx).textStyle,
+        width: ctx.width - theme.size.label - theme.gap.small,
+        overflow: "truncate",
+      },
+    },
     series: [
       {
         type: "pie",

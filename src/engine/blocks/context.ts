@@ -53,10 +53,16 @@ export interface BlockContext {
 
 /** What a block printed differently from what the report asked for, and where. */
 export interface BlockWarning {
-  /** What happened, such as `columns-stacked`. */
+  /** What happened: a columns block stacked its columns, because a block did not fit its column. */
   readonly code: "columns-stacked";
-  /** The place of the block that caused it, from the block that reports it, such as `/columns/1/blocks/0`. */
+  /** The place of the first block that did not fit, from the columns block, such as `/columns/1/blocks/0`. */
   readonly path: string;
+  /** How many columns the block asked for. */
+  readonly columns: number;
+  /** The most equally wide columns every block of it fits, at least 1: the hint "use 2". */
+  readonly fitting: number;
+  /** Whether its columns, as asked, would fit on the page turned: the hint "or landscape". */
+  readonly landscape: boolean;
 }
 
 /** The data set a block names in its `data` field, or a BlockError at that field. */

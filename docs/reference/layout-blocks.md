@@ -38,9 +38,11 @@ The address takes two thirds of the width, the invoice number one third.
 | `columns[].width` | no | the column's share of the width, 1 to 12, against the other columns' shares. Default 1, so columns without a width are equally wide |
 
 - A block in a column prints as it does in a section, in the column's width. A chart is drawn at
-  that width and keeps the size of its text.
-- A block needs a column at least as wide as it stays readable in. When one column is narrower
-  than its block needs, the columns stack: each prints at the full width, one below the other.
+  that width and keeps the size of its text. A pie is up to as high as wide there, and a gauge
+  three quarters as high. A pie in a narrow column prints each slice's share on it, or its value
+  without `share`; a slice too small for it, and a slice of 0, get theirs in the legend.
+- When a block does not fit its column, the columns stack: each prints at the full width, one
+  below the other. A block needs a column at least as wide as this table says:
 
   | Block | Narrowest column |
   | --- | --- |
@@ -49,8 +51,13 @@ The address takes two thirds of the width, the invoice number one third.
   | table | 45 points per column it shows |
   | any other block | any width |
 
-  On A4 a half column is 234 points wide and a third 151 points, so a pie fits a third, a bar
-  chart a half, and a table of six columns no half.
+  A chart also needs room for what it shows:
+  - a line or bar chart its legend, with the plot at least half as high as the chart
+  - a pie every name and figure uncut
+  - a gauge its value between the arc's ends
+
+  On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a
+  bar chart a half, and a table of six columns no half.
 - A column longer than the page goes on over the next pages, its table headings repeated.
 - The blocks in the columns count towards the report's
   [print budget](../concepts/limits.md), like any other block.

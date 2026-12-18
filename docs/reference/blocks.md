@@ -418,15 +418,17 @@ data set of the [table](#table):
 prints a bar for each service, with its number of incidents on it. The
 [charts page](../concepts/charts.md#fields) lists the fields of each chart type.
 
-Each row of the data set is one category, one slice or one cell, in the order of the data. The
-chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks fails
-validation with `required` at that field, and a field of another chart type with `not`. Text in a
-column of values fails the render with `block-value` and names its row; an empty value is a gap.
-A CSV column, or numbers written as JSON strings, need the type `number` in the data set's
-[`types`](../concepts/data.md#types).
+Each row of the data set is one category, one slice or one cell, in the order of the data. The chart
+adds nothing up; a [pivot](#pivot) does. A line, a bar or a heatmap over a data set with no rows
+prints its empty plot with a dash (–) in the middle. A pie and a gauge over one fail the render, as
+they have nothing to show: a pie with `chart-shape`, a gauge with `block-value`. A field the chart
+type needs and lacks fails validation with `required` at that field, and a field of another chart
+type with `not`. Text in a column of values fails the render with `block-value` and names its row;
+an empty value is a gap. A CSV column, or numbers written as JSON strings, need the type `number` in
+the data set's [`types`](../concepts/data.md#types).
 
 A chart is drawn at the width of its room, at 16:9: the text width of the page, 482 points on A4,
-or the width of its [column](layout-blocks.md#columns). It is never scaled down, so its text prints
+or the width of its [column](layout-blocks.md#columns); a pie or a gauge in a column is higher. It is never scaled down, so its text prints
 at the size of the design's `font.size.chart` in a column too. A report draws at most 20 charts, as its
 [print budget](../concepts/limits.md#the-print-budget) says.
 

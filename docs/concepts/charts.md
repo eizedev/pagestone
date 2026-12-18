@@ -34,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
@@ -63,8 +63,8 @@ starts:
 
 ### Pie
 
-One slice per row, labelled with its category and value instead of a legend, and with its share
-with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+One slice per row, named in the legend below and labelled outside with its value, and with
+[`share`](#fields) its share; in a narrow column, only its share. A slice of 0 has no label.
 
 A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
 that are all 0, which share no whole. So do slices in the `percent` number format that do not add
@@ -74,7 +74,7 @@ shares of other values, use `share`.
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`.
+less than `max`. The arc spans two thirds of a circle, the value prints between its ends.
 
 ### Heatmap
 
@@ -195,7 +195,7 @@ Every category, every row and column of a heatmap, and every series in the legen
 | --- | --- | --- |
 | Below the plot | the category's share of the plot's width | two |
 | Beside horizontal bars and heatmap rows | a quarter of the chart's width | two, one where a bar or row is too low |
-| In the legend, left out where the plot with it would be lower than half the chart | a third of the chart's width | one |
+| In the legend | a third of the chart's width, a whole line in a pie's | one |
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
@@ -234,10 +234,10 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
-whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
-which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline; its points carry one.
+Some chart colours are light. A bar, a slice, a point or a line whose colour has less than 3:1
+contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 asks for graphics. A
+line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
+`color.text.default` or `color.text.on-accent`, whichever stands out more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.

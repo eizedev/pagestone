@@ -1,13 +1,25 @@
-// Gauge charts: one value on a scale.
+// Gauge charts: one value on a scale. The arc spans two thirds of a circle, open at the bottom;
+// the value and its label sit in that opening, between the arc's ends, never on the arc. The
+// arc's width is a share of its radius, so the gauge keeps its proportions at every width (#283).
 import { textWidth } from "../../fonts/metrics.ts";
 import type { GaugeChart } from "../spec.ts";
 import { lineHeight } from "./labels.ts";
 import { base, top, type Context, type EChartsOption } from "./options.ts";
 
-/** The gauge's arc: a track in the line colour, filled with the accent, its ends labelled. */
-function gaugeArc(ctx: Context, below: number) {
+/** The arc's ends, in degrees from the right, counter-clockwise: 30 degrees below each side. */
+const START = 210;
+const END = -30;
+
+/** How far the arc's ends reach below its centre, as a share of its radius: sin 30 degrees. */
+const ENDS_BELOW = 0.5;
+
+/** The arc's width as a share of its radius. */
+const ARC = 0.12;
+
+/** The gauge's arc: a track in the line colour, filled with the accent, its ends labelled inside. */
+function gaugeArc(ctx: Context, radius: number) {
   const { theme } = ctx;
-  const arc = arcWidth(ctx);
+  const arc = radius * ARC;
   return {
     progress: { show: true, width: arc, itemStyle: { color: theme.accent } },
     axisLine: { lineStyle: { width: arc, color: [[1, theme.line]] as [number, string][] } },
@@ -18,100 +30,114 @@ function gaugeArc(ctx: Context, below: number) {
     axisLabel: {
       color: theme.muted,
       fontSize: theme.size.label,
-      distance: 0,
-      padding: [below, 0, 0, 0],
+      distance: theme.gap.small,
       formatter: (value: number) => ctx.formats.number(value),
     },
   };
 }
 
-/** The arc's width, from the design's medium gap. */
-const arcWidth = (ctx: Context) => ctx.theme.gap.medium * 1.5;
-
 /**
- * How high the gauge's texts sit above the arc's centre, where the labels of the scale's ends print
- * on the centre line: the label's middle just above them, and the bottom of the value above both.
+ * The arrow after a gauge's value outside its scale: up above `max`, where the arc is full, and
+ * down below `min`, where it is empty. Nothing within the scale, nor for a value that prints as
+ * the end it lies beyond, such as 100.0004 that shows as 100.
  */
-function gaugeRows(ctx: Context, chart: GaugeChart) {
-  const { size, gap } = ctx.theme;
-  const line = lineHeight(size.label);
-  const label = line / 2 + gap.small / 2 + line / 2;
-  const bottom =
-    chart.label === undefined ? line / 2 + gap.small / 2 : label + line / 2 + gap.small / 2;
-  return { label, bottom };
+function beyond(ctx: Context, chart: GaugeChart, value: number): string {
+  const { min = 0, max = 100 } = chart;
+  const shown = ctx.formats.number(value);
+  if (value > max && shown !== ctx.formats.number(max)) return " ▴";
+  return value < min && shown !== ctx.formats.number(min) ? " ▾" : "";
 }
 
+/** The value as the gauge prints it, with its arrow outside the scale. */
+const valueText = (ctx: Context, chart: GaugeChart) =>
+  `${ctx.formats.number(chart.value)}${beyond(ctx, chart, chart.value)}`;
+
+/** The next smaller size to try, down to `least`, then below it to end the search. */
+const stepDown = (size: number, least: number) =>
+  size === least ? -Infinity : Math.max(least, size - 0.5);
+
+/** The value's size against the arc's radius, at most: the gauge keeps its proportions. */
+const VALUE_SHARE = 0.35;
+
 /**
- * The size of the gauge's value inside an arc of `radius`, and how high its middle sits above the
- * arc's centre: as large as the design's value size and as small as needed to stay clear of the
- * arc and the labels below it, never below the label size (#283). Undefined when the value does
- * not fit even at the label size.
+ * The gauge's radius and the size of its value. The value sits below the labels of the scale's
+ * ends, between the arc's ends, with the gauge's label below it; the arc takes the height that
+ * leaves. The value is as large as the design's value size, as large as a share of the radius and
+ * as small as it must be to fit between the arc's ends, never below the label size (#283).
+ * Undefined where it does not fit even at the label size: a columns block then stacks the gauge.
  */
-export function gaugeValue(
+export function gaugeLayout(
   ctx: Context,
   chart: GaugeChart,
-  radius: number,
-): { size: number; middle: number } | undefined {
-  const { size } = ctx.theme;
-  const inner = radius - arcWidth(ctx);
-  const { bottom } = gaugeRows(ctx, chart);
-  const text = ctx.formats.number(chart.value);
-  for (let each = size.value; each >= size.label; each -= 0.5) {
-    const high = bottom + lineHeight(each);
-    const half = Math.sqrt(Math.max(0, inner * inner - high * high));
-    if (textWidth(text, each, "bold") / 2 <= half) {
-      return { size: each, middle: bottom + lineHeight(each) / 2 };
+): { radius: number; size: number } | undefined {
+  const { size, gap } = ctx.theme;
+  const text = valueText(ctx, chart);
+  const room = ctx.height - top(ctx, chart.title);
+  const scale = [chart.min ?? 0, chart.max ?? 100]
+    .map((end) => textWidth(ctx.formats.number(end), size.label, "regular"))
+    .reduce((sum, each) => sum + each, 0);
+  // half a pixel smaller each time, down to the label size itself
+  for (let each = size.value; each >= size.label; each = stepDown(each, size.label)) {
+    const radius = Math.min(
+      ctx.width / 2 - gap.medium,
+      (room - belowEnds(ctx, chart, each)) / (1 + ENDS_BELOW),
+    );
+    const between = radius * (1 - ARC) * Math.cos(Math.PI / 6) - gap.small;
+    // the labels of the scale's ends print inside the arc's ends, towards each other
+    const ends = 2 * between >= scale + gap.medium;
+    if (ends && each <= radius * VALUE_SHARE && textWidth(text, each, "bold") / 2 <= between) {
+      return { radius, size: each };
     }
   }
   return undefined;
 }
 
-/** The gauge's value inside the arc, sized by gaugeValue, with its label below it. */
-function gaugeTexts(ctx: Context, chart: GaugeChart, radius: number) {
+/** The room below the line of the arc's ends: the labels of the scale's ends, the value, the label. */
+function belowEnds(ctx: Context, chart: GaugeChart, value: number): number {
+  const { size, gap } = ctx.theme;
+  const label = lineHeight(size.label);
+  const own = chart.label === undefined ? 0 : label + gap.small;
+  return label / 2 + gap.small + lineHeight(value) + own + gap.small;
+}
+
+/** The gauge's value below the labels of the scale's ends, and its label below the value. */
+function gaugeTexts(ctx: Context, chart: GaugeChart, { radius, size }: GaugeLayout) {
   const { theme } = ctx;
-  const rows = gaugeRows(ctx, chart);
-  const value = gaugeValue(ctx, chart, radius) ?? {
-    size: theme.size.label,
-    middle: rows.bottom + lineHeight(theme.size.label) / 2,
-  };
+  const label = lineHeight(theme.size.label);
+  const valueTop = radius * ENDS_BELOW + label / 2 + theme.gap.small;
   return {
     title: {
       show: chart.label !== undefined,
-      offsetCenter: [0, -rows.label],
+      offsetCenter: [0, valueTop + lineHeight(size) + theme.gap.small + label / 2],
       color: theme.muted,
       fontSize: theme.size.label,
-      // inside the arc
-      width: radius * 1.4,
+      width: radius * 2,
       overflow: "truncate" as const,
     },
     detail: {
-      offsetCenter: [0, -value.middle],
+      offsetCenter: [0, valueTop + lineHeight(size) / 2],
       color: theme.text,
-      fontSize: value.size,
+      fontSize: size,
       fontWeight: theme.bold,
-      formatter: (number: number) => ctx.formats.number(number),
+      formatter: () => valueText(ctx, chart),
     },
   };
 }
 
-/** The radius of a gauge: as wide as the chart and as high as the room below its title allows. */
-export function gaugeRadius(ctx: Context, chart: GaugeChart): number {
-  const { theme } = ctx;
-  const above = top(ctx, chart.title);
-  return Math.max(
-    0,
-    Math.min(ctx.width / 2 - theme.gap.medium, ctx.height - above - gaugeBelow(ctx)),
-  );
-}
+type GaugeLayout = { radius: number; size: number };
 
-/** The room below the arc's ends for the scale's labels, on one line. */
-const gaugeBelow = (ctx: Context) => ctx.theme.size.label * 2;
-
-/** The option of a gauge: an arc from min to max, filled up to the value, the value inside it. */
+/** The option of a gauge: an arc from min to max, filled up to the value, the value below it. */
 export function gaugeOption(ctx: Context, chart: GaugeChart): EChartsOption {
-  const above = top(ctx, chart.title);
-  const below = gaugeBelow(ctx);
-  const radius = gaugeRadius(ctx, chart);
+  // where nothing fits, the value at the label size and the arc in the room that leaves
+  const layout = gaugeLayout(ctx, chart) ?? {
+    size: ctx.theme.size.label,
+    radius: Math.max(
+      0,
+      (ctx.height - top(ctx, chart.title) - belowEnds(ctx, chart, ctx.theme.size.label)) /
+        (1 + ENDS_BELOW),
+    ),
+  };
+  const { radius } = layout;
   return {
     ...base(ctx, chart.title),
     series: [
@@ -121,12 +147,12 @@ export function gaugeOption(ctx: Context, chart: GaugeChart): EChartsOption {
         min: chart.min ?? 0,
         max: chart.max ?? 100,
         splitNumber: 1,
-        startAngle: 180,
-        endAngle: 0,
-        center: [ctx.width / 2, above + radius],
+        startAngle: START,
+        endAngle: END,
+        center: [ctx.width / 2, top(ctx, chart.title) + radius],
         radius,
-        ...gaugeArc(ctx, below),
-        ...gaugeTexts(ctx, chart, radius),
+        ...gaugeArc(ctx, radius),
+        ...gaugeTexts(ctx, chart, layout),
         data: [{ value: chart.value, name: chart.label ?? "" }],
       },
     ],

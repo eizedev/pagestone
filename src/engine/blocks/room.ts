@@ -7,6 +7,8 @@ import { defaultLength } from "../tokens/defaults.ts";
 export interface BlockRoom {
   readonly width: number;
   readonly gap: number;
+  /** On a portrait page, the width of the same page turned: what a landscape template gives. */
+  readonly turned?: number;
 }
 
 /**
@@ -17,9 +19,10 @@ export function roomOf(
   length: (token: string) => number,
   page: "portrait" | "landscape",
 ): BlockRoom {
-  const across = page === "portrait" ? "page.width" : "page.height";
-  const width = length(across) - length("page.margin.inside") - length("page.margin.outside");
-  return { width, gap: length("space.5") };
+  const margins = length("page.margin.inside") + length("page.margin.outside");
+  const gap = length("space.5");
+  if (page === "landscape") return { width: length("page.height") - margins, gap };
+  return { width: length("page.width") - margins, gap, turned: length("page.height") - margins };
 }
 
 /** The room of an A4 portrait page in the default design, for a block rendered on its own. */

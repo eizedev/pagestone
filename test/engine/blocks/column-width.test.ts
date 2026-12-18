@@ -88,18 +88,30 @@ suite("a chart too tight for its details", () => {
     assert.ok(!lines(104).includes("217"), "close lines");
     assert.ok(lines(13).includes("217") && lines(13).includes("127"), "lines far apart");
   });
+});
 
-  test("drops its legend where the plot with it would be lower than half the chart", () => {
+suite("a chart that would lose what it needs", () => {
+  test("keeps its legend, and its columns stack where the chart and its legend do not fit", () => {
     const names = Array.from({ length: 8 }, (_, i) => `Series number ${String(i)}`);
     const rows = [["Q1", ...names.map((_, i) => i + 1)]];
     const data = () => ({ columns: ["quarter", ...names], rows });
     const many = bar({ series: names.map((column) => ({ column })) });
-    const legend = (width: number) =>
-      texts(renderBlock(many, { ...context, data, room: { ...DEFAULT_ROOM, width } })).includes(
-        names[7] ?? "",
-      );
-    assert.equal(legend(DEFAULT_ROOM.width), true);
-    assert.equal(legend(180), false);
+    const shown = texts(
+      renderBlock(many, { ...context, data, room: { ...DEFAULT_ROOM, width: 180 } }),
+    );
+    assert.ok(shown.includes(names[7] ?? ""), String(shown));
+    const warnings: BlockWarning[] = [];
+    const columns = [{ blocks: [many] }, { blocks: [many] }];
+    renderBlock({ type: "columns", columns }, { ...context, data, warn: (w) => warnings.push(w) });
+    assert.deepEqual(warnings, [
+      {
+        code: "columns-stacked",
+        path: "/columns/0/blocks/0",
+        columns: 2,
+        fitting: 1,
+        landscape: true,
+      },
+    ]);
   });
 });
 
@@ -108,13 +120,24 @@ suite("columns too narrow for a block", () => {
     const { html, warnings } = inColumns(bar(), 3);
     assert.match(html, /<div class="ps-columns ps-columns-stacked">/);
     assert.doesNotMatch(html, /grid-template-columns/);
-    assert.deepEqual(warnings, [{ code: "columns-stacked", path: "/columns/0/blocks/0" }]);
+    // two bar charts fit a half, and three of them a third of the page turned
+    assert.deepEqual(warnings, [
+      {
+        code: "columns-stacked",
+        path: "/columns/0/blocks/0",
+        columns: 3,
+        fitting: 2,
+        landscape: true,
+      },
+    ]);
     assert.deepEqual(
       chartWidths(html).map((width) => width.toFixed(1)),
       ["481.9", "481.9", "481.9"],
     );
   });
+});
 
+suite("the narrowest column", () => {
   test("a pie or a gauge fits a third, a table of six columns no half", () => {
     const pie: ChartBlock = {
       type: "chart",
@@ -123,7 +146,19 @@ suite("columns too narrow for a block", () => {
       category: "quarter",
       value: "opened",
     };
-    assert.deepEqual(inColumns(pie, 3).warnings, []);
+    // the pie's names go into its legend, its values onto its slices
+    const third = inColumns({ ...pie, share: true }, 3);
+    assert.deepEqual(third.warnings, []);
+    assert.ok(texts(third.html).includes("Q1"), String(texts(third.html)));
+    const gauge: ChartBlock = {
+      type: "chart",
+      chart: "gauge",
+      data: "one",
+      value: "uptime",
+      min: 99,
+      max: 100,
+    };
+    assert.deepEqual(inColumns(gauge, 3).warnings, []);
     const six = { columns: ["a", "b", "c", "d", "e", "f"], rows: [[1, 2, 3, 4, 5, 6]] };
     const table: ContentBlock = { type: "table", data: "six" };
     const warnings: BlockWarning[] = [];
@@ -138,6 +173,14 @@ suite("columns too narrow for a block", () => {
         warn: (warning) => warnings.push(warning),
       },
     );
-    assert.deepEqual(warnings, [{ code: "columns-stacked", path: "/columns/1/blocks/0" }]);
+    assert.deepEqual(warnings, [
+      {
+        code: "columns-stacked",
+        path: "/columns/1/blocks/0",
+        columns: 2,
+        fitting: 1,
+        landscape: true,
+      },
+    ]);
   });
 });

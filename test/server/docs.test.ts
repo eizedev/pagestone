@@ -73,6 +73,9 @@ suite("served by default", () => {
     assert.equal(await css.text(), "body { color: black }");
     const json = await get(running, "/docs/search.json");
     assert.equal(json.headers.get("content-type"), "application/json; charset=utf-8");
+    const markdown = await get(running, "/docs/reference/rest-api/index.md");
+    assert.equal(markdown.headers.get("content-type"), "text/markdown; charset=utf-8");
+    assert.equal(await markdown.text(), "# REST API");
   });
 });
 

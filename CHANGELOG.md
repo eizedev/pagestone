@@ -109,6 +109,10 @@ All notable changes to Pagestone are listed here. The format follows
   another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
   new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
   `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
+- The docs for AI agents and search engines: `llms.txt` lists the pages, `llms-full.txt` holds
+  them in one file, and each page has its Markdown beside it. Both the docs site and the server's
+  copy under `/docs/` have them, and the server's start page names the address. The docs site also
+  has a `robots.txt` that names its sitemap ([#363](https://github.com/eizedev/pagestone/issues/363)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
@@ -427,12 +431,20 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
-  only where all of them fit, and leaves out its legend where the plot would be lower than half
-  the chart. A columns block whose block needs a wider column than it has stacks its columns at
-  the full width; the [columns](https://pagestone.dev/reference/layout-blocks/#columns) page
-  names the width each block needs. The page header and number print at `font.size.small`,
-  7.5 pt, and `font.size.tiny` is gone ([#283](https://github.com/eizedev/pagestone/issues/283),
+  only where all of them fit. A pie has a legend below; in a narrow column its slices carry only
+  their shares. A gauge's arc spans two thirds of a circle, with the value between its ends
+  ([#283](https://github.com/eizedev/pagestone/issues/283),
   [#286](https://github.com/eizedev/pagestone/issues/286)).
+- A columns block stacks its columns at the full width where a block needs a wider column than it
+  has, or a chart would lose its legend or cut its texts. The
+  [columns](https://pagestone.dev/reference/layout-blocks/#columns) page names the width each
+  block needs. The page header and number print at
+  `font.size.small`, 7.5 pt, and `font.size.tiny` is gone
+  ([#283](https://github.com/eizedev/pagestone/issues/283)).
+- A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
+  line in `color.line.strong`, as bars, slices and points already had an outline. Light series
+  colours on a white page and dark ones on a dark page no longer fade into it
+  ([#285](https://github.com/eizedev/pagestone/issues/285)).
 - The default chart colours have different hues and lightness, so neighbouring series stay apart
   for readers with a colour vision deficiency. Each line marks its points with its own shape, and
   the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
@@ -441,6 +453,10 @@ All notable changes to Pagestone are listed here. The format follows
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
+  and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
 - A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
   equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
   no longer gets a label with a line to nothing

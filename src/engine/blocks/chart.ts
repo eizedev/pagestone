@@ -21,6 +21,9 @@ import { dateFormatOf, formatOf, noNumber } from "./values.ts";
 /** A chart's height against its width. */
 const CHART_ASPECT = 9 / 16;
 
+/** The height against the width a round chart may take in a column. */
+const ROUND_ASPECT: Partial<Record<ChartBlock["chart"], number>> = { pie: 1, gauge: 3 / 4 };
+
 /**
  * The size a chart is drawn at, in points: the width of its room, the page's or its column's, at
  * 16:9. It prints at that size, so its text keeps the size of its token in a column too (#283).
@@ -30,11 +33,16 @@ function chartSize(
   type: ChartBlock["chart"],
 ): { width: number; height: number } {
   const { width } = context.room ?? DEFAULT_ROOM;
-  // a pie is round: in a column it takes up to its width in height, so it keeps its size beside
-  // its legend, but no more than a chart across an A4 page does
+  // a pie and a gauge are round: in a column they take more height against their width, a pie up
+  // to its width and a gauge three quarters of it, so they keep their size beside their texts,
+  // but never more than a chart across an A4 page
   const height = width * CHART_ASPECT;
-  if (type === "pie") {
-    return { width, height: Math.max(height, Math.min(width, DEFAULT_ROOM.width * CHART_ASPECT)) };
+  const round = ROUND_ASPECT[type];
+  if (round !== undefined) {
+    return {
+      width,
+      height: Math.max(height, Math.min(width * round, DEFAULT_ROOM.width * CHART_ASPECT)),
+    };
   }
   return { width, height };
 }
