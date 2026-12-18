@@ -26,6 +26,7 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 
 The first command after `build` starts the server and waits until it is healthy, the second sends
 it a request from the host, and the last prints with the command line instead.
+`docker compose --file docker/compose.yaml down` stops the server.
 
 `PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
 `docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check

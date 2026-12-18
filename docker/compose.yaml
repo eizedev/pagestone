@@ -31,8 +31,7 @@ services:
     memswap_limit: 2g
     pids_limit: 512
     volumes:
-      # the requests and data files the command line reads; the REST service will read templates
-      # from here
+      # the requests and data files the command line reads
       - ${PAGESTONE_TEMPLATES:?the folder of the requests and data files, relative to this file}:/templates:ro
     # the server's port, published on the host's loopback only
     ports:
