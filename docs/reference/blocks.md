@@ -418,12 +418,14 @@ data set of the [table](#table):
 prints a bar for each service, with its number of incidents on it. The
 [charts page](../concepts/charts.md#fields) lists the fields of each chart type.
 
-Each row of the data set is one category, one slice or one cell, in the order of the data. The
-chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks fails
-validation with `required` at that field, and a field of another chart type with `not`. Text in a
-column of values fails the render with `block-value` and names its row; an empty value is a gap.
-A CSV column, or numbers written as JSON strings, need the type `number` in the data set's
-[`types`](../concepts/data.md#types).
+Each row of the data set is one category, one slice or one cell, in the order of the data. The chart
+adds nothing up; a [pivot](#pivot) does. A line, a bar or a heatmap over a data set with no rows
+prints its empty plot with a dash (–) in the middle. A pie and a gauge over one fail the render, as
+they have nothing to show: a pie with `chart-shape`, a gauge with `block-value`. A field the chart
+type needs and lacks fails validation with `required` at that field, and a field of another chart
+type with `not`. Text in a column of values fails the render with `block-value` and names its row;
+an empty value is a gap. A CSV column, or numbers written as JSON strings, need the type `number` in
+the data set's [`types`](../concepts/data.md#types).
 
 A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
 it has, in a column too. A report draws at most 20 charts, as its
@@ -542,7 +544,7 @@ never repeats a value or a column name from the data, since both can be customer
 | Code | What it means |
 | --- | --- |
 | `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
-| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
+| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist, or a tax rate above 100. Also a line items block with a taxed line but without the words for its tax |
 | `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code, or a pair with both a number and a date format |

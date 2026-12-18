@@ -38,7 +38,7 @@ Pagestone understands these types:
 
 | `$type` | `$value` |
 | --- | --- |
-| `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha` |
+| `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
 | `fontFamily` | a font name, or a list of names from first choice to fallback |
 | `fontWeight` | a number from 1 to 1000 |
@@ -80,7 +80,7 @@ colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair
 colours are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices,
 points and lines in `color.line.strong` ([charts](charts.md#design)). A design of your own keeps
 these pairs itself: Pagestone checks only the default design's. On a dark page, for example, give
-`color.line.strong` 3:1 against `color.surface.page`.
+`color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
 
 ## What a design must keep
 

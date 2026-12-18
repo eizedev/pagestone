@@ -17,7 +17,14 @@ import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
-import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
+import type {
+  JobChange,
+  JobRecord,
+  JobState,
+  JobStore,
+  JobWebhook,
+  StoredResult,
+} from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
 class JobCancelled extends Error {
@@ -199,6 +206,8 @@ export class Jobs {
         release();
       }
     } catch (error) {
+      // a job cancelled while it waited leaves no request behind, before it shows its end
+      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
       finished = await this.#finish(
         record.id,
         signal.aborted && signal.reason instanceof JobCancelled
@@ -207,8 +216,6 @@ export class Jobs {
       );
     } finally {
       this.#running.delete(record.id);
-      // a job cancelled while it waited leaves no request behind
-      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
     }
     this.#onFinished(finished);
   }
@@ -271,11 +278,7 @@ export class Jobs {
   }
 
   /** Marks a job finished with `change`, and when it expires. */
-  #finish(
-    id: string,
-    change: Partial<JobRecord>,
-    ttlMs = this.#settings.ttlMs,
-  ): Promise<JobRecord> {
+  #finish(id: string, change: JobChange, ttlMs = this.#settings.ttlMs): Promise<JobRecord> {
     const finishedAt = this.#now();
     return this.#update(id, {
       ...change,
@@ -284,18 +287,15 @@ export class Jobs {
     });
   }
 
-  async #update(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
-    const record = await this.#store.get(id);
-    if (record === undefined) throw new JobCancelled();
-    const updated = { ...record, ...change };
-    await this.#store.put(updated);
+  async #update(id: string, change: JobChange): Promise<JobRecord> {
+    const updated = await this.#store.update(id, change);
+    if (updated === undefined) throw new JobCancelled();
     return updated;
   }
 
   /** Records how the webhook of job `id` went; a job removed meanwhile keeps nothing. */
   async recordWebhook(id: string, webhook: JobWebhook): Promise<void> {
-    const record = await this.#store.get(id);
-    if (record !== undefined) await this.#store.put({ ...record, webhook });
+    await this.#store.update(id, { webhook });
   }
 
   /** The job `id` of `owner`, or 404. */

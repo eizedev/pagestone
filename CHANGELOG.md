@@ -8,6 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
+  default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
@@ -429,11 +431,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A heatmap whose values go below 0 and reach it shows the values below 0 in the new token
-  `color.chart.negative`, orange in the default design, and those above in `color.accent`, with 0
-  in between. Its scale has about six steps, which the legend names with their bounds. A missing
-  cell prints with an outline and a dash, so it no longer looks like the lowest value or the page
+- A heatmap prints its scale in about six steps with round bounds, which the legend names, instead
+  of a gradient between the lowest and the highest value. Values that go below 0 and reach it run
+  from the new token `color.chart.negative` through 0 to `color.accent`, so negative values no
+  longer look like the lowest positive ones. A missing cell prints with an outline and a dash, so
+  it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
+- A chart's error names the chart block's field and the data row, counted from 1, instead of the
+  chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
+  `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
+  rows. A design token a chart cannot use fails at the token, such as
+  `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
+  missing column says that names match exactly, and when only the case differs
+  ([#288](https://github.com/eizedev/pagestone/issues/288)).
 - A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series
   colours on a white page and dark ones on a dark page no longer fade into it
@@ -446,14 +456,20 @@ All notable changes to Pagestone are listed here. The format follows
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
+  and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
 - A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
   equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
   no longer gets a label with a line to nothing
   ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
-  more memory than a small container has. The file is removed once the job starts to render or
-  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
+  more memory than a small container has. The file is removed once the job starts to render, or, for a job
+  cancelled while it waits, before it shows as cancelled
+  ([#315](https://github.com/eizedev/pagestone/issues/315),
+  [#349](https://github.com/eizedev/pagestone/issues/349)).
 - A render that hits its time limit now counts in the mean render time, as long as it ran and at
   least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
   short and requests that could not finish in time were let in

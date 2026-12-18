@@ -207,7 +207,7 @@ function scaleLegend(
 export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption {
   const { theme } = ctx;
   const { steps, inLine } = scale(ctx, range(chart));
-  // a heatmap without a single value has no scale to show
+  // a heatmap without a single value, or of no cells, has no scale to show
   const shown = chart.values.some((row) => row.some((value) => value !== null));
   const rows = !shown ? 0 : inLine ? 1 : steps.length;
   const labels = axisLabelsOf(ctx, chart);

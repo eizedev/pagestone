@@ -48,6 +48,25 @@ export function valueText(ctx: Context, value: unknown): string {
   return typeof number === "number" ? ctx.formats.number(number) : "";
 }
 
+/** The dash a chart prints in its middle when it has no values to draw. */
+const NOTHING = "\u2013";
+
+/**
+ * `option` of a chart with no values, such as a line over a data set with no rows: its frame, and
+ * a dash in the middle, so the empty chart does not read as a chart that failed to draw.
+ */
+export function withNothing(ctx: Context, option: EChartsOption): EChartsOption {
+  const { theme } = ctx;
+  const titles = option.title === undefined ? [] : [option.title].flat();
+  const dash = {
+    text: NOTHING,
+    left: "center",
+    top: "middle",
+    textStyle: { color: theme.muted, fontFamily: theme.fontFamily, fontSize: theme.size.value },
+  };
+  return { ...option, title: [...titles, dash] };
+}
+
 /** The room above the plot: the title's line and a gap, or a gap alone. */
 export function top(ctx: Context, title: string | undefined): number {
   const { size, gap } = ctx.theme;

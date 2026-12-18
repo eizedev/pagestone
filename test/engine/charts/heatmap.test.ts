@@ -2,7 +2,7 @@
 // cell that a reader tells from the lowest value and from the page (#294).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chartTheme } from "../../../src/engine/charts/theme.ts";
+import { chartDesign, chartTheme } from "../../../src/engine/charts/theme.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
 import { labelWidth } from "../../../src/engine/charts/echarts/labels.ts";
@@ -120,4 +120,40 @@ test("color.chart.negative stays far from the accent with each colour vision def
     const d = difference(theme.negative, theme.accent, vision);
     assert.ok(d >= 40, `${vision}: ${d.toFixed(1)}`);
   }
+});
+
+/** The fills of the cells with a value, in their order. */
+async function fills(chart: unknown, options = {}): Promise<string[]> {
+  return elements(await render(chart, options))
+    .filter(({ attrs }) => attrs.stroke === theme.page && attrs.d?.endsWith("Z"))
+    .map(({ attrs }) => attrs.fill ?? "");
+}
+
+test("values that end at 0 cross it too: those below take color.chart.negative", async () => {
+  const [below] = await fills({ type: "heatmap", x: ["a", "b"], y: ["row"], values: [[-5, 0]] });
+  assert.ok(along(below ?? "", theme.negative) > 0.5, below);
+});
+
+test("values all below 0 run from the subtle surface to the accent", async () => {
+  const [low, high] = await fills({
+    type: "heatmap",
+    x: ["a", "b"],
+    y: ["row"],
+    values: [[-5, -1]],
+  });
+  assert.ok(along(low ?? "", theme.accent) < 0.5 && along(high ?? "", theme.accent) > 0.5);
+});
+
+test("on a dark page a missing cell takes that page's colour and strong line", async () => {
+  const dark = chartDesign({
+    color: {
+      surface: { page: { $type: "color", $value: srgb(tokens.color.text.default) } },
+      line: { strong: { $type: "color", $value: srgb(tokens.color.line.default) } },
+    },
+  });
+  const look = chartTheme(dark);
+  const gaps = elements(await render(crossing, { design: dark })).filter(
+    ({ attrs }) => attrs.fill === look.page && attrs.stroke === look.lineStrong,
+  );
+  assert.equal(gaps.length, 1);
 });
