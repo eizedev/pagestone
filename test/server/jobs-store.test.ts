@@ -18,6 +18,7 @@ import { Jobs, type JobsOptions } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
 import { startServer } from "../../src/server/index.ts";
 import { fakeEngine, freePort, invoice, rendererOf, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
 
 test("the PDFs are readable by the server's user only, and an operator's folder keeps its other files", async () => {
@@ -113,9 +114,7 @@ test("each finished job is told once, where its webhook starts", async () => {
   const { jobs, close } = await ownJobs({ onFinished: (record) => told.push(record) });
   try {
     const record = await jobs.create("alice", sent());
-    for (let tries = 0; told.length === 0 && tries < 200; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await waitFor("the job finished", () => told.length > 0);
     assert.deepEqual(
       told.map(({ id, state }) => [id, state]),
       [[record.id, "succeeded"]],

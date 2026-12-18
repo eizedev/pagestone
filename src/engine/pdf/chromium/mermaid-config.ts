@@ -1,12 +1,11 @@
 // Mermaid's settings for every diagram: its strictest security level, no HTML in labels, and the
-// look of the default design tokens. A diagram can carry settings of its own, in a `%%{init}%%`
-// directive or in front matter; Mermaid drops each key named in `secure` from them, at any depth,
-// so a diagram cannot loosen the security level, bring HTML labels or CSS, or change the design.
+// look of the report's design tokens (diagram/theme.ts). A diagram can carry settings of its own,
+// in a `%%{init}%%` directive or in front matter; Mermaid drops each key named in `secure` from
+// them, at any depth, so a diagram cannot loosen the security level, bring HTML labels or CSS, or
+// change the design.
 import type { MermaidConfig } from "mermaid";
 import type { DiagramLimits } from "../../diagram/limits.ts";
-import { defaultLength } from "../../tokens/defaults.ts";
-import { tokens } from "../../tokens/generated/default.ts";
-import { cssPixels } from "../../tokens/values.ts";
+import type { DiagramTheme } from "../../diagram/theme.ts";
 
 /** The settings a diagram's own directives and front matter cannot change. */
 const SECURE = [
@@ -29,9 +28,8 @@ const SECURE = [
   "arrowMarkerAbsolute",
 ];
 
-/** Mermaid's settings for diagrams within `limits`, in the default design. */
-export function mermaidConfig(limits: DiagramLimits): MermaidConfig {
-  const { color, font } = tokens;
+/** Mermaid's settings for diagrams within `limits`, drawn in `theme`. */
+export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): MermaidConfig {
   return {
     startOnLoad: false,
     securityLevel: "strict",
@@ -44,17 +42,21 @@ export function mermaidConfig(limits: DiagramLimits): MermaidConfig {
     maxTextSize: limits.sourceBytes,
     maxEdges: limits.edges,
     theme: "base",
-    fontFamily: font.family.body,
+    fontFamily: theme.fontFamily,
     themeVariables: {
-      fontFamily: font.family.body,
+      fontFamily: theme.fontFamily,
       // the body text's size, in the CSS pixels Mermaid measures its labels in
-      fontSize: `${String(cssPixels({ value: defaultLength("font.size.body"), unit: "pt" }))}px`,
-      background: color.surface.page,
-      primaryColor: color.surface.subtle,
-      primaryTextColor: color.text.default,
-      primaryBorderColor: color.line.strong,
-      lineColor: color.line.strong,
-      textColor: color.text.default,
+      fontSize: `${String(theme.fontSize)}px`,
+      background: theme.page,
+      primaryColor: theme.fill,
+      // Mermaid derives these from the fill by turning its hue, which gives a coloured design
+      // label backgrounds in a foreign colour, such as pink in a green report (#364)
+      secondaryColor: theme.fill,
+      tertiaryColor: theme.page,
+      primaryTextColor: theme.text,
+      primaryBorderColor: theme.line,
+      lineColor: theme.line,
+      textColor: theme.text,
     },
     secure: SECURE,
   };

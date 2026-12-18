@@ -80,7 +80,9 @@ There are two layers:
   pixels do not bound: a small picture that does not compress has few pixels and many bytes. Each
   `image` block and each cover's logo counts the bytes of its file as it renders. 16 MiB hold one
   picture at the [limit of one image](../reference/blocks.md#image) of 10 MiB. The bytes of SVG
-  drawings count against `totalSvgBytes` instead.
+  drawings count against `totalSvgBytes` instead. A render at 16 MiB takes more memory than one at
+  the other defaults, so the server sizes its slots for this setting: raising it gives fewer
+  renders at once ([capacity](../reference/operations.md#capacity)).
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
@@ -97,21 +99,27 @@ There are two layers:
   many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
   bytes count once.
 - **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
-  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
-  Both take time that grows with the values the chart draws. So the values of all charts add up,
-  each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. It was
-  measured on a laptop with a bar chart and a heatmap at the limit of one chart, 10,000 values with
-  their labels. ECharts drew about 4 MiB of SVG for each, about 3 MiB after the check. Each took
-  about 0.3 to 0.75 seconds to draw and 1.7 to 2.4 seconds to check, about 0.4 to 0.6 seconds per
-  MiB. So the budget allows about one such chart, or the same values spread over several, in about 3
-  seconds. 10,000 values are also far more than a page shows readably.
+  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs and its
+  health check too. Both take time that grows with the values the chart draws. So the values of all
+  charts add up, each chart counted after its [own limits](charts.md#limits) and before ECharts
+  draws it. The [capacity measurement](../reference/operations.md#capacity) renders a report of one
+  heatmap at the limit of one chart, 10,000 cells. It took about 4 seconds in all on 1 CPU and 2
+  seconds on 2 CPUs, the print in Chromium included. Meanwhile the server answered `/healthz` after
+  up to 3 seconds on 1 CPU and 1.3 seconds on 2 CPUs. It added about 230 MiB to the server's memory,
+  less than the 420 MiB of a render at the budget's defaults. On a laptop, drawing and checking the
+  heatmap alone took 0.4 seconds; how the runner's longer wait divides between drawing, the data and
+  Chromium on the same CPU is not measured. The labels of the heatmap print only where every one
+  fits, so none were drawn. With every label drawn, at 1,200 points wide, the laptop took 0.9
+  seconds for 3 MiB of SVG instead of 1 MiB. So the budget allows about one such chart, or the same
+  values spread over several. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
-approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
-the pixels and bytes of images and the elements of text were measured on a laptop (below).
+approximate, and your server's numbers differ. The default of 20 images is not measured yet. What the
+defaults of image pixels and bytes cost was measured later, on GitHub's runners, and the elements
+of text on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -134,40 +142,29 @@ print:
 - When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
-For an image, the count alone does not bound the memory. Chromium decodes each image to four
-bytes per pixel, so a few large photos can take more than the slot. A measurement on a laptop
-(macOS, arm64), with different JPEG images of 25 million pixels each:
+For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
+per pixel, which the pixel budget bounds. The [capacity
+measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures, each scenario
+in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
+noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
+The table gives the medians of three runs: how much the container's memory grew, and the time. After
+one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
 
-| Images | Pixels | Growth of Chromium's renderer | Peak of all Chromium processes |
-| --- | --- | --- | --- |
-| none | | | about 420 MiB |
-| 1 | 25 million | about 145 MiB | about 580 MiB |
-| 2 | 50 million | about 250 MiB | about 680 MiB |
-| 4 | 100 million | about 255 MiB | about 690 MiB |
-
-So the default of 50 million pixels costs Chromium's renderer about 250 MiB on its own. Like the
-other limits, it is not added up with them, and a report at several limits at once has not been
-measured. Past two such images, the renderer grew little more on the laptop; a container on Linux
-has not confirmed that, so the default does not rely on it.
-
-The bytes of images were measured on the same laptop, with pictures of 2 MiB each that do not
-compress and have few pixels, so only their bytes cost memory. The peaks of Node.js and of all
-Chromium processes:
-
-| Image bytes | Node.js | Chromium |
+| Pictures | 1 CPU, 1 GiB: growth, time | 2 CPUs, 2 GiB: growth, time |
 | --- | --- | --- |
-| none | about 300 MiB | about 420 MiB |
-| 8 MiB | about 420 MiB | about 565 MiB |
-| 16 MiB | about 520 MiB | about 755 MiB |
+| 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
+| 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
+| 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
+| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
+| 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
+| 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
 
-Each MiB of image bytes took Node.js about 14 MiB and Chromium about 20 MiB. These are the sums of
-each process's resident memory, which count shared memory more than once, so they are upper bounds.
-At 16 MiB they add up to about 560 MiB, more than a job's slot of 512 MiB. At 32 MiB, the print ran
-past the job's time limit of 60 seconds. In a container, about 44 MiB of such pictures filled about
-1 GB, about 700 MiB above the container with nothing to print. That scales to about 255 MiB at 16
-MiB. So the default of 16 MiB lies between the container's figure and the laptop's upper bound,
-about one slot. A measurement in a container with the same pictures is still open
-([#181](https://github.com/eizedev/pagestone/issues/181)). The document also carries the SVG
+So the pixels cost little past the first picture, as if Chromium did not keep the decoded pictures:
+the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
+30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
+than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
+process of the render in 1 GiB, and the server went on. Whether the defaults change is open
+([#237](https://github.com/eizedev/pagestone/issues/237)). The document also carries the SVG
 drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
 210 KB per drawing. The limits are not added up.
 

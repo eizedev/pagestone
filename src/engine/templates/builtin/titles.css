@@ -9,10 +9,12 @@
   margin-top: var(--ps-space-6);
 }
 
+/* a section's title stays with its first block, as a heading block does (blocks.css) */
 .ps-section-title {
   font-size: var(--ps-font-size-h2);
   line-height: var(--ps-font-line-height-heading);
   margin: 0 0 var(--ps-space-4);
+  break-after: avoid;
 }
 
 /*

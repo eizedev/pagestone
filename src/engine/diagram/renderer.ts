@@ -1,6 +1,7 @@
 // What draws a Mermaid diagram. The Chromium engine is the one built-in renderer: Mermaid needs a
 // browser, and the engine's shared browser is already there (pdf/chromium/mermaid-page.ts).
 import type { DiagramLimits } from "./limits.ts";
+import type { DiagramTheme } from "./theme.ts";
 
 export interface RenderMermaidOptions {
   /**
@@ -8,6 +9,8 @@ export interface RenderMermaidOptions {
    * the page that draws, and rejects with the signal's reason.
    */
   readonly signal?: AbortSignal | undefined;
+  /** The look to draw in: the report's design (diagramTheme). Default: the default design's. */
+  readonly theme?: DiagramTheme | undefined;
 }
 
 /** Draws Mermaid diagrams to SVG. */
