@@ -21,11 +21,12 @@ export const WARNINGS: Schema = {
     properties: {
       code: {
         type: "string",
-        description: "What a caller matches on; listed on the warnings page.",
+        description: "What a caller matches on; listed on the problems page.",
       },
       message: { type: "string" },
       path: { type: "string", description: "Where in the request, as a JSON Pointer." },
       hint: { type: "string" },
+      docs: { type: "string", description: "The link to the code's entry on the problems page." },
     },
   },
 };
