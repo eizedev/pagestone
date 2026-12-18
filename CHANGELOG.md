@@ -388,6 +388,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The default chart colours have different hues and lightness, so neighbouring series stay apart
+  for readers with a colour vision deficiency. Each line marks its points with its own shape, and
+  the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
+  24 series look alike. Bars take the colours again from the ninth series; the charts page says
+  so ([#284](https://github.com/eizedev/pagestone/issues/284)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

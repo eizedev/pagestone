@@ -195,6 +195,23 @@ export function seriesColour(theme: ChartTheme, index: number): string {
   return theme.series[index % theme.series.length] ?? theme.accent;
 }
 
+/** The marker shapes of a line chart's points, one per series in turn. */
+const SYMBOLS = ["circle", "rect", "triangle", "diamond"] as const;
+
+/**
+ * How series `index` is told apart beyond its colour, which repeats after the last: the round of
+ * colours it is in, from 0, and its marker shape. The shapes take turns, one step further in each
+ * round, so a series and the one a round later share their colour but not their shape. A line of a
+ * later round also takes another dash (cartesian.ts).
+ */
+export function seriesMark(
+  theme: ChartTheme,
+  index: number,
+): { symbol: (typeof SYMBOLS)[number]; round: number } {
+  const round = Math.floor(index / theme.series.length);
+  return { symbol: SYMBOLS[(index + round) % SYMBOLS.length] ?? "circle", round };
+}
+
 /**
  * The outline of a filled mark (a bar, a slice, a point) in `fill`: none when the fill stands out
  * from the page by 3:1 (WCAG 2.2, 1.4.11), otherwise a thin line in color.line.strong, which does.

@@ -208,7 +208,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 
 | What | Token |
 | --- | --- |
-| Series, in order; after the last, the first again | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
+| Series, in order; after the last, the first again ([telling series apart](#telling-series-apart)) | `color.chart.1` to `color.chart.8`, and on: a design may add `9` and up |
 | The arc of a gauge, and the highest value of a heatmap | `color.accent`, with the track and grid lines in `color.line.default` |
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
@@ -224,6 +224,21 @@ the points carry the outline, and they show while a series has 60 points or fewe
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.
+
+### Telling series apart
+
+The default colours have different hues and lightness, so that neighbouring series stay apart for
+readers with a colour vision deficiency (protanopia, deuteranopia, tritanopia) too. A test measures
+each pair. In black-and-white print only the lightness is left, and eight colours cannot all differ
+clearly in it, so a line chart does not rely on colour alone:
+
+- Each line marks its points with a shape, in turn a circle, a square, a triangle and a diamond.
+  The legend shows each series with its colour and shape.
+- After the last colour, the colours start again. A line of the second round is dashed, of the
+  third dotted, and its shapes are shifted by one, so no two of the 24 series a chart may hold look
+  alike.
+- Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
+  before it. A bar chart that needs more series apart takes a design with more chart colours.
 
 ## Fonts
 
