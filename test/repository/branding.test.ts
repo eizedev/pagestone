@@ -22,8 +22,8 @@ const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
 /** The files that hold the defaults by design. */
 const DEFAULTS = new Set(["engine/branding.ts"]);
 
-/** What a literal may hold: the variables and the command to type. */
-const ALLOWED = [/PAGESTONE_[A-Z_]+/g, /`pagestone install-browser`/g];
+/** What a literal may hold: the variables, or their prefix alone, and the command to type. */
+const ALLOWED = [/PAGESTONE_[A-Z_]*/g, /`pagestone install-browser`/g];
 
 /** The command, in the one file of the command line that defines it. */
 const COMMAND = { file: "cli/name.ts", literal: "pagestone" };
