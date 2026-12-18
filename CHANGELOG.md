@@ -399,6 +399,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
+  not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
+  more memory than a small container has. The file is removed once the job starts to render or
+  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
 - A render that hits its time limit now counts in the mean render time, as long as it ran and at
   least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
   short and requests that could not finish in time were let in
