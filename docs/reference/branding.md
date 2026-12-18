@@ -43,6 +43,8 @@ that cannot be read, or is larger than an [image](blocks.md#image) may be, stops
 3. A file that is no PNG or JPEG, or has more pixels than an image may have, stops it with the code
 `branding-invalid`. Both limits are the ones the renders use: the defaults, or what
 `limits.block.imageBytes` and `limits.block.imagePixels` set ([configuration](configuration.md#the-settings)).
+Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
+more: one image, with its pixels and its bytes.
 
 ## Values
 
