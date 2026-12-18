@@ -61,3 +61,14 @@ test("quotes a wrong value short and without control characters", () => {
     `PAGESTONE_LIMITS_BUDGET_PAGES: "[2J${"9".repeat(30)}x${"9".repeat(6)}..." is not a whole number of at least 0.`,
   ]);
 });
+
+test("a whole number above what a setting can hold says so", () => {
+  const layer = settingsFromEnvironment({
+    PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999",
+    PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648",
+  });
+  assert.deepEqual(linesOf(layer), [
+    'PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999" is more than 9007199254740991, the most it can be.',
+    'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648" is more than 2147483647, the most it can be.',
+  ]);
+});

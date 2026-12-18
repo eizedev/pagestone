@@ -4,7 +4,7 @@
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { SETTINGS, type Setting } from "../src/server/settings.ts";
+import { SETTINGS, UNBOUNDED, type Setting } from "../src/server/settings.ts";
 
 export const PAGE = new URL("../docs/reference/server-configuration.md", import.meta.url);
 
@@ -29,9 +29,7 @@ function amount(key: string, value: number): string {
 
 /** What a setting allows, as the table states it. */
 const allowed = ({ key, min, max }: Setting) =>
-  max === Number.MAX_SAFE_INTEGER
-    ? `${String(min)} or more`
-    : `${String(min)} to ${amount(key, max)}`;
+  max === UNBOUNDED ? `${String(min)} or more` : `${String(min)} to ${amount(key, max)}`;
 
 /** The table: one row per setting, in the order of SETTINGS. */
 export function settingsTable(): string {

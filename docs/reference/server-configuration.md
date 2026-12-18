@@ -11,8 +11,12 @@ limits of a render: the size of a request, the time of a render, the
 [limits of each block](../concepts/limits.md#the-limits-of-each-block). The settings that follow
 are listed in [#237](https://github.com/eizedev/pagestone/issues/237).
 
+The settings and their check exist, but no command reads them yet. The REST server
+([#31](https://github.com/eizedev/pagestone/issues/31)) is the first to read them. Until then,
+setting a variable changes nothing, and the command line renders with the defaults.
+
 Each key has an environment variable made from it: `PAGESTONE_`, then the key in capitals with an
-underscore between its words and parts. So `limits.budget.totalImagePixels` is
+underscore between its words and parts. A key nests in the configuration file one name per level. So `limits.budget.totalImagePixels` is
 `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. How the server reads its configuration file, and
 which source wins when both set a key, is still being decided
 ([#30](https://github.com/eizedev/pagestone/issues/30)).
@@ -52,19 +56,21 @@ the last column links.
 
 ## Checked before the start
 
-The server checks every setting before it starts. When one is wrong, it does not start. It writes
+The server will check every setting before it starts. When one is wrong, it does not start. It writes
 every problem at once to standard error and exits with code 2. Each line names where the value was
 set (the variable, or the file and the key in it) and what is allowed:
 
 ```text
 The server does not start: 2 settings are wrong.
 PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.
-pagestone.json, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?
+the configuration file, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?
 ```
 
-- An empty variable counts as not set.
+- An empty variable, or one of only spaces, counts as not set.
 - A variable that starts with `PAGESTONE_LIMITS_` but names no setting is a problem, so a typo
   does not leave a limit at its default unnoticed.
 - A problem quotes at most 40 characters of a wrong value, without control characters.
 
-So a render never fails for a wrong setting: what the server starts with, the engine accepts.
+- A name with a dot in it, in the configuration file, is a problem: nest each part as an object.
+
+What the check lets through, the engine accepts, so a render will never fail for a wrong setting.

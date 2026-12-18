@@ -28,7 +28,9 @@ function engineAccepts(key: string, value: number): boolean {
     if (group === "budget") printBudget({ [name]: value });
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
-    else return Number.isSafeInteger(value) && value >= 1; // requestBytes: the server's own
+    // requestBytes has no counterpart in the engine: the server bounds a body itself, so the
+    // setting's own range is all there is to hold it to
+    else return Number.isSafeInteger(value) && value >= 1;
     return true;
   } catch (error) {
     assert.ok(error instanceof RangeError);
@@ -37,8 +39,9 @@ function engineAccepts(key: string, value: number): boolean {
 }
 
 suite("the table", () => {
-  test("names each variable after its key, as the branding variables are named", () => {
-    assert.equal(variableOf("branding.docsUrl"), "PAGESTONE_BRANDING_DOCS_URL");
+  test("names each variable after its key, under PAGESTONE_LIMITS_", () => {
+    assert.equal(variableOf("limits.requestBytes"), "PAGESTONE_LIMITS_REQUEST_BYTES");
+    assert.throws(() => variableOf("branding.docsUrl"), RangeError);
     assert.equal(
       variableOf("limits.budget.totalImagePixels"),
       "PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS",
@@ -97,7 +100,7 @@ suite("the start", () => {
     const stderr = { write: (text: string) => (written += text) };
     const result = settingsOrExit(
       [
-        settingsFromObject({ limits: { budget: { page: 1 } } }, "pagestone.json"),
+        settingsFromObject({ limits: { budget: { page: 1 } } }, "the configuration file"),
         settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }),
       ],
       stderr,
@@ -108,7 +111,7 @@ suite("the start", () => {
       written,
       [
         "The server does not start: 2 settings are wrong.",
-        "pagestone.json, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?",
+        "the configuration file, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?",
         'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
         "",
       ].join("\n"),

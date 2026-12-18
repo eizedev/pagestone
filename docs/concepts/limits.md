@@ -221,18 +221,20 @@ The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) sa
 
 ## The size of a request
 
-A request may have at most 64 MiB. A larger one is refused before it is parsed, so a wrong file,
+A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
 such as a large log, costs no memory. The command line holds a request file to the same bound
 ([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
 ([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
-under 1 MiB.
+under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
 
 ## Setting the limits
 
 The limits are the operator's. A request cannot change them. The settings of the server set the
 size of a request, the time of a render, the print budget and the limits of each block. The
 [server configuration](../reference/server-configuration.md) lists each with its key, its
-environment variable and its default. The server checks them all before it starts. A budget limit
+environment variable and its default. The server will check them all before it starts; no command
+reads them yet ([#31](https://github.com/eizedev/pagestone/issues/31)). A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
 be a whole number of at least 1. The command line uses the defaults. Code that calls the engine's
 `renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown

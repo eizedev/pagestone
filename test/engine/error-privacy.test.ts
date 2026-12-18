@@ -1,5 +1,5 @@
 // What a render's errors tell carries no customer data: a request that fails in each step, with a
-// marker in its data values and texts, gives an error whose description, message, causes and
+// marker in its data values, texts, column names and data set names, gives an error whose description, message, causes and
 // stacks never hold the marker. Those are what a caller is told and what a log would write.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -42,38 +42,56 @@ const rows = `service,value\n${MARKER} mail,${MARKER}\n${MARKER} web,${MARKER}\n
 
 const CASES: Record<
   string,
-  { blocks: object[]; data?: object[]; options?: Partial<RenderOptions> }
+  { code: string; blocks: object[]; data?: object[]; options?: Partial<RenderOptions> }
 > = {
   "a value of a CSV that never closes its quote": {
+    code: "syntax",
     blocks: [table()],
     data: [csv(`service,value\n"${MARKER},1\n`)],
   },
   "JSON data that breaks off": {
+    code: "syntax",
     blocks: [table()],
     data: [{ name: "rows", format: "json", content: `[{"value": "${MARKER}"` }],
   },
   "a value that is not of its declared type": {
+    code: "value",
     blocks: [table()],
     data: [{ ...csv(rows), types: [{ column: "value", type: "number" }] }],
   },
   "a total over values that are no numbers": {
+    code: "block-value",
     blocks: [table({ total: { label: "Total", columns: ["value"] } })],
     data: [csv(rows)],
   },
   "a table over its block limit": {
+    code: "block-too-large",
     blocks: [table()],
     data: [csv(rows)],
     options: { blockLimits: { tableRows: 1 } },
   },
   "a report over its print budget": {
+    code: "report-too-large",
     blocks: [table()],
     data: [csv(rows)],
     options: { budget: { printedCells: 1 } },
   },
   "a text block nested too deep": {
+    code: "text-nesting-too-deep",
     blocks: [{ type: "text", format: "html", content: `${"<div>".repeat(101)}${MARKER}` }],
   },
+  "a column name the table does not have": {
+    code: "block-column-missing",
+    blocks: [table({ sort: [{ column: `${MARKER} column` }] })],
+    data: [csv(rows)],
+  },
+  "a data set name without content": {
+    code: "content",
+    blocks: [{ type: "table", data: `${MARKER}set` }],
+    data: [{ name: `${MARKER}set`, format: "csv" }],
+  },
   "a diagram Mermaid cannot read": {
+    code: "diagram-syntax",
     blocks: [
       {
         type: "diagram",
@@ -92,7 +110,7 @@ after(async () => {
   await engine.close();
 });
 
-for (const [name, { blocks, data, options }] of Object.entries(CASES)) {
+for (const [name, { code, blocks, data, options }] of Object.entries(CASES)) {
   test(`${name}: the error holds no value of the request`, async () => {
     const failure = await renderPdf(request(blocks, data), {
       engine,
@@ -104,6 +122,7 @@ for (const [name, { blocks, data, options }] of Object.entries(CASES)) {
     );
     const problem = describeError(failure);
     assert.ok(problem, `not an engine error: ${String(failure)}`);
+    assert.equal(problem.code, code, "the render failed in another step");
     for (const text of [JSON.stringify(problem), ...textsOf(failure)]) {
       assert.ok(!text.includes(MARKER), `${problem.code}: ${text}`);
     }

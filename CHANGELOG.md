@@ -8,10 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
-- The server's settings: the size of a request, the time of a render, the print budget and the
-  limits of each block, each with a key and a `PAGESTONE_LIMITS_` environment variable. The server
-  checks all of them before it starts; when one is wrong, it lists every problem with where it was
-  set and exits with code 2. The
+- The server's settings, ready for the REST server to read: the size of a request, the time of a
+  render, the print budget and the limits of each block. Each has a key and a `PAGESTONE_LIMITS_`
+  environment variable. Their check lists every wrong setting with where it was set.
+  No command reads them yet. The
   [server configuration](https://pagestone.dev/reference/server-configuration/) lists every
   setting with its default and reason
   ([#30](https://github.com/eizedev/pagestone/issues/30)).

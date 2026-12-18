@@ -4,7 +4,14 @@
 // defaults in the order given: a later source wins. Nothing reaches renderPdf that it would refuse
 // later with a RangeError, which a caller could only be told as an internal error.
 import { isPlainObject, UNPRINTABLE } from "../engine/index.ts";
-import { SETTINGS, serverSettingsOf, type ServerSettings, type Setting } from "./settings.ts";
+import {
+  SETTINGS,
+  serverSettingsOf,
+  UNBOUNDED,
+  VARIABLE_PREFIX,
+  type ServerSettings,
+  type Setting,
+} from "./settings.ts";
 
 /** One wrong setting: where it was set, and what is wrong with it. */
 export interface SettingsProblem {
@@ -28,9 +35,6 @@ const QUOTED = 40;
 const BY_KEY = new Map(SETTINGS.map((setting) => [setting.key, setting]));
 const BY_VARIABLE = new Map(SETTINGS.map((setting) => [setting.variable, setting]));
 
-/** The prefix of the variables this table owns; other PAGESTONE_ variables are not settings here. */
-const OWN_VARIABLES = "PAGESTONE_LIMITS_";
-
 /** A wrong value as a problem quotes it: short, without characters a terminal would act on. */
 function shown(value: unknown): string {
   if (Array.isArray(value)) return "a list";
@@ -42,7 +46,7 @@ function shown(value: unknown): string {
 
 /** What a setting allows, in words. */
 function range({ min, max }: Setting): string {
-  return max === Number.MAX_SAFE_INTEGER
+  return max === UNBOUNDED
     ? `a whole number of at least ${String(min)}`
     : `a whole number from ${String(min)} to ${String(max)}`;
 }
@@ -50,6 +54,9 @@ function range({ min, max }: Setting): string {
 /** The problem of a value outside its setting's range, or undefined when it fits. */
 function outOfRange(setting: Setting, value: number, given: unknown): string | undefined {
   if (Number.isSafeInteger(value) && value >= setting.min && value <= setting.max) return undefined;
+  if (Number.isInteger(value) && value > setting.max) {
+    return `${shown(given)} is more than ${String(setting.max)}, the most it can be.`;
+  }
   return `${shown(given)} is not ${range(setting)}.`;
 }
 
@@ -70,7 +77,8 @@ function distance(a: string, b: string): number {
 /** " Did you mean ...?" with the nearest name, or "" when none is near enough to be a typo. */
 function didYouMean(name: string, names: Iterable<string>): string {
   let best = "";
-  let bestDistance = Math.max(2, Math.floor(name.length / 4)) + 1;
+  // up to three edits: a slip of a letter or two, not another word
+  let bestDistance = 4;
   for (const candidate of names) {
     const edits = distance(name.toLowerCase(), candidate.toLowerCase());
     if (edits < bestDistance) [best, bestDistance] = [candidate, edits];
@@ -90,19 +98,21 @@ const GROUPS = new Set(
 
 /**
  * The settings of a parsed configuration file, named `source` in problems. Its keys nest as the
- * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`); a `$schema` at the top is
- * for editors and is left alone. Each value must be a JSON number in its setting's range.
+ * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level: a name
+ * with a dot in it is a problem, so a file has one shape. Each value must be a JSON number in its
+ * setting's range. Reading and parsing the file is the caller's.
  */
 export function settingsFromObject(object: unknown, source: string): SettingsLayer {
   const values: Record<string, number> = {};
   const problems: SettingsProblem[] = [];
   const walk = (node: Record<string, unknown>, prefix: string) => {
     for (const [name, value] of Object.entries(node)) {
-      if (prefix === "" && name === "$schema") continue;
       const key = prefix === "" ? name : `${prefix}.${name}`;
       const at = `${source}, ${key}`;
       const setting = BY_KEY.get(key);
-      if (GROUPS.has(key)) {
+      if (name.includes(".")) {
+        problems.push({ source: at, message: "A name holds a dot; nest each part as an object." });
+      } else if (GROUPS.has(key)) {
         if (isPlainObject(value)) walk(value, key);
         else
           problems.push({ source: at, message: `${shown(value)} is not an object of settings.` });
@@ -136,7 +146,7 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const values: Record<string, number> = {};
   const problems: SettingsProblem[] = [];
   for (const [variable, raw] of Object.entries(env)) {
-    if (!variable.startsWith(OWN_VARIABLES)) continue;
+    if (!variable.startsWith(VARIABLE_PREFIX)) continue;
     const text = raw?.trim() ?? "";
     if (text === "") continue;
     const setting = BY_VARIABLE.get(variable);

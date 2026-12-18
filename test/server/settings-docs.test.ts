@@ -20,7 +20,7 @@ test("the example of a server that does not start is what it writes", () => {
   const shown = /```text\n([\s\S]*?)```/.exec(page)?.[1];
   const problems = [
     ...settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }).problems,
-    ...settingsFromObject({ limits: { budget: { page: 100 } } }, "pagestone.json").problems,
+    ...settingsFromObject({ limits: { budget: { page: 100 } } }, "the configuration file").problems,
   ];
   assert.equal(shown, problemsText(problems));
 });

@@ -37,14 +37,25 @@ export interface ServerSettings {
   readonly blockLimits: BlockLimits;
 }
 
-/** The prefix of every environment variable (decision 0002 keeps it on every installation). */
-const PREFIX = "PAGESTONE_";
+/** The group every key of this table is in. */
+const GROUP = "limits";
+
+/**
+ * The start of the variable of every setting here: the `PAGESTONE_` prefix, which decision 0002
+ * keeps on every installation, and the group.
+ */
+export const VARIABLE_PREFIX = "PAGESTONE_LIMITS_";
+
+/** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
+export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
 
 /** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
 export function variableOf(key: string): string {
+  if (!key.startsWith(`${GROUP}.`)) throw new RangeError(`${key} is not in the group ${GROUP}`);
+  const rest = key.slice(GROUP.length + 1);
   return (
-    PREFIX +
-    key
+    VARIABLE_PREFIX +
+    rest
       .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
       .replaceAll(".", "_")
       .toUpperCase()
@@ -57,7 +68,7 @@ const setting = (key: string, value: number, min: number, docs: string, max?: nu
     variable: variableOf(key),
     default: value,
     min,
-    max: max ?? Number.MAX_SAFE_INTEGER,
+    max: max ?? UNBOUNDED,
     docs,
   });
 
@@ -75,20 +86,25 @@ const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & 
  * counts; a block limit needs at least 1 (docs/concepts/limits.md, "Setting the limits").
  */
 export const SETTINGS: readonly Setting[] = Object.freeze([
-  setting("limits.requestBytes", REQUEST_BYTES, 1, "concepts/limits.md#the-size-of-a-request"),
+  setting(`${GROUP}.requestBytes`, REQUEST_BYTES, 1, "concepts/limits.md#the-size-of-a-request"),
   setting(
-    "limits.jobTimeoutMs",
+    `${GROUP}.jobTimeoutMs`,
     JOB_LIMITS.timeoutMs,
     1,
     "concepts/index.md#the-time-limit-of-a-render",
     MAX_TIMEOUT_MS,
   ),
   ...keysOf(PRINT_BUDGET).map((name) =>
-    setting(`limits.budget.${name}`, PRINT_BUDGET[name], 0, "concepts/limits.md#the-print-budget"),
+    setting(
+      `${GROUP}.budget.${name}`,
+      PRINT_BUDGET[name],
+      0,
+      "concepts/limits.md#the-print-budget",
+    ),
   ),
   ...keysOf(BLOCK_LIMITS).map((name) =>
     setting(
-      `limits.block.${name}`,
+      `${GROUP}.block.${name}`,
       BLOCK_LIMITS[name],
       1,
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
@@ -103,7 +119,10 @@ const DEFAULTS: SettingValues = Object.freeze(
   Object.fromEntries(SETTINGS.map(({ key, default: value }) => [key, value])),
 );
 
-/** The settings as the server uses them: the checked values, the defaults in place of the rest. */
+/**
+ * The settings as the server uses them: the checked values, the defaults in place of the rest. It
+ * checks nothing: give it only values that resolveSettings (settings-check.ts) has checked.
+ */
 export function serverSettingsOf(values: SettingValues = {}): ServerSettings {
   const all = { ...DEFAULTS, ...values };
   // every key has a value: the defaults cover the keys the values leave out
