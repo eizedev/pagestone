@@ -4,10 +4,11 @@
 # amd64, or of a release whose image is not published, pushes nothing. Otherwise it checks the
 # rebuild as CI does (image-check.yml), then pushes it as <version>-r<n>, which never moves, signs
 # it, with provenance and SBOM, moves <major>.<minor> and latest to it, and scans it
-# (image-publish.yml). <version> stays the image that was
-# released. Runs from main only, in the environment "ghcr-rebuild", which has no reviewers, and
-# only while the repository variable IMAGE_RELEASE_ENABLED is "true" (RELEASING.md). A failed
-# rebuild opens an issue, or comments on the open one.
+# (image-publish.yml). <version> stays the image that was released. A week without a rebuild
+# scans the published <major>.<minor> instead, so every week scans what operators pull. Runs from
+# main only, in the environment "ghcr-rebuild", which has no reviewers, and only while the
+# repository variable IMAGE_RELEASE_ENABLED is "true" (RELEASING.md). A failed rebuild or scan
+# opens an issue, or comments on the open one.
 name: Image rebuild
 
 on:
@@ -38,6 +39,8 @@ jobs:
       packages: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      minor: ${{ steps.tag.outputs.minor }}
+      published: ${{ steps.published.outputs.published }}
       changed: ${{ steps.compare.outputs.changed }}
       revision: ${{ steps.revision.outputs.revision }}
     steps:
@@ -152,8 +155,47 @@ jobs:
       release: false
       revision: ${{ needs.changes.outputs.revision }}
 
+  scan:
+    # no rebuild this week: the published image is still what operators pull, and an advisory
+    # with a fix may have come since its last scan, such as one in an npm package or Chromium
+    needs: changes
+    if: needs.changes.outputs.published == 'true' && needs.changes.outputs.changed == 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      # main's scanner, which is newer than the tag's or the same
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pull the published image for this runner's platform
+        env:
+          MINOR: ${{ needs.changes.outputs.minor }}
+        run: docker pull "$IMAGE:$MINOR"
+      - name: Vulnerability scan
+        # a finding here has no Debian fix a rebuild would bring: it calls for a patch release
+        uses: ./.github/actions/scan-image
+        with:
+          image: docker:${{ env.IMAGE }}:${{ needs.changes.outputs.minor }}
+          # the category of the scan after the image's push (image-publish.yml), so that this
+          # scan's findings replace that one's, and a fixed finding closes
+          category: published-image-${{ needs.changes.outputs.tag }}-${{ matrix.runner }}
+          upload: "true"
+
   report:
-    needs: [changes, check, publish]
+    needs: [changes, check, publish, scan]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -168,7 +210,7 @@ jobs:
         run: |
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
             --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
-          body="The weekly rebuild of the container image failed: $RUN. Its log says which step: after a failed scan, the rebuild is pushed and its tags moved already. RELEASING.md describes the rebuild."
+          body="The weekly rebuild or scan of the container image failed: $RUN. Its log says which step: after a failed scan of a rebuild, the rebuild is pushed and its tags moved already; a failed scan without a rebuild calls for a patch release. RELEASING.md describes both."
           if [ -z "$number" ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
           else

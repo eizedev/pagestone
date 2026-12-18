@@ -123,8 +123,8 @@ fixes between releases.
 The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets
 the next number, such as `0.1.0-r2`, and `0.1` and `latest` move to it. Take a tag that never
 moves, or a digest, to pin one image. CI scans each image for known vulnerabilities before and
-after it is pushed. A critical or high one with a fix leads to a rebuild, or to a patch release
-when a rebuild does not fix it.
+after it is pushed, and the published image again every week. A critical or high one with a fix
+leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
 Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
 digest with cosign, without a key. Check the signature and read the SBOM:
