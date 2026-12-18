@@ -19,6 +19,7 @@ import type {
 import { textWidth } from "../../fonts/metrics.ts";
 import type { ChartFormats } from "../formats.ts";
 import type { ChartTheme } from "../theme.ts";
+import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.ts";
 
 /** An ECharts option with the parts Pagestone registers. */
 export type EChartsOption = ComposeOption<
@@ -83,7 +84,13 @@ export function base(ctx: Context, title: string | undefined): EChartsOption {
   };
 }
 
-/** A legend below the plot, one line per row of series; names too long for a third are shortened. */
+/** The series names as the legend prints them: one line in a third of the width, all distinct. */
+export function legendNames(ctx: Context, names: readonly string[]): readonly string[] {
+  const shown = names.map((name) => fitLabel(name, ctx.width / 3, ctx.theme.size.label, 1));
+  return distinctLabels(names, shown, "/series");
+}
+
+/** A legend below the plot, one line per row of series, of the names legendNames fitted. */
 export function legend(ctx: Context): LegendComponentOption {
   const { theme } = ctx;
   return {
@@ -96,12 +103,7 @@ export function legend(ctx: Context): LegendComponentOption {
     itemHeight: theme.size.label,
     icon: "rect",
     borderColor: theme.line,
-    textStyle: {
-      color: theme.text,
-      fontSize: theme.size.label,
-      width: ctx.width / 3,
-      overflow: "truncate",
-    },
+    textStyle: { color: theme.text, fontSize: theme.size.label },
   };
 }
 
@@ -125,23 +127,30 @@ function legendRoom(ctx: Context, rows: number): number {
   return rows === 0 ? gap.medium : rows * (size.label + gap.medium) + gap.medium;
 }
 
-const axisText = (ctx: Context) => ({
-  color: ctx.theme.muted,
-  fontSize: ctx.theme.size.label,
-  width: ctx.width / 4,
-  overflow: "truncate" as const,
-  hideOverlap: true,
-});
+/** The gap between an axis and its labels, ECharts' default, set here so the room counts it. */
+export const LABEL_MARGIN = 8;
 
-/** An axis of categories; ECharts leaves out labels that would overlap. */
-export function categoryAxis(ctx: Context, labels: readonly string[]) {
+/**
+ * An axis of categories with its labels as axisLabels fitted them, at their interval, so ECharts
+ * neither shortens nor leaves out any.
+ */
+export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
   const { theme } = ctx;
   return {
     type: "category" as const,
     data: [...labels],
     axisLine: { lineStyle: { color: theme.lineStrong, width: theme.stroke.thin } },
     axisTick: { show: false },
-    axisLabel: axisText(ctx),
+    axisLabel: {
+      color: theme.muted,
+      fontSize: theme.size.label,
+      margin: LABEL_MARGIN,
+      interval,
+      // the first label always prints, and on an axis of every label the last too: their place
+      // is kept free by axisLabels, so ECharts must not drop them as touching
+      showMinLabel: true,
+      ...(interval === 0 ? { showMaxLabel: true } : {}),
+    },
   };
 }
 
@@ -158,8 +167,23 @@ export function valueAxis(ctx: Context, fit: boolean, digits: number) {
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: theme.line, width: theme.stroke.thin } },
-    axisLabel: { ...axisText(ctx), formatter: ctx.formats.axis(digits) },
+    axisLabel: {
+      color: theme.muted,
+      fontSize: theme.size.label,
+      margin: LABEL_MARGIN,
+      hideOverlap: true,
+      formatter: ctx.formats.axis(digits),
+    },
   };
+}
+
+/**
+ * The plot's height, about: the chart's, less the title, the legend of `rows` lines and a line of
+ * axis labels below it.
+ */
+export function plotHeight(ctx: Context, title: string | undefined, rows: number): number {
+  const below = lineHeight(ctx.theme.size.label) + LABEL_MARGIN;
+  return ctx.height - top(ctx, title) - legendRoom(ctx, rows) - below;
 }
 
 /** The plot's place inside the chart; the axis labels count into it. */
