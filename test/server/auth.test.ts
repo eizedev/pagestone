@@ -65,6 +65,17 @@ before(async () => {
 });
 after(() => running.server.close());
 
+test("a server with tokens checks the Origin before the sign-in", async () => {
+  const origin = { origin: "https://attacker.example" };
+  // without a token too, so a page learns nothing of the sign-in
+  for (const headers of [origin, { ...origin, ...bearer(TOKENS.render) }]) {
+    assert.deepEqual(await problemOf(await post(running, "/v1/validate", headers)), [
+      403,
+      "origin-refused",
+    ]);
+  }
+});
+
 suite("a server with tokens lets through", () => {
   test("renders and validates with a token that has the scope render", async () => {
     for (const path of ["/v1/render", "/v1/validate"]) {
@@ -290,10 +301,11 @@ suite("the start with tokens", () => {
     const running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_SERVER_HOST: "0.0.0.0" });
     try {
       assert.doesNotMatch(running.stderr, /does not start/);
-      assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
-        401,
-        "unauthenticated",
-      ]);
+      // asked on loopback: a Host naming all addresses names no server (rest-api.md#host-and-origin)
+      const url = new URL("/v1/validate", running.server.url);
+      url.hostname = "127.0.0.1";
+      const sent = { method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
+      assert.deepEqual(await problemOf(await fetch(url, sent)), [401, "unauthenticated"]);
     } finally {
       await running.server.close();
     }

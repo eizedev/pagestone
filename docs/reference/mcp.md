@@ -77,10 +77,8 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
   64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. The endpoint holds
   as many requests at once as the server renders and lets wait, and one more; the next gets 429
   with `Retry-After`, unread.
-- **Host and Origin.** Before the sign-in and the body, the `Host` header must name the server:
-  a loopback name, the address it listens on, or the host of `server.publicUrl`. A request with
-  an `Origin` header, which a web page sends, is refused. Both get 403 (`host-refused`,
-  `origin-refused`), so a page whose name resolves to the server cannot reach the tools.
+- **Host and Origin** are checked as on every route ([Host and Origin](rest-api.md#host-and-origin)),
+  so a web page cannot reach the tools, also not one whose name resolves to the server.
 - **Cancelling.** A call whose client closes the connection stops its render, and its place comes
   free. So does `notifications/cancelled` for a call of the same caller from the same address.
   Without sessions, that names a caller only as well as its token does: clients that share a
@@ -90,11 +88,11 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
 
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a
 loopback name or the address it listens on: behind a proxy, and on a server that listens on all
-addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`.
-The `Host` check lets its host through, and the links in the answers and the
-[resource](#signing-in-from-an-mcp-client) name it. A proxy must pass on the `Host` the client
-sent, such as nginx with `proxy_set_header Host $host`, not its own name for the server. Without
-either, the endpoint answers with 403 `host-refused`.
+addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`;
+the links in the answers and the [resource](#signing-in-from-an-mcp-client) name it. A client that
+uses yet another name, such as a service name on a Compose network, needs it in
+`server.allowedHosts`. Without either, the endpoint answers with 403 `host-refused`
+([Host and Origin](rest-api.md#host-and-origin)).
 
 ## The tools
 

@@ -16,7 +16,7 @@ All notable changes to Pagestone are listed here. The format follows
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
   them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
-  jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
+  jobs, and checks `Host` and `Origin` as every route does. A cancelled call stops its render. A
   failed request is a tool result with the problem REST would answer with; a full wait list has
   `retryAfterSeconds`. Over HTTP a `render_report` keeps its PDF for an hour as a linked PDF of
   its caller, counted against `jobs.maxLinkedPerOwner` from its start, and its result names the
@@ -98,6 +98,13 @@ All notable changes to Pagestone are listed here. The format follows
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Every route but `/healthz` and `/readyz` checks `Host` and `Origin` before the sign-in and the
+  body. A `Host` that names neither a loopback name, the address the server listens on nor the
+  host of `server.publicUrl`, and any `Origin`, get 403 (`host-refused`, `origin-refused`). So a
+  web page in a browser on the same machine cannot make the server render, and a page whose name
+  resolves to it cannot read its answers. The setting `server.allowedHosts` lists more names
+  callers use, such as a Compose or Kubernetes service name; the Compose file names its service
+  ([#326](https://github.com/eizedev/pagestone/issues/326)).
 - Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
   202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
   `DELETE /v1/jobs/{id}` cancels or removes it. With sign-in, only the token that created a job

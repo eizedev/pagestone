@@ -13,6 +13,9 @@ import { describeError } from "../engine/index.ts";
 import type { Routes } from "./routes.ts";
 
 /** What readiness depends on, as the server keeps it. */
+/** The health probes: they write no log line, and their Host and Origin are not checked. */
+export const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
+
 export interface ReadyState {
   /** Whether the print engine started and passed its check. */
   browserStarted: boolean;
