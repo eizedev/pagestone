@@ -64,7 +64,7 @@ groups:
 
 | Group | Holds |
 | --- | --- |
-| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warn`, `bad`) and the chart series: eight in the default design, and a design may add more |
+| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warn`, `bad`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
 | `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `code`, ...), weights and line heights |
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
@@ -80,7 +80,7 @@ colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair
 colours are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices,
 points and lines in `color.line.strong` ([charts](charts.md#design)). A design of your own keeps
 these pairs itself: Pagestone checks only the default design's. On a dark page, for example, give
-`color.line.strong` 3:1 against `color.surface.page`.
+`color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
 
 ## What a design must keep
 

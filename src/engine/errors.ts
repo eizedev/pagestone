@@ -11,7 +11,7 @@ import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
 import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
-import { JobTimeoutError } from "./job.ts";
+import { JobTimeoutError, type JobStep } from "./job.ts";
 import { LocaleError } from "./locale/errors.ts";
 import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
@@ -43,6 +43,8 @@ export interface EngineProblem {
    * request. pivotkit's messages are left out: they name columns of the data.
    */
   readonly issues?: readonly ViewIssue[];
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
   /** For `render-warnings`: the warnings the render stopped on (warnings.ts). */
   readonly warnings?: readonly RenderWarning[];
 }
@@ -73,7 +75,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   unsafe: "concepts/printing/#the-sandbox",
 };
 
-const CODED = [JobTimeoutError, LocaleError, TemplateError] as const;
+const CODED = [LocaleError, TemplateError] as const;
 
 /** An input problem at `path` in the request, or without a path where it is "". */
 function atPath(code: Code, message: string, path: string) {
@@ -129,6 +131,10 @@ function describeCoded(error: unknown, branding: Branding): EngineProblem | unde
     const docs = page === undefined ? undefined : docsLink(branding, page);
     const problem = { code: error.code, message: error.message, cause } as const;
     return docs === undefined ? problem : { ...problem, docs };
+  }
+  if (error instanceof JobTimeoutError) {
+    const { code, message, step } = error;
+    return { code, message, cause: "input", step };
   }
   if (error instanceof RenderWarningsError) {
     const { code, message, warnings } = error;

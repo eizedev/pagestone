@@ -8,6 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
+  default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
   PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
   link. The first codes are `chart-data-empty`, `chart-labels-ambiguous`, `chart-labels-skipped`,
@@ -25,6 +27,10 @@ All notable changes to Pagestone are listed here. The format follows
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
+  failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
+  job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
+  ([#344](https://github.com/eizedev/pagestone/issues/344)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
@@ -102,11 +108,14 @@ All notable changes to Pagestone are listed here. The format follows
   counts against `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`. A
   request past `limits.concurrency.waitList` or its caller's share,
   `limits.concurrency.waitPerCaller`, or one that could not finish in time, gets 429
-  `server-busy` at once, with `Retry-After` from the last renders' times. The
+  `server-busy` at once, with `Retry-After` from the last renders' times. A render's answer has a
+  `hint` to send it to `/v1/jobs`. The OpenAPI document declares `Retry-After` on every 429, as
+  whole seconds. The
   [operations page](https://pagestone.dev/reference/operations/#capacity) has the measurement
   behind the defaults ([#31](https://github.com/eizedev/pagestone/issues/31),
   [#33](https://github.com/eizedev/pagestone/issues/33),
-  [#277](https://github.com/eizedev/pagestone/issues/277)).
+  [#277](https://github.com/eizedev/pagestone/issues/277),
+  [#313](https://github.com/eizedev/pagestone/issues/313)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
   server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
@@ -455,6 +464,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A heatmap prints its scale in about six steps with round bounds, which the legend names, instead
+  of a gradient between the lowest and the highest value. Values below 0 take the new token
+  `color.chart.negative` and values above 0 `color.accent`, so negative values no longer look like
+  the lowest positive ones. A missing cell prints with an outline and a dash, so
+  it no longer looks like the lowest value or the page
+  ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both

@@ -226,6 +226,7 @@ export {
 } from "./codes/index.ts";
 export {
   JOB_LIMITS,
+  JOB_STEPS,
   JobTimeoutError,
   runJob,
   type Job,
