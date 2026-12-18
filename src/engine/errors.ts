@@ -66,7 +66,7 @@ const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   unsafe: "concepts/printing/#the-sandbox",
 };
 
-const CODED = [ChartError, JobTimeoutError, LocaleError, TemplateError] as const;
+const CODED = [JobTimeoutError, LocaleError, TemplateError] as const;
 
 /**
  * The problem an engine error describes, with a path into the request where the error knows one:
@@ -79,6 +79,7 @@ export function describeError(
 ): EngineProblem | undefined {
   if (
     error instanceof BlockError ||
+    error instanceof ChartError ||
     error instanceof DiagramError ||
     error instanceof TextLimitError
   ) {

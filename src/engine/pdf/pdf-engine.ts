@@ -1,5 +1,7 @@
 // The PDF engine prints a finished HTML document to PDF. Chromium is the one built-in engine
-// (chromium/); another one, such as a Gotenberg adapter (#55), implements the same interface.
+// (chromium/); another one, such as a Gotenberg adapter (#55), implements the same interface. Its
+// factory returns the engine wrapped in finished() (finished-engine.ts), the check of every PDF:
+// test/engine/pdf/factories.test.ts fails for an engine factory exported from index.ts that does not.
 
 /** What went wrong in a PDF engine. */
 export type PdfEngineErrorCode =

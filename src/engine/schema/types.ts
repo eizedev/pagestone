@@ -131,6 +131,29 @@ export interface DiagramBlock {
   content: string;
 }
 
+/** A chart block: a chart of columns of a data set. blocks/chart.ts checks the fields per chart. */
+export interface ChartBlock {
+  type: "chart";
+  chart: "line" | "bar" | "pie" | "gauge" | "heatmap";
+  data: string;
+  title?: string;
+  category?: string;
+  series?: { column: string; label?: string }[];
+  value?: string;
+  x?: string;
+  y?: string;
+  min?: number;
+  max?: number;
+  label?: string;
+  area?: boolean;
+  stacked?: boolean;
+  horizontal?: boolean;
+  donut?: boolean;
+  labels?: boolean;
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+}
+
 /** A block that stands in a section or in a column of a columns block. */
 export type ContentBlock =
   | HeadingBlock
@@ -143,7 +166,8 @@ export type ContentBlock =
   | AddressBlock
   | KeyValueBlock
   | LineItemsBlock
-  | DiagramBlock;
+  | DiagramBlock
+  | ChartBlock;
 
 /** A columns block: content blocks side by side. */
 export interface ColumnsBlock {
