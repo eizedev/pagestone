@@ -109,7 +109,7 @@ RUN apt-get update \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
-  # the user Pagestone runs as; its home is the temporary folder, the one place it may write
+  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the jobs
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
     --shell /usr/sbin/nologin pagestone \

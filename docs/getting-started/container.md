@@ -164,7 +164,7 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
+| `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
@@ -203,7 +203,7 @@ docker run --rm --user 10001:10001 --read-only \
 The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
 files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
 `/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the
-`docker run` example above set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder
+server's `docker run` example set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder
 others may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How
 much room the folder needs follows from the jobs' limits
 ([storage](../reference/rest-api.md#jobs)).
@@ -223,12 +223,14 @@ Where the folder lives is your choice:
           - /srv/pagestone/jobs:/var/lib/pagestone/jobs
     ```
 
-    This holds for Docker run as root. With rootless Docker or Podman, the user 10001 of the
-    container is another user on the host; on a host with SELinux, the mount needs `:z`.
+    The volume `jobs` at the end of the Compose file can then go. The owner 10001 is right when
+    Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
+    user on the host; on a host with SELinux, the mount needs `:z`.
 
-- **A persistent volume on Kubernetes.** Run the container as the user 10001 (`runAsUser`), and let
-  an init container run `chown 10001:10001` and `chmod 700` on the volume. Leave out `fsGroup`: it
-  gives the folder group permissions, and the server refuses to start on it.
+- **A persistent volume on Kubernetes.** Run the server's container as the user 10001
+  (`runAsUser`), and let an init container that runs as root (`runAsUser: 0`) run
+  `chown 10001:10001` and `chmod 700` on the volume. Leave out `fsGroup`: it gives the folder group
+  permissions, and the server refuses to start on it.
 
 The server removes the job files it finds there when it starts, so the folder holds nothing worth a
 backup. Remote storage such as S3 is not supported yet
