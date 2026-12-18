@@ -27,6 +27,18 @@ too. The files must be readable by the user 10001, such as with mode 0644. The c
 is read-only, so send the PDF to standard output, as above, rather than to a file with `--output`. The container sees it, read-only, as `/templates`. The example above prints
 the repository's examples.
 
+## What the image holds
+
+- **The base: Node.js on Debian 13 slim.** Debian 13 has regular security support. The slim image
+  keeps its shell and package tools. The container runs without root on a read-only root, so
+  nothing can install packages with them. Scanners recognise the image's packages from the records
+  of its package tool, `dpkg`. An image without a shell and package tools ("distroless") would have to copy Chromium's
+  libraries by hand, and they change with Chromium's versions.
+- **Only what printing reads.** The image leaves out Mesa and LLVM, which Chromium's headless shell
+  never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
+  than English: a report's language does not depend on them. In the dependencies, it leaves out
+  optional packages, source maps, type declarations and documentation files.
+
 ## What the Compose file sets
 
 [`docker/compose.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.yaml) runs the
