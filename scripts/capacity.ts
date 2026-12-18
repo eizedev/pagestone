@@ -256,8 +256,10 @@ async function measure(scenario: string): Promise<Measured> {
         })),
       ),
     );
-    const [seen, health] = await Promise.all([all, slowestHealth(url, all)]);
+    const probe = slowestHealth(url, all);
+    const seen = await all;
     const ms = Math.round(performance.now() - begun);
+    const health = await probe;
     const started = startedLine(id);
     return {
       scenario,
@@ -326,7 +328,7 @@ for (let run = 0; run < Number(options.runs); run += 1) {
 const summary = [
   `### ${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
   "",
-  "Median (range) over the runs. Requests per run by status; times of the requests answered 200, in ms.",
+  "Median (range) over the runs. Requests per run by status; times of the requests answered 200, in ms. Health ms: the slowest answer to GET /healthz, asked every 100 ms, and the requests it left unanswered.",
   "",
   "| Scenario | Slots | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | Health ms | OOM kills | PDF KiB |",
   "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
