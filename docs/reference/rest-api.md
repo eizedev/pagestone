@@ -112,7 +112,7 @@ a Kubernetes pod.
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
-| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
+| `POST /v1/jobs` | `render` | Checks the request against the schema and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
@@ -252,8 +252,12 @@ render's answer says so.
 
 A report that takes longer than a caller can wait renders as a job. The caller picks the route:
 `/v1/render` holds the connection until the PDF is ready, `/v1/jobs` answers at once and the
-caller fetches the PDF later. A job takes the same body as `/v1/render`, is checked the same way
-(an invalid request gets 422 and creates no job), and waits for its turn with the other renders.
+caller fetches the PDF later. A job takes the same body as `/v1/render` and waits for its turn
+with the other renders. When it is created, only the request's schema is checked: a request that
+does not match it gets 422 and creates no job. What `/v1/render` finds in the data and the blocks,
+such as a data set with no content or `block-column-missing`, shows when the job runs: the job
+ends `failed` with that problem. To find those before creating a job, send the request to
+`/v1/validate` first.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/jobs
@@ -379,4 +383,7 @@ document of these routes, their bodies and every status they answer with. With s
 the token each route needs and the answers 401 and 403. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
 branding setting `schemaBaseUrl`; the server serves the schemas itself
-([the schemas](#the-schemas)).
+([the schemas](#the-schemas)). The default base is the docs site, so a client generator or an
+editor needs the internet to resolve the document. To resolve it offline, set `schemaBaseUrl` to
+the server's own copy, such as `https://reports.example/v1/schemas/`: the document and the schemas
+then refer only to the server.
