@@ -1,15 +1,28 @@
-// Where jobs and their PDFs are kept (#32). JobStore is the interface a later storage connector
-// implements (#54); FolderStore, the one the server starts with, keeps the jobs in memory and each
-// PDF as a file in a folder of its own. Nothing outlives the process: the server empties the
+// Where jobs, their requests and their PDFs are kept (#32). JobStore is the interface a later
+// storage connector implements (#54); FolderStore, the one the server starts with, keeps the jobs
+// in memory, and each waiting job's request and each PDF as a file in a folder of its own, so 20
+// waiting requests take no memory (#315). Nothing outlives the process: the server empties the
 // folder at its start and its stop, as the jobs of another process are gone anyway, and their
 // owners could not be checked. Without jobs.dir each process makes a folder of its own, so two
 // servers on one machine never empty each other's. The store knows no owners and no limits:
 // jobs.ts checks both.
 import { createReadStream } from "node:fs";
-import { chmod, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
+import type { RenderRequest } from "../../engine/index.ts";
+import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
 /** Where a job is: waiting for a place, rendering, or finished in one of three ways. */
@@ -67,11 +80,15 @@ export interface JobStore {
   get(id: string): Promise<JobRecord | undefined>;
   /** Every job, for the limits and the removal of expired ones. */
   all(): Promise<readonly JobRecord[]>;
+  /** Keeps the request of a job until it renders. */
+  putRequest(id: string, sent: Sent): Promise<void>;
+  /** The request of a job, removed from the store; undefined when there is none. */
+  takeRequest(id: string): Promise<Sent | undefined>;
   /** Keeps the PDF of a job; it is never served half written. */
   putResult(id: string, pdf: Uint8Array): Promise<void>;
   /** The PDF of a job, or undefined when there is none. */
   result(id: string): Promise<StoredResult | undefined>;
-  /** Removes a job and its PDF. */
+  /** Removes a job, its request and its PDF. */
   remove(id: string): Promise<void>;
   /** Removes every job and every PDF, at the stop of the server. */
   close(): Promise<void>;
@@ -85,8 +102,11 @@ export class FolderError extends Error {
   }
 }
 
-/** A job's file: its id and .pdf; a file being written ends in .part. Nothing else is touched. */
-const FILE = /^[A-Za-z0-9_-]{22}\.pdf(\.part)?$/;
+/**
+ * A job's file: its id, and .pdf for its PDF or .request for its request; a file being written
+ * ends in .part. Nothing else is touched.
+ */
+const FILE = /^[A-Za-z0-9_-]{22}\.(pdf|request)(\.part)?$/;
 
 /** Jobs in memory, their PDFs as files in one folder, readable only by the server's user. */
 export class FolderStore implements JobStore {
@@ -134,8 +154,30 @@ export class FolderStore implements JobStore {
     if (!this.#own) await this.#removeFiles();
   }
 
-  #file(id: string): string {
-    return join(this.dir, `${id}.pdf`);
+  #file(id: string, kind: "pdf" | "request" = "pdf"): string {
+    return join(this.dir, `${id}.${kind}`);
+  }
+
+  /** Writes `bytes` to the file of `id`, renamed into place once whole, readable by the server's user only. */
+  async #write(id: string, kind: "pdf" | "request", bytes: Uint8Array | readonly Uint8Array[]) {
+    const part = `${this.#file(id, kind)}.part`;
+    await writeFile(part, bytes, { mode: 0o600 });
+    await rename(part, this.#file(id, kind));
+  }
+
+  putRequest(id: string, sent: Sent): Promise<void> {
+    return this.#write(id, "request", requestFile(sent));
+  }
+
+  async takeRequest(id: string): Promise<Sent | undefined> {
+    let file: Buffer;
+    try {
+      file = await readFile(this.#file(id, "request"));
+    } catch {
+      return undefined;
+    }
+    await rm(this.#file(id, "request"), { force: true });
+    return sentOf(file);
   }
 
   put(record: JobRecord): Promise<void> {
@@ -151,10 +193,8 @@ export class FolderStore implements JobStore {
     return Promise.resolve([...this.#records.values()]);
   }
 
-  async putResult(id: string, pdf: Uint8Array): Promise<void> {
-    const part = `${this.#file(id)}.part`;
-    await writeFile(part, pdf, { mode: 0o600 });
-    await rename(part, this.#file(id));
+  putResult(id: string, pdf: Uint8Array): Promise<void> {
+    return this.#write(id, "pdf", pdf);
   }
 
   async result(id: string): Promise<StoredResult | undefined> {
@@ -168,8 +208,10 @@ export class FolderStore implements JobStore {
 
   async remove(id: string): Promise<void> {
     this.#records.delete(id);
-    await rm(this.#file(id), { force: true });
-    await rm(`${this.#file(id)}.part`, { force: true });
+    for (const kind of ["pdf", "request"] as const) {
+      await rm(this.#file(id, kind), { force: true });
+      await rm(`${this.#file(id, kind)}.part`, { force: true });
+    }
   }
 
   async close(): Promise<void> {
@@ -195,4 +237,32 @@ export class FolderStore implements JobStore {
         .map((name) => rm(join(this.dir, name), { force: true })),
     );
   }
+}
+
+/**
+ * A request as a file: a line of JSON with the request and the name and size of each part, then
+ * the parts' bytes. JSON.stringify writes no line break, so the first one ends the line.
+ */
+function requestFile({ request, contents }: Sent): Uint8Array[] {
+  const parts = [...contents].map(([name, bytes]) => [name, bytes.byteLength] as const);
+  const head = Buffer.from(`${JSON.stringify({ request, parts })}\n`);
+  return [head, ...contents.values()];
+}
+
+/** The request a file of requestFile holds. */
+function sentOf(file: Buffer): Sent {
+  const end = file.indexOf(0x0a);
+  if (end < 0) throw new Error("A job's request file has no head.");
+  const { request, parts } = JSON.parse(file.subarray(0, end).toString()) as {
+    request: RenderRequest;
+    parts: [string, number][];
+  };
+  const contents = new Map<string, Uint8Array>();
+  let at = end + 1;
+  for (const [name, bytes] of parts) {
+    contents.set(name, file.subarray(at, at + bytes));
+    at += bytes;
+  }
+  if (at !== file.length) throw new Error("A job's request file does not hold the parts it names.");
+  return { request, contents };
 }

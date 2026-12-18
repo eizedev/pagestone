@@ -1,12 +1,13 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
-// every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
-// jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
-// that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
-// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Its webhook (#36) starts
-// through `onFinished`, its delivery comes back through recordWebhook, and `onRemoved` stops it
-// with the job. A job takes its turn in the wait list that is fair per caller, as its owner, but
-// counts only against the jobs' limits, not against the wait list's (slots.ts).
+// every render (slots.ts) with its request in the store, not in memory (#315), renders within
+// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. Only its owner
+// sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
+// has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one gets 429
+// with Retry-After. Its webhook (#36) starts through `onFinished`, its delivery comes back through
+// recordWebhook, and `onRemoved` stops it with the job. A job takes its turn in the wait list that
+// is fair per caller, as its owner, but counts only against the jobs' limits, not against the wait
+// list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
@@ -108,10 +109,21 @@ export class Jobs {
       ...(webhook === undefined ? {} : { webhook }),
     };
     await this.#store.put(record);
+    try {
+      await this.#store.putRequest(record.id, sent);
+    } catch {
+      // a job whose request was not kept was never created, such as on a full disk
+      await this.#store.remove(record.id).catch(() => undefined);
+      throw new HttpProblem(503, {
+        code: "jobs-store-full",
+        detail: "The job was not created: its request could not be kept in jobs.dir.",
+        hint: "Send the request again later, or ask the operator to check jobs.dir.",
+      });
+    }
     const controller = new AbortController();
     this.#running.set(record.id, controller);
     // a run records its own failures; a store that fails while recording one leaves nothing to do
-    const run = this.#run(record, sent, controller.signal).catch(() => undefined);
+    const run = this.#run(record, controller.signal).catch(() => undefined);
     this.#runs.add(run);
     void run.then(() => this.#runs.delete(run));
     return record;
@@ -150,15 +162,21 @@ export class Jobs {
     }
   }
 
-  /** Runs a job to its end: waits for a place, renders, keeps the PDF, or records why not. */
-  async #run(record: JobRecord, sent: Sent, signal: AbortSignal): Promise<void> {
+  /**
+   * Runs a job to its end: waits for a place, takes its request from the store, renders, keeps the
+   * PDF, or records why not.
+   */
+  async #run(record: JobRecord, signal: AbortSignal): Promise<void> {
     let finished: JobRecord;
+    let sent: Sent | undefined;
     try {
       const release = await this.#renderer.slots.take(signal, {
         caller: record.owner,
         bounded: false,
       });
       try {
+        sent = await this.#store.takeRequest(record.id);
+        if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
         const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
         // a cancel that came as the render ended still wins
@@ -176,6 +194,8 @@ export class Jobs {
       );
     } finally {
       this.#running.delete(record.id);
+      // a job cancelled while it waited leaves no request behind
+      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
     }
     this.#onFinished(finished);
   }
