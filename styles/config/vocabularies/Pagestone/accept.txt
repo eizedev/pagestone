@@ -17,3 +17,4 @@ Zensical
 eizedev
 FFmpeg
 trixie
+Grype

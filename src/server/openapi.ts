@@ -11,7 +11,7 @@ const PROBLEM = {
   // every field the server may send, and no other: a field that leaks into an answer fails the
   // contract test
   additionalProperties: false,
-  required: ["type", "title", "status", "code", "detail"],
+  required: ["type", "title", "status", "code", "detail", "requestId"],
   properties: {
     type: { const: "about:blank" },
     title: { type: "string" },
@@ -22,6 +22,11 @@ const PROBLEM = {
     },
     detail: { type: "string" },
     path: { type: "string", description: "Where in the request, as a JSON Pointer." },
+    requestId: {
+      type: "string",
+      description:
+        "The request's id: the same as the answer's X-Request-Id header and the server's log line.",
+    },
     hint: { type: "string" },
     docs: { type: "string", format: "uri" },
     errors: {
@@ -141,6 +146,117 @@ const GET_PATHS = {
   },
 };
 
+/** The status of a job, as every route of a job answers with it. */
+const JOB = {
+  type: "object",
+  additionalProperties: false,
+  required: ["id", "state", "createdAt"],
+  properties: {
+    id: { type: "string", description: "128 random bits, base64url: the only way to the job." },
+    state: { enum: ["queued", "running", "succeeded", "failed", "cancelled"] },
+    createdAt: { type: "string", format: "date-time" },
+    startedAt: { type: "string", format: "date-time" },
+    finishedAt: { type: "string", format: "date-time" },
+    expiresAt: {
+      type: "string",
+      format: "date-time",
+      description: "When the finished job and its PDF are removed: jobs.ttlMs after its end.",
+    },
+    result: {
+      type: "object",
+      required: ["bytes"],
+      properties: { bytes: { type: "integer", minimum: 1 } },
+    },
+    problem: {
+      ...PROBLEM,
+      description:
+        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it.",
+      required: PROBLEM.required.filter((field) => field !== "requestId"),
+    },
+  },
+} as const;
+
+/** A status answer of a job. */
+const jobAnswer = (description: string) => ({
+  description,
+  headers: {
+    "Retry-After": {
+      description: "While the job waits or runs: seconds until it is worth asking again.",
+      schema: { type: "string" },
+    },
+  },
+  content: { "application/json": { schema: { $ref: "#/components/schemas/Job" } } },
+});
+
+/** The answer to a job that does not exist, has expired or is another caller's. */
+const NO_JOB = problem("No such job of the caller: job-not-found. Also after it expired.");
+
+/** The id of a job in the path, as POST /v1/jobs answered it. */
+const ID_PARAMETER = { name: "id", in: "path", required: true, schema: { type: "string" } };
+
+/** The routes of a job that exists, by its id in the path. */
+const JOB_PATHS = {
+  "/v1/jobs/{id}": {
+    get: {
+      operationId: "getJob",
+      parameters: [ID_PARAMETER],
+      summary: "The status of a job.",
+      responses: { "200": jobAnswer("The job's status."), "404": NO_JOB },
+    },
+    delete: {
+      operationId: "deleteJob",
+      parameters: [ID_PARAMETER],
+      summary:
+        "Cancel a job that waits or runs (it shows cancelled once its render has stopped), or remove a finished one with its PDF.",
+      responses: { "204": { description: "Cancelled or removed." }, "404": NO_JOB },
+    },
+  },
+  "/v1/jobs/{id}/result": {
+    get: {
+      operationId: "getJobResult",
+      parameters: [ID_PARAMETER],
+      summary: "The PDF of a job that succeeded. Fetching it neither keeps nor removes it.",
+      responses: {
+        "200": {
+          description: "The PDF, finished and checked.",
+          content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
+        },
+        "404": NO_JOB,
+        "409": problem(
+          "The job has no PDF: job-not-finished while it waits or runs, job-no-result once it failed or was cancelled.",
+        ),
+      },
+    },
+  },
+};
+
+/** The routes of the jobs; a new job takes a render request, which refers to its schema at `schema`. */
+const jobPaths = (schema: string) => ({
+  "/v1/jobs": {
+    post: {
+      operationId: "createJob",
+      summary: "Check a request and render it as a job, without waiting for the PDF.",
+      requestBody: requestBody(schema),
+      responses: {
+        "202": {
+          ...jobAnswer("The job is created and waits for its turn."),
+          headers: {
+            ...jobAnswer("").headers,
+            Location: { description: "The job's status route.", schema: { type: "string" } },
+          },
+        },
+        ...BODY_PROBLEMS,
+        "503": problem("The server is stopping: stopping."),
+        "429": problem(
+          "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
+        ),
+      },
+    },
+  },
+
+  ...JOB_PATHS,
+});
+
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
   return {
@@ -180,7 +296,7 @@ function postPaths(schema: string) {
 /** The answer of a route asked with a method it does not take. */
 const WRONG_METHOD = problem("The route takes another method: method-not-allowed, with Allow.");
 
-/** `paths` with the answer 405 added to the one operation of each. */
+/** `paths` with the answer 405 added to each operation. */
 function withWrongMethod(paths: Record<string, Record<string, { responses: object }>>) {
   return Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
@@ -197,6 +313,7 @@ function withWrongMethod(paths: Record<string, Record<string, { responses: objec
 
 /** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
 export function openApiDocument(branding: Branding): object {
+  const schema = buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id;
   return {
     openapi: "3.1.0",
     info: {
@@ -206,9 +323,10 @@ export function openApiDocument(branding: Branding): object {
         "Turns a render request into a PDF. A path this document does not list answers 404 with the code not-found.",
     },
     paths: withWrongMethod({
-      ...postPaths(buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id),
+      ...postPaths(schema),
+      ...jobPaths(schema),
       ...GET_PATHS,
     }),
-    components: { schemas: { Problem: PROBLEM } },
+    components: { schemas: { Problem: PROBLEM, Job: JOB } },
   };
 }

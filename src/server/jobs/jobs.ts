@@ -1,0 +1,261 @@
+// The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
+// waiting connection. A job is created from a checked request, waits for a place to render like
+// every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
+// jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
+// that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
+// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
+// `onFinished`, the wait list of #33 through the renderer's places.
+import { randomBytes } from "node:crypto";
+import type { JobSettings } from "../../engine/index.ts";
+import type { Sent } from "../body.ts";
+import { HttpProblem, problemOfError, type Problem } from "../problem.ts";
+import { renderNow, type Renderer } from "../render.ts";
+import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
+
+/** Why a job stopped before its end: its owner cancelled it, or the server stops. */
+class JobCancelled extends Error {
+  constructor() {
+    super("The job was cancelled.");
+    this.name = "JobCancelled";
+  }
+}
+
+/** The states of a job that has finished, one way or another. */
+const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancelled"]);
+
+/** How often expired jobs are removed: every minute, or every jobs.ttlMs, but at most every second. */
+const SWEEP_MS = 60_000;
+const SWEEP_FLOOR_MS = 1000;
+
+/** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
+const notFound = () =>
+  new HttpProblem(404, { code: "job-not-found", detail: "There is no such job." });
+
+/** Seconds from `now` until `at`, at least 1, as Retry-After takes them. */
+const secondsUntil = (at: number, now: number) => String(Math.max(1, Math.ceil((at - now) / 1000)));
+
+/** What the jobs need: the store, their settings, the renderer, and a clock a test can set. */
+export interface JobsOptions {
+  readonly store: JobStore;
+  readonly settings: JobSettings;
+  readonly renderer: Renderer;
+  readonly now?: () => number;
+  /** Called once a job has finished, with its record: where the webhooks of #36 will start. */
+  readonly onFinished?: (record: JobRecord) => void;
+}
+
+export class Jobs {
+  readonly #store: JobStore;
+  readonly #settings: JobSettings;
+  readonly #renderer: Renderer;
+  readonly #now: () => number;
+  readonly #onFinished: (record: JobRecord) => void;
+  /** What stops each job that has not finished, by its id. */
+  readonly #running = new Map<string, AbortController>();
+  readonly #sweeper: NodeJS.Timeout;
+  /** Whether close() was called: a request still open then creates no job. */
+  #closed = false;
+  /** The creation that runs, so the next waits for it. */
+  #creating: Promise<unknown> = Promise.resolve();
+  /** Each job's run, so a stop can wait for them. */
+  readonly #runs = new Set<Promise<void>>();
+
+  constructor(options: JobsOptions) {
+    this.#store = options.store;
+    this.#settings = options.settings;
+    this.#renderer = options.renderer;
+    this.#now = options.now ?? Date.now;
+    this.#onFinished = options.onFinished ?? (() => undefined);
+    this.#sweeper = setInterval(
+      () => {
+        this.sweep().catch(() => undefined);
+      },
+      Math.max(SWEEP_FLOOR_MS, Math.min(SWEEP_MS, options.settings.ttlMs)),
+    );
+    this.#sweeper.unref();
+  }
+
+  /** Creates a job of `owner` for a checked request and starts it; refuses one past a limit. */
+  create(owner: string, sent: Sent): Promise<JobRecord> {
+    // one at a time: the check of the limits and the new job's record must see each other's jobs
+    const created = this.#creating.then(() => this.#create(owner, sent));
+    this.#creating = created.catch(() => undefined);
+    return created;
+  }
+
+  async #create(owner: string, sent: Sent): Promise<JobRecord> {
+    if (this.#closed) {
+      throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+    }
+    await this.sweep();
+    const all = await this.#store.all();
+    this.#checkLimits(owner, all);
+    const record: JobRecord = {
+      id: randomBytes(16).toString("base64url"),
+      owner,
+      state: "queued",
+      createdAt: this.#now(),
+    };
+    await this.#store.put(record);
+    const controller = new AbortController();
+    this.#running.set(record.id, controller);
+    // a run records its own failures; a store that fails while recording one leaves nothing to do
+    const run = this.#run(record, sent, controller.signal).catch(() => undefined);
+    this.#runs.add(run);
+    void run.then(() => this.#runs.delete(run));
+    return record;
+  }
+
+  /** Refuses a new job of `owner` past a limit, with when to try again. */
+  #checkLimits(owner: string, all: readonly JobRecord[]): void {
+    const now = this.#now();
+    const { maxPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
+    // a job that runs or waits frees its room at the latest after its time limit; a finished one
+    // when it expires
+    const freed = (jobs: readonly JobRecord[]) =>
+      Math.min(...jobs.map((job) => job.expiresAt ?? now + timeoutMs));
+    const own = all.filter((job) => job.owner === owner);
+    if (own.length >= maxPerOwner) {
+      throw busy(
+        `The caller holds ${String(maxPerOwner)} jobs, the most jobs.maxPerOwner allows.`,
+        secondsUntil(freed(own), now),
+      );
+    }
+    const queued = all.filter((job) => job.state === "queued");
+    if (queued.length >= maxQueued) {
+      throw busy(
+        `${String(maxQueued)} jobs wait already, the most jobs.maxQueued allows.`,
+        secondsUntil(now + timeoutMs, now),
+      );
+    }
+    const stored = all.filter((job) => job.bytes !== undefined);
+    if (stored.reduce((sum, job) => sum + (job.bytes ?? 0), 0) >= maxStoredBytes) {
+      throw busy(
+        "The stored PDFs take all of jobs.maxStoredBytes.",
+        secondsUntil(freed(stored), now),
+      );
+    }
+  }
+
+  /** Runs a job to its end: waits for a place, renders, keeps the PDF, or records why not. */
+  async #run(record: JobRecord, sent: Sent, signal: AbortSignal): Promise<void> {
+    let finished: JobRecord;
+    try {
+      const release = await this.#renderer.slots.take(signal);
+      try {
+        await this.#update(record.id, { state: "running", startedAt: this.#now() });
+        const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
+        // a cancel that came as the render ended still wins
+        signal.throwIfAborted();
+        finished = await this.#keep(record.id, pdf);
+      } finally {
+        release();
+      }
+    } catch (error) {
+      finished = await this.#finish(
+        record.id,
+        signal.aborted && signal.reason instanceof JobCancelled
+          ? { state: "cancelled" }
+          : { state: "failed", problem: problemOfError(error, this.#renderer.branding) },
+      );
+    } finally {
+      this.#running.delete(record.id);
+    }
+    this.#onFinished(finished);
+  }
+
+  /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
+  async #keep(id: string, pdf: Uint8Array): Promise<JobRecord> {
+    const all = await this.#store.all();
+    const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
+    if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
+      return this.#finish(id, { state: "failed", problem: storeFull() });
+    }
+    await this.#store.putResult(id, pdf);
+    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength });
+  }
+
+  /** Marks a job finished with `change`, and when it expires. */
+  #finish(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+    const finishedAt = this.#now();
+    return this.#update(id, {
+      ...change,
+      finishedAt,
+      expiresAt: finishedAt + this.#settings.ttlMs,
+    });
+  }
+
+  async #update(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+    const record = await this.#store.get(id);
+    if (record === undefined) throw new JobCancelled();
+    const updated = { ...record, ...change };
+    await this.#store.put(updated);
+    return updated;
+  }
+
+  /** The job `id` of `owner`, or 404. */
+  async get(owner: string, id: string): Promise<JobRecord> {
+    const record = await this.#store.get(id);
+    if (record === undefined || record.owner !== owner || this.#expired(record)) throw notFound();
+    return record;
+  }
+
+  /** The PDF of a job that succeeded, or 409 with the job's state. */
+  async result(owner: string, id: string): Promise<StoredResult> {
+    const record = await this.get(owner, id);
+    const stored = record.state === "succeeded" ? await this.#store.result(id) : undefined;
+    if (stored !== undefined) return stored;
+    const unfinished = !FINISHED.has(record.state);
+    throw new HttpProblem(409, {
+      code: unfinished ? "job-not-finished" : "job-no-result",
+      detail: unfinished
+        ? `The job is ${record.state}; its PDF comes once it succeeded.`
+        : `The job is ${record.state}; it has no PDF.`,
+    });
+  }
+
+  /** Cancels a job that waits or runs, or removes a finished one with its PDF. */
+  async cancel(owner: string, id: string): Promise<void> {
+    const record = await this.get(owner, id);
+    if (FINISHED.has(record.state)) {
+      await this.#store.remove(id);
+      return;
+    }
+    this.#running.get(id)?.abort(new JobCancelled());
+  }
+
+  #expired(record: JobRecord): boolean {
+    return record.expiresAt !== undefined && record.expiresAt <= this.#now();
+  }
+
+  /** Removes the jobs that expired, with their PDFs. */
+  async sweep(): Promise<void> {
+    const all = await this.#store.all();
+    await Promise.all(
+      all.filter((job) => this.#expired(job)).map((job) => this.#store.remove(job.id)),
+    );
+  }
+
+  /** Stops every job, waits until each has ended, and removes all jobs and PDFs. */
+  async close(): Promise<void> {
+    this.#closed = true;
+    clearInterval(this.#sweeper);
+    for (const controller of this.#running.values()) controller.abort(new JobCancelled());
+    await Promise.allSettled([...this.#runs]);
+    await this.#store.close();
+  }
+}
+
+/** The answer to a job past a limit: wait and send it again. */
+function busy(detail: string, retryAfter: string): HttpProblem {
+  return new HttpProblem(429, { code: "server-busy", detail }, { "retry-after": retryAfter });
+}
+
+/** Why a finished job has no PDF when the stored PDFs had no room for it. */
+function storeFull(): Problem {
+  return new HttpProblem(503, {
+    code: "jobs-store-full",
+    detail: "The PDF was not kept: the stored PDFs take all of jobs.maxStoredBytes.",
+    hint: "Send the request again later, or remove finished jobs with DELETE.",
+  }).problem;
+}

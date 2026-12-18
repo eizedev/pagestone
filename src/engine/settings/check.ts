@@ -7,6 +7,7 @@
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
+  isFolder,
   isHost,
   SETTINGS,
   settingsWith,
@@ -105,6 +106,14 @@ function checked(
       return typeof given === "string" && isHost(given)
         ? { value: given }
         : { wrong: `${shown(given)} is not an IP address or a host name.` };
+    case "folder":
+      return typeof given === "string" && isFolder(given)
+        ? { value: given }
+        : { wrong: `${shown(given)} is not the absolute path of a folder.` };
+    case "choice":
+      return typeof given === "string" && setting.values.includes(given)
+        ? { value: given }
+        : { wrong: `${shown(given)} is not one of ${setting.values.join(", ")}.` };
   }
 }
 
@@ -158,7 +167,7 @@ function namesIn(prefix: string): string[] {
  * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
  * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
  * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
- * setting's range, a host a string, a yes or no a JSON boolean. Reading and parsing the file is
+ * setting's range, a host or a word a string, a yes or no a JSON boolean. Reading and parsing the file is
  * load.ts's.
  */
 export function settingsFromObject(object: unknown, source: string): SettingsLayer {

@@ -26,6 +26,8 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** The request's id, as its X-Request-Id and its log line give it. */
+  readonly requestId?: string;
 }
 
 /** The fields of a problem besides those its status gives. */
@@ -53,9 +55,11 @@ const TITLES: Readonly<Record<number, string>> = {
   400: "Bad Request",
   404: "Not Found",
   405: "Method Not Allowed",
+  409: "Conflict",
   413: "Content Too Large",
   415: "Unsupported Media Type",
   422: "Unprocessable Content",
+  429: "Too Many Requests",
   500: "Internal Server Error",
   503: "Service Unavailable",
 };
@@ -91,6 +95,6 @@ function internal(error: unknown): Problem {
   return problemOf(500, {
     code: "internal",
     detail: `An unexpected error (${kind}) stopped the request.`,
-    hint: "This is a bug in the server. Report it with the time of the request.",
+    hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
 }

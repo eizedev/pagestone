@@ -54,10 +54,11 @@ addresses: reason not recorded.
 - the `User-Agent` of webhook requests
 
 The display name of the command line does not come from `argv[1]`: aliases, wrappers and the npm
-shim on Windows give the wrong name there. The command itself stays `pagestone`; a symlink under
-another name is the operator's choice.
+shim on Windows give the wrong name there. The commands themselves stay `pagestone` and
+`pagestone-server`; a symlink under another name is the operator's choice.
 
-**Fixed**, on every installation: the command `pagestone`, the npm package name, the `PAGESTONE_`
+**Fixed**, on every installation: the commands `pagestone` and `pagestone-server` (added on
+[#31](https://github.com/eizedev/pagestone/issues/31)), the npm package name, the `PAGESTONE_`
 prefix of environment variables, the MCP tool names and the field names of every schema. They stay
 fixed as in pivotkit; the reason is not recorded. All but the npm name are also
 [public interface](../versioning.md#what-is-public-interface).

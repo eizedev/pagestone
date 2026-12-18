@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status, the time limit, the health routes and the OpenAPI document.
+description: The Pagestone REST API - starting the server, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes and the OpenAPI document.
 ---
 
 # REST API
@@ -27,23 +27,24 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
   ([checked before the start](configuration.md#checked-before-the-start)), as does a wrong
   [branding](branding.md) variable or a logo file it cannot use. Every variable that starts with
-  `PAGESTONE_SERVER_` must be a setting. On Kubernetes, a Service named `pagestone-server` makes
-  Kubernetes set such variables in every pod of its namespace: give it another name, or set
-  `enableServiceLinks: false`.
+  `PAGESTONE_SERVER_` or `PAGESTONE_JOBS_` must be a setting. On Kubernetes, a Service named
+  `pagestone-server` or `pagestone-jobs` makes Kubernetes set such variables in every pod of its
+  namespace: give it another name, or set `enableServiceLinks: false`.
 - **An address beyond loopback** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)).
-- **A port in use** stops the start with exit code 1.
+- **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A browser that does not start stops the
-server with exit code 1 and the reason on standard error
-([printing](../concepts/printing.md)). Besides that, the server writes one line when it listens,
-`Listening on` and its address, and logs nothing else: no requests and no errors.
+`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
+browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+The server logs to standard error: a line when it starts, is ready and stops, one per request but
+the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
 has, those that wait for their turn too, each within the [time limit](#the-time-limit). A
 connection still open 5 s after the time limit is ended. Give the server a grace period of at least
-`limits.jobTimeoutMs` and 5 s before it is killed, longer when requests wait.
+`limits.jobTimeoutMs` and 5 s before it is killed, longer when requests wait. Then it cancels its
+[jobs](#jobs) and removes their PDFs.
 
 ## Where it listens
 
@@ -67,6 +68,10 @@ too.
 | Method and path | What it does |
 | --- | --- |
 | `POST /v1/render` | Renders the request and answers with the PDF. |
+| `POST /v1/jobs` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. |
+| `GET /v1/jobs/{id}` | The status of a job. |
+| `GET /v1/jobs/{id}/result` | The PDF of a job that succeeded. |
+| `DELETE /v1/jobs/{id}` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
 | `POST /v1/validate` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
 | `GET /v1/openapi.json` | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /healthz` | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
@@ -79,7 +84,7 @@ answered by Node.js itself, without a body. Health probes use `GET`: `HEAD` answ
 
 ## Sending a request
 
-`/v1/render` and `/v1/validate` take the request in one of two forms:
+`/v1/render`, `/v1/jobs` and `/v1/validate` take the request in one of two forms:
 
 - **JSON**, with `Content-Type: application/json`: the request as the
   [request schema](schemas.md) describes it, data sets inline in `content`.
@@ -125,23 +130,29 @@ with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
   "status": 422,
   "code": "request-invalid",
   "detail": "The request is not a valid render request.",
+  "requestId": "q3Zr8mT0aXw",
   "errors": [{ "path": "/report", "schemaPath": "request-1.json#/required", "code": "required", "message": "Is missing.", "hint": "The report, as the report schema describes it." }]
 }
 ```
 
 `code` is what a program matches on: it is the same on every installation, and `type` is always
-`about:blank`. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
+`about:blank`. `requestId` is the id of the request, also in the `X-Request-Id` header of every
+answer and on the server's [log line](operations.md#correlation): quote it when you report a
+problem. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
 fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget` and
 `issues`.
 
 | Status | When |
 | --- | --- |
 | 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax` |
+| 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
+| 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed |
+| 429 | a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping` |
 
 ## The time limit
 
@@ -150,11 +161,75 @@ waits and renders within `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
 at most that long for its answer, counted from when its body has been read. Past it, the answer
 is 422 with the code `job-timeout`; its `detail` says whether the request was still waiting for its
-turn or which step was running. A caller that goes away while it waits leaves the wait list; a
-render that has started runs to its end.
+turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
+while it waits leaves the wait list; a render that has started runs to its end.
 
 How many renders run at once, how many may wait, and the answer for a full wait list come with
 [#33](https://github.com/eizedev/pagestone/issues/33).
+
+## Jobs
+
+A report that takes longer than a caller can wait renders as a job. The caller picks the route:
+`/v1/render` holds the connection until the PDF is ready, `/v1/jobs` answers at once and the
+caller fetches the PDF later. A job takes the same body as `/v1/render`, is checked the same way
+(an invalid request gets 422 and creates no job), and waits for its turn with the other renders.
+
+```bash
+curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/jobs
+curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>
+curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>/result --output report.pdf
+```
+
+`POST /v1/jobs` answers 202 with `Location: /v1/jobs/<id>` and the job's status. The status names
+the job's `state`: `queued`, `running`, then `succeeded`, `failed` or `cancelled`. While the job
+waits or runs, the answer has `Retry-After` with the seconds to wait before asking again.
+
+```json
+{
+  "id": "G7nqkK2v1wq0b8Qy4m3ZrA",
+  "state": "succeeded",
+  "createdAt": "2026-12-18T09:00:00.000Z",
+  "startedAt": "2026-12-18T09:00:00.120Z",
+  "finishedAt": "2026-12-18T09:02:41.500Z",
+  "expiresAt": "2026-12-18T10:02:41.500Z",
+  "result": { "bytes": 1843200 }
+}
+```
+
+A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
+with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
+[log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
+succeeded, and 409 before that. Fetching it neither keeps nor removes it. `DELETE` cancels a job
+that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
+shortly after. On a finished job it removes the job and its PDF.
+
+The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
+
+- **Time.** A job renders within `jobs.timeoutMs`, 5 min by default; the wait for its turn does not
+  count. `limits.jobTimeoutMs` stays the limit of `/v1/render`.
+- **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
+  from its end. After that, every route of the job answers 404.
+- **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. The server
+  creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
+  a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
+  finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
+  temporary folder at each start and removes it when it stops; a server that is killed leaves it
+  behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
+  server's user; on Kubernetes, an init container can run `chmod 700` on it.
+- **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
+  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
+  expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
+
+Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
+their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
+request again. A render stops within moments, except while it reads the data or renders one block,
+which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
+
+Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
+exist. Until the server signs callers in ([#34](https://github.com/eizedev/pagestone/issues/34),
+[#35](https://github.com/eizedev/pagestone/issues/35)), all callers are the same one, and the job's
+id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
 
 ## The OpenAPI document
 

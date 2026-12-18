@@ -162,7 +162,15 @@ suite("the start", () => {
   test("does not start on a wrong setting, exit code 2", async () => {
     const [code, stderr] = await refused({ PAGESTONE_SERVER_PORT: "http" });
     assert.equal(code, 2);
-    assert.match(stderr, /PAGESTONE_SERVER_PORT: "http" is not a whole number from 1 to 65535/);
+    // a JSON line, as standard error here is no terminal
+    const [, problem] = stderr
+      .trimEnd()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { msg: string });
+    assert.equal(
+      problem?.msg,
+      'PAGESTONE_SERVER_PORT: "http" is not a whole number from 1 to 65535.',
+    );
   });
 
   test("refuses an address beyond loopback without sign-in, unless the operator allows it", async () => {

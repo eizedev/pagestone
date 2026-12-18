@@ -1,7 +1,9 @@
-// The one render of the server: what /v1/render answers with, and what the jobs of #32 and the
-// MCP server will run. A render waits for a place (slots.ts), and the wait counts against its time
-// limit, limits.jobTimeoutMs, so a caller waits at most that long for an answer. Past it, the
-// render fails with `job-timeout`, the same code whether it was still waiting or already printing.
+// The one render of the server: what /v1/render answers with, what the jobs of #32 run
+// (jobs/jobs.ts), and what the MCP server will run. A synchronous render waits for a place
+// (slots.ts), and the wait counts against its time limit, limits.jobTimeoutMs, so a caller waits at
+// most that long for an answer. Past it, the render fails with `job-timeout`, the same code whether
+// it was still waiting or already printing. A job waits without a connection, so only its render
+// counts against its own limit, jobs.timeoutMs.
 import {
   JobTimeoutError,
   renderOptionsOf,
@@ -27,13 +29,14 @@ export interface Renderer {
 /**
  * The PDF of a checked request, rendered once a place is free and within the time limit from the
  * moment it was asked for. `signal` aborts the wait when the caller goes away; a render that has
- * started runs to its end, as renderPdf takes no signal of a caller.
+ * started runs to its end. Past the limit it fails with a JobTimeoutError.
  */
 export async function render(
-  { request, contents }: Sent,
-  { engine, settings, branding, logo, slots }: Renderer,
+  sent: Sent,
+  renderer: Renderer,
   signal: AbortSignal,
 ): Promise<Uint8Array> {
+  const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
   const asked = performance.now();
   const timer = new AbortController();
@@ -51,15 +54,7 @@ export async function render(
     signal.throwIfAborted();
     const left = Math.floor(limit - (performance.now() - asked));
     if (left < 1) throw new JobTimeoutError("queue", limit);
-    return await renderPdf(request, {
-      ...renderOptionsOf(settings),
-      timeoutMs: left,
-      engine,
-      mermaid: engine,
-      contents,
-      branding,
-      ...(logo === undefined ? {} : { logo }),
-    });
+    return await renderNow(sent, renderer, left);
   } catch (error) {
     // the limit the operator set, not the time that was left of it
     if (error instanceof JobTimeoutError) throw new JobTimeoutError(error.step, limit);
@@ -67,4 +62,26 @@ export async function render(
   } finally {
     release();
   }
+}
+
+/**
+ * The PDF of a checked request with the server's settings, branding and logo, rendered at once
+ * within `timeoutMs`. `signal` stops it, as the time limit does: a job its caller cancels.
+ */
+export function renderNow(
+  { request, contents }: Sent,
+  { engine, settings, branding, logo }: Renderer,
+  timeoutMs: number,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
+  return renderPdf(request, {
+    ...renderOptionsOf(settings),
+    timeoutMs,
+    engine,
+    mermaid: engine,
+    contents,
+    branding,
+    ...(logo === undefined ? {} : { logo }),
+    ...(signal === undefined ? {} : { signal }),
+  });
 }

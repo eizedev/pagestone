@@ -2,6 +2,7 @@
 // defaults, whatever the check lets through the engine accepts, and a later source wins. Each
 // source has its own file: environment, file and load (the configuration file on disk).
 import assert from "node:assert/strict";
+import { isAbsolute } from "node:path";
 import { suite, test } from "node:test";
 import { checkBlockLimits } from "../../../src/engine/blocks/limits.ts";
 import { printBudget } from "../../../src/engine/budget.ts";
@@ -183,5 +184,67 @@ suite("the server's settings", () => {
     );
     const file = settingsFromObject({ server: { port: "80", allowUnauthenticated: "true" } }, "c");
     assert.equal(file.problems.length, 2);
+  });
+});
+
+suite("the jobs' settings", () => {
+  test("take an absolute folder and the limits, and refuse a folder that is not one", () => {
+    const dir = isAbsolute("/srv/jobs") ? "/srv/jobs" : "C:\\jobs";
+    const env = settingsFromEnvironment({
+      PAGESTONE_JOBS_DIR: dir,
+      PAGESTONE_JOBS_TTL_MS: "1000",
+      PAGESTONE_JOBS_MAX_PER_OWNER: "3",
+    });
+    assert.deepEqual(env.problems, []);
+    const { jobs } = settingsOf(env);
+    assert.equal(jobs.dir, dir);
+    assert.equal(jobs.ttlMs, 1000);
+    assert.equal(jobs.maxPerOwner, 3);
+    assert.equal(jobs.timeoutMs, 300_000);
+    assert.equal(settingsOf(settingsFromObject({}, "c")).jobs.dir, "");
+    const wrong = settingsFromObject({ jobs: { dir: "jobs" } }, "c");
+    assert.deepEqual(
+      wrong.problems.map(({ message }) => message),
+      ['"jobs" is not the absolute path of a folder.'],
+    );
+    const control = settingsFromEnvironment({ PAGESTONE_JOBS_DIR: `${dir}\u0007x` });
+    assert.equal(control.problems.length, 1);
+  });
+});
+
+suite("the log's settings", () => {
+  test("log every request at info, in the format auto picks, with the address, by default", () => {
+    assert.deepEqual(settingsWith().log, { level: "info", format: "auto", address: "on" });
+  });
+
+  test("take one of their words, from a variable or the file", () => {
+    const env = settingsFromEnvironment({
+      PAGESTONE_LOG_LEVEL: "warn",
+      PAGESTONE_LOG_FORMAT: "json",
+      PAGESTONE_LOG_ADDRESS: "off",
+    });
+    assert.deepEqual(settingsOf(env).log, { level: "warn", format: "json", address: "off" });
+    const file = settingsFromObject({ log: { level: "off" } }, "config.json");
+    assert.deepEqual(settingsOf(file).log, { level: "off", format: "auto", address: "on" });
+  });
+
+  test("refuse any other word, its case too, and a value that is no text", () => {
+    const env = settingsFromEnvironment({
+      PAGESTONE_LOG_LEVEL: "verbose",
+      PAGESTONE_LOG_FORMAT: "JSON",
+      PAGESTONE_LOG_ADRESS: "off",
+    });
+    assert.deepEqual(
+      env.problems.map(({ source, message }) => `${source}: ${message}`),
+      [
+        'PAGESTONE_LOG_LEVEL: "verbose" is not one of debug, info, warn, error, off.',
+        'PAGESTONE_LOG_FORMAT: "JSON" is not one of auto, text, json.',
+        "PAGESTONE_LOG_ADRESS: There is no such setting. Did you mean PAGESTONE_LOG_ADDRESS?",
+      ],
+    );
+    const file = settingsFromObject({ log: { address: true } }, "c");
+    assert.deepEqual(file.problems, [
+      { source: "c, log.address", message: "true is not one of on, off." },
+    ]);
   });
 });

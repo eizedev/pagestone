@@ -24,6 +24,25 @@ All notable changes to Pagestone are listed here. The format follows
   server listens. It refuses an address beyond loopback while it has no sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
+  202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
+  `DELETE /v1/jobs/{id}` cancels or removes it. Once the server signs callers in, only the caller
+  that created a job sees it; until then its id is the secret. The
+  new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
+  `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
+  and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
+  of `/v1/render` points to the jobs. The log names a job by its `jobId` on the lines of its
+  requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
+  new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
+  them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The REST server logs one line per event to standard error, in pivotkit's format. It writes a
+  line when it starts, is ready and stops, one per request but the health probes, and why it
+  does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as
+  `requestId`; a W3C `traceparent` gives the line's `traceId`. The new settings `log.level`,
+  `log.format` and `log.address` (`PAGESTONE_LOG_` variables) set what it writes, and the
+  container image writes JSON. A line never holds the path, the query, a header's value or the
+  body of a request. [Operations and logs](https://pagestone.dev/reference/operations/)
+  describes the lines ([#268](https://github.com/eizedev/pagestone/issues/268)).
 - A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
   title: its own, in the new field `logo`, else the operator's, from the new
   [branding setting](https://pagestone.dev/reference/branding/) `logo`
@@ -60,6 +79,11 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
+  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
+  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  process, and CI scans every image for vulnerabilities
+  ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
   10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its

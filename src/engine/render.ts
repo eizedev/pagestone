@@ -52,6 +52,11 @@ export interface RenderOptions {
    * shows it.
    */
   readonly logo?: Picture;
+  /**
+   * Stops the render when it aborts, as its time limit does, and the render rejects with the
+   * signal's reason: a REST job its caller cancels (#32).
+   */
+  readonly signal?: AbortSignal;
 }
 
 /**
@@ -99,6 +104,6 @@ export async function renderPdf(
         return options.engine.print(html, title === undefined ? print : { ...print, title });
       });
     },
-    { timeoutMs },
+    { timeoutMs, signal: options.signal },
   );
 }

@@ -1,6 +1,6 @@
 // Writes the tables of the operator's settings into docs/reference/configuration.md, each
 // between its marker comment and the end marker, from SETTINGS (src/engine/settings/settings.ts):
-// the limits of a render, then the server's own settings. The prose around them is written by
+// the limits of a render, then the server's own settings, then its log's. The prose around them is written by
 // hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,6 +20,8 @@ export const STARTS = {
   limits: "<!-- The table below is written by npm run settings. Do not edit it by hand. -->",
   server:
     "<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->",
+  jobs: "<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->",
+  log: "<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -31,7 +33,7 @@ const CEILINGS_ISSUE = 237;
 /** A number as the docs write it, with the unit its key names in words. */
 function amount(key: string, value: number): string {
   // a port is a name more than an amount: 8080, not 8,080
-  if (!key.startsWith("limits.")) return String(value);
+  if (key.startsWith("server.")) return String(value);
   const plain = value.toLocaleString("en-US");
   if (key.endsWith("Bytes") && value >= MIB && value % MIB === 0) {
     return `${plain} (${String(value / MIB)} MiB)`;
@@ -49,13 +51,24 @@ const range = ({ key, min, max }: IntegerSetting) =>
 /** A setting's default as the table writes it. */
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
+  if (setting.kind === "folder") return "a new folder under the system's temporary folder";
   return `\`${String(setting.default)}\``;
 }
 
 /** What a setting allows, as the table states it. */
 function allowed(setting: Setting): string {
-  if (setting.kind === "integer") return range(setting);
-  return setting.kind === "boolean" ? "`true` or `false`" : "an IP address or a host name";
+  switch (setting.kind) {
+    case "integer":
+      return range(setting);
+    case "boolean":
+      return "`true` or `false`";
+    case "host":
+      return "an IP address or a host name";
+    case "choice":
+      return setting.values.map((value) => `\`${value}\``).join(", ");
+    case "folder":
+      return "the absolute path of a folder";
+  }
 }
 
 /** What is known of the setting's ceiling, with the issue that measures it. */
