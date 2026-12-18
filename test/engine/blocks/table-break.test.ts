@@ -43,15 +43,31 @@ const request = (lines: number): RenderRequest => ({
   },
 });
 
-/** The page each of these texts first shows on: the heading, every row's name, the total. */
+/**
+ * The page each line first shows on, by the start of the line: the heading, every row's name, the
+ * total. The runs of a line are joined without spaces, since Chromium on Linux splits words into
+ * runs of their own (margins.ts).
+ */
 async function pagesOf(pdf: Uint8Array): Promise<Map<string, number>> {
   const document = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
+  const labels = [...rows.map((row) => row.name), "Tickets", "Total"];
   const pages = new Map<string, number>();
   for (let number = 1; number <= document.numPages; number++) {
     const page = await document.getPage(number);
+    const lines = new Map<number, { x: number; text: string }[]>();
     for (const item of (await page.getTextContent()).items) {
-      if (!("str" in item) || !/^(row\d\d|Tickets|Total)$/.test(item.str)) continue;
-      if (!pages.has(item.str)) pages.set(item.str, number);
+      if (!("str" in item)) continue;
+      const y = Math.round(item.transform[5] as number);
+      lines.set(y, [...(lines.get(y) ?? []), { x: item.transform[4] as number, text: item.str }]);
+    }
+    for (const runs of lines.values()) {
+      const line = runs
+        .sort((a, b) => a.x - b.x)
+        .map(({ text }) => text)
+        .join("")
+        .replace(/\s+/gu, "");
+      const label = labels.find((each) => line.startsWith(each));
+      if (label !== undefined && !pages.has(label)) pages.set(label, number);
     }
   }
   return pages;
