@@ -63,8 +63,8 @@ Two tests hold this:
   socket connection and DNS lookup of the process's main thread throws
   ([`test/engine/offline.test.ts`](https://github.com/eizedev/pagestone/blob/main/test/engine/offline.test.ts)).
 - The container image's check in CI prints the example of each built-in template in a container
-  without a network, where nothing of Pagestone, its template worker and its browser included, can
-  connect. The server in that container serves its schemas and renders
+  without a network, where no part of Pagestone can connect, its template worker and its browser
+  included. The server in that container serves its schemas and renders
   ([`ci.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/ci.yml), job
   `image`).
 

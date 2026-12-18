@@ -75,9 +75,9 @@ too.
 | `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
-method 405 with the code `method-not-allowed` and an `Allow` header. Every answer has
-`Cache-Control: no-store`, as none is to be stored, but the schemas, which a cache may keep
-([the schemas](#the-schemas)). A request Node.js cannot read as HTTP at all is answered by Node.js
+method 405 with the code `method-not-allowed` and an `Allow` header. Every answer but a
+schema has `Cache-Control: no-store`, since none is to be stored; a schema has `no-cache`, so a
+cache may keep it ([the schemas](#the-schemas)). A request Node.js cannot read as HTTP at all is answered by Node.js
 itself, without a body. Health probes and the schemas use `GET`: `HEAD` answers 405.
 
 ## Sending a request

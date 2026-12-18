@@ -1,11 +1,11 @@
 // Pagestone works without a network (#39, decision 0002): validation and a render with the
 // default settings make no connection. While this test runs, fetch, every socket's connect and the
 // DNS lookups of the main thread throw: tls, http and undici connect through net.Socket too. The
-// template worker (templates/worker.ts) has a realm of its own, which these mocks do not reach;
-// the container check below covers it with the rest. The test renders a request with every block type, a diagram included, and the
-// example of each built-in template with the real print browser. The browser is held to data:
-// URLs on its own (docs/concepts/printing.md); the container image's job in CI prints the same
-// examples in a container without a network (.github/workflows/ci.yml).
+// test renders a request with every block type, a diagram included, and the example of each
+// built-in template with the real print browser. The template worker (templates/worker.ts) has a
+// realm of its own, which these mocks do not reach, and the browser is held to data: URLs on its
+// own (docs/concepts/printing.md); the container image's job in CI covers both, as it prints the
+// same examples in a container without a network (.github/workflows/ci.yml).
 import assert from "node:assert/strict";
 import dns from "node:dns";
 import net from "node:net";
