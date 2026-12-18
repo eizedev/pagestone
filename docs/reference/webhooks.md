@@ -130,8 +130,8 @@ A webhook never reaches the server's own host or private network:
   well-known prefixes, 6to4, Teredo). No setting allows them.
 - **What it can reach**: any public address, including other hosts of the operator's with public
   addresses, and, when the server runs in a container, the public address of the host it runs on. On an IPv6
-  network whose DNS64 uses a prefix of its own, a name can carry a private IPv4 address in an
-  address that looks public. In each case, set `webhooks.allowedHosts`.
+  network whose DNS64 uses a prefix of its own, or on a host with an ISATAP tunnel, a name can
+  carry a private IPv4 address in an address that looks public. In each case, set `webhooks.allowedHosts`.
 - **Where it is checked**: in the connection's own DNS lookup, so a name that answers differently
   the second time cannot pass, and once more on the address the socket reached. A name with one
   refused address among others is refused. An IP address in the address is refused when the job
