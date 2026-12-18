@@ -87,9 +87,8 @@ A report draws at most 20 diagrams, counted before the first is drawn: that is p
 against the budget's `totalSvgBytes` before the SVG check reads them, with those of the SVG blocks.
 A report draws its diagrams one after the other, before its blocks render, within the time limit of
 the whole render. Each diagram is one job of the shared browser, like a print; across renders, the
-limit on parallel jobs ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw
-at once. Chromium bounds the memory of each page, and a page that runs out crashes and fails its
-block.
+server's slots ([capacity](../reference/operations.md#capacity)) bound how many draw at once.
+Chromium bounds the memory of each page, and a page that runs out crashes and fails its block.
 
 ## Errors
 

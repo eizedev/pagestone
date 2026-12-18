@@ -4,12 +4,14 @@
 // jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
 // that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
 // jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
-// `onFinished`, the wait list of #33 through the renderer's places.
+// `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
+// counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
-import { HttpProblem, problemOfError, type Problem } from "../problem.ts";
+import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
+import { retryAfter } from "../render-times.ts";
 import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
@@ -123,9 +125,11 @@ export class Jobs {
     }
     const queued = all.filter((job) => job.state === "queued");
     if (queued.length >= maxQueued) {
+      // a waiting job starts, and frees its place, once a slot comes free
+      const { slots, times } = this.#renderer;
       throw busy(
         `${String(maxQueued)} jobs wait already, the most jobs.maxQueued allows.`,
-        secondsUntil(now + timeoutMs, now),
+        retryAfter(times.waitMs(0, slots.count, slots.full)),
       );
     }
     const stored = all.filter((job) => job.bytes !== undefined);
@@ -141,7 +145,10 @@ export class Jobs {
   async #run(record: JobRecord, sent: Sent, signal: AbortSignal): Promise<void> {
     let finished: JobRecord;
     try {
-      const release = await this.#renderer.slots.take(signal);
+      const release = await this.#renderer.slots.take(signal, {
+        caller: record.owner,
+        bounded: false,
+      });
       try {
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
         const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
@@ -244,11 +251,6 @@ export class Jobs {
     await Promise.allSettled([...this.#runs]);
     await this.#store.close();
   }
-}
-
-/** The answer to a job past a limit: wait and send it again. */
-function busy(detail: string, retryAfter: string): HttpProblem {
-  return new HttpProblem(429, { code: "server-busy", detail }, { "retry-after": retryAfter });
 }
 
 /** Why a finished job has no PDF when the stored PDFs had no room for it. */

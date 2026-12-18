@@ -11,6 +11,7 @@ import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import type { RenderOptions } from "../render.ts";
@@ -102,6 +103,8 @@ export interface Settings {
    * must not stand in for the rest.
    */
   readonly blockLimits: Partial<BlockLimits>;
+  /** How many renders the REST server runs at once, and how many may wait (#33). */
+  readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
   readonly server: ServerSettings;
   /** The jobs of the REST server (#32). */
@@ -296,18 +299,20 @@ export function isHost(value: string): boolean {
 }
 
 /**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"). A job is for a
- * report too slow for a waiting connection, so it gets five times the 60 s of a synchronous render,
- * a first value until #33 measures one. A result is kept one hour (#32). The counts bound what
- * grows with the jobs: a waiting job holds its request in memory, up to limits.requestBytes, and a
- * stored PDF its disk, up to 256 MiB, the limit of the PDF check.
+ * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
+ * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
+ * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
+ * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
+ * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
+ * at the limit of the PDF check. In the container image they are in its temporary folder, which
+ * is memory, so they count against the container's memory limit.
  */
 const JOB_DEFAULTS: JobSettings = {
   timeoutMs: 5 * JOB_LIMITS.timeoutMs,
   ttlMs: 60 * 60 * 1000,
   dir: "",
   maxQueued: 20,
-  maxStoredBytes: 1024 * 1024 * 1024,
+  maxStoredBytes: 256 * 1024 * 1024,
   maxPerOwner: 10,
 };
 
@@ -360,6 +365,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       1,
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
     ),
+  ),
+  setting(`${GROUP}.concurrency.slots`, CONCURRENCY_DEFAULTS.slots, 0, CONCURRENCY_DOCS),
+  setting(`${GROUP}.concurrency.waitList`, CONCURRENCY_DEFAULTS.waitList, 0, CONCURRENCY_DOCS),
+  setting(
+    `${GROUP}.concurrency.waitPerCaller`,
+    CONCURRENCY_DEFAULTS.waitPerCaller,
+    1,
+    CONCURRENCY_DOCS,
   ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
@@ -432,6 +445,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
+    concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
