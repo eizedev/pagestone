@@ -74,7 +74,7 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked as met.
+This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a check, as met.
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -88,11 +88,15 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
-- A met target is marked by a bar in the colour `status.ok` of the design, a missed one by a bar in
-  `status.bad`. The status colours are for graphics, not for text, so the deviation stays in the
-  text colour. In black and white the bar looks the same either way. The deviation's sign gives the
-  direction only: with `better: lower`, a plus is a miss. Write the target's `label` so that it
-  says which way is better, such as `Target (at most)`.
+- A met target is marked twice: by a check after the deviation and by a bar in the colour
+  `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
+  cross are drawn in the target's text colour and need no font, so they read in black and white and
+  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
+  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
+  the deviation stays in the text colour.
+- The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
+  cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
+  reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table
@@ -190,12 +194,12 @@ chunk starts in the middle of a page, the heading shows there once more.
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
 differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together, and its text blocks at most 20,000 text elements. That is the report's
-print budget, and the [limits](../concepts/limits.md) page says where its defaults come from. In the
-container measurement there, a table of five columns reaches the page limit before the cell limit. A
-table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table over a limit
-fails as a whole: Pagestone never prints part of the rows as if they were all. Set `limit` to show
-the first rows only.
+and text blocks together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That
+is the report's print budget, and the [limits](../concepts/limits.md) page says where its defaults
+come from. In the container measurement there, a table of five columns reaches the page limit before
+the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table
+over a limit fails as a whole: Pagestone never prints part of the rows as if they were all. Set
+`limit` to show the first rows only.
 
 ## Pivot
 

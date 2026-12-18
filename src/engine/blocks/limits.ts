@@ -2,7 +2,7 @@
 // caller's report and data, so what it prints and the HTML it makes are bounded. The report's print
 // budget (../budget.ts) bounds what all blocks print together; these limits are a second guard per
 // block, set so that one block cannot print more than the budget allows by default. renderPdf
-// takes them in its options, and the server fills those from its settings (src/server/settings.ts).
+// takes them in its options, filled from the operator's settings (settings/settings.ts).
 // DATA_LIMITS (data/limits.ts) bound what is read; these bound what is printed.
 
 export interface BlockLimits {

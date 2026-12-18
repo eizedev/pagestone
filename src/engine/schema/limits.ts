@@ -4,7 +4,7 @@
 // docs/reference/schemas.md lists them for callers.
 //
 // These limits bound what one document may hold. The limits an operator sets, such as the size of
-// a request and the pages of a report, are the server's settings (src/server/settings.ts); the size, rows
+// a request and the pages of a report, are the operator's settings (settings/settings.ts); the size, rows
 // and columns of a data set are the data readers' (data/limits.ts), also for content inline.
 
 import { BLOCK_LIMITS, base64Length } from "../blocks/limits.ts";

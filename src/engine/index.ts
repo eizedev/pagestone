@@ -196,6 +196,7 @@ export {
   type TemplateField,
 } from "./templates/catalogue.ts";
 export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export type { TemplatePage } from "./templates/page-room.ts";
 export {
   TEMPLATE_LIMITS,
   TemplateError,

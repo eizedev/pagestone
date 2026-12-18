@@ -64,6 +64,7 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | [why](../concepts/index.md#the-time-limit-of-a-render) |
 | `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.pages` | `PAGESTONE_LIMITS_BUDGET_PAGES` | 100 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.images` | `PAGESTONE_LIMITS_BUDGET_IMAGES` | 20 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalImagePixels` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS` | 50,000,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |

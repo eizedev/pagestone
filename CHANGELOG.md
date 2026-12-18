@@ -15,6 +15,9 @@ All notable changes to Pagestone are listed here. The format follows
   them with `settings-invalid` and every problem, with where it was set. The
   [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
   default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting
@@ -71,12 +74,18 @@ All notable changes to Pagestone are listed here. The format follows
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   The HTML elements of all text blocks count against 20,000, since laying out text costs
   Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  The sanitised HTML of all text blocks counts against 2 MiB, since long paragraphs cost memory
+  by their bytes with few elements ([#205](https://github.com/eizedev/pagestone/issues/205)).
   A report over the budget fails with `report-too-large` before Chromium is touched, naming the
-  setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults come from measurements, mostly in a container, so that one job fits in a
-  slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
-  most 20,000 table cells, in HTML as in Markdown
-  ([#100](https://github.com/eizedev/pagestone/issues/100)).
+  setting, its limit and what was counted. The rows of tables and pivots count towards the pages
+  first, each at least one line of the design's body text high. A report whose rows alone fill
+  more pages than the limit fails before Chromium too. A template opts in with its `page` field
+  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page
+  past the page limit. The defaults come from measurements, mostly in a container, so that one job
+  fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows,
+  and a text block at most 20,000 table cells, in HTML as in Markdown
+  ([#100](https://github.com/eizedev/pagestone/issues/100),
+  [#129](https://github.com/eizedev/pagestone/issues/129)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the

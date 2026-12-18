@@ -6,7 +6,12 @@
 // (LiquidJS's outputEscape would write the markup as text). The strings are plain data, so they
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
-import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
+import {
+  besideOthers,
+  ReportTooLargeError,
+  type BudgetCounter,
+  type CountedSetting,
+} from "../budget.ts";
 import { ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
@@ -53,8 +58,10 @@ const RENDERERS: Renderers = {
   lineitems: renderLineItems,
   diagram: renderDiagram,
   chart: renderChartBlock,
-  columns: (block, context) =>
-    renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
+  columns: (block, context) => {
+    const beside = inColumn(context);
+    return renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, beside)));
+  },
   pagebreak: renderPagebreak,
   cover: renderCover,
 };
@@ -186,6 +193,7 @@ export async function renderBlockInTurns(
   }
   // the widths first, as renderColumns checks them before it renders a block
   columnShares(block);
+  const beside = inColumn(context);
   const rendered = new Map<string, Html>();
   for (const [i, column] of block.columns.entries()) {
     for (const [j, inner] of column.blocks.entries()) {
@@ -193,7 +201,7 @@ export async function renderBlockInTurns(
       await turn();
       rendered.set(
         place,
-        inBlock(place, () => renderOne(inner, context)),
+        inBlock(place, () => renderOne(inner, beside)),
       );
     }
   }
@@ -201,6 +209,12 @@ export async function renderBlockInTurns(
   const html = renderColumns(block, (_inner, place) => rendered.get(place) ?? markup``);
   checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
   return html.text;
+}
+
+/** The context of a block in a column: its rows share their height with the blocks beside it. */
+function inColumn(context: BlockContext): BlockContext {
+  const { budget } = context;
+  return budget === undefined ? context : { ...context, budget: besideOthers(budget) };
 }
 
 /** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */

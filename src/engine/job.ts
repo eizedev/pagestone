@@ -3,8 +3,8 @@
 // one AbortSignal that every step gets: when the deadline passes, the signal aborts, and each step
 // stops what it started (a template worker, a browser context with its page) before it rejects.
 // The shared browser stays. The job then fails with a JobTimeoutError that names the step that was
-// running. The code that renders passes the limit; the server takes it from its
-// settings (src/server/settings.ts).
+// running. The code that renders passes the limit, from the operator's
+// settings (settings/settings.ts).
 
 /** The limit of one job. */
 export interface JobLimits {
