@@ -494,6 +494,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
+  `jobs-store-full`, as the problems page says, instead of an internal error
+  ([#410](https://github.com/eizedev/pagestone/issues/410)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).

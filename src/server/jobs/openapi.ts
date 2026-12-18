@@ -38,7 +38,7 @@ export const JOB: object = {
     problem: {
       ...PROBLEM,
       description:
-        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it.",
+        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it, or jobs-store-full when its PDF was not kept.",
       required: PROBLEM.required.filter((field) => field !== "requestId"),
     },
     webhook: {
