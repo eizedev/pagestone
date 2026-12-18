@@ -8,6 +8,7 @@ description: Every code Pagestone answers with, errors and warnings together - i
 Pagestone prints where it can, warns about what prints but looks poor, and fails only where it
 cannot print the request as sent. Every error and every warning has a code that stays the same on
 every installation: match on the code, not on the message. This page lists every code. The command
+`pagestone explain <code>` prints the same entry, with an example where one helps.
 
 ## Levels
 
@@ -185,6 +186,7 @@ the command line, in Problem Details.
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
 | <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
+| <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
 | <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
 | <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |

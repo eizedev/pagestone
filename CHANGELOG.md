@@ -18,6 +18,10 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- `pagestone explain <code>` prints a code's entry of the problems page: its level, what happened,
+  what to do, an example where one helps and the docs link, with `--json` as one object. A name
+  that is no code fails with `code-unknown` and names the nearest codes
+  ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
