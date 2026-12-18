@@ -35,6 +35,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
   Chinese ones. It says how many, never which, and its hint says that a font of the machine may
   still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
+- The warning `text-too-small`: a design sets `font.size.small` or `font.size.chart` below 7 pt,
+  so its smallest text is hard to read on paper. It sits at the token
+  ([#435](https://github.com/eizedev/pagestone/issues/435)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
@@ -223,6 +226,9 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+- A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
+  from the command line, the REST service and an MCP client, and a quick start in the README
+  ([#448](https://github.com/eizedev/pagestone/issues/448)).
 - An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
   `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
   restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
@@ -515,6 +521,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
+  of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
+  another font. Sequence diagrams print their actors, messages and notes in the body size instead
+  of 16px, and timeline diagrams lay out their nodes for the body size
+  ([#426](https://github.com/eizedev/pagestone/issues/426)).
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).

@@ -1,24 +1,20 @@
 ---
 title: Getting started
-description: How to install Pagestone and print a first PDF. Pagestone has no release yet.
+description: How to install Pagestone and print a first PDF, how it reports problems, and what it takes on disk. Pagestone has no release yet.
 ---
 
 # Getting started
 
-Pagestone has no release yet, so there is nothing to install. The first release, 0.1.0, comes as
-the npm package `pagestone` and a container image, on Node.js 24.15 or later.
+Pagestone has no release yet, so it is built from the repository for now. The first release, 0.1.0,
+comes as the npm package `pagestone` and a container image, on Node.js 24.15 or later.
 
-This section will hold one path per way in, each ending with a first PDF:
+Each way in ends with a first PDF:
 
-- the [container image](container.md), for operators, built from the repository until the release,
-  and an untested [Kubernetes](kubernetes.md) example
-- the command line, for scripts and CI
-- the REST service, for applications: started with `pagestone-server`
-  ([REST API](../reference/rest-api.md#starting-the-server))
-- the MCP server, for AI clients: `pagestone mcp`, or `/mcp` of the REST service
-  ([MCP tools](../reference/mcp.md))
-
-The [milestones](https://github.com/eizedev/pagestone/milestones) show when each one arrives.
+- the [quick start](quick-start.md): the [command line](quick-start.md#command-line) for scripts
+  and CI, the [REST service](quick-start.md#rest) for applications, and
+  [MCP](quick-start.md#mcp) for AI clients
+- the [container image](container.md), for operators, and an untested [Kubernetes](kubernetes.md)
+  example
 
 ## How Pagestone reports problems
 
