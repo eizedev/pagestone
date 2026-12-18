@@ -95,7 +95,7 @@ export function check(
   signal: AbortSignal,
   caller: string,
 ): Promise<readonly RenderWarning[]> {
-  const options = { ...renderOptionsOf(renderer.settings), contents };
+  const options = { ...renderOptionsOf(renderer.settings), contents, branding: renderer.branding };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left }),
   );

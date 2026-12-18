@@ -23,7 +23,8 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
   webhooks:
     "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
-  render: "How every render answers what looks poor: from which level it fails instead of printing.",
+  render:
+    "How every render answers what looks poor: from which level it fails instead of printing.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */

@@ -126,6 +126,7 @@ suite("what renderPdf gets", () => {
       timeoutMs: JOB_LIMITS.timeoutMs,
       budget: PRINT_BUDGET,
       blockLimits: {},
+      failOn: "critical",
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });

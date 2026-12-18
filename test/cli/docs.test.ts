@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { helpText } from "../../src/cli/help.ts";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { codeEntry } from "../../src/engine/index.ts";
 import { jsonBlocks, read } from "../engine/docs-pages.ts";
 import { pagestone } from "./run.ts";
 
@@ -31,23 +32,24 @@ test("the page lists every exit code, in order", async () => {
 
 test("the page lists every option of the help", async () => {
   const listed = (await table("Options")).map(([option]) => option).join(" ");
-  const help = ["overview", "render", "validate", "install-browser", "token"] as const;
+  const help = ["overview", "render", "validate", "explain", "install-browser", "token"] as const;
   const options = new Set(
     help.flatMap((topic) => helpText(topic, "x").match(/--[a-z][a-z-]*/g) ?? []),
   );
   for (const option of options) assert.ok(listed.includes(`\`${option}`), option);
 });
 
-test("the page lists every code the command line gives itself", async () => {
-  const listed = (await table("Errors")).map(([code]) => code?.replaceAll("`", ""));
-  const source = ["problems.ts", "files.ts", "commands.ts", "browser.ts"]
+test("the catalogue of codes explains every code the command line gives itself", () => {
+  const source = ["problems.ts", "files.ts", "commands.ts", "browser.ts", "explain.ts"]
     .map((file) => readFileSync(new URL(`../../src/cli/${file}`, import.meta.url), "utf8"))
     .join("\n");
   const used = new Set(
     [...source.matchAll(/(?:code: |fileError\(\s*)"([a-z-]+)"/g)].map(([, code]) => code),
   );
   assert.ok(used.size > 5, [...used].join(", "));
-  for (const code of used) assert.ok(listed.includes(code), `${String(code)} on the page`);
+  for (const code of used) {
+    assert.ok(codeEntry(code ?? ""), `${String(code)} in the catalogue`);
+  }
 });
 
 test("the example error is what validate writes for an invalid request", async () => {

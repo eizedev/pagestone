@@ -2,13 +2,7 @@
 // values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import {
-  ChartError,
-  renderBlock,
-  type Block,
-  type Cell,
-  type Table,
-} from "../../../src/engine/index.ts";
+import { renderBlock, type Block, type Cell, type Table } from "../../../src/engine/index.ts";
 import type { ChartBlock } from "../../../src/engine/schema/types.ts";
 import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";

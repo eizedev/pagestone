@@ -277,7 +277,9 @@ export class Jobs {
     const bytes = pdf.byteLength;
     return this.#finish(
       id,
-      warnings.length === 0 ? { state: "succeeded", bytes } : { state: "succeeded", bytes, warnings },
+      warnings.length === 0
+        ? { state: "succeeded", bytes }
+        : { state: "succeeded", bytes, warnings },
       ttlMs,
     );
   }

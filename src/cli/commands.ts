@@ -143,12 +143,13 @@ export async function validate(
   request: string,
   flags: DataFlags,
   io: Io,
-  settings: Settings,
+  { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
   const parsed = await readRequest(request, io, settings.requestBytes);
   const contents = await readData(files, await rootOf(request, flags));
-  const warnings = await checkRender(parsed, { ...optionsOf(settings, flags), contents });
+  const options = { ...optionsOf(settings, flags), contents, branding };
+  const warnings = await checkRender(parsed, options);
   if (warnings.length > 0) flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
   return EXIT_CODES.ok;

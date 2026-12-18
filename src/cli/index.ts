@@ -1,6 +1,6 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, `token new` makes an API token for the
-// REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
+// `install-browser` installs the print browser once, `explain` prints what a code means, `token new`
+// makes an API token for the REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
@@ -8,6 +8,8 @@ import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
+import { explainText } from "./explain.ts";
+import { jsonLine, textLines } from "./output.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
@@ -19,7 +21,6 @@ import {
   FAIL_ON,
   packageVersion,
   resolveBranding,
-  UNPRINTABLE,
   type Branding,
   type FailOn,
   type RenderWarning,
@@ -56,6 +57,7 @@ const OPTIONS = {
     "dry-run": { type: "boolean" },
     check: { type: "boolean" },
   },
+  explain: COMMON,
   token: {
     ...COMMON,
     name: { type: "string" },
@@ -68,24 +70,6 @@ type Command = keyof typeof OPTIONS;
 
 const isCommand = (word: string | undefined): word is Command =>
   word !== undefined && Object.hasOwn(OPTIONS, word);
-
-/** `value` as one line of JSON. */
-function jsonLine(value: object): string {
-  // JSON escapes C0 controls itself; C1 controls and formatting characters are escaped here too
-  const escaped = JSON.stringify(value).replace(
-    UNPRINTABLE,
-    // every UTF-16 unit, so a character outside the BMP stays a valid pair
-    (c) =>
-      [...Array(c.length).keys()]
-        .map((i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, "0")}`)
-        .join(""),
-  );
-  return `${escaped}\n`;
-}
-
-/** Lines as text, each without the characters a terminal would act on. */
-const textLines = (lines: readonly string[]) =>
-  `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
 
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 function report(problem: Problem, json: boolean, name: string): string {
@@ -115,10 +99,11 @@ function report(problem: Problem, json: boolean, name: string): string {
 function warningsText(warnings: readonly RenderWarning[], json: boolean, name: string): string {
   if (json) return jsonLine({ warnings });
   return textLines(
-    warnings.flatMap(({ code, message, path, hint }) => [
+    warnings.flatMap(({ code, message, path, hint, docs }) => [
       `${name}: warning: ${message} (${code})`,
       ...(path === undefined ? [] : [`  at ${path}`]),
       `  ${hint}`,
+      ...(docs === undefined ? [] : [`  See ${docs}`]),
     ]),
   );
 }
@@ -175,6 +160,11 @@ async function run(
     }
     return tokenNew(values as TokenOptions, io);
   }
+  if (command === "explain") {
+    if (positionals.length !== 1) throw usageError("Give one code.", usage);
+    io.stdout.write(explainText(positionals[0] ?? "", values.json === true, branding));
+    return EXIT_CODES.ok;
+  }
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
     const { output, config } = values as { output?: string; config?: string };
@@ -195,7 +185,7 @@ async function run(
   const settings = await settingsOf((values as { config?: string }).config, io.env);
   switch (command) {
     case "validate":
-      return validate(request, flags, io, settings);
+      return validate(request, flags, io, { branding, settings });
     case "render": {
       const { output } = values as { output?: string };
       return render(request, { ...flags, output }, io, { branding, settings });

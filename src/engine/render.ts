@@ -8,6 +8,7 @@
 // and the render stops on them before it prints when its level says so.
 import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
+import { withCodeDocs } from "./codes/index.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
@@ -72,19 +73,21 @@ export interface RenderOptions {
   readonly onWarnings?: (warnings: readonly RenderWarning[]) => void;
 }
 
-/** What a check of a request takes: a render's options, without what prints. */
-export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "branding" | "onWarnings">;
+/** What a check of a request takes: a render's options, without what prints. Its branding sets the docs links. */
+export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "onWarnings">;
 
 /** The request's warnings as its blocks render, and the check of them against its level. */
 function warningsOf(request: RenderRequest, options: CheckOptions) {
   const warnings: RenderWarning[] = [];
   const failOn = failOnOf(options.failOn ?? "critical", request.failOn);
+  const branding = options.branding ?? DEFAULT_BRANDING;
   return {
     warn: (warning: RenderWarning) => warnings.push(warning),
-    /** The warnings, or a RenderWarningsError when the render fails on them. */
+    /** The warnings with their docs links, or a RenderWarningsError when the render fails on them. */
     settle: (): readonly RenderWarning[] => {
-      stopOnWarnings(failOn, warnings);
-      return warnings;
+      const linked = warnings.map((warning) => withCodeDocs(warning, branding));
+      stopOnWarnings(failOn, linked);
+      return linked;
     },
   };
 }

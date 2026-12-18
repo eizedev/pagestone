@@ -5,6 +5,8 @@
 // put there itself: an error the server does not know is `internal`, with its kind only.
 import {
   describeError,
+  withCodeDocs,
+  type Code,
   type Branding,
   type BudgetProblem,
   type RenderWarning,
@@ -16,7 +18,7 @@ export interface Problem {
   readonly type: "about:blank";
   readonly title: string;
   readonly status: number;
-  readonly code: string;
+  readonly code: Code;
   readonly detail: string;
   readonly path?: string;
   readonly hint?: string;
@@ -87,13 +89,13 @@ const ENGINE = 503;
  * `internal`, which names only the error's kind, never its message.
  */
 export function problemOfError(error: unknown, branding: Branding): Problem {
-  if (error instanceof HttpProblem) return error.problem;
+  if (error instanceof HttpProblem) return withCodeDocs(error.problem, branding);
   const described = describeError(error, branding);
   if (described !== undefined) {
     const { cause, message, ...fields } = described;
     return problemOf(cause === "engine" ? ENGINE : INPUT, { ...fields, detail: message });
   }
-  return internal(error);
+  return withCodeDocs(internal(error), branding);
 }
 
 /** The problem of an error nobody planned for: its kind and what to do, nothing of the request. */
@@ -108,6 +110,6 @@ function internal(error: unknown): Problem {
 
 /** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
 export function busy(detail: string, retryAfter: string, hint?: string): HttpProblem {
-  const problem = { code: "server-busy", detail, ...(hint === undefined ? {} : { hint }) };
+  const problem = { code: "server-busy" as const, detail, ...(hint === undefined ? {} : { hint }) };
   return new HttpProblem(429, problem, { "retry-after": retryAfter });
 }

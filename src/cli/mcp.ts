@@ -95,7 +95,7 @@ function stdioService(
     const checked = checkRequest(request, settings.requestBytes);
     if ("problem" in checked) return checked;
     try {
-      const options = { ...renderOptionsOf(settings), contents: new Map(), signal };
+      const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
       const warnings = await checkRender(checked.value, options);
       return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
     } catch (error) {

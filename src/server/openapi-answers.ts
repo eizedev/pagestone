@@ -19,7 +19,10 @@ export const WARNINGS: Schema = {
     additionalProperties: false,
     required: ["code", "message", "hint"],
     properties: {
-      code: { type: "string", description: "What a caller matches on; listed on the warnings page." },
+      code: {
+        type: "string",
+        description: "What a caller matches on; listed on the warnings page.",
+      },
       message: { type: "string" },
       path: { type: "string", description: "Where in the request, as a JSON Pointer." },
       hint: { type: "string" },
@@ -87,7 +90,10 @@ export const PROBLEM: { readonly required: readonly string[]; readonly [field: s
         },
       },
       scope: { type: "string", description: "For insufficient-scope: the scope the route needs." },
-      warnings: { ...WARNINGS, description: "For render-warnings: the warnings the render stopped on." },
+      warnings: {
+        ...WARNINGS,
+        description: "For render-warnings: the warnings the render stopped on.",
+      },
     },
   };
 

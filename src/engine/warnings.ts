@@ -2,27 +2,14 @@
 // labels a chart had to skip. A warning does not stop a render; the PDF prints and the caller gets
 // the list beside it. The operator's `render.failOn` sets from which level a render fails instead,
 // and a request or a command may only make that stricter (decision on #330). Each code is public
-// interface, listed with its meaning on docs/reference/problems.md.
+// interface, with its entry in the catalogue of codes (codes/), whose action is its hint.
+import { CODES, type WarningCode } from "./codes/index.ts";
+
+export type { WarningCode } from "./codes/index.ts";
 
 /** The levels a render may fail from: `critical` fails only on errors, `warning` on any warning. */
 export const FAIL_ON = Object.freeze(["critical", "warning"] as const);
 export type FailOn = (typeof FAIL_ON)[number];
-
-/** The hint of each warning's code: what a report author can do about it. */
-const HINTS = {
-  "chart-labels-ambiguous":
-    "Shorten the names so they differ early on, or give the chart more room.",
-  "chart-labels-skipped":
-    "Show fewer categories, such as weeks instead of days, or a table for this many.",
-  "pie-all-zero": "Check the data set; a pie shows shares of a whole above 0.",
-  "pie-percent-sum":
-    "Give percentages that add up to 100, or plain values with share, which prints each slice's share.",
-  "pie-slice-unlabelled":
-    "Leave the categories of 0 out of the data set, or show them in a bar chart or a table.",
-} as const;
-
-/** The code of a warning, as docs/reference/problems.md lists it. */
-export type WarningCode = keyof typeof HINTS;
 
 /** One warning, in the shape of an error's item: its code, what happened, where, and what to do. */
 export interface RenderWarning {
@@ -31,6 +18,8 @@ export interface RenderWarning {
   readonly message: string;
   /** Where in the request, as a JSON Pointer (RFC 6901), when the warning knows it. */
   readonly path?: string;
+  /** The link to the code's entry on the reference page, when docs links are on. */
+  readonly docs?: string;
   readonly hint: string;
 }
 
@@ -39,15 +28,21 @@ export type Warn = (warning: RenderWarning) => void;
 
 /** The warning of `code`, with its hint, at `path` when it is known. */
 export function warning(code: WarningCode, message: string, path?: string): RenderWarning {
-  const hint = HINTS[code];
+  const hint = CODES[code].action;
   return path === undefined ? { code, message, hint } : { code, message, path, hint };
 }
 
 /** `warn`, with each warning's path as `move` makes it from the path it came with. */
-export function warnMoved(warn: Warn | undefined, move: (path: string) => string): Warn | undefined {
-  return warn && ((given) => {
-    warn({ ...given, path: move(given.path ?? "") });
-  });
+export function warnMoved(
+  warn: Warn | undefined,
+  move: (path: string) => string,
+): Warn | undefined {
+  return (
+    warn &&
+    ((given) => {
+      warn({ ...given, path: move(given.path ?? "") });
+    })
+  );
 }
 
 /** `warn`, with `place` in front of each warning's path: a block's place, for a warning in it. */
