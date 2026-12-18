@@ -43,15 +43,15 @@ function post(running: Started, path: string, headers: Record<string, string> = 
   });
 }
 
-/** Waits until /readyz names `notLoaded` as the issuers not loaded, and gives its answer. */
-async function readyWith(running: Started, notLoaded: string[]): Promise<Response> {
+/** Waits until /readyz is ready with `notLoaded` issuers not loaded, and gives its answer. */
+async function readyWith(running: Started, notLoaded: number): Promise<Response> {
   for (let tries = 0; tries < 200; tries += 1) {
     const response = await fetch(new URL("/readyz", running.server.url));
-    const body = (await response.clone().json()) as { issuersNotLoaded?: string[] };
-    if (JSON.stringify(body.issuersNotLoaded ?? []) === JSON.stringify(notLoaded)) return response;
+    const body = (await response.clone().json()) as { issuersNotLoaded?: number };
+    if (response.ok && (body.issuersNotLoaded ?? 0) === notLoaded) return response;
     await sleep(10);
   }
-  throw new Error(`/readyz never named ${JSON.stringify(notLoaded)}`);
+  throw new Error(`/readyz was never ready with ${String(notLoaded)} issuers not loaded`);
 }
 
 const STATIC = newToken();
@@ -75,7 +75,7 @@ before(async () => {
     "both.json",
   );
   running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_LOG_FORMAT: "json" });
-  await readyWith(running, [down.issuer]);
+  await readyWith(running, 1);
 });
 after(async () => {
   await running.server.close();
@@ -107,8 +107,8 @@ suite("a server with an issuer", () => {
     const response = await post(running, "/v1/validate", bearer(await down.sign()));
     assert.equal(response.headers.get("retry-after"), "30");
     assert.deepEqual(await problemOf(response), [503, "sign-in-unavailable"]);
-    const ready = await readyWith(running, [down.issuer]);
-    assert.equal(ready.status, 200);
+    const ready = await readyWith(running, 1);
+    assert.equal(JSON.stringify(await ready.json()).includes(down.issuer), false);
     assert.match(running.stderr, /"event":"issuer_unavailable"/);
   });
 });
@@ -180,6 +180,23 @@ suite("the start with issuers", () => {
       assert.match(body.detail, /No issuer's keys/);
     } finally {
       await only.server.close();
+    }
+  });
+
+  test("is ready with no issuer's keys read while a static token signs in", async () => {
+    const tokens = [
+      { name: "reports", sha256: tokenHash(STATIC).toString("base64url"), scopes: [] },
+    ];
+    const config = configWith(
+      { tokens, issuers: [entryOf(down)], allowInsecureIssuers: true },
+      "static-and-down.json",
+    );
+    const both = await started({ PAGESTONE_CONFIG: config });
+    try {
+      const ready = await readyWith(both, 1);
+      assert.deepEqual(await ready.json(), { status: "ready", issuersNotLoaded: 1 });
+    } finally {
+      await both.server.close();
     }
   });
 

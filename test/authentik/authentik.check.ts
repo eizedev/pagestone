@@ -37,11 +37,17 @@ async function api(path: string, body?: object): Promise<Record<string, unknown>
   return JSON.parse(text) as Record<string, unknown>;
 }
 
-/** The `pk` of the first result of a list `path` of the API. */
+/**
+ * The `pk` of the first result of a list `path` of the API. Authentik's worker makes the default
+ * flows, scope mappings and certificate after the server answers ready, so it asks for two minutes.
+ */
 async function first(path: string): Promise<string> {
-  const results = (await api(path))["results"] as { pk: string }[];
-  assert.ok(results[0] !== undefined, `${path} found nothing`);
-  return results[0].pk;
+  for (let tries = 0; tries < 60; tries += 1) {
+    const results = (await api(path))["results"] as { pk: string }[];
+    if (results[0] !== undefined) return results[0].pk;
+    await sleep(2000);
+  }
+  throw new Error(`${path} found nothing`);
 }
 
 /** Waits until Authentik answers ready, which takes a minute or two after its start. */
@@ -126,10 +132,10 @@ before(
     );
     running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_LOG_FORMAT: "json" });
     for (let tries = 0; tries < 100; tries += 1) {
-      const body = (await (await fetch(new URL("/readyz", running.server.url))).json()) as {
-        issuersNotLoaded?: string[];
-      };
-      if (body.issuersNotLoaded === undefined) return;
+      // ready without a count: the one issuer's keys are read
+      const response = await fetch(new URL("/readyz", running.server.url));
+      const body = (await response.json()) as { issuersNotLoaded?: number };
+      if (response.ok && body.issuersNotLoaded === undefined) return;
       await sleep(100);
     }
     throw new Error(`the server did not read Authentik's keys:\n${running.stderr}`);

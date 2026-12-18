@@ -13,8 +13,8 @@ All notable changes to Pagestone are listed here. The format follows
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
   signature, algorithm, issuer, audience and times of every token. An access token's jobs belong
   to its issuer and subject. A token of an issuer whose keys are not read yet gets 503
-  `sign-in-unavailable` with `Retry-After`; `/readyz` answers ready once one issuer's keys are
-  read and names the others in `issuersNotLoaded`. The log names an access token's `issuer` and
+  `sign-in-unavailable` with `Retry-After`. Without static tokens, `/readyz` answers ready once
+  one issuer's keys are read; `issuersNotLoaded` counts the others. The log names an access token's `issuer` and
   `subject`, and writes `issuer_loaded` and `issuer_unavailable` lines.
   `auth.allowInsecureIssuers` allows a test issuer on plain `http` to loopback
   ([#35](https://github.com/eizedev/pagestone/issues/35)).

@@ -98,22 +98,6 @@ describe("reading an issuer", () => {
     assert.match(addressProblem("auth.example.org", false) ?? "", /absolute/);
   });
 
-  it("keeps only signing keys, and refuses a set of more than 20", async () => {
-    const local = await startIssuer();
-    try {
-      const key = await issuerKey();
-      local.keys = [key, { ...key, jwk: { ...key.jwk, kid: "enc", use: "enc" } }];
-      assert.deepEqual((await readIssuerKeys(local.issuer, true)).keys, [key.jwk]);
-      local.keys = Array.from({ length: 21 }, (_, i) => ({
-        ...key,
-        jwk: { ...key.jwk, kid: String(i) },
-      }));
-      await assert.rejects(readIssuerKeys(local.issuer, true), /more than 20 signing keys/);
-    } finally {
-      await local.close();
-    }
-  });
-
   it("follows no redirect and refuses an answer over its size", async () => {
     let answer: "redirect" | "large" = "redirect";
     const server = createServer((_request, response) => {
@@ -137,18 +121,8 @@ describe("reading an issuer", () => {
   });
 });
 
-describe("reading an issuer", () => {
-  it("requests only https, or plain http to loopback when allowed for tests", () => {
-    assert.equal(addressProblem("https://auth.example.org/", false), undefined);
-    assert.equal(addressProblem("http://127.0.0.1:9000/", true), undefined);
-    assert.equal(addressProblem("http://[::1]:9000/", true), undefined);
-    assert.match(addressProblem("http://127.0.0.1:9000/", false) ?? "", /https/);
-    assert.match(addressProblem("http://auth.example.org/", true) ?? "", /loopback/);
-    assert.match(addressProblem("https://user:pass@auth.example.org/", false) ?? "", /password/);
-    assert.match(addressProblem("auth.example.org", false) ?? "", /absolute/);
-  });
-
-  it("keeps only signing keys, and refuses a set of more than 20", async () => {
+describe("the key set of an issuer", () => {
+  it("keeps only signing keys, and refuses a set of none or more than 20", async () => {
     const local = await startIssuer();
     try {
       const key = await issuerKey();
@@ -159,30 +133,23 @@ describe("reading an issuer", () => {
         jwk: { ...key.jwk, kid: String(i) },
       }));
       await assert.rejects(readIssuerKeys(local.issuer, true), /more than 20 signing keys/);
+      local.keys = [{ ...key, jwk: { ...key.jwk, use: "enc" } }];
+      await assert.rejects(readIssuerKeys(local.issuer, true), /holds no signing keys/);
     } finally {
       await local.close();
     }
   });
 
-  it("follows no redirect and refuses an answer over its size", async () => {
-    let answer: "redirect" | "large" = "redirect";
-    const server = createServer((_request, response) => {
-      if (answer === "redirect") {
-        response.writeHead(302, { location: "http://127.0.0.1:1/" }).end();
-      } else {
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify({ padding: "x".repeat(300_000) }));
-      }
-    });
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const issuer = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`;
+  it("names a key set address with credentials without them", async () => {
+    const local = await startIssuer();
     try {
-      await assert.rejects(readIssuerKeys(issuer, true), /could not be reached/);
-      answer = "large";
-      await assert.rejects(readIssuerKeys(issuer, true), /more than 262144 bytes/);
+      local.metadata = { issuer: local.issuer, jwks_uri: "https://user:secret@keys.example/" };
+      await assert.rejects(readIssuerKeys(local.issuer, true), (error: Error) => {
+        assert.equal(error.message, "https://keys.example/ holds a user name or password");
+        return true;
+      });
     } finally {
-      server.closeAllConnections();
-      server.close();
+      await local.close();
     }
   });
 });

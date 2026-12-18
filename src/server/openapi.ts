@@ -46,16 +46,17 @@ const GET_PATHS = {
     get: {
       operationId: "ready",
       summary:
-        "Whether the server takes renders: its browser started, it is not shutting down, and with issuers the keys of at least one are read.",
+        "Whether the server takes renders: its browser started, it is not shutting down, and with issuers but no static token the keys of at least one issuer are read.",
       responses: {
         "200": jsonAnswer("The server takes renders.", {
           ...STATUS,
           properties: {
             ...STATUS.properties,
             issuersNotLoaded: {
-              type: "array",
-              items: { type: "string" },
-              description: "The OpenID Connect issuers whose keys have not been read yet.",
+              type: "integer",
+              minimum: 1,
+              description:
+                "How many OpenID Connect issuers' keys have not been read yet; the log names them.",
             },
           },
         }),

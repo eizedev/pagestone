@@ -127,10 +127,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       GET: (_message, response, routes) => {
         const because = notReadyBecause(routes.ready);
-        // the issuers whose keys are not loaded, named while the others sign in
-        const notLoaded = routes.ready.issuers?.notLoaded() ?? [];
-        const named = notLoaded.length === 0 ? {} : { issuersNotLoaded: notLoaded };
-        if (because === undefined) json(response, 200, { status: "ready", ...named });
+        // how many issuers' keys are not loaded, never which: the route is open
+        const notLoaded = routes.ready.issuers?.notLoaded().length ?? 0;
+        const counted = notLoaded === 0 ? {} : { issuersNotLoaded: notLoaded };
+        if (because === undefined) json(response, 200, { status: "ready", ...counted });
         else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
       },
     },

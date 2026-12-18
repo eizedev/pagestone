@@ -72,9 +72,10 @@ Two tests hold this:
 The server connects to these. Each connection to a host name starts with a DNS lookup.
 
 - each OpenID Connect issuer in `auth.issuers`, to read its signing keys: its
-  `/.well-known/openid-configuration`, then the key set at the `jwks_uri` that names, at the start
-  and every hour. Only `https`, no redirects, at most 256 KiB and 10 seconds per answer
-  ([the issuer's keys](reference/tokens.md#the-issuers-keys))
+  `/.well-known/openid-configuration`, then the key set at the `jwks_uri` that names, which may be
+  on another host. At the start, every hour, and at most once a minute for an unknown key. Only
+  `https`, or plain `http` to loopback for a test issuer; no redirects, at most 256 KiB and
+  10 seconds per answer ([the issuer's keys](reference/tokens.md#the-issuers-keys))
 - the webhook a caller gives a job, sent when the job finishes or fails. Webhooks are off by
   default; the operator switches them on. A webhook refuses private, loopback, link-local and cloud
   metadata addresses and follows no redirects ([#36](https://github.com/eizedev/pagestone/issues/36)).

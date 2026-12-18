@@ -169,14 +169,16 @@ static one; static tokens and issuers may be set together.
 
 | Field | What it holds |
 | --- | --- |
-| `issuer` | The issuer as its tokens name it in `iss`, matched exactly, a trailing slash included. Unique, `https`. |
-| `audience` | A value the token's `aud` must hold, such as the client ID of the application. |
+| `issuer` | The issuer as its tokens name it in `iss`, matched exactly, a trailing slash included. Unique; `https`, or plain `http` for a [test issuer](#a-test-issuer). |
+| `audience` | A value the token's `aud` must hold, such as the client ID of the application. Any token of the issuer with this value signs in, an ID token too: keep the application to Pagestone. |
 | `scopes.claim` | The claim whose values give the scopes, such as `groups`. A text is read as words separated by spaces, a list as its texts. |
 | `scopes.map` | Each value of the claim with the [scopes](#scopes) it gives. A value it does not list gives none, and a token without a scope reaches only the open routes. |
 
 `auth.issuers` holds at most 10 issuers, set only in the configuration file. Authentik gives each
-application an issuer of its own, so each application is an entry. The caller of an access token
-is its issuer and its subject (`sub`): its jobs belong to them.
+application an issuer of its own, so each application is an entry. Give its provider a signing
+key: without one, Authentik signs with HMAC, which the server refuses. Its scope `profile` puts
+`groups` into the token. The caller of an access token is its issuer and its subject (`sub`): its
+jobs belong to them.
 
 The server checks every token with the keys of the issuer it names, and only with that issuer's
 audience and mapping:
@@ -200,9 +202,11 @@ them again at once, at most once a minute per issuer.
 Each issuer loads on its own. While an issuer's keys have not been read, its tokens get 503
 `sign-in-unavailable` with `Retry-After`, and the server tries again every 30 seconds; the tokens
 of the other issuers and the static tokens work. A failed read is an `issuer_unavailable` line at
-`warn`. `/readyz` answers ready once at least one issuer's keys are read, and names the others in
-`issuersNotLoaded` ([REST API](rest-api.md#routes)). A provider that is down later leaves the keys
-read before in use.
+`warn`. Without a static token, `/readyz` answers ready only once at least one issuer's keys are
+read. Its `issuersNotLoaded` counts the issuers not loaded without naming them
+([REST API](rest-api.md#routes)). A provider that is down later leaves the keys read before in
+use, also a key it has withdrawn since, until a read succeeds. A key set without a signing key
+counts as a failed read.
 
 ### A test issuer
 

@@ -34,6 +34,15 @@ export function addressProblem(address: string, insecureLoopback: boolean): stri
     : "does not use https";
 }
 
+/** `address` for a log line: a user name and password the issuer's metadata named stay out. */
+function withoutCredentials(address: string): string {
+  const url = URL.parse(address);
+  if (url === null) return "An address";
+  url.username = "";
+  url.password = "";
+  return url.href;
+}
+
 /** The address of an issuer's metadata: OpenID Connect Discovery appends to the issuer as written. */
 const metadataAddress = (issuer: string) =>
   `${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`;
@@ -57,7 +66,7 @@ async function cappedText(response: Response, address: string): Promise<string> 
 /** The JSON object at `address`, or an IssuerReadError that says why not. */
 async function readObject(address: string, insecureLoopback: boolean): Promise<object> {
   const problem = addressProblem(address, insecureLoopback);
-  if (problem !== undefined) throw new IssuerReadError(`${address} ${problem}`);
+  if (problem !== undefined) throw new IssuerReadError(`${withoutCredentials(address)} ${problem}`);
   let response: Response;
   try {
     response = await fetch(address, {
@@ -90,6 +99,8 @@ function signingKeys(set: object, address: string): JSONWebKeySet {
     (key: unknown): key is JSONWebKeySet["keys"][number] =>
       typeof key === "object" && key !== null && (!("use" in key) || key.use === "sig"),
   );
+  // an empty set would refuse every token until the next read: keep the keys read before instead
+  if (signing.length === 0) throw new IssuerReadError(`${address} holds no signing keys`);
   if (signing.length > MAX_KEYS) {
     throw new IssuerReadError(`${address} holds more than ${String(MAX_KEYS)} signing keys`);
   }

@@ -327,6 +327,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     browserStarted: false,
     stopping: false,
     issuers: config.signIn?.issuers,
+    staticTokens: (config.signIn?.keys.length ?? 0) > 0,
   };
   const routes = routesOf(config, store, engine, ready);
   const server = createServer((message, response) => {

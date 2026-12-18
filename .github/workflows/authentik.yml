@@ -10,6 +10,9 @@ on:
     paths:
       - "src/server/auth/**"
       - "src/engine/auth/**"
+      - "src/server/start.ts"
+      - "src/server/routes.ts"
+      - "src/server/readiness.ts"
       - "test/authentik/**"
       - ".github/workflows/authentik.yml"
       - "package-lock.json"
