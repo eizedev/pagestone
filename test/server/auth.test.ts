@@ -93,8 +93,14 @@ suite("a server with tokens lets through", () => {
     assert.equal(response.status, 200);
   });
 
-  test("keeps the health routes and the OpenAPI document open", async () => {
-    for (const path of ["/healthz", "/readyz", "/v1/openapi.json"]) {
+  test("keeps the health routes, the OpenAPI document and the schemas open", async () => {
+    for (const path of [
+      "/healthz",
+      "/readyz",
+      "/v1/openapi.json",
+      "/v1/schemas/",
+      "/v1/schemas/report-1.json",
+    ]) {
       const response = await fetch(new URL(path, running.server.url));
       assert.equal(response.status, 200, path);
       await response.arrayBuffer();
@@ -130,8 +136,10 @@ suite("a server with tokens tells", () => {
       assert.ok(!running.stderr.includes(secret));
     }
   });
+});
 
-  test("lists the token in its OpenAPI document", async () => {
+suite("the OpenAPI document of a server with tokens", () => {
+  test("names the token on the routes with a scope, and on no open route", async () => {
     const response = await fetch(new URL("/v1/openapi.json", running.server.url));
     const document = (await response.json()) as {
       paths: Record<string, Record<string, { security?: unknown }>>;
@@ -140,8 +148,25 @@ suite("a server with tokens tells", () => {
     assert.deepEqual(document.components.securitySchemes, {
       bearer: { type: "http", scheme: "bearer" },
     });
-    assert.deepEqual(document.paths["/v1/render"]?.post?.security, [{ bearer: ["render"] }]);
-    assert.equal(document.paths["/healthz"]?.get?.security, undefined);
+    for (const [path, method] of [
+      ["/v1/render", "post"],
+      ["/v1/validate", "post"],
+      ["/v1/jobs", "post"],
+      ["/v1/jobs/{id}", "get"],
+      ["/v1/jobs/{id}", "delete"],
+      ["/v1/jobs/{id}/result", "get"],
+    ] as const) {
+      assert.deepEqual(document.paths[path]?.[method]?.security, [{ bearer: ["render"] }], path);
+    }
+    for (const path of [
+      "/healthz",
+      "/readyz",
+      "/v1/openapi.json",
+      "/v1/schemas/",
+      "/v1/schemas/{file}",
+    ]) {
+      assert.equal(document.paths[path]?.get?.security, undefined, path);
+    }
   });
 });
 

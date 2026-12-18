@@ -1,6 +1,6 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
 // answers them: create one, its status, its PDF, and cancel or remove it.
-import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-parts.ts";
+import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-answers.ts";
 
 /** The status of a job, as every route of a job answers with it. */
 export const JOB: object = {

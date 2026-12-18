@@ -9,13 +9,13 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
-  the REST server but `/healthz`, `/readyz` and `/v1/openapi.json` needs a token with its scope,
-  sent as `Authorization: Bearer`. The one scope so far, `render`, allows `/v1/render`,
-  `/v1/validate` and the jobs; a job belongs to the token that created it. A missing, unknown or expired token gets 401 `unauthenticated`, a token without
-  the scope 403 `insufficient-scope`, a token in the address 400. With tokens, the server may
-  listen beyond loopback. The log line of a request names its token's name in `token`, and an
-  expired entry is a `token_expired` line at the start. `pagestone token new` makes a token and
-  prints its entry. The
+  the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
+  with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
+  `/v1/render`, `/v1/validate` and the jobs; a job belongs to the token that created it. A
+  missing, unknown or expired token gets 401 `unauthenticated`, a token without the scope 403
+  `insufficient-scope`, a token in the address 400. With tokens, the server may listen beyond
+  loopback. The log line of a request names its token's name in `token`, and an expired entry is a
+  `token_expired` line at the start. `pagestone token new` makes a token and prints its entry. The
   [tokens](https://pagestone.dev/reference/tokens/) page describes them
   ([#34](https://github.com/eizedev/pagestone/issues/34)).
 - The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
@@ -45,6 +45,12 @@ All notable changes to Pagestone are listed here. The format follows
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
+  `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
+  under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
+  `ETag`. A test renders every block type and each template while every connection of the process
+  throws, and CI prints each example in a container without a network
+  ([#39](https://github.com/eizedev/pagestone/issues/39)).
 - The REST server logs one line per event to standard error, in pivotkit's format. It writes a
   line when it starts, is ready and stops, one per request but the health probes, and why it
   does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as

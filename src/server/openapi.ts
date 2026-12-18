@@ -1,20 +1,23 @@
 // The OpenAPI document of the REST API, as GET /v1/openapi.json serves it: titled with the
 // operator's name (branding), so an installation that removes the name Pagestone removes it here
 // too (decisions 0002 and 0005). The render request is referred to by its schema's `$id` under the
-// operator's schemaBaseUrl; the server serves those schemas with #39. A server with sign-in
-// (auth.tokens) lists the token each operation needs, and the answers 401 and 403. The jobs' part
-// is in jobs/openapi.ts, the pieces both use in openapi-parts.ts. The contract test
-// (test/server/contract.test.ts) checks every answer of the server against this document.
+// operator's schemaBaseUrl; the server serves the schemas itself under /v1/schemas/ (schemas.ts),
+// and an operator who wants `$id` to point there sets the base to that address. A server with
+// sign-in (auth.tokens) lists the token each operation needs, and the answers 401 and 403. The
+// jobs' part is in jobs/openapi.ts, the pieces all parts use in openapi-answers.ts. The contract
+// test (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
 import { JOB, jobPaths } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
+  jsonAnswer,
   problem,
   PROBLEM,
   requestBody,
   type Operation,
   type Paths,
-} from "./openapi-parts.ts";
+} from "./openapi-answers.ts";
+import { schemaPaths } from "./schemas.ts";
 
 /** A status answer of a health route. */
 const STATUS = {
@@ -22,12 +25,6 @@ const STATUS = {
   required: ["status"],
   properties: { status: { type: "string" } },
 } as const;
-
-/** A JSON answer of `schema`, described as `description`. */
-const jsonAnswer = (description: string, schema: object) => ({
-  description,
-  content: { "application/json": { schema } },
-});
 
 /** The routes without a request body: the document itself and the two health routes. */
 const GET_PATHS = {
@@ -137,8 +134,9 @@ const SIGNED_IN = {
  * one when the server has sign-in. A path it does not list answers 404.
  */
 export function openApiDocument(branding: Branding, signIn: boolean): object {
-  const schema = buildSchemas(branding.schemaBaseUrl)["request-1.json"].$id;
-  const signedIn = { ...postPaths(schema), ...jobPaths(schema) };
+  const schemas = buildSchemas(branding.schemaBaseUrl);
+  const schema = schemas["request-1.json"].$id;
+  const scoped = { ...postPaths(schema), ...jobPaths(schema) };
   return {
     openapi: "3.1.0",
     info: {
@@ -150,13 +148,14 @@ export function openApiDocument(branding: Branding, signIn: boolean): object {
     paths: eachOperation(
       {
         ...(signIn
-          ? eachOperation(signedIn, (operation) => ({
+          ? eachOperation(scoped, (operation) => ({
               ...operation,
               security: SIGNED_IN.security,
               responses: { ...operation.responses, ...SIGNED_IN.responses },
             }))
-          : signedIn),
+          : scoped),
         ...GET_PATHS,
+        ...schemaPaths(Object.keys(schemas)),
       },
       // every route answers a token in the address with 400, a method it does not take with 405
       (operation) => ({

@@ -1,8 +1,7 @@
-// The pieces of the OpenAPI document (openapi.ts) that the routes and the jobs (jobs/openapi.ts)
-// share: the Problem schema, an answer that is a problem, and the body of a render request with
-// the problems of reading it.
+// The pieces the OpenAPI document (openapi.ts) uses again and again, shared with the routes that
+// describe themselves beside their code (jobs/openapi.ts, schemas.ts): the Problem schema, an
+// answer that is a problem or JSON, and the body of a render request with the problems of reading it.
 
-/** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 /** A schema of the document, as the generated types need to know it: an object. */
 type Schema = Readonly<Record<string, unknown>>;
 
@@ -12,6 +11,7 @@ export type Operation = { responses: object; [field: string]: unknown };
 /** The operations of the document, by path and method. */
 export type Paths = Record<string, Record<string, Operation>>;
 
+/** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 export const PROBLEM: { readonly required: readonly string[]; readonly [field: string]: unknown } =
   {
     type: "object",
@@ -108,4 +108,10 @@ export const requestBody = (schema: string): Schema => ({
       encoding: { request: { contentType: "application/json" } },
     },
   },
+});
+
+/** A JSON answer of `schema`, described as `description`. */
+export const jsonAnswer = (description: string, schema: object): Schema => ({
+  description,
+  content: { "application/json": { schema } },
 });

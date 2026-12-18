@@ -1,8 +1,9 @@
-// The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer is
-// marked not to be stored (answer.ts), since a PDF or a problem belongs to the one request that
-// asked for it, and carries the request's id as X-Request-Id. Every error becomes Problem Details
-// (problem.ts) with that id; nothing else reaches the caller. Each request but a health probe
-// writes one log line (requests.ts). The routes of the jobs are in jobs/routes.ts.
+// The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer
+// carries the request's id as X-Request-Id, and is marked not to be stored (answer.ts), since a PDF
+// or a problem belongs to the one request that asked for it; only the schemas, which a cache may
+// keep (schemas.ts), are not. Every error becomes Problem Details (problem.ts) with that id;
+// nothing else reaches the caller. Each request but a health probe writes one log line
+// (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
@@ -15,14 +16,17 @@ import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
+import { answerServed, type Served } from "./schemas.ts";
 
 /**
- * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the log and
- * the sign-in.
+ * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
+ * the log and the sign-in.
  */
 export interface Routes extends Renderer {
   readonly ready: Readonly<ReadyState>;
   readonly openapi: object;
+  /** The answers under /v1/schemas/ by their path (servedSchemas). */
+  readonly schemas: ReadonlyMap<string, Served>;
   readonly log: Log;
   readonly jobs: Jobs;
   /** The configured tokens; undefined without sign-in. */
@@ -157,9 +161,27 @@ function targetOf(target = "/"): URL {
   }
 }
 
-/** The route of `path`: its path as the route table names it, and the part `{id}` of it. */
-function found(path: string): { route: Route; named: string; id: string } | undefined {
+/** The route of a schema or their list, open to everyone: its answer was made at the start. */
+const schemaRoute = (answer: Served): Route => ({
+  scope: "open",
+  methods: {
+    GET: (message, response) => {
+      answerServed(message, response, answer);
+    },
+  },
+});
+
+/**
+ * The route of `path`: its path as the route table or the schemas name it, and the part `{id}`
+ * of it.
+ */
+function found(
+  path: string,
+  routes: Routes,
+): { route: Route; named: string; id: string } | undefined {
   if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
+  const schema = routes.schemas.get(path);
+  if (schema !== undefined) return { route: schemaRoute(schema), named: path, id: "" };
   for (const { pattern, path: named, route } of JOB_ROUTES) {
     const id = pattern.exec(path)?.[1];
     if (id !== undefined) return { route, named, id };
@@ -171,10 +193,10 @@ function found(path: string): { route: Route; named: string; id: string } | unde
  * The handler of `message` and the part `{id}` of its path, or the problem it answers with; notes
  * in `said` what the log needs.
  */
-function routeOf(message: IncomingMessage, said: Said) {
+function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   const target = targetOf(message.url);
   refuseTokenInQuery(target);
-  const at = found(target.pathname);
+  const at = found(target.pathname, routes);
   if (at === undefined) {
     said.reason = "not_found";
     throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
@@ -193,7 +215,7 @@ function routeOf(message: IncomingMessage, said: Said) {
       { allow },
     );
   }
-  // a fixed text of the route table, never the path as the caller sent it
+  // a fixed text of the route table or a schema's, never the path as the caller sent it
   said.route = `${method} ${at.named}`;
   return { handler, id: at.id, probe: PROBES.has(at.named), scope: at.route.scope };
 }
@@ -228,7 +250,7 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const { handler, id, probe: isProbe, scope: needs } = routeOf(message, said);
+    const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
     probe = isProbe;
     if (needs !== "open") authorize(message, routes.signIn, needs, said);
     await handler(message, response, routes, { id, said });
