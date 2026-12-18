@@ -127,17 +127,17 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
 ### The defaults and their reasons
 
 - **The slots** fit the measured memory: what one render takes, counted with room to spare.
-- **The wait list** stays short. A waiting request holds its body in memory, up to
+- **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
   request is not read, but every request the server reads holds its body while it arrives.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
-  finish in about 12 s on one CPU. A waiting job holds its request in memory, so 20 bodies of
-  `limits.requestBytes` could take more than a small container has: lower one of them there.
+  finish in about 12 s on one CPU. A waiting job keeps its request in `jobs.dir`, not in the
+  server's memory: up to 20 requests of `limits.requestBytes` on the disk.
 - **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
-  hundreds at the budget's defaults. In the container image the PDFs are kept in memory unless
-  `jobs.dir` has a volume ([container](../getting-started/container.md)).
+  hundreds at the budget's defaults. In the container image the PDFs and the waiting requests are
+  kept in memory unless `jobs.dir` has a volume ([container](../getting-started/container.md)).
 
 A server whose print budget is raised needs fewer slots than its memory suggests: set
 `limits.concurrency.slots`.
@@ -183,7 +183,7 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
@@ -192,6 +192,7 @@ characters.
 | `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |
 | `request` | A request that reached a route |
 | `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code` on a failure, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId`. A [linked PDF](mcp.md#the-pdf) writes none: its request's line has the `jobId` |
+| `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
 | `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
@@ -220,7 +221,8 @@ trace id is made. A trace id is a hint to join lines, not proof of where a reque
 A line never holds what a caller sent:
 
 - the path and the query of a request: a line names the `route` from the server's own table
-- a header's value, other than the trace id of `traceparent`
+- a header's value, other than the trace id of `traceparent` and the host of a job's
+  [webhook](webhooks.md)
 - the body: the request, its data, its texts, its images and the names of its parts and files
 - a value from the request, such as the one a problem's `detail` quotes
 

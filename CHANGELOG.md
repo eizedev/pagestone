@@ -19,10 +19,21 @@ All notable changes to Pagestone are listed here. The format follows
   job. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>` with a key valid
   for an hour. The request log names the `tool`. With issuers,
   `/.well-known/oauth-protected-resource/mcp` publishes the endpoint as an OAuth protected
-  resource (RFC 9728). `server.publicUrl` names the address callers reach, without a path, and `/`
-  shows a start page that `server.startPage` turns off. An issuer's `audience` may be a list, and
+  resource (RFC 9728). `server.publicUrl` also names the address in these links and the sign-in
+  resource, and `/` shows a start page that `server.startPage` turns off. An issuer's `audience` may be a list, and
   is optional with `server.publicUrl`. The [MCP tools](https://pagestone.dev/reference/mcp/) page
   describes them ([#40](https://github.com/eizedev/pagestone/issues/40)).
+- A pie block's `share` prints each slice's share of the whole below its value, such as 20.0%
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
+- Webhooks: a job created with a `Webhook-Url` header gets one signed `POST` there when it
+  succeeds or fails, in the shape of Standard Webhooks, signed with Ed25519 (`v2a`). A receiver
+  verifies it with the public keys at `GET /v1/webhook-keys` and the job's `webhook.endpointId`,
+  using the official libraries for JavaScript, Python, Go or C#. Up to 5 attempts in about
+  15 minutes; the job's status shows the delivery. A webhook reaches public addresses only and
+  follows no redirect. Webhooks are off by default: `webhooks.enabled`, `webhooks.keyFiles` and
+  `webhooks.allowedHosts` set them up, and `server.publicUrl` gives the status address in the
+  message. The [webhooks](https://pagestone.dev/reference/webhooks/) page describes them
+  ([#36](https://github.com/eizedev/pagestone/issues/36)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
@@ -414,6 +425,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
+  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
+  no longer gets a label with a line to nothing
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
+- A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
+  not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
+  more memory than a small container has. The file is removed once the job starts to render or
+  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
 - A render that hits its time limit now counts in the mean render time, as long as it ran and at
   least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
   short and requests that could not finish in time were let in

@@ -6,12 +6,13 @@ import { pipeline } from "node:stream";
 import { COMMON_HEADERS, json } from "../answer.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
+import { webhookOf } from "../webhooks/target.ts";
 import type { JobRecord, StoredResult } from "./store.ts";
 
 /** How long a caller waits before it asks again for a job that has not finished, in seconds. */
 const POLL_SECONDS = "2";
 
-/** The status of a job as a caller sees it: no owner, times as ISO 8601. */
+/** The status of a job as a caller sees it: no owner, times as ISO 8601, no webhook address. */
 export function statusOf(record: JobRecord): object {
   const times = ["createdAt", "startedAt", "finishedAt", "expiresAt"] as const;
   return {
@@ -25,7 +26,14 @@ export function statusOf(record: JobRecord): object {
     ),
     ...(record.bytes === undefined ? {} : { result: { bytes: record.bytes } }),
     ...(record.problem === undefined ? {} : { problem: record.problem }),
+    ...(record.webhook === undefined ? {} : { webhook: webhookStatusOf(record.webhook) }),
   };
+}
+
+/** A job's webhook as its caller sees it: everything but the address, which the caller knows. */
+function webhookStatusOf(webhook: NonNullable<JobRecord["webhook"]>): object {
+  const { endpointId, state, attempts, reason } = webhook;
+  return { endpointId, state, attempts, ...(reason === undefined ? {} : { reason }) };
 }
 
 /** Writes the status of `record`, with Retry-After while it has not finished. */
@@ -37,8 +45,10 @@ function answerStatus(response: ServerResponse, status: number, record: JobRecor
 }
 
 const create: Handler = async (message, response, routes: Routes, { said }) => {
+  // a wrong webhook is refused before the body is read
+  const webhook = webhookOf(message, routes.settings.webhooks);
   const sent = await readSent(message, routes.settings.requestBytes);
-  const record = await routes.jobs.create(routes.ownerOf(said), sent);
+  const record = await routes.jobs.create(routes.ownerOf(said), sent, webhook);
   said.jobId = record.id;
   answerStatus(response, 202, record, { location: `/v1/jobs/${record.id}` });
 };

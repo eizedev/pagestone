@@ -21,6 +21,7 @@ import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
+import type { Webhooks } from "./webhooks/webhooks.ts";
 
 /**
  * What the routes share: the renderer, the jobs, the readiness, the OpenAPI document, the schemas,
@@ -35,6 +36,8 @@ export interface Routes extends Renderer {
   readonly docs: DocsSite | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
+  /** The webhooks of the jobs; undefined while webhooks.enabled is off. */
+  readonly webhooks: Webhooks | undefined;
   /** The configured tokens; undefined without sign-in. */
   readonly signIn: SignIn | undefined;
   /**
@@ -199,6 +202,22 @@ const docsRoute = (site: DocsSite): Route => ({
   methods: { GET: (_message, response, _routes, { id }) => answerDocs(response, site, id) },
 });
 
+/** The path of the public keys that sign the webhooks. */
+const WEBHOOK_KEYS = "/v1/webhook-keys";
+
+/**
+ * The route of the webhooks' public keys, open to everyone, like the schemas: a receiver reads
+ * them to verify a webhook, and they let nobody sign one.
+ */
+const webhookKeysRoute = (webhooks: Webhooks): Route => ({
+  scope: "open",
+  methods: {
+    GET: (_message, response) => {
+      json(response, 200, { keys: webhooks.publicKeys });
+    },
+  },
+});
+
 /** The route of a schema or their list, open to everyone: its answer was made at the start. */
 const schemaRoute = (answer: Served): Route => ({
   scope: "open",
@@ -224,6 +243,9 @@ function found(
   }
   if (path === "/" && routes.settings.server.startPage === "on") {
     return { route: START_ROUTE, named: path, id: "" };
+  }
+  if (path === WEBHOOK_KEYS && routes.webhooks !== undefined) {
+    return { route: webhookKeysRoute(routes.webhooks), named: path, id: "" };
   }
   const schema = routes.schemas.get(path);
   if (schema !== undefined) return { route: schemaRoute(schema), named: path, id: "" };

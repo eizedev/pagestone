@@ -157,24 +157,21 @@ suite("the order of the sources", () => {
   });
 });
 
-/** The server's settings without a setting: on loopback at 8080, without sign-in or a public address. */
-const SERVER_DEFAULTS = {
-  port: 8080,
-  host: "127.0.0.1",
-  allowUnauthenticated: false,
-  publicUrl: "",
-  startPage: "on",
-};
+test("an empty list of tokens is sign-in without a token, not the default", () => {
+  const { auth } = settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file"));
+  assert.deepEqual(auth.tokens, []);
+});
 
 suite("the server's settings", () => {
   test("listen on loopback at port 8080 without sign-in by default", () => {
-    assert.deepEqual(settingsWith().server, SERVER_DEFAULTS);
+    assert.deepEqual(settingsWith().server, {
+      port: 8080,
+      host: "127.0.0.1",
+      allowUnauthenticated: false,
+      publicUrl: "",
+      startPage: "on",
+    });
     assert.equal(settingsWith().auth.tokens, null);
-  });
-
-  test("an empty list of tokens is sign-in without a token, not the default", () => {
-    const { auth } = settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file"));
-    assert.deepEqual(auth.tokens, []);
   });
 
   test("take a port, a host and true or false, from a variable or the file", () => {
@@ -184,7 +181,7 @@ suite("the server's settings", () => {
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
     });
     assert.deepEqual(settingsOf(env).server, {
-      ...SERVER_DEFAULTS,
+      ...settingsWith().server,
       port: 9000,
       host: "::",
       allowUnauthenticated: true,
@@ -274,29 +271,5 @@ suite("the log's settings", () => {
     assert.deepEqual(file.problems, [
       { source: "c, log.address", message: "true is not one of on, off." },
     ]);
-  });
-});
-
-suite("the public address", () => {
-  test("take the public address, and refuse one with a path, a query, a user or another scheme", () => {
-    const given = (publicUrl: string) =>
-      settingsFromEnvironment({ PAGESTONE_SERVER_PUBLIC_URL: publicUrl });
-    for (const url of ["https://reports.example.com", "http://10.0.0.5:8080/"]) {
-      assert.deepEqual(given(url).problems, [], url);
-      assert.equal(settingsOf(given(url)).server.publicUrl, url);
-    }
-    for (const url of [
-      "http://10.0.0.5:8080/pagestone/",
-      "https://a.example/?x=1",
-      "https://user@a.example",
-      "ftp://a.example",
-      "a.example",
-    ]) {
-      assert.deepEqual(
-        given(url).problems.map(({ message }) => message),
-        [`"${url}" is not an http or https address without a user, path, query or fragment.`],
-        url,
-      );
-    }
   });
 });

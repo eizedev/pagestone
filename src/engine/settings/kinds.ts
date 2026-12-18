@@ -1,5 +1,6 @@
-// The kinds of setting (settings.ts): what each one holds, its default and the variable that sets
-// it. The check (check.ts), the schema (schema.ts) and the reference page are made per kind.
+// The kinds of the operator's settings: what each kind holds, its default and its environment
+// variable. The table of every setting is settings.ts, which checks nothing; check.ts checks a value
+// of each kind.
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
@@ -48,7 +49,7 @@ interface HostSetting extends SettingBase {
  * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
  * and without a default: without both, the server has no sign-in.
  */
-export interface ListSetting extends SettingBase {
+interface SignInListSetting extends SettingBase {
   readonly kind: "tokens" | "issuers";
   readonly variable: null;
   readonly default: null;
@@ -64,16 +65,6 @@ interface FolderSetting extends SettingBase {
   readonly default: "";
 }
 
-/**
- * A setting that is the address callers reach the server at. Its default is empty: the server then
- * takes the Host a request names, and only loopback names pass its MCP endpoint's check.
- */
-interface UrlSetting extends SettingBase {
-  readonly kind: "url";
-  readonly variable: string;
-  readonly default: "";
-}
-
 /** A setting that is one of a few words, such as the log's level. */
 export interface ChoiceSetting extends SettingBase {
   readonly kind: "choice";
@@ -82,15 +73,36 @@ export interface ChoiceSetting extends SettingBase {
   readonly values: readonly string[];
 }
 
+/**
+ * A setting that is a list of absolute paths or of host names. A variable separates them: paths by
+ * the system's path delimiter, as PATH does, host names by commas.
+ */
+export interface NamesSetting extends SettingBase {
+  readonly kind: "names";
+  readonly variable: string;
+  readonly default: readonly string[];
+  readonly of: "path" | "host";
+  /** The most entries it may hold. */
+  readonly max: number;
+}
+
+/** A setting that is the address callers reach the server at (isPublicUrl); empty for none. */
+interface UrlSetting extends SettingBase {
+  readonly kind: "url";
+  readonly variable: string;
+  readonly default: "";
+}
+
 export type Setting =
   | IntegerSetting
   | BooleanSetting
   | HostSetting
   | FolderSetting
-  | UrlSetting
   | ChoiceSetting
-  | ListSetting;
+  | SignInListSetting
+  | NamesSetting
+  | UrlSetting;
 
 /** The value of a setting, of its kind. */
 export type SettingValue =
-  number | boolean | string | readonly TokenEntry[] | readonly IssuerEntry[];
+  number | boolean | string | readonly string[] | readonly TokenEntry[] | readonly IssuerEntry[];

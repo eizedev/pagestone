@@ -19,6 +19,8 @@ This section holds the exact details of each interface:
   errors, the link to the PDF and the start page
 - the [tokens](tokens.md) that sign callers in to the REST server: scopes, entries, answers and
   rotation
+- the [webhooks](webhooks.md) a job sends when it is done: asking for one, verifying it, retries
+  and what a webhook may reach
 - [operations and logs](operations.md): the REST server's log, its settings and fields, and how
   to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`

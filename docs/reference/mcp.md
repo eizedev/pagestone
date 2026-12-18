@@ -90,8 +90,8 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
 
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a
 loopback name or the address it listens on: behind a proxy, and on a server that listens on all
-addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`,
-without a path. The `Host` check lets its host through, and the links in the answers and the
+addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`.
+The `Host` check lets its host through, and the links in the answers and the
 [resource](#signing-in-from-an-mcp-client) name it. A proxy must pass on the `Host` the client
 sent, such as nginx with `proxy_set_header Host $host`, not its own name for the server. Without
 either, the endpoint answers with 403 `host-refused`.

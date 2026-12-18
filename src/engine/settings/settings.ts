@@ -3,7 +3,8 @@
 // numbers; the server's own settings (its port, address and whether it may listen without
 // sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
 // docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
-// lists, set only in the configuration file, since a list does not fit a variable. The check of
+// lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
+// key files and hosts (#36) are lists of plain names, which a variable separates. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. What a ceiling is, and that none is
@@ -12,15 +13,30 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
+import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
+import type {
+  ChoiceSetting,
+  IntegerSetting,
+  NamesSetting,
+  Setting,
+  SettingValue,
+} from "./kinds.ts";
+import {
+  MAX_ALLOWED_HOSTS,
+  MAX_KEY_FILES,
+  WEBHOOK_DEFAULTS,
+  WEBHOOK_DOCS,
+  type WebhookSettings,
+} from "./webhooks.ts";
 
 export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
-import type { ChoiceSetting, ListSetting, IntegerSetting, Setting, SettingValue } from "./kinds.ts";
+export type { ServerSettings } from "./server.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -49,6 +65,8 @@ export interface Settings {
   readonly docs: DocsSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
+  /** The webhooks of the jobs (#36). */
+  readonly webhooks: WebhookSettings;
 }
 
 /**
@@ -62,25 +80,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** How the REST server listens: its port and address, and whether it may go without sign-in. */
-export interface ServerSettings {
-  readonly port: number;
-  readonly host: string;
-  /**
-   * Whether the server may listen on an address beyond loopback without sign-in: anyone who
-   * reaches the address can then render reports with the server's time and memory.
-   */
-  readonly allowUnauthenticated: boolean;
-  /**
-   * The address callers reach the server at, such as https://reports.example.com behind a proxy:
-   * the links in its answers, the resource of its OpenID Connect sign-in and a Host its MCP
-   * endpoint takes. Empty: the Host a request names.
-   */
-  readonly publicUrl: string;
-  /** Whether `/` shows the start page, or answers 404. */
-  readonly startPage: "on" | "off";
 }
 
 /** The levels of `log.level`, least to most severe; `off` writes nothing. */
@@ -123,6 +122,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
   docs: "PAGESTONE_DOCS_",
+  webhooks: "PAGESTONE_WEBHOOKS_",
 });
 
 /**
@@ -179,23 +179,8 @@ const TIMEOUT_BOUND: Bound = {
   reason: "the longest timer Node.js keeps",
 };
 
-/**
- * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
- * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
- */
-const SERVER_DEFAULTS: ServerSettings = {
-  port: 8080,
-  host: "127.0.0.1",
-  allowUnauthenticated: false,
-  publicUrl: "",
-  startPage: "on",
-};
-
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
-/** Where the server's settings are explained. */
-const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
 
 /**
  * The log of a server that sets none: every request and change at `info`, as text on a terminal
@@ -219,7 +204,7 @@ const choice = (
   Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
 /** The list `auth.<kind>` of the sign-in, set only in the file. */
-const list = (kind: ListSetting["kind"], docs: string): ListSetting =>
+const list = (kind: "tokens" | "issuers", docs: string): Setting =>
   Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
@@ -228,6 +213,18 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imagePixels: "reference/blocks.md#image",
   svgBytes: "reference/blocks.md#svg-drawing",
 };
+
+/** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
+const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =>
+  Object.freeze({
+    kind: "names",
+    key,
+    variable: variableOf(key),
+    default: Object.freeze([]),
+    of,
+    max,
+    docs: WEBHOOK_DOCS,
+  });
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
 
@@ -320,6 +317,15 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  Object.freeze({
+    kind: "boolean",
+    key: "webhooks.enabled",
+    variable: variableOf("webhooks.enabled"),
+    default: WEBHOOK_DEFAULTS.enabled,
+    docs: WEBHOOK_DOCS,
+  }),
+  names("webhooks.keyFiles", "path", MAX_KEY_FILES),
+  names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
   list("tokens", "reference/tokens.md"),
   list("issuers", "reference/tokens.md#openid-connect"),
   Object.freeze({
@@ -371,6 +377,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
+    webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,

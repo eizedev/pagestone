@@ -1,13 +1,15 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
-// every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
-// jobs.ttlMs after it finished. A linked PDF, the PDF of the MCP tool render_report kept for its
-// download link only (keep), counts against jobs.maxLinkedPerOwner instead of jobs.maxPerOwner
-// and is kept for the link's hour at most. Only its owner sees it: to anyone else every job answers as a job
-// that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
-// jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
-// `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
-// counts only against the jobs' limits, not against the wait list's (slots.ts).
+// every render (slots.ts) with its request in the store, not in memory (#315), renders within
+// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. A linked PDF,
+// the PDF of the MCP tool render_report kept for its download link only (keep), counts against
+// jobs.maxLinkedPerOwner instead of jobs.maxPerOwner and is kept for the link's hour at most. Only
+// its owner sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
+// has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one gets 429
+// with Retry-After. Its webhook (#36) starts through `onFinished`, its delivery comes back through
+// recordWebhook, and `onRemoved` stops it with the job. A job takes its turn in the wait list that
+// is fair per caller, as its owner, but counts only against the jobs' limits, not against the wait
+// list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
@@ -15,7 +17,7 @@ import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
-import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
+import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
 class JobCancelled extends Error {
@@ -45,8 +47,10 @@ export interface JobsOptions {
   readonly settings: JobSettings;
   readonly renderer: Renderer;
   readonly now?: () => number;
-  /** Called once a job has finished, with its record: where the webhooks of #36 will start. */
+  /** Called once a job has finished, with its record: where its log line and webhook start. */
   readonly onFinished?: (record: JobRecord) => void;
+  /** Called with the id of a job that was removed or expired: its webhook stops with it. */
+  readonly onRemoved?: (id: string) => void;
 }
 
 export class Jobs {
@@ -55,6 +59,7 @@ export class Jobs {
   readonly #renderer: Renderer;
   readonly #now: () => number;
   readonly #onFinished: (record: JobRecord) => void;
+  readonly #onRemoved: (id: string) => void;
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
@@ -74,6 +79,7 @@ export class Jobs {
     this.#now = options.now ?? Date.now;
     this.#onFinished = options.onFinished ?? (() => undefined);
     this.downloads = new DownloadKeys(this.#now);
+    this.#onRemoved = options.onRemoved ?? (() => undefined);
     this.#sweeper = setInterval(
       () => {
         this.sweep().catch(() => undefined);
@@ -83,15 +89,18 @@ export class Jobs {
     this.#sweeper.unref();
   }
 
-  /** Creates a job of `owner` for a checked request and starts it; refuses one past a limit. */
-  create(owner: string, sent: Sent): Promise<JobRecord> {
+  /**
+   * Creates a job of `owner` for a checked request and starts it, with the webhook its caller gave;
+   * refuses one past a limit.
+   */
+  create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     // one at a time: the check of the limits and the new job's record must see each other's jobs
-    const created = this.#creating.then(() => this.#create(owner, sent));
+    const created = this.#creating.then(() => this.#create(owner, sent, webhook));
     this.#creating = created.catch(() => undefined);
     return created;
   }
 
-  async #create(owner: string, sent: Sent): Promise<JobRecord> {
+  async #create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     if (this.#closed) {
       throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
     }
@@ -103,12 +112,24 @@ export class Jobs {
       owner,
       state: "queued",
       createdAt: this.#now(),
+      ...(webhook === undefined ? {} : { webhook }),
     };
     await this.#store.put(record);
+    try {
+      await this.#store.putRequest(record.id, sent);
+    } catch {
+      // a job whose request was not kept was never created, such as on a full disk
+      await this.#store.remove(record.id).catch(() => undefined);
+      throw new HttpProblem(503, {
+        code: "jobs-store-full",
+        detail: "The job was not created: its request could not be kept in jobs.dir.",
+        hint: "Send the request again later, or ask the operator to check jobs.dir.",
+      });
+    }
     const controller = new AbortController();
     this.#running.set(record.id, controller);
     // a run records its own failures; a store that fails while recording one leaves nothing to do
-    const run = this.#run(record, sent, controller.signal).catch(() => undefined);
+    const run = this.#run(record, controller.signal).catch(() => undefined);
     this.#runs.add(run);
     void run.then(() => this.#runs.delete(run));
     return record;
@@ -154,15 +175,21 @@ export class Jobs {
     }
   }
 
-  /** Runs a job to its end: waits for a place, renders, keeps the PDF, or records why not. */
-  async #run(record: JobRecord, sent: Sent, signal: AbortSignal): Promise<void> {
+  /**
+   * Runs a job to its end: waits for a place, takes its request from the store, renders, keeps the
+   * PDF, or records why not.
+   */
+  async #run(record: JobRecord, signal: AbortSignal): Promise<void> {
     let finished: JobRecord;
+    let sent: Sent | undefined;
     try {
       const release = await this.#renderer.slots.take(signal, {
         caller: record.owner,
         bounded: false,
       });
       try {
+        sent = await this.#store.takeRequest(record.id);
+        if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
         const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
         // a cancel that came as the render ended still wins
@@ -180,6 +207,8 @@ export class Jobs {
       );
     } finally {
       this.#running.delete(record.id);
+      // a job cancelled while it waited leaves no request behind
+      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
     }
     this.#onFinished(finished);
   }
@@ -263,6 +292,12 @@ export class Jobs {
     return updated;
   }
 
+  /** Records how the webhook of job `id` went; a job removed meanwhile keeps nothing. */
+  async recordWebhook(id: string, webhook: JobWebhook): Promise<void> {
+    const record = await this.#store.get(id);
+    if (record !== undefined) await this.#store.put({ ...record, webhook });
+  }
+
   /** The job `id` of `owner`, or 404. */
   async get(owner: string, id: string): Promise<JobRecord> {
     const record = await this.#store.get(id);
@@ -297,6 +332,7 @@ export class Jobs {
     const record = await this.get(owner, id);
     if (FINISHED.has(record.state)) {
       this.downloads.forget(id);
+      this.#onRemoved(id);
       await this.#store.remove(id);
       return "removed";
     }
@@ -316,6 +352,7 @@ export class Jobs {
         .filter((job) => this.#expired(job))
         .map((job) => {
           this.downloads.forget(job.id);
+          this.#onRemoved(job.id);
           return this.#store.remove(job.id);
         }),
     );

@@ -1,5 +1,6 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
-// answers them: create one, its status, its PDF, and cancel or remove it.
+// answers them: create one, its status, its PDF, and cancel or remove it; and the public keys of
+// their webhooks (docs/reference/webhooks.md).
 import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-answers.ts";
 
 /** The status of a job, as every route of a job answers with it. */
@@ -29,6 +30,24 @@ export const JOB: object = {
       description:
         "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it.",
       required: PROBLEM.required.filter((field) => field !== "requestId"),
+    },
+    webhook: {
+      type: "object",
+      additionalProperties: false,
+      required: ["endpointId", "state", "attempts"],
+      description: "The delivery of the webhook the caller gave in Webhook-Url.",
+      properties: {
+        endpointId: {
+          type: "string",
+          description: "What a receiver verifies the signature with, beside the public key.",
+        },
+        state: { enum: ["pending", "delivered", "failed", "skipped"] },
+        attempts: { type: "integer", minimum: 0, maximum: 5 },
+        reason: {
+          type: "string",
+          description: "Why the last attempt did not deliver it; never the receiver's answer.",
+        },
+      },
     },
   },
 };
@@ -93,6 +112,16 @@ export const jobPaths = (schema: string): Paths => ({
     post: {
       operationId: "createJob",
       summary: "Check a request and render it as a job, without waiting for the PDF.",
+      parameters: [
+        {
+          name: "Webhook-Url",
+          in: "header",
+          required: false,
+          description:
+            "An https address that gets one signed POST when the job succeeds or fails, where the operator has switched webhooks on.",
+          schema: { type: "string", format: "uri", maxLength: 2048 },
+        },
+      ],
       requestBody: requestBody(schema),
       responses: {
         "202": {
@@ -103,6 +132,9 @@ export const jobPaths = (schema: string): Paths => ({
           },
         },
         ...BODY_PROBLEMS,
+        "422": problem(
+          "The request is not valid (request-invalid), or cannot be rendered as sent; or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed.",
+        ),
         "503": problem("The server is stopping: stopping."),
         "429": problem(
           "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
@@ -113,3 +145,28 @@ export const jobPaths = (schema: string): Paths => ({
 
   ...JOB_PATHS,
 });
+
+/** The route of the webhooks' public keys, listed where webhooks are on. */
+export const WEBHOOK_KEY_PATHS: Paths = {
+  "/v1/webhook-keys": {
+    get: {
+      operationId: "getWebhookKeys",
+      summary: "The public keys that verify the webhooks, newest first, as whpk_ and base64.",
+      responses: {
+        "200": {
+          description: "The keys.",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["keys"],
+                properties: { keys: { type: "array", items: { type: "string" } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};

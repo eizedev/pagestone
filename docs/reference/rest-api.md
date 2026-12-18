@@ -74,8 +74,9 @@ not check the `Host` header on its REST routes, so a page whose own name resolve
 can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
-`https://reports.example.com`, without a path: the server names it in the links it returns, in
-its [start page](mcp.md#the-start-page) and as its
+`https://reports.example.com`, with the path the proxy serves the server under, if any. The server
+names it in the links it returns, in its [start page](mcp.md#the-start-page), in a
+[webhook](webhooks.md#the-message) and as its
 [sign-in resource](mcp.md#signing-in-from-an-mcp-client). The MCP endpoint
 [needs it](mcp.md#over-http) there.
 
@@ -84,7 +85,7 @@ its [start page](mcp.md#the-start-page) and as its
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
-| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. |
+| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
@@ -94,6 +95,7 @@ its [start page](mcp.md#the-start-page) and as its
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
+| `GET /v1/webhook-keys` | open | The public keys that [verify a webhook](webhooks.md#verifying-a-webhook), where webhooks are on: `{ "keys": ["whpk_..."] }`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /` | open | The [start page](mcp.md#the-start-page), unless `server.startPage` is `off`. |
 | `GET /.well-known/oauth-protected-resource/mcp` | open | With issuers, the [resource's metadata](mcp.md#signing-in-from-an-mcp-client) (RFC 9728). |
@@ -178,10 +180,10 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
-| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
+| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 
@@ -239,7 +241,8 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Fetching it neither keeps nor removes it. `DELETE` cancels a job
+succeeded, and 409 before that. Instead of asking again and again, a caller can have the
+server tell it when the job is done, with a [webhook](webhooks.md). Fetching it neither keeps nor removes it. `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
 shortly after. On a finished job it removes the job and its PDF.
 
@@ -250,20 +253,24 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
   from its end; a [linked PDF](mcp.md#the-pdf) for at most an hour. After that, every route of the
   job answers 404.
-- **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. The server
-  creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
-  a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
-  finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
-  temporary folder at each start and removes it when it stops; a server that is killed leaves it
-  behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
-  server's user; on Kubernetes, an init container can run `chmod 700` on it.
+- **Storage.** The PDFs, and the request of each job that waits, are files in `jobs.dir`, readable
+  by the server's user only. A request's file is removed once its job starts to render or ends; the
+  waiting requests take up to `jobs.maxQueued` times `limits.requestBytes`, beside the PDFs'
+  `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
+  folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
+  server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
+  makes a new folder under the system's temporary folder at each start and removes it when it stops.
+  A server that is killed leaves it behind, with the requests of the jobs that waited. In a
+  container, give `jobs.dir` a volume of its own with mode 0700, owned by the server's user; on
+  Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
-  [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it
-  expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
-  measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
-  with the other renders, as its caller, but the wait list's own limits do not count it.
+  [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
+  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
+  A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request cannot
+  be written to `jobs.dir`, such as on a full disk. The defaults and the measurement behind them are
+  on [capacity](operations.md#capacity). A job takes its turn with the other renders, as its caller,
+  but the wait list's own limits do not count it.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
 their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the
