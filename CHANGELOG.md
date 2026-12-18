@@ -406,6 +406,14 @@ All notable changes to Pagestone are listed here. The format follows
   `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
   missing column says that names match exactly, and when only the case differs
   ([#288](https://github.com/eizedev/pagestone/issues/288)).
+- A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
+  not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
+  more memory than a small container has. The file is removed once the job starts to render or
+  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
+- A render that hits its time limit now counts in the mean render time, as long as it ran and at
+  least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
+  short and requests that could not finish in time were let in
+  ([#314](https://github.com/eizedev/pagestone/issues/314)).
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
