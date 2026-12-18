@@ -207,8 +207,8 @@ export function niceStep(rough: number): number {
 }
 
 /**
- * An axis of values, with grid lines and the number format, which shows up to `digits` fraction
- * digits where its steps need more. It starts at zero, unless `fit`: then it spans the values, so a
+ * An axis of values, with grid lines and the axis number format, which shows exactly `digits`
+ * fraction digits on every label. It starts at zero, unless `fit`: then it spans the values, so a
  * line of values close together, such as availability between 99.7 and 100 %, shows how they change.
  */
 export function valueAxis(ctx: Context, fit: boolean, digits: number) {
@@ -238,17 +238,21 @@ export function plotHeight(ctx: Context, title: string | undefined, rows: number
   return ctx.height - top(ctx, title) - legendRoom(ctx, rows) - below;
 }
 
-/** The plot's place inside the chart; the axis labels count into it. */
+/**
+ * The plot's place inside the chart; the axis labels count into it, and `titles`, the room of axis
+ * titles above and below it.
+ */
 export function grid(
   ctx: Context,
   title: string | undefined,
   legendRows: number,
+  titles = { above: 0, below: 0 },
 ): GridComponentOption {
   return {
     left: 0,
     right: ctx.theme.gap.medium,
-    top: top(ctx, title),
-    bottom: legendRoom(ctx, legendRows),
+    top: top(ctx, title) + titles.above,
+    bottom: legendRoom(ctx, legendRows) + titles.below,
     outerBoundsMode: "same",
     outerBoundsContain: "axisLabel",
   };

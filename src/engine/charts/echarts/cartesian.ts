@@ -6,7 +6,15 @@ import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import { cartesianLabelled } from "./value-labels.ts";
-import { axisTitle, brokenFoot, fixedEnds, horizontalBars, spanOf, titleRoom } from "./axes.ts";
+import {
+  axisTitle,
+  brokenFoot,
+  endDigits,
+  fixedEnds,
+  horizontalBars,
+  spanOf,
+  titleRoom,
+} from "./axes.ts";
 import {
   base,
   categoryAxis,
@@ -311,8 +319,14 @@ function valueSpan(ctx: Context, chart: LineChart | BarChart, values: Extent): E
  */
 function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Extent) {
   const values = extentOf(chart);
-  const broken = span.min > 0 || span.max < 0;
-  const digits = axisDigits(span);
+  const ends = fixedEnds(chart, values);
+  const fitted = span.min > 0 || span.max < 0;
+  // ECharts rounds an end it is not given out to a step: values from 0.5 still start at 0
+  const step = span.max > span.min ? niceStep((span.max - span.min) / AXIS_SPLITS) : 1;
+  const start = ends.min ?? (fitted ? Math.floor(span.min / step) * step : span.min);
+  const end = ends.max ?? (fitted ? Math.ceil(span.max / step) * step : span.max);
+  const broken = start > 0 || end < 0;
+  const digits = Math.max(axisDigits(span), endDigits(ends));
   const width = valueLabelWidth(ctx, span, digits);
   const band = categoryBand(ctx, chart, rows, width);
   const horizontal = horizontalBars(chart);
@@ -322,8 +336,8 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Ext
     band,
     broken,
     value: {
-      ...valueAxis(ctx, broken, digits),
-      ...fixedEnds(chart, values),
+      ...valueAxis(ctx, fitted, digits),
+      ...ends,
       ...axisTitle(ctx, chart.valueAxis?.title, { up: !horizontal, width: across }),
     },
     category: {
@@ -351,24 +365,18 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const horizontal = horizontalBars(chart);
   const unit = valueUnit(ctx, chart, rows, span);
   const shown = cartesianLabelled(ctx, chart, { band, unit, horizontal });
-  const room = titleRoom(ctx, chart);
-  const plot = grid(ctx, chart.title, rows);
   const series =
     chart.type === "line"
       ? lineSeries(ctx, chart, names, shown)
       : barSeries(ctx, chart, names, shown);
   return {
     ...base(ctx, chart.title),
-    grid: {
-      ...plot,
-      top: Number(plot.top) + room.above,
-      bottom: Number(plot.bottom) + room.below,
-    },
+    grid: grid(ctx, chart.title, rows, titleRoom(ctx, chart)),
     // the legend names the series with their markers; a line's casing has no name and stays out of it
     ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? value : category,
     yAxis: horizontal ? category : value,
-    series: broken ? [...series, brokenFoot(ctx, span.min)] : series,
+    series: broken ? [...series, brokenFoot(ctx, extentOf(chart).min)] : series,
   };
 }

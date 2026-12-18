@@ -22,7 +22,15 @@ export function charts(label = (place: string) => place): ChartSpec[] {
     categoryAxis: { title: label("category axis") },
   };
   return [
-    { type: "line", title: label("line title"), categories, series, area: true, labels: true },
+    {
+      type: "line",
+      title: label("line title"),
+      categories,
+      series,
+      area: true,
+      labels: true,
+      ...axes,
+    },
     { type: "bar", title: label("bar title"), categories, series, stacked: true, labels: true },
     { type: "bar", categories, series, horizontal: true, labels: true, ...axes },
     {

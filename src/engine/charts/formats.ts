@@ -15,7 +15,7 @@ import type { Category } from "./spec.ts";
 export interface ChartFormats {
   /** Values: the value axis, value labels, the gauge's value and scale, the heatmap's scale. */
   readonly number: (value: number) => string;
-  /** The value axis at a step of 10^-`digits` or larger: the number format with up to `digits`. */
+  /** A value axis or a heatmap's scale: the number format with exactly `digits` fraction digits. */
   readonly axis: (digits: number) => (value: number) => string;
   /** Categories that are dates. */
   readonly date: (value: WallTime) => string;

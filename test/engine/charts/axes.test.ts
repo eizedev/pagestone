@@ -65,16 +65,28 @@ suite("axis titles", () => {
   });
 
   test("take their room from the plot, not from the labels", async () => {
-    const plain = texts(await render(line([1, 2, 3])));
-    const titled = texts(
-      await render(
-        line([1, 2, 3], { valueAxis: { title: "Value" }, categoryAxis: { title: "Category" } }),
-      ),
+    // the y of the highest and the lowest grid line: the plot's top and foot
+    const plot = (svg: string) => {
+      const ys = [...svg.matchAll(/<path d="M[\d.]+ ([\d.]+)L[\d.]+ \1"/g)].map(([, y]) =>
+        Number(y),
+      );
+      return { top: Math.min(...ys), foot: Math.max(...ys) };
+    };
+    const plain = await render(line([1, 2, 3]));
+    const titled = await render(
+      line([1, 2, 3], { valueAxis: { title: "Value" }, categoryAxis: { title: "Category" } }),
     );
     // the labels are the same; only the titles are added
     assert.deepEqual(
-      titled.filter((t) => t !== "Value" && t !== "Category"),
-      plain,
+      texts(titled).filter((t) => t !== "Value" && t !== "Category"),
+      texts(plain),
+    );
+    assert.ok(plot(titled).top > plot(plain).top, "the value axis title takes a line above");
+    assert.ok(plot(titled).foot < plot(plain).foot, "the category axis title takes a line below");
+    // an empty title is none, and takes no room
+    assert.deepEqual(
+      plot(await render(line([1, 2, 3], { valueAxis: { title: "" } }))),
+      plot(plain),
     );
   });
 });
@@ -88,6 +100,13 @@ suite("the ends of the value axis", () => {
     assert.ok(shown.includes("101,0"), shown.join(", "));
     const bars = texts(await render(bar([1, 2, 3], { valueAxis: { max: 10 } })));
     assert.ok(bars.includes("10") && bars.includes("0"), bars.join(", "));
+  });
+
+  test("print as themselves off ECharts' steps, apart from the label beside them", async () => {
+    const shown = texts(await render(line([1.5, 10, 4], { valueAxis: { min: 1.5 } })));
+    assert.equal(shown.at(0), "1,5");
+    const numbers = shown.filter((t) => /^-?\d/.test(t ?? ""));
+    assert.equal(new Set(numbers).size, numbers.length, numbers.join(", "));
   });
 
   test("give way to a value beyond them: it extends the axis", async () => {
@@ -109,6 +128,8 @@ suite("the break mark", () => {
       line([-1, 2, 3]),
       line([99.7, 100, 99.9], { area: true }),
       bar([99.7, 100, 99.9]),
+      // fitted, but ECharts rounds its start down to 0, a step below 0.5
+      line([0.5, 10, 4]),
     ]) {
       assert.equal(zigzags(await render(chart)), 0, JSON.stringify(chart));
     }

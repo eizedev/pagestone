@@ -14,8 +14,7 @@ All notable changes to Pagestone are listed here. The format follows
   ([#291](https://github.com/eizedev/pagestone/issues/291)).
 - `valueAxis.min` and `valueAxis.max` set where the value axis of a line or bar chart starts and
   ends. A value beyond them extends the axis. Bars and areas keep 0 on their axis, so a `min` above
-  0 or a `max` below 0 fails with `chart-value`. A value axis that does not start at 0 has a small
-  break mark at its foot instead of a base line
+  0 or a `max` below 0 fails with `chart-value`
   ([#290](https://github.com/eizedev/pagestone/issues/290)).
 - Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
   and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
@@ -491,10 +490,20 @@ All notable changes to Pagestone are listed here. The format follows
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).
 
+### Changed
+
+- A chart's value axis that does not start at 0 has a small break mark at its foot instead of a
+  base line. A plain line of values close together, such as availability, often has such an axis,
+  so existing reports get the mark without a new field ([#290](https://github.com/eizedev/pagestone/issues/290)).
+- `numberFormat`'s option `fractionDigits` shows exactly that many fraction digits, or more where
+  the format always shows more, instead of up to that many: `2` with four prints 2.0000. The
+  labels of a chart's value axis and the scale of a heatmap use it
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
+
 ### Fixed
 
 - Every label of a chart's value axis shows the same fraction digits, such as 99.90 % beside
-  100.00 %, instead of 100 % beside 99.95 %
+  100.00 %, instead of 100 % beside 99.95 %. So does the scale of a heatmap
   ([#291](https://github.com/eizedev/pagestone/issues/291)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it

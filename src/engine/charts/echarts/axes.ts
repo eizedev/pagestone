@@ -35,6 +35,25 @@ export function fixedEnds(chart: Cartesian, values: Extent): { min?: number; max
   };
 }
 
+/** The most fraction digits endDigits counts: a set end is a round number, rarely finer. */
+const MOST_END_DIGITS = 6;
+
+/** The fraction digits `value` needs to print as itself, up to MOST_END_DIGITS. */
+function digitsOf(value: number | undefined): number {
+  if (value === undefined) return 0;
+  let digits = 0;
+  while (digits < MOST_END_DIGITS && !Number.isInteger(Number((value * 10 ** digits).toFixed(6))))
+    digits += 1;
+  return digits;
+}
+
+/**
+ * The fraction digits the ends the caller set need, so that an end off ECharts' steps, such as 1.5
+ * below a label 2, prints as itself and not rounded onto its neighbour.
+ */
+export const endDigits = ({ min, max }: { min?: number; max?: number }): number =>
+  Math.max(digitsOf(min), digitsOf(max));
+
 /** The room of an axis title: its line and the gap that sets it apart. */
 const titleLine = (ctx: Context) => lineHeight(ctx.theme.size.label) + ctx.theme.gap.small;
 
@@ -46,8 +65,8 @@ export function titleRoom(ctx: Context, chart: Cartesian): { above: number; belo
   const across = horizontalBars(chart) ? chart.valueAxis : chart.categoryAxis;
   const up = horizontalBars(chart) ? chart.categoryAxis : chart.valueAxis;
   return {
-    above: up?.title === undefined ? 0 : titleLine(ctx),
-    below: across?.title === undefined ? 0 : titleLine(ctx),
+    above: up?.title ? titleLine(ctx) : 0,
+    below: across?.title ? titleLine(ctx) : 0,
   };
 }
 
@@ -62,7 +81,8 @@ export function axisTitle(
   text: string | undefined,
   { up, width, inverse = false }: { up: boolean; width: number; inverse?: boolean },
 ) {
-  if (text === undefined) return {};
+  // an empty title is none, as titleRoom leaves it no room
+  if (!text) return {};
   const { theme } = ctx;
   const title = fitLabel(text, width, theme.size.label, 1);
   const style = { color: theme.muted, fontSize: theme.size.label };
@@ -109,7 +129,7 @@ export function brokenFoot(ctx: Context, at: number): CustomSeriesOption {
     renderItem: (params) => {
       const plot = params.coordSys as unknown as { x: number; y: number; height: number };
       const foot = plot.y + plot.height;
-      const start = plot.x - 2 * TOOTH.width;
+      const start = plot.x - TOOTH.width;
       return {
         type: "group",
         children: [start, start + GAP].map((x) => ({
