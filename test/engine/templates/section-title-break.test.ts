@@ -34,7 +34,7 @@ const request = (lines: number, first: Block): RenderRequest => ({
 });
 
 const firstBlocks: Record<string, Block> = {
-  "a block": figure,
+  "a key figure": figure,
   columns: { type: "columns", columns: [{ blocks: [figure] }, { blocks: [figure] }] },
 };
 
@@ -50,6 +50,9 @@ for (const [name, first] of Object.entries(firstBlocks)) {
       titlePages.add(pages.get("Tickets") ?? 0);
     }
     // the text moved the title past the foot of the first page
-    assert.deepEqual([...titlePages].sort(), [1, 2]);
+    assert.deepEqual(
+      [...titlePages].sort((a, b) => a - b),
+      [1, 2],
+    );
   });
 }
