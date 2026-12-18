@@ -17,8 +17,9 @@ import {
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
-import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
+import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
+import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
@@ -26,6 +27,7 @@ import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -92,11 +94,13 @@ const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
  * The image of each diagram block of the report, drawn one after the other, so a report takes one
- * page of the browser at a time. Throws a DiagramError with the block's place.
+ * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
+ * or a ReportTooLargeError with the block's place.
  */
 async function drawDiagrams(
   report: Report,
   mermaid: MermaidRenderer | undefined,
+  budget: BudgetCounter,
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
   const diagrams: { block: DiagramBlock; place: string }[] = [];
@@ -107,9 +111,10 @@ async function drawDiagrams(
   if (diagrams.length === 0) return drawn;
   if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
   for (const { block, place } of diagrams) {
-    // a block a caller in code placed twice is drawn once; it still counts twice in the budget
+    // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
+    // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal }));
+    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal, budget }));
   }
   return drawn;
 }
@@ -144,7 +149,7 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
       design ??= chartDesign(tokens?.tokens);
       return design;
     },
-    nextId: () => `chart-${String((charts += 1))}`,
+    nextId: () => `${ENGINE_ID_PREFIX}chart-${String((charts += 1))}`,
   };
 }
 
@@ -193,7 +198,8 @@ export async function renderDocument(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  const budget = budgetCounter(printBudget(options.budget));
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
@@ -203,7 +209,7 @@ export async function renderDocument(
     // what each block places is counted first, so a report with too many diagrams draws none
     countReport(input.report, budget);
     const drawn = await job.step("diagrams", (signal) =>
-      drawDiagrams(input.report, options.mermaid, signal),
+      drawDiagrams(input.report, options.mermaid, budget, signal),
     );
     const diagram = (block: DiagramBlock) => drawn.get(block);
     const charts = chartPlacement(input.tokens);

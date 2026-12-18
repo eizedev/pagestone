@@ -20,9 +20,9 @@ in `$schema` and an editor checks the file as you write it. Pagestone ignores `$
 ## Versions and field names
 
 Each document has a `schemaVersion`: the version of its schema it follows. Today it is `1` for all
-three. The field names are public interface, as [versioning](../versioning.md#what-is-public-interface)
-says: a new field can come in any release, but renaming or removing one, or changing what it means,
-is a break. Such a change comes with a new `schemaVersion` and a new schema file.
+three. The field names are public interface: a new field can come in any release, and a break
+brings a new `schemaVersion` with a new schema file, as
+[versioning](../versioning.md#versions-of-a-schema) says.
 
 The schemas name each other by file name. Pagestone validates against the copies it comes with and
 never fetches a schema. Their `$id` values start with `https://pagestone.dev/schemas/`, where

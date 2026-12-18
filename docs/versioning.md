@@ -35,11 +35,11 @@ under [the security exception](#the-security-exception).
 
 ### The security exception
 
-A security fix may close an unsafe default in a minor or patch release. Such a change:
+A security fix may close an unsafe default or limit in a minor or patch release. Such a change:
 
 - is marked **Security** in the changelog
-- comes with a way to detect it, for example a log line at start
-- comes with a way back to the old behaviour, unless the old behaviour cannot be made safe
+- comes with a way to detect it, for example a log line or a message at start
+- comes with a way back to the old behaviour, for example a setting the operator raises again
 
 ## What is public interface
 
@@ -51,20 +51,33 @@ an optional field, a route or a flag, is not breaking.
 
 - **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
   1.0.0 on, a break of the API needs a new path, `/v2`.
-- **Error types**: the `type` and `status` of each RFC 9457 Problem Details answer. Match on the type,
-  not on the text.
+- **Error codes**, on every interface: the `code` of each error and the names of the fields an
+  error carries. A code keeps the exit code it leads to on the command line, and the `status` of
+  the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside
+  the `errors` of `request-invalid`. Match on `code` and `path`, not on the text or on
+  `schemaPath`, which points into a schema file and changes when a schema is rearranged. A new code
+  for a new kind of failure is no break. Renaming or removing a code, changing its exit code or
+  status, or giving a failure a new code in place of its old one, such as `maxSize` for
+  `maxLength`, is one.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
-  design tokens and the data formats Pagestone reads. A field is added without a new
-  `schemaVersion`; renaming or removing one, or changing what it means, is a break.
+  design tokens and the data formats Pagestone reads.
+  [Versions of a schema](#versions-of-a-schema) says what a change means.
 - **Design token names.** Templates and design files refer to them by name.
 - **The command line**: the command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages
   (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
-- **Environment variables** with the prefix `PAGESTONE_` and the keys of the server configuration.
+- **Settings**: the environment variables with the prefix `PAGESTONE_`, with the unit and meaning
+  of each, and the keys of the configuration file once its format is documented
+  ([#30](https://github.com/eizedev/pagestone/issues/30)). From 1.0.0, a renamed setting is
+  deprecated, and Pagestone still reads the old name.
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
+- **Limits and defaults**: the [limits of a document](reference/schemas.md#limits), the fixed
+  limits of blocks, text, diagrams and templates, and the default of every setting. Lowering a
+  limit or a default is a break, except under [the security exception](#the-security-exception).
+  Raising one is no break. The changelog names it, since a job may then need more memory.
 - **The lowest supported Node.js version.**
 - **The container image**: its tags, port, mount paths and entrypoint, once the image exists
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
@@ -79,6 +92,20 @@ people will notice:
 - The bundled versions of Chromium, ECharts, Mermaid and the fonts, as long as the output keeps its
   meaning.
 
+## Versions of a schema
+
+The request, the report and the design name the version of their schema in `schemaVersion`, and
+each version has a schema file of its own, such as `report-1.json` ([schemas](reference/schemas.md)).
+
+- A new optional field, or a new allowed value such as a block type, comes without a new
+  `schemaVersion`. An older Pagestone refuses a document that uses it, with the code
+  `additionalProperties` or `enum`.
+- From the first release, renaming or removing a field, making a field required, or changing what
+  a field or value means brings a new `schemaVersion` and a new file, such as `report-2.json`.
+- From 1.0.0, the old version goes away only through [a deprecation](#how-a-deprecation-works):
+  Pagestone still reads it, turns it into the new one and warns, until the next major release.
+  Before 1.0.0, a minor release may stop reading it, marked **Breaking** in the changelog.
+
 ## How a deprecation works
 
 From 1.0.0, nothing public goes away without a deprecation first.
@@ -90,11 +117,14 @@ From 1.0.0, nothing public goes away without a deprecation first.
    configuration key gives a log line. Every warning names the id and the replacement.
 3. **Old input keeps working.** Where possible, Pagestone reads the old form and turns it into the
    new one until the next major release.
-4. **A register entry** in the [register below](#register): the id, what is deprecated, the
+4. **A register entry.** The [register below](#register) lists the id, what is deprecated, the
    replacement, the release that deprecated it and the earliest release that removes it.
-5. **A changelog entry** that names the id.
+5. **A changelog entry and an upgrading section.** The changelog names the id. The
+   [upgrading page](upgrading.md) says what to change while the deprecation's release is the newest.
 
 Removal comes no earlier than the next major release.
+[CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#deprecate-something)
+says what a pull request that deprecates something delivers.
 
 ## Register
 

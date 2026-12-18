@@ -12,9 +12,10 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Browser, LaunchOptions } from "playwright-core";
+import type { Browser, BrowserContext } from "playwright-core";
 import { chromium } from "playwright-core";
 import { PdfEngineError } from "../../../src/engine/index.ts";
+import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
 
 export interface Trap {
   /** The trap's own address, such as `http://127.0.0.1:1234`. */
@@ -60,12 +61,29 @@ export async function startTrap(): Promise<Trap> {
   };
 }
 
-/** Launches Chromium as the engine asks, with every request that leaves it sent to the trap. */
-export function launchInto(trap: Trap, launched: Browser[] = []) {
-  return async (options: LaunchOptions): Promise<Browser> => {
-    const browser = await chromium.launch({ ...options, proxy: { server: trap.origin } });
-    launched.push(browser);
-    return browser;
+/** The contexts that hold a browser's profile, which the engine keeps open without a page. */
+const profiles = new WeakSet<BrowserContext>();
+
+/** The contexts of a browser's jobs: every one but the profile's. */
+export const jobContexts = (browser: Browser): BrowserContext[] =>
+  browser.contexts().filter((context) => !profiles.has(context));
+
+/** A browser of the test's own, not the engine's, with every request that leaves it sent to the trap. */
+export const trappedBrowser = (trap: Trap): Promise<Browser> =>
+  chromium.launch({ proxy: { server: trap.origin } });
+
+/**
+ * Launches Chromium as the engine asks, and adds each browser to `launched`. Without `trap` it
+ * changes nothing; with it, every request that leaves the browser goes to the trap.
+ */
+export function launchInto(trap?: Trap, launched: Browser[] = []): Launch {
+  return async (profile, options) => {
+    const proxy = trap === undefined ? {} : { proxy: { server: trap.origin } };
+    const context = await chromium.launchPersistentContext(profile, { ...options, ...proxy });
+    profiles.add(context);
+    const browser = context.browser();
+    if (browser !== null) launched.push(browser);
+    return context;
   };
 }
 
