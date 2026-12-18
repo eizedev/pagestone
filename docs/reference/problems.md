@@ -30,6 +30,7 @@ entry here (left out when docs links are off). No warning holds a value from the
 | [REST API](rest-api.md#answers) | `/v1/render`: the header `Report-Warnings-Count`, and `Report-Warnings` with the code and path of at most 20 of them. `/v1/validate` and a [job's](rest-api.md#jobs) status: the field `warnings` |
 | [webhook](webhooks.md#the-message) | `data.warnings` |
 | [log line](operations.md#lines) | `warnings`: the codes, without repeats |
+| [MCP tools](mcp.md#warnings) | the text starts with the warnings and asks the client to tell the user; `structuredContent.warnings` holds the same list |
 
 ## Failing on warnings
 

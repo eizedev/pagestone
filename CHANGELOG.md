@@ -20,6 +20,10 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The MCP tools put a report's warnings first in their text, one line each with code, place and
+  hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
+  tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
+  warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
