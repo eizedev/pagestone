@@ -1,6 +1,6 @@
 ---
 title: Blocks
-description: The blocks a report is built from - heading, text, key figure, table, pivot, image, SVG drawing, address, key-value pairs and line items, and the layout blocks - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
+description: The blocks a report is built from - heading, text, key figure, table, pivot, image, SVG drawing, diagram, chart, address, key-value pairs and line items, and the layout blocks - with an example of each, what Pagestone prints for it, and the errors a block can fail with.
 ---
 
 # Blocks
@@ -18,6 +18,8 @@ A report is a list of sections, and each section a list of blocks. A block is an
 | [`pivot`](#pivot) | a pivot table of a data set, from a pivotkit view |
 | [`image`](#image) | a picture in PNG or JPEG |
 | [`svg`](#svg-drawing) | a drawing in SVG |
+| [`diagram`](#diagram) | a Mermaid diagram, drawn from its source |
+| [`chart`](#chart) | a line, bar, pie, gauge or heatmap chart of a data set |
 | [`address`](#address) | a postal address, line by line |
 | [`keyvalue`](#key-value-pairs) | labels with their values, such as an invoice's number and date |
 | [`lineitems`](#line-items) | the lines of an invoice, with the net total, the tax of each rate and the total |
@@ -34,7 +36,8 @@ Two rules hold for every block:
   only numbers, dates and signs. A pivot is the one exception: pivotkit names its totals and values,
   unless you name them ([words](#words-and-locale)).
 - **Numbers and dates follow the locale.** Decimal mark, grouping, currency symbol and date order
-  come from the [locale](../concepts/locale.md), never from the server's settings.
+  come from the [locale](../concepts/locale.md), never from the server's settings. The
+  [formats page](formats.md) has the fields of a number or a date format.
 
 ## Heading
 
@@ -71,13 +74,13 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked as met.
+This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a check, as met.
 
 | Field | Required | What it is |
 | --- | --- | --- |
 | `label` | yes | what the value is |
-| `value` | yes | the value: a number, or a [decimal as text](#exact-numbers) |
-| `format` | no | how the value shows: a [number format](#number-formats) |
+| `value` | yes | the value: a number, or a [decimal as text](formats.md#exact-numbers) |
+| `format` | no | how the value shows: a [number format](formats.md#number-formats) |
 | `target.value` | with `target` | the value to measure against |
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
@@ -85,11 +88,15 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
-- A met target is marked by a bar in the colour `status.ok` of the design, a missed one by a bar in
-  `status.bad`. The status colours are for graphics, not for text, so the deviation stays in the
-  text colour. In black and white the bar looks the same either way. The deviation's sign gives the
-  direction only: with `better: lower`, a plus is a miss. Write the target's `label` so that it
-  says which way is better, such as `Target (at most)`.
+- A met target is marked twice: by a check after the deviation and by a bar in the colour
+  `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
+  cross are drawn in the target's text colour and need no font, so they read in black and white and
+  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
+  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
+  the deviation stays in the text colour.
+- The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
+  cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
+  reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table
@@ -135,8 +142,8 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 | `columns` | no | the columns to show, in order. Default: every column of the data set, under its name |
 | `columns[].column` | yes | the column's name in the data set |
 | `columns[].label` | no | the column's heading. Default: its name |
-| `columns[].number` | no | how numbers in the column show: a [number format](#number-formats) |
-| `columns[].date` | no | how dates in the column show: a [date format](#date-formats) |
+| `columns[].number` | no | how numbers in the column show: a [number format](formats.md#number-formats) |
+| `columns[].date` | no | how dates in the column show: a [date format](formats.md#date-formats) |
 | `sort` | no | the columns to sort by, the first one first; each with `order`, `ascending` (the default) or `descending` |
 | `limit` | no | the most rows to show, after sorting |
 | `total` | no | a last row with the sum of the rows shown, for the columns in `total.columns`, and `total.label` in the first column that is not added up |
@@ -174,10 +181,11 @@ the row has no room for its label.
 
 ### Long tables
 
-A table of many rows prints over many pages, with its heading on top of each page. Chromium lays
-out a table as a whole, and one table of 50,000 rows does not print at all. So Pagestone prints
-the rows in chunks of 1,000, each a table with the same column widths and the same heading. Where a
-chunk starts in the middle of a page, the heading shows there once more.
+A table of many rows prints over many pages, with its heading on top of each page. It starts and
+ends with at least three rows on a page; its total row prints with at least two rows before it.
+Chromium lays out a table as a whole, and one of 50,000 rows does not print at all. So Pagestone
+prints the rows in chunks of 1,000, each a table with the same column widths and heading. Where a
+chunk starts in the middle of a page, the heading shows there again, with at least three rows.
 
 | Rows | Pages | Time to print | Memory of Chromium, at its peak |
 | --- | --- | --- | --- |
@@ -187,11 +195,12 @@ chunk starts in the middle of a page, the heading shows there once more.
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
 differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together. That is the report's print budget, and the [limits](../concepts/limits.md)
-page says where its defaults come from. In the container measurement there, a table of five
-columns reaches the page limit before the cell limit. A table also prints at most 20,000 rows, and
-its HTML may be at most 32 MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows
-as if they were all. Set `limit` to show the first rows only.
+and text blocks together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That
+is the report's print budget, and the [limits](../concepts/limits.md) page says where its defaults
+come from. In the container measurement there, a table of five columns reaches the page limit before
+the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table
+over a limit fails as a whole: Pagestone never prints part of the rows as if they were all. Set
+`limit` to show the first rows only.
 
 ## Pivot
 
@@ -325,8 +334,8 @@ Pagestone checks the file before it places it:
 
 Chromium decodes each picture to four bytes per pixel. The limits above hold per picture. Over the
 whole report, its [print budget](../concepts/limits.md#the-print-budget) allows at most 20 images,
-its image and SVG blocks together, and 50 million pixels of all its pictures; the limits page has
-the measurement behind them.
+its image and SVG blocks together. It also allows 50 million pixels of all its pictures, and 16 MiB
+of their files. The limits page has the measurement behind them.
 
 ## SVG drawing
 
@@ -362,8 +371,59 @@ its `width` and `height`.
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
 no script and loads nothing. Text that names `font-family: Inter` prints in the bundled body font;
 text in another font prints in whatever font the server has
-([fonts](../concepts/svg.md#fonts)). Diagrams from [Mermaid](../concepts/diagrams.md) go through
-the same check.
+([fonts](../concepts/svg.md#fonts)). [Diagrams](#diagram) go through the same check.
+
+## Diagram
+
+A diagram you send as its [Mermaid](https://mermaid.js.org/) source, such as a flowchart or a
+sequence. Pagestone draws it and places it as an image.
+
+```json
+{
+  "type": "diagram",
+  "format": "mermaid",
+  "content": "flowchart LR\n  accTitle: Order flow\n  Order --> Invoice --> Payment"
+}
+```
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `format` | yes | how the source is written: `mermaid` |
+| `content` | yes | the diagram's source, at most 50 KiB |
+
+The image's alternative text is the diagram's `accTitle`, written in the source as above. The
+image takes its size from the diagram, at most the full width and the height of a page. A report
+draws at most 20 diagrams, as its [print budget](../concepts/limits.md#the-print-budget) says.
+What a diagram can do, how it is drawn safely, its limits and its errors are on the
+[diagrams page](../concepts/diagrams.md).
+
+## Chart
+
+A chart of columns of a data set: lines, bars, a pie, a gauge or a heatmap. With the `services`
+data set of the [table](#table):
+
+```json
+{
+  "type": "chart",
+  "chart": "bar",
+  "data": "services",
+  "category": "service",
+  "series": [{ "column": "incidents", "label": "Incidents" }],
+  "labels": true
+}
+```
+
+prints a bar for each service, with its number of incidents on it. The
+[charts page](../concepts/charts.md#fields) lists the fields of each chart type.
+
+Each row of the data set is one category, one slice or one cell, in the order of the data. The
+chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks, or a field of
+another chart type, fails with `block-value` at that field. So does text in a column of values: an
+empty value is a gap.
+
+A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
+it has, in a column too. A report draws at most 20 charts, as its
+[print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address
 
@@ -402,8 +462,8 @@ This prints `2026-0042`, `December 1, 2026` and `€1,144.97` in `en-US`.
 | `items` | yes | the pairs, in order, 1 to 100 |
 | `items[].label` | yes | what the value is |
 | `items[].value` | yes | the value: text or a number |
-| `items[].number` | no | a [number format](#number-formats): text is then read as a [decimal](#exact-numbers) |
-| `items[].date` | no | a [date format](#date-formats): text is then read as a date |
+| `items[].number` | no | a [number format](formats.md#number-formats): text is then read as a [decimal](formats.md#exact-numbers) |
+| `items[].date` | no | a [date format](formats.md#date-formats): text is then read as a date |
 
 - Text prints as it is, and a number in the locale of numbers.
 - With `date`, the text is a date such as `2026-12-31`, or a date and time such as
@@ -445,7 +505,7 @@ In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, th
 | `currency` | yes | the ISO 4217 code of every amount, such as `EUR` |
 | `items` | yes | the lines, in order, 1 to 1000 |
 | `items[].description` | yes | what was supplied |
-| `items[].quantity` | yes | how many, as a [decimal](#exact-numbers); below zero for a credit |
+| `items[].quantity` | yes | how many, as a [decimal](formats.md#exact-numbers); below zero for a credit |
 | `items[].unit` | no | the unit, such as `h`, printed after the quantity |
 | `items[].unitPrice` | yes | the price of one unit, without tax |
 | `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
@@ -468,42 +528,6 @@ never with floating point. Without a taxed line, the block prints only the total
 The block makes a designed invoice, not an e-invoice such as ZUGFeRD or XRechnung. A long invoice
 prints like a [long table](#long-tables), its sums after the last line. Its cells count towards the
 [print budget](../concepts/limits.md): the heading, the lines and the sums, times the columns.
-
-## Formats
-
-### Number formats
-
-| Field | What it is |
-| --- | --- |
-| `style` | `decimal` (the default); `percent` for a value already in percent, so 99.95 shows as `99.95%` in `en-US`; or `currency` |
-| `currency` | the ISO 4217 code of a `currency` amount, such as `EUR`; needed for `currency` |
-| `digits` | exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own |
-| `compact` | `true` for short forms such as 1.2K |
-
-### Date formats
-
-| Field | What it is |
-| --- | --- |
-| `show` | `date`, `time` or `datetime`. Without it: what the value holds |
-| `style` | the length of the date: `short`, `medium` (the default) or `long` |
-| `seconds` | `true` to show the seconds of a time |
-
-### Exact numbers
-
-Write a value that must stay exact, such as an amount, as text: `"1234.50"`. Pagestone computes
-with such values as decimals and never turns them into floating point.
-
-An exact value holds up to 30 digits before the point and up to 20 after it, as text or as a JSON
-number. Text holds an optional minus, the digits, and the fraction after a point. A number is read
-as the shortest decimal that stands for it: the number `99.95` is exactly the decimal `99.95`, and
-`1e-7` is `0.0000001`. A number with more digits, such as `1e30` or `1e-21`, fails with
-`block-value` at its field. A number with more than 15 significant digits may not be what you
-wrote. Send such a number as text.
-
-Shown with fewer digits than it has, a value rounds half away from zero: 0.125 shows as 0.13, and
--0.125 as -0.13.
-
-[Line items](#line-items) round each amount the same way before they add it up.
 
 ## Errors
 
@@ -531,7 +555,9 @@ place in the request in `issues`, without pivotkit's message, which names column
 [command line](cli.md#errors) prints each issue on a line of its own. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
-A text block fails with the codes on the [text page](../concepts/text.md#limits).
+A text block fails with the codes on the [text page](../concepts/text.md#limits). A diagram fails
+with the codes on the [diagrams page](../concepts/diagrams.md#errors). A chart over a limit of its
+own fails with the codes on the [charts page](../concepts/charts.md#limits).
 
 ## Blocks in a template
 

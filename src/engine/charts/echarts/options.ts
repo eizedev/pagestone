@@ -145,11 +145,16 @@ export function categoryAxis(ctx: Context, labels: readonly string[]) {
   };
 }
 
-/** An axis of values, with grid lines and the number format. */
-export function valueAxis(ctx: Context) {
+/**
+ * An axis of values, with grid lines and the number format. It starts at zero, unless `fit`: then
+ * it spans the values, so a line of values close together, such as availability between 99.7 and
+ * 100 %, shows how they change.
+ */
+export function valueAxis(ctx: Context, fit = false) {
   const { theme } = ctx;
   return {
     type: "value" as const,
+    scale: fit,
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: theme.line, width: theme.stroke.thin } },

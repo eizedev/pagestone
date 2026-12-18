@@ -16,8 +16,8 @@ name Pagestone.
 
 ## The settings
 
-The command line reads each setting from its environment variable. The server's configuration file
-will hold the same settings ([#30](https://github.com/eizedev/pagestone/issues/30)).
+The command line reads each setting from its environment variable. They are not settings of the
+server yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
 
 | Setting | Environment variable | Default | What it changes |
 | --- | --- | --- | --- |
@@ -91,4 +91,6 @@ What stays, as decisions 0002 and 0005 say:
 - the field names of the schemas and the names of the MCP tools
 - the names of other projects Pagestone relies on: a message names Chromium, and the pivot block's
   description links the view format of [pivotkit](https://pivotkit.eize.dev/concepts/views/),
-  whatever `docsUrl` says
+  whatever `docsUrl` says. A validation hint shows that link only when a pivot block's `view` is
+  missing or not an object. A view with wrong content fails when it renders, and that error has no
+  link

@@ -3,7 +3,7 @@
 // it names its place through the column.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { countBlock } from "../../../src/engine/blocks/render.ts";
+import { countReport } from "../../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
 import {
   BlockError,
@@ -68,6 +68,20 @@ suite("columns", () => {
       assert.equal(error.path, "/sections/0/blocks/0/columns/0/blocks/1/data");
       return true;
     });
+    // a wrong width fails first, in a report as on its own, before any block of the columns renders
+    const [first, ...rest] = missing.columns;
+    const wide: ColumnsBlock = {
+      ...missing,
+      columns: [{ blocks: first?.blocks ?? [], width: 13 }, ...rest],
+    };
+    await assert.rejects(
+      renderDocument({ report: { ...report, sections: [{ blocks: [wide] }] } }, context),
+      (error: unknown) => {
+        assert.ok(error instanceof BlockError);
+        assert.equal(error.path, "/sections/0/blocks/0/columns/0/width");
+        return true;
+      },
+    );
   });
 });
 
@@ -75,13 +89,16 @@ suite("columns and the print budget", () => {
   test("a column's blocks count against the report's budget, images before any block renders", async () => {
     const image: Block = { type: "image", mediaType: "image/png", content: PNG, alt: "" };
     const budget = budgetCounter(printBudget({ images: 1 }));
-    countBlock(image, budget);
+    // an SVG block counts as an image too
+    const drawing: Block = { type: "svg", content: "", alt: "" };
+    const blocks = [drawing, twoColumns([{ type: "heading", text: "x" }, image])];
     assert.throws(
       () => {
-        countBlock(twoColumns([{ type: "heading", text: "x" }, image]), budget);
+        countReport({ schemaVersion: 1, sections: [{ blocks }] }, budget);
       },
       (error: unknown) =>
-        error instanceof ReportTooLargeError && error.path === "/columns/0/blocks/1",
+        error instanceof ReportTooLargeError &&
+        error.path === "/sections/0/blocks/1/columns/0/blocks/1",
     );
     // a table in a column prints cells: a header and two rows of one column
     const table = twoColumns([{ type: "table", data: "services" }]);
@@ -178,10 +195,10 @@ suite("a cover's logo", () => {
 });
 
 suite("a cover's logo and the print budget", () => {
-  test("counts as one image, and its pixels with those of every image", () => {
+  test("counts as one image, and its pixels and bytes with those of every image", () => {
     const count = (block: Block, given: Partial<BlockContext> = {}) => {
       const budget = budgetCounter(printBudget({ images: 1 }));
-      countBlock(block, budget, given);
+      countReport({ schemaVersion: 1, sections: [{ blocks: [block] }] }, budget, given);
       return budget.room("images");
     };
     assert.equal(count({ type: "cover", title: "x", logo }), 0);
@@ -190,6 +207,11 @@ suite("a cover's logo and the print budget", () => {
     const budget = budgetCounter(printBudget({ totalImagePixels: 2 }));
     render({ type: "cover", title: "x" }, { logo: operator, budget });
     assert.equal(budget.room("totalImagePixels"), 0);
+    // and its bytes with those of every image
+    const size = Buffer.from(operator.content, "base64").length;
+    const bytes = budgetCounter(printBudget({ totalImageBytes: size }));
+    render({ type: "cover", title: "x" }, { logo: operator, budget: bytes });
+    assert.equal(bytes.room("totalImageBytes"), 0);
   });
 
   test("an operator's logo on a report with images already up to the budget fails before any block renders", async () => {

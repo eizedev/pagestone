@@ -22,6 +22,62 @@ All notable changes to Pagestone are listed here. The format follows
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
   A report with more SVG than that now fails with `report-too-large`
   ([#186](https://github.com/eizedev/pagestone/issues/186)).
+- The operator's settings: the size of a request, the time of a render, the print budget and the
+  limits of each block. They come from a JSON configuration file, named by `--config` or
+  `PAGESTONE_CONFIG`, with its schema `config-1.json`, and from `PAGESTONE_LIMITS_` environment
+  variables, which win over the file. `render` and `validate` read them; a wrong setting stops
+  them with `settings-invalid` and every problem, with where it was set. The
+  [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
+  default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
+- The [container image](https://pagestone.dev/getting-started/container/), built from the
+  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
+  seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
+  builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
+- The values all charts of a report draw count against the new budget setting `chartValues`,
+  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
+  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
+  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
+  ([#231](https://github.com/eizedev/pagestone/issues/231)).
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
+- The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
+  heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
+  with the request's design and stands in a section or a column. The print budget's new setting
+  `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
+  `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- A line chart's value axis spans its values, so values close together, such as availability
+  between 99.7 and 100 %, show how they change; bars and a line with an area keep zero. The `sla`
+  example shows availability per month as a line chart
+  ([#152](https://github.com/eizedev/pagestone/issues/152)).
+- The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
+  per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
+  object stream is read from its own part of the stream. All cross-reference streams together may
+  declare as many entries as the object limit allows, and each must hold the entries it declares.
+  A PDF over a limit, with such a stream in a filter other than `FlateDecode`, or with an object
+  stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
+  no such streams
+  ([#93](https://github.com/eizedev/pagestone/issues/93)).
+- A browser that cannot set up its sandbox fails with the new error code `sandbox` and links the
+  [sandbox section](https://pagestone.dev/concepts/printing/#the-sandbox). That section now names
+  what a Linux host must allow: a kernel with user namespaces, a container seccomp profile that
+  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `launch` and a hint
+  to install the browser, which does not help there. A script that matched `launch` for this case
+  matches `sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
+- The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
+  diagram from its source, in a section or in a column. Pagestone draws each diagram before the
+  blocks render, within the time limit of the render, whose `job-timeout` error then names the
+  step `diagrams`. A report draws at most 20 diagrams, counted before the first is drawn. Code
+  that calls `renderPdf` passes what draws them in its new option `mermaid`, such as the Chromium
+  engine; a report with a diagram fails without it
+  ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- The bytes of all SVG blocks and of the SVG drawn for every diagram count against the new budget
+  setting `totalSvgBytes`, 4 MiB by default, each before its check. The check runs in Node.js and
+  its time grows with the bytes, so many drawings could hold up the server for seconds even within
+  their drawing cost. A report with more SVG than that now fails with `report-too-large` at the
+  block that went over ([#186](https://github.com/eizedev/pagestone/issues/186),
+  [#207](https://github.com/eizedev/pagestone/issues/207)).
 - The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
   of each template's example, the reference images the tests compare every print with
   ([#189](https://github.com/eizedev/pagestone/issues/189)).
@@ -47,13 +103,23 @@ All notable changes to Pagestone are listed here. The format follows
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text
   blocks, and 100 pages. Image and SVG blocks count against 20 images, and diagram blocks will
   count against 20 once the report takes them. All PNG and JPEG images together count against 50
-  million pixels, read from each file's header before anything decodes it ([#120](https://github.com/eizedev/pagestone/issues/120)).
-  A report over it fails with `report-too-large` before Chromium is touched, naming the
-  setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults come from a measurement in a container, so that one job fits in a slot of
-  512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
-  most 20,000 table cells, in HTML as in Markdown
-  ([#100](https://github.com/eizedev/pagestone/issues/100)).
+  million pixels, read from each file's header before anything decodes it
+  ([#120](https://github.com/eizedev/pagestone/issues/120)). The files of all PNG and JPEG images
+  count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
+  The HTML elements of all text blocks count against 20,000, since laying out text costs
+  Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  The sanitised HTML of all text blocks counts against 2 MiB, since long paragraphs cost memory
+  by their bytes with few elements ([#205](https://github.com/eizedev/pagestone/issues/205)).
+  A report over the budget fails with `report-too-large` before Chromium is touched, naming the
+  setting, its limit and what was counted. The rows of tables and pivots count towards the pages
+  first, each at least one line of the design's body text high. A report whose rows alone fill
+  more pages than the limit fails before Chromium too. A template opts in with its `page` field
+  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page
+  past the page limit. The defaults come from measurements, mostly in a container, so that one job
+  fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows,
+  and a text block at most 20,000 table cells, in HTML as in Markdown
+  ([#100](https://github.com/eizedev/pagestone/issues/100),
+  [#129](https://github.com/eizedev/pagestone/issues/129)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
@@ -209,7 +275,10 @@ All notable changes to Pagestone are listed here. The format follows
   Mermaid script, with every request but `data:` blocked and a time limit. A diagram's directives
   cannot loosen Mermaid's strict settings, and the SVG is checked before it is placed as an
   `<img>`. Limits on source, edges, SVG size and time; errors name the block's path. Chromium now
-  starts with WebRTC's UDP off ([#17](https://github.com/eizedev/pagestone/issues/17)).
+  starts with WebRTC's UDP off. The package carries Mermaid's one browser file with its licences,
+  so installing Pagestone pulls in no Mermaid: 163 MiB in 57 packages instead of 362 MiB in 171
+  ([#17](https://github.com/eizedev/pagestone/issues/17),
+  [#101](https://github.com/eizedev/pagestone/issues/101)).
 - [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and
   the time zone are resolved one by one from the request and the operator, never from the machine.
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
@@ -217,6 +286,36 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A table, a pivot or line items no longer start at the foot of a page with their heading, header
+  and one row, nor leave their total row alone on a new page. A table starts and ends with at least
+  three rows on a page, its total among the last. A table of more than 1,000 rows prints in
+  chunks. A chunk's repeated header no longer stands alone at the foot of a page: each chunk starts
+  with at least three rows under it ([#234](https://github.com/eizedev/pagestone/issues/234),
+  [#236](https://github.com/eizedev/pagestone/issues/236)).
+- A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
+  start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
+  drops an id that starts so. Before, a text with an id such as
+  `chart-1-...` before a chart could turn a reference inside the chart, such as its clip path, to
+  the text's element ([#211](https://github.com/eizedev/pagestone/issues/211)).
+- A browser whose Node.js process was killed, for example by a container's memory limit, no
+  longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
+  folder of its own there, and the next start of a browser removes the folders of processes that
+  no longer run. A container that restarts often collected one profile per kill before
+  ([#84](https://github.com/eizedev/pagestone/issues/84)).
+- A Chromium that does not start is no longer started again for every job. After a failed start,
+  jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
+  with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the
+  process restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
+  request ([#82](https://github.com/eizedev/pagestone/issues/82)).
+- The flow diagram on the README and the docs start page is readable on phones. On a screen up to
+  860 pixels wide, a narrow layout from top to bottom takes its place. Its smallest text stays above
+  12 pixels on a phone 375 pixels wide, where the wide layout shrank it to about 5
+  ([#68](https://github.com/eizedev/pagestone/issues/68)).
+- A report of many blocks stops at the render's time limit. Before, each table, pivot or other
+  block rendered without a break, so a report of hundreds of tables over a large data set held the
+  thread far past the limit and failed only afterwards. Now the render stops at the next block,
+  also in a column, and other work runs between blocks
+  ([#114](https://github.com/eizedev/pagestone/issues/114)).
 - The SVG check of diagrams and of a caller's SVG images no longer makes a `jsdom` window for
   each drawing. Each window cost about 1.3 MB outside the JavaScript heap, so a long-running
   server grew with every drawing it checked; closing the window did not free it. One shared window

@@ -84,7 +84,12 @@ test("--update keeps the entries of the guards it did not run", () => {
 });
 
 test("the command line takes the guards by name and only the two options", () => {
-  assert.deepEqual(parseArguments([]).names, GUARD_NAMES);
+  // the image guard needs Docker and a built image, so it runs only when named
+  assert.deepEqual(
+    parseArguments([]).names,
+    GUARD_NAMES.filter((name) => name !== "image"),
+  );
+  assert.deepEqual(parseArguments(["image"]).names, ["image"]);
   assert.deepEqual(parseArguments(["docs", "--update"]), {
     update: true,
     acceptGrowth: false,

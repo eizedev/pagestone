@@ -17,8 +17,8 @@ A name the operator does not offer fails the render with `template-unknown`. Cal
 operator's templates only; sending a template of their own comes later
 ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
-An operator's own templates come with the server's configuration
-([#30](https://github.com/eizedev/pagestone/issues/30)); until then only code that uses the engine
+An operator's own templates are not a setting of the server yet
+([#237](https://github.com/eizedev/pagestone/issues/237)); until then only code that uses the engine
 can offer its own. Pagestone brings five, each with an example request on the
 [templates page](../reference/templates.md):
 
@@ -114,6 +114,12 @@ A template whose page holds more than a portrait page can raise the block limits
 the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the columns of values of a
 pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
 for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
+
+A template whose CSS prints each row of a table at least as high as the design's tokens make it
+names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
+rows of its tables then count towards the report's pages before printing
+([limits](limits.md#the-print-budget)). Every built-in template names it. A template whose
+CSS makes rows lower must leave it out; its pages are then counted only while printing.
 
 ## Fonts
 

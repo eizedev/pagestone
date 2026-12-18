@@ -46,3 +46,5 @@ export const tokens = {
   },
   logo: { width: "60mm", height: "18mm" },
 } as const;
+// The tokens that are aliases, by their paths: a design that changes the target changes them too.
+export const aliases: Readonly<Record<string, string>> = { "color.chart.1": "color.accent" };

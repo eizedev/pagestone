@@ -3,8 +3,8 @@
 // to itself. Before that, each is checked. A raster image, also a cover's logo (page.ts), must be
 // the PNG or JPEG it declares, within the byte and pixel limits read from its header; its bytes are
 // written out again, so the address holds nothing but canonical base64. A drawing passes the SVG
-// check with the caller's profile (svg/check.ts), and its drawing cost counts against the report's
-// print budget.
+// check with the caller's profile (svg/check.ts). A picture's pixels and bytes, and a drawing's
+// cost and bytes, count against the report's print budget.
 import { markup, type Html } from "../../html/html.ts";
 import type { ImageBlock, Picture, SvgBlock } from "../../schema/types.ts";
 import { checkDrawing, svgAddress, type CheckedSvg } from "../../svg/check.ts";
@@ -38,8 +38,9 @@ function placed(source: string, alt: string, width: number | undefined): Html {
 const limitsOf = (context: BlockContext): BlockLimits => ({ ...BLOCK_LIMITS, ...context.limits });
 
 /**
- * The checked `data:` address of a picture: an image block's, or a cover's logo. Its pixels count
- * against the report's print budget; that it is an image, its caller counts (render.ts).
+ * The checked `data:` address of a picture: an image block's, or a cover's logo. Its pixels and
+ * bytes count against the report's print budget; that it is an image, its caller counts
+ * (render.ts).
  */
 export function pictureAddress(picture: Picture, context: BlockContext): string {
   const limits = limitsOf(context);
@@ -54,6 +55,7 @@ export function pictureAddress(picture: Picture, context: BlockContext): string 
   const size = rasterSize(bytes, picture.mediaType, limits.imagePixels);
   // the pixels of all images together, from the header, before Chromium decodes any of them
   context.budget?.count("totalImagePixels", size.width * size.height);
+  context.budget?.count("totalImageBytes", bytes.length);
   return `data:${picture.mediaType};base64,${bytes.toString("base64")}`;
 }
 

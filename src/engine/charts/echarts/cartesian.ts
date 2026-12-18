@@ -73,7 +73,8 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     ctx,
     chart.categories.map((c) => categoryText(c, ctx.formats)),
   );
-  const values = valueAxis(ctx);
+  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not
+  const values = valueAxis(ctx, chart.type === "line" && chart.area !== true);
   const horizontal = chart.type === "bar" && chart.horizontal === true;
   return {
     ...base(ctx, chart.title),

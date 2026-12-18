@@ -10,6 +10,20 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "ci(deps)"
+  # the base image of docker/Dockerfile, pinned by digest; a new digest also brings Debian's fixes
+  - package-ecosystem: "docker"
+    directory: "/docker"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build(deps)"
+    ignore:
+      # Node.js follows .node-version, raised by hand with it (test/repository/node-version.test.ts)
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

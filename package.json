@@ -31,6 +31,7 @@
     "mutation": "node scripts/mutation.ts",
     "images": "node scripts/doc-images.ts",
     "decisions": "node scripts/decisions.ts",
+    "settings": "node scripts/settings.ts",
     "build": "node scripts/build.ts",
     "fonts": "node scripts/font-metrics.ts",
     "golden": "node --test \"test/golden/*.golden.ts\""
@@ -49,7 +50,6 @@
     "jsdom": "31.0.1",
     "liquidjs": "10.31.0",
     "markdown-it": "15.0.3",
-    "mermaid": "12.4.1",
     "parse5": "8.1.1",
     "pivotkit-core": "0.13.0",
     "playwright-core": "1.65.2"
@@ -64,6 +64,7 @@
     "jscpd": "5.4.3",
     "json-schema-to-ts": "3.1.1",
     "knip": "6.55.0",
+    "mermaid": "12.4.1",
     "pdfjs-dist": "6.5.438",
     "pixelmatch": "8.0.0",
     "prettier": "3.10.2",

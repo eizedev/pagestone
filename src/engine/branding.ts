@@ -1,7 +1,7 @@
 // The operator's branding: the name, links and texts that people see in place of Pagestone's
 // (decision 0002). It is one typed object for every interface. The command line reads it from the
-// PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the configuration file of #30 gives the
-// same settings. This file is the one place for the defaults: no other text of the engine or an
+// PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the server's settings will give the same
+// ones (#237). This file is the one place for the defaults: no other text of the engine or an
 // interface names Pagestone or links its docs, and test/repository/branding.test.ts checks it.
 import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";

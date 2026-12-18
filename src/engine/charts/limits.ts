@@ -1,7 +1,7 @@
 // The limits of a chart, with the reason for each, and the error a chart fails with. A caller's
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
-// these limits are checked before ECharts sees anything. The server's configuration (#30) will
-// make them settings; until then these are the values every render uses.
+// these limits are checked before ECharts sees anything. They are not server settings
+// yet (#237); these are the values every render uses.
 
 /** The limits one chart is checked against. */
 export interface ChartLimits {
@@ -70,10 +70,13 @@ export type ChartErrorCode =
 
 /**
  * A chart Pagestone refuses to draw. The message names the field and the limit, never a label or a
- * value: both can be customer data, and messages reach logs and answers.
+ * value: both can be customer data, and messages reach logs and answers. A chart block's error
+ * carries the block's place in the report in `path`, which renderDocument puts in front; a chart
+ * drawn on its own has "".
  */
 export class ChartError extends Error {
   readonly code: ChartErrorCode;
+  path = "";
 
   constructor(code: ChartErrorCode, message: string) {
     super(message);

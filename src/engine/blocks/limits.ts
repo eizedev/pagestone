@@ -1,8 +1,8 @@
 // The limits of a rendered block and the error a block fails with. A block is rendered from the
 // caller's report and data, so what it prints and the HTML it makes are bounded. The report's print
 // budget (../budget.ts) bounds what all blocks print together; these limits are a second guard per
-// block, set so that one block cannot print more than the budget allows by default. The server's
-// configuration (#30) will make them settings; until then renderPdf takes them in its options.
+// block, set so that one block cannot print more than the budget allows by default. renderPdf
+// takes them in its options, filled from the operator's settings (settings/settings.ts).
 // DATA_LIMITS (data/limits.ts) bound what is read; these bound what is printed.
 
 export interface BlockLimits {
@@ -12,7 +12,7 @@ export interface BlockLimits {
    * prints part of the data as if it were all. 100,000 rows of five columns printed in about 8
    * seconds as 2,300 A4 pages, with a peak of 4.5 GB in Chromium (table/print.ts).
    * A limit of its own, apart from DATA_LIMITS.rows: that one bounds what a reader reads, this one
-   * what a table prints, and an operator may set them apart (#30).
+   * what a table prints, and an operator may set them apart.
    */
   readonly tableRows: number;
   /** The most UTF-8 bytes of HTML one block may make: an image of `imageBytes` makes 13.4 MiB. */

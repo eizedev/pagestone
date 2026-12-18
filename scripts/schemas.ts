@@ -1,10 +1,12 @@
 // Writes the JSON Schemas into docs/schemas/, where the docs site publishes them at the default
-// schema base (DEFAULT_SCHEMA_BASE). Their one source is src/engine/schema/; run
+// schema base (DEFAULT_SCHEMA_BASE). Their one source is src/engine/schema/, and for the
+// configuration file src/engine/settings/; run
 // `npm run schemas` after a change there. test/engine/schema.test.ts fails while a file is stale.
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
-import { buildSchemas } from "../src/engine/schema/schemas.ts";
+import { buildSchemas, DEFAULT_SCHEMA_BASE } from "../src/engine/schema/schemas.ts";
+import { CONFIG_FILE, configSchema } from "../src/engine/settings/schema.ts";
 
 /** The folder of the published schemas, from the repository root. */
 export const SCHEMA_FOLDER = "docs/schemas/";
@@ -12,10 +14,14 @@ export const SCHEMA_FOLDER = "docs/schemas/";
 /** Each schema file's content: the schema with the default `$id`, formatted as Prettier does. */
 export async function generate(): Promise<Record<string, string>> {
   const options = { ...(await resolveConfig(new URL(`../${SCHEMA_FOLDER}`, import.meta.url))) };
-  const files = Object.entries(buildSchemas()).map(async ([file, schema]) => [
-    file,
-    await format(JSON.stringify(schema), { ...options, parser: "json" }),
-  ]);
+  // the configuration file's schema is the operator's: published here, never served (settings/schema.ts)
+  const config = { ...configSchema(), $id: new URL(CONFIG_FILE, DEFAULT_SCHEMA_BASE).href };
+  const files = Object.entries({ ...buildSchemas(), [CONFIG_FILE]: config }).map(
+    async ([file, schema]) => [
+      file,
+      await format(JSON.stringify(schema), { ...options, parser: "json" }),
+    ],
+  );
   return Object.fromEntries(await Promise.all(files)) as Record<string, string>;
 }
 

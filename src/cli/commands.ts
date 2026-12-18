@@ -9,8 +9,10 @@ import {
   renderPdf,
   REQUEST_DATA_LIMITS,
   validateRequest,
+  renderOptionsOf,
   type Branding,
   type Picture,
+  type Settings,
   type RenderRequest,
 } from "../engine/index.ts";
 import {
@@ -33,24 +35,15 @@ export interface Io {
   readonly env: NodeJS.ProcessEnv;
 }
 
-/**
- * The most bytes of a request the command line reads. The server bounds the size of a request
- * with its settings (#30); a file on disk gets the same kind of bound, so a wrong file, such as a
- * large log, is refused before it is parsed. Inline data sets hold at most 32 MiB together
- * (REQUEST_DATA_LIMITS); twice that leaves room for the report, which for a hundred pages is
- * well under 1 MiB.
- */
-const REQUEST_BYTES = 64 * 1024 * 1024;
-
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
 /** The request, parsed as JSON and checked against the schemas. */
-async function readRequest(request: string, io: Io): Promise<RenderRequest> {
+async function readRequest(request: string, io: Io, limit: number): Promise<RenderRequest> {
   const bytes =
     request === "-"
-      ? await readLimited(io.stdin, REQUEST_BYTES, shownAs(request))
-      : await readGivenFile(request, REQUEST_BYTES);
+      ? await readLimited(io.stdin, limit, shownAs(request))
+      : await readGivenFile(request, limit);
   let document: unknown;
   try {
     document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
@@ -74,8 +67,8 @@ async function readRequest(request: string, io: Io): Promise<RenderRequest> {
 }
 
 /** Checks the request, and says so when it is valid. */
-export async function validate(request: string, io: Io): Promise<ExitCode> {
-  await readRequest(request, io);
+export async function validate(request: string, io: Io, settings: Settings): Promise<ExitCode> {
+  await readRequest(request, io, settings.requestBytes);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
   return EXIT_CODES.ok;
 }
@@ -143,7 +136,7 @@ export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
-  branding: Branding,
+  { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
@@ -155,14 +148,20 @@ export async function render(
   const files = dataFiles(flags);
   // the operator's file first: a wrong one stops every render, whatever the request
   const logo = await readLogo(branding);
-  const parsed = await readRequest(request, io);
+  const parsed = await readRequest(request, io, settings.requestBytes);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
   try {
-    const options = { engine, contents, branding };
-    pdf = await renderPdf(parsed, logo === undefined ? options : { ...options, logo });
+    pdf = await renderPdf(parsed, {
+      ...renderOptionsOf(settings),
+      engine,
+      mermaid: engine,
+      contents,
+      branding,
+      ...(logo === undefined ? {} : { logo }),
+    });
   } finally {
     await engine.close();
   }

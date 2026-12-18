@@ -9,7 +9,7 @@ import type { Browser } from "playwright-core";
 import { DiagramError, PdfEngineError } from "../../../src/engine/index.ts";
 import { startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
 import { drawInPage, withDrawingPage } from "../../../src/engine/pdf/chromium/mermaid-page.ts";
-import { launchInto, startTrap, type Trap } from "./trap.ts";
+import { jobContexts, launchInto, startTrap, type Trap } from "./trap.ts";
 
 let trap: Trap;
 let browser: Browser;
@@ -186,7 +186,7 @@ test("a script that never ends is stopped at the time limit, and its context is 
     ),
     (error) => error instanceof DiagramError && error.code === "diagram-timeout",
   );
-  assert.equal(browser.contexts().length, 0);
+  assert.equal(jobContexts(browser).length, 0);
   assert.equal(await withDrawingPage(browser, 5000, (page) => page.evaluate(() => 1 + 1)), 2);
 });
 

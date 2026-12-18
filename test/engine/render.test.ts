@@ -137,6 +137,7 @@ suite("a block's error in the request", () => {
 suite("describeError", () => {
   test("names whose problem an engine error is", () => {
     assert.equal(describeError(new PdfEngineError("launch", "x"))?.cause, "engine");
+    assert.equal(describeError(new PdfEngineError("sandbox", "x"))?.cause, "engine");
     assert.equal(describeError(new PdfEngineError("refused", "x"))?.cause, "input");
     assert.deepEqual(describeError(new TemplateError("template-unknown", "x")), {
       code: "template-unknown",

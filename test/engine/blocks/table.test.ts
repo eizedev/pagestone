@@ -179,16 +179,27 @@ suite("long tables", () => {
   test("print in chunks of the same header, the total after the last row", () => {
     const html = render(
       { total: { label: "Total", columns: ["n"] } },
-      long(2 * TABLE_CHUNK_ROWS + 1),
+      long(2 * TABLE_CHUNK_ROWS + 2),
     );
     assert.equal(html.match(/<table>/g)?.length, 3);
     assert.equal(html.match(/<thead>/g)?.length, 3);
-    assert.equal(rows(html).length, 2 * TABLE_CHUNK_ROWS + 2);
+    assert.equal(rows(html).length, 2 * TABLE_CHUNK_ROWS + 3);
     // with every column added up, the total row has no room for its label
     const end =
-      '<tr class="ps-table-total"><td class="ps-number">2,001,000</td></tr></tbody></table></div>';
+      '<tr class="ps-table-total"><td class="ps-number">2,003,001</td></tr></tbody></table></div>';
     assert.ok(html.endsWith(end));
     assert.equal(render({}, long(0)).match(/<table>/g)?.length, 1);
+  });
+
+  test("a last chunk of fewer than three rows, a total among them, goes into the one before", () => {
+    const tables = (count: number, total = false) =>
+      render(total ? { total: { label: "Total", columns: ["n"] } } : {}, long(count)).match(
+        /<table>/g,
+      )?.length;
+    assert.equal(tables(TABLE_CHUNK_ROWS + 2), 1);
+    assert.equal(tables(TABLE_CHUNK_ROWS + 3), 2);
+    assert.equal(tables(TABLE_CHUNK_ROWS + 1, true), 1);
+    assert.equal(tables(TABLE_CHUNK_ROWS + 2, true), 2);
   });
 
   test("more rows than a table prints fail, unless the row limit keeps them within", () => {

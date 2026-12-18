@@ -5,7 +5,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { BLOCK_LIMITS } from "../../src/engine/blocks/limits.ts";
-import { countBlock } from "../../src/engine/blocks/render.ts";
 import { budgetCounter, printBudget } from "../../src/engine/budget.ts";
 import { TEXT_LIMITS } from "../../src/engine/text/limits.ts";
 import { pngHeader } from "./blocks/helpers.ts";
@@ -108,8 +107,8 @@ suite("printed cells of pivots and text", () => {
   });
 });
 
-suite("images and diagrams", () => {
-  for (const setting of ["images", "diagrams"] as const) {
+suite("images, diagrams and charts", () => {
+  for (const setting of ["images", "diagrams", "charts"] as const) {
     test(`${setting}: as many as the limit count, one more fails`, () => {
       const budget = budgetCounter(printBudget({ [setting]: 2 }));
       budget.count(setting, 1);
@@ -123,17 +122,6 @@ suite("images and diagrams", () => {
       );
     });
   }
-});
-
-test("an image block and an SVG block each count as an image", () => {
-  const budget = budgetCounter(printBudget({ images: 1 }));
-  countBlock({ type: "image", mediaType: "image/png", content: "", alt: "" }, budget);
-  assert.throws(
-    () => {
-      countBlock({ type: "svg", content: "", alt: "" }, budget);
-    },
-    { code: "report-too-large", setting: "images", limit: 1, counted: 2 },
-  );
 });
 
 test("the pixels of all images count, also in a column, with the place of the image over them", async () => {

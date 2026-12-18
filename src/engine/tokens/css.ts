@@ -101,3 +101,27 @@ export function tokensToCss(tree: TokenGroup): string {
   });
   return `:root {\n${lines.join("\n")}\n}\n`;
 }
+
+/** Design tokens as a nested object of CSS text: the shape of the generated constants. */
+export interface CssValues {
+  [name: string]: string | CssValues;
+}
+
+/**
+ * The tokens of the tree as CSS text, nested by their paths, over a copy of `base`: a token of the
+ * tree takes the place of the base's at its path, as the request's design does in the stylesheet.
+ * Throws for a token inside a token.
+ */
+export function cssValues(tree: TokenGroup, base: CssValues = {}): CssValues {
+  const result = structuredClone(base);
+  for (const token of resolveTokens(tree)) {
+    let group = result;
+    for (const name of token.path.slice(0, -1)) {
+      const next = (group[name] ??= {});
+      if (typeof next === "string") throw new Error(`${token.path.join(".")} is inside a token`);
+      group = next;
+    }
+    group[token.path.at(-1) ?? ""] = cssValue(token);
+  }
+  return result;
+}
