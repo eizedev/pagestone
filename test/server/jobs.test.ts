@@ -2,12 +2,13 @@
 // waiting connection, keeps its PDF until it expires, and can be cancelled or removed.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
 import { FAKE_PDF, invoice, postJson, problemOf, started } from "./helpers.ts";
-import { create, holdPrints, status, until, type Status } from "./jobs-helpers.ts";
+import { create, holdPrints, openOn, status, until, waitFor, type Status } from "./jobs-helpers.ts";
 
 test("a job renders the request and keeps its PDF for its owner", async () => {
   const running = await started({ PAGESTONE_JOBS_TTL_MS: "60000" });
@@ -121,6 +122,40 @@ test("DELETE removes a finished job with its PDF", async () => {
     await running.server.close();
   }
 });
+
+test(
+  "a download the caller aborts closes the job's PDF file",
+  { skip: process.platform === "win32" && "Windows has no /dev/fd to count open files with" },
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    // larger than the socket's buffers, so the server is still writing when the caller leaves
+    const big = new Uint8Array(32 * 1024 * 1024);
+    big.set(FAKE_PDF);
+    running.engine.print = () => Promise.resolve(big);
+    try {
+      const { id } = (await (await create(running)).json()) as Status;
+      await until(running, id, "succeeded");
+      const pdf = join(dir, `${id}.pdf`);
+      const url = new URL(`/v1/jobs/${id}/result`, running.server.url);
+      const caller = request(url);
+      caller.on("error", () => undefined);
+      const answered = new Promise<void>((resolve) => {
+        caller.on("response", () => {
+          resolve();
+        });
+      });
+      caller.end();
+      await answered;
+      await waitFor("the server opened the PDF", () => openOn(pdf).length > 0);
+      caller.destroy();
+      await waitFor("the server closed the PDF", () => openOn(pdf).length === 0);
+    } finally {
+      await running.server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 test("a job that fails keeps the problem /v1/render would answer with", async () => {
   const running = await started();
