@@ -99,8 +99,8 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-          # the slots follow the memory limit: 300 MiB for the server and 450 MiB for each, up to
-          # the CPUs it sees (docs/reference/operations.md#capacity)
+          # the slots follow the memory limit, up to the CPUs it sees: two at the defaults
+          # (docs/reference/operations.md#capacity)
           resources:
             requests:
               cpu: "1"

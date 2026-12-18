@@ -91,7 +91,7 @@ last three commands send a request through a port of your machine; `localhost` p
   browser is stuck leaves the Service but is not restarted; with sign-in by OpenID Connect, a pod
   whose issuers' keys are not read yet is not restarted either. The probes are not subject to the
   Host check.
-- **Memory and slots.** With the memory limit of 2 GiB, three slots fit
+- **Memory and slots.** With the memory limit of 2 GiB, two slots fit at the defaults
   ([capacity](../reference/operations.md#capacity)). The server takes no more than the CPUs it sees,
   which without a CPU limit are the node's. Keep the request equal to the limit, so the pod is not
   the first to go when the node runs short.
