@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
 import { FAKE_PDF, invoice, postJson, problemOf, started } from "./helpers.ts";
-import { create, holdPrints, openOn, status, until, waitFor, type Status } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
+import { create, holdPrints, openOn, status, until, type Status } from "./jobs-helpers.ts";
 
 test("a job renders the request and keeps its PDF for its owner", async () => {
   const running = await started({ PAGESTONE_JOBS_TTL_MS: "60000" });

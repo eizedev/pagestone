@@ -29,7 +29,8 @@ import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
 import { timesOut } from "./job-timeout.ts";
-import { jobContexts, LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
+import { waitFor } from "../wait.ts";
+import { jobContexts, LARGE, launchInto, startTrap, type Trap } from "./pdf/trap.ts";
 
 /** The template workers that run now, and how many ever started. */
 const workers = { live: 0, started: 0 };
@@ -118,7 +119,7 @@ suite("a slow template", () => {
       (job) => renderDocument({ report, template: "slow" }, context, { catalogue, job }),
       { timeoutMs: 500 },
     );
-    await until(() => (workers.live === 1 ? true : undefined), "the template's worker");
+    await waitFor("the template's worker", () => workers.live === 1);
     await timesOut(job, "template", 500);
     assert.equal(workers.started, startedBefore + 1);
     assert.equal(workers.live, 0);
@@ -192,7 +193,7 @@ suite("a slow print", () => {
       blockLimits: { tableRows: 100_000 },
     };
     const job = renderPdf(request, { engine, contents, timeoutMs: 2_000, ...limits });
-    await until(() => (pages() === 1 ? true : undefined), "the print page");
+    await waitFor("the print page", () => pages() === 1);
     assert.equal(contexts(), 1);
     await timesOut(job, "print", 2_000);
     await browserPrintsOn();
@@ -230,7 +231,7 @@ suite("an abort at the end of a page's work", () => {
     const reason = new JobTimeoutError("blocks", 1);
     const block = { type: "diagram", format: "mermaid", content: "graph TD\nA-->B" } as const;
     const drawing = renderDiagramBlock(engine, block, { signal: controller.signal });
-    await until(() => (pages() === 1 ? true : undefined), "the drawing page");
+    await waitFor("the drawing page", () => pages() === 1);
     controller.abort(reason);
     await assert.rejects(drawing, (error: unknown) => {
       assert.ok(!(error instanceof DiagramError));
@@ -326,7 +327,7 @@ suite("an engine and a job that ended", () => {
     release();
     const controller = new AbortController();
     const job = closing.print(LARGE, { signal: controller.signal });
-    await until(() => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0], "the print page");
+    await waitFor("the print page", () => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0]);
     controller.abort(new JobTimeoutError("print", 1));
     const closed = closing.close();
     await assert.rejects(job, JobTimeoutError);
