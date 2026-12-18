@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
 import { Jobs } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobStore, type JobWebhook } from "../../src/server/jobs/store.ts";
+import { waitFor } from "../wait.ts";
 import { invoice, rendererOf } from "./helpers.ts";
 
 const webhook = (attempts: number): JobWebhook => ({
@@ -48,10 +49,10 @@ test("a webhook's record never brings back a job removed meanwhile", async () =>
   try {
     const sent = { request: invoice(), contents: new Map<string, Uint8Array>() };
     const { id } = await jobs.create("alice", sent);
-    for (let tries = 0; (await jobs.get("alice", id)).state !== "succeeded"; tries += 1) {
-      assert.ok(tries < 200);
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await waitFor(
+      "the job succeeded",
+      async () => (await jobs.get("alice", id)).state === "succeeded",
+    );
     // the removal and the webhook's record run at the same time
     await Promise.all([jobs.cancel("alice", id), jobs.recordWebhook(id, webhook(1))]);
     assert.equal(await folder.get(id), undefined);
