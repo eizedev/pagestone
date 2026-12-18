@@ -35,7 +35,7 @@ under [the security exception](#the-security-exception).
 
 ### The security exception
 
-A security fix may close an unsafe default in a minor or patch release. Such a change:
+A security fix may close an unsafe default or limit in a minor or patch release. Such a change:
 
 - is marked **Security** in the changelog
 - comes with a way to detect it, for example a log line or a message at start
@@ -100,8 +100,8 @@ each version has a schema file of its own, such as `report-1.json` ([schemas](re
 - A new optional field, or a new allowed value such as a block type, comes without a new
   `schemaVersion`. An older Pagestone refuses a document that uses it, with the code
   `additionalProperties` or `enum`.
-- Renaming or removing a field, making a field required, or changing what a field or value means
-  brings a new `schemaVersion` and a new file, such as `report-2.json`.
+- From the first release, renaming or removing a field, making a field required, or changing what
+  a field or value means brings a new `schemaVersion` and a new file, such as `report-2.json`.
 - From 1.0.0, the old version goes away only through [a deprecation](#how-a-deprecation-works):
   Pagestone still reads it, turns it into the new one and warns, until the next major release.
   Before 1.0.0, a minor release may stop reading it, marked **Breaking** in the changelog.
