@@ -2,7 +2,10 @@
 // with fixed bytes, or what a test makes it do, so the routes are tested without a browser.
 // test/server/render.test.ts prints with Chromium.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import {
   DEFAULT_BRANDING,
@@ -85,6 +88,37 @@ export function rendererOf(
 }
 
 /**
+ * A folder with no docs site, the default of the tests: the server's own default, `site/` of the
+ * repository, holds a site wherever someone built the docs.
+ */
+export const NO_DOCS = fileURLToPath(new URL("./no-docs-site/", import.meta.url));
+
+/** The inline script of the fake docs site's pages, as the theme writes one. */
+export const DOCS_SCRIPT = 'document.documentElement.dataset.ready="yes"';
+
+/**
+ * A fake docs site in a new temporary folder, which the caller removes: a home page, a page in a
+ * folder, a stylesheet, and a link to a file outside the folder, which must not be served.
+ */
+export function docsSite(): string {
+  const root = mkdtempSync(join(tmpdir(), "pagestone-docs-test-"));
+  const site = join(root, "site");
+  const files: Record<string, string> = {
+    "index.html": `<!doctype html><title>Home</title><script>${DOCS_SCRIPT}</script>`,
+    "reference/rest-api/index.html": "<!doctype html><title>REST API</title>",
+    "assets/site.css": "body { color: black }",
+    "search.json": "{}",
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(site, name)), { recursive: true });
+    writeFileSync(join(site, name), text);
+  }
+  writeFileSync(join(root, "secret.txt"), "outside the site");
+  symlinkSync(join(root, "secret.txt"), join(site, "secret.txt"));
+  return site;
+}
+
+/**
  * Starts a server on a free port of loopback with `env` over a clean environment, and waits for
  * its browser; the caller closes it. It has one slot, whatever the machine has, unless `env`
  * sets another number.
@@ -92,6 +126,7 @@ export function rendererOf(
 export async function started(
   env: NodeJS.ProcessEnv = {},
   engine = fakeEngine(),
+  docsDir = NO_DOCS,
 ): Promise<Started> {
   const result: { stderr: string } = { stderr: "" };
   const server = await startServer({
@@ -102,6 +137,7 @@ export async function started(
     },
     stderr: { write: (text: string) => (result.stderr += text) },
     engine,
+    docsDir,
   });
   assert.notEqual(typeof server, "number", result.stderr);
   const running = server as RunningServer;

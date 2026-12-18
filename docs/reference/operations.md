@@ -179,7 +179,7 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, and its [capacity](#capacity): `slots`, `slotsFrom` and `waitList` |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), and its [capacity](#capacity): `slots`, `slotsFrom` and `waitList` |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |

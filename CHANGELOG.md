@@ -54,6 +54,11 @@ All notable changes to Pagestone are listed here. The format follows
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The container image holds these docs, built from the same commit, and its server serves them
+  under `/docs/` with the file names of the docs site. They need no sign-in, load nothing from
+  another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
+  new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
+  `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their
@@ -364,6 +369,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Validation refuses a chart block that lacks a field its chart type needs or has one it does not
+  take, such as a pie with `series`. The error names that field. This holds for
+  `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render
+  validates first, so it now fails with `request-invalid` and the issue `required` or `not`, where
+  it failed with `block-value`. Before, only the render refused such a block
+  ([#289](https://github.com/eizedev/pagestone/issues/289)).
 - A plain line chart's value axis spans its values only where the chart's number format shows each
   label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
   one value or equal values. Before, values close together compared with the format, such as 0.3 and

@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
-# The container image of Pagestone: the npm package, its dependencies from the lock file and the
-# print browser, on Node.js and Debian slim. It runs the REST server, `pagestone-server`; the
-# command line `pagestone` is in it too. docs/getting-started/container.md describes how to run
-# it and what the host needs; docker/compose.yaml runs it hardened. Build from the repository root:
+# The container image of Pagestone: the npm package, its dependencies from the lock file, the
+# print browser and the docs site, on Node.js and Debian slim. It runs the REST server,
+# `pagestone-server`; the command line `pagestone` is in it too. docs/getting-started/container.md
+# describes how to run it and what the host needs; docker/compose.yaml runs it hardened. Build from
+# the repository root:
 #
 #   docker build --file docker/Dockerfile --tag pagestone .
 #
@@ -49,6 +50,36 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
   && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
   && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*
 
+# The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
+# as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
+# the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
+# commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
+# names no canonical address: without site_url the pages carry no canonical link, no link preview
+# tags (overrides/main.html) and an empty sitemap, so none names pagestone.dev as its home.
+FROM base AS docs
+ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
+WORKDIR /src
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends python3 python3-venv \
+  && rm -rf /var/lib/apt/lists/*
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+RUN python3 -m venv /tmp/zensical \
+  && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check \
+    --requirement /tmp/brand/requirements.txt
+COPY zensical.toml ./
+COPY overrides/ overrides/
+COPY docs/ docs/
+# the templates page includes the example requests
+COPY examples/ examples/
+COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
+COPY test/golden/references/ test/golden/references/
+COPY scripts/docs-assets.sh scripts/
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+RUN sh scripts/docs-assets.sh \
+  && sed -i -e '/^site_url = /d' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+    -e '/^edit_uri = /d' zensical.toml \
+  && /tmp/zensical/bin/zensical build --strict --clean
+
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
 # fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
@@ -78,6 +109,7 @@ RUN apt-get update \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
     --shell /usr/sbin/nologin pagestone
 COPY --from=build /opt/pagestone /opt/pagestone
+COPY --from=docs /src/site /opt/pagestone/site
 COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs
 # the commands `pagestone` and `pagestone-server`, as npm would link them
 RUN chmod 0755 /opt/pagestone/dist/cli/bin.js /opt/pagestone/dist/server/bin.js \
