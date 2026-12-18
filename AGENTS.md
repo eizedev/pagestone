@@ -143,8 +143,9 @@ that named it.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
 cut words only to pass a number. A pull request may raise the package's size budget
-(`PACKAGE_BUDGET_KIB` in `scripts/growth.ts`) by up to 10 % of its value on main, after measuring,
-and names the raise with its measurement in the whole-change check. A new or raised entry in the
+(`PACKAGE_BUDGET_KIB` in `scripts/growth.ts`) or the container image's (`IMAGE_BUDGET_MIB`, same
+file) by up to 10 % of its value on main, after measuring, and names the raise with its measurement
+in the whole-change check. A new or raised entry in the
 baseline, a changed limit or a larger raise waits for a maintainer's decision.
 
 ## Hard rules
