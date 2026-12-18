@@ -242,6 +242,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A browser whose Node.js process was killed, for example by a container's memory limit, no
+  longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
+  folder of its own there, and the next start of a browser removes the folders of processes that
+  no longer run. A container that restarts often collected one profile per kill before
+  ([#84](https://github.com/eizedev/pagestone/issues/84)).
 - A report of many blocks stops at the render's time limit. Before, each table, pivot or other
   block rendered without a break, so a report of hundreds of tables over a large data set held the
   thread far past the limit and failed only afterwards. Now the render stops at the next block,
