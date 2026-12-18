@@ -360,6 +360,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Validation, as in `pagestone validate`, `POST /v1/validate` or an editor with the report schema,
+  refuses a chart block that lacks a field its chart type needs or has one it does not take, such
+  as a pie with `series`. The error names that field, as a render's does. Before, only the render
+  refused such a block ([#289](https://github.com/eizedev/pagestone/issues/289)).
 - A plain line chart's value axis spans its values only where the chart's number format shows each
   label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
   one value or equal values. Before, values close together compared with the format, such as 0.3 and

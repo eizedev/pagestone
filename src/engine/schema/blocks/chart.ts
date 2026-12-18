@@ -1,6 +1,7 @@
-// The chart block: a chart of a data set's columns, drawn on the server as SVG (charts/). Which
-// fields a chart type takes is checked when the block renders (blocks/chart.ts), as a table's
-// columns are: the schema lists every field once.
+// The chart block: a chart of a data set's columns, drawn on the server as SVG (charts/). The schema
+// lists every field once, and one rule per chart type (CHART_FIELDS) says which of them the type
+// needs and which it takes, so validation refuses what a render would. Whether a column is in the
+// data set is checked when the block renders (blocks/chart.ts), as a table's columns are.
 import { CHART_LIMITS } from "../../charts/limits.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
 import { blockType, object, text } from "../build.ts";
@@ -23,7 +24,82 @@ const series = object(
   ["column"],
 );
 
-export const chart = object(
+/** The fields of a chart block that only some chart types take. */
+export type ChartField =
+  | "category"
+  | "series"
+  | "value"
+  | "x"
+  | "y"
+  | "min"
+  | "max"
+  | "label"
+  | "area"
+  | "stacked"
+  | "horizontal"
+  | "donut"
+  | "labels";
+
+/** The fields each chart type needs, then the ones it may have besides; it takes no other. */
+export const CHART_FIELDS = {
+  line: { needs: ["category", "series"], may: ["area", "labels"] },
+  bar: { needs: ["category", "series"], may: ["stacked", "horizontal", "labels"] },
+  pie: { needs: ["category", "value"], may: ["donut"] },
+  gauge: { needs: ["value"], may: ["min", "max", "label"] },
+  heatmap: { needs: ["x", "y", "value"], may: ["labels"] },
+} as const satisfies Record<
+  (typeof CHART_TYPES)[number],
+  { needs: readonly ChartField[]; may: readonly ChartField[] }
+>;
+
+type Fields = typeof CHART_FIELDS;
+type Needs<T extends keyof Fields> = Fields[T]["needs"];
+/** The fields a chart type does not take. */
+export type Refused<T extends keyof Fields> = Exclude<
+  ChartField,
+  Needs<T>[number] | Fields[T]["may"][number]
+>;
+
+/** Every field that only some chart types take. */
+export const ALL_CHART_FIELDS = [
+  ...new Set(Object.values(CHART_FIELDS).flatMap(({ needs, may }) => [...needs, ...may])),
+] as readonly ChartField[];
+
+/**
+ * The rule of one chart type: a chart of this type has the fields it needs, and none it does not
+ * take. Each field's description is the hint an error gives.
+ */
+interface FieldRule<T extends keyof Fields> {
+  readonly if: {
+    readonly required: readonly ["chart"];
+    readonly properties: { readonly chart: { readonly const: T } };
+  };
+  readonly then: {
+    readonly required: Needs<T>;
+    readonly properties: Record<Needs<T>[number], { readonly description: string }> &
+      Record<Refused<T>, { readonly not: object; readonly description: string }>;
+  };
+}
+
+function fieldRule<const T extends keyof Fields>(type: T): FieldRule<T> {
+  const needs: Needs<T> = CHART_FIELDS[type].needs;
+  const may: readonly ChartField[] = CHART_FIELDS[type].may;
+  const taken: readonly ChartField[] = [...needs, ...may];
+  const needed = needs.map((field) => [field, { description: `A ${type} chart needs ${field}.` }]);
+  const refused = ALL_CHART_FIELDS.filter((field) => !taken.includes(field)).map((field) => [
+    field,
+    { not: {}, description: `A ${type} chart takes no ${field}.` },
+  ]);
+  return {
+    if: { required: ["chart"], properties: { chart: { const: type } } },
+    then: {
+      required: needs,
+      properties: Object.fromEntries([...needed, ...refused]) as FieldRule<T>["then"]["properties"],
+    },
+  };
+}
+
+const block = object(
   "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
   {
     type: blockType("chart"),
@@ -61,3 +137,14 @@ export const chart = object(
   },
   ["type", "chart", "data"],
 );
+
+export const chart = {
+  ...block,
+  allOf: [
+    fieldRule("line"),
+    fieldRule("bar"),
+    fieldRule("pie"),
+    fieldRule("gauge"),
+    fieldRule("heatmap"),
+  ],
+} as const;

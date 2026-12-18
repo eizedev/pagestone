@@ -5,7 +5,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FromSchema } from "json-schema-to-ts";
+import { chart } from "../../src/engine/schema/blocks/chart.ts";
 import { columns } from "../../src/engine/schema/blocks/columns.ts";
+import type { Rule } from "../../src/engine/schema/blocks/content.ts";
 import { cover, pagebreak } from "../../src/engine/schema/blocks/page.ts";
 import { type REPORT_FILE, reportSchema } from "../../src/engine/schema/report.ts";
 import { requestSchema } from "../../src/engine/schema/request.ts";
@@ -73,7 +75,18 @@ interface StubSchema {
 type ReportOfStubs = Omit<Report, "sections"> & {
   sections: (Omit<Report["sections"][number], "blocks"> & { blocks: { type: "stub" }[] })[];
 };
-type DerivedContent = FromSchema<Schema["$defs"]["contentBlock"], Options>;
+// A chart picks the fields of its chart type with if and then too (schema/blocks/chart.ts), which
+// json-schema-to-ts reads as every rule at once. The content blocks are derived with the chart's
+// own fields and without those rules; test/engine/schema.test.ts checks what the rules refuse.
+type Content = Schema["$defs"]["contentBlock"];
+type WithoutChartRules<R> = R extends Rule<typeof chart> ? Rule<Omit<typeof chart, "allOf">> : R;
+type FlatCharts<R> = R extends readonly [infer First, ...infer Rest]
+  ? readonly [WithoutChartRules<First>, ...FlatCharts<Rest>]
+  : readonly [];
+type ContentOfFlatCharts = Omit<Content, "allOf"> & {
+  readonly allOf: FlatCharts<Content["allOf"]>;
+};
+type DerivedContent = FromSchema<ContentOfFlatCharts, Options>;
 type Column = ColumnsBlock["columns"][number];
 type DerivedColumn = FromSchema<typeof columns>["columns"][number];
 
