@@ -32,8 +32,9 @@ A diagram takes the report's design and holds no way out. So:
 - Labels are text. HTML in a label, such as `<b>`, is printed as written or dropped; a script never
   runs.
 - A `%%{init: ...}%%` directive or front matter cannot change the security level, HTML labels, the
-  theme, its colours and fonts, CSS or the limits. Pagestone drops those settings. Others, such as
-  the direction of a flowchart's curves, still apply.
+  theme, its colours, the font of any part, the body font size, CSS or the limits. Pagestone drops
+  those settings. Others, such as the direction of a flowchart's curves or the size of a quadrant
+  chart's labels, still apply.
 - `click` and links fail the block: an image in a PDF has no links.
 - An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
   a style, which could spell an address.
@@ -52,9 +53,10 @@ as the page's are, so it matches the tables and charts beside it:
 | lines, arrows and the borders of nodes | `color.line.strong` |
 | the font and its size | `font.family.body`, `font.size.body` |
 
-Some kinds of diagram keep Mermaid's own sizes for parts of their text, such as the actors and
-messages of a sequence diagram. Parts the table does not name, such as notes, keep Mermaid's own
-colours.
+Every part of a diagram prints in the body font. The actors, messages and notes of a sequence
+diagram take the body size too. Some kinds of diagram keep Mermaid's own sizes for parts of their
+text, such as the title of a quadrant chart. Parts the table does not name, such as notes, keep
+Mermaid's own colours.
 
 A colour with alpha, or a font name with other characters than letters, digits, spaces, `_` and
 `-`, fails the request with `diagram-design` at the token, as a chart refuses it with

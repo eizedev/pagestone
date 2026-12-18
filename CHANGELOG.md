@@ -484,6 +484,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Every font of a Mermaid diagram comes from the design. C4 and use case diagrams print in the body
+  font instead of Open Sans, which a report does not carry, and a diagram's own settings can no
+  longer name another font. Sequence diagrams print their actors, messages and notes in the body
+  size instead of 16px ([#426](https://github.com/eizedev/pagestone/issues/426)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).
