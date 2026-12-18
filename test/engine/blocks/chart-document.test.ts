@@ -197,7 +197,10 @@ suite("the print budget of charts", () => {
   });
 
   test("a chart colour with alpha fails at its token, also in what a caller is told", async () => {
-    const seeThrough = { $type: "color" as const, $value: { ...srgb("#336699"), alpha: 0.5 } };
+    const seeThrough = {
+      $type: "color" as const,
+      $value: { ...srgb(defaults.color.status.bad), alpha: 0.5 },
+    };
     const design = { schemaVersion: 1 as const, tokens: { color: { chart: { "1": seeThrough } } } };
     const error = await renderDocument({ report: report([bar()]), tokens: design }, context).catch(
       (caught: unknown) => caught,

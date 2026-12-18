@@ -78,8 +78,10 @@ suite("a chart's error names the block's field and the row", () => {
     const long: Table = { columns: ["c", "v"], rows: [[LONG, 1]] };
     fails(pie, long, "chart-label-too-long", "/category", `Row 1: The category ${TOO_LONG}`);
   });
+});
 
-  test("a heatmap's category at the first row that holds it, and a cell at its row", () => {
+suite("a heatmap's error names the row", () => {
+  test("of a category, the first that holds it, and of a cell", () => {
     const heatmap: ChartBlock = {
       type: "chart",
       chart: "heatmap",
@@ -101,8 +103,10 @@ suite("a chart's error names the block's field and the row", () => {
       "Rows 1 and 4 give the same cell of the heatmap.",
     );
   });
+});
 
-  test("a column the data set does not have, and one it has in other capitals", () => {
+suite("a missing column", () => {
+  test("is named by its field, also when the data set has it in other capitals", () => {
     const block = bar({ series: [{ column: MARKER.toLowerCase() }] });
     const exact = "Names match exactly, case included.";
     fails(
