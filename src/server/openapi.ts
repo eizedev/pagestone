@@ -10,6 +10,7 @@ import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts"
 import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
+  busyProblem,
   jsonAnswer,
   problem,
   PROBLEM,
@@ -71,10 +72,15 @@ const GET_PATHS = {
   },
 };
 
-/** The answer of a render or a check the server has no room or no time for. */
-const BUSY = problem(
-  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
-);
+/** Why a render or a check gets 429. */
+const BUSY_REASON =
+  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After";
+
+/** The answer of a check the server has no room or no time for. */
+const BUSY = busyProblem(`${BUSY_REASON}.`);
+
+/** The answer of a render the server has no room or no time for, with the way to a job. */
+const BUSY_RENDER = busyProblem(`${BUSY_REASON}, and a hint to send it to /v1/jobs.`);
 
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
@@ -90,7 +96,7 @@ function postPaths(schema: string) {
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
-          "429": BUSY,
+          "429": BUSY_RENDER,
           "503": problem("The print engine failed on its own; try again later."),
         },
       },

@@ -1,7 +1,15 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
 // answers them: create one, its status, its PDF, and cancel or remove it; and the public keys of
 // their webhooks (docs/reference/webhooks.md).
-import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-answers.ts";
+import {
+  BODY_PROBLEMS,
+  busyProblem,
+  problem,
+  PROBLEM,
+  requestBody,
+  RETRY_AFTER_SCHEMA,
+  type Paths,
+} from "../openapi-answers.ts";
 
 /** The status of a job, as every route of a job answers with it. */
 export const JOB: object = {
@@ -58,7 +66,7 @@ const jobAnswer = (description: string) => ({
   headers: {
     "Retry-After": {
       description: "While the job waits or runs: seconds until it is worth asking again.",
-      schema: { type: "string" },
+      schema: RETRY_AFTER_SCHEMA,
     },
   },
   content: { "application/json": { schema: { $ref: "#/components/schemas/Job" } } },
@@ -139,7 +147,7 @@ export const jobPaths = (schema: string): Paths => ({
           "The request is not valid (request-invalid), or cannot be rendered as sent; or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed.",
         ),
         "503": problem("The server is stopping: stopping."),
-        "429": problem(
+        "429": busyProblem(
           "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
         ),
       },

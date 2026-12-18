@@ -234,7 +234,8 @@ right after it if the wait list filled meanwhile:
 
 Its `Retry-After` estimates the seconds until its turn would come
 ([capacity](operations.md#capacity)). Send the request
-again after that, or send it as a [job](#jobs), which waits without a connection.
+again after that, or send it as a [job](#jobs), which waits without a connection; the `hint` of a
+render's answer says so.
 
 ## Jobs
 
