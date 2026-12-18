@@ -10,11 +10,11 @@ import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
-import { JOB_LIMITS, runJob } from "./job.ts";
+import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
-import { renderDocument } from "./templates/document.ts";
+import { checkDocument, renderDocument } from "./templates/document.ts";
 
 export interface RenderOptions {
   /** The engine that prints, such as createChromiumEngine(). The caller starts and closes it. */
@@ -59,6 +59,27 @@ export interface RenderOptions {
   readonly signal?: AbortSignal;
 }
 
+/** What a check of a request takes: a render's options, without what prints. */
+export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "branding">;
+
+/** The block context of a request: its locale, its data sets read within the job, its limits. */
+async function contextOf(request: RenderRequest, options: CheckOptions, job: Job) {
+  // the operator's locale settings are not a server setting yet (#237)
+  const locale = resolveLocale(request.locale);
+  const data = await job.step("data", () =>
+    readDataSets(request.data, {
+      timeZone: locale.timeZone,
+      ...(options.contents === undefined ? {} : { contents: options.contents }),
+    }),
+  );
+  return {
+    locale,
+    data: (name: string) => data.get(name),
+    limits: checkBlockLimits(options.blockLimits),
+    ...(options.logo === undefined ? {} : { logo: options.logo }),
+  };
+}
+
 /**
  * The PDF of a render request that passed validation. Throws the engine's coded errors, such as a
  * DataError, a TemplateError, a BlockError or a TextLimitError with a path into the report, a
@@ -74,24 +95,11 @@ export async function renderPdf(
 ): Promise<Uint8Array> {
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
   const budget = printBudget(options.budget);
-  const blockLimits = checkBlockLimits(options.blockLimits);
+  checkBlockLimits(options.blockLimits);
   return runJob(
     async (job) => {
       const date = new Date();
-      // the operator's locale settings are not a server setting yet (#237)
-      const locale = resolveLocale(request.locale);
-      const data = await job.step("data", () =>
-        readDataSets(request.data, {
-          timeZone: locale.timeZone,
-          ...(options.contents === undefined ? {} : { contents: options.contents }),
-        }),
-      );
-      const context = {
-        locale,
-        data: (name: string) => data.get(name),
-        limits: blockLimits,
-        ...(options.logo === undefined ? {} : { logo: options.logo }),
-      };
+      const context = await contextOf(request, options, job);
       const html = await renderDocument(request, context, {
         job,
         budget,
@@ -105,5 +113,22 @@ export async function renderPdf(
       });
     },
     { timeoutMs, signal: options.signal },
+  );
+}
+
+/**
+ * Checks a request that passed validation as renderPdf would render it, and prints nothing: it
+ * reads the data sets and renders the blocks, charts included, within the same time limit
+ * (checkDocument says what it leaves to the render). Throws what renderPdf throws for those steps.
+ */
+export async function checkRender(request: RenderRequest, options: CheckOptions): Promise<void> {
+  const budget = printBudget(options.budget);
+  checkBlockLimits(options.blockLimits);
+  await runJob(
+    async (job) => {
+      const context = await contextOf(request, options, job);
+      await checkDocument(request, context, { job, budget });
+    },
+    { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },
   );
 }

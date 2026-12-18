@@ -179,6 +179,57 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
 }
 
 /**
+ * The template the input names, and every block rendered in `context`, for a template that places
+ * them. `draw` false leaves each diagram empty instead of drawing it in the browser: a check that
+ * prints nothing. Throws what renderDocument throws for the template and the blocks.
+ */
+async function sectionsOf(
+  input: DocumentInput,
+  context: BlockContext,
+  options: DocumentOptions,
+  draw: boolean,
+): Promise<{ template: Template; sections: Section[]; job: Job }> {
+  const template = findTemplate(
+    options.catalogue ?? builtinTemplates(),
+    input.template ?? DEFAULT_TEMPLATE,
+  );
+  const job = options.job ?? untimedJob();
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
+  // the blocks render only for a template that places them
+  if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job };
+  // the template's page may hold more than the defaults; a limit the operator set wins
+  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
+  // what each block places is counted first, so a report with too many diagrams draws none
+  countReport(input.report, budget, context);
+  const drawn = draw
+    ? await job.step("diagrams", (signal) =>
+        drawDiagrams(input.report, options.mermaid, budget, signal),
+      )
+    : undefined;
+  const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
+  const charts = chartPlacement(input.tokens);
+  const sections = await job.step("blocks", (signal) =>
+    renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
+  );
+  return { template, sections, job };
+}
+
+/**
+ * Checks a report as renderDocument renders it, and prints nothing: the template it names, the
+ * blocks with their data, charts drawn as SVG and the print budget. A diagram is not drawn, so its
+ * Mermaid source and its size are left to the render, as is the template's own run. Throws what
+ * renderDocument throws for those checks.
+ */
+export async function checkDocument(
+  input: DocumentInput,
+  context: BlockContext,
+  options: DocumentOptions = {},
+): Promise<void> {
+  await sectionsOf(input, context, options, false);
+}
+
+/**
  * The HTML document of a report, from the template the input names, with every block rendered in
  * `context`. Throws a TemplateError when the template is unknown, its contract is not met, or the
  * render fails or meets a limit, the error of a block that cannot be rendered: a BlockError or a
@@ -193,30 +244,7 @@ export async function renderDocument(
   options: DocumentOptions = {},
 ): Promise<string> {
   const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
-  const template = findTemplate(
-    options.catalogue ?? builtinTemplates(),
-    input.template ?? DEFAULT_TEMPLATE,
-  );
-  const job = options.job ?? untimedJob();
-  const page = template.page && pageRoom(input.tokens, template.page);
-  const budget = budgetCounter(printBudget(options.budget), page);
-  // the blocks render only for a template that places them
-  const placesBlocks = Object.hasOwn(template.fields, "sections");
-  // the template's page may hold more than the defaults; a limit the operator set wins
-  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  let sections: Section[] = [];
-  if (placesBlocks) {
-    // what each block places is counted first, so a report with too many diagrams draws none
-    countReport(input.report, budget, context);
-    const drawn = await job.step("diagrams", (signal) =>
-      drawDiagrams(input.report, options.mermaid, budget, signal),
-    );
-    const diagram = (block: DiagramBlock) => drawn.get(block);
-    const charts = chartPlacement(input.tokens);
-    sections = await job.step("blocks", (signal) =>
-      renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
-    );
-  }
+  const { template, sections, job } = await sectionsOf(input, context, options, true);
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,

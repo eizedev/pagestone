@@ -15,7 +15,7 @@ import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { render, type Renderer } from "./render.ts";
+import { check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 
@@ -104,7 +104,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes) => {
-        await sent(message, routes);
+        const gone = goneSignal(response);
+        await check(await sent(message, routes), routes, gone).catch((error: unknown) => {
+          throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
+        });
         json(response, 200, { valid: true });
       },
     },
