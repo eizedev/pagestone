@@ -64,7 +64,8 @@ an optional field, a route or a flag, is not breaking.
   design tokens and the data formats Pagestone reads.
   [Versions of a schema](#versions-of-a-schema) says what a change means.
 - **Design token names.** Templates and design files refer to them by name.
-- **The command line**: the command name `pagestone`, its commands, flags, exit codes, and what it
+- **The commands**: the server's command name `pagestone-server`, and the command line: its
+  command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages
   (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
 - **The server's log**: the names of its events and fields, and the values of `level`,

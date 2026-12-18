@@ -11,12 +11,14 @@ The REST server prints a render request to a PDF for an application. It takes th
 
 ## Starting the server
 
-The npm package `pagestone` holds the server as the program `dist/server/bin.js`; it has no
-command name of its own yet. It needs the print browser, installed once with
-`pagestone install-browser` ([the print browser](cli.md#the-print-browser)):
+The npm package `pagestone` holds the server as the command `pagestone-server`, beside the
+command line `pagestone`. The [container image](../getting-started/container.md) runs it. It
+needs the print browser, installed once with `pagestone install-browser`
+([the print browser](cli.md#the-print-browser)):
 
 ```bash
-node node_modules/pagestone/dist/server/bin.js
+npx pagestone install-browser
+npx pagestone-server
 ```
 
 It takes no arguments. The [configuration](configuration.md) sets everything: the file
@@ -33,10 +35,10 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
 - **A port in use** stops the start with exit code 1.
 
 The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check. A browser that does not start stops the
-server with exit code 1 ([printing](../concepts/printing.md)). The server logs to standard error:
-a line when it starts, is ready and stops, one per request but the health probes, and why it does
-not start or stops ([operations and logs](operations.md)).
+`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
+browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+The server logs to standard error: a line when it starts, is ready and stops, one per request but
+the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
 has, those that wait for their turn too, each within the [time limit](#the-time-limit). A
@@ -68,7 +70,7 @@ too.
 | `POST /v1/validate` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
 | `GET /v1/openapi.json` | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /healthz` | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready`. |
+| `GET /readyz` | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
 
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to

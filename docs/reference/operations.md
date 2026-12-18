@@ -91,6 +91,7 @@ characters.
 | --- | --- |
 | `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose) and `logAddress` |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
+| `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `request` | A request that reached a route |
 | `refused` | A request that reached no route: a target that is no path (`warn`), or, at `debug` only, a path or method nobody serves |
