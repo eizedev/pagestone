@@ -16,7 +16,8 @@ and a chart block with any field it does not know is refused. The report schema 
 that field, before any data is read. Whether a column is in the data set shows only when the chart
 renders.
 
-The [example](#one-chart-of-each-type) at the end of the chart types is a complete request with one chart of each type.
+The [example](#one-chart-of-each-type) at the end of the chart types is a complete request with
+one chart of each type.
 
 ## Fields
 
