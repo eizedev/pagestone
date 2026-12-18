@@ -84,7 +84,12 @@ test("writes the problems as JSON lines where standard error is no terminal, or 
     );
     assert.equal(lines[0]?.service, "pagestone-server");
   }
-  let text = "";
-  settingsOrExit(layers, { PAGESTONE_LOG_FORMAT: "text" }, { write: (t: string) => (text += t) });
-  assert.match(text, /^The server does not start: 1 setting is wrong.\n/);
+  for (const [env, isTTY] of [
+    [{ PAGESTONE_LOG_FORMAT: "text" }, false],
+    [{ PAGESTONE_LOG_FORMAT: "xml" }, true],
+  ] as const) {
+    let text = "";
+    settingsOrExit(layers, env, { write: (t: string) => (text += t), isTTY });
+    assert.match(text, /^The server does not start: 1 setting is wrong.\n/, JSON.stringify(env));
+  }
 });

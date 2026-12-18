@@ -44,7 +44,10 @@ export interface Log {
   readonly format: "text" | "json";
   /** Whether a line of `level` is written. */
   enabled(level: Level): boolean;
-  /** Writes one line of `level` when the setting lets it through, or with `always` at every level but `off`. */
+  /**
+   * Writes one line of `level` when the setting lets it through, or with `always` at every level
+   * but `off`. An `always` line is one of the server itself, so it also repeats `msg` as `message`.
+   */
   write(level: Level, event: string, msg: string, fields?: Fields, always?: boolean): void;
 }
 
