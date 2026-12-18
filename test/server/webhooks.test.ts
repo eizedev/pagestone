@@ -70,6 +70,15 @@ async function until(ready: () => boolean): Promise<void> {
   assert.ok(ready(), "the condition never held");
 }
 
+/**
+ * How many requests of the jobs `pattern` matches the receiver got: a test counts only its own
+ * jobs, as a request an earlier test's stop cut off may still arrive.
+ */
+const reached = (pattern: RegExp) =>
+  hooks.received.filter(({ body }) =>
+    pattern.test((JSON.parse(body) as { data: { id: string } }).data.id),
+  ).length;
+
 /** Verifies a received webhook as Standard Webhooks' v2a says, with the public key. */
 function verified(received: Receiver["received"][number], endpointId: string): boolean {
   const { headers, body } = received;
@@ -188,26 +197,31 @@ test("the log names the webhook's host and nothing else of its address", async (
 test("at most four attempts run at once; the rest wait", async () => {
   hooks.received.length = 0;
   hooks.answer = { status: 200, never: true };
-  const { sender, changes } = webhooks({ delaysMs: [] });
+  // attempts long enough that none ends while the test counts the first four
+  const { sender, changes } = webhooks({
+    delaysMs: [],
+    means: { ...hooks.means(), totalMs: 1500 },
+  });
   for (let index = 0; index < 6; index += 1)
     sender.enqueue(job("succeeded", `job${String(index)}`));
-  await until(() => hooks.received.length === 4);
+  await until(() => reached(/^job[0-9]$/) >= 4);
   await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.equal(hooks.received.length, 4);
-  // each of the first four times out after 300 ms, and the two that waited follow
+  assert.equal(reached(/^job[0-9]$/), 4);
+  // each of the first four times out after 1.5 s, and the two that waited follow
   await until(() => changes.length === 6);
-  assert.equal(hooks.received.length, 6);
+  assert.equal(reached(/^job[0-9]$/), 6);
   await sender.close();
 });
 
 test("a stop drops the deliveries that wait for their next attempt", async () => {
   hooks.received.length = 0;
   hooks.answer = { status: 503 };
-  const { sender, changes } = webhooks({ delaysMs: [100, 100, 100, 100] });
+  // a next attempt far enough off that the stop surely comes first
+  const { sender, changes } = webhooks({ delaysMs: [1000, 1000, 1000, 1000] });
   sender.enqueue(job("succeeded"));
   await until(() => changes.length === 1);
   await sender.close();
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  await new Promise((resolve) => setTimeout(resolve, 1100));
   assert.equal(hooks.received.length, 1);
   // a job that finishes after the stop sends nothing
   sender.enqueue(job("succeeded"));
@@ -234,19 +248,17 @@ test("callers take turns: one whose receivers hang holds up no other caller", as
 
 test("removing a job drops its delivery: one that waits for a slot, for its next attempt, or runs", async () => {
   // each drop comes at a moment the test makes sure of, never after a guessed time
-  hooks.received.length = 0;
   hooks.answer = { status: 200, never: true };
   const queued = webhooks({ delaysMs: [] });
   for (let index = 0; index < 5; index += 1)
-    queued.sender.enqueue(job("succeeded", `q${String(index)}`));
+    queued.sender.enqueue(job("succeeded", `removed${String(index)}`));
   // four run at once, so the fifth waits for a slot; dropped now, it never goes
-  queued.sender.drop("q4");
+  queued.sender.drop("removed4");
   await until(() => queued.changes.length === 4);
   await new Promise((resolve) => setTimeout(resolve, 100));
-  assert.equal(hooks.received.length, 4);
+  assert.equal(reached(/^removed[0-9]$/), 4);
   await queued.sender.close();
 
-  hooks.received.length = 0;
   hooks.answer = { status: 503 };
   const changes: JobWebhook[] = [];
   const later = webhooks({
@@ -259,22 +271,21 @@ test("removing a job drops its delivery: one that waits for a slot, for its next
       });
     },
   });
-  later.sender.enqueue(job("succeeded"));
+  later.sender.enqueue(job("succeeded", "later"));
   await until(() => changes.length === 1);
   await new Promise((resolve) => setTimeout(resolve, 150));
-  assert.equal(hooks.received.length, 1);
+  assert.equal(reached(/^later$/), 1);
   await later.sender.close();
 
-  hooks.received.length = 0;
   hooks.answer = { status: 503, never: true };
   // an attempt that runs long enough for the test to drop it while it runs
   const running = webhooks({ delaysMs: [50], means: { ...hooks.means(), totalMs: 1000 } });
   running.sender.enqueue(job("succeeded", "running"));
-  await until(() => hooks.received.length === 1);
+  await until(() => reached(/^running$/) === 1);
   running.sender.drop("running");
   // the attempt that ran times out, and no next one follows
   await new Promise((resolve) => setTimeout(resolve, 1300));
-  assert.equal(hooks.received.length, 1);
+  assert.equal(reached(/^running$/), 1);
   assert.deepEqual(running.changes, []);
   await running.sender.close();
 });
