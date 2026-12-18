@@ -1,12 +1,12 @@
 ---
 title: Text
-description: How Pagestone prints Markdown and HTML fragments from wikis, GitHub or GitLab in the operator's design - what a text block keeps, what it drops, where links may point, and its limits.
+description: How Pagestone prints Markdown and HTML fragments from wikis, GitHub or GitLab in the report's design - what a text block keeps, what it drops, where links may point, and its limits.
 ---
 
 # Text
 
 A text block holds Markdown or an HTML fragment, for example a page from a wiki, GitHub or GitLab.
-Pagestone prints it in the operator's design. Both formats take the same path, and the caller's
+Pagestone prints it in the report's design. Both formats take the same path, and the caller's
 text is untrusted on it: Pagestone keeps the words and their structure, and drops everything that
 could run code, load something or change the design.
 
@@ -45,7 +45,7 @@ every other one:
 - The attributes that stay are `href`, `id`, `title`, `lang`, `dir`, `datetime`, and the layout
   attributes of lists and tables: `align`, `colspan`, `rowspan`, `scope`, `span`, `start`,
   `reversed` and `type`.
-- `style` and `class` are dropped: the text takes the operator's design.
+- `style` and `class` are dropped: the text takes the report's design.
 - An `id` stays as written, so a link to `#name` can reach it. Choose ids that no other block uses.
   An id that is also the name of a property of a web page, such as `title`, `links` or `forms`, is
   dropped. So is an id that starts with `ps-`, as the ids Pagestone gives the page do, such as a

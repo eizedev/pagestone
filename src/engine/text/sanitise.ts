@@ -37,7 +37,7 @@ const PLAIN_ATTRIBUTES = [
 
 /**
  * The allowed attributes. `href` is the only address. Neither `style` nor `class` is allowed: text
- * takes the operator's design and cannot load anything or pick up a template's classes. `id`
+ * takes the report's design and cannot load anything or pick up a template's classes. `id`
  * stays, so a link to `#name` can reach it; DOMPurify drops an id that would shadow a property of
  * the document, and the hook below one that starts as the engine's own ids do.
  */
