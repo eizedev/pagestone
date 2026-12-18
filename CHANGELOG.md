@@ -13,6 +13,9 @@ All notable changes to Pagestone are listed here. The format follows
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
   seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
   builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting
