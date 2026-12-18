@@ -171,7 +171,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 
@@ -240,17 +240,19 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
   from its end. After that, every route of the job answers 404.
 - **Storage.** The PDFs, and the request of each job that waits, are files in `jobs.dir`, readable
-  by the server's user only. A request's file is removed once its job starts to render or ends. The server
-  creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
-  a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
-  finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
+  by the server's user only. A request's file is removed once its job starts to render or ends;
+  the waiting requests take up to `jobs.maxQueued` times `limits.requestBytes`, beside the PDFs'
+  `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
+  folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to
+  one server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
   temporary folder at each start and removes it when it stops; a server that is killed leaves it
   behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
   server's user; on Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
   expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
-  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request
+  cannot be written to `jobs.dir`, such as on a full disk. The defaults and the
   measurement behind them are on [capacity](operations.md#capacity). A job takes its turn
   with the other renders, as its caller, but the wait list's own limits do not count it.
 

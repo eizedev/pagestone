@@ -101,10 +101,14 @@ export class Jobs {
     await this.#store.put(record);
     try {
       await this.#store.putRequest(record.id, sent);
-    } catch (error) {
-      // a job whose request was not kept was never created
-      await this.#store.remove(record.id);
-      throw error;
+    } catch {
+      // a job whose request was not kept was never created, such as on a full disk
+      await this.#store.remove(record.id).catch(() => undefined);
+      throw new HttpProblem(503, {
+        code: "jobs-store-full",
+        detail: "The job was not created: its request could not be kept in jobs.dir.",
+        hint: "Send the request again later, or ask the operator to check jobs.dir.",
+      });
     }
     const controller = new AbortController();
     this.#running.set(record.id, controller);

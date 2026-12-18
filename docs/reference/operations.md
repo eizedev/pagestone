@@ -126,7 +126,7 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
 ### The defaults and their reasons
 
 - **The slots** fit the measured memory: what one render takes, counted with room to spare.
-- **The wait list** stays short. A waiting request holds its body in memory, up to
+- **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
   request is not read, but every request the server reads holds its body while it arrives.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the

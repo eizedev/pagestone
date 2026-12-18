@@ -1,13 +1,14 @@
 // The requests of waiting jobs (#315): kept as files in the jobs' folder, not in memory, read back
 // whole when the job renders, and removed once it starts or ends.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
 import { Jobs } from "../../src/server/jobs/jobs.ts";
-import { FolderStore } from "../../src/server/jobs/store.ts";
+import { FolderStore, type JobStore } from "../../src/server/jobs/store.ts";
+import type { HttpProblem } from "../../src/server/problem.ts";
 import { invoice, rendererOf } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
@@ -83,6 +84,69 @@ test("a waiting job keeps its request in the folder until it renders; a cancelle
     await held.printing();
     held.finish();
     await until(jobs, waiting.id, "succeeded");
+  } finally {
+    await jobs.close();
+    done();
+  }
+});
+
+/** Jobs on `kept` with a renderer of one slot whose prints wait until a test finishes them. */
+function heldJobs(kept: JobStore) {
+  const settings = settingsWith();
+  const renderer = rendererOf(settings);
+  const held = holdPrints(renderer.engine);
+  return { jobs: new Jobs({ store: kept, settings: settings.jobs, renderer }), held };
+}
+
+const request = () => ({ request: invoice(), contents: new Map<string, Uint8Array>() });
+
+test("a request the folder cannot take creates no job and answers 503", async () => {
+  const { store: kept, done } = await store();
+  // a store whose disk is full for requests
+  const full: JobStore = {
+    put: (record) => kept.put(record),
+    get: (id) => kept.get(id),
+    all: () => kept.all(),
+    putRequest: () => Promise.reject(new Error("ENOSPC")),
+    takeRequest: (id) => kept.takeRequest(id),
+    putResult: (id, pdf) => kept.putResult(id, pdf),
+    result: (id) => kept.result(id),
+    remove: (id) => kept.remove(id),
+    close: () => kept.close(),
+  };
+  const { jobs } = heldJobs(full);
+  try {
+    await assert.rejects(jobs.create("alice", request()), (error: HttpProblem) => {
+      assert.deepEqual([error.problem.status, error.problem.code], [503, "jobs-store-full"]);
+      return true;
+    });
+    assert.deepEqual(await kept.all(), []);
+  } finally {
+    await jobs.close();
+    done();
+  }
+});
+
+test("a job whose request is gone fails; a stop leaves no request behind", async () => {
+  const { store: kept, dir, done } = await store();
+  await kept.claim();
+  const { jobs, held } = heldJobs(kept);
+  try {
+    const first = await jobs.create("alice", request());
+    await held.printing();
+    const lost = await jobs.create("alice", request());
+    const waiting = await jobs.create("alice", request());
+    rmSync(join(dir, `${lost.id}.request`));
+    held.finish();
+    await until(jobs, first.id, "succeeded");
+    await until(jobs, lost.id, "failed");
+    assert.equal((await jobs.get("alice", lost.id)).problem?.status, 500);
+    await held.printing();
+    assert.equal(existsSync(join(dir, `${waiting.id}.request`)), false);
+    const last = await jobs.create("alice", request());
+    assert.ok(existsSync(join(dir, `${last.id}.request`)));
+    await jobs.close();
+    assert.deepEqual(readdirSync(dir), []);
   } finally {
     await jobs.close();
     done();

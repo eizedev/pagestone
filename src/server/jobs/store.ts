@@ -231,6 +231,7 @@ function requestFile({ request, contents }: Sent): Uint8Array[] {
 /** The request a file of requestFile holds. */
 function sentOf(file: Buffer): Sent {
   const end = file.indexOf(0x0a);
+  if (end < 0) throw new Error("A job's request file has no head.");
   const { request, parts } = JSON.parse(file.subarray(0, end).toString()) as {
     request: RenderRequest;
     parts: [string, number][];
@@ -241,5 +242,6 @@ function sentOf(file: Buffer): Sent {
     contents.set(name, file.subarray(at, at + bytes));
     at += bytes;
   }
+  if (at !== file.length) throw new Error("A job's request file does not hold the parts it names.");
   return { request, contents };
 }
