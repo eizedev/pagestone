@@ -72,12 +72,18 @@ All notable changes to Pagestone are listed here. The format follows
   count against 16 MiB ([#180](https://github.com/eizedev/pagestone/issues/180)).
   The HTML elements of all text blocks count against 20,000, since laying out text costs
   Chromium memory before the page limit can apply ([#123](https://github.com/eizedev/pagestone/issues/123)).
+  The sanitised HTML of all text blocks counts against 2 MiB, since long paragraphs cost memory
+  by their bytes with few elements ([#205](https://github.com/eizedev/pagestone/issues/205)).
   A report over the budget fails with `report-too-large` before Chromium is touched, naming the
-  setting, its limit and what was counted; Chromium prints no more than one page past the page
-  limit. The defaults come from measurements, mostly in a container, so that one job fits in a
-  slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows, and a text block at
-  most 20,000 table cells, in HTML as in Markdown
-  ([#100](https://github.com/eizedev/pagestone/issues/100)).
+  setting, its limit and what was counted. The rows of tables and pivots count towards the pages
+  first, each at least one line of the design's body text high. A report whose rows alone fill
+  more pages than the limit fails before Chromium too. A template opts in with its `page` field
+  (`portrait` or `landscape`); the built-in templates do. Chromium prints no more than one page
+  past the page limit. The defaults come from measurements, mostly in a container, so that one job
+  fits in a slot of 512 MiB; an operator can raise them. A table now prints at most 20,000 rows,
+  and a text block at most 20,000 table cells, in HTML as in Markdown
+  ([#100](https://github.com/eizedev/pagestone/issues/100),
+  [#129](https://github.com/eizedev/pagestone/issues/129)).
 - `pagestone install-browser` installs the print browser once, when an operator runs it. It lists
   what it downloads, from where and to where, and Playwright shows the size of each download. Then
   it starts the browser once with its sandbox. `--dry-run` only lists, `--check` starts the
@@ -241,6 +247,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A browser whose Node.js process was killed, for example by a container's memory limit, no
+  longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
+  folder of its own there, and the next start of a browser removes the folders of processes that
+  no longer run. A container that restarts often collected one profile per kill before
+  ([#84](https://github.com/eizedev/pagestone/issues/84)).
+- A Chromium that does not start is no longer started again for every job. After a failed start,
+  jobs fail at once with the same `launch` error for a second, a wait that doubles with each
+  failure in a row up to a minute. A browser refused with `unsafe` stays refused until the process
+  restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
+  request ([#82](https://github.com/eizedev/pagestone/issues/82)).
 - A report of many blocks stops at the render's time limit. Before, each table, pivot or other
   block rendered without a break, so a report of hundreds of tables over a large data set held the
   thread far past the limit and failed only afterwards. Now the render stops at the next block,

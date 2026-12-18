@@ -3,7 +3,8 @@
 // cells and pages of the whole report, not of one table, so a limit per block alone lets many
 // blocks add up past any memory. The limits of each block (blocks/limits.ts, text/limits.ts) stay
 // as a second guard. A report over its budget fails before Chromium is touched, with the one error
-// below; only the page count needs the browser, and its cap holds while printing (pdf/). Nothing is
+// below. Only the page count needs the browser: before it, the rows of tables count towards the
+// least pages they fill, and the cap holds again while printing (pdf/). Nothing is
 // cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
 // each limit with its source. The server's configuration (#30) will make them settings; until then
 // renderPdf takes them in its options.
@@ -18,16 +19,27 @@ export interface PrintBudget {
   /**
    * The most elements of all text blocks together, as the sanitiser parses each block's HTML
    * before it cleans it; the rows and cells of their tables count as printed cells instead.
-   * Chromium's memory to lay out text follows its elements, not its bytes: 16,000 short paragraphs
-   * grew it by about 265 MiB on a laptop, the same bytes in long paragraphs by little, and a block
-   * of 3,840 short paragraphs already printed more than 100 pages (docs/concepts/limits.md).
+   * Chromium's memory to lay out many short paragraphs follows their elements: 16,000 of them grew
+   * it by about 265 MiB on a laptop, and a block of 3,840 already printed more than 100 pages
+   * (docs/concepts/limits.md). Long paragraphs count by their bytes (totalTextBytes).
    */
   readonly totalTextElements: number;
+  /**
+   * The most UTF-8 bytes of the sanitised HTML of all text blocks together, the text Chromium lays
+   * out. Long paragraphs have few elements but still cost memory by their bytes: on a laptop,
+   * Chromium grew by about 70 to 100 MiB per MiB of such text, and 64 blocks of a single paragraph
+   * each took it to about 1.3 GiB. At the default of 100 pages, dense prose holds less than 1 MiB of
+   * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB between the measured points
+   * (docs/concepts/limits.md).
+   */
+  readonly totalTextBytes: number;
   /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
    * out 132 pages, one of ten columns 120, so a narrow table meets the page limit first
    * (docs/concepts/limits.md). The two limits measure much the same memory, and are not added up.
+   * Tables count towards it before printing (PageRoom): 20,000 rows of one column laid out 527
+   * pages before the cap refused them, where the rows alone fill at least 486.
    */
   readonly pages: number;
   /** The most images the report places. Not measured yet; each image has its size limits besides. */
@@ -78,6 +90,7 @@ export interface PrintBudget {
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   totalTextElements: 20_000,
+  totalTextBytes: 2 * 1024 * 1024,
   pages: 100,
   images: 20,
   totalImagePixels: 50_000_000,
@@ -91,13 +104,14 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
 /** A limit of the budget, by its name: the setting an operator raises. */
 export type BudgetSetting = keyof PrintBudget;
 
-/** The limits counted before printing; `pages` is known only from the print itself. */
+/** The limits counted before printing; `pages` is known only from the print itself, and estimated. */
 export type CountedSetting = Exclude<BudgetSetting, "pages">;
 
 /** What each limit counts, for the message. */
 const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   totalTextElements: "text elements",
+  totalTextBytes: "bytes of text",
   pages: "pages",
   images: "images",
   totalImagePixels: "image pixels",
@@ -160,7 +174,7 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * its elements and the cells of its tables (text/text-block.ts), a block that places an image, a
+ * its elements, bytes and the cells of its tables (text/text-block.ts), a block that places an image, a
  * diagram or a chart one of those (blocks/render.ts names each block type's count, so a new type cannot
  * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
  * and its drawing cost once the check has weighed it (blocks/image/image.ts). A diagram counts
@@ -173,13 +187,42 @@ export interface BudgetCounter {
   room(setting: CountedSetting): number;
   /** Throws the ReportTooLargeError of a block that needs more than `room` gave it. */
   over(setting: CountedSetting): never;
+  /**
+   * Counts table rows that print text towards the least pages the report fills, with the page room
+   * the counter was made with; throws ReportTooLargeError for `pages` once those are over the limit.
+   */
+  rows(count: number): void;
 }
 
-/** A fresh counter for one report. */
-export function budgetCounter(budget: PrintBudget): BudgetCounter {
+/**
+ * The room a page gives the rows of a table, in points: the height inside its margins, and the
+ * least height of a row that prints a line of text. A template sets it when its CSS prints a row
+ * no lower than the design says (templates/page-room.ts). Rows never share the height of a page,
+ * so their heights together fill at least that many pages, whatever else the report prints.
+ */
+export interface PageRoom {
+  readonly height: number;
+  readonly row: number;
+}
+
+/**
+ * A counter for a block beside others, in a column: its rows share their height with the blocks
+ * in the other columns, so they count towards no pages.
+ */
+export const besideOthers = (counter: BudgetCounter): BudgetCounter => ({
+  ...counter,
+  rows: () => undefined,
+});
+
+/**
+ * A fresh counter for one report. Without a page room, rows count towards no pages, and only the
+ * print counts them.
+ */
+export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCounter {
   const counted: Record<CountedSetting, number> = {
     printedCells: 0,
     totalTextElements: 0,
+    totalTextBytes: 0,
     images: 0,
     totalImagePixels: 0,
     totalImageBytes: 0,
@@ -189,6 +232,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     totalSvgBytes: 0,
   };
   const room = (setting: CountedSetting) => Math.max(0, budget[setting] - counted[setting]);
+  let height = 0;
   return {
     count(setting, amount) {
       counted[setting] += amount;
@@ -199,6 +243,13 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     room,
     over(setting) {
       throw new ReportTooLargeError(setting, budget[setting], budget[setting] + 1);
+    },
+    rows(count) {
+      if (page === undefined) return;
+      height += count * page.row;
+      // rounded down: what is left of the last page may be filled by rows it does not know
+      const pages = Math.floor(height / page.height);
+      if (pages > budget.pages) throw new ReportTooLargeError("pages", budget.pages, pages);
     },
   };
 }

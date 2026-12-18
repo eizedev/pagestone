@@ -1,8 +1,9 @@
 // How Pagestone starts Chromium, and the check that refuses a browser that runs without its sandbox
 // or with one of its own background services on. Pagestone stays offline (decision 0002), so
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
-import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
+import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
 
 /**
  * The switches that turn off Chromium's own background services. Playwright passes most of them
@@ -92,30 +93,45 @@ function launchOptions(): LaunchOptions {
 }
 
 /**
+ * Starts Chromium with its profile in `profile`; the engine's tests pass one that watches it.
+ * @internal
+ */
+export type Launch = (profile: string, options: LaunchOptions) => Promise<BrowserContext>;
+
+/**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
- * fails, and so does this, with the command that installs it (src/cli/browser.ts).
+ * fails, and so does this, with the command that installs it (src/cli/browser.ts). The browser
+ * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes.
  */
 export async function startChromium(
-  launch: (options: LaunchOptions) => Promise<Browser> = (options) => chromium.launch(options),
+  launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
 ): Promise<Browser> {
-  let browser: Browser;
+  await removeLeftFolders();
+  const folder = await createBrowserFolder();
+  let context: BrowserContext;
   try {
     // fresh options per launch, so that no launcher changes the next one
-    browser = await launch(launchOptions());
+    context = await launch(folder.profile, { ...launchOptions(), artifactsDir: folder.artifacts });
   } catch (error) {
+    await removeFolder(folder.path);
     throw new PdfEngineError(
       "launch",
       "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
       { cause: error },
     );
   }
+  context.on("close", () => void removeFolder(folder.path));
   try {
+    // jobs open contexts of their own; the profile's context keeps no page, so no renderer
+    await Promise.all(context.pages().map((page) => page.close()));
+    const browser = context.browser();
+    if (browser === null) throw new Error("Playwright started no browser.");
     await checkBrowser(browser);
+    return browser;
   } catch (error) {
-    await browser.close().catch(() => undefined);
+    await context.close().catch(() => undefined);
     throw error;
   }
-  return browser;
 }
 
 /**

@@ -12,6 +12,7 @@ import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../s
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
   launchInto,
+  trappedBrowser,
   navigatingAfterLoad,
   PNG,
   pdfFacts,
@@ -41,7 +42,7 @@ before(async () => {
     "canary.svg": `<svg xmlns="http://www.w3.org/2000/svg"><image href="${DATA_PNG}" width="9" height="9"/></svg>`,
   });
   canary = (name) => pathToFileURL(`${files.dir}/${name}`).href;
-  browser = await launchInto(trap)({});
+  browser = await trappedBrowser(trap);
 });
 after(async () => {
   await browser.close();

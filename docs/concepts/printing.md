@@ -149,10 +149,18 @@ that switch too.
   once, also in the middle of printing. Loading a document into the print page has a limit of its
   own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
   with `launch` after that.
+- When Chromium does not start, the jobs of the next second fail at once with the same `launch`
+  error, without starting it again. The wait doubles with each failure in a row, up to a minute,
+  so a host that was fixed, such as one where the browser was installed, prints again within a
+  minute. A browser the start check refused stays refused: jobs fail with `unsafe` until the
+  process restarts.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
 - When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
   crashed page costs only its job, and the shared browser prints on; after a crashed browser, the
   next job gets a fresh one.
-- Chromium keeps its profile in the system's temporary folder. It is removed when the browser
-  closes or crashes. Only if the whole process is killed does it stay, until the system clears the
-  folder.
+- Each browser keeps its profile in a folder of its own in the system's temporary folder (`TMPDIR`),
+  `print-browser-<host>-<process id>-<random>`. It is removed when the browser closes or
+  crashes. When the process itself is killed, the folder stays until a browser starts again: each
+  start removes the folders of this host's processes that no longer run. A folder of a process
+  that still runs stays, so the command line and the service can print side by side. Containers
+  that share a temporary folder need distinct host names.
