@@ -187,7 +187,16 @@ maintainers only. A pull request's scan shows counts on its log, as code scannin
 findings to every reader; run Grype on the image yourself to see them. A critical or high finding
 with a fix that a rebuild does not remove, such as one in Chromium or an npm package, needs a patch
 release. Grype is a pinned download in `.github/actions/scan-image/action.yml`: raise its version
-and checksums there by hand.
+and checksums there by hand. Syft, which `image-check.yml` uses to check that the scan sees the
+libraries the package carries, is pinned the same way in that workflow.
+
+The package carries the builds of ECharts and Mermaid in `dist/vendor/`, which npm and
+`npm audit` do not see. Each has a `package.json` the build writes, so Grype, the image's SBOM and
+the server's `started` line do. Both are `devDependencies`, so Dependabot and `npm audit` in
+the repository report their advisories. An advisory for either needs the `devDependency` raised and
+a patch release; the build copies the new version. The code of other libraries in a build, such
+as `zrender` in ECharts or `dompurify` in Mermaid, has no manifest. Its version follows the
+library's, so an advisory for it needs a check of the library's release notes.
 
 Before a release, compare `docker/seccomp.json` with the latest `seccomp/` tag of
 [moby/profiles](https://github.com/moby/profiles): the profile is Docker's default with one entry

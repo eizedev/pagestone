@@ -21,6 +21,10 @@ All notable changes to Pagestone are listed here. The format follows
 - The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
   check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
   starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
+- The server's `started` log line names the versions of ECharts and Mermaid, in the fields
+  `echarts` and `mermaid`. The package carries their builds in `dist/vendor/`, now each with a
+  `package.json` that names its version and licence, so Grype and the container image's SBOM find
+  them ([#297](https://github.com/eizedev/pagestone/issues/297)).
 - `pagestone validate` and `POST /v1/validate` read the data sets and render the blocks as a
   render does, charts included, without printing. A column the data set does not have, a CSV value
   column without `types` or a data set without content now fails validation, as it fails a render.
@@ -399,6 +403,10 @@ All notable changes to Pagestone are listed here. The format follows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before
   ([#282](https://github.com/eizedev/pagestone/issues/282)).
+- A chart whose column of values holds text, as a CSV column does until the data set's `types`
+  say `number`, fails with an error that names the row and points to `types`. The charts page and
+  the chart block's reference say when a column needs the type
+  ([#287](https://github.com/eizedev/pagestone/issues/287)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype

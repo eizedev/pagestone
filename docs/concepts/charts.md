@@ -16,6 +16,12 @@ and a chart block with any field it does not know is refused. The report schema 
 that field, before any data is read. Whether a column is in the data set shows when the data is
 read, as `validate` and a render read it.
 
+A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
+string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
+`number`, as the [example](#example) does. Without it, the chart fails with `block-value` at the
+field that names the column, a series' `column` or `value`, and names the first row that holds
+text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
+
 The [example](#example) after the chart types is a complete request with
 one chart of each type.
 
@@ -274,4 +280,4 @@ An error has a code and names the field and the limit, never a label or a value 
 `chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
 cause is the request's design, it is the first chart that read it. What the block itself
 names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
-value that is no number, or a number or date format that cannot be used.
+value that is no number, with its row, or a number or date format that cannot be used.
