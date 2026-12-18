@@ -154,12 +154,33 @@ After the first push, `cosign verify` as on the container page shows the signatu
 `latest` moves only with the highest release: a patch of an older line pushes `<version>` and
 `<major>.<minor>`.
 
-Every Monday, `image.yml` rebuilds the highest release from its tag. The Dockerfile's
-`apt-get upgrade` brings Debian's fixes. The rebuild is checked like a release and waits for the
-same approval, then moves `<major>.<minor>` and `latest`; `<version>` stays. It pushes nothing for
-a release that is not on GHCR, or once a newer one is tagged. It runs the tag's files, its scanner
-included. GitHub disables a scheduled workflow after 60 days without activity in the repository:
-check in Actions that it still runs.
+Every Monday, `image.yml` rebuilds the highest release from its tag, without an approval. The
+Dockerfile's `apt-get upgrade` brings Debian's fixes:
+
+- A rebuild that installs the same Debian packages as the published `<major>.<minor>` pushes
+  nothing. The comparison runs on amd64: a change only on arm64 waits for the next one on amd64.
+  The run's summary lists the packages that changed.
+- Otherwise the rebuild is checked like a release, then pushed as `<version>-r<n>`, the next free
+  number, which never moves. Once that image runs on both platforms and is signed, with provenance
+  and SBOM, `<major>.<minor>` and `latest` move to it. `<version>` stays the image that was
+  released. One check differs from a release: a critical or high finding does not stop the
+  rebuild, since the published image has it too. The scan after the push reports it.
+- It pushes nothing while the image of the highest tag is not on GHCR, for example while a new
+  release waits for its approval. It runs the tag's files, its scanner included.
+- A failed rebuild opens the issue "Image rebuild failed", or comments on the open one. Close it
+  once a rebuild passed; "Run workflow" on `image.yml` retries from main.
+
+A release or a rebuild whose run failed after the push leaves `<version>` or `<version>-r<n>` on
+GHCR, and a second run stops at it. When that image is signed, move the tags to it by hand with
+the digest from the run's log, `latest` only for the highest release:
+
+```sh
+docker buildx imagetools create --tag ghcr.io/eizedev/pagestone:<major>.<minor> \
+  --tag ghcr.io/eizedev/pagestone:latest ghcr.io/eizedev/pagestone@<digest>
+```
+
+GitHub disables a scheduled workflow after 60 days without activity in the repository: check in
+Actions that it still runs.
 
 The scans of main, the releases and the rebuilds go to code scanning, which lists them to
 maintainers only. A pull request's scan shows counts on its log, as code scanning would show its
@@ -213,12 +234,21 @@ On GitHub:
 3. The repository variable `NPM_RELEASE_ENABLED` set to `true`, after step 2 on npm:
    `gh variable set NPM_RELEASE_ENABLED --body true`. Until then a tag starts a run of "Release"
    whose jobs are all skipped: a skipped run releases nothing.
-4. The environment `ghcr`, with the maintainers as required reviewers, deploying from tags `v*` and
-   the branch `main` (the weekly rebuild runs from main).
-5. The repository variable `IMAGE_RELEASE_ENABLED` set to `true`:
+4. The environment `ghcr`, with the maintainers as required reviewers, deploying from tags `v*`
+   only: under "Deployment branches and tags", "Selected branches and tags" with one rule, ref
+   type Tag and name pattern `v*`. Remove a rule for the branch `main` if it has one.
+5. The environment `ghcr-rebuild` for the weekly rebuild, without reviewers, deploying from the
+   branch `main` only. Create it before step 6: a workflow that names an environment that does not
+   exist creates it without any rule. In Settings, Environments, "New environment":
+   1. Name it `ghcr-rebuild` and select "Configure environment".
+   2. Leave "Required reviewers" unchecked and add no secrets or variables.
+   3. Under "Deployment branches and tags", choose "Selected branches and tags" and select "Add
+      deployment branch or tag rule". Choose ref type Branch, enter the name pattern `main`, and
+      select "Add rule".
+6. The repository variable `IMAGE_RELEASE_ENABLED` set to `true`:
    `gh variable set IMAGE_RELEASE_ENABLED --body true`. Until then neither a release nor the
    weekly rebuild publishes an image.
-6. After the first push: make the package `pagestone` public in its settings on GitHub (GHCR
+7. After the first push: make the package `pagestone` public in its settings on GitHub (GHCR
    creates it private), and check that it is linked to this repository.
 
 ## Why the setup looks like this

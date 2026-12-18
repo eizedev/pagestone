@@ -4,13 +4,12 @@
 // then lays the sources over the defaults in the order given: a later source wins. Nothing
 // reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
 // told as an internal error.
+import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
   FILE_ONLY_PREFIXES,
-  isFolder,
-  isHost,
   SETTINGS,
   settingsWith,
   UNBOUNDED,
@@ -20,6 +19,7 @@ import {
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+import { isFolder, isHost } from "./values.ts";
 
 /** One wrong setting: where it was set, and what is wrong with it. */
 export interface SettingsProblem {
@@ -80,6 +80,19 @@ function outOfRange(setting: IntegerSetting, value: number, given: unknown): str
 }
 
 /**
+ * The list of the sign-in that `given` holds, or the problem with it. Only in a file, so never
+ * text; a problem names an entry by its place, never a token's hash.
+ */
+function checkedList(
+  kind: "tokens" | "issuers",
+  given: unknown,
+): { value: SettingValue } | { wrong: string } {
+  const result = kind === "tokens" ? checkTokens(given) : checkIssuers(given);
+  if ("problem" in result) return { wrong: result.problem };
+  return { value: "tokens" in result ? result.tokens : result.issuers };
+}
+
+/**
  * The value of `setting` that `given` holds, or the problem with it. `given` is a JSON value from
  * a file, or the trimmed text of a variable when `fromText` is true.
  */
@@ -118,11 +131,9 @@ function checked(
       return typeof given === "string" && setting.values.includes(given)
         ? { value: given }
         : { wrong: `${shown(given)} is not one of ${setting.values.join(", ")}.` };
-    case "tokens": {
-      // only in a file, so never text; a problem names an entry by its place, never its hash
-      const result = checkTokens(given);
-      return "tokens" in result ? { value: result.tokens } : { wrong: result.problem };
-    }
+    case "tokens":
+    case "issuers":
+      return checkedList(setting.kind, given);
   }
 }
 

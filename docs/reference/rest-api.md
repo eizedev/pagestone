@@ -37,9 +37,13 @@ It takes no arguments. The [configuration](configuration.md) sets everything: th
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
 
-The server listens first, so `/healthz` answers at once, then starts the browser and checks it.
-`/readyz` answers 503 until the browser passed its check, and again once the server shuts down. A
-browser that does not start stops the server with exit code 1 ([printing](../concepts/printing.md)).
+The server listens first, so `/healthz` answers at once, then starts the browser and checks it,
+and reads the keys of its [issuers](tokens.md#the-issuers-keys). `/readyz` answers 503 until the
+browser passed its check and, with issuers but no static token, the keys of one of them are read.
+It also answers 503 while the browser has work that ran past its time limit
+([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and once the
+server shuts down. A browser that does not start stops the server with exit code 1
+([printing](../concepts/printing.md)).
 The server logs to standard error: a line when it starts, is ready and stops, one per request but
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
@@ -56,9 +60,8 @@ port 8080, the usual port of a web service besides 80, on `127.0.0.1` by default
 speaks plain HTTP; put a proxy in front of it for TLS.
 
 **With sign-in**, the server may listen on any address. Sign-in is on once the configuration
-sets `auth.tokens` ([tokens](tokens.md)): every route but the open ones then needs a token, on
-loopback too, and `server.allowUnauthenticated` changes nothing.
-Sign-in with OpenID Connect comes with [#35](https://github.com/eizedev/pagestone/issues/35).
+sets `auth.tokens` or `auth.issuers` ([tokens](tokens.md)): every route but the open ones then
+needs a token, on loopback too, and `server.allowUnauthenticated` changes nothing.
 
 **Without sign-in**, anyone who reaches the server can render with its time and memory. So it
 listens on loopback by default, and refuses to start on any other address unless
@@ -85,7 +88,7 @@ too.
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
-| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, or 503 with the code `not-ready` while the browser has not started or the server shuts down; `detail` names which, in fixed words. |
+| `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started or has work that ran past its time limit. It also does so while no issuer's keys are read on a server without static tokens, and once the server shuts down. `detail` names which, in fixed words. |
 
 With sign-in, a route with a scope needs a token that has it ([tokens](tokens.md)); an open route
 needs none.
@@ -168,7 +171,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping` |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 
@@ -256,8 +259,9 @@ request again. A render stops within moments, except while it reads the data or 
 which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
 
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
-exist. With sign-in, the caller is the [token](tokens.md) it signed in with, by its name, and
-`jobs.maxPerOwner` counts per token. Without sign-in, all callers are the same one, and the job's
+exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
+issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
+per caller. Without sign-in, all callers are the same one, and the job's
 id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
 
 ## The schemas

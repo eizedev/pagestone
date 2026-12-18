@@ -166,7 +166,7 @@ export async function render(
   const parsed = await readRequest(request, io, settings.requestBytes);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
-  const engine = createChromiumEngine();
+  const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   let pdf: Uint8Array;
   try {
     pdf = await renderPdf(parsed, {

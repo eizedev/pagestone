@@ -7,7 +7,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
-import { authorize, refuseTokenInQuery, type SignIn } from "./auth.ts";
+import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
@@ -40,7 +40,7 @@ export interface Routes extends Renderer {
    */
   readonly ownerOf: (said: Said) => string;
   /** Who sends a request, for the turns of the wait list: its owner, or its address without sign-in. */
-  readonly callerOf: (message: IncomingMessage, said: Said) => string;
+  readonly callerOf: (address: string | undefined, said: Said) => string;
 }
 
 /** The render request of `message`'s body, within the operator's limit. */
@@ -94,7 +94,8 @@ async function inTurn<T>(
   // made before the body is read, so a caller that leaves between its last byte and its turn is
   // noticed too
   const gone = goneSignal(response);
-  const caller = routes.callerOf(message, said);
+  const caller = routes.callerOf(message.socket.remoteAddress, said);
+  // a request the server has no room for is refused before its body is read
   admit(routes, caller);
   return work(await sent(message, routes), routes, gone, caller).catch((error: unknown) => {
     throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;
@@ -147,7 +148,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
     methods: {
       GET: (_message, response, routes) => {
         const because = notReadyBecause(routes.ready);
-        if (because === undefined) json(response, 200, { status: "ready" });
+        // how many issuers' keys are not loaded, never which: the route is open
+        const notLoaded = routes.ready.issuers?.notLoaded().length ?? 0;
+        const counted = notLoaded === 0 ? {} : { issuersNotLoaded: notLoaded };
+        if (because === undefined) json(response, 200, { status: "ready", ...counted });
         else answerProblem(response, problemOf(503, { code: "not-ready", detail: because }));
       },
     },
@@ -283,7 +287,7 @@ export async function handle(
   try {
     const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
     probe = isProbe;
-    if (needs !== "open") authorize(message, routes.signIn, needs, said);
+    if (needs !== "open") await authorize(message, routes.signIn, needs, said);
     await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and

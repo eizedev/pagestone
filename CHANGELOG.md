@@ -8,6 +8,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
+  issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
+  to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
+  signature, algorithm, issuer, audience and times of every token. An access token's jobs belong
+  to its issuer and subject. A token of an issuer whose keys are not read yet gets 503
+  `sign-in-unavailable` with `Retry-After`. Without static tokens, `/readyz` answers ready once
+  one issuer's keys are read; `issuersNotLoaded` counts the others. The log names an access token's `issuer` and
+  `subject`, and writes `issuer_loaded` and `issuer_unavailable` lines.
+  `auth.allowInsecureIssuers` allows a test issuer on plain `http` to loopback
+  ([#35](https://github.com/eizedev/pagestone/issues/35)).
+- The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
+  check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
+  starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - `pagestone validate` and `POST /v1/validate` read the data sets and render the blocks as a
   render does, charts included, without printing. A column the data set does not have, a CSV value
   column without `types` or a data set without content now fails validation, as it fails a render.
@@ -117,8 +130,9 @@ All notable changes to Pagestone are listed here. The format follows
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
-  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
-  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
+  Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
+  and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
@@ -376,10 +390,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's value axis shows the fraction digits its steps need where the number format shows
+  fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
+  from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before
+  ([#282](https://github.com/eizedev/pagestone/issues/282)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype
   ([#304](https://github.com/eizedev/pagestone/pull/304)).
+- A render fails at its time limit also when a step does not stop: 10 seconds after the time ran
+  out, it is no longer waited for. A browser that still runs such work takes no new render and
+  closes once its other renders ended, the next render starts a fresh one, and `/readyz` answers
+  503 until the work ends. Closing the engine waits at most 30 seconds for its browsers
+  ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Validation refuses a chart block that lacks a field its chart type needs or has one it does not
   take, such as a pie with `series`. The error names that field. This holds for
   `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render

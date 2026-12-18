@@ -71,6 +71,8 @@ function allowed(setting: Setting): string {
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";
+    case "issuers":
+      return "a list of issuers";
   }
 }
 

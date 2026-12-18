@@ -131,6 +131,7 @@ function installFailed(run: Run): CliError {
 
 /** Starts the browser once through the engine, as a print would, and closes it. */
 async function startBrowser(): Promise<void> {
+  // the default start limit: the install check runs before any setting is read
   const engine = createChromiumEngine();
   try {
     await engine.start();

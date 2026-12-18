@@ -49,6 +49,25 @@ suite("numbers", () => {
     assert.equal(numberFormat(british)(-0), "0");
   });
 
+  test("more fraction digits where an axis's steps need them, never fewer", () => {
+    const axis = (format: NumberFormatSpec | undefined, value: number) =>
+      numberFormat(british, format, { fractionDigits: 4 })(value);
+    // up to three by default: up to four, and still none for a whole number
+    assert.equal(axis(undefined, 0.0005), "0.0005");
+    assert.equal(axis(undefined, 2), "2");
+    // a fixed number of digits, also a currency's own, stays fixed at four
+    assert.equal(axis({ digits: 2 }, 0.001), "0.0010");
+    assert.equal(axis({ style: "currency", currency: "JPY" }, 0.001), "JP¥0.0010");
+    assert.equal(axis({ style: "percent" }, 0.0005), "0.0005%");
+    // a format that shows more keeps them, compact its own, and 20 is the most
+    assert.equal(axis({ digits: 6 }, 0.5), "0.500000");
+    assert.equal(axis({ compact: true }, 1234.5), numberFormat(british, { compact: true })(1234.5));
+    assert.equal(
+      numberFormat(british, { digits: 2 }, { fractionDigits: 40 })(0.5),
+      `0.5${"0".repeat(19)}`,
+    );
+  });
+
   test("compact for axes and KPIs", () => {
     assert.equal(numberFormat(british, { compact: true })(1234567), "1.2m");
     assert.equal(numberFormat(german, { compact: true })(1234567), "1,2\u00a0Mio.");
