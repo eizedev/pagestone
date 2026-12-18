@@ -13,17 +13,9 @@ import {
   commandLine,
   WAYS_OUT_CLOSED,
 } from "../../../src/engine/pdf/chromium/launch.ts";
-import { jobContexts, launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { jobContexts, launchInto, rejectsWith, startTrap, testEngine, type Trap } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
-
-/**
- * How long a browser of the check at start may take to start. npm test runs the test files in
- * parallel, and many of them start browsers; on a loaded machine a start has taken longer than the
- * engine's default of 30 s, and the start then fails with launch instead of the code a test checks.
- * It stays below the test runner's 60 s per test.
- */
-const LOADED_START_MS = 50_000;
 
 const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
 
@@ -38,7 +30,7 @@ after(async () => {
 suite("one shared browser", () => {
   test("prints a PDF, and parallel jobs share one browser", async () => {
     const launched: Browser[] = [];
-    const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+    const engine = testEngine({ launch: launchInto(trap, launched) });
     try {
       const pdfs = await Promise.all([1, 2, 3, 4].map(() => engine.print(DOCUMENT)));
       assert.ok(pdfs.every(isPdf));
@@ -56,7 +48,7 @@ suite("one shared browser", () => {
 
   test("a fresh browser takes over after jobsPerBrowser jobs, and the old one closes", async () => {
     const launched: Browser[] = [];
-    const engine = createChromiumEngine({ jobsPerBrowser: 2, launch: launchInto(trap, launched) });
+    const engine = testEngine({ jobsPerBrowser: 2, launch: launchInto(trap, launched) });
     try {
       for (let job = 0; job < 5; job += 1) await engine.print(DOCUMENT);
       assert.equal(launched.length, 3);
@@ -87,7 +79,7 @@ suite("one shared browser", () => {
 suite("close", () => {
   test("close fails a running job with closed", async () => {
     const launched: Browser[] = [];
-    const watched = createChromiumEngine({ launch: launchInto(trap, launched) });
+    const watched = testEngine({ launch: launchInto(trap, launched) });
     await watched.start();
     const job = rejectsWith(watched.print(DOCUMENT.repeat(20_000)), "closed");
     // close while the job's page exists
@@ -99,7 +91,7 @@ suite("close", () => {
   });
 
   test("a closed engine prints nothing", async () => {
-    const engine = createChromiumEngine({ launch: launchInto(trap) });
+    const engine = testEngine({ launch: launchInto(trap) });
     await engine.start();
     await engine.close();
     await rejectsWith(engine.print(DOCUMENT), "closed");
@@ -114,10 +106,9 @@ suite("close", () => {
 async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions): Promise<void> {
   const launched: Browser[] = [];
   let now = 0;
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     launch: (profile, options) => launchInto(trap, launched)(profile, change(options)),
     now: () => now,
-    startTimeoutMs: LOADED_START_MS,
   });
   await rejectsWith(engine.start(), "unsafe");
   for (let job = 0; job < 10; job += 1) {
@@ -132,10 +123,7 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
 suite("the check at start", () => {
   test("the running browser has its sandbox on and every background service off", async () => {
     const launched: Browser[] = [];
-    const engine = createChromiumEngine({
-      launch: launchInto(trap, launched),
-      startTimeoutMs: LOADED_START_MS,
-    });
+    const engine = testEngine({ launch: launchInto(trap, launched) });
     try {
       await engine.start();
       const [browser] = launched;
@@ -316,7 +304,7 @@ suite("the wait after a failed start", () => {
   test("a browser that starts again ends the wait", async () => {
     let broken = true;
     let now = 0;
-    const engine = createChromiumEngine({
+    const engine = testEngine({
       launch: (profile, options) =>
         broken ? Promise.reject(new Error("no browser")) : launchInto(trap)(profile, options),
       now: () => now,
@@ -332,7 +320,7 @@ suite("the wait after a failed start", () => {
 test("the engine itself asks for shared memory in /tmp, not in a container's small /dev/shm", async () => {
   // asked for by the engine, not only by Playwright's defaults (launch.ts)
   const asked: LaunchOptions[] = [];
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     launch: (profile, options) => {
       asked.push(options);
       return launchInto(trap)(profile, options);
