@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
+  and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
+  report with a diagram, with the new code `diagram-design`. With the default design, diagrams
+  look as before ([#364](https://github.com/eizedev/pagestone/issues/364)).
 - The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
   default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the

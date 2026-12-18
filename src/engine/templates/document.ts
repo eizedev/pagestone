@@ -17,6 +17,7 @@ import {
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
+import { diagramTheme, type DiagramTheme } from "../diagram/theme.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontNeeds, fontStylesheet, symbolStylesheet, type FontNeeds } from "../fonts/embed.ts";
@@ -25,7 +26,7 @@ import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { smallTextWarnings } from "../tokens/small-text.ts";
-import { warnAt, warning } from "../warnings.ts";
+import { warning } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
@@ -116,21 +117,32 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
 /** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
+/** A diagram block with its place in the report. */
+interface PlacedDiagram {
+  readonly block: DiagramBlock;
+  readonly place: string;
+}
+
+/** The diagram blocks of the report, in order. */
+function diagramsOf(report: Report): PlacedDiagram[] {
+  const diagrams: PlacedDiagram[] = [];
+  eachBlock(report, (block, place) => {
+    if (block.type === "diagram") diagrams.push({ block, place });
+  });
+  return diagrams;
+}
+
 /**
- * The image of each diagram block of the report, drawn one after the other, so a report takes one
+ * The image of each diagram block, drawn one after the other in `theme`, so a report takes one
  * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
  * or a ReportTooLargeError with the block's place.
  */
 async function drawDiagrams(
-  report: Report,
+  diagrams: readonly PlacedDiagram[],
   mermaid: MermaidRenderer | undefined,
-  budget: BudgetCounter,
+  { budget, theme }: { budget: BudgetCounter; theme: DiagramTheme | undefined },
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
-  const diagrams: { block: DiagramBlock; place: string }[] = [];
-  eachBlock(report, (block, place) => {
-    if (block.type === "diagram") diagrams.push({ block, place });
-  });
   const drawn = new Map<DiagramBlock, string>();
   if (diagrams.length === 0) return drawn;
   if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
@@ -138,7 +150,8 @@ async function drawDiagrams(
     // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
     // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal, budget }));
+    const options = { path: place, signal, budget, theme };
+    drawn.set(block, await renderDiagramBlock(mermaid, block, options));
   }
   return drawn;
 }
@@ -220,9 +233,7 @@ async function sectionsOf(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  // a request's design is its `tokens` document, whose tree is that document's `tokens`
-  const warnDesign = warnAt(context.warn, "/tokens/tokens");
-  for (const small of smallTextWarnings(input.tokens)) warnDesign?.(small);
+  for (const small of smallTextWarnings(input.tokens)) context.warn?.(small);
   const page = template.page && pageRoom(input.tokens, template.page);
   const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
@@ -231,9 +242,12 @@ async function sectionsOf(
   const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
   // what each block places is counted first, so a report with too many diagrams draws none
   countReport(input.report, budget, context);
+  const diagrams = diagramsOf(input.report);
+  // the design is checked for the diagrams also in a check, which draws none
+  const theme = diagrams.length === 0 ? undefined : diagramTheme(input.tokens?.tokens);
   const drawn = draw
     ? await job.step("diagrams", (signal) =>
-        drawDiagrams(input.report, options.mermaid, budget, signal),
+        drawDiagrams(diagrams, options.mermaid, { budget, theme }, signal),
       )
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));

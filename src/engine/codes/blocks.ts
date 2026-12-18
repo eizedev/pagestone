@@ -113,6 +113,12 @@ export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
     "Nest lists and quotes less deeply.",
     { see: "concepts/text.md#limits" },
   ),
+  "diagram-design": entry(
+    "critical",
+    "A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`.",
+    "Give the token an opaque colour or a plain font name.",
+    { see: "concepts/diagrams.md#the-design" },
+  ),
   "diagram-source-too-large": entry(
     "critical",
     "A diagram's source is over its limit.",
