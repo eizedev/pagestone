@@ -82,9 +82,8 @@ export function fileError(code: string, message: string, hint?: string): CliErro
 /**
  * The exit code and the problem of any error, with `branding`'s docs links and support line. A
  * branding variable that cannot be used is wrong usage, a file it names that cannot be read a file
- * problem. An error that is neither the command
- * line's nor the engine's is internal: its message may hold anything, so only its kind is shown,
- * never its stack.
+ * problem. An error that is neither the command line's nor the engine's is internal: its message
+ * may hold anything, so only its kind is shown, never its stack.
  */
 export function problemOf(
   error: unknown,

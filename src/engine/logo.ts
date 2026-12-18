@@ -2,6 +2,7 @@
 // when it sends no logo of its own (blocks/page.ts). An interface reads the file once, at its
 // start, and gives the bytes here; they pass the checks of an image block before any render, so a
 // wrong file stops the interface at once, not the first report with a cover.
+import { constants } from "node:fs";
 import { open, stat } from "node:fs/promises";
 import { BlockError, type BlockLimits } from "./blocks/limits.ts";
 import { rasterSize, rasterTypeOf } from "./blocks/image/raster.ts";
@@ -38,6 +39,11 @@ export function brandingLogo(
   return Object.freeze({ mediaType, content: bytes.toString("base64"), alt: branding.name });
 }
 
+// O_NONBLOCK: a file swapped for a named pipe after the check below opens without waiting for a
+// writer, and the handle's own check refuses it. Windows has no such flag.
+const OPEN_FLAGS =
+  process.platform === "win32" ? constants.O_RDONLY : constants.O_RDONLY | constants.O_NONBLOCK;
+
 /**
  * The operator's logo from the file the branding setting `logo` names, read once at a start, or
  * undefined without one. Only a regular file is read, at most the image limit and one byte more,
@@ -54,7 +60,7 @@ export async function readBrandingLogo(
   try {
     // checked before it is opened, as opening a named pipe waits for a writer
     if (!(await stat(branding.logo)).isFile()) throw new Error("not a regular file");
-    const handle = await open(branding.logo, "r");
+    const handle = await open(branding.logo, OPEN_FLAGS);
     try {
       const stats = await handle.stat();
       if (!stats.isFile()) throw new Error("not a regular file");
