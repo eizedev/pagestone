@@ -233,6 +233,7 @@ const jobPaths = (schema: string) => ({
           },
         },
         ...BODY_PROBLEMS,
+        "503": problem("The server is stopping: stopping."),
         "429": problem(
           "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
         ),

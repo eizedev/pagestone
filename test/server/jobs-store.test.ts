@@ -202,3 +202,12 @@ test("jobs created at once still keep jobs.maxPerOwner", async () => {
     await close();
   }
 });
+
+test("jobs that are closed take no new job", async () => {
+  const { jobs, close } = await ownJobs();
+  await close();
+  await assert.rejects(jobs.create("alice", sent()), (error: { problem?: { code: string } }) => {
+    assert.equal(error.problem?.code, "stopping");
+    return true;
+  });
+});

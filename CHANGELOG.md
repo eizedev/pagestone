@@ -25,7 +25,8 @@ All notable changes to Pagestone are listed here. The format follows
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Jobs for reports too slow for a waiting connection: `POST /v1/jobs` checks a request and answers
   202 at once, `GET /v1/jobs/{id}` gives its status, `GET /v1/jobs/{id}/result` its PDF, and
-  `DELETE /v1/jobs/{id}` cancels or removes it. Only the caller that created a job sees it. The
+  `DELETE /v1/jobs/{id}` cancels or removes it. Once the server signs callers in, only the caller
+  that created a job sees it; until then its id is the secret. The
   new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
   `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
   and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`

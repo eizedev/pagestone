@@ -147,7 +147,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
 | 429 | a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed |
+| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed; or a new [job](#jobs) came while the server stops: `stopping` |
 
 ## The time limit
 
@@ -177,7 +177,7 @@ curl --fail-with-body http://127.0.0.1:8080/v1/jobs/<id>/result --output report.
 
 `POST /v1/jobs` answers 202 with `Location: /v1/jobs/<id>` and the job's status. The status names
 the job's `state`: `queued`, `running`, then `succeeded`, `failed` or `cancelled`. While the job
-waits or runs, the answer has `Retry-After` with the seconds until it is worth asking again.
+waits or runs, the answer has `Retry-After` with the seconds to wait before asking again.
 
 ```json
 {
@@ -208,10 +208,12 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
   finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
   temporary folder at each start and removes it when it stops; a server that is killed leaves it
-  behind. In a container, give `jobs.dir` a volume of its own.
+  behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
+  server's user; on Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
-  together, and one caller may hold `jobs.maxPerOwner` jobs. A new job past one of them gets 429
-  `server-busy` with `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
+  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
+  expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
+  `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`.
 
 Jobs do not outlive the process. A stop or a restart cancels the jobs that wait or run, waits until
 their renders have stopped, and removes every PDF; a caller that asks then gets 404 and sends the

@@ -160,8 +160,11 @@ function stopper(
       }, limit + STOP_GRACE_MS);
       await closed;
       clearTimeout(deadline);
-      await jobs.close();
-      await engine.close();
+      try {
+        await jobs.close();
+      } finally {
+        await engine.close();
+      }
     })());
 }
 

@@ -53,6 +53,8 @@ export class Jobs {
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
+  /** Whether close() was called: a request still open then creates no job. */
+  #closed = false;
   /** The creation that runs, so the next waits for it. */
   #creating: Promise<unknown> = Promise.resolve();
   /** Each job's run, so a stop can wait for them. */
@@ -82,6 +84,9 @@ export class Jobs {
   }
 
   async #create(owner: string, sent: Sent): Promise<JobRecord> {
+    if (this.#closed) {
+      throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+    }
     await this.sweep();
     const all = await this.#store.all();
     this.#checkLimits(owner, all);
@@ -140,6 +145,8 @@ export class Jobs {
       try {
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
         const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
+        // a cancel that came as the render ended still wins
+        signal.throwIfAborted();
         finished = await this.#keep(record.id, pdf);
       } finally {
         release();
@@ -231,6 +238,7 @@ export class Jobs {
 
   /** Stops every job, waits until each has ended, and removes all jobs and PDFs. */
   async close(): Promise<void> {
+    this.#closed = true;
     clearInterval(this.#sweeper);
     for (const controller of this.#running.values()) controller.abort(new JobCancelled());
     await Promise.allSettled([...this.#runs]);

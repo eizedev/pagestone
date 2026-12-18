@@ -95,9 +95,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
 /** The problem of a render past its limit, with the way to render it anyway: a job. */
 function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
   const problem = problemOfError(error, routes.branding);
+  // every field of the problem, its type, title and status the same again
   return new HttpProblem(problem.status, {
-    code: problem.code,
-    detail: problem.detail,
+    ...problem,
     hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
   });
 }
