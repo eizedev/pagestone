@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="264" viewBox="0 0 640 264" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.</title>
+<rect x="14" y="14" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="26" y="38" font-size="14" font-weight="600" fill="#e6e9ef">Validates</text>
+<text x="26" y="58" font-size="12.5" fill="#9aa3b2">the request</text>
+<text x="26" y="76" font-size="12.5" fill="#9aa3b2">and its design</text>
+<path d="M205.33 44 H219.33" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+<path d="M223.33 44 L213.33 38 L213.33 50 Z" fill="#9aa3b2"/>
+<rect x="225.33" y="14" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="237.33" y="38" font-size="14" font-weight="600" fill="#e6e9ef">Reads</text>
+<text x="237.33" y="58" font-size="12.5" fill="#9aa3b2">the data,</text>
+<text x="237.33" y="76" font-size="12.5" fill="#9aa3b2">JSON or CSV</text>
+<path d="M416.67 44 H430.67" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+<path d="M434.67 44 L424.67 38 L424.67 50 Z" fill="#9aa3b2"/>
+<rect x="436.67" y="14" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="448.67" y="38" font-size="14" font-weight="600" fill="#e6e9ef">Draws</text>
+<text x="448.67" y="58" font-size="12.5" fill="#9aa3b2">the diagrams</text>
+<text x="448.67" y="76" font-size="12.5" fill="#9aa3b2">with Mermaid</text>
+<path d="M531.33 114 V132 H108.67 V146" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+<path d="M108.67 150 L102.67 140 L114.67 140 Z" fill="#9aa3b2"/>
+<rect x="14" y="152" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="26" y="176" font-size="14" font-weight="600" fill="#e6e9ef">Renders</text>
+<text x="26" y="196" font-size="12.5" fill="#9aa3b2">each block,</text>
+<text x="26" y="214" font-size="12.5" fill="#9aa3b2">charts with ECharts</text>
+<path d="M205.33 182 H219.33" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+<path d="M223.33 182 L213.33 176 L213.33 188 Z" fill="#9aa3b2"/>
+<rect x="225.33" y="152" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="237.33" y="176" font-size="14" font-weight="600" fill="#e6e9ef">Fills</text>
+<text x="237.33" y="196" font-size="12.5" fill="#9aa3b2">the template:</text>
+<text x="237.33" y="214" font-size="12.5" fill="#9aa3b2">LiquidJS in a worker</text>
+<path d="M416.67 182 H430.67" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-linecap="round"/>
+<path d="M434.67 182 L424.67 176 L424.67 188 Z" fill="#9aa3b2"/>
+<rect x="436.67" y="152" width="189.33" height="98" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="448.67" y="176" font-size="14" font-weight="600" fill="#e6e9ef">Prints</text>
+<text x="448.67" y="196" font-size="12.5" fill="#9aa3b2">in a sandboxed</text>
+<text x="448.67" y="214" font-size="12.5" fill="#9aa3b2">Chromium, then</text>
+<text x="448.67" y="232" font-size="12.5" fill="#9aa3b2">checks the PDF</text>
+</svg>
