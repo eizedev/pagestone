@@ -26,8 +26,9 @@ test("answers a full wait list with server-busy and retryAfterSeconds", async ()
     await held.printing();
     const refused = await call(client, "render_report", { request: invoice() });
     assert.equal(refused.isError, true);
-    assert.equal(refused.data?.["code"], "server-busy");
-    assert.equal(typeof refused.data?.["retryAfterSeconds"], "number");
+    assert.ok(refused.data);
+    assert.equal(refused.data["code"], "server-busy");
+    assert.equal(typeof refused.data["retryAfterSeconds"], "number");
     held.finish();
     assert.equal((await first).isError, false);
   } finally {
