@@ -197,7 +197,7 @@ export function summary(report: Report, stopped?: Stopped): string {
     ...missed.slice(0, LISTED).map(missedEntry),
     ...(rest > 0 ? [`- and ${String(rest)} more in the ${reportKind} report`] : []),
     "",
-    `The ${reportKind} report is in the artifact \`mutation-report\`. stryker.config.js says how to read it.`,
+    `The ${reportKind} report is in the artifact \`mutation-report-<part>\` of the run. stryker.config.js says how to read it.`,
     "",
   ].join("\n");
 }

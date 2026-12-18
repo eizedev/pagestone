@@ -1,7 +1,8 @@
 // The issue of the weekly mutation run on main (.github/workflows/mutation.yml, job "issue"). Each
 // part of src/ leaves its StrykerJS report in a folder of its own; this script reads them all,
 // lists the mutants the tests missed, marks those the previous run did not have, and writes the
-// issue's body and the list the next run compares with. It prints the number of new mutants.
+// issue's body and the list the next run compares with. It prints two numbers: the new mutants, and the
+// parts that left a report.
 //
 //   node scripts/mutation-issue.ts <reports> <previous.json> <run-url> <body.md> <missed.json>
 //
@@ -130,9 +131,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const previous = existsSync(previousFile)
     ? (JSON.parse(readFileSync(previousFile, "utf8")) as string[])
     : undefined;
-  const { body, missed, fresh } = issueBody(loadParts(reports), previous, run);
+  const parts = loadParts(reports);
+  const { body, missed, fresh } = issueBody(parts, previous, run);
   writeFileSync(bodyFile, body);
   writeFileSync(missedFile, `${JSON.stringify(missed.map(missedKey).sort(), null, 2)}\n`);
-  // the workflow comments on the issue only when there is something new
-  console.log(String(fresh.length));
+  // the workflow comments on the issue only when there is something new, and keeps the previous
+  // list when a part left no report
+  console.log(`${String(fresh.length)} ${String(parts.length)}`);
 }

@@ -42,14 +42,17 @@ jobs:
     continue-on-error: true
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+    # its steps continue on error for the reason the job "mutate" gives; without parts, nothing runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        continue-on-error: true
         with:
           persist-credentials: false
           # on a pull request, the merge commit and its first parent, the base branch
           fetch-depth: 2
       - name: Parts
         id: plan
+        continue-on-error: true
         env:
           EVENT: ${{ github.event_name }}
         run: |
@@ -178,12 +181,12 @@ jobs:
   # Its body lists the missed mutants the previous run on main did not have; the list it compares
   # with is an artifact of that run, kept 90 days. A run that lost a part (no report) still updates
   # the issue, but keeps the previous list, so the lost part's mutants do not turn up as new next
-  # time. A cancelled run writes nothing.
+  # time. A cancelled run, and one without any report, leaves the issue as it is.
   issue:
     needs: [plan, mutate]
     if: >-
-      !cancelled() && needs.plan.result == 'success' && github.event_name != 'pull_request' &&
-      github.ref == 'refs/heads/main'
+      !cancelled() && needs.plan.outputs.parts != '' && needs.plan.outputs.parts != '[]' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -227,14 +230,20 @@ jobs:
           for dir in "$RUNNER_TEMP"/reports/mutation-report-*; do
             if [ -d "$dir" ]; then mv "$dir" "$RUNNER_TEMP/reports/${dir##*/mutation-report-}"; fi
           done
-          fresh=$(node scripts/mutation-issue.ts "$RUNNER_TEMP/reports" "$RUNNER_TEMP/previous/missed.json" \
+          counts=$(node scripts/mutation-issue.ts "$RUNNER_TEMP/reports" "$RUNNER_TEMP/previous/missed.json" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$RUNNER_TEMP/body.md" "$RUNNER_TEMP/missed.json")
-          echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
-          # whether every planned part left a report, so its list can be the next run's to compare with
-          reported=$(find "$RUNNER_TEMP/reports" -name 'mutation.json' -o -name 'incremental.json' | wc -l)
+          read -r fresh reported <<< "$counts"
           planned=$(jq length <<< "$PLANNED")
-          echo "complete=$([ "$reported" -eq "$planned" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          {
+            echo "fresh=$fresh"
+            # no report at all: the issue stays as it is
+            echo "any=$([ "$reported" -gt 0 ] && echo true || echo false)"
+            # every planned part left a report: its list can be the next run's to compare with
+            echo "complete=$([ "$reported" -eq "$planned" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+          echo "$reported of $planned parts left a report." >> "$GITHUB_STEP_SUMMARY"
       - name: Open or update the issue
+        if: steps.body.outputs.any == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           FRESH: ${{ steps.body.outputs.fresh }}

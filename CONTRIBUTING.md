@@ -232,9 +232,9 @@ so no update is merged before its checks ran on what was read.
 - Mutation testing reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the
   code in small ways and lists each change no test noticed. [`stryker.config.js`](stryker.config.js)
   says how to read the result. [`mutation.yml`](.github/workflows/mutation.yml) runs it weekly, or
-  when started by hand, on all of `src/` on main, and keeps the open issue "Mutation testing: missed mutants on main" up to
-  date: turn a real gap there into a test. It runs on a pull request only when someone adds the label
-  `mutation`, and never holds up a merge.
+  when started by hand, on all of `src/` on main, and keeps the open issue "Mutation testing: missed
+  mutants on main" up to date: turn a real gap there into a test. It runs on a pull request only
+  when someone adds the label `mutation`, and never holds up a merge.
 
 ## Changelog and commits
 
