@@ -215,12 +215,13 @@ export { bundledVersions, packageVersion, type BundledVersions } from "./version
 // HTML with every value escaped, for the pages the server writes itself
 export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
-// every code with its level, meaning and what to do: the reference page and the links
+// every code with its level, meaning and what to do: the reference page, explain and the links
 export {
   CODE_AREAS,
   CODES,
   codeDocs,
   codeEntry,
+  nearestCodes,
   sitePage,
   withCodeDocs,
   type Code,
