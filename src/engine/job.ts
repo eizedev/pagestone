@@ -50,6 +50,9 @@ const DOING: Record<JobStep, string> = {
   print: "printing the PDF",
 };
 
+/** Every step, in the order a job runs them. */
+export const JOB_STEPS = Object.keys(DOING) as readonly JobStep[];
+
 /**
  * A job that went past its time limit. The message names the step and the limit, and holds no
  * value from the request, so it can go into an answer and a log.

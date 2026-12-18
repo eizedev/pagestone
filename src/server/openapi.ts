@@ -10,10 +10,12 @@ import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts"
 import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
+  busyProblem,
   jsonAnswer,
   problem,
   PROBLEM,
   requestBody,
+  RETRY_AFTER_SCHEMA,
   WARNINGS,
   type Operation,
   type Paths,
@@ -73,10 +75,15 @@ const GET_PATHS = {
   },
 };
 
-/** The answer of a render or a check the server has no room or no time for. */
-const BUSY = problem(
-  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
-);
+/** Why a render or a check gets 429. */
+const BUSY_REASON =
+  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After";
+
+/** The answer of a check the server has no room or no time for. */
+const BUSY = busyProblem(`${BUSY_REASON}.`);
+
+/** The answer of a render the server has no room or no time for, with the way to a job. */
+const BUSY_RENDER = busyProblem(`${BUSY_REASON}, and a hint to send it to /v1/jobs.`);
 
 /** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
 const WARNING_HEADERS = {
@@ -105,7 +112,7 @@ function postPaths(schema: string) {
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
-          "429": BUSY,
+          "429": BUSY_RENDER,
           "503": problem("The print engine failed on its own; try again later."),
         },
       },
@@ -204,14 +211,25 @@ const SIGNED_IN = {
 const ISSUER_NOT_LOADED =
   "The keys of the token's issuer have not been read yet: sign-in-unavailable, with Retry-After.";
 
-/** The answers of an operation with a scope, with the 503 of a server with issuers added. */
+/**
+ * The answers of an operation with a scope, with the 503 of a server with issuers added. Its
+ * Retry-After is required only where it is the operation's one 503.
+ */
 function withIssuers(responses: object): object {
   const own = (responses as Record<string, { description?: string } | undefined>)["503"];
   const description =
     own?.description === undefined
       ? ISSUER_NOT_LOADED
       : `${own.description} Or: ${ISSUER_NOT_LOADED}`;
-  return { ...responses, "503": { ...problem(description) } };
+  const retryAfter = {
+    description: "With sign-in-unavailable: seconds until it is worth sending the request again.",
+    required: own === undefined,
+    schema: RETRY_AFTER_SCHEMA,
+  };
+  return {
+    ...responses,
+    "503": { ...problem(description), headers: { "Retry-After": retryAfter } },
+  };
 }
 
 /**

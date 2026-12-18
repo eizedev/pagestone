@@ -1,6 +1,7 @@
 // The pieces the OpenAPI document (openapi.ts) uses again and again, shared with the routes that
 // describe themselves beside their code (jobs/openapi.ts, schemas.ts): the Problem schema, an
 // answer that is a problem or JSON, and the body of a render request with the problems of reading it.
+import { JOB_STEPS } from "../engine/index.ts";
 
 /** A schema of the document, as the generated types need to know it: an object. */
 type Schema = Readonly<Record<string, unknown>>;
@@ -91,6 +92,10 @@ export const PROBLEM: { readonly required: readonly string[]; readonly [field: s
         },
       },
       scope: { type: "string", description: "For insufficient-scope: the scope the route needs." },
+      step: {
+        enum: [...JOB_STEPS],
+        description: "For job-timeout: the step that was running when the time ran out.",
+      },
       warnings: {
         ...WARNINGS,
         description: "For render-warnings: the warnings the render stopped on.",
@@ -102,6 +107,21 @@ export const PROBLEM: { readonly required: readonly string[]; readonly [field: s
 export const problem = (description: string): Schema => ({
   description,
   content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } },
+});
+
+/** The Retry-After header: whole seconds, at least 1 (render-times.ts). */
+export const RETRY_AFTER_SCHEMA = { type: "integer", minimum: 1 } as const;
+
+/** A 429 problem: the server has no room or no time, and says when to come back. */
+export const busyProblem = (description: string): Schema => ({
+  ...problem(description),
+  headers: {
+    "Retry-After": {
+      description: "Seconds until it is worth sending the request again.",
+      required: true,
+      schema: RETRY_AFTER_SCHEMA,
+    },
+  },
 });
 
 /** The answers every route that reads a request body can give. */
