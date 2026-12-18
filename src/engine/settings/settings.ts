@@ -88,7 +88,7 @@ export interface Settings {
 }
 
 /** How the REST server signs callers in (docs/reference/tokens.md). */
-export interface AuthSettings {
+interface AuthSettings {
   /**
    * The static API tokens, or null when none are set: the server then has no sign-in. An empty
    * list is sign-in without a token, so every route but the open ones answers 401.
