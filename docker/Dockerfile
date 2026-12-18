@@ -54,8 +54,11 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
 # the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
 # commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
-# names no canonical address: without site_url the pages carry no canonical link, no link preview
-# tags (overrides/main.html) and an empty sitemap, so none names pagestone.dev as its home.
+# names no address of its own, so nothing names pagestone.dev as its home: site_url is only the path
+# /docs/, which llms.txt needs, so the links of llms.txt and the pages' Markdown files are relative
+# and hold under a path prefix of a proxy too. The pages carry no link preview tags
+# (overrides/main.html), their canonical links are taken out, and the sitemap and robots.txt, which
+# need the site's address and mean nothing under /docs/, are left out.
 FROM base AS docs
 ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
 WORKDIR /src
@@ -76,9 +79,11 @@ COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN sh scripts/docs-assets.sh \
-  && sed -i -e '/^site_url = /d' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+  && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
     -e '/^edit_uri = /d' zensical.toml \
-  && /tmp/zensical/bin/zensical build --strict --clean
+  && /tmp/zensical/bin/zensical build --strict --clean \
+  && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
+  && rm site/sitemap.xml site/robots.txt
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and

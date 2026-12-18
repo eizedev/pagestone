@@ -174,7 +174,7 @@ into `aud` ([the entries](tokens.md#openid-connect)).
 `GET /` shows a small page: what the service is, and the address of its MCP endpoint with a
 client's configuration, with the `Authorization` header where the server signs callers in. It
 links to the [OpenAPI document](rest-api.md#the-openapi-document) and, where the server serves
-them, to the [docs](rest-api.md#the-docs). It shows the name the [branding](branding.md) sets and
+them, to the [docs](rest-api.md#the-docs), with the address of their `llms.txt` for an assistant. It shows the name the [branding](branding.md) sets and
 no version, runs no script, and its content security policy allows nothing (`default-src 'none'`).
 `server.startPage` set to `off` makes `/` answer 404, and a browser that opens `/mcp` then gets
 405.

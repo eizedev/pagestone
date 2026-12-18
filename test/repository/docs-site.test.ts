@@ -1,0 +1,59 @@
+// What the docs site (zensical.toml) gives agents and search engines beside its pages. llms.txt and
+// llms-full.txt hold only the pages a section of [project.plugins.llmstxt.sections] names: a new page
+// that no section matches would be missing from both without a warning. robots.txt names the
+// sitemap Zensical writes, at the address of site_url.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const root = new URL("../../", import.meta.url);
+const config = readFileSync(new URL("zensical.toml", root), "utf8");
+
+/** Every page of the site: the Markdown files under docs/, by their path there. */
+const pages = () =>
+  readdirSync(new URL("docs/", root), { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => name.split("\\").join("/"));
+
+/** The patterns of the llmstxt sections, in the order they are written. */
+function sectionPatterns(): string[] {
+  const start = config.indexOf("[project.plugins.llmstxt.sections]");
+  assert.ok(start >= 0, "zensical.toml has no [project.plugins.llmstxt.sections]");
+  const rest = config.slice(start).split("\n").slice(1);
+  const end = rest.findIndex((line) => line.startsWith("["));
+  return (end < 0 ? rest : rest.slice(0, end)).flatMap((line) => {
+    const list = /=\s*\[(.*)\]\s*$/.exec(line)?.[1];
+    return list === undefined
+      ? []
+      : [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "");
+  });
+}
+
+/** fnmatch as the plugin uses it: "*" matches any characters, "/" included. */
+const matcher = (pattern: string) =>
+  new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
+
+test("every page of the site is in exactly one llms.txt section", () => {
+  const patterns = sectionPatterns().map((pattern) => ({ pattern, re: matcher(pattern) }));
+  assert.ok(patterns.length > 0, "no section patterns found");
+  const all = pages();
+  assert.ok(
+    all.includes("index.md") && all.includes("reference/mcp.md"),
+    "the page list misses known pages",
+  );
+  for (const page of all) {
+    const hits = patterns.filter(({ re }) => re.test(page)).map(({ pattern }) => pattern);
+    assert.equal(
+      hits.length,
+      1,
+      `${page} matches ${hits.join(", ") || "no section"} in zensical.toml`,
+    );
+  }
+});
+
+test("robots.txt names the sitemap at the site's address", () => {
+  const site = /^site_url = "([^"]+)"$/m.exec(config)?.[1] ?? "";
+  assert.ok(site.startsWith("https://"), "zensical.toml has no https site_url");
+  const robots = readFileSync(new URL("docs/robots.txt", root), "utf8");
+  assert.match(robots, new RegExp(`^Sitemap: ${site.replace(/[.]/g, "\\.")}sitemap\\.xml$`, "m"));
+});

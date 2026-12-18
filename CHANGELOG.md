@@ -109,6 +109,10 @@ All notable changes to Pagestone are listed here. The format follows
   another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
   new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
   `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
+- The docs for AI agents and search engines: `llms.txt` lists the pages, `llms-full.txt` holds
+  them in one file, and each page has its Markdown beside it. Both the docs site and the server's
+  copy under `/docs/` have them, and the server's start page names the address. The docs site also
+  has a `robots.txt` that names its sitemap ([#363](https://github.com/eizedev/pagestone/issues/363)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their

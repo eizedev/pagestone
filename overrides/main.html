@@ -4,8 +4,8 @@
   (assets/social-preview.png, copied into docs/assets/ by scripts/docs-assets.sh). The title is
   "<page> - <site name>", and only the site name on the start page, whose heading is the site name
   itself; the theme would show it twice. The tags take the same title, the description meta tag's
-  text and the page's canonical URL. The build of the container image has no site_url (#38): its
-  pages name no address of their own, so they carry no tags.
+  text and the page's canonical URL. The build of the container image has only the path /docs/ as
+  site_url (#38, docker/Dockerfile): its pages name no address of their own, so they carry no tags.
 -#}
 {% extends "base.html" %}
 {% macro page_title() -%}
@@ -23,7 +23,7 @@
   <title>{{ page_title() }}</title>
 {% endblock %}
 {% block extrahead %}
-  {% if config.site_url %}
+  {% if config.site_url is startingwith("https://") %}
   {% set og_title = page_title() %}
   {% if page.meta and page.meta.description %}
     {% set og_description = page.meta.description %}

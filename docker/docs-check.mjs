@@ -3,12 +3,13 @@
 // page, a reference page and the search in the image's own browser, and fails on any request to
 // another origin and on any report of the pages' content security policy. A page that loads a
 // script, a font or an image from elsewhere, such as a theme feature fetched from a CDN, fails
-// here, not only offline at an operator's. It reads the server's address from its first argument,
-// and finds playwright-core where the image installs it, or where PLAYWRIGHT_CORE says.
+// here, not only offline at an operator's. It also reads llms.txt and the Markdown file it links
+// first. It reads the server's address from its first argument, and finds playwright-core where
+// the image installs it, or where PLAYWRIGHT_CORE says.
 //
 //   docker compose exec -T pagestone node --input-type=module - http://127.0.0.1:8080 < docker/docs-check.mjs
 // Node.js and browser globals; this file stands outside the TypeScript project
-/* global console, document, process, URL */
+/* global console, document, fetch, process, URL */
 const playwright =
   process.env.PLAYWRIGHT_CORE ?? "/opt/pagestone/node_modules/playwright-core/index.mjs";
 const { chromium } = await import(playwright);
@@ -44,9 +45,26 @@ try {
     const response = await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
     if (response?.status() !== 200) failures.push(`${path}: ${String(response?.status())}`);
     if ((await page.locator("h1").count()) === 0) failures.push(`${path}: no heading`);
-    // built without site_url (docker/Dockerfile), a page names no address as its home
+    // built with only a path as site_url (docker/Dockerfile), a page names no address as its home
     const home = page.locator('link[rel="canonical"], meta[property^="og:"]');
     if ((await home.count()) > 0) failures.push(`${path}: a canonical link or link preview tags`);
+  }
+
+  // llms.txt for agents, with relative links to the pages' Markdown files (docker/Dockerfile)
+  const llms = await fetch(new URL("/docs/llms.txt", base));
+  const index = llms.ok ? await llms.text() : "";
+  const first = /\]\(<([^>]+)>\)/.exec(index)?.[1];
+  if (first === undefined || /^[a-z]+:|^\//i.test(first)) {
+    failures.push(
+      `/docs/llms.txt: ${String(llms.status)}, its first link ${String(first)} is not relative`,
+    );
+  } else {
+    const markdown = await fetch(new URL(first, llms.url));
+    if (!markdown.ok || !markdown.headers.get("content-type")?.startsWith("text/markdown")) {
+      failures.push(
+        `/docs/${first}: ${String(markdown.status)} ${markdown.headers.get("content-type")}`,
+      );
+    }
   }
 
   // the search runs in a worker of its own and reads the index from the server
