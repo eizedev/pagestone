@@ -87,17 +87,19 @@ export function render(
 /**
  * Checks a request of `caller` as render would render it, without printing (checkRender): with a
  * turn, a place and the time limit of a render, since the check reads the data and draws the
- * charts. It is refused with 429 as a render is. Gives the report's warnings.
+ * charts. It is refused with 429 as a render is. Gives the report's warnings. `stopRender` lets
+ * the signal stop a check that has started too, as render's does.
  */
 export function check(
   { request, contents }: Sent,
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
+  { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<readonly RenderWarning[]> {
   const options = { ...renderOptionsOf(renderer.settings), contents, branding: renderer.branding };
   return inPlace(renderer, signal, caller, (left) =>
-    checkRender(request, { ...options, timeoutMs: left }),
+    checkRender(request, { ...options, timeoutMs: left, ...(stopRender && { signal }) }),
   );
 }
 

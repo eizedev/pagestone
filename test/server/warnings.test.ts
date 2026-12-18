@@ -103,16 +103,59 @@ test("a request may make the default stricter", async () => {
   }
 });
 
-test("the MCP tools over HTTP log the warnings' codes", async () => {
+test("the MCP tools over HTTP log the warnings' codes and name them in get_job's text", async () => {
   const running = await started();
   try {
     const client = await httpClient(new URL("/mcp", running.server.url), "modern");
     const rendered = await call(client, "render_report", { request: ZERO_PIE });
-    assert.equal(rendered.isError, false);
+    assert.match(rendered.text, /^Printed with 1 warning/);
     const lines = running.stderr
       .split("\n")
       .filter((line) => line.includes('"tool":"render_report"'));
     assert.match(lines.at(-1) ?? "", /"warnings":"pie-all-zero"/);
+    const job = await call(client, "get_job", { jobId: String(rendered.data?.["jobId"]) });
+    assert.match(job.text, /^Printed with 1 warning/);
+    const strict = await call(client, "validate_report", {
+      request: { ...ZERO_PIE, failOn: "warning" },
+    });
+    assert.equal(strict.isError, true);
+    assert.match(strict.text, /^render-warnings: .+\n- pie-all-zero at /);
+    await client.close();
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("over HTTP, validate_report leads with the warnings, and a job that stopped on them says so", async () => {
+  const running = await started();
+  try {
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    const valid = await call(client, "validate_report", { request: ZERO_PIE });
+    assert.equal(valid.isError, false);
+    assert.match(valid.text, /^Valid, but it would print with 1 warning\./);
+    const warnings = valid.data?.["warnings"] as { code: string }[] | undefined;
+    assert.deepEqual(
+      warnings?.map(({ code }) => code),
+      ["pie-all-zero"],
+    );
+    const lines = running.stderr
+      .split("\n")
+      .filter((line) => line.includes('"tool":"validate_report"'));
+    assert.match(lines.at(-1) ?? "", /"warnings":"pie-all-zero"/);
+    const started = await call(client, "start_job", {
+      request: { ...ZERO_PIE, failOn: "warning" },
+    });
+    const jobId = String(started.data?.["id"]);
+    let job = await call(client, "get_job", { jobId });
+    for (let tries = 0; tries < 200 && job.data?.["state"] !== "failed"; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      job = await call(client, "get_job", { jobId });
+    }
+    assert.equal(job.isError, false);
+    assert.match(
+      job.text,
+      /^The job stopped on 1 warning and printed nothing\..*\n- pie-all-zero at /,
+    );
     await client.close();
   } finally {
     await running.server.close();

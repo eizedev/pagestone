@@ -301,8 +301,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
   makes a new folder under the system's temporary folder at each start and removes it when it stops.
   A server that is killed leaves it behind, with the requests of the jobs that waited. In a
-  container, give `jobs.dir` a volume of its own with mode 0700, owned by the server's user; on
-  Kubernetes, an init container can run `chmod 700` on it.
+  container, give `jobs.dir` a volume of its own
+  ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
