@@ -1,7 +1,8 @@
 // The routes of the jobs (#32): a job is created from a checked request, renders without a
 // waiting connection, keeps its PDF until it expires, and can be cancelled or removed.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, fstatSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -121,6 +122,64 @@ test("DELETE removes a finished job with its PDF", async () => {
     await running.server.close();
   }
 });
+
+/** This process's open file descriptors on `path`, read from /dev/fd as Linux and macOS have it. */
+function openOn(path: string): number[] {
+  const { dev, ino } = statSync(path);
+  return readdirSync("/dev/fd")
+    .map(Number)
+    .filter((fd) => {
+      try {
+        const opened = fstatSync(fd);
+        return opened.dev === dev && opened.ino === ino;
+      } catch {
+        return false; // the descriptor readdir read the list with, closed since
+      }
+    });
+}
+
+/** Waits until `holds` is true, asked every few milliseconds. */
+async function untilTrue(what: string, holds: () => boolean): Promise<void> {
+  for (let tries = 0; tries < 200; tries += 1) {
+    if (holds()) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`never: ${what}`);
+}
+
+test(
+  "a download the caller aborts closes the job's PDF file",
+  { skip: process.platform === "win32" && "Windows has no /dev/fd to count open files with" },
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    // larger than the socket's buffers, so the server is still writing when the caller leaves
+    const big = new Uint8Array(64 * 1024 * 1024);
+    big.set(FAKE_PDF);
+    running.engine.print = () => Promise.resolve(big);
+    try {
+      const { id } = (await (await create(running)).json()) as Status;
+      await until(running, id, "succeeded");
+      const pdf = join(dir, `${id}.pdf`);
+      const url = new URL(`/v1/jobs/${id}/result`, running.server.url);
+      const caller = request(url);
+      caller.on("error", () => undefined);
+      const answered = new Promise<void>((resolve) => {
+        caller.on("response", () => {
+          resolve();
+        });
+      });
+      caller.end();
+      await answered;
+      await untilTrue("the server opened the PDF", () => openOn(pdf).length > 0);
+      caller.destroy();
+      await untilTrue("the server closed the PDF", () => openOn(pdf).length === 0);
+    } finally {
+      await running.server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 test("a job that fails keeps the problem /v1/render would answer with", async () => {
   const running = await started();
