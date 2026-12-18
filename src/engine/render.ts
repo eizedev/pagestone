@@ -31,12 +31,12 @@ export interface RenderOptions {
   readonly contents?: ReadonlyMap<string, Uint8Array>;
   /**
    * The most milliseconds the whole render may take, in place of JOB_LIMITS.timeoutMs (60 s). The
-   * operator sets it, never a caller: a setting of the server's configuration with #30.
+   * operator sets it, never a caller: the server's setting limits.jobTimeoutMs.
    */
   readonly timeoutMs?: number;
   /**
    * Limits of the print budget in place of PRINT_BUDGET. The operator sets them, never a caller:
-   * settings of the server's configuration with #30.
+   * the server's settings limits.budget.*.
    */
   readonly budget?: Partial<PrintBudget>;
   /** Limits of each block in place of BLOCK_LIMITS, set by the operator as the budget is. */
@@ -67,7 +67,7 @@ export async function renderPdf(
   return runJob(
     async (job) => {
       const date = new Date();
-      // the operator's locale settings come with the settings of #30
+      // the operator's locale settings are not a server setting yet (#237)
       const locale = resolveLocale(request.locale);
       const data = await job.step("data", () =>
         readDataSets(request.data, {

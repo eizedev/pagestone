@@ -8,6 +8,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The operator's settings: the size of a request, the time of a render, the print budget and the
+  limits of each block. They come from a JSON configuration file, named by `--config` or
+  `PAGESTONE_CONFIG`, with its schema `config-1.json`, and from `PAGESTONE_LIMITS_` environment
+  variables, which win over the file. `render` and `validate` read them; a wrong setting stops
+  them with `settings-invalid` and every problem, with where it was set. The
+  [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
+  default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - The [container image](https://pagestone.dev/getting-started/container/), built from the
   repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a

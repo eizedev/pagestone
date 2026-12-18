@@ -4,7 +4,7 @@
 // docs/reference/schemas.md lists them for callers.
 //
 // These limits bound what one document may hold. The limits an operator sets, such as the size of
-// a request and the pages of a report, come with the server configuration (#30); the size, rows
+// a request and the pages of a report, are the operator's settings (settings/settings.ts); the size, rows
 // and columns of a data set are the data readers' (data/limits.ts), also for content inline.
 
 import { BLOCK_LIMITS, base64Length } from "../blocks/limits.ts";
@@ -19,7 +19,7 @@ export const LIMITS = Object.freeze({
   /**
    * Values in one document (objects, lists, texts, numbers), counted before the schema, so the
    * cost of checking a document stays bounded; the length of its texts is bounded by the size of
-   * a request (#30). A report of a hundred pages holds a few thousand values; a data set's content
+   * a request (REQUEST_BYTES). A report of a hundred pages holds a few thousand values; a data set's content
    * is one text here, read and limited by the data readers.
    */
   values: 30_000,
@@ -36,7 +36,7 @@ export const LIMITS = Object.freeze({
   columns: DATA_LIMITS.columns,
   /**
    * Data sets in one request. A report shows a few; each is held to the data limits on its own,
-   * and the size of a request bounds them together (#30).
+   * and the size of a request bounds them together (REQUEST_BYTES).
    */
   dataSets: 50,
   /** Columns a table sorts by. A reader follows two or three; more is room. */

@@ -17,8 +17,8 @@ A name the operator does not offer fails the render with `template-unknown`. Cal
 operator's templates only; sending a template of their own comes later
 ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
-An operator's own templates come with the server's configuration
-([#30](https://github.com/eizedev/pagestone/issues/30)); until then only code that uses the engine
+An operator's own templates are not a setting of the server yet
+([#237](https://github.com/eizedev/pagestone/issues/237)); until then only code that uses the engine
 can offer its own. Pagestone brings five, each with an example request on the
 [templates page](../reference/templates.md):
 

@@ -15,8 +15,8 @@ name Pagestone.
 
 ## The settings
 
-The command line reads each setting from its environment variable. The server's configuration file
-will hold the same settings ([#30](https://github.com/eizedev/pagestone/issues/30)).
+The command line reads each setting from its environment variable. They are not settings of the
+server yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
 
 | Setting | Environment variable | Default | What it changes |
 | --- | --- | --- | --- |

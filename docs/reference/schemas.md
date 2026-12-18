@@ -16,6 +16,8 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
 in `$schema` and an editor checks the file as you write it. Pagestone ignores `$schema`.
+The operator's configuration file has a schema of its own,
+[`config-1.json`](https://pagestone.dev/schemas/config-1.json) ([configuration](configuration.md)).
 
 ## Versions and field names
 
@@ -230,7 +232,8 @@ Every list and text that grows with a document has a limit, and so has every `di
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
 the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
 blocks. The size of a whole request, the size and rows of a data set and the pages of a PDF are
-limits of the server, which its operator sets. The size of a request also bounds the cost of
+limits of the server, which its operator sets ([limits](../concepts/limits.md)). The data limits
+are not settings yet ([#237](https://github.com/eizedev/pagestone/issues/237)). The size of a request also bounds the cost of
 checking its text.
 
 Before the schema, every part of a document is held to the largest the schemas allow anywhere. This

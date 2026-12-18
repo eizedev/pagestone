@@ -6,8 +6,8 @@
 // below. Only the page count needs the browser: before it, the rows of tables count towards the
 // least pages they fill, and the cap holds again while printing (pdf/). Nothing is
 // cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
-// each limit with its source. The server's configuration (#30) will make them settings; until then
-// renderPdf takes them in its options.
+// each limit with its source. renderPdf takes them in its options, filled from the operator's
+// settings (settings/settings.ts).
 
 export interface PrintBudget {
   /**

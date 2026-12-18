@@ -1,8 +1,8 @@
 // The limits of one template render, with the reason for each, and the error a render fails with.
 // LiquidJS's own limits end most runaway templates with a clear error, but not all: an include of
 // itself, a slow filter and output marked `raw` get past them. So a template renders in a worker
-// that a memory limit, a hard timeout and an output cap end (docs/concepts/templates.md). The
-// server's configuration (#30) will make these settings; until then every render uses them.
+// that a memory limit, a hard timeout and an output cap end (docs/concepts/templates.md). They are
+// not server settings yet (#237); every render uses them.
 //
 // The values come from measuring the built-in template on a laptop: a report with 500 sections of
 // 1,000 text blocks (45 MB of HTML, past what a report's value limit allows) rendered in about

@@ -11,6 +11,7 @@ import {
   type Branding,
   type BudgetProblem,
   type SchemaError,
+  type SettingsProblem,
   type ViewIssue,
 } from "../engine/index.ts";
 
@@ -47,6 +48,8 @@ export interface Problem {
   readonly docs?: string;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly ViewIssue[];
+  /** For `settings-invalid`: every wrong setting, with where it was set. */
+  readonly settings?: readonly SettingsProblem[];
 }
 
 /** A failure of the command line itself, with its exit code. */

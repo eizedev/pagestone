@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
 ---
 
 # Limits
@@ -248,14 +248,27 @@ budget allows, and fails on it. An operator who raises the budget may need to ra
 
 The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) say more about each.
 
+## The size of a request
+
+A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
+such as a large log, costs no memory. The command line holds a request file to the same bound
+([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
+([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
+under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
+
 ## Setting the limits
 
-The limits are the operator's. A request cannot change them. The settings of the server's
-configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
-command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
-`blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts. A block limit must be a whole number of at least 1. A wrong value or an
-unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+The limits are the operator's. A request cannot change them. The settings set the size of a
+request, the time of a render, the print budget and the limits of each block, in a configuration
+file or in environment variables. The command line reads them, and the REST server will read the
+same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+[configuration](../reference/configuration.md) lists each with its key, its environment variable
+and its default. A budget limit
+must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
+be a whole number of at least 1. Code that calls the engine's
+`renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
+name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
@@ -268,4 +281,4 @@ Each step has limits on the page of its topic:
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
 - [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
 - [templates](templates.md#limits): time, memory and output of the template's worker
-- [schemas](../reference/schemas.md#limits): the size of the request itself
+- [schemas](../reference/schemas.md#limits): the nesting, values and lists of each document of a request
