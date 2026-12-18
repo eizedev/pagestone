@@ -6,6 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { objectNamesRequest } from "../engine/charts/fixtures.ts";
 import { BIN, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 const PDF = Buffer.from("%PDF-");
@@ -154,3 +155,14 @@ test("a pivot's view lists each issue at its place in the request, as text and a
   assert.match(text.stderr, /^ {2}\/report\/sections\/0\/blocks\/0\/view\/rows\/0: unknownField$/m);
   assert.match(text.stderr, /^ {2}\/report\/sections\/0\/blocks\/0\/view\/cols\/0: unknownField$/m);
 });
+
+test(
+  "names Object.prototype has print as columns, categories and labels of charts",
+  { timeout: 60_000 },
+  async () => {
+    const stdin = JSON.stringify(objectNamesRequest());
+    const result = await pagestone(["render", "-"], { stdin });
+    assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+    assert.deepEqual(result.stdout.subarray(0, PDF.length), PDF);
+  },
+);
