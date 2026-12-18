@@ -93,11 +93,11 @@ There are two layers:
   profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
   Both take time that grows with the values the chart draws. So the values of all charts add up,
   each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. On a
-  laptop, a bar chart and a heatmap at the limit of one chart, 10,000 values with their labels,
-  each became about 4 MiB of SVG. Each took about 0.3 to 0.75 seconds to draw and 1.7 to 2.4
-  seconds to check, about 0.4 to 0.6 seconds per MiB. So the budget allows about one such chart, or
-  the same values spread over several, in about 3 seconds. 10,000 values are also far more than a
-  page shows readably.
+  laptop, a bar chart and a heatmap at the limit of one chart, 10,000 values with their labels, each
+  made ECharts draw about 4 MiB of SVG, about 3 MiB after the check. Each took about 0.3 to 0.75
+  seconds to draw and 1.7 to 2.4 seconds to check, about 0.4 to 0.6 seconds per MiB. So the budget
+  allows about one such chart, or the same values spread over several, in about 3 seconds. 10,000
+  values are also far more than a page shows readably.
 
 ## Where the defaults come from
 

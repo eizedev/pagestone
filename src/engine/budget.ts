@@ -62,7 +62,7 @@ export interface PrintBudget {
    * The most values all charts draw together (charts/spec.ts), counted before ECharts draws each.
    * ECharts lays a chart out in one call that no timeout stops, and the SVG check then reads its
    * SVG; both take time that grows with the values. On a laptop, a chart at its own limit of
-   * 10,000 values became about 4 MiB of SVG and took about 3 s to draw and check, so the default
+   * 10,000 values drew about 4 MiB of SVG and took about 3 s to draw and check, so the default
    * allows about one such chart, or the same values spread over several.
    */
   readonly chartValues: number;
