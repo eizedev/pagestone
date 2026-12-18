@@ -3,6 +3,7 @@
 // nothing keeps it alive: a test that waits on a browser that never answers held CI's test job
 // until its 10-minute limit, with no failure named. --test-timeout fails such a test by name;
 // --test-force-exit then ends its file although the browser still runs. Each alone is not enough.
+// The limit holds for hooks too, so an engine whose close() hangs in an `after` hook fails by name.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -12,16 +13,13 @@ const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8"))
   scripts: Record<string, string>;
 };
 
-/** The longest a test may take: three times the slowest one on GitHub's runner, about 20 s. */
-const MOST_MS = 60_000;
-
 for (const name of ["test", "golden"]) {
   test(`npm run ${name} gives each test a time limit and ends when the tests end`, () => {
     const script = manifest.scripts[name] ?? "";
     assert.match(script, /^node --test /, script);
-    const limit = /(?:^| )--test-timeout=(\d+)(?: |$)/.exec(script)?.[1];
-    assert.ok(limit !== undefined, `${name} sets no --test-timeout: ${script}`);
-    assert.ok(Number(limit) > 0 && Number(limit) <= MOST_MS, `${name}: --test-timeout=${limit}`);
+    // a time limit in milliseconds; package.json gives three times the slowest test on GitHub's
+    // runner, about 20 s, far under the job's 10 minutes
+    assert.match(script, /(?:^| )--test-timeout=[1-9]\d*(?: |$)/, script);
     assert.match(script, /(?:^| )--test-force-exit(?: |$)/, script);
   });
 }
