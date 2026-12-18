@@ -22,8 +22,11 @@ Options:
   -h, --help    Show this help.
   --version     Show the version.
 
-Exit codes: 0 stopped, 1 it cannot listen or start the print browser, 2 a wrong argument
-or setting.`;
+Exit codes: 0 done or stopped, 1 it cannot listen, use jobs.dir or start the print
+browser, 2 a wrong argument or setting.`;
+
+/** The options it answers. */
+const OPTIONS: readonly string[] = ["-h", "--help", "--version"];
 
 /** Where the command writes, and its environment. */
 interface ArgumentsIo {
@@ -57,11 +60,14 @@ export function answerArguments(args: readonly string[], io: ArgumentsIo): numbe
     io.stdout.write(`${packageVersion()}\n`);
     return 0;
   }
-  const wrong = args.find((arg) => !["-h", "--help", "--version"].includes(arg)) ?? first;
+  const wrong = args.find((arg) => !OPTIONS.includes(arg));
+  const why =
+    wrong === undefined
+      ? "takes --help or --version alone"
+      : `takes no arguments besides --help and --version, but got ${JSON.stringify(wrong)}`;
   io.stderr.write(
-    `${SERVICE} takes no arguments, but got ${JSON.stringify(wrong)}. The configuration file ` +
-      `and environment variables such as PAGESTONE_SERVER_PORT set everything. ` +
-      `Run "${SERVICE} --help".\n`,
+    `${SERVICE} ${why}. The configuration file and environment variables such as ` +
+      `PAGESTONE_SERVER_PORT set everything. Run "${SERVICE} --help".\n`,
   );
   return SETTINGS_EXIT_CODE;
 }

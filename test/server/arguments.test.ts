@@ -38,12 +38,23 @@ test("--version prints the package's version, and the server does not start", ()
 });
 
 test("any other argument exits 2 with a hint that names it", () => {
-  for (const args of [["--port", "9000"], ["serve"], ["--help", "--extra"]]) {
+  for (const [args, named] of [
+    [["--port", "9000"], "--port"],
+    [["serve"], "serve"],
+    [["--help", "--extra"], "--extra"],
+    [[""], ""],
+  ] as const) {
     const { status, stdout, stderr } = run(...args);
     assert.equal(status, 2, `${args.join(" ")}: ${stderr}`);
     assert.equal(stdout, "");
-    const named = args.find((arg) => !["--help", "--version"].includes(arg)) ?? "";
-    assert.ok(stderr.includes(JSON.stringify(named)), stderr);
+    assert.ok(stderr.includes(`but got ${JSON.stringify(named)}`), stderr);
     assert.match(stderr, /Run "pagestone-server --help"/);
   }
+});
+
+test("two options together exit 2 and say to give one alone", () => {
+  const { status, stdout, stderr } = run("-h", "--version");
+  assert.equal(status, 2, stderr);
+  assert.equal(stdout, "");
+  assert.match(stderr, /takes --help or --version alone/);
 });
