@@ -1,5 +1,6 @@
 // What the tests of the jobs share: a print that waits until a test lets it finish, and the
 // routes of a job asked until it reaches a state.
+import { fstatSync, readdirSync, statSync } from "node:fs";
 import type { PdfJob } from "../../src/engine/index.ts";
 import { FAKE_PDF, invoice, postJson, type FakeEngine, type Started } from "./helpers.ts";
 
@@ -58,13 +59,39 @@ export async function status(running: Started, id: string): Promise<Response> {
   return fetch(new URL(`/v1/jobs/${id}`, running.server.url));
 }
 
-/** The status of job `id` once it is in `state`, asked for every few milliseconds. */
-export async function until(running: Started, id: string, state: string): Promise<Status> {
+/** Waits until `holds` is true, asked every few milliseconds; throws after about two seconds. */
+export async function waitFor(
+  what: string,
+  holds: () => boolean | Promise<boolean>,
+): Promise<void> {
   for (let tries = 0; tries < 200; tries += 1) {
-    const response = await status(running, id);
-    const body = (await response.json()) as Status;
-    if (body.state === state) return body;
+    if (await holds()) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  throw new Error(`job ${id} never became ${state}`);
+  throw new Error(`never: ${what}`);
+}
+
+/** The status of job `id` once it is in `state`. */
+export async function until(running: Started, id: string, state: string): Promise<Status> {
+  let body: Status | undefined;
+  await waitFor(`job ${id} became ${state}`, async () => {
+    body = (await (await status(running, id)).json()) as Status;
+    return body.state === state;
+  });
+  return body as Status;
+}
+
+/** This process's open file descriptors on `path`, read from /dev/fd as Linux and macOS have it. */
+export function openOn(path: string): number[] {
+  const { dev, ino } = statSync(path);
+  return readdirSync("/dev/fd")
+    .map(Number)
+    .filter((fd) => {
+      try {
+        const opened = fstatSync(fd);
+        return opened.dev === dev && opened.ino === ino;
+      } catch {
+        return false; // the descriptor readdir read the list with, closed since
+      }
+    });
 }
