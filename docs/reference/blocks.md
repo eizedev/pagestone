@@ -417,9 +417,9 @@ prints a bar for each service, with its number of incidents on it. The
 [charts page](../concepts/charts.md#fields) lists the fields of each chart type.
 
 Each row of the data set is one category, one slice or one cell, in the order of the data. The
-chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks, or a field of
-another chart type, fails with `block-value` at that field. So does text in a column of values: an
-empty value is a gap.
+chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks fails
+validation with `required` at that field, and a field of another chart type with `not`. Text in a
+column of values fails the render with `block-value`: an empty value is a gap.
 
 A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
 it has, in a column too. A report draws at most 20 charts, as its
