@@ -74,7 +74,7 @@ spec:
         seccompProfile:
           type: Localhost
           localhostProfile: pagestone/seccomp.json
-      # a stop lets the renders of /v1/render that run finish: the time limit of 60 s and the
+      # a stop lets the requests that wait for their answer finish: the time limit of 60 s and the
       # server's 5 s; running jobs are cancelled
       terminationGracePeriodSeconds: 70
       containers:
