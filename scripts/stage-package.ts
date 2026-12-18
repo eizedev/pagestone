@@ -114,6 +114,8 @@ function checkServerCommand(clean: string): void {
     cwd: clean,
     encoding: "utf8",
     env: { ...process.env, PAGESTONE_SERVER_PORT: "staged" },
+    // a server that started after all would never end on its own
+    timeout: 60_000,
     shell: process.platform === "win32",
   });
   if (result.status !== 2 || !result.stderr.includes("PAGESTONE_SERVER_PORT")) {

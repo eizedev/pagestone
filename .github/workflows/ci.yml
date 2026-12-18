@@ -218,6 +218,10 @@ jobs:
           curl --fail-with-body --silent --show-error --json @examples/invoice.json \
             http://127.0.0.1:8080/v1/render --output "$RUNNER_TEMP/server.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/server.pdf")" = "%PDF-" || { echo "::error::server.pdf is no PDF"; exit 1; }
+      - name: The server's log, and its stop
+        if: always()
+        run: |
+          docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
       - name: Every example prints
         run: |

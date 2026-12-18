@@ -40,13 +40,29 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 `0.0.0.0` in the image). It has no sign-in yet, so it refuses to start there unless
 `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
-publishes the port only on the host's loopback, `127.0.0.1:8080`, so only callers on the host
-reach the server. Publish it further only behind a proxy that signs callers in.
+publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
+but not everything on the host: a web page open in a browser there can send the server requests
+too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
+the same Compose network. Publish it further only behind a proxy that signs callers in.
+
+Without Compose, the server takes the same settings and the port:
+
+```bash
+docker run --rm --user 10001:10001 --read-only \
+  --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
+  --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
+  --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
+  --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
+  pagestone
+```
+
+Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, it stops at once with exit code 2 and says why.
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
 started, and unhealthy while the server shuts down. The check asks `127.0.0.1` on the port
 `PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
-configuration file, and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
+configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
+address that includes loopback.
 
 `docker stop` sends `SIGTERM`: the server finishes the renders it has
 ([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
