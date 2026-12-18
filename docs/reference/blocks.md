@@ -419,7 +419,9 @@ prints a bar for each service, with its number of incidents on it. The
 [charts page](../concepts/charts.md#fields) lists the fields of each chart type.
 
 Each row of the data set is one category, one slice or one cell, in the order of the data. The
-chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks fails
+chart adds nothing up; a [pivot](#pivot) does. A line, a bar or a heatmap over a data set with no
+rows prints its frame with a dash (–) in the middle. A pie and a gauge over one fail, as they have
+nothing to show. A field the chart type needs and lacks fails
 validation with `required` at that field, and a field of another chart type with `not`. Text in a
 column of values fails the render with `block-value` and names its row; an empty value is a gap.
 A CSV column, or numbers written as JSON strings, need the type `number` in the data set's

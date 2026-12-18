@@ -70,7 +70,8 @@ slice instead of a legend.
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`.
+less than `max`. A value above `max` fills the whole arc and prints with ▴ after it, such as 120 ▴
+for a budget spent beyond it; a value below `min` leaves the arc empty and prints with ▾.
 
 ### Heatmap
 

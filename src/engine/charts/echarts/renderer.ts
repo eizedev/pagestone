@@ -19,7 +19,7 @@ import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
 import { init } from "./library.ts";
 import "./measure.ts";
-import type { Context, EChartsOption } from "./options.ts";
+import { withNothing, type Context, type EChartsOption } from "./options.ts";
 import { gaugeOption, pieOption } from "./round.ts";
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
@@ -59,6 +59,11 @@ function size(value: number, name: string): number {
 }
 
 function option(ctx: Context, chart: ChartSpec): EChartsOption {
+  const drawn = typeOption(ctx, chart);
+  return chartValues(chart) === 0 ? withNothing(ctx, drawn) : drawn;
+}
+
+function typeOption(ctx: Context, chart: ChartSpec): EChartsOption {
   switch (chart.type) {
     case "line":
     case "bar":

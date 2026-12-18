@@ -399,6 +399,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is
+  full, and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no
+  rows prints a dash in the middle of its frame instead of an empty chart. A heatmap of no cells
+  shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
 - A render that hits its time limit now counts in the mean render time, as long as it ran and at
   least as a mean render. Left out, the mean stayed low under overload, so `Retry-After` was too
   short and requests that could not finish in time were let in
