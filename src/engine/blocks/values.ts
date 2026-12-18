@@ -87,3 +87,19 @@ export function dateFormatOf(
     path,
   );
 }
+
+/**
+ * What a cell that is no number holds, for a message after "Row n", and what to do where a type
+ * helps: text is what a CSV column, or numbers written as JSON strings, hold until the data set's
+ * types say number, an empty CSV cell too. `empty` is what an empty cell then is, such as a gap.
+ */
+export function noNumber(cell: string | boolean | WallTime, empty: string): string {
+  const types = "Give the column the type number in the data set's types";
+  if (cell === "")
+    return `holds empty text, not a number. ${types}: an empty cell is then ${empty}.`;
+  if (typeof cell === "string") return `holds text, not a number. ${types}.`;
+  if (typeof cell === "boolean") return "holds true or false, not a number.";
+  return cell.kind === "date"
+    ? "holds a date, not a number."
+    : "holds a date and time, not a number.";
+}
