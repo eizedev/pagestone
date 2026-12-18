@@ -56,33 +56,40 @@ for (const path of IN_TURN) {
   });
 }
 
-test("a request the wait list has no room for is refused before its body is sent", async () => {
-  const running = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
-  const held = holdPrints(running.engine);
-  try {
-    const first = post(running);
-    await held.printing();
-    // a body announced but never sent: only an answer before it is read can come
-    const answer = await new Promise<{ status: number; retryAfter: unknown }>((resolve, reject) => {
-      const sending = request(new URL("/v1/render", running.server.url), {
-        method: "POST",
-        headers: { "content-type": "application/json", "content-length": "1000000" },
-      });
-      sending.on("response", (response) => {
-        resolve({ status: response.statusCode ?? 0, retryAfter: response.headers["retry-after"] });
-        response.resume();
-        sending.destroy();
-      });
-      sending.on("error", reject);
-      sending.flushHeaders();
-    });
-    assert.deepEqual(answer, { status: 429, retryAfter: retryAfter(TYPICAL_RENDER_MS) });
-    held.finish();
-    assert.equal((await first).status, 200);
-  } finally {
-    await running.server.close();
-  }
-});
+for (const path of IN_TURN) {
+  test(`${path} the wait list has no room for is refused before its body is sent`, async () => {
+    const running = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
+    const held = holdPrints(running.engine);
+    try {
+      const first = post(running);
+      await held.printing();
+      // a body announced but never sent: only an answer before it is read can come
+      const answer = await new Promise<{ status: number; retryAfter: unknown }>(
+        (resolve, reject) => {
+          const sending = request(new URL(path, running.server.url), {
+            method: "POST",
+            headers: { "content-type": "application/json", "content-length": "1000000" },
+          });
+          sending.on("response", (response) => {
+            resolve({
+              status: response.statusCode ?? 0,
+              retryAfter: response.headers["retry-after"],
+            });
+            response.resume();
+            sending.destroy();
+          });
+          sending.on("error", reject);
+          sending.flushHeaders();
+        },
+      );
+      assert.deepEqual(answer, { status: 429, retryAfter: retryAfter(TYPICAL_RENDER_MS) });
+      held.finish();
+      assert.equal((await first).status, 200);
+    } finally {
+      await running.server.close();
+    }
+  });
+}
 
 for (const path of IN_TURN) {
   test(`${path} whose wait and render would pass limits.jobTimeoutMs gets 429 at once`, async () => {
