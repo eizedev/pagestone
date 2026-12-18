@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { jobContexts, LARGE, launchInto, startTrap, testEngine, until, type Trap } from "./trap.ts";
+import { waitFor } from "../../wait.ts";
+import { jobContexts, LARGE, launchInto, startTrap, testEngine, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-clean-up-"));
@@ -71,7 +72,7 @@ for (const [moment, wait] of Object.entries(MOMENTS)) {
     assert.ok(readdirSync(temp).length > 0);
     for (let round = 0; round < 3; round += 1) {
       const job = engine.print(LARGE);
-      await wait(await until(runningPage(browser), "the job's page"), round);
+      await wait(await waitFor("the job's page", runningPage(browser)), round);
       await killRenderers(browser);
       await assert.rejects(job, crashed);
       assert.equal(jobContexts(browser).length, 0);
@@ -85,7 +86,7 @@ test("a browser that crashes fails its job, and a fresh browser prints the next"
   const [browser] = launched;
   assert.ok(browser);
   const job = engine.print(LARGE);
-  await until(runningPage(browser), "the job's page");
+  await waitFor("the job's page", runningPage(browser));
   const session = await browser.newBrowserCDPSession();
   void session.send("Browser.crash").catch(() => undefined);
   await assert.rejects(job, crashed);

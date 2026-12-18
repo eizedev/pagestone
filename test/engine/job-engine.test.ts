@@ -7,7 +7,8 @@ import type { Browser, LaunchOptions } from "playwright-core";
 import { createChromiumEngine, JobTimeoutError } from "../../src/engine/index.ts";
 import type { Launch } from "../../src/engine/pdf/chromium/launch.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../../src/engine/pdf/chromium/start-limit.ts";
-import { jobContexts, LARGE, launchInto, testEngine, until } from "./pdf/trap.ts";
+import { waitFor } from "../wait.ts";
+import { jobContexts, LARGE, launchInto, testEngine } from "./pdf/trap.ts";
 
 /** An engine whose browser starts only when `release` is called, and how often it started. */
 function heldEngine() {
@@ -72,7 +73,7 @@ suite("an engine and a job that ended", () => {
     release();
     const controller = new AbortController();
     const job = closing.print(LARGE, { signal: controller.signal });
-    await until(() => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0], "the print page");
+    await waitFor("the print page", () => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0]);
     controller.abort(new JobTimeoutError("print", 1));
     const closed = closing.close();
     await assert.rejects(job, JobTimeoutError);

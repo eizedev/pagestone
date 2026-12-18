@@ -19,6 +19,7 @@ import {
   type Started,
 } from "./helpers.ts";
 import { startServer } from "../../src/server/index.ts";
+import { waitFor } from "../wait.ts";
 import { conformsTo, type Document } from "./contract-helpers.ts";
 
 let running: Started;
@@ -45,12 +46,10 @@ const conforms = (method: string, path: string, response: Response, within = doc
 async function finishedJob(): Promise<URL> {
   const answer = await postJson(running.server, "/v1/jobs", invoice());
   const url = new URL(answer.headers.get("location") ?? "", running.server.url);
-  for (let tries = 0; tries < 200; tries += 1) {
+  return waitFor("the job finished", async () => {
     const { state } = (await (await fetch(url)).json()) as { state: string };
-    if (state !== "queued" && state !== "running") return url;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error("the job never finished");
+    return state !== "queued" && state !== "running" && url;
+  });
 }
 
 /** Each answer a caller can get, as the request that gets it. */

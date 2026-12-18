@@ -7,7 +7,8 @@ import { test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, JobTimeoutError } from "../../../src/engine/index.ts";
 import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
-import { launchInto, rejectsWith, testEngine, until } from "./trap.ts";
+import { waitFor } from "../../wait.ts";
+import { launchInto, rejectsWith, testEngine } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1>";
 const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
@@ -32,9 +33,9 @@ test("a start past its limit fails with launch, and the next job starts a fresh 
     assert.equal(launches, 2);
     // the late browser closes as soon as it has started
     held.resolve(undefined);
-    await until(
-      () => (!engine.stuck() && launched[1]?.isConnected() === false) || undefined,
+    await waitFor(
       "the late browser closed",
+      () => !engine.stuck() && launched[1]?.isConnected() === false,
     );
     assert.equal(launched[0]?.isConnected(), true, "the fresh browser stays");
   } finally {
@@ -72,7 +73,7 @@ test("a job ends after the grace time; its browser closes once its other jobs en
     const controller = new AbortController();
     const reason = new JobTimeoutError("print", 1);
     const job = engine.print(DOCUMENT, { signal: controller.signal });
-    await until(() => waiting || undefined, "the job's work waiting for its context");
+    await waitFor("the job's work waiting for its context", () => waiting);
     const second = engine.print(DOCUMENT);
     controller.abort(reason);
     assert.equal(engine.stuck(), false, "within the grace time");
@@ -82,13 +83,13 @@ test("a job ends after the grace time; its browser closes once its other jobs en
     assert.equal(launched[0]?.isConnected(), true);
     other.resolve(undefined);
     assert.ok(isPdf(await second));
-    await until(() => launched[0]?.isConnected() === false || undefined, "the browser closed");
+    await waitFor("the browser closed", () => launched[0]?.isConnected() === false);
     // the next job goes to a fresh browser while the stuck work goes on
     assert.ok(isPdf(await engine.print(DOCUMENT)));
     assert.equal(launched.length, 2);
     assert.equal(engine.stuck(), true);
     held.resolve(undefined);
-    await until(() => !engine.stuck() || undefined, "not stuck once the work ended");
+    await waitFor("not stuck once the work ended", () => !engine.stuck());
   } finally {
     await engine.close();
   }
@@ -114,13 +115,13 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
   try {
     const controller = new AbortController();
     const job = engine.print(DOCUMENT, { signal: controller.signal });
-    await until(() => waiting || undefined, "the job's work waiting for its context");
+    await waitFor("the job's work waiting for its context", () => waiting);
     controller.abort(new JobTimeoutError("print", 1));
     await assert.rejects(job, JobTimeoutError);
-    await until(() => launched[0]?.isConnected() === false || undefined, "the browser closed");
+    await waitFor("the browser closed", () => launched[0]?.isConnected() === false);
     assert.equal(engine.stuck(), true);
     held.resolve(undefined);
-    await until(() => !engine.stuck() || undefined, "not stuck once the work ended");
+    await waitFor("not stuck once the work ended", () => !engine.stuck());
   } finally {
     await engine.close();
   }
