@@ -1,6 +1,6 @@
 ---
 title: Pagestone
-description: Self-hosted report engine. Send data, text, a report schema and design tokens, and get back a branded multi-page PDF, through REST, a command line or MCP.
+description: Self-hosted report engine. Send your content, a description of the report and your design, and get back a branded multi-page PDF, through REST, a command line or MCP.
 hide:
   - navigation
   - toc
@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send JSON or CSV data, Markdown or HTML text, a report schema and design tokens, and get back a branded multi-page PDF. Pagestone works offline, phones home to nobody, and the service and its PDFs take your name and design instead of its own.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline, connects only where its operator says, and the service and its PDFs take your name and design instead of its own.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
@@ -24,7 +24,7 @@ hide:
 <div class="cards" markdown>
 
 - [**Getting started**](getting-started/index.md)<br>Nothing to install yet: what the first release brings.
-- [**Concepts**](concepts/index.md)<br>Report schema, design tokens, templates and the three interfaces.
+- [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render and the three interfaces.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and none it makes on its own.
 - [**Versioning**](versioning.md)<br>What counts as a break, and how a deprecation works.
@@ -34,16 +34,21 @@ hide:
 
 ## How it works
 
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-light.svg#only-light){ .flow-wide }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-dark.svg#only-dark){ .flow-wide }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-light.svg#only-light){ .flow-narrow }
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-dark.svg#only-dark){ .flow-narrow }
+How a report is made:
 
-1. A script, an application or an AI client over MCP makes one call.
-2. The call carries the data, the text, a report schema that says which blocks go where, and design
-   tokens that say how it looks.
-3. The engine lays out the blocks with a template and draws the charts and diagrams.
-4. A sandboxed headless Chromium prints the result, and the PDF comes back.
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-light.svg#only-light){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-dark.svg#only-dark){ .layout-wide }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
+![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
+
+A page of the PDF, and where each part comes from: the content is made of [blocks](reference/blocks.md) of your report, the look comes from your design.
+
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-light.svg#only-light){ .layout-wide }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-dark.svg#only-dark){ .layout-wide }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-narrow-light.svg#only-light){ .layout-narrow }
+![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-narrow-dark.svg#only-dark){ .layout-narrow }
+
+[Concepts](concepts/index.md) shows the steps of one render inside Pagestone.
 
 Pagestone is for reports, SLA reports, invoices, documentation and any other document that starts
 as data. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)
