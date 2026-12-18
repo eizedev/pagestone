@@ -227,6 +227,26 @@ function defined<T extends object>(options: T): Partial<T> {
   ) as Partial<T>;
 }
 
+/** The block's field of each part of a chart a ChartError names, such as its categories. */
+const BLOCK_FIELDS: Readonly<Record<string, string>> = {
+  "/categories": "/category",
+  "/series": "/series",
+  "/x": "/x",
+  "/y": "/y",
+};
+
+/** `draw`'s chart, or its ChartError at the block's field rather than the chart's part. */
+function atField(draw: () => string): string {
+  try {
+    return draw();
+  } catch (error) {
+    if (error instanceof ChartError && Object.hasOwn(BLOCK_FIELDS, error.path)) {
+      error.path = BLOCK_FIELDS[error.path] ?? "";
+    }
+    throw error;
+  }
+}
+
 /** Without a document around it, a chart takes the default design and the one id below. */
 const ALONE: ChartPlacement = { design: chartDesign(), nextId: () => `${ENGINE_ID_PREFIX}chart-1` };
 
@@ -237,14 +257,16 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
   formatOf(context.locale, block.number, "/number");
   const date = dateFormatOf(context.locale, block.date, "/date");
   const placement = context.charts ?? ALONE;
-  const svg = renderChart(chartOf(block, table, date), {
-    ...CHART_BLOCK_SIZE_PT,
-    id: placement.nextId(),
-    locale: context.locale,
-    design: placement.design,
-    budget: context.budget,
-    ...defined({ valueFormat: block.number, dateFormat: block.date }),
-  });
+  const svg = atField(() =>
+    renderChart(chartOf(block, table, date), {
+      ...CHART_BLOCK_SIZE_PT,
+      id: placement.nextId(),
+      locale: context.locale,
+      design: placement.design,
+      budget: context.budget,
+      ...defined({ valueFormat: block.number, dateFormat: block.date }),
+    }),
+  );
   // renderChart built the SVG from checked values and passed it through the SVG check
   return markup`<div class="ps-chart">${trustedHtml(svg)}</div>`;
 }

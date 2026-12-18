@@ -144,6 +144,15 @@ suite("a total over text", () => {
         return true;
       },
     );
+    // true or false, and dates, get no hint at types: no type turns them into numbers
+    const flags = jsonReader.read(JSON.stringify([{ cost: 1 }, { cost: true }]), {});
+    assert.throws(
+      () => render({ total }, flags),
+      (error: Error) => {
+        assert.equal(error.message, "Row 2 holds true or false, not a number.");
+        return true;
+      },
+    );
     const html = render({ total }, read({ cost: "number" }));
     assert.match(html, /<tr class="ps-table-total"><td>T<\/td><td class="ps-number">0.3<\/td>/);
   });
