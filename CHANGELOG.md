@@ -11,8 +11,8 @@ All notable changes to Pagestone are listed here. The format follows
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
   PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
   link. The first codes are `chart-data-empty`, `chart-labels-ambiguous`, `chart-labels-skipped`,
-  `gauge-above-max`, `gauge-below-min`, `pie-all-zero`, `pie-percent-sum` and
-  `pie-slice-unlabelled`. The command line writes them to standard error,
+  `gauge-above-max`, `gauge-below-min`, `pie-all-zero`, `pie-many-slices`, `pie-percent-sum` and
+  `pie-slice-unlabelled`. Each hint says in one sentence what the author can do. The command line writes them to standard error,
   `/v1/render` names them in the headers `Report-Warnings` and `Report-Warnings-Count`,
   `/v1/validate`, a job's status and its webhook list them in `warnings`, and the log line names
   their codes. The MCP tools put them first in their text and ask the model to tell the user. The

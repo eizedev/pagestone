@@ -1,7 +1,10 @@
 // A pie's labels: each slice's value, its share of the whole with `share`, no label for a slice of
-// 0, and the warnings of a pie that may mislead: slices of 0, or percentages that do not add up.
+// 0, and the warnings of a pie that may mislead: slices of 0, percentages that do not add up, or
+// more slices than it labels.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { PIE_SLICES_LABELLED } from "../../../src/engine/charts/echarts/round.ts";
+import { CODES } from "../../../src/engine/index.ts";
 import type { ChartRenderOptions } from "../../../src/engine/charts/echarts/renderer.ts";
 import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { render } from "./fixtures.ts";
@@ -76,5 +79,13 @@ suite("a pie that may mislead", () => {
     assert.deepEqual(await warned(pie([33.3, 33.3, 33.3]), percent), []);
     assert.ok(texts(await render(pie([33.3, 33.3, 33.3]), percent)).includes(`33,3${NBSP}%`));
     assert.deepEqual(await warned(pie([4.2, 10])), []);
+  });
+
+  test("of more slices than it can label beside them warns, and points to bars", async () => {
+    const slices = (n: number) => pie(Array.from({ length: n }, () => 1));
+    assert.deepEqual(await warned(slices(PIE_SLICES_LABELLED + 1)), ["pie-many-slices /data"]);
+    assert.deepEqual(await warned(slices(PIE_SLICES_LABELLED)), []);
+    // the catalogue names the same number
+    assert.ok(CODES["pie-many-slices"].meaning.includes(String(PIE_SLICES_LABELLED)));
   });
 });

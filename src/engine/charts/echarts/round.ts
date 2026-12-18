@@ -14,6 +14,14 @@ function pieLayout(ctx: Context, chart: PieChart) {
   return { center: [ctx.width / 2, centre], radius: chart.donut ? [outer * 0.6, outer] : outer };
 }
 
+/**
+ * The most slices a pie labels beside their slices. Measured at a chart block's 480 by 270 points,
+ * with labels of two 10 px lines: equal slices first push their labels together at the least
+ * distance ECharts keeps at 13 slices, slices of falling size (1/k) at 7, and those overlap from 20.
+ * @internal exported for the test that checks the catalogue's entry names the same number
+ */
+export const PIE_SLICES_LABELLED = 12;
+
 /** How far, in percentage points, the slices of a pie in percent may add up from 100. */
 const PERCENT_SLACK = 1;
 
@@ -94,6 +102,11 @@ function sliceText(ctx: Context, chart: PieChart, whole: number) {
 export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { theme } = ctx;
   warnZeroSlices(ctx, chart);
+  if (chart.slices.length > PIE_SLICES_LABELLED) {
+    const message = `The pie has more than ${String(PIE_SLICES_LABELLED)} slices, so their labels crowd and move away from their slices.`;
+    // at the block's data set, whose rows are the slices
+    ctx.warn(warning("pie-many-slices", message, "/data"));
+  }
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   const hidden = { label: { show: false }, labelLine: { show: false } };
   return {

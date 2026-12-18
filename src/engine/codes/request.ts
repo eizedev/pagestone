@@ -15,7 +15,7 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
   "chart-labels-skipped": entry(
     "warning",
     "The axis has no room for every label, so only every k-th label prints.",
-    "Show fewer categories, such as weeks instead of days, or a table for this many.",
+    "Show fewer categories, such as weeks instead of days, or a line chart instead of bars.",
     { example: "A line chart over 365 days.", see: "concepts/charts.md#labels-are-text" },
   ),
   "chart-data-empty": entry(
@@ -40,6 +40,11 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "warning",
     "Every slice of a pie is 0, so the pie draws no slice.",
     "Check the data set; a pie shows shares of a whole above 0.",
+  ),
+  "pie-many-slices": entry(
+    "warning",
+    "A pie has more than 12 slices: their labels crowd together and move away from their slices.",
+    "Show the data as a bar chart, or group the small slices into one before.",
   ),
   "pie-percent-sum": entry(
     "warning",

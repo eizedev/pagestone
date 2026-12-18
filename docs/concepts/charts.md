@@ -70,7 +70,8 @@ with [`share`](#fields). A slice of 0 has no area, so it gets no label, and the 
 A negative slice, which has no size, fails with `chart-value`. A pie that prints but may mislead
 warns. Slices that are all 0 share no whole, so they draw no pie (`pie-all-zero`). Slices in the
 `percent` number format that do not add up to 100, give or take one point, show percentages their
-slices do not have (`pie-percent-sum`). For shares of other values, use `share`.
+slices do not have (`pie-percent-sum`). For shares of other values, use `share`. More than 12
+slices crowd their labels away from the slices (`pie-many-slices`): a bar chart shows them better.
 
 ### Gauge
 
