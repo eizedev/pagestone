@@ -44,10 +44,15 @@ const config = {
     // mutant when one fails.
     nodeArgs: [
       "--test-reporter=tap",
-      // a time limit of 5 s of CPU on a loop of millions of characters: 0.5 s as written, and over
-      // 5 s with StrykerJS's counters on every expression. A mutant only this test would catch,
-      // such as a pattern that backtracks, survives here.
+      // Time limits that StrykerJS's counters on every expression break: a test whose instrumented
+      // run comes near its limit on GitHub's runner, measured. A mutant only such a test would
+      // catch, such as a pattern that backtracks, survives here.
+      // 5 s of CPU: 0.5 s as written, over 5 s on the runner
       "--test-skip-pattern=lists are read in one pass, however the text is built",
+      // 5 s of CPU: 0.7 s as written, over 5 s on the runner
+      "--test-skip-pattern=many rules for one element, and many for elements inside their own target",
+      // 10 s of CPU: 1.4 s as written, 3.1 s instrumented on a fast Mac, near 10 s on the runner
+      "--test-skip-pattern=class rules past the matching budget, and repeated classes, cost no matching",
       // reads the codes out of the source text of src/cli/, which StrykerJS has rewritten
       "--test-skip-pattern=the page lists every code the command line gives itself",
     ],
@@ -61,7 +66,7 @@ const config = {
   disableTypeChecks: false,
   mutate: [
     "src/**/*.ts",
-    // written by `npm run tokens` from default.ts, and by `npm run fonts` from Inter's files; a test
+    // written by `npm run tokens` from default.ts and by `npm run fonts` from Inter's files; a test
     // compares each with what its script writes, so it fails on any change StrykerJS makes
     "!src/engine/tokens/generated/**",
     "!src/engine/fonts/generated/**",
