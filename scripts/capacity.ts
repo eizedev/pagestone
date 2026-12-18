@@ -16,6 +16,7 @@ import { PRINT_BUDGET } from "../src/engine/budget.ts";
 import { CHART_LIMITS } from "../src/engine/charts/limits.ts";
 import { bytesRequest, pixelsRequest } from "./capacity-images.ts";
 import { budgetRequest, chartRequest } from "./capacity-request.ts";
+import { type Measured, type Seen, summaryOf } from "./capacity-summary.ts";
 
 const { values: options } = parseArgs({
   options: {
@@ -48,34 +49,6 @@ const BYTES_8M = JSON.stringify(bytesRequest(4));
 const BYTES_16M = JSON.stringify(bytesRequest(8));
 const BYTES_32M = JSON.stringify(bytesRequest(16));
 const INVOICE = readFileSync(new URL("../examples/invoice.json", import.meta.url), "utf8");
-
-/** What one request saw. */
-interface Seen {
-  status: number;
-  firstByteMs: number;
-  totalMs: number;
-  bytes: number;
-  retryAfter: string | null;
-  code?: string;
-}
-
-/** What one scenario of one run measured. */
-interface Measured {
-  scenario: string;
-  slots: unknown;
-  slotsFrom: unknown;
-  /** The memory after the server started and rendered one small request. */
-  baseMib: number;
-  peakMib: number;
-  oomKills: number;
-  throttledMs: number;
-  /** The longest GET /healthz took while the scenario ran, asked every 100 ms. */
-  healthMs: number;
-  /** The health requests that got no answer, such as those to a container that was killed. */
-  healthFailed: number;
-  requests: Seen[];
-  ms: number;
-}
 
 const docker = (...args: string[]) =>
   execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -303,43 +276,6 @@ async function measure(scenario: string): Promise<Measured> {
   }
 }
 
-/** The median and range of `values`, as text. */
-function spread(values: number[]): string {
-  const sorted = [...values].sort((a, b) => a - b);
-  const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-  return `${String(median)} (${String(sorted[0])} to ${String(sorted.at(-1))})`;
-}
-
-/** The health requests of `runs` that got no answer, as text after their times, or nothing. */
-function failures(runs: Measured[]): string {
-  const failed = runs.reduce((sum, run) => sum + run.healthFailed, 0);
-  return failed > 0 ? `, ${String(failed)} unanswered` : "";
-}
-
-/** One summary line of a scenario over its runs. */
-function summaryLine(scenario: string, runs: Measured[]): string {
-  const all = runs.flatMap((run) => run.requests);
-  const statuses = Object.entries(Object.groupBy(all, (seen) => String(seen.status))).map(
-    ([status, seen]) => `${status}: ${String((seen?.length ?? 0) / runs.length)}`,
-  );
-  const ok = all.filter((seen) => seen.status === 200);
-  const retry = [...new Set(all.map((seen) => seen.retryAfter).filter((value) => value !== null))];
-  return [
-    scenario,
-    String(runs[0]?.slots),
-    spread(runs.map((run) => run.baseMib)),
-    spread(runs.map((run) => run.peakMib)),
-    statuses.join(", "),
-    ok.length > 0 ? spread(ok.map((seen) => seen.totalMs)) : "-",
-    spread(runs.map((run) => run.ms)),
-    retry.join(", ") || "-",
-    spread(runs.map((run) => run.throttledMs)),
-    spread(runs.map((run) => run.healthMs)) + failures(runs),
-    String(runs.reduce((sum, run) => sum + run.oomKills, 0)),
-    ok[0]?.bytes ? String(Math.round(ok[0].bytes / 1024)) : "-",
-  ].join(" | ");
-}
-
 const results: Measured[] = [];
 mkdirSync(options.out, { recursive: true });
 const name = `${options.cpus}cpu-${options.memory}`;
@@ -350,22 +286,11 @@ for (let run = 0; run < Number(options.runs); run += 1) {
     writeFileSync(join(options.out, `${name}.json`), JSON.stringify(results, null, 2));
   }
 }
-const summary = [
-  `### ${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
-  "",
-  "Median (range) over the runs. Requests per run by status; times of the requests answered 200, in ms. Health ms: the slowest answer to GET /healthz, asked every 100 ms, and the requests it left unanswered.",
-  "",
-  "| Scenario | Slots | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | Health ms | OOM kills | PDF KiB |",
-  "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-  ...Object.keys(SCENARIOS).map(
-    (scenario) =>
-      `| ${summaryLine(
-        scenario,
-        results.filter((run) => run.scenario === scenario),
-      )} |`,
-  ),
-  "",
-].join("\n");
+const summary = summaryOf(
+  `${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
+  Object.keys(SCENARIOS),
+  results,
+);
 writeFileSync(join(options.out, `${name}.md`), summary);
 if (process.env.GITHUB_STEP_SUMMARY !== undefined)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
