@@ -1,6 +1,7 @@
 // Line and bar charts: series of values over a category axis.
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
+import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, textOn } from "../theme.ts";
 import {
@@ -65,6 +66,52 @@ function barSeries(ctx: Context, chart: BarChart): BarSeriesOption[] {
   });
 }
 
+/** The intervals ECharts divides a value axis into, about. */
+const AXIS_SPLITS = 5;
+
+/**
+ * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
+ * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
+ * to its decimals; the labels, rounded by the format, do not show that last digit.
+ */
+function niceStep(rough: number): number {
+  let power = 10 ** Math.floor(Math.log10(rough));
+  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
+  if (rough / power >= 10) power *= 10;
+  const f = rough / power;
+  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
+}
+
+/**
+ * Whether a plain line's axis can span its values and still be read: the values differ by at least
+ * CHART_VALUE_MIN, below which ECharts can show no labels, and the number format shows each label
+ * of that axis, at ECharts' steps, as a text of its own. Otherwise the axis starts at zero, as an
+ * area's does, so values that differ only by rounding, such as 0.3 and 0.1 + 0.2, draw a flat line
+ * (#263).
+ */
+function fitsValues(ctx: Context, chart: LineChart): boolean {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const series of chart.series) {
+    for (const value of series.values) {
+      if (value === null) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  const span = max - min;
+  if (!(span >= CHART_VALUE_MIN)) return false;
+  const step = niceStep(span / AXIS_SPLITS);
+  const first = Math.floor(min / step);
+  // about five steps. Counted from 0, not from `first`: for values such as 1e13 and 1e13 + 0.004,
+  // `first` is past the integers a number holds exactly, and adding 1 would not change it
+  const count = Math.ceil(max / step) - first;
+  if (!(count <= 2 * AXIS_SPLITS)) return false;
+  const labels = new Set<string>();
+  for (let k = 0; k <= count; k += 1) labels.add(ctx.formats.number((first + k) * step));
+  return labels.size === count + 1;
+}
+
 /** The option of a line or a bar chart. A single series needs no legend. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = chart.series.map((series) => series.name);
@@ -73,8 +120,12 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     ctx,
     chart.categories.map((c) => categoryText(c, ctx.formats)),
   );
-  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not
-  const values = valueAxis(ctx, chart.type === "line" && chart.area !== true);
+  // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
+  // where its axis can be read
+  const values = valueAxis(
+    ctx,
+    chart.type === "line" && chart.area !== true && fitsValues(ctx, chart),
+  );
   const horizontal = chart.type === "bar" && chart.horizontal === true;
   return {
     ...base(ctx, chart.title),

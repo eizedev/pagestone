@@ -74,10 +74,21 @@ export class BrandingError extends Error {
   readonly code = "branding-invalid";
   readonly setting: BrandingSetting;
 
-  constructor(setting: BrandingSetting, message: string) {
-    super(`The branding setting ${setting} ${message}`);
+  constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
+    super(`The branding setting ${setting} ${message}`, options);
     this.name = "BrandingError";
     this.setting = setting;
+  }
+}
+
+/**
+ * A file a branding setting names that cannot be read: missing, no regular file, or refused by the
+ * system. The command line exits with its code for files (3) for it; the server does not start.
+ */
+export class BrandingFileError extends BrandingError {
+  constructor(setting: BrandingSetting, message: string, options?: ErrorOptions) {
+    super(setting, message, options);
+    this.name = "BrandingFileError";
   }
 }
 

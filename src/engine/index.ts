@@ -6,6 +6,7 @@ export {
   BRANDING_LIMITS,
   BRANDING_VARIABLES,
   BrandingError,
+  BrandingFileError,
   brandingFromEnvironment,
   DEFAULT_BRANDING,
   docsLink,
