@@ -294,7 +294,7 @@
       "properties": {
         "tokens": {
           "type": "array",
-          "description": "The setting auth.tokens, set only in this file. Without it, the server has no sign-in.",
+          "description": "The setting auth.tokens, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -325,6 +325,61 @@
               }
             }
           }
+        },
+        "issuers": {
+          "type": "array",
+          "description": "The setting auth.issuers, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["issuer", "audience", "scopes"],
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "description": "Unique. Matched exactly against a token's iss, a trailing slash included.",
+                "format": "uri",
+                "pattern": "^https?://"
+              },
+              "audience": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "Must be one of a token's aud values."
+              },
+              "scopes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["claim", "map"],
+                "description": "The values of one claim of the token, mapped to scopes.",
+                "properties": {
+                  "claim": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The claim, such as groups."
+                  },
+                  "map": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "description": "A value of the claim and the scopes it gives. A value not listed gives none.",
+                    "additionalProperties": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": { "enum": ["render"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": 10
+        },
+        "allowInsecureIssuers": {
+          "type": "boolean",
+          "description": "The setting auth.allowInsecureIssuers, set only in this file.",
+          "default": false
         }
       }
     },

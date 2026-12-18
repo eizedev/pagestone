@@ -126,7 +126,8 @@ ENV NODE_ENV=production \
 USER pagestone:pagestone
 WORKDIR /tmp
 EXPOSE 8080
-# healthy once /readyz answers 200: the browser started and the server is not shutting down
+# healthy once /readyz answers 200: the browser started, the server is not shutting down, and with
+# OpenID Connect issuers but no static token, an issuer's keys are read
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "/opt/pagestone-healthcheck.mjs"]
 ENTRYPOINT ["tini", "--", "pagestone-server"]
