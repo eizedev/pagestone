@@ -109,12 +109,14 @@ RUN apt-get update \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
-  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the jobs
+  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the
+  # jobs
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
     --shell /usr/sbin/nologin pagestone \
-  # the folder for jobs.dir, which the server takes only with mode 0700 and as its user's: an empty
-  # volume mounted there takes both (docs/getting-started/container.md#the-jobs-folder)
+  # the folder for jobs.dir: the server refuses it with access for others, and writes there only as
+  # its owner; an empty volume mounted there takes the mode 0700 and the owner
+  # (docs/getting-started/container.md#the-jobs-folder)
   && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
 COPY --from=docs /src/site /opt/pagestone/site

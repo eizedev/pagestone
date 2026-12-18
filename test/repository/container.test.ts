@@ -98,7 +98,8 @@ test("the Compose file publishes the server without sign-in on the host's loopba
 test("the Compose file keeps the jobs in a volume, in the folder the image makes for its user", () => {
   const dockerfile = read("docker/Dockerfile");
   const compose = read("docker/compose.yaml");
-  // the server takes jobs.dir only as its user's with mode 0700; an empty volume takes both
+  // the server refuses jobs.dir with access for others and writes there only as its owner; an
+  // empty volume takes the mode and the owner
   const folder = /--owner 10001 --group 10001 --mode 0700 (\S+)$/m.exec(dockerfile)?.[1];
   assert.equal(folder, "/var/lib/pagestone/jobs");
   // owned by the user the image and the Compose file run as

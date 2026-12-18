@@ -85,7 +85,7 @@ docker run --rm --user 10001:10001 --read-only \
 ```
 
 Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
-code 2 and says why. With tokens, replace the `--env` with
+code 2 and says why. With tokens, replace `--env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true` with
 `--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
 The volume `pagestone-jobs` holds the [jobs' folder](#the-jobs-folder).
 
@@ -172,8 +172,7 @@ image hardened. Keep these settings when you write your own:
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
-| `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"` | Lets the server start without sign-in ([above](#the-server-in-the-image)). |
-| | `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | The [jobs' folder](#the-jobs-folder), `jobs.dir`. |
+| `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](#the-jobs-folder). |
 
 What you set:
 
@@ -202,17 +201,17 @@ docker run --rm --user 10001:10001 --read-only \
 
 The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
 files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
-`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the
-server's `docker run` example set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder
-others may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How
-much room the folder needs follows from the jobs' limits
-([storage](../reference/rest-api.md#jobs)).
+`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the server's
+`docker run` example set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder others
+may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How much room
+the folder needs follows from the jobs' limits ([storage](../reference/rest-api.md#jobs)).
 
 Where the folder lives is your choice:
 
 - **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
   folder.
-- **A folder on the host.** Create it for the user 10001, and mount it in place of the volume:
+- **A folder on the host.** Create it for the user 10001, and mount it in place of the `jobs:` line
+  of the volumes:
 
     ```bash
     sudo install --directory --owner 10001 --group 10001 --mode 0700 /srv/pagestone/jobs
