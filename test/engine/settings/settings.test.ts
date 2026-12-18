@@ -11,7 +11,7 @@ import {
   PRINT_BUDGET,
   REQUEST_BYTES,
 } from "../../../src/engine/index.ts";
-import { checkTimeout } from "../../../src/engine/job.ts";
+import { checkTimeout, MAX_TIMEOUT_MS } from "../../../src/engine/job.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
@@ -65,12 +65,14 @@ suite("the table", () => {
     assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
   });
 
-  test("names why a range stops where it does; no ceiling is measured yet", () => {
-    for (const setting of SETTINGS) {
-      assert.equal(setting.max === UNBOUNDED, setting.maxReason === null, setting.key);
-      assert.ok(setting.default <= setting.max, setting.key);
-      assert.match(ceilingOf(setting), /^not measured yet/, setting.key);
-    }
+  test("bounds only the time limit, where the engine refuses more; no ceiling is measured", () => {
+    const bounded = SETTINGS.filter(({ max }) => max !== UNBOUNDED);
+    assert.deepEqual(
+      bounded.map(({ key, max }) => [key, max]),
+      [["limits.jobTimeoutMs", MAX_TIMEOUT_MS]],
+    );
+    for (const setting of SETTINGS) assert.ok(setting.default <= setting.max, setting.key);
+    assert.doesNotMatch(SETTINGS.map((setting) => ceilingOf(setting)).join("\n"), /\d/);
   });
 
   test("the engine accepts every value the check lets through, and refuses those it refuses", () => {

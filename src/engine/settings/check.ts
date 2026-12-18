@@ -62,7 +62,10 @@ function range({ min, max }: Setting): string {
 function outOfRange(setting: Setting, value: number, given: unknown): string | undefined {
   if (Number.isSafeInteger(value) && value >= setting.min && value <= setting.max) return undefined;
   if (Number.isInteger(value) && value > setting.max) {
-    return `${shown(given)} is more than ${String(setting.max)}, the most it can be.`;
+    // an unbounded setting stops only where a number can no longer be held exactly
+    return setting.max === UNBOUNDED
+      ? `${shown(given)} is too large to be held exactly.`
+      : `${shown(given)} is more than ${String(setting.max)}, the most it can be.`;
   }
   return `${shown(given)} is not ${range(setting)}.`;
 }

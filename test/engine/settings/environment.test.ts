@@ -67,7 +67,7 @@ test("a whole number above what a setting can hold says so", () => {
     PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648",
   });
   assert.deepEqual(linesOf(layer), [
-    'PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999" is more than 9007199254740991, the most it can be.',
+    'PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999" is too large to be held exactly.',
     'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648" is more than 2147483647, the most it can be.',
   ]);
 });

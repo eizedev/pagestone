@@ -55,8 +55,8 @@ the last column links.
 No ceiling is measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)). Until one
 is, a setting allows every value the engine accepts, so a value far above the default can run the
 server out of memory. A measured ceiling will be the point past which the engine would fail rather
-than slow down. Between the default and the ceiling, a render may be slow, but it ends with a
-clear error and does not take the server down.
+than slow down. Once the ceilings are measured, a value between the default and the ceiling may
+make a render slow, but it will end with a clear error and not take the server down.
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
