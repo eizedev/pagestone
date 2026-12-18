@@ -81,10 +81,12 @@ RUN chmod 0755 /opt/pagestone/dist/cli/bin.js /opt/pagestone/dist/server/bin.js 
   && ln -s /opt/pagestone/dist/server/bin.js /usr/local/bin/pagestone-server
 # The server listens on every address of the container, which the container's own network keeps
 # apart. Without sign-in it then refuses to start, unless the operator allows it
-# (docs/getting-started/container.md).
+# (docs/getting-started/container.md). Its log is JSON lines, also where `docker run -t` gives
+# it a terminal (docs/reference/operations.md); the command line ignores that setting.
 ENV NODE_ENV=production \
   HOME=/tmp \
-  PAGESTONE_SERVER_HOST=0.0.0.0
+  PAGESTONE_SERVER_HOST=0.0.0.0 \
+  PAGESTONE_LOG_FORMAT=json
 USER pagestone:pagestone
 WORKDIR /tmp
 EXPOSE 8080

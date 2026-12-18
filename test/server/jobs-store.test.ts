@@ -140,7 +140,9 @@ test("a jobs.dir the server cannot use stops the start with exit code 1", async 
       engine,
     });
     assert.equal(code, 1);
-    assert.match(stderr, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.\n$/);
+    const line = JSON.parse(stderr) as { level: string; event: string; msg: string };
+    assert.deepEqual([line.level, line.event], ["error", "error"]);
+    assert.match(line.msg, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.$/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

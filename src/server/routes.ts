@@ -1,20 +1,25 @@
 // The routes of the REST API (docs/reference/rest-api.md) and how each answers. Every answer is
 // marked not to be stored (answer.ts), since a PDF or a problem belongs to the one request that
-// asked for it. Every error becomes Problem Details (problem.ts); nothing else reaches the caller.
+// asked for it, and carries the request's id as X-Request-Id. Every error becomes Problem Details
+// (problem.ts) with that id; nothing else reaches the caller. Each request but a health probe
+// writes one log line (requests.ts). The routes of the jobs are in jobs/routes.ts.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { answerProblem, COMMON_HEADERS, json } from "./answer.ts";
 import { JobTimeoutError } from "../engine/index.ts";
+import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { drain, readSent, type Sent } from "./body.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
+import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
 import { render, type Renderer } from "./render.ts";
+import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 
-/** What the routes share: the renderer, the jobs, the readiness and the OpenAPI document. */
+/** What the routes share: the renderer, the jobs, the readiness, the OpenAPI document and the log. */
 export interface Routes extends Renderer {
   readonly ready: Readonly<ReadyState>;
   readonly openapi: object;
+  readonly log: Log;
   readonly jobs: Jobs;
   /**
    * Who sends a request: the owner of the jobs it creates and the only one who sees them. Until
@@ -36,18 +41,24 @@ function goneSignal(response: ServerResponse): AbortSignal {
   return controller.signal;
 }
 
-/** What answers a request on a route: `id` is the part of the path a route names `{id}`. */
+/**
+ * What answers a request on a route. `id` is the part of the path a route names `{id}`; `said`
+ * takes what the request's log line needs, such as the id of the job it reached.
+ */
 export type Handler = (
   message: IncomingMessage,
   response: ServerResponse,
   routes: Routes,
-  id: string,
+  at: { readonly id: string; readonly said: Said },
 ) => unknown;
 
 /** A route: what answers each method it takes. */
-type Route = Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
+export type Route = Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
 
-/** Each route without a part of its own, by its path, with its method. */
+/** The health probes, which write no log line. */
+const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
+
+/** Each route without a part of its own, by its path, with its methods. */
 const ROUTES: Readonly<Record<string, Route>> = {
   "/v1/render": {
     POST: async (message, response, routes) => {
@@ -116,14 +127,58 @@ function pathOf(target = "/"): string {
   }
 }
 
-/** The route of `path` and the part `{id}` of it, or undefined. */
-function routeOf(path: string): { route: Route; id: string } | undefined {
-  if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, id: "" };
-  for (const { pattern, route } of JOB_ROUTES) {
+/** The route of `path`: its path as the route table names it, and the part `{id}` of it. */
+function found(path: string): { route: Route; named: string; id: string } | undefined {
+  if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
+  for (const { pattern, path: named, route } of JOB_ROUTES) {
     const id = pattern.exec(path)?.[1];
-    if (id !== undefined) return { route, id };
+    if (id !== undefined) return { route, named, id };
   }
   return undefined;
+}
+
+/**
+ * The handler of `message` and the part `{id}` of its path, or the problem it answers with; notes
+ * in `said` what the log needs.
+ */
+function routeOf(message: IncomingMessage, said: Said) {
+  const at = found(pathOf(message.url));
+  if (at === undefined) {
+    said.reason = "not_found";
+    throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
+  }
+  const method = message.method ?? "";
+  const handler = Object.hasOwn(at.route, method) ? at.route[method as keyof Route] : undefined;
+  if (handler === undefined) {
+    said.reason = "method_not_allowed";
+    const allow = Object.keys(at.route).join(", ");
+    throw new HttpProblem(
+      405,
+      { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
+      { allow },
+    );
+  }
+  // a fixed text of the route table, never the path as the caller sent it
+  said.route = `${method} ${at.named}`;
+  return { handler, id: at.id, probe: PROBES.has(at.named) };
+}
+
+/** Writes the `error` line of an error nobody planned for: its kind, its message only at debug. */
+function logUnexpected(
+  routes: Routes,
+  scope: RequestScope,
+  route: string | undefined,
+  error: unknown,
+) {
+  const kind = error instanceof Error ? error.name : typeof error;
+  // the message may quote the request, so only where the operator asked for everything
+  const detail = routes.log.enabled("debug") && error instanceof Error ? error.message : undefined;
+  routes.log.write("error", "error", `An unexpected error (${kind}) stopped the request.`, {
+    ...scopeFields(scope),
+    route,
+    error: kind,
+    detail,
+  });
 }
 
 /** Answers one request: its route, or a problem. */
@@ -132,32 +187,34 @@ export async function handle(
   response: ServerResponse,
   routes: Routes,
 ): Promise<void> {
+  const scope = scopeOf(message, routes.settings.log.address === "on");
+  response.setHeader(REQUEST_ID, scope.requestId);
+  const said: Said = {};
+  let probe = false;
+  logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const path = pathOf(message.url);
-    const found = routeOf(path);
-    if (found === undefined) {
-      throw new HttpProblem(404, { code: "not-found", detail: "There is no such route." });
-    }
-    const { route, id } = found;
-    const method = message.method ?? "";
-    const handler = Object.hasOwn(route, method) ? route[method as keyof Route] : undefined;
-    if (handler === undefined) {
-      const allow = Object.keys(route).join(", ");
-      throw new HttpProblem(
-        405,
-        { code: "method-not-allowed", detail: `The route takes ${allow} only.` },
-        { allow },
-      );
-    }
-    await handler(message, response, routes, id);
+    const { handler, id, probe: isProbe } = routeOf(message, said);
+    probe = isProbe;
+    await handler(message, response, routes, { id, said });
   } catch (error) {
+    // a caller that went away, as its body was read or its answer written: nobody to answer, and
+    // no fault of the server's
+    if (message.socket.destroyed) return;
     if (response.headersSent) {
+      // the answer broke off: the server's fault, and the line says so
+      said.reason = "broken";
+      logUnexpected(routes, scope, said.route, error);
       response.destroy();
       return;
     }
     const headers: Record<string, string> =
       error instanceof HttpProblem ? { ...error.headers } : {};
-    answerProblem(response, problemOfError(error, routes.branding), headers);
+    const problem = problemOfError(error, routes.branding);
+    said.code = problem.code;
+    // a target that is no path reached no route and named none
+    if (said.route === undefined) said.reason ??= "bad_request";
+    if (problem.code === "internal") logUnexpected(routes, scope, said.route, error);
+    answerProblem(response, problem, headers);
     if (!message.complete) drain(message);
   }
 }

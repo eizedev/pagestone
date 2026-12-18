@@ -1,9 +1,14 @@
 // How the server writes an answer: JSON or a problem, marked not to be stored, since an answer
-// belongs to the one request that asked for it. routes.ts and the job routes (jobs/routes.ts) share it.
+// belongs to the one request that asked for it. A problem carries the request's id, which handle
+// (routes.ts) sets as X-Request-Id before anything else. routes.ts and the job routes
+// (jobs/routes.ts) share it.
 import type { ServerResponse } from "node:http";
 import type { Problem } from "./problem.ts";
 
 export const COMMON_HEADERS = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
+
+/** The header that carries a request's id, set on every answer before anything else. */
+export const REQUEST_ID = "x-request-id";
 
 /** Writes `body` as JSON with `status` and `headers`. */
 export function json(
@@ -13,7 +18,7 @@ export function json(
   {
     type = "application/json",
     headers = {},
-  }: { type?: string; headers?: Record<string, string> } = {},
+  }: { type?: string; headers?: Readonly<Record<string, string>> } = {},
 ): void {
   const text = JSON.stringify(body);
   response.writeHead(status, {
@@ -25,11 +30,20 @@ export function json(
   response.end(text);
 }
 
-/** Writes a problem, with the headers it needs. */
+/** Writes a problem with the request's id, and the headers it needs. */
 export function answerProblem(
   response: ServerResponse,
   problem: Problem,
   headers: Readonly<Record<string, string>> = {},
 ): void {
-  json(response, problem.status, problem, { type: "application/problem+json", headers });
+  const requestId = String(response.getHeader(REQUEST_ID));
+  json(
+    response,
+    problem.status,
+    { ...problem, requestId },
+    {
+      type: "application/problem+json",
+      headers,
+    },
+  );
 }

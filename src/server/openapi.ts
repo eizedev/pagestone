@@ -11,7 +11,7 @@ const PROBLEM = {
   // every field the server may send, and no other: a field that leaks into an answer fails the
   // contract test
   additionalProperties: false,
-  required: ["type", "title", "status", "code", "detail"],
+  required: ["type", "title", "status", "code", "detail", "requestId"],
   properties: {
     type: { const: "about:blank" },
     title: { type: "string" },
@@ -22,6 +22,11 @@ const PROBLEM = {
     },
     detail: { type: "string" },
     path: { type: "string", description: "Where in the request, as a JSON Pointer." },
+    requestId: {
+      type: "string",
+      description:
+        "The request's id: the same as the answer's X-Request-Id header and the server's log line.",
+    },
     hint: { type: "string" },
     docs: { type: "string", format: "uri" },
     errors: {
@@ -162,7 +167,12 @@ const JOB = {
       required: ["bytes"],
       properties: { bytes: { type: "integer", minimum: 1 } },
     },
-    problem: { $ref: "#/components/schemas/Problem" },
+    problem: {
+      ...PROBLEM,
+      description:
+        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it.",
+      required: PROBLEM.required.filter((field) => field !== "requestId"),
+    },
   },
 } as const;
 

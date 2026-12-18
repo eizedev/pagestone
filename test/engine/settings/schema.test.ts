@@ -36,7 +36,9 @@ test("holds every setting with its kind, range and default, nested as its key", 
           }
         : setting.kind === "folder"
           ? { type: "string" }
-          : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
+          : setting.kind === "choice"
+            ? { type: "string", enum: setting.values, default: setting.default }
+            : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
     assert.deepEqual(
       { ...nodeOf(setting.key), description: undefined },
       {

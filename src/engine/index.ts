@@ -163,6 +163,7 @@ export {
   variableOf,
   type IntegerSetting,
   type JobSettings,
+  type LogSettings,
   type ServerSettings,
   type Setting,
   type Settings,

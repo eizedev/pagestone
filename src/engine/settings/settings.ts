@@ -1,7 +1,7 @@
 // The operator's settings: one table of every key with its default, the values it allows, its
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
-// sign-in) are a number, a host and a yes or no. The check of what an operator set
+// sign-in) are a number, a host and a yes or no; its log's settings are each one of a few words. The check of what an operator set
 // (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
 // default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
@@ -58,7 +58,14 @@ interface FolderSetting extends SettingBase {
   readonly default: "";
 }
 
-export type Setting = IntegerSetting | BooleanSetting | HostSetting | FolderSetting;
+/** A setting that is one of a few words, such as the log's level. */
+interface ChoiceSetting extends SettingBase {
+  readonly kind: "choice";
+  readonly default: string;
+  readonly values: readonly string[];
+}
+
+export type Setting = IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting;
 
 /** The value of a setting, of its kind. */
 export type SettingValue = number | boolean | string;
@@ -80,6 +87,8 @@ export interface Settings {
   readonly server: ServerSettings;
   /** The jobs of the REST server (#32). */
   readonly jobs: JobSettings;
+  /** What the REST server logs, and how. */
+  readonly log: LogSettings;
 }
 
 /** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
@@ -109,6 +118,22 @@ export interface ServerSettings {
   readonly allowUnauthenticated: boolean;
 }
 
+/** The levels of `log.level`, least to most severe; `off` writes nothing. */
+const LOG_LEVELS = Object.freeze(["debug", "info", "warn", "error", "off"] as const);
+
+/** The formats of `log.format`: `auto` is text on a terminal and JSON otherwise. */
+const LOG_FORMATS = Object.freeze(["auto", "text", "json"] as const);
+
+/** The values of `log.address`: whether a request's line names the client's address. */
+const LOG_ADDRESS = Object.freeze(["on", "off"] as const);
+
+/** What the REST server logs, and how (docs/reference/operations.md). */
+export interface LogSettings {
+  readonly level: (typeof LOG_LEVELS)[number];
+  readonly format: (typeof LOG_FORMATS)[number];
+  readonly address: (typeof LOG_ADDRESS)[number];
+}
+
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
@@ -120,6 +145,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   limits: "PAGESTONE_LIMITS_",
   server: "PAGESTONE_SERVER_",
   jobs: "PAGESTONE_JOBS_",
+  log: "PAGESTONE_LOG_",
 });
 
 /** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
@@ -185,6 +211,25 @@ const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
 
 /** Where the server's settings are explained. */
 const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
+
+/**
+ * The log of a server that sets none: every request and change at `info`, as text on a terminal
+ * and JSON otherwise, the same settings and defaults as pivotkit's, so one collector reads both.
+ */
+const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on" };
+
+/** Where the log's settings are explained. */
+const LOG_DOCS = "reference/operations.md#settings";
+
+const choice = (name: keyof LogSettings, values: readonly string[]): ChoiceSetting =>
+  Object.freeze({
+    kind: "choice",
+    key: `log.${name}`,
+    variable: variableOf(`log.${name}`),
+    default: LOG_DEFAULTS[name],
+    values,
+    docs: LOG_DOCS,
+  });
 
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
@@ -291,6 +336,9 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
+  choice("level", LOG_LEVELS),
+  choice("format", LOG_FORMATS),
+  choice("address", LOG_ADDRESS),
 ]);
 
 /** Values by key, such as the checked settings of one source; a key left out takes its default. */
@@ -324,6 +372,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     ),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
+    log: group("log", LOG_DEFAULTS),
   });
 }
 

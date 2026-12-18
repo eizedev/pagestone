@@ -34,6 +34,14 @@ All notable changes to Pagestone are listed here. The format follows
   of `/v1/render` points to the jobs. Library users can stop `renderPdf` with the new option
   `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes them
   ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The REST server logs one line per event to standard error, in pivotkit's format. It writes a
+  line when it starts, is ready and stops, one per request but the health probes, and why it
+  does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as
+  `requestId`; a W3C `traceparent` gives the line's `traceId`. The new settings `log.level`,
+  `log.format` and `log.address` (`PAGESTONE_LOG_` variables) set what it writes, and the
+  container image writes JSON. A line never holds the path, the query, a header's value or the
+  body of a request. [Operations and logs](https://pagestone.dev/reference/operations/)
+  describes the lines ([#268](https://github.com/eizedev/pagestone/issues/268)).
 - A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
   title: its own, in the new field `logo`, else the operator's, from the new
   [branding setting](https://pagestone.dev/reference/branding/) `logo`

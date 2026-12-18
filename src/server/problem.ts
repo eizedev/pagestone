@@ -26,6 +26,8 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** The request's id, as its X-Request-Id and its log line give it. */
+  readonly requestId?: string;
 }
 
 /** The fields of a problem besides those its status gives. */
@@ -93,6 +95,6 @@ function internal(error: unknown): Problem {
   return problemOf(500, {
     code: "internal",
     detail: `An unexpected error (${kind}) stopped the request.`,
-    hint: "This is a bug in the server. Report it with the time of the request.",
+    hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
 }
