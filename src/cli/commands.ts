@@ -122,10 +122,14 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** The operator's logo from the file the branding setting `logo` names, checked; none without one. */
-async function readLogo(branding: Branding): Promise<Picture | undefined> {
+/**
+ * The operator's logo from the file the branding setting `logo` names, checked against the image
+ * limits the renders use; none without one.
+ */
+async function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
   if (branding.logo === null) return undefined;
-  return brandingLogo(await readGivenFile(branding.logo, BLOCK_LIMITS.imageBytes), branding);
+  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
+  return brandingLogo(await readGivenFile(branding.logo, limits.imageBytes), branding, limits);
 }
 
 /**
@@ -147,7 +151,7 @@ export async function render(
   }
   const files = dataFiles(flags);
   // the operator's file first: a wrong one stops every render, whatever the request
-  const logo = await readLogo(branding);
+  const logo = await readLogo(branding, settings);
   const parsed = await readRequest(request, io, settings.requestBytes);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);

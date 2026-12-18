@@ -237,3 +237,16 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
   assert.equal(tooLarge.code, EXIT_CODES.file, tooLarge.stderr);
   assert.equal((problem(tooLarge.stderr) as { code: string }).code, "file-too-large");
 });
+
+test("an operator's lower image limit stops the render at the logo, before the request is read", async () => {
+  const args = ["render", "missing.json", "--json", "-o", join(work.dir, "x.pdf")];
+  const lowered = await pagestone(args, {
+    cwd: work.dir,
+    env: {
+      PAGESTONE_BRANDING_LOGO: join(work.dir, "logo.png"),
+      PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: "10",
+    },
+  });
+  assert.equal(lowered.code, EXIT_CODES.file, lowered.stderr);
+  assert.equal((problem(lowered.stderr) as { code: string }).code, "file-too-large");
+});

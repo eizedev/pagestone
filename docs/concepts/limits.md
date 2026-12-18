@@ -23,7 +23,7 @@ There are two layers:
 | `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
 | `totalTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the sanitised HTML of all text blocks of the report |
 | `pages` | 100 | the pages of the PDF |
-| `images` | 20 | the image and SVG blocks of the report, and the logo of each cover |
+| `images` | 20 | the image and SVG blocks of the report, and each cover's logo |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
 | `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |

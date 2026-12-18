@@ -2,7 +2,7 @@
 // when it sends no logo of its own (blocks/page.ts). An interface reads the file once, at its
 // start, and gives the bytes here; they pass the checks of an image block before any render, so a
 // wrong file stops the interface at once, not the first report with a cover.
-import { BLOCK_LIMITS, BlockError } from "./blocks/limits.ts";
+import { BLOCK_LIMITS, BlockError, type BlockLimits } from "./blocks/limits.ts";
 import { rasterSize, rasterTypeOf } from "./blocks/image/raster.ts";
 import { BrandingError, type Branding } from "./branding.ts";
 import type { Picture } from "./schema/types.ts";
@@ -10,21 +10,25 @@ import type { Picture } from "./schema/types.ts";
 /**
  * The operator's logo as a picture, from the bytes of the file the branding setting `logo` names.
  * Its alternative text is the branding's name. Throws a BrandingError for a file that is no PNG
- * or JPEG, or is over the byte or pixel limit of an image block. It checks the default limits
- * (BLOCK_LIMITS); a render with lower image limits checks the logo again against those.
+ * or JPEG, or is over the byte or pixel limit of an image block: `limits`, the ones the renders
+ * use, so a logo that passes here passes every cover.
  */
-export function brandingLogo(content: Uint8Array, branding: Pick<Branding, "name">): Picture {
+export function brandingLogo(
+  content: Uint8Array,
+  branding: Pick<Branding, "name">,
+  limits: Pick<BlockLimits, "imageBytes" | "imagePixels"> = BLOCK_LIMITS,
+): Picture {
   const bytes = Buffer.from(content.buffer, content.byteOffset, content.byteLength);
-  if (bytes.length > BLOCK_LIMITS.imageBytes) {
+  if (bytes.length > limits.imageBytes) {
     throw new BrandingError(
       "logo",
-      `names a file of more than ${String(BLOCK_LIMITS.imageBytes)} bytes, the limit of an image.`,
+      `names a file of more than ${String(limits.imageBytes)} bytes, the limit of an image.`,
     );
   }
   const mediaType = rasterTypeOf(bytes);
   if (mediaType === undefined) throw new BrandingError("logo", "names no PNG or JPEG file.");
   try {
-    rasterSize(bytes, mediaType, BLOCK_LIMITS.imagePixels);
+    rasterSize(bytes, mediaType, limits.imagePixels);
   } catch (error) {
     if (!(error instanceof BlockError)) throw error;
     throw new BrandingError("logo", `names a file that is refused: ${error.message}`);

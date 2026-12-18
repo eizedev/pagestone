@@ -41,7 +41,8 @@ the server, MCP and webhooks use them. They come with the issues linked in the t
 `render` reads the logo's file before the request, whether the request has a cover or not. A file
 that cannot be read, or is larger than an [image](blocks.md#image) may be, stops it with exit code
 3. A file that is no PNG or JPEG, or has more pixels than an image may have, stops it with the code
-`branding-invalid`.
+`branding-invalid`. Both limits are the ones the renders use: the defaults, or what
+`limits.block.imageBytes` and `limits.block.imagePixels` set ([configuration](configuration.md#the-settings)).
 
 ## Values
 

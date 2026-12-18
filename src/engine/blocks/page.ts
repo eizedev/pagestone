@@ -11,7 +11,7 @@ export const renderPagebreak = (): Html => markup`<div class="ps-pagebreak"></di
 
 /**
  * The logo a cover shows: its own, else the operator's, else none. Each is checked as an image
- * block is; that it is an image, countBlock counts (render.ts).
+ * block is; that it is an image, countReport counts (render.ts).
  */
 export const coverLogo = (
   block: CoverBlock,
@@ -25,7 +25,8 @@ function renderLogo(block: CoverBlock, context: BlockContext): Html {
   try {
     source = pictureAddress(logo, context);
   } catch (error) {
-    // a fault of the cover's own logo points at it; the operator's was checked when it was read
+    // a fault of the cover's own logo points at it; the operator's was checked when it was read,
+    // against the same limits
     if (error instanceof BlockError && block.logo !== undefined) error.placeIn("/logo");
     throw error;
   }

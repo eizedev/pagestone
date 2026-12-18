@@ -43,3 +43,17 @@ test("a file over the pixel or byte limit of an image block is refused before it
   large.set(bytes(PNG));
   refused(large, /more than 10485760 bytes/);
 });
+
+test("the limits the renders use apply to the logo too, lowered or raised", () => {
+  assert.throws(
+    () => brandingLogo(bytes(PNG), ACME, { imageBytes: 10, imagePixels: BLOCK_LIMITS.imagePixels }),
+    (error: unknown) => error instanceof BrandingError && /more than 10 bytes/.test(error.message),
+  );
+  assert.throws(
+    () => brandingLogo(bytes(PNG), ACME, { imageBytes: BLOCK_LIMITS.imageBytes, imagePixels: 0 }),
+    (error: unknown) => error instanceof BrandingError && error.setting === "logo",
+  );
+  const large = bytes(pngHeader(10_000, 10_000));
+  const raised = { imageBytes: BLOCK_LIMITS.imageBytes, imagePixels: 100_000_000 };
+  assert.equal(brandingLogo(large, ACME, raised).mediaType, "image/png");
+});
