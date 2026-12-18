@@ -24,19 +24,37 @@ export function checkPercentPie(chart: PieChart, format: NumberFormatSpec | unde
   if (format?.style !== "percent") return;
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   if (Math.abs(whole - 100) > PERCENT_SLACK) {
-    throw new ChartError(
+    const error = new ChartError(
       "chart-value",
-      "A pie in the percent format needs slices that add up to 100. For shares of other values, use share.",
+      "A pie in the percent format needs slices that add up to 100, give or take one point. For shares of other values, use share.",
     );
+    // the chart's number format, which a chart block names in its field `number`
+    error.path = "/number";
+    throw error;
   }
 }
 
-/** A slice's label: its label and value, and its share of `whole` with `share`. */
+/** The smallest share one fraction digit shows, in percent. */
+const LEAST_SHARE = 0.1;
+
+/**
+ * A share in percent as it prints: a slice with a value never reads 0.0 % or, beside others,
+ * 100.0 %, but less than the least share or more than all but it.
+ */
+function shareText(ctx: Context, percent: number): string {
+  if (percent > 0 && percent < LEAST_SHARE / 2) return `<${ctx.formats.share(LEAST_SHARE)}`;
+  if (percent < 100 && percent >= 100 - LEAST_SHARE / 2) {
+    return `>${ctx.formats.share(100 - LEAST_SHARE)}`;
+  }
+  return ctx.formats.share(percent);
+}
+
+/** A slice's label: its label and value, and with `share` its share of `whole` on a line of its own. */
 function sliceText(ctx: Context, chart: PieChart, whole: number) {
   return ({ name, value }: { name: string; value: unknown }): string => {
-    const shown = valueText(ctx, value);
-    if (chart.share !== true || typeof value !== "number") return `${name}\n${shown}`;
-    return `${name}\n${shown} (${ctx.formats.share((value / whole) * 100)})`;
+    const shown = `${name}\n${valueText(ctx, value)}`;
+    if (chart.share !== true || typeof value !== "number") return shown;
+    return `${shown}\n${shareText(ctx, (value / whole) * 100)}`;
   };
 }
 

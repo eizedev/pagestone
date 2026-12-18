@@ -8,8 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
-- A pie block's `share` prints each slice's share of the whole after its value, such as
-  £1,200.00 (20.0%) ([#292](https://github.com/eizedev/pagestone/issues/292)).
+- A pie block's `share` prints each slice's share of the whole below its value, such as 20.0%
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
