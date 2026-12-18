@@ -37,8 +37,10 @@ function post(running: Started, path: string, headers: Record<string, string> = 
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
-suite("a server with tokens", () => {
-  let running: Started;
+/** The server with TOKENS, which the first two suites share. */
+let running: Started;
+
+suite("a server with tokens lets through", () => {
   before(async () => {
     const config = configWith([
       { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
@@ -47,7 +49,6 @@ suite("a server with tokens", () => {
     ]);
     running = await started({ PAGESTONE_CONFIG: config });
   });
-  after(() => running.server.close());
 
   test("warns of the expired token at the start, by its name and never its hash", () => {
     assert.match(running.stderr, /The token "old" expired after 2000-01-31; it gets 401/);
@@ -68,6 +69,31 @@ suite("a server with tokens", () => {
     });
     assert.equal(response.status, 200);
   });
+
+  test("keeps the health routes and the OpenAPI document open", async () => {
+    for (const path of ["/healthz", "/readyz", "/v1/openapi.json"]) {
+      const response = await fetch(new URL(path, running.server.url));
+      assert.equal(response.status, 200, path);
+      await response.arrayBuffer();
+    }
+  });
+
+  test("lists the token in its OpenAPI document", async () => {
+    const response = await fetch(new URL("/v1/openapi.json", running.server.url));
+    const document = (await response.json()) as {
+      paths: Record<string, Record<string, { security?: unknown }>>;
+      components: { securitySchemes?: unknown };
+    };
+    assert.deepEqual(document.components.securitySchemes, {
+      bearer: { type: "http", scheme: "bearer" },
+    });
+    assert.deepEqual(document.paths["/v1/render"]?.post?.security, [{ bearer: ["render"] }]);
+    assert.equal(document.paths["/healthz"]?.get?.security, undefined);
+  });
+});
+
+suite("a server with tokens refuses", () => {
+  after(() => running.server.close());
 
   test("answers 401 without a token, with WWW-Authenticate Bearer", async () => {
     for (const path of ["/v1/render", "/v1/validate"]) {
@@ -103,27 +129,6 @@ suite("a server with tokens", () => {
       const body = (await response.json()) as { status: number; code: string; scope: string };
       assert.deepEqual([body.status, body.code, body.scope], [403, "insufficient-scope", "render"]);
     }
-  });
-
-  test("keeps the health routes and the OpenAPI document open", async () => {
-    for (const path of ["/healthz", "/readyz", "/v1/openapi.json"]) {
-      const response = await fetch(new URL(path, running.server.url));
-      assert.equal(response.status, 200, path);
-      await response.arrayBuffer();
-    }
-  });
-
-  test("lists the token in its OpenAPI document", async () => {
-    const response = await fetch(new URL("/v1/openapi.json", running.server.url));
-    const document = (await response.json()) as {
-      paths: Record<string, Record<string, { security?: unknown }>>;
-      components: { securitySchemes?: unknown };
-    };
-    assert.deepEqual(document.components.securitySchemes, {
-      bearer: { type: "http", scheme: "bearer" },
-    });
-    assert.deepEqual(document.paths["/v1/render"]?.post?.security, [{ bearer: ["render"] }]);
-    assert.equal(document.paths["/healthz"]?.get?.security, undefined);
   });
 });
 

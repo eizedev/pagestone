@@ -8,8 +8,9 @@ description: The operator's settings - the configuration file and its schema, th
 The settings are the operator's. A request cannot change them. They are the limits of a render
 (the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
-[limits of each block](../concepts/limits.md#the-limits-of-each-block)), how the
-[REST server](rest-api.md) listens, and the [tokens](tokens.md) it signs callers in with. Further settings are tracked in
+[limits of each block](../concepts/limits.md#the-limits-of-each-block)) and how the
+[REST server](rest-api.md) listens. They also hold the [tokens](tokens.md) the server signs
+callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md) and the REST server read the same configuration, and the MCP server

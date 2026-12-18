@@ -145,7 +145,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 | Status | When |
 | --- | --- |
-| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8, or the address holds a token: `request-syntax` |
+| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax`. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
 | 403 | with sign-in, a token without the scope the route needs: `insufficient-scope` |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |

@@ -38,13 +38,31 @@ repository's examples.
 ## The server in the image
 
 The server listens on port 8080 of every address of the container (`PAGESTONE_SERVER_HOST` is
-`0.0.0.0` in the image). It has no sign-in yet, so it refuses to start there unless
-`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
-([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
-publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
+`0.0.0.0` in the image). Without [tokens](../reference/tokens.md), it refuses to start there
+unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
+([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
+example runs without a token, and publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
 but not everything on the host. A web page open in a browser there can send the server requests
 too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
-the same Compose network. Publish it further only behind a proxy that signs callers in.
+the same Compose network.
+
+Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
+
+```bash
+docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+  token new --name reports --scope render
+```
+
+Put the entry it prints into a configuration file ([the entries](../reference/tokens.md#the-entries)),
+mount the file read-only beside the templates, readable by the user 10001, name it in
+`PAGESTONE_CONFIG`, and drop `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`:
+
+```yaml
+    environment:
+      PAGESTONE_CONFIG: /etc/pagestone/config.json
+    volumes:
+      - ./config.json:/etc/pagestone/config.json:ro
+```
 
 Without Compose, the server takes the same settings and the port:
 

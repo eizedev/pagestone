@@ -29,7 +29,7 @@ All notable changes to Pagestone are listed here. The format follows
   `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
-  server listens. It refuses an address beyond loopback while it has no sign-in, unless the
+  server listens. It refuses an address beyond loopback without sign-in, unless the
   operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
   names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
