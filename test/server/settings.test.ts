@@ -90,6 +90,12 @@ suite("what renderPdf gets", () => {
     assert.equal(serverSettingsOf().requestBytes, REQUEST_BYTES);
   });
 
+  test("has a field for every setting outside a group, so none is left behind", () => {
+    const top = SETTINGS.map(({ key }) => key.split(".")).filter((parts) => parts.length === 2);
+    const settings = serverSettingsOf() as unknown as Record<string, unknown>;
+    for (const [, name = ""] of top) assert.equal(typeof settings[name], "number", name);
+  });
+
   test("passes only the block limits the operator set, so a template's own still apply", () => {
     const set = settingsOf(settingsFromEnvironment({ PAGESTONE_LIMITS_BLOCK_TABLE_ROWS: "500" }));
     const { blockLimits } = renderOptionsOf(set);

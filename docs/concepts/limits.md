@@ -235,7 +235,7 @@ size of a request, the time of a render, the print budget and the limits of each
 [server configuration](../reference/server-configuration.md) lists each with its key, its
 environment variable and its default. The REST server will read them ([#31](https://github.com/eizedev/pagestone/issues/31)); the command line does not. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
-be a whole number of at least 1. The command line uses the defaults. Code that calls the engine's
+be a whole number of at least 1. Code that calls the engine's
 `renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
 name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
