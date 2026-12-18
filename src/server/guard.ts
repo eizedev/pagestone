@@ -12,7 +12,7 @@ const WILDCARDS: ReadonlySet<string> = new Set(["0.0.0.0", "::", "[::]"]);
 
 /**
  * `host` as the check compares a Host: an IPv6 address in brackets, and every address in the one
- * form an address parser gives, such as `[fd00::1]` for `FD00:0:0:0:0:0:0:1`.
+ * form an address parser gives, such as `[2001:db8::1]` for `2001:DB8:0:0:0:0:0:1`.
  */
 const asInHost = (host: string) =>
   new URL(`http://${host.includes(":") ? `[${host}]` : host}`).hostname;

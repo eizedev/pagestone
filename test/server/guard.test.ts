@@ -11,7 +11,7 @@ before(async () => {
   running = await started({
     PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com/pdf",
     // an address in a long form, and one that means all addresses, which lets nothing through
-    PAGESTONE_SERVER_ALLOWED_HOSTS: "pagestone, FD00:0:0:0:0:0:0:1, 0.0.0.0",
+    PAGESTONE_SERVER_ALLOWED_HOSTS: "pagestone, 2001:DB8:0:0:0:0:0:1, 0.0.0.0",
   });
 });
 after(() => running.server.close());
@@ -65,7 +65,7 @@ test("a loopback name, the host of server.publicUrl and those of server.allowedH
     "127.0.0.1:9",
     "reports.example.com",
     "PAGESTONE:8080",
-    "[fd00::1]:8080",
+    "[2001:db8::1]:8080",
   ];
   for (const host of hosts) {
     const [status] = await sent("POST", "/v1/validate", { ...JSON_TYPE, host }, body);
