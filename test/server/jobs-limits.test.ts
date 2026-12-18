@@ -1,9 +1,13 @@
-// The limits of the jobs (#32): each answers a new job past it with 429 and Retry-After, and a
-// PDF that finds no room fails its job.
+// The limits of the jobs (#32): each answers a new job past it with 429 and Retry-After, a PDF
+// that finds no room fails its job, and a request that finds none creates no job.
 import assert from "node:assert/strict";
+import { chmodSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { retryAfter } from "../../src/server/render-times.ts";
 import { FAKE_PDF, problemOf, started, TYPICAL_RENDER_MS } from "./helpers.ts";
+import { conformsTo, type Document } from "./contract-helpers.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
 
 test("a caller past jobs.maxPerOwner gets 429 with Retry-After", async () => {
@@ -69,3 +73,30 @@ test("a PDF that would pass jobs.maxStoredBytes is not kept, and its job fails",
     await running.server.close();
   }
 });
+
+test(
+  "a new job whose request finds no room answers 503 as the OpenAPI document says",
+  // root writes into a folder without write permission, so the folder could not refuse it
+  { skip: process.platform === "win32" || process.getuid?.() === 0 },
+  async () => {
+    const parent = mkdtempSync(join(tmpdir(), "pagestone-test-"));
+    const dir = join(parent, "jobs");
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    try {
+      // a folder that takes no more files, as a full disk would
+      chmodSync(dir, 0o500);
+      const refused = await create(running);
+      assert.deepEqual(await problemOf(refused.clone()), [503, "jobs-store-full"]);
+      const answer = await fetch(new URL("/v1/openapi.json", running.server.url));
+      const document = (await answer.json()) as Document;
+      await conformsTo(document, "post", "/v1/jobs", refused);
+      const answers = document.paths["/v1/jobs"]?.post?.responses as
+        Record<string, { description?: string }> | undefined;
+      assert.match(answers?.["503"]?.description ?? "", /jobs-store-full/);
+    } finally {
+      await running.server.close();
+      chmodSync(dir, 0o700);
+      rmSync(parent, { recursive: true, force: true });
+    }
+  },
+);
