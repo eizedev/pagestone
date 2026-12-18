@@ -23,13 +23,17 @@ npm install --global "$(npm pack --silent)"
 pagestone install-browser
 ```
 
-From the first release, 0.1.0, `npm install --global pagestone` installs it without the build. The
-commands below use the examples in the repository's `examples/` folder, so run them in its folder.
+`npm pack` leaves the package file in the repository's folder. Where npm may not write to its
+global folder, give it one of your own first: `npm config set prefix ~/.local`, with
+`~/.local/bin` on your `PATH`. From the first release, 0.1.0, `npm install --global pagestone`
+installs it without the build. The commands below use the examples in the repository's
+`examples/` folder, so run them in its folder.
 
 `pagestone install-browser` downloads Chromium's headless shell, the browser that prints, and starts
 it once with its sandbox ([the print browser](../reference/cli.md#the-print-browser)). It is the one
 command that downloads anything. When it exits with 4 and the code `sandbox`, the host does not let
-the browser set up its sandbox ([printing](../concepts/printing.md#the-sandbox)).
+the browser set up its sandbox, as Ubuntu 23.10 and later do by default
+([printing](../concepts/printing.md#the-sandbox)).
 
 ## Command line { #command-line }
 
@@ -65,8 +69,8 @@ and how to sign callers in with tokens before other machines reach the server.
 ## MCP client { #mcp }
 
 An AI client starts `pagestone mcp` itself and renders through its tools. Make a folder for the
-PDFs, and add the server to the client's configuration, here in the JSON of clients such as Claude
-Code, with the folder as an absolute path:
+PDFs, such as with `mkdir ~/reports`. Add the server to the client's configuration, here in the
+JSON of clients such as Claude Code, with the folder's absolute path:
 
 ```json
 {
@@ -86,6 +90,7 @@ Make a one-page PDF report "Uptime in May" with a line chart of these daily figu
 99.9, 99.7, 100, 99.2, 99.95. Use Pagestone.
 ```
 
-The model reads the schema it needs from the tools, renders, and gets the PDF's path in the folder.
-The tools ask it to tell you about any warnings first. The [MCP tools](../reference/mcp.md) page
-has the tools, the HTTP endpoint of the REST service, and how to sign in there.
+The model reads the schema it needs from the tools, renders, and gets a link to the PDF, a new
+file in that folder. The tools ask it to tell you about any warnings first. The
+[MCP tools](../reference/mcp.md) page has the tools, the HTTP endpoint of the REST service, and how
+to sign in there.
