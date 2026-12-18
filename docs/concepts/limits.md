@@ -230,10 +230,12 @@ under 1 MiB. Raising the size of a request does not raise that total, which is n
 
 ## Setting the limits
 
-The limits are the operator's. A request cannot change them. The settings of the server set the
-size of a request, the time of a render, the print budget and the limits of each block. The
-[server configuration](../reference/server-configuration.md) lists each with its key, its
-environment variable and its default. The REST server will read them ([#31](https://github.com/eizedev/pagestone/issues/31)); the command line does not. A budget limit
+The limits are the operator's. A request cannot change them. The settings set the size of a
+request, the time of a render, the print budget and the limits of each block, in a configuration
+file or in environment variables. The command line reads them, and the REST server will read the
+same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+[configuration](../reference/configuration.md) lists each with its key, its environment variable
+and its default. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
 be a whole number of at least 1. Code that calls the engine's
 `renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown

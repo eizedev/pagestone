@@ -2,7 +2,7 @@
 // and each problem names the file and the key.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { settingsFromObject } from "../../src/server/settings-check.ts";
+import { settingsFromObject } from "../../../src/engine/settings/check.ts";
 import { linesOf } from "./helpers.ts";
 test("nests its keys as the settings' keys do", () => {
   const layer = settingsFromObject(

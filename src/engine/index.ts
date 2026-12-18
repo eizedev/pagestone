@@ -151,6 +151,26 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
+// the operator's settings for every interface: their table, their sources and their check
+export {
+  renderOptionsOf,
+  SETTINGS,
+  settingsWith,
+  UNBOUNDED,
+  VARIABLE_PREFIX,
+  variableOf,
+  type Setting,
+  type Settings,
+  type SettingValues,
+} from "./settings/settings.ts";
+export {
+  resolveSettings,
+  settingsFromEnvironment,
+  settingsFromObject,
+  type SettingsLayer,
+  type SettingsProblem,
+} from "./settings/check.ts";
+export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

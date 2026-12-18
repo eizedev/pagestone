@@ -1,27 +1,50 @@
 ---
-title: Server configuration
-description: Every setting of the server - its key, environment variable, default and the values it allows, with a link to its reason - and how the server checks them before it starts.
+title: Configuration
+description: The operator's settings - the configuration file and its schema, the environment variables, which wins, every setting with its default and allowed values, and how they are checked before a render.
 ---
 
-# Server configuration
+# Configuration
 
-!!! note "Not read yet"
-
-    The settings and their check exist, but no command reads them yet. The REST server
-    ([#31](https://github.com/eizedev/pagestone/issues/31)) is the first to read them. Until then,
-    setting a variable changes nothing, and the command line renders with the defaults.
-
-The settings of the server are the operator's. A request cannot change them. Today they are the
-limits of a render: the size of a request, the time of a render, the
+The settings are the operator's. A request cannot change them. Today they are the limits of a
+render: the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
 [limits of each block](../concepts/limits.md#the-limits-of-each-block). The settings that follow
 are listed in [#237](https://github.com/eizedev/pagestone/issues/237).
 
-Each key has an environment variable made from it: `PAGESTONE_`, then the key in capitals with an
+The [command line](cli.md) reads them today. The REST server
+([#31](https://github.com/eizedev/pagestone/issues/31)) and the MCP server will read the same
+configuration, so the same request gives the same PDF on every interface.
+
+## Where the settings come from
+
+Each setting comes from the first of these that sets it:
+
+1. its environment variable
+2. the configuration file
+3. its default
+
+So a variable changes one setting for one container without a change to the file.
+
+**The configuration file** is JSON. `--config <file>` names it, or else the variable
+`PAGESTONE_CONFIG`; without either, there is none. Each part of a key is an object of its own:
+
+```json
+{
+  "$schema": "https://pagestone.dev/schemas/config-1.json",
+  "limits": {
+    "jobTimeoutMs": 60000,
+    "budget": { "pages": 200 }
+  }
+}
+```
+
+The schema [`config-1.json`](https://pagestone.dev/schemas/config-1.json) holds every setting with
+its default and its allowed values, so an editor completes and checks the file as you write it.
+Pagestone ignores `$schema`. The file is at most 1 MiB of UTF-8 text.
+
+**Each environment variable** is made from its key: `PAGESTONE_`, then the key in capitals with an
 underscore between its words and parts. So `limits.budget.totalImagePixels` is
-`PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. How the server reads its configuration file, and
-which source wins when both set a key, is still being decided
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+`PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`.
 
 ## The settings
 
@@ -62,21 +85,26 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 ## Checked before the start
 
-The server will check every setting before it starts. When one is wrong, it does not start. It writes
-every problem at once to standard error and exits with code 2. Each line names where the value was
-set (the variable, or the file and the key in it) and what is allowed:
+Every setting is checked before a render. When one is wrong, nothing renders: every problem is
+reported at once, each with where the value was set (the variable, or the file and the key in it)
+and what is allowed. The server will not start: it will write the problems to standard error and
+exit with code 2.
 
 ```text
 The server does not start: 2 settings are wrong.
+config.json, limits.budget.page: There is no such setting. Did you mean pages?
 PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.
-the configuration file, limits.budget.page: There is no such setting. Did you mean pages?
 ```
 
-- An empty variable, or one of only spaces, counts as not set.
+The command line reports the same problems as the error
+[`settings-invalid`](cli.md#errors), with exit code 2.
+
+- A file that does not exist, cannot be read, or is not JSON is a problem too.
+- An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with `PAGESTONE_LIMITS_` but names no setting is a problem, so a typo
   after the prefix does not leave a limit at its default unnoticed. Other `PAGESTONE_` variables
   are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 
-What the check lets through, the engine accepts, so a render will never fail for a wrong setting.
+What the check lets through, the engine accepts, so a render never fails for a wrong setting.

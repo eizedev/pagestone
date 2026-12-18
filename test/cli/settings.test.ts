@@ -1,0 +1,53 @@
+// The command line reads the operator's settings as the server does: the file of --config or
+// PAGESTONE_CONFIG, then the PAGESTONE_LIMITS_ variables, which win. A wrong setting is wrong usage
+// and lists every problem, as text or as JSON.
+import assert from "node:assert/strict";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { pagestone, problem, REQUEST, scratch } from "./run.ts";
+
+let work: ReturnType<typeof scratch>;
+let config = "";
+const stdin = JSON.stringify(REQUEST);
+before(() => {
+  work = scratch();
+  config = join(work.dir, "config.json");
+  writeFileSync(config, JSON.stringify({ limits: { requestBytes: 10 } }));
+});
+after(() => {
+  work.remove();
+});
+
+test("the request size of --config and PAGESTONE_CONFIG bounds the request", async () => {
+  for (const [args, env] of [
+    [["--config", config], {}],
+    [[], { PAGESTONE_CONFIG: config }],
+  ] as const) {
+    const result = await pagestone(["validate", "--json", ...args], { stdin, env });
+    assert.equal(result.code, EXIT_CODES.file, result.stderr);
+    assert.equal(problem(result.stderr).code, "file-too-large");
+  }
+});
+
+test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {
+  const env = { PAGESTONE_LIMITS_REQUEST_BYTES: String(stdin.length) };
+  const result = await pagestone(["validate", "--config", config], { stdin, env });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+});
+
+test("wrong settings are wrong usage, each with where it was set", async () => {
+  const env = { PAGESTONE_LIMITS_BUDGET_PAGES: "ten" };
+  const missing = join(work.dir, "missing.json");
+  const text = await pagestone(["validate", "--config", missing], { stdin, env });
+  assert.equal(text.code, EXIT_CODES.usage);
+  assert.deepEqual(text.stderr.trim().split("\n").slice(1, 3), [
+    `  ${missing}: The file does not exist.`,
+    '  PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
+  ]);
+  const json = await pagestone(["validate", "--json"], { stdin, env });
+  const { code, settings } = problem(json.stderr) as { code: string; settings?: unknown[] };
+  assert.equal(code, "settings-invalid");
+  assert.equal(settings?.length, 1);
+});

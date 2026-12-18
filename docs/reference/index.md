@@ -14,8 +14,8 @@ This section holds the exact details of each interface:
 - the [formats](formats.md) of numbers and dates, and how exact numbers stay exact
 - the [templates](templates.md) Pagestone brings, with an example request for each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
-- the [server configuration](server-configuration.md): every setting of the server with its
-  `PAGESTONE_` environment variable, its default and the values it allows
+- the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`
+  environment variables, each with its default and the values it allows
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
   `PAGESTONE_BRANDING_` environment variables
 

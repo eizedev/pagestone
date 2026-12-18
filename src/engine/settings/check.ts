@@ -1,15 +1,16 @@
-// The check of what an operator set, before the server starts. Each source (the configuration
-// file, the environment) is checked on its own against SETTINGS, and every problem of every source
-// is collected, so one start lists all of them. resolveSettings then lays the sources over the
+// The check of what an operator set, before the server starts or the command line renders. Each
+// source (the configuration file, the environment) is checked on its own against SETTINGS, and
+// every problem of every source is collected, so one start lists all of them. resolveSettings then lays the sources over the
 // defaults in the order given: a later source wins. Nothing reaches renderPdf that it would refuse
 // later with a RangeError, which a caller could only be told as an internal error.
-import { isPlainObject, UNPRINTABLE } from "../engine/index.ts";
+import { isPlainObject } from "../util/plain-object.ts";
+import { UNPRINTABLE } from "../util/printable.ts";
 import {
   SETTINGS,
-  serverSettingsOf,
+  settingsWith,
   UNBOUNDED,
   VARIABLE_PREFIX,
-  type ServerSettings,
+  type Settings,
   type Setting,
 } from "./settings.ts";
 
@@ -25,9 +26,6 @@ export interface SettingsLayer {
   readonly values: Readonly<Record<string, number>>;
   readonly problems: readonly SettingsProblem[];
 }
-
-/** The exit code of a server that does not start for its settings: a usage error, as on the CLI. */
-export const SETTINGS_EXIT_CODE = 2;
 
 /** The longest piece of a wrong value a problem quotes. */
 const QUOTED = 40;
@@ -116,16 +114,17 @@ function namesIn(prefix: string): string[] {
 
 /**
  * The settings of a parsed configuration file, named `source` in problems. Its keys nest as the
- * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level. This
- * shape is provisional until #30 settles the file's format; a name with a dot is refused so that no
- * second shape becomes interface meanwhile. Each value must be a JSON number in its setting's
- * range. Reading and parsing the file is the caller's.
+ * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
+ * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
+ * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
+ * setting's range. Reading and parsing the file is load.ts's.
  */
 export function settingsFromObject(object: unknown, source: string): SettingsLayer {
   const values: Record<string, number> = {};
   const problems: SettingsProblem[] = [];
   const walk = (node: Record<string, unknown>, prefix: string) => {
     for (const [name, value] of Object.entries(node)) {
+      if (prefix === "" && name === "$schema") continue;
       const key = prefix === "" ? name : `${prefix}.${name}`;
       const at = `${source}, ${named(key)}`;
       const setting = BY_KEY.get(key);
@@ -182,33 +181,12 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
 /** The settings from the layers over the defaults, a later layer winning, or every problem. */
 export function resolveSettings(
   layers: readonly SettingsLayer[],
-): { settings: ServerSettings } | { problems: readonly SettingsProblem[] } {
+): { settings: Settings } | { problems: readonly SettingsProblem[] } {
   const problems = layers.flatMap((layer) => layer.problems);
   if (problems.length > 0) return { problems };
   return {
-    settings: serverSettingsOf(
+    settings: settingsWith(
       layers.reduce<Record<string, number>>((all, layer) => ({ ...all, ...layer.values }), {}),
     ),
   };
-}
-
-/** The text a server that does not start writes: a first line, then one line per problem. */
-export function problemsText(problems: readonly SettingsProblem[]): string {
-  const count = problems.length === 1 ? "1 setting is" : `${String(problems.length)} settings are`;
-  const lines = problems.map(({ source, message }) => `${source}: ${message}`);
-  return `The server does not start: ${count} wrong.\n${lines.join("\n")}\n`;
-}
-
-/**
- * The settings to start with, or SETTINGS_EXIT_CODE after writing every problem to `stderr`: the
- * one call a server's start makes before it listens.
- */
-export function settingsOrExit(
-  layers: readonly SettingsLayer[],
-  stderr: { write(text: string): unknown },
-): ServerSettings | typeof SETTINGS_EXIT_CODE {
-  const resolved = resolveSettings(layers);
-  if ("settings" in resolved) return resolved.settings;
-  stderr.write(problemsText(resolved.problems));
-  return SETTINGS_EXIT_CODE;
 }

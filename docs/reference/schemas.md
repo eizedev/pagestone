@@ -16,6 +16,8 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
 in `$schema` and an editor checks the file as you write it. Pagestone ignores `$schema`.
+The operator's configuration file has a schema of its own,
+[`config-1.json`](https://pagestone.dev/schemas/config-1.json) ([configuration](configuration.md)).
 
 ## Versions and field names
 

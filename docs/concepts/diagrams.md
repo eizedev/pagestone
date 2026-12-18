@@ -80,8 +80,8 @@ A block over a limit fails the render, and nothing of the block is printed.
 | Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
 A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
-[print budget](limits.md). The 20 diagrams are a setting of the
-[server](../reference/server-configuration.md); the limits of each diagram are not yet
+[print budget](limits.md). The 20 diagrams are a
+[setting](../reference/configuration.md); the limits of each diagram are not yet
 ([#237](https://github.com/eizedev/pagestone/issues/237)). The bytes of each drawn SVG count
 against the budget's `totalSvgBytes` before the SVG check reads them, with those of the SVG blocks.
 A report draws its diagrams one after the other, before its blocks render, within the time limit of

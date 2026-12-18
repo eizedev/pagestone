@@ -10,6 +10,7 @@ import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
+import { settingsOf } from "./settings.ts";
 import {
   brandingFromEnvironment,
   DEFAULT_BRANDING,
@@ -25,14 +26,18 @@ const COMMON = {
   json: { type: "boolean" },
 } as const satisfies ParseArgsConfig["options"];
 
+/** The options of a command that reads the operator's settings. */
+const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
+
 const OPTIONS = {
   render: {
     ...COMMON,
+    ...SETTINGS,
     output: { type: "string", short: "o" },
     root: { type: "string" },
     data: { type: "string", multiple: true },
   },
-  validate: COMMON,
+  validate: { ...COMMON, ...SETTINGS },
   "install-browser": {
     ...COMMON,
     "dry-run": { type: "boolean" },
@@ -74,6 +79,7 @@ function report(problem: Problem, json: boolean, name: string): string {
     );
   }
   for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
+  for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
   if (problem.hint !== undefined) lines.push(problem.hint);
   if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
   return `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
@@ -119,12 +125,13 @@ async function run(
   }
   if (positionals.length > 1) throw usageError("Give one request.", usage);
   const request = positionals[0] ?? "-";
+  const settings = await settingsOf((values as { config?: string }).config, io.env);
   switch (command) {
     case "validate":
-      return validate(request, io);
+      return validate(request, io, settings);
     case "render": {
       const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-      return render(request, { output, root, data }, io, branding);
+      return render(request, { output, root, data }, io, { branding, settings });
     }
   }
 }

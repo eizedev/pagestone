@@ -40,6 +40,7 @@ at most 64 MiB; a larger one is refused before it is read.
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
 | `--data <name>=<file>` | `render` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render` | The folder every `--data` file must lie in. |
+| `--config <file>` | `render`, `validate` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
 | `--json` | all | Writes an error as one JSON object to standard error. |
@@ -145,6 +146,7 @@ With `--json`, the same error is one JSON object on one line:
 | `path` | the place in the request as a JSON Pointer, such as `/data/0` or `/report/sections/1/blocks/0/sort` |
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
+| `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. As text, each is a line of its own |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
 | `docs` | for `launch` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
@@ -153,8 +155,8 @@ The codes of the engine pass through unchanged: those of [validation](schemas.md
 [templates](../concepts/templates.md), the [print engine](../concepts/printing.md) and the
 [print budget](../concepts/limits.md), and the
 [time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
-renders with the default limits, which the [server configuration](server-configuration.md)
-lists. The REST API
+renders with the limits of the [configuration](configuration.md), the same settings the server
+reads. The REST API
 will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
 command line adds its own:
 
@@ -162,6 +164,7 @@ command line adds its own:
 | --- | --- |
 | `usage` | an unknown command or option, a missing value, or a `--data` without a name or a file |
 | `branding-invalid` | a `PAGESTONE_BRANDING_` variable holds a value its [rules](branding.md#values) refuse; exit code 2 |
+| `settings-invalid` | a setting of the [configuration](configuration.md#checked-before-the-start) is wrong, or its file cannot be read; exit code 2 |
 | `request-syntax` | the request is not JSON in UTF-8 |
 | `request-invalid` | the request does not match the schemas; `errors` lists why |
 | `file-not-found` | a file does not exist |
@@ -180,7 +183,7 @@ command line adds its own:
 | --- | --- |
 | 0 | Done: the PDF is written, or the request is valid. |
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
-| 2 | Wrong usage: an unknown command or option, or a missing value. |
+| 2 | Wrong usage: an unknown command or option, a missing value, or a wrong setting. |
 | 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. |
 | 4 | The print browser cannot be installed or does not start, or the PDF engine failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |

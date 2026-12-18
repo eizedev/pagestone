@@ -1,6 +1,6 @@
 // What the tests of the server's settings share.
 import assert from "node:assert/strict";
-import { resolveSettings, type SettingsLayer } from "../../src/server/settings-check.ts";
+import { resolveSettings, type SettingsLayer } from "../../../src/engine/settings/check.ts";
 
 /** The settings of the layers, or a failed assertion with their problems. */
 export function settingsOf(...layers: SettingsLayer[]) {

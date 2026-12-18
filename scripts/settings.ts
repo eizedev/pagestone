@@ -1,12 +1,12 @@
-// Writes the table of the server's settings into docs/reference/server-configuration.md, between
+// Writes the table of the server's settings into docs/reference/configuration.md, between
 // two marker comments, from SETTINGS (src/server/settings.ts). The prose around it is written by
 // hand. test/server/settings-docs.test.ts fails until the committed table is what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { SETTINGS, UNBOUNDED, type Setting } from "../src/server/settings.ts";
+import { SETTINGS, UNBOUNDED, type Setting } from "../src/engine/settings/settings.ts";
 
-export const PAGE = new URL("../docs/reference/server-configuration.md", import.meta.url);
+export const PAGE = new URL("../docs/reference/configuration.md", import.meta.url);
 
 /** The comments around the written table. */
 export const START =

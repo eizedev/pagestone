@@ -2,7 +2,7 @@
 // setting, and each problem names the variable.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { settingsFromEnvironment } from "../../src/server/settings-check.ts";
+import { settingsFromEnvironment } from "../../../src/engine/settings/check.ts";
 import { linesOf, settingsOf } from "./helpers.ts";
 test("sets a limit; an empty variable counts as not set; spaces around are dropped", () => {
   const settings = settingsOf(
