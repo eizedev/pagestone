@@ -4,8 +4,8 @@
 // prints: the request's where it has one, the default's otherwise.
 import type { TokenIssue } from "./check.ts";
 import type { ResolvedToken } from "./dtcg.ts";
-import { tokens as defaults } from "./generated/default.ts";
-import { DIMENSION_UNITS, points, type DimensionUnit, type DimensionValue } from "./values.ts";
+import { defaultLength, defaultText } from "./defaults.ts";
+import { points, type DimensionValue } from "./values.ts";
 
 /**
  * What the templates read the default design's tokens in a group as, and the least each may be. A
@@ -26,6 +26,7 @@ const ROLES: readonly Role[] = [
   { group: ["font", "line-height"], type: "number", least: "positive" },
   { group: ["space"], type: "dimension", least: "zero" },
   { group: ["border"], type: "dimension", least: "zero" },
+  { group: ["logo"], type: "dimension", least: "positive" },
 ];
 
 /** The two margins across each side of the page: together they must leave room on it. */
@@ -61,26 +62,6 @@ function roleIssue({ path, type, value }: ResolvedToken, role: Role): TokenIssue
 
 /** Far less than any printer resolves, far more than the rounding of a conversion. */
 const ROUNDING = 0.001;
-
-const LENGTH = new RegExp(`^(-?\\d+(?:\\.\\d+)?)(${DIMENSION_UNITS.join("|")})$`);
-
-/** The CSS text the generator wrote for a token of the default design, if it has the token. */
-function defaultText(path: readonly string[]): string | undefined {
-  let node: unknown = defaults;
-  for (const key of path) {
-    if (typeof node !== "object" || node === null || !Object.hasOwn(node, key)) return undefined;
-    node = (node as Record<string, unknown>)[key];
-  }
-  return typeof node === "string" ? node : undefined;
-}
-
-/** A length of the default design, in points. */
-function defaultLength(name: string): number {
-  const text = defaultText(name.split("."));
-  const match = text === undefined ? null : LENGTH.exec(text);
-  if (match === null) throw new Error(`The default design has no length ${name}`);
-  return points({ value: Number(match[1]), unit: match[2] as DimensionUnit });
-}
 
 /**
  * Whether the margins across each side leave room on the page, read as they print. `lengths` holds

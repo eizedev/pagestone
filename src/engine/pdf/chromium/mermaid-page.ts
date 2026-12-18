@@ -5,7 +5,7 @@
 // the context is closed with whatever runs in it. The diagram's text reaches the page only as an
 // argument of the drawing call, never as script. docs/concepts/diagrams.md lists the layers.
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { MermaidConfig } from "mermaid";
 import type { Browser, BrowserContextOptions, Page } from "playwright-core";
@@ -15,16 +15,33 @@ import type { DiagramLimits } from "../../diagram/limits.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
 import { mermaidConfig } from "./mermaid-config.ts";
 
+/**
+ * Mermaid's self-contained browser build, which imports nothing and loads nothing. The package
+ * carries its own copy beside the modules (VENDORED in scripts/build.ts), so people need not
+ * install Mermaid; the repository reads it from the devDependency, which has no copy beside src/.
+ * @internal exported for the test that the build copies it here
+ */
+export const VENDORED_MERMAID = new URL("../../../vendor/mermaid/mermaid.min.js", import.meta.url);
+
+/** Where Mermaid's build is: the package's copy, or the repository's devDependency. */
+function mermaidFile(): URL | string {
+  if (existsSync(VENDORED_MERMAID)) return VENDORED_MERMAID;
+  try {
+    return import.meta.resolve("mermaid/dist/mermaid.min.js");
+  } catch {
+    // an installed package without its copy: say so, not that a package is missing
+    throw new Error(
+      "The package lacks Mermaid's browser build, dist/vendor/mermaid/mermaid.min.js.",
+    );
+  }
+}
+
 /** The bundled Mermaid script, with its hash for the policy; read once, when first needed. */
 let mermaidScript: { source: string; hash: string } | undefined;
 
 function script(): { source: string; hash: string } {
   if (mermaidScript === undefined) {
-    // the self-contained browser build: it imports nothing and loads nothing
-    const source = readFileSync(
-      fileURLToPath(import.meta.resolve("mermaid/dist/mermaid.min.js")),
-      "utf8",
-    );
+    const source = readFileSync(fileURLToPath(mermaidFile()), "utf8");
     mermaidScript = { source, hash: createHash("sha256").update(source).digest("base64") };
   }
   return mermaidScript;
@@ -66,6 +83,7 @@ type Answer = { svg: string } | { tooLarge: true } | { failed: string };
  * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
  * @internal exported for its tests
  */
+// Stryker disable all: runs in the page (stryker.config.js)
 export async function drawInPage(input: {
   source: string;
   config: MermaidConfig;
@@ -85,6 +103,7 @@ export async function drawInPage(input: {
     return { failed: error instanceof Error ? error.message : "unknown" };
   }
 }
+// Stryker restore all
 
 /**
  * The page with Mermaid and the body font loaded and nothing else, behind its policy. The fonts
@@ -96,7 +115,9 @@ async function openDrawingPage(page: Page): Promise<void> {
   await page.setContent(
     `<!doctype html><html><head>${policyTag(hash)}${fonts}</head><body></body></html>`,
   );
+  // Stryker disable all: runs in the page (stryker.config.js)
   await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
+  // Stryker restore all
   await page.addScriptTag({ content: source });
 }
 

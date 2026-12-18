@@ -8,14 +8,14 @@ import {
   loadDocument,
   withPolicy,
 } from "../../../src/engine/pdf/chromium/print-page.ts";
-import { LARGE, launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { LARGE, rejectsWith, startTrap, trappedBrowser, type Trap } from "./trap.ts";
 
 let trap: Trap;
 let browser: Browser;
 
 before(async () => {
   trap = await startTrap();
-  browser = await launchInto(trap)({});
+  browser = await trappedBrowser(trap);
 });
 after(async () => {
   await browser.close();

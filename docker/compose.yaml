@@ -1,0 +1,38 @@
+# Runs the container image hardened. docs/getting-started/container.md explains each setting and
+# what the host needs. From the repository root:
+#
+#   export PAGESTONE_TEMPLATES=../examples
+#   docker compose --file docker/compose.yaml build
+#   docker compose --file docker/compose.yaml run --rm -T pagestone render /templates/report.json > report.pdf
+#
+# Until the REST service arrives (#31) the image runs the command line; the service brings its
+# port, its listen address and a health check here.
+name: pagestone
+
+services:
+  pagestone:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: pagestone
+    # the user of the image, named again so that an override of the image's user shows here
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      # the one writable place: Chromium's profile and shared memory, and the temporary files of
+      # a render; its size counts against the memory limit
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Docker's default profile with what Chromium's sandbox needs (docker/seccomp.json)
+      - seccomp=./seccomp.json
+    # memory and swap limit alike: the container gets no swap
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 512
+    volumes:
+      # the requests and data files the command line reads; the REST service will read templates
+      # from here
+      - ${PAGESTONE_TEMPLATES:?the folder of the requests and data files, relative to this file}:/templates:ro
+    # ports, listen address and health check: #31

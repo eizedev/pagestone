@@ -28,15 +28,20 @@ whole picture.
 
 ## The time limit of a render
 
-A render has steps: reading the data, rendering the blocks, rendering the template, and printing
-with the check of the finished PDF. Each step has limits of its own, such as the template's 10
-seconds. One time limit covers all of them together, so a render of many slow steps still ends.
-It is 60 seconds by default. The server's settings will make it adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+A render has steps: reading the data, drawing the diagrams, rendering the blocks, rendering the
+template, and printing with the check of the finished PDF. Each step has limits of its own, such as
+the template's 10 seconds. One time limit covers all of them together, so a render of many slow steps still ends.
+It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
+([configuration](../reference/configuration.md)).
 
 When the time runs out, the render fails with `job-timeout`, and the error names the step that was
-running: `data`, `blocks`, `template` or `print`. What the render started stops at once: the
-template's worker ends, and the print's browser context closes with its page.
-The browser itself stays and serves the next render. Reading the data and rendering the blocks
-cannot be interrupted while they run; their own limits bound them, and the time is checked again
-when they end.
+running: `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
+once: the template's worker ends, and the browser context of the print or of a diagram closes with
+its page.
+The browser itself stays and serves the next render.
+
+Reading the data and rendering one block run on the main thread and cannot be interrupted while
+they run. Their own limits bound them. On a laptop, reading the data at the request's limit of
+2 million cells took about 0.25 s. The slowest block measured, a pivot over 100,000 rows, took
+about the same. A render stops between blocks, so a report of many such blocks ends at the time limit
+too, and other work runs between its blocks.

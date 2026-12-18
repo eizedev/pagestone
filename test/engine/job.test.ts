@@ -7,7 +7,7 @@ import { subscribe } from "node:diagnostics_channel";
 import type { Worker } from "node:worker_threads";
 import { after, before, suite, test } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import type { Browser, LaunchOptions } from "playwright-core";
 import {
   createChromiumEngine,
   DiagramError,
@@ -18,17 +18,17 @@ import {
   resolveLocale,
   validateRequest,
   type ChromiumEngine,
-  type JobStep,
   type RenderRequest,
   type Report,
 } from "../../src/engine/index.ts";
 
 import { finished } from "../../src/engine/pdf/finished-engine.ts";
-import { LAUNCH_TIMEOUT_MS } from "../../src/engine/pdf/chromium/launch.ts";
+import { LAUNCH_TIMEOUT_MS, type Launch } from "../../src/engine/pdf/chromium/launch.ts";
 import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
-import { LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
+import { timesOut } from "./job-timeout.ts";
+import { jobContexts, LARGE, launchInto, startTrap, until, type Trap } from "./pdf/trap.ts";
 
 /** The template workers that run now, and how many ever started. */
 const workers = { live: 0, started: 0 };
@@ -40,18 +40,6 @@ subscribe("worker_threads", (message) => {
     workers.live -= 1;
   });
 });
-
-/** Expects a JobTimeoutError for `step`, and that the job ended within `limit` and a margin. */
-async function timesOut(job: Promise<unknown>, step: JobStep, limit: number): Promise<void> {
-  const started = performance.now();
-  await assert.rejects(job, (error: unknown) => {
-    assert.ok(error instanceof JobTimeoutError, String(error));
-    assert.deepEqual([error.code, error.step, error.limit], ["job-timeout", step, limit]);
-    return true;
-  });
-  // the margin covers ending the worker or closing the context, on a slow machine
-  assert.ok(performance.now() - started < limit + 2_000, "the job ended late");
-}
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -151,7 +139,7 @@ function browser(): Browser {
   assert.equal(launched.length, 1, "the shared browser was replaced");
   return launched[0] as Browser;
 }
-const contexts = () => browser().contexts().length;
+const contexts = () => jobContexts(browser()).length;
 const pages = () =>
   browser()
     .contexts()
@@ -246,11 +234,9 @@ suite("an abort at the end of a page's work", () => {
 function heldEngine() {
   const { promise: held, resolve: release } = Promise.withResolvers<undefined>();
   const browsers: Browser[] = [];
-  const launch = async (options: LaunchOptions): Promise<Browser> => {
+  const launch: Launch = async (profile, options) => {
     await held;
-    const started = await chromium.launch(options);
-    browsers.push(started);
-    return started;
+    return launchInto(undefined, browsers)(profile, options);
   };
   return {
     engine: createChromiumEngine({ launch }),
@@ -287,9 +273,9 @@ suite("an engine and a job that ended", () => {
   test("Chromium starts with the engine's launch limit, not Playwright's 180 s", async () => {
     const asked: LaunchOptions[] = [];
     const starting = createChromiumEngine({
-      launch: (options) => {
+      launch: (profile, options) => {
         asked.push(options);
-        return chromium.launch(options);
+        return launchInto()(profile, options);
       },
     });
     await starting.start();
@@ -325,7 +311,7 @@ suite("an engine and a job that ended", () => {
     release();
     const controller = new AbortController();
     const job = closing.print(LARGE, { signal: controller.signal });
-    await until(() => browsers[0]?.contexts()[0]?.pages()[0], "the print page");
+    await until(() => browsers[0] && jobContexts(browsers[0])[0]?.pages()[0], "the print page");
     controller.abort(new JobTimeoutError("print", 1));
     const closed = closing.close();
     await assert.rejects(job, JobTimeoutError);

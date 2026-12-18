@@ -1,8 +1,9 @@
 // How Pagestone starts Chromium, and the check that refuses a browser that runs without its sandbox
 // or with one of its own background services on. Pagestone stays offline (decision 0002), so
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
-import { chromium, type Browser, type LaunchOptions } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
+import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
 
 /**
  * The switches that turn off Chromium's own background services. Playwright passes most of them
@@ -77,36 +78,84 @@ function launchOptions(): LaunchOptions {
     timeout: LAUNCH_TIMEOUT_MS,
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
-    // --enable-automation lets the check below read the browser's command line over CDP
-    args: [...BACKGROUND_SERVICES_OFF, ...WAYS_OUT_CLOSED, "--enable-automation"],
+    args: [
+      ...BACKGROUND_SERVICES_OFF,
+      ...WAYS_OUT_CLOSED,
+      // shared memory in the temporary folder rather than /dev/shm, which a container limits to
+      // 64 MiB unless the operator sets a size, and Chromium fails when it runs out; the image's
+      // /tmp is a memory file system with a size of its own (docs/getting-started/container.md).
+      // Playwright passes it too; stated here so that a Playwright update cannot drop it unseen
+      "--disable-dev-shm-usage",
+      // lets the check below read the browser's command line over CDP
+      "--enable-automation",
+    ],
   };
 }
 
 /**
+ * Starts Chromium with its profile in `profile`; the engine's tests pass one that watches it.
+ * @internal
+ */
+export type Launch = (profile: string, options: LaunchOptions) => Promise<BrowserContext>;
+
+/**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
- * fails, and so does this, with the command that installs it (src/cli/browser.ts).
+ * fails, and so does this, with the command that installs it (src/cli/browser.ts). The browser
+ * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes.
  */
 export async function startChromium(
-  launch: (options: LaunchOptions) => Promise<Browser> = (options) => chromium.launch(options),
+  launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
 ): Promise<Browser> {
-  let browser: Browser;
+  await removeLeftFolders();
+  const folder = await createBrowserFolder();
+  let context: BrowserContext;
   try {
     // fresh options per launch, so that no launcher changes the next one
-    browser = await launch(launchOptions());
+    context = await launch(folder.profile, { ...launchOptions(), artifactsDir: folder.artifacts });
   } catch (error) {
-    throw new PdfEngineError(
-      "launch",
-      "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
+    await removeFolder(folder.path);
+    throw launchError(error);
+  }
+  context.on("close", () => void removeFolder(folder.path));
+  try {
+    // jobs open contexts of their own; the profile's context keeps no page, so no renderer
+    await Promise.all(context.pages().map((page) => page.close()));
+    const browser = context.browser();
+    if (browser === null) throw new Error("Playwright started no browser.");
+    await checkBrowser(browser);
+    return browser;
+  } catch (error) {
+    await context.close().catch(() => undefined);
+    throw error;
+  }
+}
+
+/**
+ * A browser that did not start for want of its sandbox. Chromium on Linux logs "No usable
+ * sandbox!" when it cannot create the user namespace its sandbox needs: the kernel has none, or a
+ * container's seccomp profile or AppArmor keeps it out. Playwright replaces such a log, and two
+ * other sandbox failures, with its own "Chromium sandboxing failed!"; Chromium's words are matched
+ * too, for a launcher that passes the log on as it is.
+ */
+const NO_SANDBOX = /Chromium sandboxing failed!|No usable sandbox!/;
+
+/**
+ * The error of a browser that did not start. A missing sandbox gets its own code: installing the
+ * browser again does not help there, only the host can.
+ */
+function launchError(error: unknown): PdfEngineError {
+  if (error instanceof Error && NO_SANDBOX.test(error.message)) {
+    return new PdfEngineError(
+      "sandbox",
+      "Chromium could not set up its sandbox, most likely because the host does not let it create user namespaces. The kernel, a container's seccomp profile or AppArmor must allow them.",
       { cause: error },
     );
   }
-  try {
-    await checkBrowser(browser);
-  } catch (error) {
-    await browser.close().catch(() => undefined);
-    throw error;
-  }
-  return browser;
+  return new PdfEngineError(
+    "launch",
+    "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
+    { cause: error },
+  );
 }
 
 /**

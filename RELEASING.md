@@ -138,8 +138,13 @@ and an unapproved version never goes live. After the approval,
 
 ## The container image
 
-[#37](https://github.com/eizedev/pagestone/issues/37) adds the image on ghcr.io. Its workflow starts
-from the same `v*` tag, and its steps join this page then.
+CI builds and checks the image on every pull request (`docker/`,
+[container image](docs/getting-started/container.md)). Publishing it on ghcr.io, signed and with an
+SBOM, is still open in [#37](https://github.com/eizedev/pagestone/issues/37): its workflow will start
+from the same `v*` tag, and its steps join this page then. Before a release, compare
+`docker/seccomp.json` with the latest `seccomp/` tag of
+[moby/profiles](https://github.com/moby/profiles): the profile is Docker's default with one entry
+added, and a newer default replaces it whole, with the hash in `test/repository/container.test.ts`.
 
 ## One-time setup
 

@@ -14,6 +14,7 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
+export { brandingLogo } from "./logo.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -26,6 +27,7 @@ export type { Validation } from "./schema/validate.ts";
 export type {
   AddressBlock,
   Block,
+  ChartBlock,
   ColumnsBlock,
   ContentBlock,
   CoverBlock,
@@ -38,6 +40,7 @@ export type {
   LineItem,
   LineItemsBlock,
   PagebreakBlock,
+  Picture,
   PivotBlock,
   Report,
   RenderRequest,
@@ -96,6 +99,7 @@ export type { Reader, ReaderFactory } from "./data/reader.ts";
 // the data sets of a request, inline or as uploads and files, read into a table per name
 export {
   readDataSets,
+  REQUEST_BYTES,
   REQUEST_DATA_LIMITS,
   type DataSetOptions,
   type RequestDataLimits,
@@ -147,6 +151,27 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
+// the operator's settings for every interface: their table, their sources and their check
+export {
+  renderOptionsOf,
+  SETTINGS,
+  settingsWith,
+  UNBOUNDED,
+  VARIABLE_PREFIX,
+  variableOf,
+  type Setting,
+  type Settings,
+  type SettingValues,
+} from "./settings/settings.ts";
+export {
+  resolveSettings,
+  settingsFromEnvironment,
+  wrongCount,
+  settingsFromObject,
+  type SettingsLayer,
+  type SettingsProblem,
+} from "./settings/check.ts";
+export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,
@@ -173,6 +198,7 @@ export {
   type TemplateField,
 } from "./templates/catalogue.ts";
 export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+export type { TemplatePage } from "./templates/page-room.ts";
 export {
   TEMPLATE_LIMITS,
   TemplateError,

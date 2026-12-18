@@ -16,13 +16,15 @@ Everything a caller sends to Pagestone is JSON, and a JSON Schema describes each
 The schemas follow [JSON Schema 2020-12](https://json-schema.org/draft/2020-12). Each property has
 a description, so an editor or a language model can write a document against them. Name the schema
 in `$schema` and an editor checks the file as you write it. Pagestone ignores `$schema`.
+The operator's configuration file has a schema of its own,
+[`config-1.json`](https://pagestone.dev/schemas/config-1.json) ([configuration](configuration.md)).
 
 ## Versions and field names
 
 Each document has a `schemaVersion`: the version of its schema it follows. Today it is `1` for all
-three. The field names are public interface, as [versioning](../versioning.md#what-is-public-interface)
-says: a new field can come in any release, but renaming or removing one, or changing what it means,
-is a break. Such a change comes with a new `schemaVersion` and a new schema file.
+three. The field names are public interface: a new field can come in any release, and a break
+brings a new `schemaVersion` with a new schema file, as
+[versioning](../versioning.md#versions-of-a-schema) says.
 
 The schemas name each other by file name. Pagestone validates against the copies it comes with and
 never fetches a schema. Their `$id` values start with `https://pagestone.dev/schemas/`, where
@@ -177,7 +179,7 @@ do about it:
     "schemaPath": "report-1.json#/properties/sections/items/properties/blocks/items/properties/type/enum",
     "code": "enum",
     "message": "Is not one of the allowed values.",
-    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover."
+    "hint": "Use one of: heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram, chart."
   }
 ]
 ```
@@ -230,7 +232,8 @@ Every list and text that grows with a document has a limit, and so has every `di
 `depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
 the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
 blocks. The size of a whole request, the size and rows of a data set and the pages of a PDF are
-limits of the server, which its operator sets. The size of a request also bounds the cost of
+limits of the server, which its operator sets ([limits](../concepts/limits.md)). The data limits
+are not settings yet ([#237](https://github.com/eizedev/pagestone/issues/237)). The size of a request also bounds the cost of
 checking its text.
 
 Before the schema, every part of a document is held to the largest the schemas allow anywhere. This
@@ -263,6 +266,7 @@ A larger part is refused with `maxSize` or `fieldName`. The `values` limit count
 | `text` | 262144 | characters of one text block; the [text page](../concepts/text.md) limits its bytes |
 | `image` | 13981016 | characters of an image block's base64, which decodes to the image limit on the [blocks page](blocks.md#image) |
 | `svg` | 2097152 | characters of an SVG block; the [blocks page](blocks.md#svg-drawing) limits its bytes |
+| `diagram` | 51200 | characters of a diagram block's source; the [diagrams page](../concepts/diagrams.md#limits) limits its bytes |
 | `languageTag` | 35 | characters of a language tag of the locale settings |
 | `timeZone` | 64 | characters of the time zone of the locale settings |
 | `template` | 64 | characters of a template's name |

@@ -1,7 +1,7 @@
 // The operator's branding: the name, links and texts that people see in place of Pagestone's
 // (decision 0002). It is one typed object for every interface. The command line reads it from the
-// PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the configuration file of #30 gives the
-// same settings. This file is the one place for the defaults: no other text of the engine or an
+// PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the server's settings will give the same
+// ones (#237). This file is the one place for the defaults: no other text of the engine or an
 // interface names Pagestone or links its docs, and test/repository/branding.test.ts checks it.
 import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";
@@ -22,6 +22,8 @@ export interface BrandingSettings {
   readonly schemaBaseUrl?: string | undefined;
   /** The icon, a PNG file, for the server and MCP (#31, #40); `null` for none. Default none. */
   readonly icon?: string | null | undefined;
+  /** The logo on covers, a PNG or JPEG file (logo.ts); `null` for none. Default none. */
+  readonly logo?: string | null | undefined;
   /** One line that says where to get help; `null` for none. */
   readonly support?: string | null | undefined;
   /** The producer in every PDF's metadata. Default: the name. */
@@ -49,6 +51,7 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
   docsUrl: DEFAULT_DOCS_URL,
   schemaBaseUrl: DEFAULT_SCHEMA_BASE,
   icon: null,
+  logo: null,
   support: "Questions and bugs: https://github.com/eizedev/pagestone/issues",
   pdfProducer: DEFAULT_NAME,
   webhookUserAgent: DEFAULT_NAME,
@@ -60,6 +63,7 @@ export const BRANDING_VARIABLES: Readonly<Record<BrandingSetting, string>> = Obj
   docsUrl: "PAGESTONE_BRANDING_DOCS_URL",
   schemaBaseUrl: "PAGESTONE_BRANDING_SCHEMA_BASE_URL",
   icon: "PAGESTONE_BRANDING_ICON",
+  logo: "PAGESTONE_BRANDING_LOGO",
   support: "PAGESTONE_BRANDING_SUPPORT",
   pdfProducer: "PAGESTONE_BRANDING_PDF_PRODUCER",
   webhookUserAgent: "PAGESTONE_BRANDING_WEBHOOK_USER_AGENT",
@@ -120,7 +124,7 @@ function asciiOf(name: string): string {
  * is not absolute or does not end with `/`.
  */
 export function resolveBranding(settings: BrandingSettings = {}): Branding {
-  const { docsUrl, icon, support, webhookUserAgent: agent } = settings;
+  const { docsUrl, icon, logo, support, webhookUserAgent: agent } = settings;
   const name =
     settings.name === undefined
       ? DEFAULT_BRANDING.name
@@ -138,6 +142,7 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
           : base("docsUrl", docsUrl),
     schemaBaseUrl: base("schemaBaseUrl", settings.schemaBaseUrl ?? DEFAULT_BRANDING.schemaBaseUrl),
     icon: icon == null ? null : line("icon", icon, BRANDING_LIMITS.address),
+    logo: logo == null ? null : line("logo", logo, BRANDING_LIMITS.address),
     support:
       support === undefined
         ? DEFAULT_BRANDING.support
@@ -151,7 +156,8 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
 
 /**
  * The settings in the PAGESTONE_BRANDING_ variables of `env`. An empty variable counts as not set;
- * `none` switches off the docs links, the icon or the support line. resolveBranding checks the values.
+ * `none` switches off the docs links, the icon, the logo or the support line. resolveBranding checks
+ * the values.
  */
 export function brandingFromEnvironment(env: NodeJS.ProcessEnv): BrandingSettings {
   const read = (setting: BrandingSetting) => {
@@ -167,6 +173,7 @@ export function brandingFromEnvironment(env: NodeJS.ProcessEnv): BrandingSetting
     docsUrl: switchable("docsUrl"),
     schemaBaseUrl: read("schemaBaseUrl"),
     icon: switchable("icon"),
+    logo: switchable("logo"),
     support: switchable("support"),
     pdfProducer: read("pdfProducer"),
     webhookUserAgent: read("webhookUserAgent"),

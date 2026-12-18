@@ -60,12 +60,16 @@ export interface PivotBlock {
   };
 }
 
-/** An image block: a PNG or JPEG file as base64. */
-export interface ImageBlock {
-  type: "image";
+/** A picture in PNG or JPEG as base64: an image block's, or a cover's logo. */
+export interface Picture {
   mediaType: "image/png" | "image/jpeg";
   content: string;
   alt: string;
+}
+
+/** An image block: a picture, placed at a width of its own. */
+export interface ImageBlock extends Picture {
+  type: "image";
   width?: number;
 }
 
@@ -124,6 +128,36 @@ export interface LineItemsBlock {
   items: LineItem[];
 }
 
+/** A diagram block: Mermaid source, drawn and placed as an image. */
+export interface DiagramBlock {
+  type: "diagram";
+  format: "mermaid";
+  content: string;
+}
+
+/** A chart block: a chart of columns of a data set. blocks/chart.ts checks the fields per chart. */
+export interface ChartBlock {
+  type: "chart";
+  chart: "line" | "bar" | "pie" | "gauge" | "heatmap";
+  data: string;
+  title?: string;
+  category?: string;
+  series?: { column: string; label?: string }[];
+  value?: string;
+  x?: string;
+  y?: string;
+  min?: number;
+  max?: number;
+  label?: string;
+  area?: boolean;
+  stacked?: boolean;
+  horizontal?: boolean;
+  donut?: boolean;
+  labels?: boolean;
+  number?: NumberFormatSpec;
+  date?: DateFormatSpec;
+}
+
 /** A block that stands in a section or in a column of a columns block. */
 export type ContentBlock =
   | HeadingBlock
@@ -135,7 +169,9 @@ export type ContentBlock =
   | SvgBlock
   | AddressBlock
   | KeyValueBlock
-  | LineItemsBlock;
+  | LineItemsBlock
+  | DiagramBlock
+  | ChartBlock;
 
 /** A columns block: content blocks side by side. */
 export interface ColumnsBlock {
@@ -154,6 +190,7 @@ export interface CoverBlock {
   title: string;
   subtitle?: string;
   details?: KeyValuePair[];
+  logo?: Picture;
 }
 
 export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;

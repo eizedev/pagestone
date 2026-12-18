@@ -120,7 +120,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   images, the decision index (`decisions.ts`) and the copy step of the docs site. `build.ts` and
   `stage-package.ts` build the npm package and install it in a clean folder.
   `whole-change.ts` checks a pull request's whole-change section. `mutation.ts` runs the mutation
-  testing on trial ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
+  testing and `mutation-issue.ts` writes the weekly run's issue ([CONTRIBUTING.md](CONTRIBUTING.md#tests)).
 - `styles/` - Vale's project style and vocabulary.
 - `.github/` - the CI, mutation testing, release and docs workflows, issue forms, the pull request
   templates (the default one and `release.md`), CODEOWNERS, Dependabot.
@@ -142,10 +142,11 @@ that named it.
 [CONTRIBUTING.md](CONTRIBUTING.md#when-a-growth-guard-fails) says what to do when a guard fails.
 
 **Growth tolerance.** A growth alarm means: stop and check the whole change. Never squeeze lines or
-cut words only to pass a number. A pull request may raise the package's size budget
-(`PACKAGE_BUDGET_KIB` in `scripts/growth.ts`) by up to 10 % of its value on main, after measuring,
-and names the raise with its measurement in the whole-change check. A new or raised entry in the
-baseline, a changed limit or a larger raise waits for a maintainer's decision.
+cut words only to pass a number. A pull request may raise a size budget in `scripts/growth.ts`, the
+package's (`PACKAGE_BUDGET_KIB`) or the container image's (`IMAGE_BUDGET_MIB`), by up to 10 % of
+its value on main, after measuring. It names the raise with its measurement in the whole-change
+check. A new or raised entry in the baseline, a changed limit or a larger raise waits for a
+maintainer's decision.
 
 ## Hard rules
 

@@ -10,7 +10,27 @@ import {
   DEFAULT_SCHEMA_BASE,
   docsLink,
   resolveBranding,
+  type BrandingSettings,
 } from "../../src/engine/index.ts";
+
+/** Settings resolveBranding refuses: empty, a control character, too long, or no base address. */
+const REFUSED: BrandingSettings[] = [
+  { name: " " },
+  { name: "Acme\u001b[31m" },
+  { name: "x".repeat(65) },
+  { support: "a\nb" },
+  { docsUrl: "docs/" },
+  { docsUrl: "https://docs.example" },
+  { docsUrl: "ftp://docs.example/" },
+  { schemaBaseUrl: "javascript:alert(1)/" },
+  { docsUrl: "https://docs.example/a?b/" },
+  { docsUrl: "https://docs.example/#a/" },
+  { docsUrl: "https://user:secret@docs.example/" },
+  { webhookUserAgent: "Bérichte" },
+  { icon: "" },
+  { logo: " " },
+  { logo: "logo\u0000.png" },
+];
 
 suite("resolveBranding", () => {
   test("without settings is Pagestone's name, docs, schemas and issue tracker", () => {
@@ -39,29 +59,14 @@ suite("resolveBranding", () => {
     assert.equal(resolveBranding({ name: "\u2487".repeat(64) }).webhookUserAgent.length, 200);
   });
 
-  test("null switches the docs links, the icon and the support line off", () => {
-    const off = resolveBranding({ docsUrl: null, icon: null, support: null });
-    assert.deepEqual([off.docsUrl, off.icon, off.support], [null, null, null]);
+  test("null switches the docs links, the icon, the logo and the support line off", () => {
+    const off = resolveBranding({ docsUrl: null, icon: null, logo: null, support: null });
+    assert.deepEqual([off.docsUrl, off.icon, off.logo, off.support], [null, null, null, null]);
     assert.equal(docsLink(off, "concepts/printing/"), undefined);
   });
 
   test("refuses an empty value, a control character, a long one and an address it cannot build on", () => {
-    const refused = [
-      { name: " " },
-      { name: "Acme\u001b[31m" },
-      { name: "x".repeat(65) },
-      { support: "a\nb" },
-      { docsUrl: "docs/" },
-      { docsUrl: "https://docs.example" },
-      { docsUrl: "ftp://docs.example/" },
-      { schemaBaseUrl: "javascript:alert(1)/" },
-      { docsUrl: "https://docs.example/a?b/" },
-      { docsUrl: "https://docs.example/#a/" },
-      { docsUrl: "https://user:secret@docs.example/" },
-      { webhookUserAgent: "Bérichte" },
-      { icon: "" },
-    ];
-    for (const settings of refused) {
+    for (const settings of REFUSED) {
       assert.throws(() => resolveBranding(settings), BrandingError, JSON.stringify(settings));
     }
   });
@@ -74,8 +79,11 @@ suite("brandingFromEnvironment", () => {
       [BRANDING_VARIABLES.docsUrl]: "none",
       [BRANDING_VARIABLES.support]: "",
       [BRANDING_VARIABLES.pdfProducer]: "none",
+      [BRANDING_VARIABLES.logo]: " /srv/acme/logo.png ",
     };
     const settings = brandingFromEnvironment(env);
+    assert.equal(settings.logo, "/srv/acme/logo.png");
+    assert.equal(brandingFromEnvironment({ [BRANDING_VARIABLES.logo]: "none" }).logo, null);
     assert.equal(settings.name, "Acme");
     assert.equal(settings.docsUrl, null);
     assert.equal(settings.support, undefined);

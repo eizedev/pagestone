@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, pages, images, their pixels, diagrams, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
 ---
 
 # Limits
@@ -20,57 +20,98 @@ There are two layers:
 | Setting | Default | What it counts |
 | --- | --- | --- |
 | `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two cells for each key-value pair and each cover detail |
+| `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
+| `totalTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the sanitised HTML of all text blocks of the report |
 | `pages` | 100 | the pages of the PDF |
-| `images` | 20 | the image and SVG blocks of the report, also in a column of a `columns` block |
+| `images` | 20 | the image and SVG blocks of the report, and each cover's logo |
 | `totalImagePixels` | 50,000,000 | the pixels of all PNG and JPEG images of the report, width times height of each |
+| `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |
+| `charts` | 20 | the chart blocks of the report |
+| `chartValues` | 10,000 | the values all charts of the report draw: series times categories, heatmap cells, pie slices, a gauge's one value |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
-| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks of the report, 4 MiB |
+| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks and drawn diagrams of the report, 4 MiB |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
-  add up, also in a column. A table's cells are its rows times its columns, with the header and the total row. A
-  pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
-  table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
-  say, even where the table has fewer rows. A line items block's cells are its heading, lines and
-  sums, times its columns.
+  add up, also in a column. A table's cells are its rows times its columns, with the header and the
+  total row. A pivot's are the rows times the columns of its grid, headers included. A cell of a
+  text block's table that spans several columns or rows counts each of them, as its `colspan` and
+  `rowspan` say, even where the table has fewer rows. A line items block's cells are its heading,
+  lines and sums, times its columns.
+- **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
+  item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
+  before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
+  Chromium memory by its elements for short paragraphs, so the limit counts elements; long
+  paragraphs count by their bytes (below). The cells of a text block's tables count as printed cells
+  instead, and the rows that hold them count nowhere, so a text table keeps its reach of 20,000
+  cells. The table itself, its body and what a cell holds, such as a bold word, count as text
+  elements, and so does a row without cells. A text block holds far more elements within its
+  [own limits](text.md#limits) than the report may, and fails at the block that goes over.
+- **Text bytes.** Long paragraphs have few elements, but Chromium's memory still grows with their
+  bytes. So each text block also counts the bytes of its sanitised HTML, the text Chromium lays
+  out. A block may hold up to 1 MiB of HTML, so two such blocks reach the default.
 - **Pivots.** pivotkit's own limits on the groups it builds, the cells it aggregates and the cells
   of its table follow from the cells the budget has left. pivotkit aggregates a cell for every row
   and column group the rows pair, at each level of subtotal, so that limit is the printable pairs
   times those levels. So a pivot past the budget stops while pivotkit computes it, or before it
   builds its table. A view that collapses groups counts as if it showed them all.
-- **Pages.** Pagestone can only know the pages of a report once Chromium has laid it out. Chromium
-  then prints at most one page past the limit, and the job fails. So a report of 2,000 pages costs
-  no memory for printing its pages. Laying it out still costs memory, which the other limits
-  bound.
-- **Images and diagrams.** The blocks are counted before the first one renders. Each block type
-  names in one place what it counts, so a new type cannot leave the budget out. No block of a
-  report draws a diagram yet.
-- **Image pixels.** Each `image` block counts its pixels, read from its file's header before
-  anything decodes it. Unlike the count of images, they are counted as each block renders, since
-  only the file says them; Chromium is still not touched. 50 million pixels are two images at the
-  [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it counts as an
-  image, with its drawing cost and its bytes.
+- **Pages.** Pagestone knows the pages of a report exactly only once Chromium has laid it out, and
+  laying them out takes the memory the limit protects. So the rows of tables and pivots count
+  first. Each row that prints text is at least one line of the design's body text high, with its
+  padding. So the rows together fill at least so many pages of the template's page. A report
+  whose rows alone fill more than the limit fails at the table that took it over, before Chromium
+  is touched. Rows without text, a total row and rows in a `columns` block do not count, nor does
+  anything else of the report, so the count never says more than the report prints. A report
+  under it is checked again while printing: Chromium prints at most one page past the limit, and
+  the job fails.
+- **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
+  diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
+  chart, also in a column of a `columns` block. A cover with a logo, its own or the operator's,
+  counts as one image too. Each block type names in one place what it counts, so a new type cannot
+  leave the budget out, and the blocks are counted before the first one renders.
+- **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its file's
+  header before anything decodes it. Unlike the count of images, they are counted as each block
+  renders, since only the file says them; Chromium is still not touched. 50 million pixels are two
+  images at the [limit of one image](../reference/blocks.md#image). An SVG drawing has no pixels: it
+  counts as an image, with its drawing cost and its bytes.
+- **Image bytes.** The document carries each picture as text, and Node.js and Chromium hold that
+  text several times on its way to the print. So the bytes cost memory of their own, which the
+  pixels do not bound: a small picture that does not compress has few pixels and many bytes. Each
+  `image` block and each cover's logo counts the bytes of its file as it renders. 16 MiB hold one
+  picture at the [limit of one image](../reference/blocks.md#image) of 10 MiB. The bytes of SVG
+  drawings count against `totalSvgBytes` instead.
 - **Drawing cost.** A drawing's cost to print does not follow from its size: a few kilobytes of
   reused, filtered elements can take Chromium more memory than a page of tables. The SVG check
   weighs each drawing in units of one plain element drawn once, more for each filter, mask or
   pattern, as [its page](svg.md#drawing-cost) explains. One drawing may cost at most 50,000; the
   budget sums the costs of all SVG blocks, each counted once the check has weighed it. A drawing
   at 50,000 took Chromium about 0.2 GB to print on a laptop, so two such fit the memory of a job.
-- **SVG bytes.** The check of a drawing runs in Node.js and holds up every other job of the
-  server while it runs. Its time grows with the drawing's bytes, not with its cost: on a laptop,
-  the slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So
-  the bytes of all SVG blocks add up, each block counted before its check. 4 MiB are two drawings
-  at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An operator
-  who raises that limit past 4 MiB raises this one with it. The count of images bounds how many
-  SVG blocks a report has.
+- **SVG bytes.** The check of a drawing runs in Node.js and holds up every other job of the server
+  while it runs. Its time grows with the drawing's bytes, not with its cost: on a laptop, the
+  slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So the
+  bytes of these drawings add up, each counted before its check: every SVG block, and the SVG
+  Mermaid draws for every diagram, which runs through the same check. 4 MiB are two drawings at the
+  [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An operator who
+  raises that limit past 4 MiB raises this one with it. The counts of images and diagrams bound how
+  many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
+  bytes count once.
+- **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
+  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
+  Both take time that grows with the values the chart draws. So the values of all charts add up,
+  each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. It was
+  measured on a laptop with a bar chart and a heatmap at the limit of one chart, 10,000 values with
+  their labels. ECharts drew about 4 MiB of SVG for each, about 3 MiB after the check. Each took
+  about 0.3 to 0.75 seconds to draw and 1.7 to 2.4 seconds to check, about 0.4 to 0.6 seconds per
+  MiB. So the budget allows about one such chart, or the same values spread over several, in about 3
+  seconds. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from
 
 The defaults come from a measurement in a container: Linux with cgroup v2 and Docker, on arm64,
 with Node.js 24. It took the peak memory the container's cgroup recorded. Every number is
 approximate, and your server's numbers differ. The default of 20 images is not measured yet, and
-the pixels of images were measured on a laptop (below).
+the pixels and bytes of images and the elements of text were measured on a laptop (below).
 
 | Measured | About |
 | --- | --- |
@@ -88,6 +129,8 @@ print:
 - At 25,000 cells, a table of five columns laid out 132 pages, and one of ten columns 120. So at
   the cell limit, a table of five columns would print about 106 pages, and fails on the page limit
   first. The two limits measure much the same memory, seen two ways, so their costs do not add up.
+- A table of 20,000 rows of one column, within the cell limit, laid out 527 pages before the page
+  limit refused it. Counted from its rows, it fills at least 486, and fails before Chromium.
 - When a job ran out of memory under plain Docker, only Chromium's renderer was ended. Kubernetes
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
@@ -105,8 +148,60 @@ bytes per pixel, so a few large photos can take more than the slot. A measuremen
 So the default of 50 million pixels costs Chromium's renderer about 250 MiB on its own. Like the
 other limits, it is not added up with them, and a report at several limits at once has not been
 measured. Past two such images, the renderer grew little more on the laptop; a container on Linux
-has not confirmed that, so the default does not rely on it. The pixels do not bound the bytes of
-the image files, which a report also carries several times on its way to Chromium.
+has not confirmed that, so the default does not rely on it.
+
+The bytes of images were measured on the same laptop, with pictures of 2 MiB each that do not
+compress and have few pixels, so only their bytes cost memory. The peaks of Node.js and of all
+Chromium processes:
+
+| Image bytes | Node.js | Chromium |
+| --- | --- | --- |
+| none | about 300 MiB | about 420 MiB |
+| 8 MiB | about 420 MiB | about 565 MiB |
+| 16 MiB | about 520 MiB | about 755 MiB |
+
+Each MiB of image bytes took Node.js about 14 MiB and Chromium about 20 MiB. These are the sums of
+each process's resident memory, which count shared memory more than once, so they are upper bounds.
+At 16 MiB they add up to about 560 MiB, more than a job's slot of 512 MiB. At 32 MiB, the print ran
+past the job's time limit of 60 seconds. In a container, about 44 MiB of such pictures filled about
+1 GB, about 700 MiB above the container with nothing to print. That scales to about 255 MiB at 16
+MiB. So the default of 16 MiB lies between the container's figure and the laptop's upper bound,
+about one slot. A measurement in a container with the same pictures is still open
+([#181](https://github.com/eizedev/pagestone/issues/181)). The document also carries the SVG
+drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
+210 KB per drawing. The limits are not added up.
+
+For text, the pages bound printing but not laying out: Chromium lays out the whole document before
+it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
+about 280 MiB before. Each text block is Markdown of 250 KiB source, just under its limit, unless
+the row says otherwise:
+
+| Text blocks | Elements | HTML | Peak of all Chromium processes |
+| --- | --- | --- | --- |
+| 1 of 3,840 short paragraphs, 60 KiB source | 3,840 | 0.08 MiB | about 350 MiB |
+| 1 of short paragraphs | 16,000 | 0.34 MiB | about 550 MiB |
+| 4 of short paragraphs | 64,000 | 1.4 MiB | about 1,230 MiB |
+| 16 of short paragraphs | 256,000 | 5.4 MiB | about 3,710 MiB |
+| 4 of long paragraphs | about 670 | 0.97 MiB | about 390 MiB |
+| 16 of long paragraphs | about 2,700 | 3.9 MiB | about 580 MiB |
+| 64 of long paragraphs | about 10,750 | 15.6 MiB | about 1,390 MiB |
+| 64 of a single paragraph each | 64 | 15.6 MiB | about 1,340 MiB |
+
+Each of these failed on the page limit, but only after the layout. In the default template, even the
+block of 3,840 short paragraphs printed more than 100 pages. Paragraphs with links or bold words
+have more elements per page, so the default of 20,000 elements leaves room for 100 pages of such
+text. Plain short paragraphs reach the page limit first, which still fails after the layout, but at
+a cost the element limit bounds. Estimated from the row of 16,000 elements, 20,000 grow Chromium
+by about 330 MiB over what it takes before.
+
+Long paragraphs cost far less per byte than short ones. Chromium still grew by about 70 to 100 MiB
+per MiB of their HTML, more per byte in small reports, and blocks of a single paragraph each pass
+the element limit at any size. At the default of 100 pages, such prose holds less than 1 MiB of
+HTML: the four blocks of 0.97 MiB already failed on the page limit. So the default of 2 MiB leaves
+room for twice that and grows Chromium by about 150 to 170 MiB, between the rows of four and 16
+blocks. An operator who raises the pages may need to raise the text bytes too. The limits are not
+added up: a report near several of them at once may take more than the slot, and has not been
+measured. A container has not confirmed these numbers.
 
 An operator with more memory raises the limits, for example on a separate instance for large
 reports.
@@ -114,7 +209,8 @@ reports.
 ## A report over its budget
 
 Pagestone checks the budget while it renders the blocks, before the template runs and before
-Chromium is touched. Only the pages are checked while printing. A report over a limit fails with
+Chromium is touched. The pages are checked then from the rows of tables, and again while
+printing. A report over a limit fails with
 `report-too-large`:
 
 ```json
@@ -131,15 +227,15 @@ Chromium is touched. Only the pages are checked while printing. A report over a 
 | `budget.setting` | the setting an operator raises |
 | `budget.limit` | its value |
 | `budget.counted` | what was counted when the count went over: at least this many, since counting stops at the first block or page over the limit |
-| `path` | the block that took the report over the limit; none for pages |
+| `path` | the block that took the report over the limit; none for pages counted while printing |
 
 Print less of the data, such as with a table's `limit`, or split the report into several.
 
 ## The limits of each block
 
 Each block has limits of its own as well. They are set to fit the budget: by default, no single
-block prints more than the whole report may. An operator who raises the budget may need to raise
-these too.
+block prints more cells than the whole report may. A text block can hold more elements than the
+budget allows, and fails on it. An operator who raises the budget may need to raise these too.
 
 | Limit | Default | Why |
 | --- | --- | --- |
@@ -152,14 +248,27 @@ these too.
 
 The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) say more about each.
 
+## The size of a request
+
+A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
+such as a large log, costs no memory. The command line holds a request file to the same bound
+([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
+([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
+under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
+
 ## Setting the limits
 
-The limits are the operator's. A request cannot change them. The settings of the server's
-configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
-command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
-`blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts. A block limit must be a whole number of at least 1. A wrong value or an
-unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+The limits are the operator's. A request cannot change them. The settings set the size of a
+request, the time of a render, the print budget and the limits of each block, in a configuration
+file or in environment variables. The command line reads them, and the REST server will read the
+same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+[configuration](../reference/configuration.md) lists each with its key, its environment variable
+and its default. A budget limit
+must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
+be a whole number of at least 1. Code that calls the engine's
+`renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
+name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
@@ -172,4 +281,4 @@ Each step has limits on the page of its topic:
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
 - [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
 - [templates](templates.md#limits): time, memory and output of the template's worker
-- [schemas](../reference/schemas.md#limits): the size of the request itself
+- [schemas](../reference/schemas.md#limits): the nesting, values and lists of each document of a request

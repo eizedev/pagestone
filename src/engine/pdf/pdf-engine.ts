@@ -1,10 +1,14 @@
 // The PDF engine prints a finished HTML document to PDF. Chromium is the one built-in engine
-// (chromium/); another one, such as a Gotenberg adapter (#55), implements the same interface.
+// (chromium/); another one, such as a Gotenberg adapter (#55), implements the same interface. Its
+// factory returns the engine wrapped in finished() (finished-engine.ts), the check of every PDF:
+// test/engine/pdf/factories.test.ts fails for an engine factory exported from index.ts that does not.
 
 /** What went wrong in a PDF engine. */
 export type PdfEngineErrorCode =
   /** The browser did not start, for example because it is not installed. */
   | "launch"
+  /** The browser did not start because the host does not let it set up its sandbox. */
+  | "sandbox"
   /** The browser would run without its sandbox or with a background service on. */
   | "unsafe"
   /** The document tried to leave the print page, for example with a meta refresh. */

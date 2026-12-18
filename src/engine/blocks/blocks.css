@@ -34,6 +34,45 @@ h3.ps-heading {
 .ps-kpi-missed {
   border-left-color: var(--ps-color-status-bad);
 }
+/* the mark stays on the line of the number it follows */
+.ps-kpi-deviation {
+  white-space: nowrap;
+}
+/* a check for a met target, a cross for a missed one, drawn in the target's text colour, so the
+   state reads without colour and needs no font */
+.ps-kpi-mark {
+  display: inline-block;
+  position: relative;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-start: 0.4em;
+  vertical-align: -0.05em;
+}
+.ps-kpi-mark::before,
+.ps-kpi-mark::after {
+  content: "";
+  position: absolute;
+}
+.ps-kpi-met .ps-kpi-mark::before {
+  left: 0.28em;
+  top: 0;
+  width: 0.25em;
+  height: 0.55em;
+  border: solid currentColor;
+  border-width: 0 0.14em 0.14em 0;
+  transform: rotate(45deg);
+}
+.ps-kpi-missed .ps-kpi-mark::before,
+.ps-kpi-missed .ps-kpi-mark::after {
+  left: 0.34em;
+  top: 0;
+  height: 0.8em;
+  border-left: 0.14em solid currentColor;
+  transform: rotate(45deg);
+}
+.ps-kpi-missed .ps-kpi-mark::after {
+  transform: rotate(-45deg);
+}
 .ps-kpi-label,
 .ps-kpi-target {
   font-size: var(--ps-font-size-small);
@@ -70,6 +109,18 @@ h3.ps-heading {
 .ps-table tr {
   break-inside: avoid;
 }
+/*
+ * a table starts and ends with at least three rows on a page, its total row among the last ones;
+ * the heading before it keeps with it (above). Every chunk of a long table (table/print.ts) keeps
+ * its first three rows with its header, so a header repeated where a chunk starts never stands
+ * alone at the foot of a page. Chromium follows break-before on table rows;
+ * test/engine/blocks/table-break.test.ts prints both. The three is KEPT_ROWS in table/print.ts,
+ * which keeps a last chunk from being shorter.
+ */
+.ps-table table tbody tr:nth-child(-n + 3),
+.ps-table table:last-child tbody tr:nth-last-child(-n + 2) {
+  break-before: avoid;
+}
 .ps-table .ps-number {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -82,6 +133,17 @@ h3.ps-heading {
 .ps-pivot-subtotal td,
 .ps-table .ps-pivot-total {
   font-weight: var(--ps-font-weight-bold);
+}
+
+/* a chart at the size it was drawn at, scaled down to the room it has, in a column too */
+.ps-chart {
+  margin: 0 0 var(--ps-space-4);
+  break-inside: avoid;
+}
+.ps-chart svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 /* a picture or drawing at its own size, never wider than its room nor taller than a page */
@@ -160,8 +222,8 @@ h3.ps-heading {
 
 /*
  * A cover on a page of its own: the CSS page ps-cover, which a template may style with
- * `@page ps-cover`. The title stands at the top, the details at the foot of the page. At least a
- * page high, not exactly: a cover with more details than fit goes on over the next page.
+ * `@page ps-cover`. The logo and the title stand at the top, the details at the foot of the page.
+ * At least a page high, not exactly: a cover with more details than fit goes on over the next page.
  */
 .ps-cover {
   page: ps-cover;
@@ -172,6 +234,13 @@ h3.ps-heading {
   box-sizing: border-box;
   padding: var(--ps-space-6) 0;
   break-after: page;
+}
+/* the cover's logo above the title, in its proportions within the frame of the logo tokens */
+.ps-cover-logo {
+  display: block;
+  max-width: var(--ps-logo-width);
+  max-height: var(--ps-logo-height);
+  margin: 0 0 var(--ps-space-6);
 }
 .ps-cover-title {
   font-size: var(--ps-font-size-cover);

@@ -1,6 +1,7 @@
 // The page blocks: a page break, and a cover on a page of its own.
 import { blockType, object, text } from "../build.ts";
 import { LIMITS } from "../limits.ts";
+import { logo } from "./image.ts";
 import { keyValuePair } from "./keyvalue.ts";
 
 export const pagebreak = object(
@@ -10,7 +11,7 @@ export const pagebreak = object(
 );
 
 export const cover = object(
-  "A cover page: a title, a subtitle and details such as the date, on a page of their own.",
+  "A cover page: a logo, a title, a subtitle and details such as the date, on a page of their own.",
   {
     type: blockType("cover"),
     title: { ...text("The title on the cover.", LIMITS.title), minLength: 1 },
@@ -21,6 +22,7 @@ export const cover = object(
       maxItems: LIMITS.keyValues,
       items: keyValuePair,
     },
+    logo,
   },
   ["type", "title"],
 );

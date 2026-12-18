@@ -85,6 +85,25 @@ export interface HeatmapChart extends Titled {
 /** A chart, by its type. */
 export type ChartSpec = LineChart | BarChart | PieChart | GaugeChart | HeatmapChart;
 
+/**
+ * The values a chart draws, each at least one shape: series times categories, a heatmap's cells,
+ * a pie's slices, a gauge's one value. ECharts' layout and the SVG check both take time that grows
+ * with them.
+ */
+export function chartValues(chart: ChartSpec): number {
+  switch (chart.type) {
+    case "line":
+    case "bar":
+      return chart.series.length * chart.categories.length;
+    case "heatmap":
+      return chart.x.length * chart.y.length;
+    case "pie":
+      return chart.slices.length;
+    case "gauge":
+      return 1;
+  }
+}
+
 /** The chart types Pagestone draws. */
 export type ChartType = ChartSpec["type"];
 

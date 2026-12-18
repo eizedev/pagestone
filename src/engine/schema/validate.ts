@@ -280,7 +280,7 @@ export function validateTokens(document: unknown): Validation<TokenDocument> {
 /**
  * Checks a render request, with its report, its design tokens, its data sets and its locale. A
  * data set's inline content has no length limit here: the data limits bound it when it is read
- * (data/sets.ts). Check only a request whose size the server has already bounded (#30).
+ * (data/sets.ts). Check only a request whose size is already bounded (REQUEST_BYTES).
  */
 export function validateRequest(document: unknown): Validation<RenderRequest> {
   return check(REQUEST_FILE, document, "/tokens");
