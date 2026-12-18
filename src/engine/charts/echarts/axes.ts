@@ -7,6 +7,9 @@ import { LABEL_MARGIN, type Context, type Extent } from "./options.ts";
 
 type Cartesian = LineChart | BarChart;
 
+/** The ends of the value axis the caller set, where they hold every value. */
+type Ends = { min?: number; max?: number };
+
 /** Whether the value axis runs across the chart, as beside horizontal bars. */
 export const horizontalBars = (chart: Cartesian) =>
   chart.type === "bar" && chart.horizontal === true;
@@ -17,6 +20,8 @@ export const horizontalBars = (chart: Cartesian) =>
  */
 export function spanOf(chart: Cartesian, values: Extent, auto: Extent): Extent {
   const { min, max } = chart.valueAxis ?? {};
+  // a chart without values draws no axis to set
+  if (!(values.min <= values.max)) return auto;
   return {
     min: min === undefined ? auto.min : Math.min(min, values.min),
     max: max === undefined ? auto.max : Math.max(max, values.max),
@@ -27,12 +32,32 @@ export function spanOf(chart: Cartesian, values: Extent, auto: Extent): Extent {
  * The ends ECharts' axis takes as they are: those the caller set that hold every value. An end a
  * value passes, or one not set, ECharts rounds out to its steps.
  */
-export function fixedEnds(chart: Cartesian, values: Extent): { min?: number; max?: number } {
+export function fixedEnds(chart: Cartesian, values: Extent): Ends {
   const { min, max } = chart.valueAxis ?? {};
+  if (!(values.min <= values.max)) return {};
   return {
     ...(min !== undefined && min <= values.min ? { min } : {}),
     ...(max !== undefined && max >= values.max ? { max } : {}),
   };
+}
+
+/**
+ * The labels of an axis from `start` to `end` with ends the caller set: ECharts' steps, less those
+ * within half a step of a set end, and the set ends. ECharts would hide the label of an end that
+ * touches a step's, often the end's own.
+ */
+export function endLabels(ends: Ends, start: number, end: number, step: number): number[] {
+  const near = (value: number, to: number | undefined) =>
+    to !== undefined && Math.abs(value - to) < step / 2;
+  const steps: number[] = [];
+  for (let k = Math.ceil(start / step - 1e-9); k * step <= end + step * 1e-9; k += 1) {
+    if (!near(k * step, ends.min) && !near(k * step, ends.max)) steps.push(k * step);
+  }
+  return [
+    ...(ends.min === undefined ? [] : [ends.min]),
+    ...steps,
+    ...(ends.max === undefined ? [] : [ends.max]),
+  ];
 }
 
 /** The most fraction digits endDigits counts: a set end is a round number, rarely finer. */
@@ -51,8 +76,7 @@ function digitsOf(value: number | undefined): number {
  * The fraction digits the ends the caller set need, so that an end off ECharts' steps, such as 1.5
  * below a label 2, prints as itself and not rounded onto its neighbour.
  */
-export const endDigits = ({ min, max }: { min?: number; max?: number }): number =>
-  Math.max(digitsOf(min), digitsOf(max));
+export const endDigits = ({ min, max }: Ends): number => Math.max(digitsOf(min), digitsOf(max));
 
 /** Whether a title prints anything: an empty one, or one of spaces, is none and takes no room. */
 const shown = (title: string | undefined) => title !== undefined && title.trim() !== "";

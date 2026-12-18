@@ -166,8 +166,18 @@ suite("the ends of the value axis", () => {
   });
 
   test("always print, a step label close to them gives way", async () => {
-    const shown = texts(await render(line([60, 80, 100], { valueAxis: { min: 49 } })));
-    assert.equal(shown.at(0), "49", shown.join(", "));
+    const low = texts(await render(line([60, 80, 100], { valueAxis: { min: 49 } })));
+    assert.deepEqual(low.slice(0, 2), ["49", "60"], low.join(", "));
+    const high = texts(await render(line([60, 80, 100], { valueAxis: { max: 101 } })));
+    assert.ok(high.includes("101") && !high.includes("100"), high.join(", "));
+  });
+
+  test("set no axis of a chart without values", async () => {
+    const empty = { type: "line", categories, series: [{ name: "s", values: [null, null, null] }] };
+    const plain = await render(empty);
+    for (const valueAxis of [{ min: 5 }, { max: 9 }, { min: 5, max: 9 }]) {
+      assert.equal(await render({ ...empty, valueAxis }), plain, JSON.stringify(valueAxis));
+    }
   });
 
   test("give way to a value beyond them: it extends the axis", async () => {

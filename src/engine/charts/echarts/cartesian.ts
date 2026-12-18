@@ -10,6 +10,7 @@ import {
   axisTitle,
   brokenFoot,
   endDigits,
+  endLabels,
   fixedEnds,
   horizontalBars,
   spanOf,
@@ -336,7 +337,14 @@ function axes(ctx: Context, chart: LineChart | BarChart, rows: number, span: Ext
     band,
     broken,
     value: {
-      ...valueAxis(ctx, fitted, digits, ends),
+      ...valueAxis(
+        ctx,
+        fitted,
+        digits,
+        ends.min === undefined && ends.max === undefined
+          ? undefined
+          : endLabels(ends, start, end, step),
+      ),
       ...ends,
       ...axisTitle(ctx, chart.valueAxis?.title, { up: !horizontal, width: across }),
     },

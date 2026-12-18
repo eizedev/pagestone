@@ -76,7 +76,8 @@ Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails
 at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
 a small break mark at its foot shows that the lowest grid line is not zero.
 
-An end set with `min` or `max` always has its label; a step label too close to it gives way.
+An end set with `min` or `max` has its label. A step label less than half a step from it gives
+way, so 49 stands below 60 rather than beside 50.
 
 #### Axis titles
 
