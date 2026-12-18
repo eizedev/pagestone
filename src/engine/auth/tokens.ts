@@ -47,11 +47,14 @@ export function tokenHash(token: string): Buffer {
   return createHash("sha256").update(token, "utf8").digest();
 }
 
-/** The bytes of an entry's `sha256`, or undefined when it is no base64url of 32 bytes. */
+/**
+ * The bytes of an entry's `sha256`, or undefined when it is no base64url of 32 bytes as the
+ * hash is written: one spelling per hash, so two entries cannot hold the same hash in two ways.
+ */
 export function hashBytes(sha256: string): Buffer | undefined {
   if (!/^[A-Za-z0-9_-]{43}$/.test(sha256)) return undefined;
   const bytes = Buffer.from(sha256, "base64url");
-  return bytes.length === HASH_BYTES ? bytes : undefined;
+  return bytes.length === HASH_BYTES && bytes.toString("base64url") === sha256 ? bytes : undefined;
 }
 
 /** Whether `value` is a day of the calendar written `YYYY-MM-DD`. */
@@ -72,6 +75,7 @@ export function isExpired(entry: TokenEntry, now: Date): boolean {
 /** What is wrong with a name, or undefined for a good one. */
 export function nameProblem(name: unknown): string | undefined {
   if (typeof name !== "string" || name.trim() === "") return "has no name.";
+  if (name !== name.trim()) return "has a name that starts or ends with a space.";
   if (name.length > TOKEN_NAME_LENGTH || name !== name.replace(UNPRINTABLE, "")) {
     return `has a name that is not one printable line of at most ${String(TOKEN_NAME_LENGTH)} characters.`;
   }

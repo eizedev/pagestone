@@ -59,10 +59,13 @@ function goneSignal(response: ServerResponse): AbortSignal {
 
 type Handler = (message: IncomingMessage, response: ServerResponse, routes: Routes) => unknown;
 
-/** A route: its method, the scope a token needs for it (none for an open route), its answer. */
+/**
+ * A route: its method, the scope a token needs for it, and its answer. The scope is required, so a
+ * new route is open only when it says so.
+ */
 interface Route {
   readonly method: "GET" | "POST";
-  readonly scope?: Scope;
+  readonly scope: Scope | "open";
   readonly handle: Handler;
 }
 
@@ -94,18 +97,21 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
   "/v1/openapi.json": {
     method: "GET",
+    scope: "open",
     handle: (_message, response, routes) => {
       json(response, 200, routes.openapi);
     },
   },
   "/healthz": {
     method: "GET",
+    scope: "open",
     handle: (_message, response) => {
       json(response, 200, { status: "ok" });
     },
   },
   "/readyz": {
     method: "GET",
+    scope: "open",
     handle: (_message, response, routes) => {
       const because = notReadyBecause(routes.ready);
       if (because === undefined) json(response, 200, { status: "ready" });
@@ -152,7 +158,7 @@ export async function handle(
         { allow: route.method },
       );
     }
-    if (route.scope !== undefined) authorize(message, routes.signIn, route.scope);
+    if (route.scope !== "open") authorize(message, routes.signIn, route.scope);
     await route.handle(message, response, routes);
   } catch (error) {
     if (response.headersSent) {

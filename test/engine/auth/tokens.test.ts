@@ -39,7 +39,12 @@ test("a new token is 32 random bytes in base64url, and its hash is SHA-256", () 
 });
 
 test("a hash must be base64url of 32 bytes", () => {
-  for (const wrong of ["", "abc", `${hashOf("x")}A`, hashOf("x").replace(/^./, "+")]) {
+  // the same 32 bytes with the two unused bits of the last character set: another spelling
+  const hash = hashOf("x");
+  const last = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const respelled = hash.slice(0, -1) + (last[last.indexOf(hash.slice(-1)) + 1] ?? "");
+  assert.deepEqual(Buffer.from(respelled, "base64url"), Buffer.from(hash, "base64url"));
+  for (const wrong of ["", "abc", `${hash}A`, hash.replace(/^./, "+"), respelled]) {
     assert.equal(hashBytes(wrong), undefined, wrong);
   }
 });
@@ -89,6 +94,7 @@ test("refuses every other entry that is not as described, naming it by its place
       "Token 1 has a field that is not name, sha256, scopes or expires.",
     ],
     [[entry({ name: "" })], "Token 1 has no name."],
+    [[entry({ name: "reports " })], "Token 1 has a name that starts or ends with a space."],
     [
       [entry({ name: "a\nb" })],
       "Token 1 has a name that is not one printable line of at most 64 characters.",

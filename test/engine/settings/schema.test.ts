@@ -77,6 +77,8 @@ test("takes the token entries the check takes, and refuses those it refuses", ()
     [{ ...entry, token: "a token" }],
     [{ ...entry, sha256: "short" }],
     [{ ...entry, name: "" }],
+    [{ ...entry, name: " reports" }],
+    [{ ...entry, sha256: `${entry.sha256.slice(0, -1)}B` }],
     [{ ...entry, name: "a".repeat(65) }],
     [{ ...entry, expires: "30.06.2027" }],
     [{ name: "reports", sha256: entry.sha256 }],

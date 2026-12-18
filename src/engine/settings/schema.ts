@@ -29,11 +29,13 @@ const TOKEN_ENTRY = {
       type: "string",
       minLength: 1,
       maxLength: TOKEN_NAME_LENGTH,
+      pattern: "^\\S(.*\\S)?$",
       description: "Unique. It names the caller in the log and owns its jobs.",
     },
     sha256: {
       type: "string",
-      pattern: "^[A-Za-z0-9_-]{43}$",
+      // the last character holds 4 bits of the hash and 2 unused ones, which are 0
+      pattern: "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
       description: "The SHA-256 of the token in base64url, as the command token new prints it.",
     },
     scopes: {

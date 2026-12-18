@@ -51,8 +51,10 @@ Add this entry to auth.tokens in the configuration file, then restart the server
 }
 ```
 
-With `--json`, it writes `{ "token": ..., "entry": ... }` as one line instead. It writes no file,
-reads no configuration and needs no network. A token is 32 random bytes in base64url, 43
+With `--json`, it writes `{ "token": ..., "entry": ... }` as one line instead, for a script that
+puts the token into a secret store. The token goes to standard output, so do not run the command
+where output is logged, such as in a CI job. It writes no file, reads no configuration and needs
+no network. A token is 32 random bytes in base64url, 43
 characters. Nobody can guess one, so a fast hash is safe to keep in the file. The server never
 stores the token itself, so a lost token cannot be shown again: make a new one.
 
@@ -127,8 +129,9 @@ ends the renders that run.
 - **Expiry.** A token is valid through its last day, in UTC, and gets 401 from the next day on. At
   the start, the server writes one line to standard error for each expired entry, with its name,
   and starts. Remove or renew the entry.
-- **Rotation.** Make a new token under a new name, such as `reports-2027`, add its entry with the
-  same scopes and restart. Give the new token to the application, then remove the old entry and
-  restart again. To replace a token at once instead, put the new hash into the old entry and
-  restart: the old token gets 401 from then on.
+- **Rotation without a gap.** Make a new token under a new name, such as `reports-2027`, add its
+  entry with the same scopes and restart. Give the new token to the application, then remove the
+  old entry and restart again. Names are unique, so the new entry needs a name of its own.
+- **Replacement at once.** Put the new hash into the old entry and restart. The old token gets
+  401 from then on, also where the application has not switched yet.
 - **Removal.** Remove the entry and restart. The token gets 401 from then on.

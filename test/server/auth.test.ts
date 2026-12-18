@@ -24,7 +24,7 @@ function configWith(tokens: unknown, file = "config.json"): string {
 const sha256 = (token: string) => tokenHash(token).toString("base64url");
 
 /** The tokens the server knows: one for each case a caller can be in. */
-const TOKENS = { render: newToken(), none: newToken(), old: newToken() };
+const TOKENS = { render: newToken(), none: newToken(), old: newToken(), last: newToken() };
 
 /** Sends the invoice to `path` with `headers`. */
 function post(running: Started, path: string, headers: Record<string, string> = {}) {
@@ -46,6 +46,7 @@ suite("a server with tokens lets through", () => {
       { name: "reports", sha256: sha256(TOKENS.render), scopes: ["render"] },
       { name: "no-scope", sha256: sha256(TOKENS.none), scopes: [] },
       { name: "old", sha256: sha256(TOKENS.old), scopes: ["render"], expires: "2000-01-31" },
+      { name: "last", sha256: sha256(TOKENS.last), scopes: ["render"], expires: "2999-12-31" },
     ]);
     running = await started({ PAGESTONE_CONFIG: config });
   });
@@ -61,6 +62,11 @@ suite("a server with tokens lets through", () => {
       assert.equal(response.status, 200, path);
       await response.arrayBuffer();
     }
+  });
+
+  test("takes the token of any entry, the last one too, before its last day", async () => {
+    const response = await post(running, "/v1/validate", bearer(TOKENS.last));
+    assert.equal(response.status, 200);
   });
 
   test("takes the scheme in any case", async () => {
@@ -126,7 +132,10 @@ suite("a server with tokens refuses", () => {
         response.headers.get("www-authenticate"),
         'Bearer error="insufficient_scope", scope="render"',
       );
-      const body = (await response.json()) as { status: number; code: string; scope: string };
+      const text = await response.text();
+      // the answer names neither the token nor its hash
+      assert.ok(!text.includes(TOKENS.none) && !text.includes(sha256(TOKENS.none)));
+      const body = JSON.parse(text) as { status: number; code: string; scope: string };
       assert.deepEqual([body.status, body.code, body.scope], [403, "insufficient-scope", "render"]);
     }
   });

@@ -24,12 +24,12 @@ export interface SignIn {
 export function signInOf(tokens: readonly TokenEntry[] | null): SignIn | undefined {
   if (tokens === null) return undefined;
   return {
-    keys: tokens.map((entry) => ({
-      entry,
-      // the check of the settings let only a hash of 32 bytes through
-      hash: hashBytes(entry.sha256) ?? Buffer.alloc(32),
-      scopes: new Set(entry.scopes),
-    })),
+    keys: tokens.map((entry) => {
+      const hash = hashBytes(entry.sha256);
+      // the check of the settings lets only a hash of 32 bytes through
+      if (hash === undefined) throw new RangeError(`the token ${entry.name} has no checked hash`);
+      return { entry, hash, scopes: new Set(entry.scopes) };
+    }),
   };
 }
 
