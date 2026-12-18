@@ -23,7 +23,7 @@ every installation: match on the code, not on the message. This page lists every
 
 A warning has the fields of an error's item: `code`, `message`, `path` where it knows the place in
 the request, such as `/report/sections/0/blocks/2/category`, `hint`, and `docs`, the link to its
-entry here (left out when docs links are off). No warning holds a value from the data.
+entry here (left out when docs links are off). No warning holds a value from the data; a count, such as how many labels an axis skipped, may appear.
 
 | Where | How the warnings arrive |
 | --- | --- |

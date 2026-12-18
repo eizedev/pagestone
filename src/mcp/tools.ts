@@ -199,13 +199,19 @@ const warningLine = ({ code, path, message, hint }: RenderWarning) =>
  * hear of them, and one line each with its code, place and hint. Undefined without warnings.
  */
 function warningsText(value: object): string | undefined {
-  const warnings = "warnings" in value ? (value.warnings as readonly RenderWarning[]) : [];
+  // a job that stopped on its warnings has them in its problem
+  const problem =
+    "problem" in value ? (value.problem as { warnings?: unknown } | undefined) : undefined;
+  const stopped = (problem?.warnings ?? []) as readonly RenderWarning[];
+  const warnings = "warnings" in value ? (value.warnings as readonly RenderWarning[]) : stopped;
   if (warnings.length === 0) return undefined;
   const count = `${String(warnings.length)} warning${warnings.length === 1 ? "" : "s"}`;
   const lead =
     "valid" in value
       ? `Valid, but it would print with ${count}. Fix the request, or tell the user before rendering it:`
-      : `Printed with ${count}. Check them and tell the user before using the PDF:`;
+      : warnings === stopped
+        ? `The job stopped on ${count} and printed nothing. Fix the request, or tell the user:`
+        : `Printed with ${count}. Check them and tell the user before using the PDF:`;
   const lines = warnings.map(warningLine);
   return [lead, ...lines].join("\n");
 }
