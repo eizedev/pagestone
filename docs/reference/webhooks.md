@@ -113,9 +113,10 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
   callers take turns, so one whose receivers are slow holds up no other caller. Without sign-in,
   all callers are one, as for the jobs' limits.
 - At most 2 host names are looked up at once, through the system's resolver, which reads
-  `/etc/hosts`. A lookup holds a thread the server shares with its file access until the resolver
-  answers, also past the attempt's time limit. An attempt that finds both busy is tried again
-  later, as when the resolver cannot answer now.
+  `/etc/hosts`. A lookup holds one of the threads the server's file access uses until the resolver
+  answers, also past the attempt's time limit. Further attempts wait their turn within their own
+  time limit; an attempt still waiting when it runs out is tried again like any other timeout.
+  These 2 of the 4 threads Node.js has by default (`UV_THREADPOOL_SIZE`) leave the rest free.
 - A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
   `jobs.ttlMs`, drops the attempts still to come; one already under way ends on its own. With a
   `jobs.ttlMs` under about 16 minutes, the job can expire before its last attempt.
