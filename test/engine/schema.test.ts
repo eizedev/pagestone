@@ -142,7 +142,7 @@ suite("docs", () => {
   test("the error example is what validation returns", async () => {
     const report = {
       schemaVersion: 1,
-      sections: [{ blocks: [{ type: "heading", text: "Overview", level: 4 }, { type: "chart" }] }],
+      sections: [{ blocks: [{ type: "heading", text: "Overview", level: 4 }, { type: "map" }] }],
     };
     const shown = (await jsonBlocks("docs/reference/schemas.md")).find(Array.isArray);
     assert.deepEqual(validateReport(report), { valid: false, errors: shown });

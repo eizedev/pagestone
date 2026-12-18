@@ -143,8 +143,12 @@ function checkedSvg(svg: string, id: string): string {
   }
 }
 
-/** The SVG of a chart, or a ChartError for a chart or option it refuses. */
-function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
+/**
+ * The SVG of a chart, or a ChartError for a chart or option it refuses. ECharts draws on the
+ * server in one synchronous call, so a chart block renders with the other blocks; echartsRenderer
+ * gives the same behind the Renderer interface.
+ */
+export function renderChart(input: ChartSpec, options: ChartRenderOptions): string {
   const limits = chartLimits(options.limits);
   const width = size(options.width, "width");
   const height = size(options.height, "height");

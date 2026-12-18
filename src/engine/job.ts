@@ -23,6 +23,8 @@ export const JOB_LIMITS: JobLimits = Object.freeze({ timeoutMs: 60_000 });
 export type JobStep =
   /** Reading the data sets. */
   | "data"
+  /** Drawing the report's diagrams, each in a page of its own. */
+  | "diagrams"
   /** Rendering the report's blocks to HTML. */
   | "blocks"
   /** Rendering the document from its template, in a worker. */
@@ -32,6 +34,7 @@ export type JobStep =
 
 const DOING: Record<JobStep, string> = {
   data: "reading the data",
+  diagrams: "drawing the diagrams",
   blocks: "rendering the blocks",
   template: "rendering the template",
   print: "printing the PDF",
