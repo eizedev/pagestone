@@ -28,7 +28,7 @@ test("lists every wrong key and value, each with the file and the key", () => {
   );
   assert.deepEqual(linesOf(layer), [
     "the configuration file, limit: There is no such setting. Did you mean limits?",
-    "the configuration file, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?",
+    "the configuration file, limits.budget.page: There is no such setting. Did you mean pages?",
     'the configuration file, limits.budget.pages: "200" is not a whole number of at least 0.',
     "the configuration file, limits.budget.images: 1.5 is not a whole number of at least 0.",
     "the configuration file, limits.budget.charts: -1 is not a whole number of at least 0.",
@@ -72,5 +72,16 @@ test("shows a wrong name short and without control characters", () => {
   );
   assert.deepEqual(linesOf(layer), [
     `the configuration file, [2J${"x".repeat(77)}...: There is no such setting.`,
+  ]);
+});
+
+test("suggests a name of the same group, as the file writes it", () => {
+  const layer = settingsFromObject(
+    { limits: { budgets: {}, block: { tableRow: 1 } } },
+    "the configuration file",
+  );
+  assert.deepEqual(linesOf(layer), [
+    "the configuration file, limits.budgets: There is no such setting. Did you mean budget?",
+    "the configuration file, limits.block.tableRow: There is no such setting. Did you mean tableRows?",
   ]);
 });

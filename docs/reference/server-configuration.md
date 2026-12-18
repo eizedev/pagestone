@@ -5,15 +5,17 @@ description: Every setting of the server - its key, environment variable, defaul
 
 # Server configuration
 
+!!! note "Not read yet"
+
+    The settings and their check exist, but no command reads them yet. The REST server
+    ([#31](https://github.com/eizedev/pagestone/issues/31)) is the first to read them. Until then,
+    setting a variable changes nothing, and the command line renders with the defaults.
+
 The settings of the server are the operator's. A request cannot change them. Today they are the
 limits of a render: the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
 [limits of each block](../concepts/limits.md#the-limits-of-each-block). The settings that follow
 are listed in [#237](https://github.com/eizedev/pagestone/issues/237).
-
-The settings and their check exist, but no command reads them yet. The REST server
-([#31](https://github.com/eizedev/pagestone/issues/31)) is the first to read them. Until then,
-setting a variable changes nothing, and the command line renders with the defaults.
 
 Each key has an environment variable made from it: `PAGESTONE_`, then the key in capitals with an
 underscore between its words and parts. So `limits.budget.totalImagePixels` is
@@ -63,12 +65,13 @@ set (the variable, or the file and the key in it) and what is allowed:
 ```text
 The server does not start: 2 settings are wrong.
 PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.
-the configuration file, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?
+the configuration file, limits.budget.page: There is no such setting. Did you mean pages?
 ```
 
 - An empty variable, or one of only spaces, counts as not set.
 - A variable that starts with `PAGESTONE_LIMITS_` but names no setting is a problem, so a typo
-  does not leave a limit at its default unnoticed.
+  after the prefix does not leave a limit at its default unnoticed. Other `PAGESTONE_` variables
+  are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

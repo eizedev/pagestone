@@ -126,7 +126,7 @@ suite("the start", () => {
       written,
       [
         "The server does not start: 2 settings are wrong.",
-        "the configuration file, limits.budget.page: There is no such setting. Did you mean limits.budget.pages?",
+        "the configuration file, limits.budget.page: There is no such setting. Did you mean pages?",
         'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
         "",
       ].join("\n"),

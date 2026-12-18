@@ -155,6 +155,7 @@ export function renderOptionsOf(
 ): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
   return {
     timeoutMs: settings.jobTimeoutMs,
+    // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,
   };

@@ -106,6 +106,14 @@ const GROUPS = new Set(
   ),
 );
 
+/** The names a file may use directly inside the group `prefix` ("" for the top): what to suggest. */
+function namesIn(prefix: string): string[] {
+  const start = prefix === "" ? "" : `${prefix}.`;
+  return [...BY_KEY.keys(), ...GROUPS]
+    .filter((key) => key.startsWith(start) && !key.slice(start.length).includes("."))
+    .map((key) => key.slice(start.length));
+}
+
 /**
  * The settings of a parsed configuration file, named `source` in problems. Its keys nest as the
  * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level. This
@@ -128,11 +136,8 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
         else
           problems.push({ source: at, message: `${shown(value)} is not an object of settings.` });
       } else if (setting === undefined) {
-        const known = [...BY_KEY.keys(), ...GROUPS];
-        problems.push({
-          source: at,
-          message: `There is no such setting.${didYouMean(key, known)}`,
-        });
+        const message = `There is no such setting.${didYouMean(name, namesIn(prefix))}`;
+        problems.push({ source: at, message });
       } else {
         const wrong =
           typeof value === "number"
