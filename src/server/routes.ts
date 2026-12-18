@@ -23,7 +23,7 @@ import {
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
-import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
+import { HttpProblem, problemOf, problemOfError, type Problem } from "./problem.ts";
 import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
@@ -121,7 +121,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const { pdf, warnings } = await inTurn(message, response, routes, said, render);
+        const { pdf, warnings } = await inTurn(message, response, routes, said, render).catch(
+          busyRender,
+        );
         said.warnings = warningCodes(warnings);
         response.writeHead(200, {
           ...COMMON_HEADERS,
@@ -174,14 +176,30 @@ const ROUTES: Readonly<Record<string, Route>> = {
   },
 };
 
-/** The problem of a render past its limit, with the way to render it anyway: a job. */
-function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
-  const problem = problemOfError(error, routes.branding);
+/** `problem` with the way to render the request anyway: a job (decision on #313). */
+function toJobs(problem: Problem, headers?: Readonly<Record<string, string>>): HttpProblem {
   // every field of the problem, its type, title and status the same again
-  return new HttpProblem(problem.status, {
-    ...problem,
-    hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
-  });
+  return new HttpProblem(
+    problem.status,
+    {
+      ...problem,
+      hint: "Send the request to /v1/jobs: a job renders without a waiting connection, within jobs.timeoutMs.",
+    },
+    headers,
+  );
+}
+
+/** The problem of a render past its limit, with the way to render it anyway. */
+function tooSlow(error: JobTimeoutError, routes: Routes): HttpProblem {
+  return toJobs(problemOfError(error, routes.branding));
+}
+
+/** A render the server has no room or no time for, with the way to render it anyway. */
+function busyRender(error: unknown): never {
+  if (error instanceof HttpProblem && error.problem.code === "server-busy") {
+    throw toJobs(error.problem, error.headers);
+  }
+  throw error;
 }
 
 /**

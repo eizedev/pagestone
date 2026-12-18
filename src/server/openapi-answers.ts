@@ -104,6 +104,21 @@ export const problem = (description: string): Schema => ({
   content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } },
 });
 
+/** The Retry-After header: whole seconds, at least 1 (render-times.ts). */
+export const RETRY_AFTER_SCHEMA = { type: "integer", minimum: 1 } as const;
+
+/** A 429 problem: the server has no room or no time, and says when to come back. */
+export const busyProblem = (description: string): Schema => ({
+  ...problem(description),
+  headers: {
+    "Retry-After": {
+      description: "Seconds until it is worth sending the request again.",
+      required: true,
+      schema: RETRY_AFTER_SCHEMA,
+    },
+  },
+});
+
 /** The answers every route that reads a request body can give. */
 export const BODY_PROBLEMS: Readonly<Record<string, Schema>> = {
   "400": problem(
