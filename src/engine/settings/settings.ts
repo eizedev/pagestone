@@ -6,6 +6,7 @@
 // are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
 // default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
 import { isIP } from "node:net";
+import { isAbsolute } from "node:path";
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
@@ -48,6 +49,15 @@ interface HostSetting extends SettingBase {
   readonly default: string;
 }
 
+/**
+ * A setting that names a folder by its absolute path. Its default is empty: the server then makes
+ * a new folder under the system's temporary folder at each start.
+ */
+interface FolderSetting extends SettingBase {
+  readonly kind: "folder";
+  readonly default: "";
+}
+
 /** A setting that is one of a few words, such as the log's level. */
 interface ChoiceSetting extends SettingBase {
   readonly kind: "choice";
@@ -55,7 +65,7 @@ interface ChoiceSetting extends SettingBase {
   readonly values: readonly string[];
 }
 
-export type Setting = IntegerSetting | BooleanSetting | HostSetting | ChoiceSetting;
+export type Setting = IntegerSetting | BooleanSetting | HostSetting | FolderSetting | ChoiceSetting;
 
 /** The value of a setting, of its kind. */
 export type SettingValue = number | boolean | string;
@@ -75,8 +85,26 @@ export interface Settings {
   readonly blockLimits: Partial<BlockLimits>;
   /** How the REST server listens. */
   readonly server: ServerSettings;
+  /** The jobs of the REST server (#32). */
+  readonly jobs: JobSettings;
   /** What the REST server logs, and how. */
   readonly log: LogSettings;
+}
+
+/** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
+export interface JobSettings {
+  /** The most milliseconds one job may render, from the moment it starts. */
+  readonly timeoutMs: number;
+  /** How long a finished job and its PDF are kept, from the moment it finished. */
+  readonly ttlMs: number;
+  /** The folder of the PDFs, absolute; empty for one under the system's temporary folder. */
+  readonly dir: string;
+  /** Jobs that wait for a place to render. */
+  readonly maxQueued: number;
+  /** The bytes of all stored PDFs together. */
+  readonly maxStoredBytes: number;
+  /** Jobs one owner holds at a time, whatever their state. */
+  readonly maxPerOwner: number;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -116,6 +144,7 @@ const GROUP = "limits";
 export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
   limits: "PAGESTONE_LIMITS_",
   server: "PAGESTONE_SERVER_",
+  jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
 });
 
@@ -214,6 +243,34 @@ export function isHost(value: string): boolean {
   );
 }
 
+/**
+ * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"). A job is for a
+ * report too slow for a waiting connection, so it gets five times the 60 s of a synchronous render,
+ * a first value until #33 measures one. A result is kept one hour (#32). The counts bound what
+ * grows with the jobs: a waiting job holds its request in memory, up to limits.requestBytes, and a
+ * stored PDF its disk, up to 256 MiB, the limit of the PDF check.
+ */
+const JOB_DEFAULTS: JobSettings = {
+  timeoutMs: 5 * JOB_LIMITS.timeoutMs,
+  ttlMs: 60 * 60 * 1000,
+  dir: "",
+  maxQueued: 20,
+  maxStoredBytes: 1024 * 1024 * 1024,
+  maxPerOwner: 10,
+};
+
+/** Where the jobs' settings are explained. */
+const JOBS_DOCS = "reference/rest-api.md#jobs";
+
+/** The longest path most file systems take (PATH_MAX on Linux). */
+const PATH_LENGTH = 4096;
+
+/** Whether `value` is the absolute path of a folder, without a control character. */
+export function isFolder(value: string): boolean {
+  // eslint-disable-next-line no-control-regex -- a control character is what is refused
+  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
+}
+
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imageBytes: "reference/blocks.md#image",
@@ -267,6 +324,18 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.allowUnauthenticated,
     docs: SERVER_DOCS,
   }),
+  setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
+  setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
+  Object.freeze({
+    kind: "folder",
+    key: "jobs.dir",
+    variable: variableOf("jobs.dir"),
+    default: "",
+    docs: JOBS_DOCS,
+  }),
+  setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
+  setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
+  setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
   choice("level", LOG_LEVELS),
   choice("format", LOG_FORMATS),
   choice("address", LOG_ADDRESS),
@@ -302,6 +371,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
       ),
     ),
     server: group("server", SERVER_DEFAULTS),
+    jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
   });
 }

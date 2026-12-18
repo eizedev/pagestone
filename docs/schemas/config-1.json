@@ -187,6 +187,49 @@
         }
       }
     },
+    "jobs": {
+      "type": "object",
+      "description": "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
+      "additionalProperties": false,
+      "properties": {
+        "timeoutMs": {
+          "type": "integer",
+          "description": "The setting jobs.timeoutMs; the environment variable PAGESTONE_JOBS_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "default": 300000
+        },
+        "ttlMs": {
+          "type": "integer",
+          "description": "The setting jobs.ttlMs; the environment variable PAGESTONE_JOBS_TTL_MS wins over it.",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "default": 3600000
+        },
+        "dir": {
+          "type": "string",
+          "description": "The setting jobs.dir; the environment variable PAGESTONE_JOBS_DIR wins over it. The absolute path of a folder; without it, a new folder under the system's temporary folder at each start."
+        },
+        "maxQueued": {
+          "type": "integer",
+          "description": "The setting jobs.maxQueued; the environment variable PAGESTONE_JOBS_MAX_QUEUED wins over it.",
+          "minimum": 1,
+          "default": 20
+        },
+        "maxStoredBytes": {
+          "type": "integer",
+          "description": "The setting jobs.maxStoredBytes; the environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over it.",
+          "minimum": 1,
+          "default": 1073741824
+        },
+        "maxPerOwner": {
+          "type": "integer",
+          "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
+          "minimum": 1,
+          "default": 10
+        }
+      }
+    },
     "log": {
       "type": "object",
       "description": "What the REST server logs on standard error, and how.",

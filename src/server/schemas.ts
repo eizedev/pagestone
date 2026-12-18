@@ -4,10 +4,13 @@
 // `$id` under the operator's schemaBaseUrl; the schemas refer to each other by file name, so they
 // resolve below any base. Like the OpenAPI document, they need no sign-in: they hold only the shape
 // every installation shares. The configuration file's schema is the operator's and is not served.
-// Validation reads its own copies (src/engine/schema/) and never fetches these.
+// Validation reads its own copies (src/engine/schema/) and never fetches these. The routes'
+// entries of the OpenAPI document are here too, beside the code they describe.
 import { createHash } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { buildSchemas } from "../engine/index.ts";
+import { COMMON_HEADERS } from "./answer.ts";
+import { jsonAnswer, problem } from "./openapi-answers.ts";
 
 /** The path the schemas are served under. */
 const SCHEMAS_PATH = "/v1/schemas/";
@@ -61,11 +64,7 @@ export function answerServed(
   response: ServerResponse,
   answer: Served,
 ): void {
-  const headers = {
-    "cache-control": "no-cache",
-    "x-content-type-options": "nosniff",
-    etag: answer.etag,
-  };
+  const headers = { ...COMMON_HEADERS, "cache-control": "no-cache", etag: answer.etag };
   if (matches(message.headers["if-none-match"], answer.etag)) {
     response.writeHead(304, headers);
     response.end();
@@ -77,4 +76,59 @@ export function answerServed(
     "content-length": Buffer.byteLength(answer.text),
   });
   response.end(answer.text);
+}
+
+/** The answer 304: the caller's copy, named by its If-None-Match, is still current. */
+const NOT_MODIFIED = {
+  description: "The copy the caller holds, named by If-None-Match, is current. No body.",
+};
+
+/**
+ * The routes of the schemas as the OpenAPI document (openapi.ts) lists them, each file by its name
+ * in `files`.
+ */
+export function schemaPaths(files: readonly string[]) {
+  return {
+    "/v1/schemas/": {
+      get: {
+        operationId: "schemas",
+        summary: "The JSON Schemas this server serves, each with its file name and $id.",
+        responses: {
+          "200": jsonAnswer("The schema files.", {
+            type: "object",
+            required: ["schemas"],
+            properties: {
+              schemas: {
+                type: "array",
+                items: {
+                  type: "object",
+                  required: ["file", "$id"],
+                  properties: { file: { type: "string" }, $id: { type: "string", format: "uri" } },
+                },
+              },
+            },
+          }),
+          "304": NOT_MODIFIED,
+        },
+      },
+    },
+    "/v1/schemas/{file}": {
+      get: {
+        operationId: "schema",
+        summary:
+          "One JSON Schema, as the docs site publishes it, with its $id under the operator's schema base URL.",
+        parameters: [
+          { name: "file", in: "path", required: true, schema: { type: "string", enum: files } },
+        ],
+        responses: {
+          "200": {
+            description: "The schema.",
+            content: { "application/schema+json": { schema: { type: "object" } } },
+          },
+          "304": NOT_MODIFIED,
+          "404": problem("There is no schema of this name: not-found."),
+        },
+      },
+    },
+  };
 }

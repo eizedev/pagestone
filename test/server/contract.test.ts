@@ -36,15 +36,21 @@ before(async () => {
 });
 after(() => running.server.close());
 
-/** `schema` with its references into the document's components put in place. */
+/** `schema` with its references into the document's components put in place, at any depth. */
 function resolved(schema: Schema): Schema {
   const ref = schema.$ref;
   if (typeof ref === "string" && ref.startsWith("#/components/schemas/")) {
     const found = document.components.schemas[ref.slice("#/components/schemas/".length)];
     assert.ok(found !== undefined, ref);
-    return found;
+    return resolved(found);
   }
-  return schema;
+  const walk = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(walk)
+      : typeof value === "object" && value !== null
+        ? resolved(value)
+        : value;
+  return Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, walk(value)]));
 }
 
 /** Checks `response` of `method` on `path` against the document. */
@@ -55,8 +61,8 @@ async function conforms(method: string, path: string, response: Response): Promi
   assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (documented.content === undefined) {
-    // an answer without a body, such as 304
-    assert.equal(type, "", `${method} ${path} ${String(response.status)} has a body`);
+    // an answer without a body, such as 204 or 304
+    assert.equal(type, "", `${method} ${path} ${String(response.status)} sends a body`);
     assert.equal(await response.text(), "");
     return;
   }
@@ -70,6 +76,18 @@ async function conforms(method: string, path: string, response: Response): Promi
       assert.equal((body as { status: number }).status, response.status);
     }
   }
+}
+
+/** The status route of a new job, once it has finished. */
+async function finishedJob(): Promise<URL> {
+  const answer = await postJson(running.server, "/v1/jobs", invoice());
+  const url = new URL(answer.headers.get("location") ?? "", running.server.url);
+  for (let tries = 0; tries < 200; tries += 1) {
+    const { state } = (await (await fetch(url)).json()) as { state: string };
+    if (state !== "queued" && state !== "running") return url;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error("the job never finished");
 }
 
 /** Each answer a caller can get, as the request that gets it. */
@@ -121,6 +139,36 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     running.engine.print = () => Promise.reject(new Error("unplanned"));
     return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
   },
+  "a job created": async () => [
+    "post",
+    "/v1/jobs",
+    await postJson(running.server, "/v1/jobs", invoice()),
+  ],
+  "a job's status": async () => ["get", "/v1/jobs/{id}", await fetch(await finishedJob())],
+  "a job's PDF": async () => [
+    "get",
+    "/v1/jobs/{id}/result",
+    await fetch(new URL(`${(await finishedJob()).pathname}/result`, running.server.url)),
+  ],
+  "a job without a PDF": async () => {
+    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    const url = await finishedJob();
+    return ["get", "/v1/jobs/{id}/result", await fetch(new URL(`${url.pathname}/result`, url))];
+  },
+  "a failed job's status": async () => {
+    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    return ["get", "/v1/jobs/{id}", await fetch(await finishedJob())];
+  },
+  "a job removed": async () => [
+    "delete",
+    "/v1/jobs/{id}",
+    await fetch(await finishedJob(), { method: "DELETE" }),
+  ],
+  "a job that does not exist": async () => [
+    "get",
+    "/v1/jobs/{id}",
+    await fetch(new URL("/v1/jobs/AAAAAAAAAAAAAAAAAAAAAA", running.server.url)),
+  ],
   "the document": async () => [
     "get",
     "/v1/openapi.json",
@@ -182,5 +230,24 @@ test("answers a server that is not ready as the OpenAPI document says", async ()
     await conforms("get", "/readyz", await fetch(new URL("/readyz", server.url)));
   } finally {
     await server.close();
+  }
+});
+
+test("answers a job past a limit and a job that runs as the OpenAPI document says", async () => {
+  const busy = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
+  // a print that waits until the stop cancels its job
+  busy.engine.print = (_html, job) =>
+    new Promise((_resolve, reject) => {
+      job?.signal?.addEventListener("abort", () => {
+        reject(job.signal?.reason as Error);
+      });
+    });
+  try {
+    const created = await postJson(busy.server, "/v1/jobs", invoice());
+    const result = new URL(`${created.headers.get("location") ?? ""}/result`, busy.server.url);
+    await conforms("get", "/v1/jobs/{id}/result", await fetch(result));
+    await conforms("post", "/v1/jobs", await postJson(busy.server, "/v1/jobs", invoice()));
+  } finally {
+    await busy.server.close();
   }
 });
