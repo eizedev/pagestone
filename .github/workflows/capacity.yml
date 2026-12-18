@@ -51,7 +51,7 @@ jobs:
       - name: The runner
         run: |
           nproc
-          free --mebibytes
+          free --mebi
           uname --kernel-release
           stat --file-system --format %T /sys/fs/cgroup
       - name: Measure
