@@ -3,10 +3,13 @@
 // A route or a status the document leaves out fails here, and so does a field of a problem that
 // its schema does not name. A path the document does not list answers 404, which no path can list.
 import assert from "node:assert/strict";
+import { rmSync } from "node:fs";
+import { dirname } from "node:path";
 import { after, before, test } from "node:test";
 import { Validator, type Schema } from "@cfworker/json-schema";
 import { JobTimeoutError, PdfEngineError } from "../../src/engine/index.ts";
 import {
+  docsSite,
   FAKE_PDF,
   fakeEngine,
   freePort,
@@ -27,14 +30,19 @@ type Document = {
 
 let running: Started;
 let document: Document;
+let site: string;
 
 before(async () => {
-  running = await started({ PAGESTONE_LIMITS_REQUEST_BYTES: "100000" });
+  site = docsSite();
+  running = await started({ PAGESTONE_LIMITS_REQUEST_BYTES: "100000" }, undefined, site);
   document = (await (
     await fetch(new URL("/v1/openapi.json", running.server.url))
   ).json()) as Document;
 });
-after(() => running.server.close());
+after(async () => {
+  await running.server.close();
+  rmSync(dirname(site), { recursive: true, force: true });
+});
 
 /** `schema` with its references into the document's components put in place, at any depth. */
 function resolved(schema: Schema): Schema {
@@ -66,7 +74,8 @@ async function conforms(method: string, path: string, response: Response): Promi
     assert.equal(await response.text(), "");
     return;
   }
-  const content = documented.content[type];
+  // a range such as */* stands for every type of the files of the docs
+  const content = documented.content[type] ?? documented.content["*/*"];
   assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
   if (type.endsWith("json") && content.schema !== undefined) {
     const body: unknown = await response.json();
@@ -193,6 +202,26 @@ const CASES: Record<string, () => Promise<[string, string, Response]>> = {
     "get",
     "/v1/schemas/{file}",
     await fetch(new URL("/v1/schemas/report-2.json", running.server.url)),
+  ],
+  "a page of the docs": async () => [
+    "get",
+    "/docs/{page}",
+    await fetch(new URL("/docs/reference/rest-api/", running.server.url)),
+  ],
+  "a folder of the docs without its slash": async () => [
+    "get",
+    "/docs/{page}",
+    await fetch(new URL("/docs/reference/rest-api", running.server.url), { redirect: "manual" }),
+  ],
+  "the docs without their slash": async () => [
+    "get",
+    "/docs",
+    await fetch(new URL("/docs", running.server.url), { redirect: "manual" }),
+  ],
+  "a page the docs do not have": async () => [
+    "get",
+    "/docs/{page}",
+    await fetch(new URL("/docs/nothing/", running.server.url)),
   ],
   liveness: async () => ["get", "/healthz", await fetch(new URL("/healthz", running.server.url))],
   readiness: async () => ["get", "/readyz", await fetch(new URL("/readyz", running.server.url))],

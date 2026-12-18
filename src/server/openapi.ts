@@ -6,6 +6,7 @@
 // (test/server/contract.test.ts) checks every answer of the server against this document.
 import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts";
 import { jsonAnswer, problem } from "./openapi-answers.ts";
+import { DOCS_PATHS } from "./docs.ts";
 import { schemaPaths } from "./schemas.ts";
 
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
@@ -302,8 +303,11 @@ function withWrongMethod(paths: Record<string, Record<string, { responses: objec
   );
 }
 
-/** The OpenAPI document for the operator's `branding`. A path it does not list answers 404. */
-export function openApiDocument(branding: Branding): object {
+/**
+ * The OpenAPI document for the operator's `branding`, with the routes of the docs where they are
+ * served. A path it does not list answers 404.
+ */
+export function openApiDocument(branding: Branding, { docs = false } = {}): object {
   const schemas = buildSchemas(branding.schemaBaseUrl);
   const schema = schemas["request-1.json"].$id;
   return {
@@ -319,6 +323,7 @@ export function openApiDocument(branding: Branding): object {
       ...jobPaths(schema),
       ...GET_PATHS,
       ...schemaPaths(Object.keys(schemas)),
+      ...(docs ? DOCS_PATHS : {}),
     }),
     components: { schemas: { Problem: PROBLEM, Job: JOB } },
   };

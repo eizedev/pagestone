@@ -1,10 +1,11 @@
 // The operator's settings: one table of every key with its default, the values it allows, its
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
-// sign-in) are a number, a host and a yes or no; its log's settings are each one of a few words. The check of what an operator set
-// (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
-// are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
-// default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
+// sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
+// docs are each one of a few words. The check of what an operator set (check.ts) and the reference
+// page (scripts/settings.ts writes docs/reference/configuration.md) are made from it, so they
+// cannot drift apart. The defaults are the engine's own tables, so a default is defined once. What
+// a ceiling is, and that none is measured yet (#237): the page.
 import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
@@ -89,6 +90,8 @@ export interface Settings {
   readonly jobs: JobSettings;
   /** What the REST server logs, and how. */
   readonly log: LogSettings;
+  /** Whether the REST server serves the docs of the container image (#38). */
+  readonly docs: DocsSettings;
 }
 
 /** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
@@ -134,6 +137,17 @@ export interface LogSettings {
   readonly address: (typeof LOG_ADDRESS)[number];
 }
 
+/**
+ * The values of `docs.serve`: `auto` serves the docs while the operator keeps the name Pagestone,
+ * since the pages name it throughout, and not once `branding.name` is set (decision on #38).
+ */
+const DOCS_SERVE = Object.freeze(["auto", "on", "off"] as const);
+
+/** Whether the REST server serves the docs that come with it (docs/reference/rest-api.md). */
+export interface DocsSettings {
+  readonly serve: (typeof DOCS_SERVE)[number];
+}
+
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
@@ -146,6 +160,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   server: "PAGESTONE_SERVER_",
   jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
+  docs: "PAGESTONE_DOCS_",
 });
 
 /** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
@@ -221,15 +236,17 @@ const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on"
 /** Where the log's settings are explained. */
 const LOG_DOCS = "reference/operations.md#settings";
 
-const choice = (name: keyof LogSettings, values: readonly string[]): ChoiceSetting =>
-  Object.freeze({
-    kind: "choice",
-    key: `log.${name}`,
-    variable: variableOf(`log.${name}`),
-    default: LOG_DEFAULTS[name],
-    values,
-    docs: LOG_DOCS,
-  });
+/** The docs of a server that sets nothing: served while the name is Pagestone's. */
+const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
+
+/** A setting `key` that is one of `values`, explained at `docs`. */
+const choice = (
+  key: string,
+  values: readonly string[],
+  value: string,
+  docs: string,
+): ChoiceSetting =>
+  Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
@@ -336,9 +353,10 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
-  choice("level", LOG_LEVELS),
-  choice("format", LOG_FORMATS),
-  choice("address", LOG_ADDRESS),
+  choice("log.level", LOG_LEVELS, LOG_DEFAULTS.level, LOG_DOCS),
+  choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
+  choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
+  choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
 ]);
 
 /** Values by key, such as the checked settings of one source; a key left out takes its default. */
@@ -373,6 +391,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
+    docs: group("docs", DOCS_DEFAULTS),
   });
 }
 

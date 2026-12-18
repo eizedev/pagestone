@@ -22,6 +22,7 @@ export const STARTS = {
     "<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->",
   jobs: "<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->",
   log: "<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->",
+  docs: "<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 

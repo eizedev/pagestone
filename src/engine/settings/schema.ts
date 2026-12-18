@@ -17,6 +17,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
   jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
   log: "What the REST server logs on standard error, and how.",
+  docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
 };
 
 /**
@@ -99,6 +100,7 @@ export function configSchema(): object {
       server: group("server"),
       jobs: group("jobs"),
       log: group("log"),
+      docs: group("docs"),
     },
   };
 }

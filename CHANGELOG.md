@@ -35,6 +35,11 @@ All notable changes to Pagestone are listed here. The format follows
   requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
   new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
+- The container image holds these docs, built from the same commit, and its server serves them
+  under `/docs/` with the file names of the docs site. They need no sign-in, load nothing from
+  another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
+  new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
+  `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
 - The REST server serves its JSON Schemas: `GET /v1/schemas/` lists them and
   `GET /v1/schemas/<file>` answers each under the name the docs site publishes it, with its `$id`
   under the branding setting `schemaBaseUrl`. They need no sign-in, and a cache keeps them by their

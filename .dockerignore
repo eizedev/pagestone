@@ -1,5 +1,5 @@
-# The build context of docker/Dockerfile: only what its build stage copies, so nothing else, such as
-# node_modules/, dist/ or a local .env, reaches the image or busts its cache.
+# The build context of docker/Dockerfile: only what its build and docs stages copy, so nothing else,
+# such as node_modules/, dist/ or a local .env, reaches the image or busts its cache.
 *
 !package.json
 !package-lock.json
@@ -11,3 +11,17 @@
 !scripts/build.ts
 !src/
 !docker/healthcheck.mjs
+!zensical.toml
+!overrides/
+!docs/
+!assets/icon.svg
+!assets/icon-small.svg
+!assets/social-preview.png
+!test/golden/references/
+!scripts/docs-assets.sh
+# what scripts/docs-assets.sh and the docs stage copy in, should a local preview have left it
+docs/assets/templates/
+docs/assets/icon.svg
+docs/assets/icon-small.svg
+docs/assets/social-preview.png
+docs/assets/site.css

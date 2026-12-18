@@ -66,6 +66,10 @@ started, and unhealthy while the server shuts down. The check asks `127.0.0.1` o
 configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
 address that includes loopback.
 
+The server serves these docs under `/docs/`, built from the same commit as the image:
+`http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
+set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
+
 `docker stop` sends `SIGTERM`: the server finishes the renders it has
 ([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
 by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file's
@@ -109,6 +113,8 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
+- **The docs site.** The image build builds it as the docs site is built, from the repository and
+  the pinned shared design, and the server serves it under `/docs/`.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it

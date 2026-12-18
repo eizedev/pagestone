@@ -8,6 +8,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { JobTimeoutError } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { drain, readSent, type Sent } from "./body.ts";
+import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
@@ -26,6 +27,8 @@ export interface Routes extends Renderer {
   readonly openapi: object;
   /** The answers under /v1/schemas/ by their path (servedSchemas). */
   readonly schemas: ReadonlyMap<string, Served>;
+  /** The docs served under /docs/, if the operator wants them and the installation has them. */
+  readonly docs: DocsSite | undefined;
   readonly log: Log;
   readonly jobs: Jobs;
   /**
@@ -134,6 +137,11 @@ function pathOf(target = "/"): string {
   }
 }
 
+/** The route of the docs in `site`: `id` is the part of the path after `/docs`. */
+const docsRoute = (site: DocsSite): Route => ({
+  GET: (_message, response, _routes, { id }) => answerDocs(response, site, id),
+});
+
 /** The route of a schema or their list: its answer was made at the start. */
 const schemaRoute = (answer: Served): Route => ({
   GET: (message, response) => {
@@ -142,8 +150,8 @@ const schemaRoute = (answer: Served): Route => ({
 });
 
 /**
- * The route of `path`: its path as the route table or the schemas name it, and the part `{id}`
- * of it.
+ * The route of `path`: its path as the route table, the schemas or the docs name it, and the
+ * part `{id}` of it.
  */
 function found(
   path: string,
@@ -152,6 +160,10 @@ function found(
   if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
   const schema = routes.schemas.get(path);
   if (schema !== undefined) return { route: schemaRoute(schema), named: path, id: "" };
+  if (routes.docs !== undefined && (path === "/docs" || path.startsWith("/docs/"))) {
+    // the route's name, never the page the caller asked for
+    return { route: docsRoute(routes.docs), named: "/docs/{page}", id: path.slice("/docs".length) };
+  }
   for (const { pattern, path: named, route } of JOB_ROUTES) {
     const id = pattern.exec(path)?.[1];
     if (id !== undefined) return { route, named, id };

@@ -1,8 +1,8 @@
 # The container image (docker/Dockerfile), built and checked as an operator runs it, on amd64 and
-# arm64: its own user, the browser's libraries and sandbox, the server, every example and the
-# served schemas without a network, and a vulnerability scan. Called by ci.yml for every pull
-# request and push to main, by release.yml for the release tag before it publishes, and by
-# image.yml for the weekly rebuild. Nothing is pushed.
+# arm64: its own user, the browser's libraries and sandbox, the server, every example, the served
+# schemas and the served docs without a network, and a vulnerability scan. Called by ci.yml for
+# every pull request and push to main, by release.yml for the release tag before it publishes, and
+# by image.yml for the weekly rebuild. Nothing is pushed.
 name: Image check
 
 on:
@@ -82,7 +82,7 @@ jobs:
           docker compose --file docker/compose.yaml down
       # Pagestone needs no network (#39): a container with loopback only prints the example of each
       # built-in template, and the server in it serves its schemas and renders
-      - name: Without a network, every example prints and the server serves its schemas
+      - name: Without a network, every example prints and the server serves its schemas and docs
         run: |
           cat > "$RUNNER_TEMP/offline.yaml" << 'EOF'
           services:
@@ -117,9 +117,32 @@ jobs:
             const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString();
             if (!pdf.ok || head !== "%PDF-") throw new Error(`render: ${pdf.status}`);
           ' || status=$?
+          # the docs (#38): three pages in the image's browser, which may reach the server alone
+          test "$status" != 0 || docker compose "${offline[@]}" exec -T pagestone \
+            node --input-type=module - http://127.0.0.1:8080 < docker/docs-check.mjs || status=$?
           docker compose "${offline[@]}" logs
           docker compose "${offline[@]}" down
           test "$status" = 0 || { echo "::error::The server without a network failed"; exit 1; }
+      - name: Once the name is set, the server serves no docs
+        # the pages name Pagestone throughout, so a name of the operator's switches them off (#38)
+        run: |
+          docker compose --file docker/compose.yaml run --rm -T --no-deps \
+            --env PAGESTONE_BRANDING_NAME="Acme Reports" --entrypoint node pagestone \
+            --input-type=module -e '
+              import { spawn } from "node:child_process";
+              import { setTimeout } from "node:timers/promises";
+              const server = spawn("pagestone-server", { stdio: "inherit" });
+              try {
+                let status;
+                for (let tries = 0; tries < 60 && status === undefined; tries += 1) {
+                  await setTimeout(500);
+                  status = await fetch("http://127.0.0.1:8080/docs/").then((answer) => answer.status, () => undefined);
+                }
+                if (status !== 404) throw new Error(`/docs/ answered ${status}, not 404`);
+              } finally {
+                server.kill("SIGTERM");
+              }
+            '
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
         # another language still prints, also when the environment asks Chromium for German
