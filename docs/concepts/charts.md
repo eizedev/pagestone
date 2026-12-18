@@ -23,6 +23,8 @@ string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the
 the field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
+A complete request with one chart of each type is the [chart example](chart-example.md).
+
 ## Fields
 
 | Field | Chart types | What it is |
@@ -47,11 +49,13 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 ## Chart types
 
 A category is text, a date, or a whole number such as a year, shown as its digits. Categories stand
-at equal distances in the order of the data, dates and times too. So a chart shows no gap in time: a
-month without a row looks like any other step, and so does the hour a clock change skips. A row for
-the missing date with an empty value shows the gap. When the clock goes back, the times of the
-repeated hour print twice; the time zone `UTC` in the request's [locale](locale.md#resolution-order)
-has no clock changes.
+at equal distances in the order of the data, which a chart does not sort, and so do dates and times.
+A gap in time is not drawn: a month without a row looks like any other step, and so does the hour a
+clock change skips. To show a missing month, give it a row with an empty value in a column of type
+`number`. When the clock goes back, a line, a bar or a pie prints the times of the repeated hour
+twice, and a heatmap fails with `block-value`, as two of its cells would share one place. To avoid
+both, set `timeZone` to `UTC` in the request's [locale](locale.md#resolution-order): a `datetime`
+with an offset or `Z` then shows its time in UTC.
 
 ### Line and bar
 
