@@ -90,6 +90,7 @@ const REFUSED: readonly { selector: string; code: "navigation" | "content"; mess
  */
 async function refuseMarkup(page: Page, html: string): Promise<void> {
   const selectors = REFUSED.map((refused) => refused.selector);
+  // Stryker disable all: runs in the page (stryker.config.js)
   const found = await page.evaluate(
     ([source, all]) => {
       const inert = new DOMParser().parseFromString(source, "text/html");
@@ -100,6 +101,7 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
     },
     [html, selectors] as const,
   );
+  // Stryker restore all
   const refused = REFUSED[found];
   if (refused) throw new PdfEngineError(refused.code, refused.message);
 }
@@ -113,6 +115,7 @@ async function refuseMarkup(page: Page, html: string): Promise<void> {
  * @internal exported for its tests
  */
 export async function limitLinks(page: Page): Promise<void> {
+  // Stryker disable all: runs in the page (stryker.config.js)
   await page.evaluate((mailtoFields) => {
     // Element and document methods come from their prototypes: a form's named controls, such as
     // <input name="attributes">, and named elements, such as <img name="querySelectorAll">, would
@@ -174,6 +177,7 @@ export async function limitLinks(page: Page): Promise<void> {
       }
     }
   }, MAILTO_FIELDS);
+  // Stryker restore all
 }
 
 /**

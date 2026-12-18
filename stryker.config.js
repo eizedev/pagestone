@@ -10,6 +10,9 @@
 // - A changed message text survives by design: tests check codes and values, not wording.
 // - Some mutants give the same result, such as `>=` for `>` where both sides are equal.
 // - No type check runs (disableTypeChecks below), so a mutant TypeScript would refuse can survive.
+// - Code that runs in the browser page (passed to Playwright's page.evaluate) is wrapped in
+//   `// Stryker disable all` and `// Stryker restore all`: the page has no StrykerJS counters, so a
+//   mutant there would fail every print, and no coverage could be read from it anyway.
 // - Coverage is read in the test's own thread: code that runs only in a worker or a child process,
 //   such as the template worker, reports "no coverage" even when a test reaches it. The summary
 //   names such a file once.
@@ -34,6 +37,17 @@ const config = {
     // golden tests (test/golden/) are no part of `npm test` either: their references are drawn on
     // Linux, so they fail on other systems before the first mutant runs.
     testFiles: ["test/!(repository)/**/*.test.ts"],
+    // StrykerJS's own reporter flag, then the tests that cannot pass on instrumented code. Each
+    // still runs in `npm test`; here it is left out by name, and StrykerJS stops before the first
+    // mutant when one fails.
+    nodeArgs: [
+      "--test-reporter=tap",
+      // a time limit of 5 s of CPU on a loop of millions of characters: 0.5 s as written, and over
+      // 5 s with StrykerJS's counters on every expression
+      "--test-skip-pattern=lists are read in one pass, however the text is built",
+      // reads the codes out of the source text of src/cli/, which StrykerJS has rewritten
+      "--test-skip-pattern=the page lists every code the command line gives itself",
+    ],
   },
   coverageAnalysis: "perTest",
   // StrykerJS adds no `// @ts-nocheck` line: Node.js strips the types without checking them, and
@@ -44,8 +58,10 @@ const config = {
   disableTypeChecks: false,
   mutate: [
     "src/**/*.ts",
-    // written by `npm run tokens` from default.ts; a test fails while they differ from it
+    // written by `npm run tokens` from default.ts, and by `npm run fonts` from Inter's files; a test
+    // compares each with what its script writes, so it fails on any change StrykerJS makes
     "!src/engine/tokens/generated/**",
+    "!src/engine/fonts/generated/**",
   ],
   reporters: ["clear-text", "progress", "html", "json"],
   htmlReporter: { fileName: "reports/mutation/mutation.html" },

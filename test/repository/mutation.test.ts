@@ -1,7 +1,9 @@
-// The mutation run of scripts/mutation.ts: which files it hands to StrykerJS, and the job summary it
-// writes from StrykerJS's report.
+// The mutation run of scripts/mutation.ts: which files it hands to StrykerJS, the job summary it
+// writes from StrykerJS's report, and the code StrykerJS must leave alone.
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { type Report, readMutate, selectFiles, summary } from "../../scripts/mutation.ts";
 
 test("only files the config's mutate patterns take are mutated", async () => {
@@ -87,4 +89,53 @@ test("a run the time limit stopped says so, names the files not reached and blam
   assert.match(text, /^- `src\/b\.ts:1:3` EqualityOperator, no test reached it: /m);
   assert.match(text, /The JSON \(incremental\.json\) report is in the artifact/);
   assert.doesNotMatch(summary(report), /Stopped|Not in the report/);
+});
+
+/**
+ * The lines of a file StrykerJS leaves alone: between `// Stryker disable all` and
+ * `// Stryker restore all`, and the line after `// Stryker disable next-line all`.
+ */
+function disabledLines(text: string): Set<number> {
+  const disabled = new Set<number>();
+  let on = false;
+  let next = false;
+  text.split("\n").forEach((line, index) => {
+    if (on || next) disabled.add(index);
+    next = /\/\/ Stryker disable next-line all\b/.test(line);
+    if (/\/\/ Stryker disable all\b/.test(line)) on = true;
+    if (/\/\/ Stryker restore all\b/.test(line)) on = false;
+  });
+  return disabled;
+}
+
+test("code that runs in the browser page is left alone by StrykerJS", () => {
+  // A mutant calls a counter StrykerJS defines in Node.js, which the page lacks: every print would
+  // fail, and the run stops before the first mutant (stryker.config.js).
+  const root = new URL("../../src/", import.meta.url);
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((file) =>
+    file.endsWith(".ts"),
+  );
+  let calls = 0;
+  for (const file of files) {
+    const text = readFileSync(fileURLToPath(new URL(file, root)), "utf8");
+    const lines = text.split("\n");
+    const disabled = disabledLines(text);
+    lines.forEach((line, index) => {
+      const call = /\.evaluate\(\s*(\w+)?/.exec(line);
+      if (!call) return;
+      calls += 1;
+      // a function passed by name: its declaration is left alone; else the call itself
+      const name = call[1];
+      const named =
+        name === undefined
+          ? -1
+          : lines.findIndex((each) => new RegExp(`function ${name}\\b`).test(each));
+      const where = named >= 0 ? named : index;
+      assert.ok(
+        disabled.has(where),
+        `${file}:${String(where + 1)}: wrap it in // Stryker disable all`,
+      );
+    });
+  }
+  assert.ok(calls > 0, "no page.evaluate found: the check reads nothing");
 });
