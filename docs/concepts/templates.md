@@ -151,9 +151,10 @@ few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character print
 machine where it has one. The [container image](../getting-started/container.md) brings no other
 font. There it falls back to DejaVu Sans, which has no glyph for it, so it prints as a missing-glyph
 sign. The image check renders a Chinese title and finds only Inter and DejaVu Sans in the PDF. So a
-report in these scripts prints differently from machine to machine. Fonts of an organisation's own
-are for the operator to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request
-cannot bring font files.
+report in these scripts prints differently from machine to machine. A render or a check of such a
+report warns with [`text-glyph-missing`](../reference/problems.md#text-glyph-missing), which says
+how many such characters it prints, never which. Fonts of an organisation's own are for the operator
+to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request cannot bring font files.
 
 ## Limits
 
