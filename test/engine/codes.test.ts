@@ -9,6 +9,7 @@ import {
   codeDocs,
   DEFAULT_BRANDING,
   describeError,
+  nearestCodes,
   PdfEngineError,
   type PdfEngineErrorCode,
   resolveBranding,
@@ -89,5 +90,18 @@ suite("the links to a code's entry", () => {
     assert.deepEqual(withCodeDocs({ code: "EACCES" }, DEFAULT_BRANDING), { code: "EACCES" });
     // an inherited name is no code
     assert.equal(codeDocs(DEFAULT_BRANDING, "toString"), undefined);
+  });
+});
+
+suite("nearestCodes", () => {
+  test("names the codes a near miss means, nearest first, and none for a name far from all", () => {
+    assert.deepEqual(nearestCodes("chart-label-skipped").slice(0, 1), ["chart-labels-skipped"]);
+    assert.deepEqual(nearestCodes("timeout").slice(0, 1), ["timeout"]);
+    assert.deepEqual(nearestCodes("zzzzzzzzzzzz"), []);
+    // at most three, nearest first
+    assert.deepEqual(nearestCodes("block-valu"), ["block-value", "block-view", "block-image"]);
+    assert.deepEqual(nearestCodes("toString"), []);
+    assert.deepEqual(nearestCodes("__proto__"), []);
+    assert.deepEqual(nearestCodes("x".repeat(10_000)), []);
   });
 });

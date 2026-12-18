@@ -20,13 +20,22 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
+  Chinese ones. It says how many, never which, and its hint says that a font of the machine may
+  still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
   warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
+- `pagestone explain <code>` prints a code's entry of the problems page: its level, what happened,
+  what to do, an example where one helps and the docs link, with `--json` as one object. A name
+  that is no code fails with `code-unknown` and names the nearest codes
+  ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
+  instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
+  [#392](https://github.com/eizedev/pagestone/issues/392)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -198,6 +207,9 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+  The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
+  as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
+  ([#276](https://github.com/eizedev/pagestone/issues/276)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
