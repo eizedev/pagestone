@@ -5,10 +5,10 @@
   "$defs": {
     "contentBlock": {
       "type": "object",
-      "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+      "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, diagram, chart.",
       "properties": {
         "type": {
-          "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems.",
+          "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, diagram, chart.",
           "enum": [
             "heading",
             "text",
@@ -19,7 +19,9 @@
             "svg",
             "address",
             "keyvalue",
-            "lineitems"
+            "lineitems",
+            "diagram",
+            "chart"
           ]
         }
       },
@@ -686,6 +688,187 @@
             },
             "required": ["type", "currency", "labels", "items"]
           }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "diagram" } } },
+          "then": {
+            "type": "object",
+            "description": "A diagram from its source, drawn on the server and placed as an image. Its alternative text is the source's accTitle.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "diagram" },
+              "format": {
+                "description": "How the source is written: `mermaid`.",
+                "enum": ["mermaid"]
+              },
+              "content": {
+                "type": "string",
+                "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
+                "maxLength": 51200
+              }
+            },
+            "required": ["type", "format", "content"]
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "chart" } } },
+          "then": {
+            "type": "object",
+            "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
+            "additionalProperties": false,
+            "properties": {
+              "type": { "description": "The kind of block.", "const": "chart" },
+              "chart": {
+                "description": "The chart type: `line`, `bar`, `pie`, `gauge` or `heatmap`.",
+                "enum": ["line", "bar", "pie", "gauge", "heatmap"]
+              },
+              "data": {
+                "type": "string",
+                "description": "The name of a data set of the request.",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+              },
+              "title": {
+                "type": "string",
+                "description": "A title above the chart. A report usually prints a heading block instead.",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              "category": {
+                "type": "string",
+                "description": "Line, bar and pie: the column of the categories or slices, text or dates.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "series": {
+                "type": "array",
+                "description": "Line and bar: the columns of values, at most 24.",
+                "minItems": 1,
+                "maxItems": 24,
+                "items": {
+                  "type": "object",
+                  "description": "A column of values: one line or one set of bars.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "column": {
+                      "type": "string",
+                      "description": "The column's name in the data set. It holds numbers; empty is a gap.",
+                      "maxLength": 500,
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "The series' name in the legend. Default: its name in the data set.",
+                      "maxLength": 200,
+                      "minLength": 1
+                    }
+                  },
+                  "required": ["column"]
+                }
+              },
+              "value": {
+                "type": "string",
+                "description": "Pie: the column of each slice's value. Gauge: the column of the value, in the data set's one row. Heatmap: the column of each cell's value.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "x": {
+                "type": "string",
+                "description": "Heatmap: the column of the columns, left to right.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "y": {
+                "type": "string",
+                "description": "Heatmap: the column of the rows, top to bottom.",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              "min": {
+                "type": "number",
+                "description": "Gauge: the start of the scale. Default 0."
+              },
+              "max": {
+                "type": "number",
+                "description": "Gauge: the end of the scale. Default 100."
+              },
+              "label": {
+                "type": "string",
+                "description": "Gauge: a word under the value, such as Availability.",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              "area": {
+                "type": "boolean",
+                "description": "Line: fill the area under each line. Default false."
+              },
+              "stacked": {
+                "type": "boolean",
+                "description": "Bar: stack the series instead of placing them side by side. Default false."
+              },
+              "horizontal": {
+                "type": "boolean",
+                "description": "Bar: bars from left to right. Default false."
+              },
+              "donut": {
+                "type": "boolean",
+                "description": "Pie: a ring with a hole in the middle. Default false."
+              },
+              "labels": {
+                "type": "boolean",
+                "description": "Line, bar and heatmap: print each value. Default false."
+              },
+              "number": {
+                "type": "object",
+                "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                "additionalProperties": false,
+                "properties": {
+                  "style": {
+                    "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                    "enum": ["decimal", "percent", "currency"]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "digits": {
+                    "type": "integer",
+                    "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "compact": {
+                    "type": "boolean",
+                    "description": "Short forms such as 1.2K. Default false."
+                  }
+                },
+                "required": []
+              },
+              "date": {
+                "type": "object",
+                "description": "How dates and times show, in the locale of dates.",
+                "additionalProperties": false,
+                "properties": {
+                  "show": {
+                    "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                    "enum": ["date", "time", "datetime"]
+                  },
+                  "style": {
+                    "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                    "enum": ["short", "medium", "long"]
+                  },
+                  "seconds": {
+                    "type": "boolean",
+                    "description": "Whether a time shows its seconds. Default false."
+                  }
+                },
+                "required": []
+              }
+            },
+            "required": ["type", "chart", "data"]
+          }
         }
       ]
     }
@@ -721,10 +904,10 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
+              "description": "A block. Its `type` is one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram, chart.",
               "properties": {
                 "type": {
-                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover.",
+                  "description": "The kind of block: one of heading, text, kpi, table, pivot, image, svg, address, keyvalue, lineitems, columns, pagebreak, cover, diagram, chart.",
                   "enum": [
                     "heading",
                     "text",
@@ -738,7 +921,9 @@
                     "lineitems",
                     "columns",
                     "pagebreak",
-                    "cover"
+                    "cover",
+                    "diagram",
+                    "chart"
                   ]
                 }
               },
@@ -1559,6 +1744,187 @@
                       }
                     },
                     "required": ["type", "title"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "diagram" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A diagram from its source, drawn on the server and placed as an image. Its alternative text is the source's accTitle.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "diagram" },
+                      "format": {
+                        "description": "How the source is written: `mermaid`.",
+                        "enum": ["mermaid"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
+                        "maxLength": 51200
+                      }
+                    },
+                    "required": ["type", "format", "content"]
+                  }
+                },
+                {
+                  "if": { "required": ["type"], "properties": { "type": { "const": "chart" } } },
+                  "then": {
+                    "type": "object",
+                    "description": "A chart of columns of a data set, one row per category in the order of the data, never summed. Which fields each chart type takes is on the charts page.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "type": { "description": "The kind of block.", "const": "chart" },
+                      "chart": {
+                        "description": "The chart type: `line`, `bar`, `pie`, `gauge` or `heatmap`.",
+                        "enum": ["line", "bar", "pie", "gauge", "heatmap"]
+                      },
+                      "data": {
+                        "type": "string",
+                        "description": "The name of a data set of the request.",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "A title above the chart. A report usually prints a heading block instead.",
+                        "maxLength": 200,
+                        "minLength": 1
+                      },
+                      "category": {
+                        "type": "string",
+                        "description": "Line, bar and pie: the column of the categories or slices, text or dates.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "series": {
+                        "type": "array",
+                        "description": "Line and bar: the columns of values, at most 24.",
+                        "minItems": 1,
+                        "maxItems": 24,
+                        "items": {
+                          "type": "object",
+                          "description": "A column of values: one line or one set of bars.",
+                          "additionalProperties": false,
+                          "properties": {
+                            "column": {
+                              "type": "string",
+                              "description": "The column's name in the data set. It holds numbers; empty is a gap.",
+                              "maxLength": 500,
+                              "minLength": 1
+                            },
+                            "label": {
+                              "type": "string",
+                              "description": "The series' name in the legend. Default: its name in the data set.",
+                              "maxLength": 200,
+                              "minLength": 1
+                            }
+                          },
+                          "required": ["column"]
+                        }
+                      },
+                      "value": {
+                        "type": "string",
+                        "description": "Pie: the column of each slice's value. Gauge: the column of the value, in the data set's one row. Heatmap: the column of each cell's value.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "x": {
+                        "type": "string",
+                        "description": "Heatmap: the column of the columns, left to right.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "y": {
+                        "type": "string",
+                        "description": "Heatmap: the column of the rows, top to bottom.",
+                        "maxLength": 500,
+                        "minLength": 1
+                      },
+                      "min": {
+                        "type": "number",
+                        "description": "Gauge: the start of the scale. Default 0."
+                      },
+                      "max": {
+                        "type": "number",
+                        "description": "Gauge: the end of the scale. Default 100."
+                      },
+                      "label": {
+                        "type": "string",
+                        "description": "Gauge: a word under the value, such as Availability.",
+                        "maxLength": 200,
+                        "minLength": 1
+                      },
+                      "area": {
+                        "type": "boolean",
+                        "description": "Line: fill the area under each line. Default false."
+                      },
+                      "stacked": {
+                        "type": "boolean",
+                        "description": "Bar: stack the series instead of placing them side by side. Default false."
+                      },
+                      "horizontal": {
+                        "type": "boolean",
+                        "description": "Bar: bars from left to right. Default false."
+                      },
+                      "donut": {
+                        "type": "boolean",
+                        "description": "Pie: a ring with a hole in the middle. Default false."
+                      },
+                      "labels": {
+                        "type": "boolean",
+                        "description": "Line, bar and heatmap: print each value. Default false."
+                      },
+                      "number": {
+                        "type": "object",
+                        "description": "How numbers show. Without it: a plain number in the locale of numbers.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "style": {
+                            "description": "`decimal` (the default), `percent` for a value already in percent (99.95 shows as 99.95%), or `currency`.",
+                            "enum": ["decimal", "percent", "currency"]
+                          },
+                          "currency": {
+                            "type": "string",
+                            "description": "The ISO 4217 code of a `currency` amount, such as EUR. Needed for `currency`.",
+                            "pattern": "^[A-Z]{3}$"
+                          },
+                          "digits": {
+                            "type": "integer",
+                            "description": "Exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own.",
+                            "minimum": 0,
+                            "maximum": 20
+                          },
+                          "compact": {
+                            "type": "boolean",
+                            "description": "Short forms such as 1.2K. Default false."
+                          }
+                        },
+                        "required": []
+                      },
+                      "date": {
+                        "type": "object",
+                        "description": "How dates and times show, in the locale of dates.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "show": {
+                            "description": "`date`, `time` or `datetime`. Without it: what the value holds.",
+                            "enum": ["date", "time", "datetime"]
+                          },
+                          "style": {
+                            "description": "The length of the date: `short`, `medium` (the default) or `long`.",
+                            "enum": ["short", "medium", "long"]
+                          },
+                          "seconds": {
+                            "type": "boolean",
+                            "description": "Whether a time shows its seconds. Default false."
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "required": ["type", "chart", "data"]
                   }
                 }
               ]

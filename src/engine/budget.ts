@@ -19,11 +19,20 @@ export interface PrintBudget {
   /**
    * The most elements of all text blocks together, as the sanitiser parses each block's HTML
    * before it cleans it; the rows and cells of their tables count as printed cells instead.
-   * Chromium's memory to lay out text follows its elements, not its bytes: 16,000 short paragraphs
-   * grew it by about 265 MiB on a laptop, the same bytes in long paragraphs by little, and a block
-   * of 3,840 short paragraphs already printed more than 100 pages (docs/concepts/limits.md).
+   * Chromium's memory to lay out many short paragraphs follows their elements: 16,000 of them grew
+   * it by about 265 MiB on a laptop, and a block of 3,840 already printed more than 100 pages
+   * (docs/concepts/limits.md). Long paragraphs count by their bytes (totalTextBytes).
    */
   readonly totalTextElements: number;
+  /**
+   * The most UTF-8 bytes of the sanitised HTML of all text blocks together, the text Chromium lays
+   * out. Long paragraphs have few elements but still cost memory by their bytes: on a laptop,
+   * Chromium grew by about 70 to 100 MiB per MiB of such text, and 64 blocks of a single paragraph
+   * each took it to about 1.3 GiB. At the default of 100 pages, dense prose holds less than 1 MiB of
+   * HTML, so 2 MiB leave room for twice that, at about 150 to 170 MiB between the measured points
+   * (docs/concepts/limits.md).
+   */
+  readonly totalTextBytes: number;
   /**
    * The most pages the report prints. Measured in the same container: the renderer grew by about
    * 4.3 MiB per page, so 100 pages take about 0.4 GiB. At 25,000 cells a table of five columns laid
@@ -56,6 +65,12 @@ export interface PrintBudget {
   /** The most diagrams the report draws: 20 Mermaid diagrams took about 185 MiB in a container. */
   readonly diagrams: number;
   /**
+   * The most charts the report draws: 20 charts took 50 to 90 MiB in a container. Each chart has
+   * its own limits besides (charts/limits.ts), and ECharts lays each out in one call no timeout
+   * stops, so the count bounds that time too.
+   */
+  readonly charts: number;
+  /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
    * drawn once, more for a filter, a mask or a pattern. Not measured in the container yet: one
    * drawing at its own limit of 50,000 took Chromium about 0.2 GB to print on a laptop, so two
@@ -63,10 +78,11 @@ export interface PrintBudget {
    */
   readonly drawingCost: number;
   /**
-   * The most UTF-8 bytes of all SVG blocks together, counted before each is parsed. The check of a
-   * drawing blocks Node.js, and its time grows with the bytes, not with the drawing cost: on a
-   * laptop, the slowest drawings measured took about 0.7 s per MiB, some of them at a drawing cost
-   * of 1,600. So 4 MiB, two drawings at the limit of one (BLOCK_LIMITS.svgBytes), take about 3 s.
+   * The most UTF-8 bytes of all SVG blocks and of every diagram's drawn SVG together,
+   * each counted before it is parsed. The check of a drawing blocks Node.js, and its time grows
+   * with the bytes, not with the drawing cost: on a laptop, the slowest drawings measured took
+   * about 0.7 s per MiB, some of them at a drawing cost of 1,600. So 4 MiB, two drawings at the
+   * limit of one (BLOCK_LIMITS.svgBytes), take about 3 s.
    */
   readonly totalSvgBytes: number;
 }
@@ -74,11 +90,13 @@ export interface PrintBudget {
 export const PRINT_BUDGET: PrintBudget = Object.freeze({
   printedCells: 20_000,
   totalTextElements: 20_000,
+  totalTextBytes: 2 * 1024 * 1024,
   pages: 100,
   images: 20,
   totalImagePixels: 50_000_000,
   totalImageBytes: 16 * 1024 * 1024,
   diagrams: 20,
+  charts: 20,
   drawingCost: 100_000,
   totalSvgBytes: 4 * 1024 * 1024,
 });
@@ -93,11 +111,13 @@ export type CountedSetting = Exclude<BudgetSetting, "pages">;
 const COUNTS: Record<BudgetSetting, string> = {
   printedCells: "printed cells",
   totalTextElements: "text elements",
+  totalTextBytes: "bytes of text",
   pages: "pages",
   images: "images",
   totalImagePixels: "image pixels",
   totalImageBytes: "image bytes",
   diagrams: "diagrams",
+  charts: "charts",
   drawingCost: "units of drawing cost",
   totalSvgBytes: "bytes of SVG",
 };
@@ -113,8 +133,9 @@ export class ReportTooLargeError extends Error {
   readonly limit: number;
   readonly counted: number;
   /**
-   * The block where the count went over, as a JSON Pointer into the report (renderDocument puts
-   * the block's place in front), or "" when the report as a whole is over, as with its pages.
+   * The block where the count went over, as a JSON Pointer into the report (renderDocument, or
+   * renderDiagramBlock for a diagram's SVG, puts the block's place in front), or "" when the
+   * report as a whole is over, as with its pages.
    */
   path: string;
 
@@ -153,10 +174,11 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
 /**
  * The one counting seam of a report. Every block that prints something the budget limits counts it
  * here, before it builds its HTML: a table and a pivot their cells (table/print.ts), a text block
- * its elements and the cells of its tables (text/text-block.ts), a block that places an image or
- * a diagram one of those (blocks/render.ts names each block type's count, so a new type cannot
+ * its elements, bytes and the cells of its tables (text/text-block.ts), a block that places an image, a
+ * diagram or a chart one of those (blocks/render.ts names each block type's count, so a new type cannot
  * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
- * and its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * and its drawing cost once the check has weighed it (blocks/image/image.ts). A diagram counts
+ * its drawn SVG's bytes before the check too (diagram/diagram-block.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -200,10 +222,12 @@ export function budgetCounter(budget: PrintBudget, page?: PageRoom): BudgetCount
   const counted: Record<CountedSetting, number> = {
     printedCells: 0,
     totalTextElements: 0,
+    totalTextBytes: 0,
     images: 0,
     totalImagePixels: 0,
     totalImageBytes: 0,
     diagrams: 0,
+    charts: 0,
     drawingCost: 0,
     totalSvgBytes: 0,
   };

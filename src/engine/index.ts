@@ -26,6 +26,7 @@ export type { Validation } from "./schema/validate.ts";
 export type {
   AddressBlock,
   Block,
+  ChartBlock,
   ColumnsBlock,
   ContentBlock,
   CoverBlock,

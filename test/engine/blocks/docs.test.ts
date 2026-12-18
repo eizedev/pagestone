@@ -8,6 +8,7 @@ import {
   resolveLocale,
   validateReport,
   type Block,
+  type BlockContext,
 } from "../../../src/engine/index.ts";
 import { BLOCK_TYPES } from "../../../src/engine/schema/blocks/index.ts";
 import { jsonBlocks } from "../docs-pages.ts";
@@ -15,14 +16,35 @@ import { rows } from "./helpers.ts";
 
 const PAGES = ["docs/reference/blocks.md", "docs/reference/layout-blocks.md"];
 
+/** The texts of a chart's SVG, in order. */
+const texts = (html: string) => [...html.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, t]) => t);
+
+/**
+ * The chart example prints a bar for each service, under its name, with its incidents on it: the
+ * same chart without labels has the names and the axis, and only those three numbers fewer.
+ */
+function assertBars(blocks: readonly Block[], context: BlockContext): void {
+  const chart = blocks.find((block) => block.type === "chart");
+  assert.ok(chart);
+  const shown = texts(renderBlock(chart, context));
+  for (const service of ["Web", "Mail", "Item 10"]) assert.ok(shown.includes(service));
+  const unlabelled = texts(renderBlock({ ...chart, labels: false }, context));
+  const extra = [...shown];
+  for (const text of unlabelled) extra.splice(extra.indexOf(text), 1);
+  assert.deepEqual(extra.sort(), ["0", "1", "4"]);
+}
+
 test("every block type has an example on the blocks pages that validates and renders", async () => {
   const examples = (await Promise.all(PAGES.map(jsonBlocks))).flat();
   // the page's one data set is the one its table example names
   const data = examples.find(Array.isArray);
   const services = jsonReader.read(JSON.stringify(data), { types: { checked: "date" } });
+  // a diagram is drawn in a browser before the blocks render; the Mermaid tests draw the real one
+  const drawn = '<img src="data:image/svg+xml;base64,PHN2Zy8+" alt="Order flow">';
   const context = {
     locale: resolveLocale(),
     data: (name: string) => new Map([["services", services]]).get(name),
+    diagram: () => drawn,
   };
   const blocks = examples.filter((example): example is Block => !Array.isArray(example));
   const report = { schemaVersion: 1, sections: [{ blocks }] };
@@ -55,6 +77,9 @@ test("every block type has an example on the blocks pages that validates and ren
     shown.get("svg") ?? "",
     /<img src="data:image\/svg\+xml;base64,[^"]+" alt="Blue bar" style="width: 50%">/,
   );
+
+  assert.equal(shown.get("diagram"), `<div class="ps-image">${drawn}</div>`);
+  assertBars(blocks, context);
 
   // the pairs, and the line items with their sums
   assert.match(
