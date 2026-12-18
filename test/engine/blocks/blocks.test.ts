@@ -121,6 +121,12 @@ suite("the state of a key figure", () => {
       blocks,
       /\.ps-kpi-arrow\.ps-kpi-up \{\s*border-bottom: [^;]+ var\(--ps-kpi-state\);/,
     );
+    assert.match(
+      blocks,
+      /\.ps-kpi-arrow\.ps-kpi-down \{\s*border-top: [^;]+ var\(--ps-kpi-state\);/,
+    );
+    // the deviation stays in the text colour: the status colours are too light for small text
+    assert.match(blocks, /\.ps-kpi-deviation \{[^}]*color: var\(--ps-color-text-default\);/);
     // the block has one thin border all round, in the default line colour, and no fill
     assert.match(
       blocks,
