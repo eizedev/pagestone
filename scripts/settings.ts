@@ -70,7 +70,7 @@ export function settingsTable(group: keyof typeof STARTS): string {
   const settings = SETTINGS.filter((setting) => setting.key.startsWith(`${group}.`));
   const cells = (setting: Setting) => [
     `\`${setting.key}\``,
-    `\`${setting.variable}\``,
+    `\`${setting.variable ?? "none"}\``,
     shownDefault(setting),
     allowed(setting),
     // a ceiling is the most a limit can take; the server's settings are no limits
