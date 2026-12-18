@@ -16,7 +16,8 @@ export const JOB: object = {
     expiresAt: {
       type: "string",
       format: "date-time",
-      description: "When the finished job and its PDF are removed: jobs.ttlMs after its end.",
+      description:
+        "When the finished job and its PDF are removed: jobs.ttlMs after its end, at most an hour for a linked PDF of the MCP tool render_report.",
     },
     result: {
       type: "object",

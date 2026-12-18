@@ -248,7 +248,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
 - **Time.** A job renders within `jobs.timeoutMs`, 5 min by default; the wait for its turn does not
   count. `limits.jobTimeoutMs` stays the limit of `/v1/render`.
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
-  from its end. After that, every route of the job answers 404.
+  from its end; a [linked PDF](mcp.md#the-pdf) for at most an hour. After that, every route of the
+  job answers 404.
 - **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. The server
   creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
   a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it

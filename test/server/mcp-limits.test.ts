@@ -124,6 +124,7 @@ test("counts a render against the caller's linked PDFs before it starts, apart f
     const left = Date.parse(String(kept.data["expiresAt"])) - Date.now();
     assert.ok(left > 59 * 60 * 1000 && left <= 60 * 60 * 1000, String(left));
     assert.equal((await call(client, "start_job", { request: invoice() })).isError, false);
+    // the job from start_job fills jobs.maxPerOwner, yet a render goes on once its PDF is removed
     assert.equal((await call(client, "cancel_job", { jobId })).data?.["done"], "removed");
     assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
   } finally {

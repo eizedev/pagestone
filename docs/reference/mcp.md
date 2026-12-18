@@ -141,19 +141,18 @@ the user.
   stays.
 - **Over HTTP** the PDF is kept as a finished job of the caller, and the address is
   `/v1/downloads/<key>`: a key of its own, so the user's browser opens it without the token. A key
-  is valid for an hour, never past its job's [`jobs.ttlMs`](rest-api.md#jobs), and stops at once
-  when the job is removed. Each answer makes a new key and a job keeps its newest three; the
+  is valid for an hour, never past its job's end, and stops at once when the job is removed. Each answer makes a new key and a job keeps its newest three; the
   server keeps only their hashes, in memory, so a restart ends them, and logs none. Treat the link
   like the PDF: whoever has it can open it until it expires.
 
-A `render_report` over HTTP keeps its PDF as a finished [job](rest-api.md#jobs) that exists only
-for its link: a linked PDF. It counts from the render's start until it expires an hour after the
-render, with its link, or is removed. A caller may hold `jobs.maxLinkedPerOwner` linked PDFs, 5 by
-default, apart from the `jobs.maxPerOwner` jobs it starts; the stored PDFs of both count against
-`jobs.maxStoredBytes`. Past either limit, the render is refused with `server-busy` before it
-starts. It does not wait in the job list, so the list's length does not refuse it. Its result
-names the job in `jobId`. `cancel_job` removes the job and its link, so a model calls it only once
-the user has the PDF.
+A `render_report` over HTTP keeps its PDF as a finished [job](rest-api.md#jobs) that exists only for
+its link: a linked PDF. It counts from the render's start until it expires an hour after the render,
+with its link, or sooner with a shorter `jobs.ttlMs`, or is removed. A caller may hold
+`jobs.maxLinkedPerOwner` linked PDFs, 5 by default, apart from the `jobs.maxPerOwner` jobs it
+starts; the stored PDFs of both count against `jobs.maxStoredBytes`. Past either limit, the render
+is refused with `server-busy` before it starts. It does not wait in the job list, so the list's
+length does not refuse it. Its result names the job in `jobId`. `cancel_job` removes the job and its
+link, so a model calls it only once the user has the PDF.
 
 ## Signing in from an MCP client
 

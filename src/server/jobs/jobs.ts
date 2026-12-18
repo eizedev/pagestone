@@ -1,7 +1,9 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
 // every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
-// jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
+// jobs.ttlMs after it finished. A linked PDF, the PDF of the MCP tool render_report kept for its
+// download link only (keep), counts against jobs.maxLinkedPerOwner instead of jobs.maxPerOwner
+// and is kept for the link's hour at most. Only its owner sees it: to anyone else every job answers as a job
 // that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
 // jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
 // `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
@@ -215,8 +217,9 @@ export class Jobs {
   /** The reserved job `id` with the PDF of `work`; removed again on any failure. */
   async #kept(id: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
     try {
-      // kept for its download link only: as long as the link is valid
-      const record = await this.#keep(id, await work(), DOWNLOAD_KEY_MS);
+      // kept for its download link only: as long as a link is valid, and never past jobs.ttlMs
+      const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
+      const record = await this.#keep(id, await work(), ttlMs);
       if (record.problem !== undefined)
         throw new HttpProblem(record.problem.status, record.problem);
       return record;
