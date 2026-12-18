@@ -36,7 +36,8 @@ Two rules hold for every block:
   only numbers, dates and signs. A pivot is the one exception: pivotkit names its totals and values,
   unless you name them ([words](#words-and-locale)).
 - **Numbers and dates follow the locale.** Decimal mark, grouping, currency symbol and date order
-  come from the [locale](../concepts/locale.md), never from the server's settings.
+  come from the [locale](../concepts/locale.md), never from the server's settings. The
+  [formats page](formats.md) has the fields of a number or a date format.
 
 ## Heading
 
@@ -78,8 +79,8 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%", marked
 | Field | Required | What it is |
 | --- | --- | --- |
 | `label` | yes | what the value is |
-| `value` | yes | the value: a number, or a [decimal as text](#exact-numbers) |
-| `format` | no | how the value shows: a [number format](#number-formats) |
+| `value` | yes | the value: a number, or a [decimal as text](formats.md#exact-numbers) |
+| `format` | no | how the value shows: a [number format](formats.md#number-formats) |
 | `target.value` | with `target` | the value to measure against |
 | `target.label` | with `target` | the word before the target, such as `Target` or `Ziel` |
 | `target.better` | no | `higher` (the default) when a value above the target is better, `lower` when one below it is |
@@ -137,8 +138,8 @@ prints three rows, `Item 10` first, and a total row with 5 incidents.
 | `columns` | no | the columns to show, in order. Default: every column of the data set, under its name |
 | `columns[].column` | yes | the column's name in the data set |
 | `columns[].label` | no | the column's heading. Default: its name |
-| `columns[].number` | no | how numbers in the column show: a [number format](#number-formats) |
-| `columns[].date` | no | how dates in the column show: a [date format](#date-formats) |
+| `columns[].number` | no | how numbers in the column show: a [number format](formats.md#number-formats) |
+| `columns[].date` | no | how dates in the column show: a [date format](formats.md#date-formats) |
 | `sort` | no | the columns to sort by, the first one first; each with `order`, `ascending` (the default) or `descending` |
 | `limit` | no | the most rows to show, after sorting |
 | `total` | no | a last row with the sum of the rows shown, for the columns in `total.columns`, and `total.label` in the first column that is not added up |
@@ -456,8 +457,8 @@ This prints `2026-0042`, `December 1, 2026` and `€1,144.97` in `en-US`.
 | `items` | yes | the pairs, in order, 1 to 100 |
 | `items[].label` | yes | what the value is |
 | `items[].value` | yes | the value: text or a number |
-| `items[].number` | no | a [number format](#number-formats): text is then read as a [decimal](#exact-numbers) |
-| `items[].date` | no | a [date format](#date-formats): text is then read as a date |
+| `items[].number` | no | a [number format](formats.md#number-formats): text is then read as a [decimal](formats.md#exact-numbers) |
+| `items[].date` | no | a [date format](formats.md#date-formats): text is then read as a date |
 
 - Text prints as it is, and a number in the locale of numbers.
 - With `date`, the text is a date such as `2026-12-31`, or a date and time such as
@@ -499,7 +500,7 @@ In `en-US`, this prints the lines with the amounts `€960.00` and `€1.01`, th
 | `currency` | yes | the ISO 4217 code of every amount, such as `EUR` |
 | `items` | yes | the lines, in order, 1 to 1000 |
 | `items[].description` | yes | what was supplied |
-| `items[].quantity` | yes | how many, as a [decimal](#exact-numbers); below zero for a credit |
+| `items[].quantity` | yes | how many, as a [decimal](formats.md#exact-numbers); below zero for a credit |
 | `items[].unit` | no | the unit, such as `h`, printed after the quantity |
 | `items[].unitPrice` | yes | the price of one unit, without tax |
 | `items[].taxRate` | no | the tax rate in percent, from 0 to 100, such as `19` or `"7.7"`. Without it, the line is not taxed |
@@ -522,42 +523,6 @@ never with floating point. Without a taxed line, the block prints only the total
 The block makes a designed invoice, not an e-invoice such as ZUGFeRD or XRechnung. A long invoice
 prints like a [long table](#long-tables), its sums after the last line. Its cells count towards the
 [print budget](../concepts/limits.md): the heading, the lines and the sums, times the columns.
-
-## Formats
-
-### Number formats
-
-| Field | What it is |
-| --- | --- |
-| `style` | `decimal` (the default); `percent` for a value already in percent, so 99.95 shows as `99.95%` in `en-US`; or `currency` |
-| `currency` | the ISO 4217 code of a `currency` amount, such as `EUR`; needed for `currency` |
-| `digits` | exactly this many digits after the decimal mark, 0 to 20. Without it: up to 3, or the currency's own |
-| `compact` | `true` for short forms such as 1.2K |
-
-### Date formats
-
-| Field | What it is |
-| --- | --- |
-| `show` | `date`, `time` or `datetime`. Without it: what the value holds |
-| `style` | the length of the date: `short`, `medium` (the default) or `long` |
-| `seconds` | `true` to show the seconds of a time |
-
-### Exact numbers
-
-Write a value that must stay exact, such as an amount, as text: `"1234.50"`. Pagestone computes
-with such values as decimals and never turns them into floating point.
-
-An exact value holds up to 30 digits before the point and up to 20 after it, as text or as a JSON
-number. Text holds an optional minus, the digits, and the fraction after a point. A number is read
-as the shortest decimal that stands for it: the number `99.95` is exactly the decimal `99.95`, and
-`1e-7` is `0.0000001`. A number with more digits, such as `1e30` or `1e-21`, fails with
-`block-value` at its field. A number with more than 15 significant digits may not be what you
-wrote. Send such a number as text.
-
-Shown with fewer digits than it has, a value rounds half away from zero: 0.125 shows as 0.13, and
--0.125 as -0.13.
-
-[Line items](#line-items) round each amount the same way before they add it up.
 
 ## Errors
 
