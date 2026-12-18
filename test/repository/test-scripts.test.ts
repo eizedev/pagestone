@@ -8,7 +8,8 @@
 // The forced exit would drop a file's last results on their way to the runner, so every test
 // process writes its output blocking (test/blocking-stdout.ts, #351).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
@@ -26,3 +27,14 @@ for (const name of ["test", "golden"]) {
     assert.match(script, /(?:^| )--test-force-exit(?: |$)/, script);
   });
 }
+
+test("the Node.js in use can make a test process's output to a pipe blocking", () => {
+  assert.ok(existsSync(new URL("test/blocking-stdout.ts", root)));
+  // the handle of a piped standard output, as each test file's process has it
+  const probe = spawnSync(
+    process.execPath,
+    ["-e", "process.stdout.write(typeof process.stdout._handle?.setBlocking)"],
+    { encoding: "utf8" },
+  );
+  assert.equal(probe.stdout, "function");
+});
