@@ -376,6 +376,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart treats every category, label, series and column name as plain text, also a name that
+  JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
+  build in the package keys the text width cache of `zrender` with an object without a prototype
+  ([#304](https://github.com/eizedev/pagestone/pull/304)).
 - Validation refuses a chart block that lacks a field its chart type needs or has one it does not
   take, such as a pie with `series`. The error names that field. This holds for
   `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render
