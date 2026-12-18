@@ -24,7 +24,7 @@ function partOf(block: string): Record<string, unknown> {
 
 suite("get_schema's block types", () => {
   test("are every block type of report-1.json, cover, columns and pagebreak too", () => {
-    assert.ok(BLOCK_TYPES.includes("cover") && BLOCK_TYPES.length >= 15, BLOCK_TYPES.join(", "));
+    for (const layout of ["cover", "columns", "pagebreak"]) assert.ok(BLOCK_TYPES.includes(layout));
     for (const block of BLOCK_TYPES) partOf(block);
     const unknown = schemaOf(BASE, "report", "nope");
     assert.ok("problem" in unknown);

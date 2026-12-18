@@ -40,7 +40,8 @@ function blockParts(report: Json): Map<string, Json> {
     const type = at(entry, "if", "properties", "type")["const"];
     if (typeof type !== "string") continue;
     const part = entry["then"];
-    const refers = JSON.stringify(part).includes('"#/$defs/');
+    // every reference of the report schema points into its $defs
+    const refers = JSON.stringify(part).includes('"$ref"');
     parts.set(type, refers ? { ...part, $defs: report["$defs"] } : part);
   }
   return parts;
@@ -55,9 +56,10 @@ export function schemaOf(
   document: SchemaDocument,
   block?: string,
 ): Outcome<{ readonly document: SchemaDocument; readonly block?: string; readonly schema: Json }> {
-  const schema = buildSchemas(base)[SCHEMA_DOCUMENTS[document]] as Json;
+  const schemas = buildSchemas(base);
+  const schema = schemas[SCHEMA_DOCUMENTS[document]] as Json;
   if (block === undefined) return { value: { document, schema } };
-  const parts = blockParts(buildSchemas(base)[SCHEMA_DOCUMENTS.report]);
+  const parts = blockParts(schemas[SCHEMA_DOCUMENTS.report]);
   const part = document === "report" ? parts.get(block) : undefined;
   if (part !== undefined) return { value: { document, block, schema: part } };
   return {
