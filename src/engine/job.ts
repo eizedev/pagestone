@@ -3,8 +3,8 @@
 // one AbortSignal that every step gets: when the deadline passes, the signal aborts, and each step
 // stops what it started (a template worker, a browser context with its page) before it rejects.
 // The shared browser stays. The job then fails with a JobTimeoutError that names the step that was
-// running. The server's configuration (#30) will make the limit a setting; until then the code that
-// renders passes it.
+// running. The code that renders passes the limit, from the operator's
+// settings (settings/settings.ts).
 
 /** The limit of one job. */
 export interface JobLimits {
@@ -60,7 +60,7 @@ export class JobTimeoutError extends Error {
 }
 
 /** The longest timer Node.js keeps: 2^31 - 1 milliseconds. A longer one fires at once. */
-const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+export const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 /** Throws a RangeError when `ms` is no time limit a Node.js timer can keep. */
 export function checkTimeout(name: string, ms: number): void {

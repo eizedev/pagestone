@@ -16,6 +16,11 @@
       "name": "latency",
       "format": "json",
       "content": "[{\"week\": \"2026-W40\", \"service\": \"api-gateway\", \"p95\": 190}, {\"week\": \"2026-W40\", \"service\": \"auth-service\", \"p95\": 203}, {\"week\": \"2026-W40\", \"service\": \"orders-db\", \"p95\": 216}, {\"week\": \"2026-W41\", \"service\": \"api-gateway\", \"p95\": 197}, {\"week\": \"2026-W41\", \"service\": \"auth-service\", \"p95\": 210}, {\"week\": \"2026-W41\", \"service\": \"orders-db\", \"p95\": 223}, {\"week\": \"2026-W42\", \"service\": \"api-gateway\", \"p95\": 204}, {\"week\": \"2026-W42\", \"service\": \"auth-service\", \"p95\": 217}, {\"week\": \"2026-W42\", \"service\": \"orders-db\", \"p95\": 230}, {\"week\": \"2026-W43\", \"service\": \"api-gateway\", \"p95\": 211}, {\"week\": \"2026-W43\", \"service\": \"auth-service\", \"p95\": 224}, {\"week\": \"2026-W43\", \"service\": \"orders-db\", \"p95\": 237}, {\"week\": \"2026-W44\", \"service\": \"api-gateway\", \"p95\": 218}, {\"week\": \"2026-W44\", \"service\": \"auth-service\", \"p95\": 231}, {\"week\": \"2026-W44\", \"service\": \"orders-db\", \"p95\": 244}, {\"week\": \"2026-W45\", \"service\": \"api-gateway\", \"p95\": 225}, {\"week\": \"2026-W45\", \"service\": \"auth-service\", \"p95\": 238}, {\"week\": \"2026-W45\", \"service\": \"orders-db\", \"p95\": 251}, {\"week\": \"2026-W46\", \"service\": \"api-gateway\", \"p95\": 232}, {\"week\": \"2026-W46\", \"service\": \"auth-service\", \"p95\": 245}, {\"week\": \"2026-W46\", \"service\": \"orders-db\", \"p95\": 258}, {\"week\": \"2026-W47\", \"service\": \"api-gateway\", \"p95\": 239}, {\"week\": \"2026-W47\", \"service\": \"auth-service\", \"p95\": 252}, {\"week\": \"2026-W47\", \"service\": \"orders-db\", \"p95\": 265}, {\"week\": \"2026-W48\", \"service\": \"api-gateway\", \"p95\": 246}, {\"week\": \"2026-W48\", \"service\": \"auth-service\", \"p95\": 259}, {\"week\": \"2026-W48\", \"service\": \"orders-db\", \"p95\": 182}, {\"week\": \"2026-W49\", \"service\": \"api-gateway\", \"p95\": 253}, {\"week\": \"2026-W49\", \"service\": \"auth-service\", \"p95\": 266}, {\"week\": \"2026-W49\", \"service\": \"orders-db\", \"p95\": 189}, {\"week\": \"2026-W50\", \"service\": \"api-gateway\", \"p95\": 260}, {\"week\": \"2026-W50\", \"service\": \"auth-service\", \"p95\": 183}, {\"week\": \"2026-W50\", \"service\": \"orders-db\", \"p95\": 196}, {\"week\": \"2026-W51\", \"service\": \"api-gateway\", \"p95\": 267}, {\"week\": \"2026-W51\", \"service\": \"auth-service\", \"p95\": 190}, {\"week\": \"2026-W51\", \"service\": \"orders-db\", \"p95\": 203}, {\"week\": \"2026-W52\", \"service\": \"api-gateway\", \"p95\": 184}, {\"week\": \"2026-W52\", \"service\": \"auth-service\", \"p95\": 197}, {\"week\": \"2026-W52\", \"service\": \"orders-db\", \"p95\": 210}]"
+    },
+    {
+      "name": "availability",
+      "format": "json",
+      "content": "[{\"month\": \"October\", \"availability\": 99.93, \"target\": 99.9}, {\"month\": \"November\", \"availability\": 99.72, \"target\": 99.9}, {\"month\": \"December\", \"availability\": 99.96, \"target\": 99.9}]"
     }
   ],
   "report": {
@@ -83,6 +88,27 @@
               "value": 300,
               "label": "Target",
               "better": "lower"
+            }
+          },
+          {
+            "type": "chart",
+            "chart": "line",
+            "data": "availability",
+            "title": "Availability per month",
+            "category": "month",
+            "series": [
+              {
+                "column": "availability",
+                "label": "Availability"
+              },
+              {
+                "column": "target",
+                "label": "Target"
+              }
+            ],
+            "number": {
+              "style": "percent",
+              "digits": 2
             }
           },
           {

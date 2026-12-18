@@ -46,6 +46,7 @@ headings of tables are small, in capitals and a muted colour.
 
 [![Page 1 of the printed example](../assets/templates/sla-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/sla-1.png)
 [![Page 2 of the printed example](../assets/templates/sla-2.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/sla-2.png)
+[![Page 3 of the printed example](../assets/templates/sla-3.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/sla-3.png)
 
 ```json
 --8<-- "examples/sla.json"

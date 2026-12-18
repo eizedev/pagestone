@@ -60,6 +60,9 @@ suite("problemOf", () => {
     assert.match(internal.hint ?? "", /\(--version\)\. Ask the reports team\.$/);
     const launch = problemOf(new PdfEngineError("launch", "x"), own).problem;
     assert.equal(launch.docs, "https://docs.example/concepts/printing/");
+    const sandbox = problemOf(new PdfEngineError("sandbox", "x"), own);
+    assert.equal(sandbox.exit, EXIT_CODES.engine);
+    assert.equal(sandbox.problem.docs, "https://docs.example/concepts/printing/#the-sandbox");
     const none = resolveBranding({ support: null, docsUrl: null });
     assert.match(problemOf(new Error("x"), none).problem.hint ?? "", /\(--version\)\.$/);
     assert.equal(problemOf(new PdfEngineError("launch", "x"), none).problem.docs, undefined);

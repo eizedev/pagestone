@@ -1,6 +1,6 @@
 // Clean-up after a crash: a job whose page or browser crashes fails with "crash", its context is
-// closed, the next job prints, and no temporary file of Chromium stays behind. Playwright puts the
-// browser's profile into the system's temporary folder; this file gives it a folder of its own.
+// closed, the next job prints, and no temporary file of Chromium stays behind. The engine puts the
+// browser's files into the system's temporary folder; this file gives that a folder of its own.
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
-import { LARGE, launchInto, startTrap, until, type Trap } from "./trap.ts";
+import { jobContexts, LARGE, launchInto, startTrap, until, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-clean-up-"));
@@ -74,7 +74,7 @@ for (const [moment, wait] of Object.entries(MOMENTS)) {
       await wait(await until(runningPage(browser), "the job's page"), round);
       await killRenderers(browser);
       await assert.rejects(job, crashed);
-      assert.equal(browser.contexts().length, 0);
+      assert.equal(jobContexts(browser).length, 0);
       await engine.print(SMALL);
     }
     assert.equal(launched.length, 1);
@@ -99,7 +99,7 @@ test("a job that fails closes its context", async () => {
   await assert.rejects(
     engine.print('<meta http-equiv="refresh" content="0; url=https://example.invalid/">'),
   );
-  assert.equal(browser.contexts().length, 0);
+  assert.equal(jobContexts(browser).length, 0);
 });
 
 test("no temporary file stays behind", async () => {

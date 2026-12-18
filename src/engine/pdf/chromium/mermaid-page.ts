@@ -83,6 +83,7 @@ type Answer = { svg: string } | { tooLarge: true } | { failed: string };
  * debugging protocol allows it there. Measured: eval runs there, and is blocked after a timer.
  * @internal exported for its tests
  */
+// Stryker disable all: runs in the page (stryker.config.js)
 export async function drawInPage(input: {
   source: string;
   config: MermaidConfig;
@@ -102,6 +103,7 @@ export async function drawInPage(input: {
     return { failed: error instanceof Error ? error.message : "unknown" };
   }
 }
+// Stryker restore all
 
 /**
  * The page with Mermaid and the body font loaded and nothing else, behind its policy. The fonts
@@ -113,7 +115,9 @@ async function openDrawingPage(page: Page): Promise<void> {
   await page.setContent(
     `<!doctype html><html><head>${policyTag(hash)}${fonts}</head><body></body></html>`,
   );
+  // Stryker disable all: runs in the page (stryker.config.js)
   await page.evaluate(() => Promise.all([...document.fonts].map((face) => face.load())));
+  // Stryker restore all
   await page.addScriptTag({ content: source });
 }
 

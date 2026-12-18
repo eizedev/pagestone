@@ -27,12 +27,26 @@ suite("charts in a document", () => {
     // a line chart clips its lines, so its SVG holds an id
     const line = bar({ chart: "line", series: [{ column: "opened" }] });
     const html = await renderDocument({ report: report([line, line]), tokens: design }, context);
-    assert.match(html, /id="chart-1-/);
-    assert.match(html, /id="chart-2-/);
+    assert.match(html, /id="ps-chart-1-/);
+    assert.match(html, /id="ps-chart-2-/);
     // the line takes the request's first chart colour, not the default's
     const charts = html.slice(html.indexOf('<div class="ps-chart">'));
     assert.match(charts, new RegExp(`stroke="${OTHER}"`));
     assert.doesNotMatch(charts, /#2563eb/i);
+  });
+
+  test("a chart's ids are its own: a text block may not take them", async () => {
+    const line = bar({ chart: "line", series: [{ column: "opened" }] });
+    const ids = (html: string) => [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id ?? "");
+    const alone = ids(await renderDocument({ report: report([line]) }, context));
+    assert.ok(alone.length > 0 && alone.every((id) => id.startsWith("ps-chart-1-")));
+    // a text block before the chart with every id of the chart, and one of its own
+    // Markdown writes no ids: its HTML is shown as text
+    const content = [...alone, "chart-1"].map((id) => `<p id="${id}">x</p>`).join("");
+    const text: Block = { type: "text", format: "html", content };
+    const shown = ids(await renderDocument({ report: report([text, line]) }, context));
+    // each of the chart's ids is on the page once, the chart's; the text keeps its own
+    assert.deepEqual(shown.sort(), [...alone, "chart-1"].sort());
   });
 });
 
@@ -125,7 +139,7 @@ suite("the limits and places of charts in a document", () => {
     const line = bar({ chart: "line", series: [{ column: "opened" }] });
     const columns: Block = { type: "columns", columns: [{ blocks: [line] }, { blocks: [line] }] };
     const html = await renderDocument({ report: report([line, columns]) }, context);
-    assert.match(html, /id="chart-3-/);
+    assert.match(html, /id="ps-chart-3-/);
     const pie: Block = { type: "chart", chart: "pie", data: "empty", category: "c", value: "v" };
     const empty: Table = { columns: ["c", "v"], rows: [] };
     const inColumn: Block = { type: "columns", columns: [{ blocks: [pie] }] };
@@ -158,5 +172,52 @@ suite("the print budget of charts", () => {
       code: "chart-design",
       path: "/sections/0/blocks/0",
     });
+  });
+});
+
+suite("the chart values of the print budget", () => {
+  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
+
+  test("the values of all charts add up, and the report fails at the chart that went over", async () => {
+    // a bar chart of two series over three quarters draws 6 values
+    const blocks: Block[] = [bar(), { type: "columns", columns: [{ blocks: [bar()] }] }];
+    await renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 12 } });
+    await assert.rejects(
+      renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 11 } }),
+      {
+        code: "report-too-large",
+        setting: "chartValues",
+        counted: 12,
+        path: "/sections/0/blocks/1/columns/0/blocks/0",
+      },
+    );
+  });
+
+  test("a pie counts its slices, a gauge its value and a heatmap its cells", async () => {
+    const blocks: Block[] = [
+      { type: "chart", chart: "pie", data: "quarters", category: "quarter", value: "opened" },
+      { type: "chart", chart: "gauge", data: "one", value: "uptime" },
+      { type: "chart", chart: "heatmap", data: "cells", x: "day", y: "team", value: "n" },
+    ];
+    // 3 slices, 1 value, and 2 days times 2 teams
+    await renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 8 } });
+    await assert.rejects(
+      renderDocument({ report: report(blocks) }, context, { budget: { chartValues: 7 } }),
+      { code: "report-too-large", setting: "chartValues", path: "/sections/0/blocks/2" },
+    );
+  });
+
+  test("a chart over its own limit of values fails with that limit, not with the budget", async () => {
+    const columns = Array.from({ length: 11 }, (_, i) => `v${String(i)}`);
+    const wide: Table = {
+      columns: ["c", ...columns],
+      rows: Array.from({ length: 1000 }, (_, i) => [`c${String(i)}`, ...columns.map(() => i)]),
+    };
+    // 11 series times 1,000 categories, past the chart's 10,000 values and the default budget
+    const block = bar({ category: "c", series: columns.map((column) => ({ column })) });
+    await assert.rejects(
+      renderDocument({ report: report([block]) }, { ...context, data: () => wide }),
+      { code: "chart-too-many-values" },
+    );
   });
 });

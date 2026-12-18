@@ -30,6 +30,15 @@ export const REQUEST_DATA_LIMITS: RequestDataLimits = Object.freeze({
   cells: 2_000_000,
 });
 
+/**
+ * The most bytes of a request document, by default: the command line's bound on a request file
+ * and the default of the server's setting `limits.requestBytes`. It is checked before the
+ * document is parsed, so a wrong file, such as a large log, is refused unread. Inline data sets
+ * hold at most REQUEST_DATA_LIMITS.bytes together; twice that leaves room for the report, which
+ * for a hundred pages is well under 1 MiB.
+ */
+export const REQUEST_BYTES = 2 * REQUEST_DATA_LIMITS.bytes;
+
 type Readers = Record<DataSet["format"], ReturnType<typeof createCsvReader>>;
 
 /** The default totals with the given ones in their place; each must be a positive whole number. */
@@ -56,10 +65,10 @@ export interface DataSetOptions {
   readonly contents?: ReadonlyMap<string, Uint8Array | string>;
   /**
    * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own.
-   * They become a server setting with #30; until then the code that renders passes them.
+   * They are not a server setting yet (#237); the code that renders passes them.
    */
   readonly limits?: Partial<DataLimits>;
-  /** The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS (#30). */
+  /** The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS (#237). */
   readonly total?: Partial<RequestDataLimits>;
 }
 

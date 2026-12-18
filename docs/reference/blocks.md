@@ -181,10 +181,11 @@ the row has no room for its label.
 
 ### Long tables
 
-A table of many rows prints over many pages, with its heading on top of each page. Chromium lays
-out a table as a whole, and one table of 50,000 rows does not print at all. So Pagestone prints
-the rows in chunks of 1,000, each a table with the same column widths and the same heading. Where a
-chunk starts in the middle of a page, the heading shows there once more.
+A table of many rows prints over many pages, with its heading on top of each page. It starts and
+ends with at least three rows on a page; its total row prints with at least two rows before it.
+Chromium lays out a table as a whole, and one of 50,000 rows does not print at all. So Pagestone
+prints the rows in chunks of 1,000, each a table with the same column widths and heading. Where a
+chunk starts in the middle of a page, the heading shows there again, with at least three rows.
 
 | Rows | Pages | Time to print | Memory of Chromium, at its peak |
 | --- | --- | --- | --- |

@@ -31,6 +31,7 @@
     "mutation": "node scripts/mutation.ts",
     "images": "node scripts/doc-images.ts",
     "decisions": "node scripts/decisions.ts",
+    "settings": "node scripts/settings.ts",
     "build": "node scripts/build.ts",
     "fonts": "node scripts/font-metrics.ts",
     "golden": "node --test \"test/golden/*.golden.ts\""

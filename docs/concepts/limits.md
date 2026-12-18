@@ -1,6 +1,6 @@
 ---
 title: Limits
-description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, and the limits of each block.
+description: The print budget of a report - printed cells, text elements and bytes, pages, images, their pixels and bytes, diagrams, charts, chart values, drawing cost and SVG bytes over the whole report - with the reason and source of each default, the error a report over it fails with, the limits of each block, the size of a request, and how the settings set them.
 ---
 
 # Limits
@@ -28,6 +28,7 @@ There are two layers:
 | `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `charts` | 20 | the chart blocks of the report |
+| `chartValues` | 10,000 | the values all charts of the report draw: series times categories, heatmap cells, pie slices, a gauge's one value |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
 | `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks and drawn diagrams of the report, 4 MiB |
 
@@ -95,6 +96,15 @@ There are two layers:
   raises that limit past 4 MiB raises this one with it. The counts of images and diagrams bound how
   many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
   bytes count once.
+- **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
+  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
+  Both take time that grows with the values the chart draws. So the values of all charts add up,
+  each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. It was
+  measured on a laptop with a bar chart and a heatmap at the limit of one chart, 10,000 values with
+  their labels. ECharts drew about 4 MiB of SVG for each, about 3 MiB after the check. Each took
+  about 0.3 to 0.75 seconds to draw and 1.7 to 2.4 seconds to check, about 0.4 to 0.6 seconds per
+  MiB. So the budget allows about one such chart, or the same values spread over several, in about 3
+  seconds. 10,000 values are also far more than a page shows readably.
 
 ## Where the defaults come from
 
@@ -238,14 +248,27 @@ budget allows, and fails on it. An operator who raises the budget may need to ra
 
 The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) say more about each.
 
+## The size of a request
+
+A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
+such as a large log, costs no memory. The command line holds a request file to the same bound
+([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
+([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
+under 1 MiB. Raising the size of a request does not raise that total, which is not a setting yet
+([#237](https://github.com/eizedev/pagestone/issues/237)).
+
 ## Setting the limits
 
-The limits are the operator's. A request cannot change them. The settings of the server's
-configuration will set them ([#30](https://github.com/eizedev/pagestone/issues/30)). Until then the
-command line uses the defaults, and code that calls the engine's `renderPdf` passes `budget` and
-`blockLimits` in its options. A budget limit must be a whole number of at least 0. A limit of 0
-forbids what it counts. A block limit must be a whole number of at least 1. A wrong value or an
-unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+The limits are the operator's. A request cannot change them. The settings set the size of a
+request, the time of a render, the print budget and the limits of each block, in a configuration
+file or in environment variables. The command line reads them, and the REST server will read the
+same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+[configuration](../reference/configuration.md) lists each with its key, its environment variable
+and its default. A budget limit
+must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
+be a whole number of at least 1. Code that calls the engine's
+`renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
+name fails the render with a `RangeError` that names the setting, before any data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 
@@ -258,4 +281,4 @@ Each step has limits on the page of its topic:
 - [charts](charts.md#limits) and [diagrams](diagrams.md#limits): each chart and diagram
 - [SVG check](svg.md#bounds): nesting, elements and drawing cost of each SVG
 - [templates](templates.md#limits): time, memory and output of the template's worker
-- [schemas](../reference/schemas.md#limits): the size of the request itself
+- [schemas](../reference/schemas.md#limits): the nesting, values and lists of each document of a request

@@ -99,8 +99,6 @@ vale $(git ls-files '*.md')
 The British rules are a net, not a full British dictionary. Add a word when a review finds one. Put
 CSS properties, token names and other code in backticks: Vale does not check code.
 
-Heavy checks, such as the container image, will run in CI only.
-
 ### When a growth guard fails
 
 `npm run growth` runs the guards of [`scripts/growth.ts`](scripts/growth.ts); its header says what each
@@ -113,10 +111,10 @@ runs one guard. When one fails:
   you found in the pull request's whole-change check. Never squeeze lines or cut words only to pass
   the number.
 - **Reshaping makes it worse:** say why in the whole-change check, and accept the growth with
-  `node scripts/growth.ts --update --accept-growth`; for the package, raise `PACKAGE_BUDGET_KIB`
-  instead. Copied code cannot be accepted: if `jscpd` is wrong, a maintainer decides on an `ignore`
-  in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands) says what a pull request may
-  raise on its own; the rest waits for a maintainer's decision.
+  `node scripts/growth.ts --update --accept-growth`; for the package or the image, raise its budget,
+  `PACKAGE_BUDGET_KIB` or `IMAGE_BUDGET_MIB`. Copied code cannot be accepted: if `jscpd` is wrong, a
+  maintainer decides on an `ignore` in [`.jscpd.json`](.jscpd.json). [AGENTS.md](AGENTS.md#commands)
+  says what a pull request may raise on its own; the rest waits for a maintainer's decision.
 - **Something shrank** (`smaller than the baseline`): run `node scripts/growth.ts --update` and
   commit `scripts/growth-baseline.json`, so the room cannot be filled again unseen.
 - **An export of `src/` only a test or a script uses** is reported too: in production mode, `knip`
@@ -199,6 +197,8 @@ touches none of them, look at what changed on the runner, such as its Ubuntu ima
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.
   It also fails when the installed commands do not run, or the installed engine cannot render a
   small report's HTML with its bundled fonts. Its header names what else it checks.
+- `image`: builds the [container image](docs/getting-started/container.md) on amd64 and arm64 and runs
+  it under `docker/compose.yaml`, as the job's comment says. It needs Docker, so it runs in CI only.
 - `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
   `npm audit signatures` on a package without a valid registry signature. A new advisory fails
   every pull request, also one that touches no package: update the package in a pull request of
@@ -229,11 +229,12 @@ so no update is merged before its checks ran on what was read.
 - The [hard rules](AGENTS.md#hard-rules) on tests apply.
 - A test checks what people get: the PDF, the answer, the exit code. It checks values and types, not
   the wording of a message.
-- Mutation testing is on trial until [#167](https://github.com/eizedev/pagestone/issues/167), and
-  reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the code in small ways
-  and lists each change no test noticed. [`mutation.yml`](.github/workflows/mutation.yml) does it for
-  a pull request's files of `src/`, outside `done`. [`stryker.config.js`](stryker.config.js) says how
-  to read the result.
+- Mutation testing reports only. `npm run mutation -- src/engine/decimal/decimal.ts` changes the
+  code in small ways and lists each change no test noticed. [`stryker.config.js`](stryker.config.js)
+  says how to read the result. [`mutation.yml`](.github/workflows/mutation.yml) runs it weekly, or
+  when started by hand, on all of `src/` on main, and keeps the open issue "Mutation testing: missed
+  mutants on main" up to date: turn a real gap there into a test. It runs on a pull request only
+  when someone adds the label `mutation`, and never holds up a merge.
 
 ## Changelog and commits
 
