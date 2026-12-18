@@ -8,6 +8,7 @@ import {
   PROBLEM,
   requestBody,
   RETRY_AFTER_SCHEMA,
+  WARNINGS,
   type Paths,
 } from "../openapi-answers.ts";
 
@@ -33,6 +34,7 @@ export const JOB: object = {
       required: ["bytes"],
       properties: { bytes: { type: "integer", minimum: 1 } },
     },
+    warnings: { ...WARNINGS, description: "The warnings of a job that printed with them." },
     problem: {
       ...PROBLEM,
       description:

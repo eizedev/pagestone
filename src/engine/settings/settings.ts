@@ -14,10 +14,20 @@ import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
 import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
+import {
+  LOG_ADDRESS,
+  LOG_DEFAULTS,
+  LOG_DOCS,
+  LOG_FORMATS,
+  LOG_LEVELS,
+  type LogSettings,
+} from "./log.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
+import { FAIL_ON } from "../warnings.ts";
+import { RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 import type {
@@ -37,6 +47,7 @@ import {
 
 export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 export type { ServerSettings } from "./server.ts";
+export type { LogSettings } from "./log.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -67,6 +78,8 @@ export interface Settings {
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** How every render answers what it prints (#330). */
+  readonly render: RenderSettings;
 }
 
 /**
@@ -80,22 +93,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** The levels of `log.level`, least to most severe; `off` writes nothing. */
-const LOG_LEVELS = Object.freeze(["debug", "info", "warn", "error", "off"] as const);
-
-/** The formats of `log.format`: `auto` is text on a terminal and JSON otherwise. */
-const LOG_FORMATS = Object.freeze(["auto", "text", "json"] as const);
-
-/** The values of `log.address`: whether a request's line names the client's address. */
-const LOG_ADDRESS = Object.freeze(["on", "off"] as const);
-
-/** What the REST server logs, and how (docs/reference/operations.md). */
-export interface LogSettings {
-  readonly level: (typeof LOG_LEVELS)[number];
-  readonly format: (typeof LOG_FORMATS)[number];
-  readonly address: (typeof LOG_ADDRESS)[number];
 }
 
 /**
@@ -123,6 +120,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   log: "PAGESTONE_LOG_",
   docs: "PAGESTONE_DOCS_",
   webhooks: "PAGESTONE_WEBHOOKS_",
+  render: "PAGESTONE_RENDER_",
 });
 
 /**
@@ -181,15 +179,6 @@ const TIMEOUT_BOUND: Bound = {
 
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
-/**
- * The log of a server that sets none: every request and change at `info`, as text on a terminal
- * and JSON otherwise, the same settings and defaults as pivotkit's, so one collector reads both.
- */
-const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on" };
-
-/** Where the log's settings are explained. */
-const LOG_DOCS = "reference/operations.md#settings";
 
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
@@ -323,6 +312,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   Object.freeze({
     kind: "boolean",
     key: "webhooks.enabled",
@@ -384,6 +374,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
+    render: group("render", RENDER_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
@@ -395,9 +386,10 @@ export function settingsWith(values: SettingValues = {}): Settings {
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn"> {
   return {
     timeoutMs: settings.jobTimeoutMs,
+    failOn: settings.render.failOn,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

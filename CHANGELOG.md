@@ -8,6 +8,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Warnings: a render that prints, but looks poor or differs from the request, says so beside the
+  PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
+  link. The first codes are `chart-data-empty`, `chart-labels-ambiguous`, `chart-labels-skipped`,
+  `gauge-above-max`, `gauge-below-min`, `pie-all-zero`, `pie-many-slices`, `pie-percent-sum` and
+  `pie-slice-unlabelled`. Each hint says in one sentence what the author can do. The command line
+  writes them to standard error, `/v1/render` names them in the headers `Report-Warnings` and
+  `Report-Warnings-Count`, `/v1/validate`, a job's status and its webhook list them in `warnings`,
+  and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
+  set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
+  `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
+  a warning with its level, what happened and what to do, and every problem links its code's
+  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
 - The MCP server for AI clients, with the tools `validate_report`, `render_report` and
   `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
   <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
@@ -461,13 +474,15 @@ All notable changes to Pagestone are listed here. The format follows
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
 - A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
-  and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no rows
-  prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap
-  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
-- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
-  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
-  no longer gets a label with a line to nothing
-  ([#292](https://github.com/eizedev/pagestone/issues/292)).
+  and ▾ below `min`, where it is empty, and warns (`gauge-above-max`, `gauge-below-min`). A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign, and warns (`chart-data-empty`). A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
+- A pie that would mislead warns: one whose slices are all 0, which drew two equal halves and now
+  draws none (`pie-all-zero`), and one in the `percent` format whose slices do not add up to 100
+  (`pie-percent-sum`). A slice of 0 no longer gets a label with a line to nothing
+  (`pie-slice-unlabelled`) ([#292](https://github.com/eizedev/pagestone/issues/292),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
   more memory than a small container has. The file is removed once the job starts to render, or, for a job
@@ -481,9 +496,10 @@ All notable changes to Pagestone are listed here. The format follows
 - A chart prints every category, heatmap row and column, and legend entry. A label wraps to at
   most two lines in its room and ends with an ellipsis when more would follow. Before, the axis
   left out labels that would overlap, without a sign. Two different names that print as the same
-  label fail the chart with the new code `chart-labels-ambiguous` at their field. An axis too
-  dense for that prints every k-th label in full, at a fixed interval
-  ([#281](https://github.com/eizedev/pagestone/issues/281)).
+  label, also dates that a format prints alike, warn with `chart-labels-ambiguous` at their field. An axis too dense for that prints every
+  k-th label in full, at a fixed interval, and warns with `chart-labels-skipped`
+  ([#281](https://github.com/eizedev/pagestone/issues/281),
+  [#330](https://github.com/eizedev/pagestone/issues/330)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

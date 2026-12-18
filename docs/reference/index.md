@@ -14,6 +14,8 @@ This section holds the exact details of each interface:
 - the [formats](formats.md) of numbers and dates, and how exact numbers stay exact
 - the [templates](templates.md) Pagestone brings, with an example request for each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
+- the [problems](problems.md): every code of an error or a warning, with its level, what happened
+  and what to do, and how a render fails on its warnings
 - the [REST API](rest-api.md) under `/v1`: its routes, bodies, answers and OpenAPI document
 - the [MCP tools](mcp.md) for AI clients, over stdio and over HTTP: the tools, their results and
   errors, the link to the PDF and the start page

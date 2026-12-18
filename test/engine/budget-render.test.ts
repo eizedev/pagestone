@@ -111,6 +111,7 @@ suite("describeError", () => {
         path: "/report/sections/0/blocks/0",
         cause: "input",
         budget,
+        docs: "https://pagestone.dev/reference/problems/#report-too-large",
       },
     );
     assert.match(problem?.message ?? "", /printedCells/);

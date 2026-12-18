@@ -1,8 +1,12 @@
 // A pie's labels: each slice's value, its share of the whole with `share`, no label for a slice of
-// 0, and the refusals of a pie that would mislead: all slices 0, or percentages that do not add up.
+// 0, and the warnings of a pie that may mislead: slices of 0, percentages that do not add up, or
+// more slices than it labels.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { ChartError } from "../../../src/engine/charts/limits.ts";
+import { PIE_SLICES_LABELLED } from "../../../src/engine/charts/echarts/round.ts";
+import { CODES } from "../../../src/engine/index.ts";
+import type { ChartRenderOptions } from "../../../src/engine/charts/echarts/renderer.ts";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { render } from "./fixtures.ts";
 import { texts } from "./svg-tree.ts";
 
@@ -12,13 +16,11 @@ const pie = (values: readonly number[], share?: boolean) => ({
   ...(share === undefined ? {} : { share }),
 });
 
-const refused = async (chart: object, replace = {}, path = "") => {
-  await assert.rejects(render(chart, replace), (error: Error) => {
-    assert.ok(error instanceof ChartError);
-    assert.equal(error.code, "chart-value");
-    assert.equal(error.path, path);
-    return true;
-  });
+/** The warnings of `chart`, as `code path`, once it rendered. */
+const warned = async (chart: object, replace: Partial<ChartRenderOptions> = {}) => {
+  const warnings: RenderWarning[] = [];
+  await render(chart, { ...replace, warn: (warning) => warnings.push(warning) });
+  return warnings.map(({ code, path }) => `${code} ${path ?? ""}`);
 };
 
 const NBSP = "\u00a0";
@@ -52,23 +54,38 @@ suite("a pie's labels", () => {
     assert.ok(shown.includes(`1 (1,0${NBSP}%)`), shown.join(" | "));
   });
 
-  test("leave out a slice of 0, which has no area to point at", async () => {
+  test("leave out a slice of 0, which has no area to point at, and warn", async () => {
     const shown = texts(await render(pie([2, 0, 2], true)));
     assert.deepEqual(shown, ["s0", "2", `50,0${NBSP}%`, "s2", "2", `50,0${NBSP}%`]);
+    assert.deepEqual(await warned(pie([2, 0, 2])), ["pie-slice-unlabelled /slices"]);
+    assert.deepEqual(await warned(pie([2, 2])), []);
   });
 });
 
-suite("a pie that would mislead", () => {
-  test("of slices that are all 0 is refused", async () => {
-    await refused(pie([0, 0]), {}, "/slices");
+suite("a pie that may mislead", () => {
+  test("of slices that are all 0 draws no slice and warns", async () => {
+    assert.deepEqual(await warned(pie([0, 0])), ["pie-all-zero /slices"]);
+    const svg = await render(pie([0, 0]));
+    assert.deepEqual(texts(svg), []);
+    assert.doesNotMatch(svg, /<path/);
   });
 
-  test("in percent is refused unless its slices add up to 100", async () => {
+  test("in percent warns unless its slices add up to 100, and prints as asked", async () => {
     const percent = { valueFormat: { style: "percent" as const } };
-    await refused(pie([4.2, 10]), percent, "/number");
-    await refused(pie([60, 41.5]), percent, "/number");
+    assert.deepEqual(await warned(pie([4.2, 10]), percent), ["pie-percent-sum /number"]);
+    assert.deepEqual(await warned(pie([60, 41.5]), percent), ["pie-percent-sum /number"]);
+    assert.ok(texts(await render(pie([4.2, 10]), percent)).includes(`4,2${NBSP}%`));
     // shares rounded to one digit may add up to a little more or less than 100
+    assert.deepEqual(await warned(pie([33.3, 33.3, 33.3]), percent), []);
     assert.ok(texts(await render(pie([33.3, 33.3, 33.3]), percent)).includes(`33,3${NBSP}%`));
-    assert.ok(texts(await render(pie([4.2, 10]))).includes("4,2"));
+    assert.deepEqual(await warned(pie([4.2, 10])), []);
+  });
+
+  test("of more slices than it can label beside them warns, and points to bars", async () => {
+    const slices = (n: number) => pie(Array.from({ length: n }, () => 1));
+    assert.deepEqual(await warned(slices(PIE_SLICES_LABELLED + 1)), ["pie-many-slices /data"]);
+    assert.deepEqual(await warned(slices(PIE_SLICES_LABELLED)), []);
+    // the catalogue names the same number
+    assert.ok(CODES["pie-many-slices"].meaning.includes(String(PIE_SLICES_LABELLED)));
   });
 });

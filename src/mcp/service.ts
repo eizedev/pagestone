@@ -2,6 +2,7 @@
 // line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
 // rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
 // caller. So this part imports only the engine and the SDK, and cli and server import it.
+import type { Code, RenderWarning } from "../engine/index.ts";
 
 /**
  * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
@@ -9,10 +10,12 @@
  * `hint` or `retryAfterSeconds` for a full wait list.
  */
 export interface ToolProblem {
-  readonly code: string;
+  readonly code: Code;
   readonly detail: string;
   readonly hint?: string;
   readonly retryAfterSeconds?: number;
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
   readonly [field: string]: unknown;
 }
 

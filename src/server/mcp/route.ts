@@ -9,6 +9,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { pipeline, Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { packageVersion } from "../../engine/index.ts";
+import { warningCodes } from "../warnings.ts";
 import { createMcpHttp, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
 import { COMMON_HEADERS, json } from "../answer.ts";
 import { readBody } from "../body.ts";
@@ -214,6 +215,9 @@ const post: Handler = async (message, response, routes, { said }) => {
     },
     reached: (jobId) => {
       said.jobId = jobId;
+    },
+    warned: (warnings) => {
+      said.warnings = warningCodes(warnings);
     },
   });
   const info = {

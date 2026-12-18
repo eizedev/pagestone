@@ -21,7 +21,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
-import type { RenderRequest } from "../../engine/index.ts";
+import type { RenderRequest, RenderWarning } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
@@ -61,6 +61,8 @@ export interface JobRecord {
   readonly expiresAt?: number;
   /** The bytes of the PDF of a job that succeeded. */
   readonly bytes?: number;
+  /** The warnings of the report of a job that succeeded, when it has any. */
+  readonly warnings?: readonly RenderWarning[];
   /** Why a job failed: the problem /v1/render would have answered with. */
   readonly problem?: Problem;
   /**
