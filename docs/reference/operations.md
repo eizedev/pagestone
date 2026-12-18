@@ -64,7 +64,7 @@ v2, an out-of-memory kill may end the whole container and every render in it
 | --- | --- | --- |
 | `limits.concurrency.slots` | 0 | Renders at the same time. 0 works it out at the start, below. |
 | `limits.concurrency.waitList` | 4 | Requests that may wait for a slot. 0 lets none wait. |
-| `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller, at most `waitList`. |
+| `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller. Above `waitList`, `waitList` binds first. |
 
 With `limits.concurrency.slots` at 0, the server reads the container's memory limit and CPUs from
 its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and 450 MiB for each slot,
@@ -73,14 +73,15 @@ slot. The `started` line names the number as `slots`, and where it came from as 
 `setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
 two CPUs gets two.
 
-A caller is the [token](tokens.md) a request signed in with, or its address on a server without
+A caller is the name of the [token](tokens.md) a request signed in with, or its address on a server without
 sign-in. Behind a proxy without sign-in, every request comes from the proxy's address: raise
 `limits.concurrency.waitPerCaller` to `limits.concurrency.waitList` there. The server does not
 trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's.
 
 Callers take turns, so one script that sends many requests holds up no one else. A synchronous
 request past the wait list, or one that could not finish within `limits.jobTimeoutMs`, gets 429
-`server-busy` before its body is read ([the time limit](rest-api.md#the-time-limit)). A
+`server-busy` before its body is read, or right after it if the list filled meanwhile
+([the time limit](rest-api.md#the-time-limit)). A
 [job](rest-api.md#jobs) takes its turn in the same list, but only the jobs' own limits count it.
 
 **What ten requests at once see**, with one slot:
@@ -114,7 +115,7 @@ print budget's defaults. All requests come from one address, so ten callers are 
 | Ten renders at once from ten callers: served, refused, all done | 5, 5, 6.2 s | 6, 4, 4.5 s |
 | Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
-| One job five times as large (100,000 cells) | killed out of memory | 4.8 s, 1726 MiB |
+| One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
 
 A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in

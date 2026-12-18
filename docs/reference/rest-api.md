@@ -181,7 +181,8 @@ is 422 with the code `job-timeout`; its `detail` says whether the request was st
 turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
-A request that cannot be served in time gets 429 `server-busy` at once, before its body is read:
+A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
+right after it if the wait list filled meanwhile:
 
 - when `limits.concurrency.waitList` requests wait already, or `limits.concurrency.waitPerCaller`
   of its own caller;
