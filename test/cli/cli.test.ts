@@ -101,30 +101,6 @@ suite("validate", () => {
     assert.equal(fromStdin.code, EXIT_CODES.ok, fromStdin.stderr);
   });
 
-  test("the data is checked as render reads it: a missing data set or column fails", async () => {
-    const without = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir });
-    assert.equal(without.code, EXIT_CODES.input, without.stderr);
-    assert.equal(problem(without.stderr).code, "content");
-    // a chart of a column the data set does not have passes the schemas, and fails its render
-    const chart = {
-      type: "chart",
-      chart: "pie",
-      data: "services",
-      category: "service",
-      value: "nope",
-    };
-    const request = structuredClone(REQUEST);
-    request.report.sections[0]?.blocks.push(chart as never);
-    const args = ["validate", "-", "--data", "services=services.csv", "--json"];
-    const result = await pagestone(args, { stdin: JSON.stringify(request), cwd: work.dir });
-    assert.equal(result.code, EXIT_CODES.input, result.stderr);
-    const found = problem(result.stderr);
-    assert.deepEqual(
-      [found.code, found.path],
-      ["block-column-missing", "/report/sections/0/blocks/2/value"],
-    );
-  });
-
   test("an invalid request exits with 1 and lists every error with its path", async () => {
     const request = { schemaVersion: 1, report: { schemaVersion: 1, sections: [{}] }, extra: 1 };
     const result = await pagestone(["validate", "--json"], { stdin: JSON.stringify(request) });
@@ -153,5 +129,31 @@ suite("validate", () => {
       assert.equal(result.code, EXIT_CODES.file, path);
       assert.match(problem(result.stderr).code, /^file-/);
     }
+  });
+});
+
+suite("validate reads the data", () => {
+  test("the data is checked as render reads it: a missing data set or column fails", async () => {
+    const without = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir });
+    assert.equal(without.code, EXIT_CODES.input, without.stderr);
+    assert.equal(problem(without.stderr).code, "content");
+    // a chart of a column the data set does not have passes the schemas, and fails its render
+    const chart = {
+      type: "chart",
+      chart: "pie",
+      data: "services",
+      category: "service",
+      value: "nope",
+    };
+    const request = structuredClone(REQUEST);
+    request.report.sections[0]?.blocks.push(chart);
+    const args = ["validate", "-", "--data", "services=services.csv", "--json"];
+    const result = await pagestone(args, { stdin: JSON.stringify(request), cwd: work.dir });
+    assert.equal(result.code, EXIT_CODES.input, result.stderr);
+    const found = problem(result.stderr);
+    assert.deepEqual(
+      [found.code, found.path],
+      ["block-column-missing", "/report/sections/0/blocks/2/value"],
+    );
   });
 });
