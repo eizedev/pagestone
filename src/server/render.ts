@@ -109,17 +109,23 @@ export async function renderNow(
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   const started = performance.now();
-  const pdf = await renderPdf(request, {
-    ...renderOptionsOf(settings),
-    timeoutMs,
-    engine,
-    mermaid: engine,
-    contents,
-    branding,
-    ...(logo === undefined ? {} : { logo }),
-    ...(signal === undefined ? {} : { signal }),
-  });
-  // only a render that finished says how long renders take
-  times.record(performance.now() - started);
-  return pdf;
+  try {
+    const pdf = await renderPdf(request, {
+      ...renderOptionsOf(settings),
+      timeoutMs,
+      engine,
+      mermaid: engine,
+      contents,
+      branding,
+      ...(logo === undefined ? {} : { logo }),
+      ...(signal === undefined ? {} : { signal }),
+    });
+    times.record(performance.now() - started);
+    return pdf;
+  } catch (error) {
+    // a render that hit the limit held its slot that long too: left out, the mean would be too
+    // low under overload, and so would Retry-After (#314)
+    if (error instanceof JobTimeoutError) times.record(performance.now() - started);
+    throw error;
+  }
 }

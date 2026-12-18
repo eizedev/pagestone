@@ -388,6 +388,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A render that hits `limits.jobTimeoutMs` now counts in the mean render time, as long as it ran.
+  Left out, the mean stayed low under overload, so `Retry-After` was too short and requests that
+  could not finish in time were let in ([#314](https://github.com/eizedev/pagestone/issues/314)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

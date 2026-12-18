@@ -6,7 +6,11 @@ import { availableParallelism } from "node:os";
 import { suite, test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
 import { slotLimitsOf } from "../../src/server/capacity.ts";
+import { JobTimeoutError } from "../../src/engine/index.ts";
+import { renderNow } from "../../src/server/render.ts";
 import { RenderTimes, retryAfter } from "../../src/server/render-times.ts";
+import { invoice, rendererOf, TYPICAL_RENDER_MS } from "./helpers.ts";
+import { holdPrints } from "./jobs-helpers.ts";
 
 const MIB = 1024 * 1024;
 const DEFAULTS = settingsWith().concurrency;
@@ -71,6 +75,15 @@ suite("the renders' times", () => {
     assert.equal(times.mean, 2000);
     for (let i = 0; i < 30; i += 1) times.record(500);
     assert.equal(times.mean, 500, "only the last renders count");
+  });
+
+  test("count a render that hit the time limit, which held its slot that long", async () => {
+    const renderer = rendererOf(settingsWith());
+    holdPrints(renderer.engine);
+    const sent = { request: invoice(), contents: new Map<string, Uint8Array>() };
+    await assert.rejects(renderNow(sent, renderer, 200), JobTimeoutError);
+    // the one render recorded, not the typical render of a server that finished none
+    assert.ok(renderer.times.mean >= 200 && renderer.times.mean < TYPICAL_RENDER_MS);
   });
 
   test("estimate a wait by the rounds of renders ahead, and none with a slot free", () => {
