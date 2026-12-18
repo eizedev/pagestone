@@ -4,7 +4,8 @@
 // loads nothing but `data:` URLs, whatever this lets through.
 //
 // DOMPurify runs on a jsdom window (../purifier.ts). It is used string in,
-// string out, with one frozen configuration and no hooks, IN_PLACE, RETURN_DOM or custom elements.
+// string out, with one frozen configuration and one hook (the engine's ids), and no IN_PLACE,
+// RETURN_DOM or custom elements.
 import type { Config } from "dompurify";
 import { parse, serialize, type DefaultTreeAdapterTypes } from "parse5";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";

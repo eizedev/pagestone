@@ -41,6 +41,7 @@ suite("charts in a document", () => {
     const alone = ids(await renderDocument({ report: report([line]) }, context));
     assert.ok(alone.length > 0 && alone.every((id) => id.startsWith("ps-chart-1-")));
     // a text block before the chart with every id of the chart, and one of its own
+    // Markdown writes no ids: its HTML is shown as text
     const content = [...alone, "chart-1"].map((id) => `<p id="${id}">x</p>`).join("");
     const text: Block = { type: "text", format: "html", content };
     const shown = ids(await renderDocument({ report: report([text, line]) }, context));
