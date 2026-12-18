@@ -433,6 +433,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's error names the chart block's field and the data row, counted from 1, instead of the
+  chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
+  `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
+  rows. A design token a chart cannot use fails at the token, such as
+  `/tokens/tokens/color/chart/1`, and a colour with alpha says that charts need opaque colours. A
+  missing column says that names match exactly, and when only the case differs
+  ([#288](https://github.com/eizedev/pagestone/issues/288)).
 - A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
   line in `color.line.strong`, as bars, slices and points already had an outline. Light series
   colours on a white page and dark ones on a dark page no longer fade into it

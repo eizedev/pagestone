@@ -544,7 +544,7 @@ never repeats a value or a column name from the data, since both can be customer
 | Code | What it means |
 | --- | --- |
 | `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
-| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
+| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs |
 | `block-value` | a value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist, or a tax rate above 100. Also a line items block with a taxed line but without the words for its tax |
 | `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
 | `block-format` | a format cannot be used, such as `currency` without a known currency code, or a pair with both a number and a date format |

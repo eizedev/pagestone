@@ -14,13 +14,21 @@ export interface Selection {
   readonly rows: readonly (readonly Cell[])[];
 }
 
-/** The index of a named column of the data set, or a BlockError at `path`. */
+/**
+ * The index of a named column of the data set, or a BlockError at `path`. Names match exactly; the
+ * message says when only the case differs, and names no column: a column name can be customer data.
+ */
 export function columnIndex(table: Table, name: string, path: string): number {
   const index = table.columns.indexOf(name);
   if (index < 0) {
+    const lower = name.toLowerCase();
+    const otherCase = table.columns.some((column) => column.toLowerCase() === lower);
+    const hint = otherCase
+      ? "The data set has it in other capitals: names match exactly, case included."
+      : "Names match exactly, case included.";
     throw new BlockError(
       "block-column-missing",
-      "Names a column the data set does not have.",
+      `Names a column the data set does not have. ${hint}`,
       path,
     );
   }

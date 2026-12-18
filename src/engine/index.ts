@@ -146,6 +146,7 @@ export type { ChartDesign } from "./charts/theme.ts";
 export {
   CHART_LIMITS,
   CHART_SIZE_PT,
+  ChartDesignError,
   ChartError,
   type ChartErrorCode,
   type ChartLimits,

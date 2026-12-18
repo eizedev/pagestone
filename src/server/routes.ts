@@ -12,7 +12,13 @@ import { drain, readSent, type Sent } from "./body.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
-import { MCP_PATH, METADATA_PATH, METADATA_ROUTE, metadataUrlOf } from "./auth/resource.ts";
+import {
+  MCP_PATH,
+  METADATA_PATH,
+  METADATA_ROUTE,
+  metadataUrlOf,
+  publicPathOf,
+} from "./auth/resource.ts";
 import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
@@ -206,7 +212,10 @@ function targetOf(target = "/"): URL {
 const docsRoute = (site: DocsSite): Route => ({
   // the docs of the software, not data of the installation (decision on #38)
   scope: "open",
-  methods: { GET: (_message, response, _routes, { id }) => answerDocs(response, site, id) },
+  methods: {
+    GET: (_message, response, routes, { id }) =>
+      answerDocs(response, site, id, publicPathOf(routes.settings.server)),
+  },
 });
 
 /** The path of the public keys that sign the webhooks. */
