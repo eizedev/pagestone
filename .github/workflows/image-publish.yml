@@ -149,15 +149,28 @@ jobs:
         run: cosign sign --yes "$IMAGE@$DIGEST"
       - name: Move the tags to the signed image
         # the same index, with its attestations and signature; a failed step above leaves them where
-        # they were
+        # they were. A release tagged while the rebuild ran owns the tags now: the rebuild stops
+        # before it moves them back.
         env:
+          TAG: ${{ inputs.ref }}
+          RELEASE: ${{ inputs.release }}
           DIGEST: ${{ steps.build.outputs.digest }}
           MOVING: ${{ steps.meta.outputs.moving }}
         run: |
           set -euo pipefail
+          if [ "$RELEASE" != "true" ]; then
+            git fetch --quiet --tags --force origin
+            highest="$(scripts/latest-release-tag.sh)"
+            if [ "$TAG" != "$highest" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+          fi
           args=()
           while read -r tag; do args+=(--tag "$tag"); done <<< "$MOVING"
           docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
+          # the moved tags name the signed index itself, not a copy of it
+          while read -r tag; do
+            moved="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            [ "$moved" = "$DIGEST" ] || { echo "::error::$tag names $moved, not $DIGEST"; exit 1; }
+          done <<< "$MOVING"
 
   scan:
     needs: publish

@@ -170,6 +170,12 @@ Dockerfile's `apt-get upgrade` brings Debian's fixes:
 - A failed rebuild opens the issue "Image rebuild failed", or comments on the open one. Close it
   once a rebuild passed; "Run workflow" on `image.yml` retries from main.
 
+A release or a rebuild whose run failed after the push leaves `<version>` or `<version>-r<n>` on
+GHCR, and a second run stops at it. When that image is signed, move the tags to it by hand with
+the digest from the run's log: `docker buildx imagetools create --tag ghcr.io/eizedev/pagestone:<major>.<minor>
+--tag ghcr.io/eizedev/pagestone:latest ghcr.io/eizedev/pagestone@<digest>` (`latest` only for the
+highest release).
+
 GitHub disables a scheduled workflow after 60 days without activity in the repository: check in
 Actions that it still runs.
 
