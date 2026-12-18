@@ -123,8 +123,9 @@ All notable changes to Pagestone are listed here. The format follows
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
-  SBOM attestations and a keyless cosign signature. `<major>.<minor>` and `latest` are rebuilt
-  every week with Debian's fixes; `<version>` stays the released image. `tini` is the image's first
+  SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
+  Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
+  and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`,
@@ -387,6 +388,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's value axis shows the fraction digits its steps need where the number format shows
+  fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
+  from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before
+  ([#282](https://github.com/eizedev/pagestone/issues/282)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype

@@ -1,23 +1,36 @@
 // A plain line's value axis spans its values only where its labels can be read; elsewhere it starts
-// at zero (#263). The values are the measurements of the issue, in German numbers (fixtures.ts).
+// at zero (#263), and every value axis shows the digits its steps need (#282). The values are the
+// measurements of the issues, in German numbers (fixtures.ts).
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { ChartRenderOptions } from "../../../src/engine/charts/echarts/renderer.ts";
 import { render } from "./fixtures.ts";
 
-/** The value axis's labels of a line chart of `values`, in order. */
+/** The value axis's labels of a line chart of `values`, or of a bar chart of the series, in order. */
 async function axis(
   values: (number | null)[],
   valueFormat?: ChartRenderOptions["valueFormat"],
+  bars?: { stacked: boolean; series: (number | null)[][] },
 ): Promise<string[]> {
   const categories = values.map((_, i) => `c${String(i)}`);
-  const svg = await render(
-    { type: "line", categories, series: [{ name: "s", values }] },
-    valueFormat === undefined ? {} : { valueFormat },
-  );
+  const chart =
+    bars === undefined
+      ? { type: "line" as const, categories, series: [{ name: "s", values }] }
+      : {
+          type: "bar" as const,
+          categories,
+          stacked: bars.stacked,
+          series: bars.series.map((v, i) => ({ name: `s${String(i)}`, values: v })),
+        };
+  const svg = await render(chart, valueFormat === undefined ? {} : { valueFormat });
   return [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)]
     .map(([, text]) => text ?? "")
-    .filter((text) => !/^c\d+$/.test(text));
+    .filter((text) => !/^(c|s)\d+$/.test(text));
+}
+
+/** Asserts that `labels` are as many as distinct. */
+function distinct(labels: string[]): void {
+  assert.equal(new Set(labels).size, labels.length, labels.join(", "));
 }
 
 suite("a line's value axis", () => {
@@ -72,5 +85,46 @@ suite("a line's value axis", () => {
         `${values.join(", ")}: ${labels.join(", ")}`,
       );
     }
+  });
+});
+
+suite("a line's value axis digits", () => {
+  test("show what its steps need, also where it starts at zero", async () => {
+    // the default format shows 3 decimals: the steps of 0.0005 need 4
+    const small = await axis([0.001, 0.0015, 0.002]);
+    assert.ok(small.includes("0,0005") && small.includes("0,002"), small.join(", "));
+    distinct(small);
+    // a format of exactly 2 digits shows as many digits on every label, and 2 where they suffice
+    const fixed = await axis([0.001, 0.002], { style: "currency", currency: "EUR", digits: 2 });
+    assert.ok(fixed.includes("0,0000&nbsp;€") && fixed.includes("0,0005&nbsp;€"), fixed.join(", "));
+    distinct(fixed);
+    assert.ok((await axis([10, 20], { digits: 2 })).includes("10,00"));
+    assert.ok((await axis([10, 20])).every((label) => !label.includes(",")));
+  });
+});
+
+suite("a bar chart's value axis", () => {
+  test("shows the digits the steps of its bars need", async () => {
+    distinct(await axis([0, 0], undefined, { stacked: false, series: [[0.001, 0.002]] }));
+  });
+
+  test("shows the digits the steps of its stacked sums need", async () => {
+    // stacked, the axis spans 0 to 0.003 and steps of 0.0005; each bar alone, 0.0002
+    const series = [
+      [0.001, 0.0015],
+      [0.0015, 0.0015],
+    ];
+    const stacked = await axis([0, 0], undefined, { stacked: true, series });
+    assert.ok(stacked.includes("0,003") && stacked.includes("0,0005"), stacked.join(", "));
+    distinct(stacked);
+    const negative = await axis([0, 0], undefined, {
+      stacked: true,
+      series: [
+        [-0.001, -0.0015],
+        [-0.0015, -0.0015],
+      ],
+    });
+    assert.ok(negative.includes("-0,003"), negative.join(", "));
+    distinct(negative);
   });
 });
