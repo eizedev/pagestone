@@ -100,7 +100,9 @@ only [sign-in](tokens.md) tells callers apart.
 `PAGESTONE_SERVER_ALLOWED_HOSTS` separated by commas). A caller needs it when it names the server
 by anything but a loopback name or `server.publicUrl`. Examples are the server's service name on a
 Compose network, as in `http://pagestone:8080`, a Kubernetes service name such as
-`pagestone.reports.svc`, and a second name besides the public one. The probes are left out because
+`pagestone.reports.svc`, and a second name besides the public one. Each entry is one exact name or
+address, with no wildcard; an international name is written in its `xn--` form, and an address
+that means all addresses, such as `0.0.0.0`, lets nothing through. The probes are left out because
 a platform's health check names the server by an address no setting knows, such as the address of
 a Kubernetes pod.
 

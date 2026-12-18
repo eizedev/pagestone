@@ -10,15 +10,21 @@ import type { Routes } from "./routes.ts";
 /** The addresses that mean every interface: no host a caller can name. */
 const WILDCARDS: ReadonlySet<string> = new Set(["0.0.0.0", "::", "[::]"]);
 
-/** `host` as a Host header names it: an IPv6 address in brackets. */
-const asInHost = (host: string) => (host.includes(":") ? `[${host}]` : host);
+/**
+ * `host` as the check compares a Host: an IPv6 address in brackets, and every address in the one
+ * form an address parser gives, such as `[fd00::1]` for `FD00:0:0:0:0:0:0:1`.
+ */
+const asInHost = (host: string) =>
+  new URL(`http://${host.includes(":") ? `[${host}]` : host}`).hostname;
 
-/** The host names a request may name in its Host: besides the loopback names, which always pass. */
+/**
+ * The host names a request may name in its Host: besides the loopback names, which always pass.
+ * An address that means every interface names no server, also where server.allowedHosts lists it.
+ */
 function allowedHosts({ settings }: Routes): string[] {
   const { host, publicUrl, allowedHosts: listed } = settings.server;
   const hosts = publicUrl === "" ? [] : [new URL(publicUrl).hostname];
-  if (!WILDCARDS.has(host)) hosts.push(asInHost(host));
-  return [...hosts, ...listed.map(asInHost)];
+  return [...hosts, ...[host, ...listed].filter((each) => !WILDCARDS.has(each)).map(asInHost)];
 }
 
 /** Refuses a request whose Host is not this server's, or that a browser page sends (Origin). */

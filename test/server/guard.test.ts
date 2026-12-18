@@ -10,7 +10,8 @@ let running: Started;
 before(async () => {
   running = await started({
     PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com/pdf",
-    PAGESTONE_SERVER_ALLOWED_HOSTS: "pagestone, fd00::1",
+    // an address in a long form, and one that means all addresses, which lets nothing through
+    PAGESTONE_SERVER_ALLOWED_HOSTS: "pagestone, FD00:0:0:0:0:0:0:1, 0.0.0.0",
   });
 });
 after(() => running.server.close());
@@ -50,6 +51,7 @@ test("a foreign Host is refused on every route, before the body is read", async 
     403,
     "host-refused",
   ]);
+  assert.deepEqual(await sent("GET", "/", { host: "0.0.0.0:8080" }), [403, "host-refused"]);
   assert.deepEqual(await sent("GET", "/v1/openapi.json", { host: "attacker.example" }), [
     403,
     "host-refused",

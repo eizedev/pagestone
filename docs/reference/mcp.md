@@ -89,8 +89,10 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a
 loopback name or the address it listens on: behind a proxy, and on a server that listens on all
 addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`;
-the links in the answers and the [resource](#signing-in-from-an-mcp-client) name it. Without it,
-the endpoint answers with 403 `host-refused` ([behind a proxy](rest-api.md#where-it-listens)).
+the links in the answers and the [resource](#signing-in-from-an-mcp-client) name it. A client that
+uses yet another name, such as a service name on a Compose network, needs it in
+`server.allowedHosts`. Without either, the endpoint answers with 403 `host-refused`
+([Host and Origin](rest-api.md#host-and-origin)).
 
 ## The tools
 
