@@ -487,6 +487,10 @@ All notable changes to Pagestone are listed here. The format follows
   the lowest positive ones. A missing cell prints with an outline and a dash, so
   it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
+- The fonts section names the scripts the bundled fonts cover. A character none of them has, such
+  as a Chinese one, prints in a font of the machine, and in the container image as a missing-glyph
+  sign; the image check makes sure
+  ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
