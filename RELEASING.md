@@ -161,7 +161,10 @@ Dockerfile's `apt-get upgrade` brings Debian's fixes:
   nothing. The comparison runs on amd64: a change only on arm64 waits for the next one on amd64.
   The run's summary lists the packages that changed. That week the run scans the published
   `<major>.<minor>` on both platforms instead, with main's scanner, so a new advisory reaches code
-  scanning without waiting for a rebuild.
+  scanning without waiting for a rebuild. Its findings replace those of the image's last scan,
+  which used the tag's scanner: a newer scanner can open or close alerts by itself. A finding it
+  reports, such as one in Chromium or an npm package, needs a patch release; one only on arm64
+  may also go with the next rebuild.
 - Otherwise the rebuild is checked like a release, then pushed as `<version>-r<n>`, the next free
   number, which never moves. Once that image runs on both platforms and is signed, with provenance
   and SBOM, `<major>.<minor>` and `latest` move to it. `<version>` stays the image that was
