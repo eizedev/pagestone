@@ -65,6 +65,7 @@ the command line, in Problem Details.
 | <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
 | <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md#pie) |
 | <span id="text-glyph-missing"></span>`text-glyph-missing` | warning | The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs. | Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs. [more](../concepts/templates.md#fonts) |
+| <span id="text-too-small"></span>`text-too-small` | warning | The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper. | Give the token a size of at least 7 pt, such as the default design's 7.5 pt. [more](../concepts/design-tokens.md#what-a-design-must-keep) |
 
 ## The request
 
@@ -86,17 +87,17 @@ the command line, in Problem Details.
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="too-large"></span>`too-large` | critical | A data set is over its byte limit. | Send less data, or aggregate it before. [more](../concepts/data.md#errors) |
-| <span id="too-many-rows"></span>`too-many-rows` | critical | A data set has more rows than its limit. | Send fewer rows, or aggregate them before. [more](../concepts/data.md#errors) |
-| <span id="too-many-columns"></span>`too-many-columns` | critical | A data set has more columns than its limit. | Send only the columns the report shows. [more](../concepts/data.md#errors) |
-| <span id="too-many-cells"></span>`too-many-cells` | critical | A data set has more cells, rows times columns, than its limit. | Send fewer rows or columns. [more](../concepts/data.md#errors) |
+| <span id="too-large"></span>`too-large` | critical | A data set is over its byte limit. | Send less data, or aggregate it before. [more](../concepts/data.md#limits) |
+| <span id="too-many-rows"></span>`too-many-rows` | critical | A data set has more rows than its limit. | Send fewer rows, or aggregate them before. [more](../concepts/data.md#limits) |
+| <span id="too-many-columns"></span>`too-many-columns` | critical | A data set has more columns than its limit. | Send only the columns the report shows. [more](../concepts/data.md#limits) |
+| <span id="too-many-cells"></span>`too-many-cells` | critical | A data set has more cells, rows times columns, than its limit. | Send fewer rows or columns. [more](../concepts/data.md#limits) |
 | <span id="encoding"></span>`encoding` | critical | The bytes of a data set are not UTF-8. | Save the data as UTF-8. [more](../concepts/data.md#errors) |
 | <span id="syntax"></span>`syntax` | critical | A data set is no valid JSON, or its CSV has a quote not closed or text after a closing quote. | Check the data with a JSON or CSV tool; the message names the line. [more](../concepts/data.md#errors) |
 | <span id="shape"></span>`shape` | critical | A data set is not a table: JSON that is no array of objects, a nested value, or a CSV row of another width. | Send one object per row with plain values, or CSV rows of one width. [more](../concepts/data.md#errors) |
-| <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#errors) |
-| <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#errors) |
+| <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#csv) |
+| <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#types) |
 | <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
-| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#errors) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#data-sets-in-a-request) |
 
 ## Blocks, charts, text and diagrams
 
@@ -124,27 +125,27 @@ the command line, in Problem Details.
 | <span id="text-table-too-large"></span>`text-table-too-large` | critical | A table in a text block is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
 | <span id="text-nesting-too-deep"></span>`text-nesting-too-deep` | critical | A text block nests its elements deeper than its limit. | Nest lists and quotes less deeply. [more](../concepts/text.md#limits) |
 | <span id="diagram-design"></span>`diagram-design` | critical | A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`. | Give the token an opaque colour or a plain font name. [more](../concepts/diagrams.md#the-design) |
-| <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-timeout"></span>`diagram-timeout` | critical | Drawing a diagram took longer than its limit. | Draw a smaller diagram, or split it in two. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-syntax"></span>`diagram-syntax` | critical | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-content"></span>`diagram-content` | critical | A diagram's SVG holds something a report does not take, such as a link. | Leave out links and clicks from the diagram. [more](../concepts/diagrams.md#errors) |
-| <span id="diagram-aborted"></span>`diagram-aborted` | critical | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#errors) |
+| <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-timeout"></span>`diagram-timeout` | critical | Drawing a diagram took longer than its limit. | Draw a smaller diagram, or split it in two. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-syntax"></span>`diagram-syntax` | critical | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md) |
+| <span id="diagram-content"></span>`diagram-content` | critical | A diagram's SVG holds something a report does not take, such as a link. | Leave out links and clicks from the diagram. [more](../concepts/diagrams.md#what-a-diagram-can-and-cannot-do) |
+| <span id="diagram-aborted"></span>`diagram-aborted` | critical | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#limits) |
 
 ## Templates
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="template-unknown"></span>`template-unknown` | critical | The request names a template the operator does not offer. | Name one of the operator's templates, such as report. [more](../concepts/templates.md#errors) |
-| <span id="template-contract"></span>`template-contract` | critical | The template requires a field the render does not have. | Ask the operator to check the template's fields. [more](../concepts/templates.md#errors) |
-| <span id="template-syntax"></span>`template-syntax` | critical | The template is no valid Liquid, or names a filter that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#errors) |
-| <span id="template-render"></span>`template-render` | critical | Rendering the template failed, for example on a variable or a partial that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#errors) |
+| <span id="template-unknown"></span>`template-unknown` | critical | The request names a template the operator does not offer. | Name one of the operator's templates, such as report. [more](../concepts/templates.md#choosing-a-template) |
+| <span id="template-contract"></span>`template-contract` | critical | The template requires a field the render does not have. | Ask the operator to check the template's fields. [more](../concepts/templates.md#what-a-template-gets) |
+| <span id="template-syntax"></span>`template-syntax` | critical | The template is no valid Liquid, or names a filter that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
+| <span id="template-render"></span>`template-render` | critical | Rendering the template failed, for example on a variable or a partial that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
 | <span id="template-limit"></span>`template-limit` | critical | The template's source, its render time or what it allocates is over a limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-memory"></span>`template-memory` | critical | The template's worker ran out of its heap. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-timeout"></span>`template-timeout` | critical | The template's render took longer than its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
 | <span id="template-output"></span>`template-output` | critical | The template's HTML grew past its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
-| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#errors) |
+| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#limits) |
 
 ## Printing
 
@@ -193,12 +194,12 @@ the command line, in Problem Details.
 | <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
 | <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
-| <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#errors) |
-| <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#errors) |
-| <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#errors) |
+| <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
 | <span id="file-unwritable"></span>`file-unwritable` | critical | The PDF cannot be written to the output file, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
 | <span id="browser-install"></span>`browser-install` | fault | The print browser cannot be downloaded or installed. | Check the network and the free disk space. [more](../concepts/printing.md) |
 

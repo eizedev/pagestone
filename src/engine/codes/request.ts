@@ -72,6 +72,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs.",
     { example: "A report titled in Chinese.", see: "concepts/templates.md#fonts" },
   ),
+  "text-too-small": entry(
+    "warning",
+    "The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper.",
+    "Give the token a size of at least 7 pt, such as the default design's 7.5 pt.",
+    {
+      example: "A design whose font.size.chart is 6 pt.",
+      see: "concepts/design-tokens.md#what-a-design-must-keep",
+    },
+  ),
 });
 
 export const REQUEST_CODES = inArea("request", "reference/schemas.md#errors", {
@@ -149,21 +158,25 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
     "critical",
     "A data set is over its byte limit.",
     "Send less data, or aggregate it before.",
+    { see: "concepts/data.md#limits" },
   ),
   "too-many-rows": entry(
     "critical",
     "A data set has more rows than its limit.",
     "Send fewer rows, or aggregate them before.",
+    { see: "concepts/data.md#limits" },
   ),
   "too-many-columns": entry(
     "critical",
     "A data set has more columns than its limit.",
     "Send only the columns the report shows.",
+    { see: "concepts/data.md#limits" },
   ),
   "too-many-cells": entry(
     "critical",
     "A data set has more cells, rows times columns, than its limit.",
     "Send fewer rows or columns.",
+    { see: "concepts/data.md#limits" },
   ),
   encoding: entry("critical", "The bytes of a data set are not UTF-8.", "Save the data as UTF-8."),
   syntax: entry(
@@ -180,11 +193,13 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
     "critical",
     "A CSV column without a name, or two columns with the same name.",
     "Give each column a name of its own.",
+    { see: "concepts/data.md#csv" },
   ),
   value: entry(
     "critical",
     "A value does not have the form of its column's type, such as text in a number column.",
     "Fix the value at the row and column the message names, or change the column's type.",
+    { see: "concepts/data.md#types" },
   ),
   option: entry(
     "critical",
@@ -195,5 +210,6 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
     "critical",
     "A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
     "Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template.",
+    { see: "concepts/data.md#data-sets-in-a-request" },
   ),
 });

@@ -75,11 +75,24 @@ v2, an out-of-memory kill may end the whole container and every render in it
 | `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller. Above `waitList`, `waitList` binds first. |
 
 With `limits.concurrency.slots` at 0, the server reads the container's memory limit and CPUs from
-its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and 450 MiB for each slot,
-and takes as many slots as fit, but no more than its CPUs. Without a memory limit it takes one
-slot. The `started` line names the number as `slots`, and where it came from as `slotsFrom`:
-`setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
-two CPUs gets two.
+its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and takes as many slots as
+fit, but no more than its CPUs. Without a memory limit it takes one slot. The `started` line names
+the number as `slots`, and where it came from as `slotsFrom`: `setting`, `container` or `default`.
+
+Each slot counts what one render may take: 450 MiB for a render at the print budget's defaults, or
+the memory of pictures at `limits.budget.totalImageBytes`, whichever is more. The bytes of pictures
+cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 32
+([image bytes](../concepts/limits.md#where-the-defaults-come-from)).
+
+| `totalImageBytes` | Each slot | 1 GiB | 2 GiB | 4 GiB |
+| --- | --- | --- | --- | --- |
+| 8 MiB or less | 450 MiB | 1 | 3 | 8 |
+| 16 MiB, the default | 636 MiB | 1 | 2 | 5 |
+| 32 MiB | 1148 MiB | 1 | 1 | 3 |
+
+Each count is at most the container's CPUs, and at least one, even where one slot does not fit. To run another number of renders at once, set
+`limits.concurrency.slots` (`PAGESTONE_LIMITS_CONCURRENCY_SLOTS`): the server then takes that
+number whatever the container holds, and the slots together must still fit its memory.
 
 A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
 subject of its [access token](tokens.md#openid-connect), or its address on a server without
@@ -131,7 +144,8 @@ every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) an
 | One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
 | 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory | 29.8 s, 1525 MiB, 1.3 s |
 
-A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
+A render adds about 420 MiB, so the 300 MiB for the server and the 450 MiB for a slot at the print
+budget's defaults leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
 defaults in 1 GiB. The kernel ended a process of their render and the job failed, but the server
 went on and answered the job's status. A heatmap at the limit of one chart holds up the server while
@@ -143,7 +157,8 @@ hand, or add the label `capacity` to a pull request, to measure again.
 
 ### The defaults and their reasons
 
-- **The slots** fit the measured memory: what one render takes, counted with room to spare.
+- **The slots** fit the measured memory: what one render takes, counted with room to spare, and
+  larger when the image byte budget lets a render hold more pictures.
 - **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
   request is not read, but every request the server reads holds its body while it arrives.
@@ -157,8 +172,8 @@ hand, or add the label `capacity` to a pull request, to measure again.
   in memory unless `jobs.dir` is a volume, as the Compose file sets it
   ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 
-A server whose print budget is raised needs fewer slots than its memory suggests: set
-`limits.concurrency.slots`.
+A server whose print budget is raised by any other limit needs fewer slots than its memory
+suggests: set `limits.concurrency.slots`.
 
 ## Lines { #lines }
 

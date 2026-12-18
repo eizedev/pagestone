@@ -101,6 +101,11 @@ The margins are checked against the page as the design sets it, upright: a lands
 it. A token the default design does not have, such as a design's own `border.color` or
 `brand.offset`, is free.
 
+The smallest text has a floor that warns instead of failing. When a design sets `font.size.small`
+or `font.size.chart` below 7 pt, the report still prints, with the warning
+[`text-too-small`](../reference/problems.md#text-too-small) at that token. The default design's
+7.5 pt is above the floor.
+
 ## In a template
 
 Each token is a CSS custom property: `--ps-` and its path, joined with hyphens. A template writes
