@@ -261,8 +261,8 @@ under 1 MiB. Raising the size of a request does not raise that total, which is n
 
 The limits are the operator's. A request cannot change them. The settings set the size of a
 request, the time of a render, the print budget and the limits of each block, in a configuration
-file or in environment variables. The command line reads them, and the REST server will read the
-same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+file or in environment variables. The command line and the
+[REST server](../reference/rest-api.md) read the same ones. The
 [configuration](../reference/configuration.md) lists each with its key, its environment variable
 and its default. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must

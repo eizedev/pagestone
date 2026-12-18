@@ -21,6 +21,8 @@ export const JOB_LIMITS: JobLimits = Object.freeze({ timeoutMs: 60_000 });
 
 /** The steps of a render, in their order. */
 export type JobStep =
+  /** Waiting for a free place to render, on a server busy with other renders. */
+  | "queue"
   /** Reading the data sets. */
   | "data"
   /** Drawing the report's diagrams, each in a page of its own. */
@@ -33,6 +35,7 @@ export type JobStep =
   | "print";
 
 const DOING: Record<JobStep, string> = {
+  queue: "waiting for its turn",
   data: "reading the data",
   diagrams: "drawing the diagrams",
   blocks: "rendering the blocks",

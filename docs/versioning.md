@@ -50,7 +50,8 @@ or gives a different meaning, without a change on the caller's side. Adding some
 an optional field, a route or a flag, is not breaking.
 
 - **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
-  1.0.0 on, a break of the API needs a new path, `/v2`.
+  1.0.0 on, a break of the API needs a new path, `/v2`. The health routes `/healthz` and `/readyz`
+  and their answers count too.
 - **Error codes**, on every interface: the `code` of each error and the names of the fields an
   error carries. A code keeps the exit code it leads to on the command line, and the `status` of
   the RFC 9457 Problem Details answer it leads to over REST. The codes of validation come inside

@@ -46,8 +46,8 @@ The content comes in one of two ways, never both:
 - **Inline**, in `content`. Its size counts against the [data limits](#limits), not against the
   text limit of the request schema. So the size of a whole request is bounded before it is
   checked ([the size of a request](limits.md#the-size-of-a-request)).
-- **Under the data set's name**, without `content`: as an upload for REST and MCP
-  ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the
+- **Under the data set's name**, without `content`: as a part of a multipart request over
+  [REST](../reference/rest-api.md#sending-a-request), as an upload for MCP, or as a file the
   [command line](../reference/cli.md#data-files-and-the-root-folder) is given with `--data`. REST
   and MCP take no file paths: only the command line reads files, and only those it is given.
 
@@ -168,5 +168,5 @@ name from the data, since both can be customer data and messages reach logs.
 | `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have |
 | `content` | a data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have |
 
-The REST API will give each code as an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem
-Details type.
+The REST API answers each code in [Problem Details](../reference/rest-api.md#answers) with the
+status 422.

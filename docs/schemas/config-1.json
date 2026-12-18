@@ -162,6 +162,30 @@
           }
         }
       }
+    },
+    "server": {
+      "type": "object",
+      "description": "How the REST server listens: its port, its address and whether it may go without sign-in.",
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "type": "integer",
+          "description": "The setting server.port; the environment variable PAGESTONE_SERVER_PORT wins over it.",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 8080
+        },
+        "host": {
+          "type": "string",
+          "description": "The setting server.host; the environment variable PAGESTONE_SERVER_HOST wins over it. An IP address or a host name.",
+          "default": "127.0.0.1"
+        },
+        "allowUnauthenticated": {
+          "type": "boolean",
+          "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
+          "default": false
+        }
+      }
     }
   }
 }

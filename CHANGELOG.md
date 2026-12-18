@@ -8,14 +8,31 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
+  each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
+  OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server
+  lives and takes renders. The server has no command name yet: `node` runs its program
+  `dist/server/bin.js`. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
+  that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The REST server renders one request at a time. Waiting for its turn counts against
+  `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
+  server listens. It refuses an address beyond loopback while it has no sign-in, unless the
+  operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
+  names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
   title: its own, in the new field `logo`, else the operator's, from the new
   [branding setting](https://pagestone.dev/reference/branding/) `logo`
   (`PAGESTONE_BRANDING_LOGO`), a PNG or JPEG file. The logo passes the checks of an image block
   and counts as one image of the print budget. It fits in the frame of the new design tokens
   `logo.width` and `logo.height`. Library users read the operator's file with the new export
-  `brandingLogo` and give it to `renderPdf` as `logo`. The type `Branding` has the new field
-  `logo`, and the new type `Picture` is a logo's or an image block's picture. A cover without either looks as before
+  `brandingLogo`, which checks it against the image limits they pass, the ones their renders use
+  ([#258](https://github.com/eizedev/pagestone/issues/258)), and give it to `renderPdf` as
+  `logo`. The type `Branding` has the new field `logo`, and the new type `Picture` is a logo's or
+  an image block's picture. A cover without either looks as before
   ([#140](https://github.com/eizedev/pagestone/issues/140)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
