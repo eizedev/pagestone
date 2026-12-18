@@ -11,6 +11,7 @@ import { isIP } from "node:net";
 import { isAbsolute } from "node:path";
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import type { RenderOptions } from "../render.ts";
@@ -139,16 +140,6 @@ export interface JobSettings {
   readonly maxStoredBytes: number;
   /** Jobs one owner holds at a time, whatever their state. */
   readonly maxPerOwner: number;
-}
-
-/** How many renders the REST server runs at once, and how many requests may wait for one. */
-export interface ConcurrencySettings {
-  /** Renders at the same time; 0 for as many as fit in the container (capacity.ts). */
-  readonly slots: number;
-  /** Requests with a connection that may wait for a slot. */
-  readonly waitList: number;
-  /** How many of those may come from one caller. */
-  readonly waitPerCaller: number;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -336,17 +327,6 @@ export function isFolder(value: string): boolean {
   // eslint-disable-next-line no-control-regex -- a control character is what is refused
   return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
 }
-
-/**
- * The concurrency of the REST server without a setting: the slots that fit in the container, and
- * a short wait list (docs/reference/operations.md#capacity). A waiting request holds its body in
- * memory, up to limits.requestBytes, so the list stays short; a caller who meets its end learns
- * at once when to come back.
- */
-const CONCURRENCY_DEFAULTS: ConcurrencySettings = { slots: 0, waitList: 4, waitPerCaller: 2 };
-
-/** Where the concurrency settings are explained. */
-const CONCURRENCY_DOCS = "reference/operations.md#capacity";
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {

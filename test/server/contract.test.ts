@@ -7,7 +7,6 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
-import { Validator, type Schema } from "@cfworker/json-schema";
 import { JobTimeoutError, newToken, PdfEngineError, tokenHash } from "../../src/engine/index.ts";
 import {
   docsSite,
@@ -20,15 +19,7 @@ import {
   type Started,
 } from "./helpers.ts";
 import { startServer } from "../../src/server/index.ts";
-import { holdPrints } from "./jobs-helpers.ts";
-
-type Operation = {
-  responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
-};
-type Document = {
-  paths: Record<string, Record<string, Operation>>;
-  components: { schemas: Record<string, Schema> };
-};
+import { conformsTo, type Document } from "./contract-helpers.ts";
 
 let running: Started;
 let document: Document;
@@ -46,53 +37,9 @@ after(async () => {
   rmSync(dirname(site), { recursive: true, force: true });
 });
 
-/** `schema` with its references into the components of `within` put in place, at any depth. */
-function resolved(schema: Schema, within: Document = document): Schema {
-  const ref = schema.$ref;
-  if (typeof ref === "string" && ref.startsWith("#/components/schemas/")) {
-    const found = within.components.schemas[ref.slice("#/components/schemas/".length)];
-    assert.ok(found !== undefined, ref);
-    return resolved(found, within);
-  }
-  const walk = (value: unknown): unknown =>
-    Array.isArray(value)
-      ? value.map(walk)
-      : typeof value === "object" && value !== null
-        ? resolved(value, within)
-        : value;
-  return Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, walk(value)]));
-}
-
-/** Checks `response` of `method` on `path` against the document, or the one `within`. */
-async function conforms(
-  method: string,
-  path: string,
-  response: Response,
-  within = document,
-): Promise<void> {
-  const operation = within.paths[path]?.[method];
-  assert.ok(operation !== undefined, `${method} ${path} is not in the document`);
-  const documented = operation.responses[String(response.status)];
-  assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
-  const type = response.headers.get("content-type")?.split(";")[0] ?? "";
-  if (documented.content === undefined) {
-    // an answer without a body, such as 204 or 304
-    assert.equal(type, "", `${method} ${path} ${String(response.status)} sends a body`);
-    assert.equal(await response.text(), "");
-    return;
-  }
-  // a range such as */* stands for every type of the files of the docs
-  const content = documented.content[type] ?? documented.content["*/*"];
-  assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
-  if (type.endsWith("json") && content.schema !== undefined) {
-    const body: unknown = await response.json();
-    const result = new Validator(resolved(content.schema, within), "2020-12").validate(body);
-    assert.ok(result.valid, `${method} ${path}: ${JSON.stringify(result.errors)}`);
-    if (type === "application/problem+json") {
-      assert.equal((body as { status: number }).status, response.status);
-    }
-  }
-}
+/** Checks `response` of `method` on `path` against the served document, or the one `within`. */
+const conforms = (method: string, path: string, response: Response, within = document) =>
+  conformsTo(within, method, path, response);
 
 /** The status route of a new job, once it has finished. */
 async function finishedJob(): Promise<URL> {
@@ -296,37 +243,4 @@ test("answers 401 and 403 of a server with tokens as its OpenAPI document says",
     });
   await conforms("post", "/v1/render", await render({}), own);
   await conforms("post", "/v1/render", await render({ authorization: `Bearer ${scopeless}` }), own);
-});
-
-test("answers a job past a limit and a job that runs as the OpenAPI document says", async () => {
-  const busy = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
-  // a print that waits until the stop cancels its job
-  busy.engine.print = (_html, job) =>
-    new Promise((_resolve, reject) => {
-      job?.signal?.addEventListener("abort", () => {
-        reject(job.signal?.reason as Error);
-      });
-    });
-  try {
-    const created = await postJson(busy.server, "/v1/jobs", invoice());
-    const result = new URL(`${created.headers.get("location") ?? ""}/result`, busy.server.url);
-    await conforms("get", "/v1/jobs/{id}/result", await fetch(result));
-    await conforms("post", "/v1/jobs", await postJson(busy.server, "/v1/jobs", invoice()));
-  } finally {
-    await busy.server.close();
-  }
-});
-
-test("answers a render the wait list has no room for as the OpenAPI document says", async () => {
-  const busy = await started({ PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST: "0" });
-  const held = holdPrints(busy.engine);
-  try {
-    const first = postJson(busy.server, "/v1/render", invoice());
-    await held.printing();
-    await conforms("post", "/v1/render", await postJson(busy.server, "/v1/render", invoice()));
-    held.finish();
-    await conforms("post", "/v1/render", await first);
-  } finally {
-    await busy.server.close();
-  }
 });

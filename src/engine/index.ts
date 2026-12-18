@@ -161,7 +161,6 @@ export {
   UNBOUNDED,
   VARIABLE_PREFIXES,
   variableOf,
-  type ConcurrencySettings,
   type DocsSettings,
   type IntegerSetting,
   type JobSettings,
@@ -171,6 +170,7 @@ export {
   type Settings,
   type SettingValues,
 } from "./settings/settings.ts";
+export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,
