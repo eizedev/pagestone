@@ -441,8 +441,8 @@ All notable changes to Pagestone are listed here. The format follows
   has, or a chart would lose its legend or cut its texts. The
   [columns](https://pagestone.dev/reference/layout-blocks/#columns) page names the width each
   block needs. The page header and number print at
-  `font.size.small`, 7.5 pt, and `font.size.tiny` is gone
-  ([#283](https://github.com/eizedev/pagestone/issues/283)).
+  `font.size.small`, 7.5 pt, and a diagram's labels at `font.size.body`. `font.size.tiny` is
+  gone: a design that set it sets `font.size.small` instead ([#283](https://github.com/eizedev/pagestone/issues/283)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both

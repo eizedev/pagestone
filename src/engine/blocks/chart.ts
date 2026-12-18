@@ -5,7 +5,7 @@
 // column name from the data.
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
-import { CHART_LIMITS, ChartError } from "../charts/limits.ts";
+import { CHART_LIMITS, CHART_SIZE_PT, ChartError } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
@@ -33,7 +33,8 @@ function chartSize(
   context: BlockContext,
   type: ChartBlock["chart"],
 ): { width: number; height: number } {
-  const { width } = context.room ?? DEFAULT_ROOM;
+  // a page wider than a chart may be, such as A2 landscape, gets the widest chart
+  const width = Math.min((context.room ?? DEFAULT_ROOM).width, CHART_SIZE_PT.max);
   // a pie and a gauge are round: in a column they take more height against their width, a pie up
   // to its width and a gauge three quarters of it, so they keep their size beside their texts,
   // but never more than a chart across an A4 page
@@ -64,8 +65,9 @@ export function chartBlockFits(block: ChartBlock, context: BlockContext, width: 
       design: (context.charts ?? ALONE).design,
       ...defined({ valueFormat: block.number, dateFormat: block.date }),
     });
-  } catch {
-    return true;
+  } catch (error) {
+    if (error instanceof BlockError || error instanceof ChartError) return true;
+    throw error;
   }
 }
 

@@ -1,9 +1,14 @@
 // A block in a column (#283): a chart is drawn at its column's width and never scaled down, so its
-// text keeps its size; a chart too tight for its details drops them, data labels first, the legend
-// where the plot would get too low; a block that needs more than its column stacks the columns.
+// text keeps its size; a chart too tight for its data labels prints none; a block that needs more
+// than its column, or a chart that would lose its legend or cut its texts, stacks the columns.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { renderBlock, type BlockContext, type BlockWarning } from "../../../src/engine/index.ts";
+import {
+  CHART_SIZE_PT,
+  renderBlock,
+  type BlockContext,
+  type BlockWarning,
+} from "../../../src/engine/index.ts";
 import { columnWidths, DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
 import type { ChartBlock, ContentBlock } from "../../../src/engine/schema/types.ts";
 import { bar, context, texts } from "./chart-helpers.ts";
@@ -51,6 +56,12 @@ suite("a chart in a column", () => {
     assert.equal((Number(height) / PX_PER_PT).toFixed(1), ((233.9 * 9) / 16).toFixed(1));
     assert.doesNotMatch(html, /ps-columns-stacked/);
   });
+
+  test("is drawn at the widest a chart may be on a page wider than that", () => {
+    const wide = { ...context, room: { ...DEFAULT_ROOM, width: CHART_SIZE_PT.max * 1.5 } };
+    const html = renderBlock(bar(), wide);
+    assert.deepEqual(chartWidths(html), [CHART_SIZE_PT.max]);
+  });
 });
 
 suite("a chart too tight for its details", () => {
@@ -61,7 +72,7 @@ suite("a chart too tight for its details", () => {
       ["120", "110", "98", "102", "143"].every((value) => wide.includes(value)),
       String(wide),
     );
-    // twelve categories of two series in a pie's narrowest column leave no room for a label of 3 digits
+    // twelve categories of two series in 200 points leave no room for a label of 3 digits
     const many: ChartBlock = { ...labelled, data: "many" };
     const rows = Array.from({ length: 12 }, (_, i) => [`M${String(i)}`, 101 + i, 203 + i, ""]);
     const tight = { ...context, room: { ...DEFAULT_ROOM, width: 200 } };

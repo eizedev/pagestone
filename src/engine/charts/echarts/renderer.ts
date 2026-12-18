@@ -184,8 +184,9 @@ export function chartFits(
     const theme = chartTheme(options.design ?? tokens);
     const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
     return fitsChart({ theme, formats, width, height }, checkCaller(input, chartLimits()));
-  } catch {
-    return true;
+  } catch (error) {
+    if (error instanceof ChartError) return true;
+    throw error;
   }
 }
 

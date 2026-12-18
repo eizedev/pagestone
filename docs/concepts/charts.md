@@ -71,8 +71,10 @@ starts:
 
 ### Pie
 
-One slice per row, named in the legend below and labelled outside with its value, and with
-[`share`](#fields) its share; in a narrow column, only its share. A slice of 0 has no label.
+One slice per row, named in the legend below and labelled outside with its name, its value and,
+with [`share`](#fields), its share. In a narrow column a slice carries only its share, or its value
+without `share`, and a slice too small for it has its figure in the legend. A slice of 0 has no
+label.
 
 A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
 that are all 0, which share no whole. So do slices in the `percent` number format that do not add

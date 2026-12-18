@@ -71,6 +71,8 @@ suite("a diagram becomes an image", () => {
     assert.match(svg, /^<svg [^>]*\swidth="\d+"/);
     assert.match(svg, /^<svg [^>]*\sheight="\d+"/);
     assert.match(svg, />Invoice</);
+    // the labels in the body text's size, 9.5 pt
+    assert.match(svg, /font-size:\s*12\.6\d*px/);
   });
 
   test("the common kinds of diagram draw without HTML", async () => {

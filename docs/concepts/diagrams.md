@@ -39,10 +39,9 @@ A diagram takes the default design and holds no way out. So:
   a style, which could spell an address.
 - The same source gives the same image: ids are counted, not random.
 
-The colours and the font come from the default
-[design tokens](design-tokens.md). The diagram is measured and drawn in the bundled body font,
-Inter, and the image carries the font with it, so its text fits its boxes in the PDF too
-([fonts](templates.md#fonts)). It carries Inter only: a symbol in a label, such as `→` or `≥`,
+The colours and the font come from the default [design tokens](design-tokens.md). The diagram is
+measured and drawn in the bundled body font, Inter, at the size of `font.size.body`, and the image
+carries the font with it, so its text fits its boxes in the PDF too ([fonts](templates.md#fonts)). It carries Inter only: a symbol in a label, such as `→` or `≥`,
 prints in a font of the machine ([SVG](svg.md#fonts)).
 
 ## How it is drawn
