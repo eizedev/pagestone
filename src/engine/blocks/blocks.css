@@ -70,6 +70,15 @@ h3.ps-heading {
 .ps-table tr {
   break-inside: avoid;
 }
+/*
+ * a table starts and ends with at least three rows on a page, its total row among the last ones;
+ * the heading before it keeps with it (above).
+ * Chromium follows break-before on table rows; test/engine/blocks/table-break.test.ts prints it
+ */
+.ps-table table:first-child tbody tr:nth-child(-n + 3),
+.ps-table table:last-child tbody tr:nth-last-child(-n + 2) {
+  break-before: avoid;
+}
 .ps-table .ps-number {
   text-align: right;
   font-variant-numeric: tabular-nums;

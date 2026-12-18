@@ -176,10 +176,11 @@ the row has no room for its label.
 
 ### Long tables
 
-A table of many rows prints over many pages, with its heading on top of each page. Chromium lays
-out a table as a whole, and one table of 50,000 rows does not print at all. So Pagestone prints
-the rows in chunks of 1,000, each a table with the same column widths and the same heading. Where a
-chunk starts in the middle of a page, the heading shows there once more.
+A table of many rows prints over many pages, with its heading on top of each page. It starts and
+ends with at least three rows on a page, its total row among the last, which never stands alone.
+Chromium lays out a table as a whole, and one of 50,000 rows does not print at all. So Pagestone
+prints the rows in chunks of 1,000, each a table with the same column widths and heading; where a
+chunk starts in the middle of a page, the heading shows there again.
 
 | Rows | Pages | Time to print | Memory of Chromium, at its peak |
 | --- | --- | --- | --- |
@@ -188,11 +189,10 @@ chunk starts in the middle of a page, the heading shows there once more.
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together, and its text blocks at most 20,000 text elements. That is the report's
-print budget, and the [limits](../concepts/limits.md) page says where its defaults come from. In the
-container measurement there, a table of five columns reaches the page limit before the cell limit. A
-table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table over a limit
+differ. The report's [print budget](../concepts/limits.md) bounds the cells and pages of all its
+tables, pivots and text blocks together. In the container measurement there, a table of five
+columns reaches the page limit first. A table also prints at most 20,000 rows, and its HTML may be
+at most 32 MiB. A table over a limit
 fails as a whole: Pagestone never prints part of the rows as if they were all. Set `limit` to show
 the first rows only.
 
