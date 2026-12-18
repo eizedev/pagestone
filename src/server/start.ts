@@ -4,9 +4,8 @@
 // server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
 // browser; /readyz says ready once that passed its check. A browser that does not start ends the
 // server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
-// closes the browser. From the moment its
-// settings are read, everything it says goes through its log (log.ts): the problems of a wrong
-// setting come first, before there is a log, as plain lines.
+// closes the browser. From the moment its settings are read, everything it says goes through its
+// log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
@@ -299,8 +298,10 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   try {
     await store.claim();
   } catch (error) {
-    await stop();
-    return folderTrouble(error, log);
+    // the reason first, then the stop's own line; a stop that fails as well changes no exit code
+    const code = folderTrouble(error, log);
+    await stop().catch(() => undefined);
+    return code;
   }
   const url = urlOf(server);
   const { level, address } = settings.log;

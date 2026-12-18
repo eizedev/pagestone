@@ -109,7 +109,8 @@ export class FolderStore implements JobStore {
    */
   async claim(): Promise<void> {
     this.#claimed = true;
-    if (!this.#own) await this.#clear();
+    // the files only: a job created since the server listens keeps its record
+    if (!this.#own) await this.#removeFiles();
   }
 
   #file(id: string): string {
@@ -161,6 +162,11 @@ export class FolderStore implements JobStore {
 
   async #clear(): Promise<void> {
     this.#records.clear();
+    await this.#removeFiles();
+  }
+
+  /** Removes every job file in the folder, and nothing else. */
+  async #removeFiles(): Promise<void> {
     const names = await readdir(this.dir);
     await Promise.all(
       names

@@ -25,8 +25,9 @@ the file and a `PAGESTONE_LOG_` variable:
 ```
 
 - **`log.level`**: a line is written when its level reaches the setting.
-    - `info`, the default, writes a line for every request but the health probes.
-    - `warn` keeps every failure and drops the requests that went well. Where you only look at
+    - `info`, the default, writes a line for every request but the health probes, and one for
+      every finished [job](rest-api.md#jobs).
+    - `warn` keeps every failure, failed jobs too, and drops the requests and jobs that went well. Where you only look at
       what went wrong, or pay for a log by its volume, run with `warn`.
     - `error` keeps only server errors (5xx) and unexpected errors.
     - `debug` adds a line for a path or method nobody serves, and the message of an unexpected

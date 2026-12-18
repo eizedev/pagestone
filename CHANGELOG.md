@@ -31,9 +31,10 @@ All notable changes to Pagestone are listed here. The format follows
   new settings `jobs.timeoutMs`, `jobs.ttlMs`, `jobs.dir`, `jobs.maxQueued`,
   `jobs.maxStoredBytes` and `jobs.maxPerOwner` set its time, how long and where its PDF is kept,
   and how many jobs there may be; past a limit the answer is 429 `server-busy`. A `job-timeout`
-  of `/v1/render` points to the jobs. Library users can stop `renderPdf` with the new option
-  `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes them
-  ([#32](https://github.com/eizedev/pagestone/issues/32)).
+  of `/v1/render` points to the jobs. The log names a job by its `jobId` on the lines of its
+  requests and writes a `job` line when it finishes. Library users can stop `renderPdf` with the
+  new option `signal`. The [REST API](https://pagestone.dev/reference/rest-api/#jobs) describes
+  them ([#32](https://github.com/eizedev/pagestone/issues/32)).
 - The REST server logs one line per event to standard error, in pivotkit's format. It writes a
   line when it starts, is ready and stops, one per request but the health probes, and why it
   does not start. Each answer carries the request's id as `X-Request-Id`, and each problem as
