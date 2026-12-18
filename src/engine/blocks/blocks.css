@@ -233,6 +233,11 @@ h3.ps-heading {
   margin: 0 0 var(--ps-space-4);
 }
 
+/* columns too narrow for a block, one below the other at the full width (columns.ts) */
+.ps-columns-stacked {
+  row-gap: var(--ps-space-4);
+}
+
 /* the next block starts on a new page */
 .ps-pagebreak {
   break-after: page;

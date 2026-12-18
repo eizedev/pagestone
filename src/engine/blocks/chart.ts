@@ -4,8 +4,8 @@
 // up in the data set's list of columns, and an error names the block's field, never a value or a
 // column name from the data.
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
-import { renderChart } from "../charts/echarts/renderer.ts";
-import { CHART_LIMITS, ChartError } from "../charts/limits.ts";
+import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
+import { CHART_LIMITS, CHART_SIZE_PT, ChartError } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
@@ -15,15 +15,62 @@ import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
 import { fieldOfPart, inBlockWords, type HeatmapRows } from "./chart-errors.ts";
 import { BlockError } from "./limits.ts";
+import { DEFAULT_ROOM } from "./room.ts";
 import { columnIndex } from "./table/rows.ts";
 import { dateFormatOf, formatOf, noNumber } from "./values.ts";
 import { warnMoved } from "../warnings.ts";
 
+/** A chart's height against its width. */
+const CHART_ASPECT = 9 / 16;
+
+/** The height against the width a round chart may take in a column. */
+const ROUND_ASPECT: Partial<Record<ChartBlock["chart"], number>> = { pie: 1, gauge: 3 / 4 };
+
 /**
- * The size a chart is drawn at, in points: the text width of an A4 page with the default margins,
- * at 16:9. The SVG scales down to the room it has, in a column too, and never up.
+ * The size a chart is drawn at, in points: the width of its room, the page's or its column's, at
+ * 16:9. It prints at that size, so its text keeps the size of its token in a column too (#283).
  */
-const CHART_BLOCK_SIZE_PT = Object.freeze({ width: 480, height: 270 });
+function chartSize(
+  context: BlockContext,
+  type: ChartBlock["chart"],
+): { width: number; height: number } {
+  // a page wider than a chart may be, such as A2 landscape, gets the widest chart
+  const width = Math.min((context.room ?? DEFAULT_ROOM).width, CHART_SIZE_PT.max);
+  // a pie and a gauge are round: in a column they take more height against their width, a pie up
+  // to its width and a gauge three quarters of it, so they keep their size beside their texts,
+  // but never more than a chart across an A4 page
+  const height = width * CHART_ASPECT;
+  const round = ROUND_ASPECT[type];
+  if (round !== undefined) {
+    return {
+      width,
+      height: Math.max(height, Math.min(width * round, DEFAULT_ROOM.width * CHART_ASPECT)),
+    };
+  }
+  return { width, height };
+}
+
+/**
+ * Whether the chart stays understandable drawn `width` wide (charts/echarts/fit.ts). A block that
+ * cannot be drawn counts as fitting: renderChartBlock then fails it at its field.
+ */
+export function chartBlockFits(block: ChartBlock, context: BlockContext, width: number): boolean {
+  try {
+    checkFields(block);
+    const table = dataOf(block, context);
+    const date = dateFormatOf(context.locale, block.date, "/date");
+    const room = { ...(context.room ?? DEFAULT_ROOM), width };
+    return chartFits(chartOf(block, table, date).chart, {
+      ...chartSize({ ...context, room }, block.chart),
+      locale: context.locale,
+      design: (context.charts ?? ALONE).design,
+      ...defined({ valueFormat: block.number, dateFormat: block.date }),
+    });
+  } catch (error) {
+    if (error instanceof BlockError || error instanceof ChartError) return true;
+    throw error;
+  }
+}
 
 /** How the charts of one document are drawn: the request's design, and an id for each chart. */
 export interface ChartPlacement {
@@ -263,7 +310,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
     block,
     () =>
       renderChart(chart, {
-        ...CHART_BLOCK_SIZE_PT,
+        ...chartSize(context, block.chart),
         id: placement.nextId(),
         locale: context.locale,
         design: placement.design,

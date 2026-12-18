@@ -20,6 +20,10 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The MCP tools put a report's warnings first in their text, one line each with code, place and
+  hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
+  tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
+  warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
@@ -464,6 +468,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart in a column is drawn at the column's width instead of being scaled down, so its text
+  prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
+  only where all of them fit. A pie has a legend below; in a narrow column its slices carry only
+  their shares. A gauge's arc spans two thirds of a circle, with the value between its ends
+  ([#283](https://github.com/eizedev/pagestone/issues/283),
+  [#286](https://github.com/eizedev/pagestone/issues/286)).
+- A columns block stacks its columns at the full width where a block needs a wider column than it
+  has, or a chart would lose its legend or cut its texts. It warns with `columns-stacked`, which
+  says how many columns or whether a landscape page would fit. The
+  [columns](https://pagestone.dev/reference/layout-blocks/#columns) page names the width each
+  block needs. The page header and number print at `font.size.small`, 7.5 pt, and a diagram's
+  labels at `font.size.body`. `font.size.tiny` is gone: a design that set it sets
+  `font.size.small` instead ([#283](https://github.com/eizedev/pagestone/issues/283)).
 - A heatmap prints its scale in about six steps with round bounds, which the legend names, instead
   of a gradient between the lowest and the highest value. Values below 0 take the new token
   `color.chart.negative` and values above 0 `color.accent`, so negative values no longer look like
