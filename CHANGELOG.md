@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
+  heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
+  with the request's design and stands in a section or a column. The print budget's new setting
+  `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
+  `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may
@@ -23,12 +28,11 @@ All notable changes to Pagestone are listed here. The format follows
   that calls `renderPdf` passes what draws them in its new option `mermaid`, such as the Chromium
   engine; a report with a diagram fails without it
   ([#155](https://github.com/eizedev/pagestone/issues/155)).
-- The bytes of all SVG the check reads, every SVG block and the SVG drawn for every diagram,
-  count against the new budget setting `totalSvgBytes`, 4 MiB by default, each before its check.
-  The check runs in Node.js and its time grows with the bytes, so many drawings could hold up the
-  server for seconds even within their drawing cost. A report with more SVG than that now fails
-  with `report-too-large` at the block that went over
-  ([#186](https://github.com/eizedev/pagestone/issues/186),
+- The bytes of all SVG blocks and of the SVG drawn for every diagram count against the new budget
+  setting `totalSvgBytes`, 4 MiB by default, each before its check. The check runs in Node.js and
+  its time grows with the bytes, so many drawings could hold up the server for seconds even within
+  their drawing cost. A report with more SVG than that now fails with `report-too-large` at the
+  block that went over ([#186](https://github.com/eizedev/pagestone/issues/186),
   [#207](https://github.com/eizedev/pagestone/issues/207)).
 - The [templates reference](https://pagestone.dev/reference/templates/) shows the printed pages
   of each template's example, the reference images the tests compare every print with

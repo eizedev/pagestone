@@ -25,6 +25,7 @@ export const BLOCK_RULES: BlockRules = [
   rule(pagebreak),
   rule(cover),
   CONTENT_RULES[10],
+  CONTENT_RULES[11],
 ];
 
 /**
@@ -47,6 +48,7 @@ export type BlockRules = readonly [
   Rule<typeof pagebreak>,
   Rule<typeof cover>,
   ContentRules[10],
+  ContentRules[11],
 ];
 
 /** The `type` of every block. */

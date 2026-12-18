@@ -7,12 +7,14 @@
 // reach a template worker by structured clone. blocks.css styles the classes they use.
 import { readFileSync } from "node:fs";
 import { ReportTooLargeError, type BudgetCounter, type CountedSetting } from "../budget.ts";
+import { ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
 import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
+import { renderChartBlock } from "./chart.ts";
 import { columnShares, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
@@ -50,6 +52,7 @@ const RENDERERS: Renderers = {
   keyvalue: renderKeyValue,
   lineitems: renderLineItems,
   diagram: renderDiagram,
+  chart: renderChartBlock,
   columns: (block, context) =>
     renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, context))),
   pagebreak: renderPagebreak,
@@ -76,6 +79,7 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   keyvalue: undefined,
   lineitems: undefined,
   diagram: "diagrams",
+  chart: "charts",
   columns: undefined,
   pagebreak: undefined,
   cover: undefined,
@@ -83,8 +87,8 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
 
 /**
  * Does the work of the block at `place`, a JSON Pointer to it from where `work` is called. A
- * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's is the
- * block's own; each leaves with the block's place in front, so a caller can name the field. The
+ * BlockError's or a TextLimitError's path points into its block, a ReportTooLargeError's or a
+ * ChartError's is the block's own; each leaves with the block's place in front, so a caller can name the field. The
  * same error goes on, so a PivotViewError's issues get the place too. Work that returns a
  * promise has its rejection placed the same way.
  */
@@ -105,7 +109,11 @@ export function inBlock<T>(place: string, work: () => T): T {
 /** `error`, with `place` in front of its path when it is an error of a block (inBlock). */
 function placed(place: string, error: unknown): unknown {
   if (error instanceof BlockError) error.placeIn(place);
-  else if (error instanceof TextLimitError || error instanceof ReportTooLargeError) {
+  else if (
+    error instanceof ChartError ||
+    error instanceof TextLimitError ||
+    error instanceof ReportTooLargeError
+  ) {
     error.path = place + error.path;
   }
   return error;
