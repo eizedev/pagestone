@@ -67,6 +67,14 @@ suite("the catalogue of codes", () => {
     }
   });
 
+  test("a diagram's or a template's code links the section about its cause, not the one that links back", () => {
+    // the errors sections of these pages only point to the problems page for what each code means
+    const back = new Set(["concepts/diagrams.md#errors", "concepts/templates.md#errors"]);
+    for (const [code, entry] of Object.entries(CODES)) {
+      assert.ok(!back.has(entry.see ?? ""), code);
+    }
+  });
+
   test("a docs page's address is the one the site publishes", () => {
     assert.equal(sitePage("concepts/printing.md#the-sandbox"), "concepts/printing/#the-sandbox");
     assert.equal(sitePage("concepts/index.md#the-time-limit"), "concepts/#the-time-limit");

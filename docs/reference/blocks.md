@@ -559,7 +559,7 @@ place in the request in `issues`, without pivotkit's message, which names column
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
 A text block fails with the codes on the [text page](../concepts/text.md#limits). A diagram fails
-with the codes on the [diagrams page](../concepts/diagrams.md#errors). A chart over a limit of its
+with the codes on the [diagrams page](../concepts/diagrams.md#limits). A chart over a limit of its
 own fails with the codes on the [charts page](../concepts/charts.md#limits).
 
 ## Blocks in a template
