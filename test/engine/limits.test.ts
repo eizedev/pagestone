@@ -5,6 +5,7 @@ import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema/validate.ts";
 import { brief, errors, report, tokens } from "./documents.ts";
+import { cpuTime } from "./cpu-time.ts";
 
 suite("errors past the limit", () => {
   test("too many to list, inside the value limit, come back as one error", () => {
@@ -31,9 +32,10 @@ suite("errors past the limit", () => {
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
     const count = Math.floor(LIMITS.values / (3 * LIMITS.blocks + 2)) - 1;
     const sections = Array.from({ length: count }, () => ({ blocks }));
-    const started = performance.now();
-    const found = errors(validateReport({ schemaVersion: 1, sections }));
-    assert.ok(performance.now() - started < 5000);
+    const { result: found, ms } = cpuTime(() =>
+      errors(validateReport({ schemaVersion: 1, sections })),
+    );
+    assert.ok(ms < 5000);
     assert.equal(found.at(-1)?.code, "moreErrors");
     assert.equal(found.length, LIMITS.errors + 1);
   });
@@ -75,9 +77,9 @@ suite("oversized documents", () => {
   test("a document of more values than the limit is refused unread", () => {
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", text: "a" }));
     const sections = Array.from({ length: LIMITS.sections }, () => ({ blocks }));
-    const started = performance.now();
-    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [" maxValues"]);
-    assert.ok(performance.now() - started < 1000);
+    const { result, ms } = cpuTime(() => errors(validateReport({ schemaVersion: 1, sections })));
+    assert.deepEqual(brief(result), [" maxValues"]);
+    assert.ok(ms < 1000);
   });
 
   test("a text of the longest length in characters is not refused for its UTF-16 length", () => {

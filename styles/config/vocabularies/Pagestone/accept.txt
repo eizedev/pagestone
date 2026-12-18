@@ -19,3 +19,4 @@ FFmpeg
 trixie
 Grype
 Syft
+Authentik

@@ -1,0 +1,44 @@
+# A throwaway Authentik for the sign-in check (authentik.check.ts, .github/workflows/authentik.yml):
+# its database, server and worker, reachable only on loopback, with an admin API token set at the
+# first start. The images are pinned by digest; Dependabot raises them.
+name: pagestone-authentik
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.11.1@sha256:14657b22a2a406c7f33bf4884c6bef5ae69ac328fd9e8df183adccd9b28f1c9d
+  depends_on:
+    postgresql:
+      condition: service_healthy
+  environment:
+    AUTHENTIK_POSTGRESQL__HOST: postgresql
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: authentik
+    AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS:?a database password is required}
+    # the address the check reaches it at; the issuer's address starts with it
+    AUTHENTIK_WEB__BASE_URL: http://127.0.0.1:9000
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?a secret key is required}
+    AUTHENTIK_BOOTSTRAP_TOKEN: ${AUTHENTIK_BOOTSTRAP_TOKEN:?an API token is required}
+    AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?an admin password is required}
+    AUTHENTIK_BOOTSTRAP_EMAIL: admin@example.org
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
+
+services:
+  postgresql:
+    image: docker.io/library/postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${PG_PASS:?a database password is required}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d authentik -U authentik"]
+      interval: 5s
+      retries: 30
+  server:
+    <<: *authentik
+    command: server
+    ports:
+      - 127.0.0.1:9000:9000
+  worker:
+    <<: *authentik
+    command: worker
