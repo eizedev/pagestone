@@ -85,6 +85,8 @@ const V4_REFUSED: readonly Range[] = [
  */
 const V6_REFUSED: readonly Range[] = [
   "::/127",
+  // the local NAT64 of RFC 8215, which reaches the operator's own IPv4 network
+  "64:ff9b:1::/48",
   "fc00::/7",
   "fec0::/10",
   "fe80::/10",
@@ -93,17 +95,13 @@ const V6_REFUSED: readonly Range[] = [
 
 /**
  * The IPv6 ranges that carry IPv4 addresses, with where each carries them: mapped and SIIT,
- * NAT64 and the local NAT64 of RFC 8215 (the IPv4 address at either place RFC 6052 allows), 6to4,
+ * NAT64, 6to4,
  * Teredo (its server, and its client stored inverted), and the deprecated IPv4-compatible ::/96.
  */
 const CARRIERS: readonly { range: Range; carried: (b: readonly number[]) => number[][] }[] = [
   { range: range("::ffff:0:0/96"), carried: (b) => [b.slice(12)] },
   { range: range("::ffff:0:0:0/96"), carried: (b) => [b.slice(12)] },
   { range: range("64:ff9b::/96"), carried: (b) => [b.slice(12)] },
-  {
-    range: range("64:ff9b:1::/48"),
-    carried: (b) => [b.slice(12), [b[6] ?? 0, b[7] ?? 0, b[9] ?? 0, b[10] ?? 0]],
-  },
   { range: range("2002::/16"), carried: (b) => [b.slice(2, 6)] },
   { range: range("2001::/32"), carried: (b) => [b.slice(4, 8), b.slice(12).map((x) => x ^ 0xff)] },
   { range: range("::/96"), carried: (b) => [b.slice(12)] },

@@ -33,9 +33,8 @@ The job's status shows its webhook, without the address:
 `state` is `pending` until the message is delivered, `delivered`, or `failed` once no attempt is
 left; `reason` then says why the last attempt failed, never what the receiver answered. A
 cancelled job sends no message, and its webhook shows `skipped`. Keep `endpointId`: you verify the
-message with it.
+message with it. Without a webhook, nothing changes: the caller polls the job's status.
 
-Without a webhook, nothing changes: the caller polls the job's status.
 A job whose header the server refuses gets 422 and is not created:
 
 | Code | Why |
@@ -109,7 +108,10 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
 - An attempt has 5 s to connect and 10 s in all. A `2xx` answer delivers the message.
 - A network error, a timeout, `429` or a `5xx` is tried again, up to 5 attempts in about 15 minutes,
   with growing pauses. Any other answer, a redirect included, ends the delivery.
-- At most 4 attempts run at once, beside the renders, and take no render slot.
+- At most 4 attempts run at once, beside the renders, and take no render slot. Callers take turns,
+  so one whose receivers are slow holds up no other caller.
+- A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
+  `jobs.ttlMs`, drops the attempts still to come.
 - Deliveries live in memory, like jobs: a stop or a restart drops those that wait. The caller can
   still ask for the job's status.
 - Each attempt writes a `webhook` line to the [log](operations.md#events): the `jobId`, the
@@ -129,8 +131,9 @@ A webhook never reaches the server's own network:
 - **Redirects**: none is followed.
 - **The answer**: only its status counts, and at most 4 KiB of it is read.
 
-A refused address fails the delivery at once. Its `reason` says the address is refused, never what
-the host resolved to. [Network requests](../network-requests.md) lists the webhook among the
+A refused address fails the delivery at once, and so does a host name that does not exist. Their
+`reason` is the same, and never says what the host resolved to, so a job's status tells a caller
+nothing of the server's own network. [Network requests](../network-requests.md) lists the webhook among the
 server's connections.
 
 ## Settings
@@ -145,9 +148,12 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   user only.
 - **Rotation**: list the new key first and keep the old one. Every key signs each message, so a
   receiver keeps verifying with the old key until it has fetched the new one from
-  `/v1/webhook-keys`. Then remove the old key.
-- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names. Without it, any
-  host with a public address.
+  `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
+  change takes a restart.
+- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, written as an
+  address holds them: an international name in its `xn--` form. Without it, any host with a public
+  address, so any caller may have the server send up to 5 signed messages per job to any public
+  `https:` address.
 - **`server.publicUrl`**: the address callers reach the server at, such as
   `https://reports.example.com`, with a path if a proxy serves it under one. Behind a proxy, only
   the operator knows it, so the server never builds it from a request's `Host` header.

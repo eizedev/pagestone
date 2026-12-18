@@ -46,7 +46,8 @@ const REFUSED = "WEBHOOK_REFUSED_ADDRESS";
 
 const refusedAttempt: Attempt = {
   outcome: "failed",
-  reason: "the address is one a webhook never reaches (private, loopback, link-local or metadata)",
+  reason:
+    "the host cannot be reached: its name is not known, or a webhook never reaches its address",
   code: REFUSED,
 };
 
@@ -94,9 +95,10 @@ function answered(status: number): Attempt {
 
 /** The words for a failed connection, by its system code. */
 function failed(code: string | undefined): Attempt {
-  if (code === REFUSED) return refusedAttempt;
+  // a name that does not exist fails as a refused one does, in the same words, so the status
+  // tells a caller nothing of the server's own DNS: whether an internal name exists
+  if (code === REFUSED || code === "ENOTFOUND") return { ...refusedAttempt, code };
   const known: Readonly<Record<string, string>> = {
-    ENOTFOUND: "the host name is not known",
     EAI_AGAIN: "the host name cannot be looked up now",
     ECONNREFUSED: "the connection was refused",
     ECONNRESET: "the connection was reset",
@@ -152,15 +154,14 @@ function watch(
   req.on("error", (error: NodeJS.ErrnoException) => {
     finish(failed(error.code));
   });
-  signal?.addEventListener(
-    "abort",
-    () => {
-      finish(stopped);
-    },
-    { once: true },
-  );
+  const onStop = () => {
+    finish(stopped);
+  };
+  signal?.addEventListener("abort", onStop, { once: true });
   return () => {
     for (const timer of timers) clearTimeout(timer);
+    // the signal outlives the attempt: it is the server's, for every attempt
+    signal?.removeEventListener("abort", onStop);
   };
 }
 
@@ -178,6 +179,7 @@ export function send(
   const allowed = means.allowed ?? addressAllowed;
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (isIP(host) !== 0 && !allowed(host)) return Promise.resolve(refusedAttempt);
+  if (signal?.aborted === true) return Promise.resolve(stopped);
   const options: RequestOptions = {
     method: "POST",
     headers: { ...headers, "content-length": String(Buffer.byteLength(body)) },
@@ -194,9 +196,16 @@ export function send(
       req.destroy();
       resolve(attempt);
     };
-    const req = (means.request ?? httpsRequest)(url, options, (response) => {
-      readStatus(response, finish);
-    });
+    let req: ClientRequest;
+    try {
+      req = (means.request ?? httpsRequest)(url, options, (response) => {
+        readStatus(response, finish);
+      });
+    } catch (error) {
+      // a header Node refuses, such as a User-Agent the operator set with a line break
+      resolve(failed((error as NodeJS.ErrnoException).code));
+      return;
+    }
     clear = watch(req, { means, allowed, signal }, finish);
     req.end(body);
   });

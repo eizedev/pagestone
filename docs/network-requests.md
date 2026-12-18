@@ -75,11 +75,9 @@ The server connects to these. Each connection to a host name starts with a DNS l
 
 - each OpenID Connect issuer in its configuration, to read its signing keys
   ([#35](https://github.com/eizedev/pagestone/issues/35))
-- the webhook a caller gives a job, a `POST` over `https:` sent when the job succeeds or fails, with up
-  to 5 attempts in about 15 minutes. Webhooks are off by default; the operator switches them on and
-  may limit them to a list of hosts. A webhook refuses private, loopback, link-local and cloud
-  metadata addresses, also behind a host name, and follows no redirects
-  ([webhooks](reference/webhooks.md#what-a-webhook-may-reach)).
+- the webhook a caller gives a job, sent when the job succeeds or fails. Webhooks are off by
+  default; the operator switches them on. A webhook never reaches the server's own network
+  ([what a webhook may reach](reference/webhooks.md#what-a-webhook-may-reach)).
 
 Later:
 

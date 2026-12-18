@@ -41,6 +41,7 @@ import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
 import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
 import type { SigningKey } from "./webhooks/keys.ts";
+import type { SendMeans } from "./webhooks/send.ts";
 import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
@@ -61,6 +62,11 @@ export interface StartOptions {
   readonly engine?: ChromiumEngine;
   /** The folder of the docs site; by default DOCS_DIR, where the image puts it. */
   readonly docsDir?: string;
+  /**
+   * How webhooks reach the network; by default Node's https and DNS.
+   * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
+   */
+  readonly webhookMeans?: SendMeans;
 }
 
 /** A server that listens. */
@@ -133,6 +139,7 @@ interface Configured {
   readonly docsState: "served" | "off" | "none";
   /** The keys that sign the webhooks; undefined while they are off. */
   readonly webhookKeys: readonly SigningKey[] | undefined;
+  readonly webhookMeans: SendMeans | undefined;
 }
 
 /**
@@ -169,7 +176,9 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   }
   const webhookKeys = await webhookKeysOf(settings);
   if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
-  return { settings, log, ...branded, signIn, webhookKeys, ...(await docsOf(options, settings)) };
+  const { webhookMeans } = options;
+  const docs = await docsOf(options, settings);
+  return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };
 }
 
 /**
@@ -211,7 +220,7 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo, signIn, docs, webhookKeys }: Configured,
+  { settings, log, branding, logo, signIn, docs, webhookKeys, webhookMeans }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
@@ -225,14 +234,18 @@ function routesOf(
     slots: new Slots(slots),
     times: new RenderTimes(),
   };
-  const webhooks = webhooksOf(webhookKeys, { settings, branding, log }, (id, webhook) => {
+  const using = { settings, branding, log, means: webhookMeans };
+  const webhooks = webhooksOf(webhookKeys, using, (id, webhook) => {
     jobs.recordWebhook(id, webhook).catch(() => undefined);
   });
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
     webhooks?.enqueue(record);
   };
-  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished });
+  const onRemoved = (id: string) => {
+    webhooks?.drop(id);
+  };
+  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
   return {
     ...renderer,
     jobs,

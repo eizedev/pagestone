@@ -1,7 +1,9 @@
 // The webhooks of the jobs (#36, docs/reference/webhooks.md): one signed POST when a job succeeds
 // or fails, in the shape of Standard Webhooks. A delivery has up to five attempts within about
 // 15 minutes; deliveries run beside the renders and take no render slot, at most MAX_SENDING at
-// once, the rest wait in memory. Like the jobs, they do not outlive the process. Each attempt
+// once, the rest wait in memory, and callers take turns, as in the render wait list. A delivery
+// lives no longer than its job: removing the job drops it (drop), so the jobs' limits bound the
+// deliveries too. Like the jobs, they do not outlive the process. Each attempt
 // writes a `webhook` line to the log that names the host and nothing else of the address.
 import { randomBytes } from "node:crypto";
 import type { JobRecord, JobWebhook } from "../jobs/store.ts";
@@ -14,7 +16,7 @@ const MAX_SENDING = 4;
 
 /**
  * The pause before each attempt after the first: they grow, and the fifth attempt comes about
- * 15 minutes after the first, well within a job's time to live.
+ * 15 minutes after the first, within a job's default time to live of one hour.
  */
 const RETRY_DELAYS_MS: readonly number[] = Object.freeze([30_000, 120_000, 300_000, 450_000]);
 
@@ -36,6 +38,7 @@ export interface WebhooksOptions {
 /** One message on its way, with what stays the same over its attempts. */
 interface Delivery {
   readonly jobId: string;
+  readonly owner: string;
   readonly url: URL;
   readonly host: string;
   readonly messageId: string;
@@ -49,11 +52,14 @@ export class Webhooks {
   readonly #now: () => number;
   /** Deliveries whose next attempt may go now, oldest first. */
   readonly #ready: Delivery[] = [];
-  /** The pauses before later attempts. */
-  readonly #waiting = new Set<NodeJS.Timeout>();
-  /** The attempts that run. */
-  readonly #sending = new Set<Promise<void>>();
+  /** The pauses before later attempts, by the job. */
+  readonly #waiting = new Map<string, NodeJS.Timeout>();
+  /** The attempts that run, with the owner of each. */
+  readonly #sending = new Map<Promise<void>, string>();
   #closed = false;
+  /** The jobs whose attempt runs, and those of them dropped meanwhile, which plan no next one. */
+  readonly #inFlight = new Set<string>();
+  readonly #dropped = new Set<string>();
   /** Ends the attempts that run when the server stops. */
   readonly #stop = new AbortController();
 
@@ -79,6 +85,7 @@ export class Webhooks {
     const url = new URL(webhook.url);
     this.#ready.push({
       jobId: record.id,
+      owner: record.owner,
       url,
       host: url.hostname,
       messageId: `msg_${randomBytes(16).toString("base64url")}`,
@@ -98,16 +105,37 @@ export class Webhooks {
     });
   }
 
-  /** Starts the next attempts while fewer than MAX_SENDING run. */
+  /**
+   * Starts the next attempts while fewer than MAX_SENDING run: the oldest of an owner who has the
+   * fewest attempts running, so a caller whose receivers are slow holds up no other caller.
+   */
   #pump(): void {
     while (!this.#closed && this.#sending.size < MAX_SENDING && this.#ready.length > 0) {
-      const delivery = this.#ready.shift() as Delivery;
-      const sending = this.#attempt(delivery).finally(() => {
-        this.#sending.delete(sending);
-        this.#pump();
+      const running = (owner: string) =>
+        [...this.#sending.values()].filter((each) => each === owner).length;
+      let next = 0;
+      this.#ready.forEach((delivery, index) => {
+        if (running(delivery.owner) < running((this.#ready[next] as Delivery).owner)) next = index;
       });
-      this.#sending.add(sending);
+      const [delivery] = this.#ready.splice(next, 1) as [Delivery];
+      const sending = this.#attempt(delivery)
+        // an attempt records its own failures; one that throws ends its delivery
+        .catch(() => undefined)
+        .finally(() => {
+          this.#sending.delete(sending);
+          this.#pump();
+        });
+      this.#sending.set(sending, delivery.owner);
     }
+  }
+
+  /** Drops the delivery of a job that was removed or expired: its status is gone with it. */
+  drop(jobId: string): void {
+    const at = this.#ready.findIndex((delivery) => delivery.jobId === jobId);
+    if (at !== -1) this.#ready.splice(at, 1);
+    if (this.#inFlight.has(jobId)) this.#dropped.add(jobId);
+    clearTimeout(this.#waiting.get(jobId));
+    this.#waiting.delete(jobId);
   }
 
   /** Sends one attempt of `delivery`, records how it went, and plans the next if there is one. */
@@ -126,9 +154,12 @@ export class Webhooks {
         body: delivery.body,
       }),
     };
-    const { url, body } = delivery;
-    const attempt = await send(url, headers, body, this.#options.means, this.#stop.signal);
-    if (this.#closed) return;
+    const { url, body, jobId } = delivery;
+    this.#inFlight.add(jobId);
+    const attempt = await send(url, headers, body, this.#options.means, this.#stop.signal).finally(
+      () => this.#inFlight.delete(jobId),
+    );
+    if (this.#dropped.delete(jobId) || this.#closed) return;
     const attempts = delivery.webhook.attempts + 1;
     const last = attempt.outcome === "retry" && attempts > this.#delays.length;
     const state =
@@ -152,12 +183,12 @@ export class Webhooks {
   /** Puts `delivery` back in line after `ms`. */
   #later(delivery: Delivery, ms: number): void {
     const timer = setTimeout(() => {
-      this.#waiting.delete(timer);
+      this.#waiting.delete(delivery.jobId);
       this.#ready.push(delivery);
       this.#pump();
     }, ms);
     timer.unref();
-    this.#waiting.add(timer);
+    this.#waiting.set(delivery.jobId, timer);
   }
 
   /** The `webhook` line of one attempt: the job, the host, the attempt and how it went. */
@@ -185,9 +216,9 @@ export class Webhooks {
   async close(): Promise<void> {
     this.#closed = true;
     this.#stop.abort();
-    for (const timer of this.#waiting) clearTimeout(timer);
+    for (const timer of this.#waiting.values()) clearTimeout(timer);
     this.#waiting.clear();
     this.#ready.length = 0;
-    await Promise.allSettled([...this.#sending]);
+    await Promise.allSettled([...this.#sending.keys()]);
   }
 }

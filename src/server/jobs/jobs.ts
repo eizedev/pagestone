@@ -44,6 +44,8 @@ export interface JobsOptions {
   readonly now?: () => number;
   /** Called once a job has finished, with its record: where its log line and webhook start. */
   readonly onFinished?: (record: JobRecord) => void;
+  /** Called with the id of a job that was removed or expired: its webhook stops with it. */
+  readonly onRemoved?: (id: string) => void;
 }
 
 export class Jobs {
@@ -52,6 +54,7 @@ export class Jobs {
   readonly #renderer: Renderer;
   readonly #now: () => number;
   readonly #onFinished: (record: JobRecord) => void;
+  readonly #onRemoved: (id: string) => void;
   /** What stops each job that has not finished, by its id. */
   readonly #running = new Map<string, AbortController>();
   readonly #sweeper: NodeJS.Timeout;
@@ -68,6 +71,7 @@ export class Jobs {
     this.#renderer = options.renderer;
     this.#now = options.now ?? Date.now;
     this.#onFinished = options.onFinished ?? (() => undefined);
+    this.#onRemoved = options.onRemoved ?? (() => undefined);
     this.#sweeper = setInterval(
       () => {
         this.sweep().catch(() => undefined);
@@ -235,6 +239,7 @@ export class Jobs {
   async cancel(owner: string, id: string): Promise<void> {
     const record = await this.get(owner, id);
     if (FINISHED.has(record.state)) {
+      this.#onRemoved(id);
       await this.#store.remove(id);
       return;
     }
@@ -249,7 +254,12 @@ export class Jobs {
   async sweep(): Promise<void> {
     const all = await this.#store.all();
     await Promise.all(
-      all.filter((job) => this.#expired(job)).map((job) => this.#store.remove(job.id)),
+      all
+        .filter((job) => this.#expired(job))
+        .map((job) => {
+          this.#onRemoved(job.id);
+          return this.#store.remove(job.id);
+        }),
     );
   }
 

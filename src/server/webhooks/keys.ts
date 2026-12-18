@@ -3,7 +3,7 @@
 // Python, Go and C# verify it with the public key and the endpoint ID
 // (docs/reference/webhooks.md#verifying-a-webhook). The keys are PEM files the operator makes.
 import { createHash, createPrivateKey, createPublicKey, sign, type KeyObject } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 
 /** A signing key as read from its file. */
 export interface SigningKey {
@@ -30,14 +30,19 @@ const RAW_PUBLIC_KEY_BYTES = 32;
 async function readKey(path: string, index: number): Promise<SigningKey> {
   let text: Buffer;
   try {
+    // a regular file of a key's size only: a device or a pipe would never end
+    const file = await stat(path);
+    if (!file.isFile() || file.size > KEY_FILE_BYTES) {
+      throw new KeyFileError(index, "the file is no key file of at most 16 KiB.");
+    }
     text = await readFile(path);
   } catch (error) {
+    if (error instanceof KeyFileError) throw error;
     const code = (error as NodeJS.ErrnoException).code ?? "an error";
     throw new KeyFileError(index, `the file cannot be read: ${code}.`);
   }
   let privateKey: KeyObject;
   try {
-    if (text.byteLength > KEY_FILE_BYTES) throw new Error("too large");
     privateKey = createPrivateKey(text);
   } catch {
     throw new KeyFileError(index, "the file holds no private key in PEM.");

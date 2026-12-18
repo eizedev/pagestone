@@ -4,6 +4,7 @@
 import type { Branding, Settings } from "../../engine/index.ts";
 import type { JobWebhook } from "../jobs/store.ts";
 import type { Log } from "../log.ts";
+import type { SendMeans } from "./send.ts";
 import { KeyFileError, readKeys, type SigningKey } from "./keys.ts";
 import { Webhooks } from "./webhooks.ts";
 
@@ -30,15 +31,17 @@ export async function webhookKeysOf(
 /** The deliveries of a server with `keys`, undefined while webhooks are off. */
 export function webhooksOf(
   keys: readonly SigningKey[] | undefined,
-  { settings, branding, log }: { settings: Settings; branding: Branding; log: Log },
+  using: { settings: Settings; branding: Branding; log: Log; means: SendMeans | undefined },
   onChange: (jobId: string, webhook: JobWebhook) => void,
 ): Webhooks | undefined {
   if (keys === undefined) return undefined;
+  const { settings, branding, log, means } = using;
   return new Webhooks({
     keys,
     userAgent: branding.webhookUserAgent,
     publicUrl: settings.server.publicUrl,
     log,
     onChange,
+    ...(means === undefined ? {} : { means }),
   });
 }

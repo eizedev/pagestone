@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { request } from "node:http";
 import { after, before, test } from "node:test";
 import { send, type SendMeans } from "../../src/server/webhooks/send.ts";
@@ -71,7 +72,7 @@ test("a name with an address a webhook never reaches is refused before it connec
     assert.equal(attempt.outcome, "failed", addresses.join());
     assert.equal(
       attempt.reason,
-      "the address is one a webhook never reaches (private, loopback, link-local or metadata)",
+      "the host cannot be reached: its name is not known, or a webhook never reaches its address",
     );
     // the reason names no address the host resolved to
     assert.ok(!addresses.some((address) => attempt.reason?.includes(address)));
@@ -114,4 +115,31 @@ test("a stop ends an attempt that runs", async () => {
     stop.abort();
   }, 20);
   assert.deepEqual(await sent, { outcome: "failed", reason: "the server stopped" });
+});
+
+test("a name that does not exist fails at once, in the words of a refused address", async () => {
+  const unknown = {
+    ...means(),
+    lookup: ((_name: string, _options: unknown, callback: (error: Error) => void) => {
+      callback(Object.assign(new Error("not found"), { code: "ENOTFOUND" }));
+    }) as unknown as NonNullable<SendMeans["lookup"]>,
+  };
+  const refused = await send(URL_OF, HEADERS, "{}", means(["10.0.0.7"], true));
+  const missing = await send(URL_OF, HEADERS, "{}", unknown);
+  // the status tells a caller nothing of whether an internal name exists
+  assert.deepEqual([missing.outcome, missing.reason], [refused.outcome, refused.reason]);
+  assert.equal(missing.code, "ENOTFOUND");
+});
+
+test("an attempt leaves no listener on the server's signal", async () => {
+  hooks.answer = { status: 204 };
+  const stop = new AbortController();
+  for (let index = 0; index < 12; index += 1)
+    await send(URL_OF, HEADERS, "{}", means(), stop.signal);
+  assert.equal(getEventListeners(stop.signal, "abort").length, 0);
+});
+
+test("a header Node refuses fails the attempt instead of throwing", async () => {
+  const attempt = await send(URL_OF, { "user-agent": "bad\nvalue" }, "{}", means());
+  assert.equal(attempt.outcome, "retry");
 });

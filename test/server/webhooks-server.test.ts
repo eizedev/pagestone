@@ -10,6 +10,7 @@ import { after, test } from "node:test";
 import { startServer } from "../../src/server/start.ts";
 import { endpointIdOf } from "../../src/server/webhooks/keys.ts";
 import { fakeEngine, freePort, invoice, problemOf, started, type Started } from "./helpers.ts";
+import { receiver } from "./webhook-helpers.ts";
 import { holdPrints, status, until, type Status } from "./jobs-helpers.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "pagestone-webhooks-server-"));
@@ -153,5 +154,46 @@ test("a job's status shows its webhook without the address; a cancelled job send
     assert.ok(!running.stderr.includes("s3cret"));
   } finally {
     await running.server.close();
+  }
+});
+
+test("a job that succeeds delivers its webhook, and its status says so", async () => {
+  const hooks = await receiver();
+  let stderr = "";
+  const server = await startServer({
+    env: {
+      PAGESTONE_SERVER_PORT: await freePort(),
+      PAGESTONE_LIMITS_CONCURRENCY_SLOTS: "1",
+      PAGESTONE_WEBHOOKS_ENABLED: "true",
+      PAGESTONE_WEBHOOKS_KEY_FILES: KEY,
+      PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com/",
+    },
+    stderr: { write: (text: string) => (stderr += text) },
+    engine: fakeEngine(),
+    webhookMeans: hooks.means(),
+  });
+  assert.notEqual(typeof server, "number", stderr);
+  const running = { server, stderr: "", engine: fakeEngine() } as unknown as Started;
+  try {
+    await running.server.ready;
+    const answer = await createWith(running, "https://hooks.example.com/pdf");
+    const { id } = (await answer.json()) as Status;
+    await until(running, id, "succeeded");
+    let webhook: { state?: string } = {};
+    for (let tries = 0; tries < 100 && webhook.state !== "delivered"; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      webhook = ((await (await status(running, id)).json()) as { webhook: object }).webhook;
+    }
+    assert.deepEqual(webhook, {
+      endpointId: endpointIdOf("https://hooks.example.com/pdf"),
+      state: "delivered",
+      attempts: 1,
+    });
+    const message = JSON.parse(hooks.received[0]?.body ?? "{}") as { data: { status: string } };
+    assert.equal(message.data.status, `https://reports.example.com/v1/jobs/${id}`);
+    assert.match(stderr, /"event":"webhook".*"host":"hooks.example.com"/);
+  } finally {
+    await running.server.close();
+    hooks.close();
   }
 });

@@ -28,11 +28,15 @@ after(() => {
 
 const ADDRESS = "https://hooks.example.com/pdf?token=s3cret";
 
-/** A finished job with a webhook to ADDRESS. */
-function job(state: JobRecord["state"], id = "G7nqkK2v1wq0b8Qy4m3ZrA"): JobRecord {
+/** A finished job of `owner` with a webhook to ADDRESS. */
+function job(
+  state: JobRecord["state"],
+  id = "G7nqkK2v1wq0b8Qy4m3ZrA",
+  owner = "anyone",
+): JobRecord {
   return {
     id,
-    owner: "anyone",
+    owner,
     state,
     createdAt: 0,
     finishedAt: Date.parse("2026-12-18T10:15:00Z"),
@@ -208,4 +212,41 @@ test("a stop drops the deliveries that wait for their next attempt", async () =>
   // a job that finishes after the stop sends nothing
   sender.enqueue(job("succeeded"));
   assert.equal(changes.length, 1);
+});
+
+test("callers take turns: one whose receivers hang holds up no other caller", async () => {
+  hooks.received.length = 0;
+  hooks.answer = { status: 200, never: true };
+  const { sender, changes } = webhooks({ delaysMs: [] });
+  for (let index = 0; index < 6; index += 1) {
+    sender.enqueue(job("succeeded", `slow${String(index)}`, "token:slow"));
+  }
+  sender.enqueue(job("succeeded", "quick", "token:quick"));
+  await until(() => changes.length >= 4);
+  // when the first four end, the other caller's delivery goes before the slow caller's fifth
+  await until(() => hooks.received.length >= 5);
+  const ids = hooks.received.map(
+    ({ body }) => (JSON.parse(body) as { data: { id: string } }).data.id,
+  );
+  assert.equal(ids[4], "quick");
+  await sender.close();
+});
+
+test("removing a job drops its delivery, also one whose attempt runs", async () => {
+  hooks.received.length = 0;
+  hooks.answer = { status: 503 };
+  const { sender, changes } = webhooks({ delaysMs: [50, 50, 50, 50] });
+  sender.enqueue(job("succeeded"));
+  await until(() => changes.length === 1);
+  sender.drop("G7nqkK2v1wq0b8Qy4m3ZrA");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(hooks.received.length, 1);
+  hooks.answer = { status: 503, never: true };
+  sender.enqueue(job("succeeded", "running"));
+  await until(() => hooks.received.length === 2);
+  sender.drop("running");
+  // the attempt that ran times out, and no next one follows
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.equal(hooks.received.length, 2);
+  await sender.close();
 });
