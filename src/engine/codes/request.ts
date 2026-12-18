@@ -24,6 +24,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the data set, or leave the chart out of a report without data.",
     { see: "reference/blocks.md#chart" },
   ),
+  "columns-stacked": entry(
+    "warning",
+    "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
+    "Use as many columns as the message says would fit, or a landscape page, or give the block a wider column with `width`.",
+    {
+      example: "Three bar charts side by side on an A4 page.",
+      see: "reference/layout-blocks.md#when-columns-stack",
+    },
+  ),
   "gauge-above-max": entry(
     "warning",
     "A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it.",

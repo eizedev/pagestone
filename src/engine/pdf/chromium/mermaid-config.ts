@@ -4,7 +4,9 @@
 // so a diagram cannot loosen the security level, bring HTML labels or CSS, or change the design.
 import type { MermaidConfig } from "mermaid";
 import type { DiagramLimits } from "../../diagram/limits.ts";
+import { defaultLength } from "../../tokens/defaults.ts";
 import { tokens } from "../../tokens/generated/default.ts";
+import { cssPixels } from "../../tokens/values.ts";
 
 /** The settings a diagram's own directives and front matter cannot change. */
 const SECURE = [
@@ -45,6 +47,8 @@ export function mermaidConfig(limits: DiagramLimits): MermaidConfig {
     fontFamily: font.family.body,
     themeVariables: {
       fontFamily: font.family.body,
+      // the body text's size, in the CSS pixels Mermaid measures its labels in
+      fontSize: `${String(cssPixels({ value: defaultLength("font.size.body"), unit: "pt" }))}px`,
       background: color.surface.page,
       primaryColor: color.surface.subtle,
       primaryTextColor: color.text.default,
