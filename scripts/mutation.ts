@@ -1,7 +1,8 @@
 // Mutation testing on files of src/, report-only: `npm run mutation -- <file>...` runs StrykerJS
-// with stryker.config.js on the files given, and .github/workflows/mutation.yml on the files a pull
-// request changes. A mutant is a small change to the code, such as `<` for `<=`; a mutant the
-// tests miss ("survived") marks a test that stays green when the code is wrong.
+// with stryker.config.js on the files given; .github/workflows/mutation.yml runs it on each part of
+// src/ every week, and on a pull request's changed files when someone asks with the label
+// "mutation". A mutant is a small change to the code, such as `<` for `<=`; a mutant the tests miss
+// ("survived") marks a test that stays green when the code is wrong.
 //
 // Files outside the config's `mutate` patterns are left out, so its exclusions hold here too. With
 // no file left it says so and exits 0. Inside GitHub Actions it writes the score and the mutants
@@ -72,7 +73,7 @@ const DETECTED = new Set(["Killed", "Timeout"]);
 const UNDETECTED = new Set(["Survived", "NoCoverage"]);
 
 /** The mutation score as StrykerJS counts it: detected mutants of all valid ones, in per cent. */
-function score(statuses: readonly string[]): string {
+export function score(statuses: readonly string[]): string {
   const detected = statuses.filter((status) => DETECTED.has(status)).length;
   const valid = detected + statuses.filter((status) => UNDETECTED.has(status)).length;
   return valid === 0 ? "n/a" : `${((100 * detected) / valid).toFixed(1)} %`;
@@ -82,7 +83,7 @@ function score(statuses: readonly string[]): string {
  * One line of code as a Markdown code span: on one line, cut to a readable length, between more
  * backticks than any run of them inside, as CommonMark asks, so an empty template literal shows too.
  */
-function code(text: string): string {
+export function code(text: string): string {
   const line = text.replace(/\s+/g, " ").trim();
   const shown = line.length > 80 ? `${line.slice(0, 79)}…` : line;
   const longest = Math.max(0, ...(shown.match(/`+/g) ?? []).map((run) => run.length));
@@ -92,16 +93,30 @@ function code(text: string): string {
 
 type Mutant = Report["files"][string]["mutants"][number];
 
-/** The list entries of the mutants of one file the tests missed, in the order of the code. */
-function missedMutants(file: string, mutants: readonly Mutant[]): string[] {
+/** A mutant the tests missed, with its file. */
+export interface Missed extends Mutant {
+  file: string;
+}
+
+/** The mutants of one file the tests missed, in the order of the code. */
+function missedMutants(file: string, mutants: readonly Mutant[]): Missed[] {
   return mutants
     .filter((mutant) => UNDETECTED.has(mutant.status))
     .sort((a, b) => a.location.start.line - b.location.start.line)
-    .map(({ location: { start }, mutatorName, replacement, status }) => {
-      const where = `${file}:${String(start.line)}:${String(start.column)}`;
-      const what = status === "NoCoverage" ? "no test reached it" : "survived";
-      return `- \`${where}\` ${mutatorName}, ${what}: ${code(replacement ?? "")}`;
-    });
+    .map((mutant) => ({ ...mutant, file }));
+}
+
+/** One missed mutant as a list entry: where, which mutator, and the code it put there. */
+export function missedEntry({
+  file,
+  location: { start },
+  mutatorName,
+  replacement,
+  status,
+}: Missed) {
+  const where = `${file}:${String(start.line)}:${String(start.column)}`;
+  const what = status === "NoCoverage" ? "no test reached it" : "survived";
+  return `- \`${where}\` ${mutatorName}, ${what}: ${code(replacement ?? "")}`;
 }
 
 /**
@@ -130,6 +145,22 @@ function stoppedNote({ minutes, given }: Stopped, report: Report): string[] {
 }
 
 /**
+ * The mutants a report's tests missed, sorted by file and line, and the files no test reached in
+ * its own thread, which are named once rather than listed mutant by mutant. In a run the time limit
+ * stopped, a file with no mutant tested yet looks unreached, so none is.
+ */
+export function missedIn(report: Report, stopped: boolean) {
+  const files = Object.entries(report.files).sort(([a], [b]) => (a < b ? -1 : 1));
+  const notReached = stopped
+    ? []
+    : files.filter(([, { mutants }]) => unreached(mutants)).map(([file]) => file);
+  const missed = files
+    .filter(([file]) => !notReached.includes(file))
+    .flatMap(([file, { mutants }]) => missedMutants(file, mutants));
+  return { notReached, missed };
+}
+
+/**
  * The job summary: the score per file, then the mutants the tests missed. `stopped` says how the
  * time limit stopped the run, so the report holds only the mutants tested by then.
  */
@@ -144,13 +175,7 @@ export function summary(report: Report, stopped?: Stopped): string {
     );
     return `| \`${file}\` | ${score(statuses)} | ${counts.join(" | ")} |`;
   });
-  // in a stopped run, a file with no mutant tested yet looks the same
-  const notReached = stopped
-    ? []
-    : files.filter(([, { mutants }]) => unreached(mutants)).map(([file]) => file);
-  const missed = files
-    .filter(([file]) => !notReached.includes(file))
-    .flatMap(([file, { mutants }]) => missedMutants(file, mutants));
+  const { notReached, missed } = missedIn(report, stopped !== undefined);
   const rest = missed.length - LISTED;
   return [
     "## Mutation testing (report-only)",
@@ -169,10 +194,10 @@ export function summary(report: Report, stopped?: Stopped): string {
       ? "Mutants the tests missed:"
       : `No ${notReached.length > 0 ? "other " : ""}mutant survived.`,
     "",
-    ...missed.slice(0, LISTED),
+    ...missed.slice(0, LISTED).map(missedEntry),
     ...(rest > 0 ? [`- and ${String(rest)} more in the ${reportKind} report`] : []),
     "",
-    `The ${reportKind} report is in the artifact \`mutation-report\`. stryker.config.js says how to read it.`,
+    `The ${reportKind} report is in the artifact \`mutation-report-<part>\` of the run. stryker.config.js says how to read it.`,
     "",
   ].join("\n");
 }

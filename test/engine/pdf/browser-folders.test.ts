@@ -1,0 +1,99 @@
+// The browser's folder: a browser started by a process that was killed leaves its folder in the
+// temporary folder, and the next start removes it. A folder that may still be in use, or that is
+// not the engine's, stays. The test runs in a temporary folder of its own, as clean-up.test.ts.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { createChromiumEngine } from "../../../src/engine/index.ts";
+import {
+  folderStart,
+  removeLeftFolders,
+} from "../../../src/engine/pdf/chromium/browser-folders.ts";
+import { launchInto, startTrap, until, type Trap } from "./trap.ts";
+
+// before any browser starts: os.tmpdir() reads TMPDIR on every call
+const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
+process.env.TMPDIR = temp;
+
+const engineModule = new URL("../../../src/engine/index.ts", import.meta.url).href;
+
+let trap: Trap;
+before(async () => {
+  trap = await startTrap();
+});
+after(async () => {
+  await trap.close();
+  rmSync(temp, { recursive: true, force: true });
+});
+
+/** The process id of a process that has ended. */
+async function endedProcess(): Promise<number> {
+  const child = spawn(process.execPath, ["-e", ""]);
+  await once(child, "exit");
+  assert.ok(child.pid !== undefined);
+  return child.pid;
+}
+
+/** A folder named as the engine names a browser's folder, for `pid` on `host`. */
+const folderOf = (pid: number, host?: string) =>
+  join(temp, `${folderStart(host)}${String(pid)}-AbCdEf`);
+
+test("the folder of a browser whose Node.js was killed is removed at the next start", async () => {
+  // a process that starts the engine's browser and is then killed, as the memory killer would
+  const child = spawn(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `const { createChromiumEngine } = await import(${JSON.stringify(engineModule)});
+      await createChromiumEngine().start();
+      console.log("started");
+      setInterval(() => {}, 1000);`,
+    ],
+    { env: { ...process.env, TMPDIR: temp }, stdio: ["ignore", "pipe", "inherit"] },
+  );
+  await Promise.race([
+    once(child.stdout, "data"),
+    once(child, "exit").then(() => assert.fail("the process ended before its browser started")),
+  ]);
+  child.kill("SIGKILL");
+  await once(child, "exit");
+  // the control: the killed process left its browser's files behind
+  assert.ok(readdirSync(temp).length > 0);
+
+  const engine = createChromiumEngine({ launch: launchInto(trap) });
+  await engine.start();
+  assert.equal(readdirSync(temp).length, 1);
+  await engine.close();
+  await until(() => (readdirSync(temp).length === 0 ? true : undefined), "an empty folder");
+});
+
+test("a folder that may be in use, or is not the engine's, stays", async () => {
+  const dead = await endedProcess();
+  const kept = [
+    // a process that runs, and this one
+    folderOf(process.ppid),
+    folderOf(process.pid),
+    // a process of another host that shares the temporary folder
+    folderOf(dead, "another.host"),
+    // another program's folder
+    join(temp, `other-${String(dead)}-AbCdEf`),
+  ];
+  for (const folder of kept) mkdirSync(folder);
+  // a file and a link with the name of a browser's folder, the link to a folder that must stay
+  writeFileSync(folderOf(dead), "");
+  const target = join(temp, "target");
+  mkdirSync(target);
+  symlinkSync(target, `${folderOf(dead)}-link`);
+  const removed = folderOf(await endedProcess());
+  mkdirSync(join(removed, "profile"), { recursive: true });
+
+  await removeLeftFolders();
+  const left = readdirSync(temp);
+  assert.ok(!left.includes(removed.slice(temp.length + 1)));
+  assert.equal(left.length, kept.length + 3);
+});

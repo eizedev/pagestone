@@ -2,13 +2,13 @@
 // after a number of jobs or a crash. Starting a browser costs a few hundred milliseconds, a context
 // a few; a browser that lives for ever collects whatever its jobs left behind. A job prints a
 // document or draws a Mermaid diagram; both count the same.
-import type { Browser, LaunchOptions } from "playwright-core";
+import type { Browser } from "playwright-core";
 import type { DiagramLimits } from "../../diagram/limits.ts";
 import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/renderer.ts";
 import { untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
-import { startChromium } from "./launch.ts";
+import { startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
 import { StartFailures } from "./start-failures.ts";
@@ -24,7 +24,7 @@ export interface ChromiumEngineOptions {
    * whatever it returns, so it cannot switch the sandbox off. Not meant for other callers.
    * @internal
    */
-  launch?: (options: LaunchOptions) => Promise<Browser>;
+  launch?: Launch;
   /** The clock of the waits after a failed start, in milliseconds. Tests pass their own. @internal */
   now?: () => number;
 }

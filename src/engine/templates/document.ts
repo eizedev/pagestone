@@ -4,17 +4,29 @@
 // template places them with `raw` and never as template source.
 import { readFileSync } from "node:fs";
 import type { BlockContext } from "../blocks/context.ts";
+import type { ChartPlacement } from "../blocks/chart.ts";
 import { checkBlockLimits } from "../blocks/limits.ts";
-import { blockStylesheet, countBlock, inBlock, renderBlockInTurns } from "../blocks/render.ts";
+import {
+  blockPlace,
+  blockStylesheet,
+  countReport,
+  eachBlock,
+  inBlock,
+  renderBlockInTurns,
+} from "../blocks/render.ts";
+import { chartDesign, type ChartDesign } from "../charts/theme.ts";
+import { renderDiagramBlock } from "../diagram/diagram-block.ts";
+import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
-import type { Report, TokenDocument } from "../schema/types.ts";
+import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
-import { findTemplate, type Catalogue, type TemplateField } from "./catalogue.ts";
+import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -37,6 +49,11 @@ export interface DocumentOptions {
    * within its time limit, and the template's worker ends when the job's signal aborts.
    */
   readonly job?: Job;
+  /**
+   * What draws the report's diagram blocks, such as the Chromium engine. A report with a diagram
+   * block needs one.
+   */
+  readonly mermaid?: MermaidRenderer | undefined;
 }
 
 let defaultCss: string | undefined;
@@ -75,27 +92,74 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
- * The blocks of the report as HTML, section by section, counted against one print budget: first
- * what each places as a whole, before any renders, then what each prints as it renders. A block
- * renders on the main thread and cannot be stopped while it does; between blocks the event loop
- * runs, so the job's deadline fires and `signal` stops the render at the next block, and a server
- * serves other work meanwhile. docs/concepts/index.md gives the time one block takes.
+ * The image of each diagram block of the report, drawn one after the other, so a report takes one
+ * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
+ * or a ReportTooLargeError with the block's place.
  */
-async function renderSections(
+async function drawDiagrams(
   report: Report,
-  context: BlockContext,
+  mermaid: MermaidRenderer | undefined,
   budget: BudgetCounter,
   signal: AbortSignal,
-) {
-  const place = (index: number, at: number) => `/sections/${String(index)}/blocks/${String(at)}`;
-  report.sections.forEach(({ blocks }, index) => {
-    blocks.forEach((block, at) => {
-      inBlock(place(index, at), () => {
-        countBlock(block, budget);
-      });
-    });
+): Promise<Map<DiagramBlock, string>> {
+  const diagrams: { block: DiagramBlock; place: string }[] = [];
+  eachBlock(report, (block, place) => {
+    if (block.type === "diagram") diagrams.push({ block, place });
   });
-  const counted = { ...context, budget };
+  const drawn = new Map<DiagramBlock, string>();
+  if (diagrams.length === 0) return drawn;
+  if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
+  for (const { block, place } of diagrams) {
+    // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
+    // it still counts twice as a diagram (countReport)
+    if (drawn.has(block)) continue;
+    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal, budget }));
+  }
+  return drawn;
+}
+
+/**
+ * The fields of the template's contract, and nothing else, from what the render offers. Throws a
+ * TemplateError "template-contract" for a required field the render does not offer.
+ */
+function contractData(
+  fields: Template["fields"],
+  offered: Record<TemplateField, unknown>,
+): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const [field, need] of Object.entries(fields)) {
+    // a catalogue built by hand may name any field: only the offered ones count
+    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
+    if (value === undefined && need === "required") throw templateError("template-contract");
+    if (value !== undefined) data[field] = value;
+  }
+  return data;
+}
+
+/**
+ * Every chart of the document takes the request's design, built once the first chart needs it,
+ * and an id in the order charts render.
+ */
+function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
+  let charts = 0;
+  let design: ChartDesign | undefined;
+  return {
+    get design() {
+      design ??= chartDesign(tokens?.tokens);
+      return design;
+    },
+    nextId: () => `chart-${String((charts += 1))}`,
+  };
+}
+
+/**
+ * The blocks of the report as HTML, section by section, each counting what it prints; countReport
+ * has counted what each places as a whole. A block renders on the main thread and cannot be
+ * stopped while it does; between blocks the event loop runs, so the job's deadline fires and
+ * `signal` stops the render at the next block, and a server serves other work meanwhile.
+ * docs/concepts/index.md gives the time one block takes.
+ */
+async function renderSections(report: Report, context: BlockContext, signal: AbortSignal) {
   const turn = async () => {
     await nextTurn();
     signal.throwIfAborted();
@@ -104,7 +168,9 @@ async function renderSections(
   for (const [index, { title, blocks }] of report.sections.entries()) {
     const html: string[] = [];
     for (const [at, block] of blocks.entries()) {
-      html.push(await inBlock(place(index, at), () => renderBlockInTurns(block, counted, turn)));
+      html.push(
+        await inBlock(blockPlace(index, at), () => renderBlockInTurns(block, context, turn)),
+      );
     }
     sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
   }
@@ -131,28 +197,32 @@ export async function renderDocument(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  const budget = budgetCounter(printBudget(options.budget));
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
   const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  const sections = await job.step("blocks", (signal) =>
-    placesBlocks ? renderSections(input.report, { ...context, limits }, budget, signal) : [],
-  );
+  let sections: Section[] = [];
+  if (placesBlocks) {
+    // what each block places is counted first, so a report with too many diagrams draws none
+    countReport(input.report, budget);
+    const drawn = await job.step("diagrams", (signal) =>
+      drawDiagrams(input.report, options.mermaid, budget, signal),
+    );
+    const diagram = (block: DiagramBlock) => drawn.get(block);
+    const charts = chartPlacement(input.tokens);
+    sections = await job.step("blocks", (signal) =>
+      renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
+    );
+  }
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,
     sections,
     stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections), template.files),
   };
-  // the template gets the fields of its contract and nothing else
-  const data: Record<string, unknown> = {};
-  for (const [field, need] of Object.entries(template.fields)) {
-    // a catalogue built by hand may name any field: only the offered ones count
-    const value = Object.hasOwn(offered, field) ? offered[field as TemplateField] : undefined;
-    if (value === undefined && need === "required") throw templateError("template-contract");
-    if (value !== undefined) data[field] = value;
-  }
+  const data = contractData(template.fields, offered);
   // a template places the fragments it gets: when they alone are past the cap, no worker starts
   const given = sections.reduce(
     (sum, section) => sum + section.blocks.reduce((total, block) => total + bytes(block), 0),

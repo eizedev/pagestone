@@ -12,7 +12,7 @@ import {
   commandLine,
   WAYS_OUT_CLOSED,
 } from "../../../src/engine/pdf/chromium/launch.ts";
-import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { jobContexts, launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1><p>Text.";
 
@@ -36,7 +36,7 @@ suite("one shared browser", () => {
       assert.equal(launched.length, 1);
       // every job closed its context
       assert.deepEqual(
-        launched.map((browser) => browser.contexts().length),
+        launched.map((browser) => jobContexts(browser).length),
         [0],
       );
     } finally {
@@ -106,7 +106,7 @@ async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions):
   const launched: Browser[] = [];
   let now = 0;
   const engine = createChromiumEngine({
-    launch: (options) => launchInto(trap, launched)(change(options)),
+    launch: (profile, options) => launchInto(trap, launched)(profile, change(options)),
     now: () => now,
   });
   await rejectsWith(engine.start(), "unsafe");
@@ -156,8 +156,11 @@ suite("the check at start", () => {
   });
 
   test("a browser that does not start is an error, never a download", async () => {
-    const missing = (options: LaunchOptions) =>
-      chromium.launch({ ...options, executablePath: join(tmpdir(), "no-chromium-here") });
+    const missing = (profile: string, options: LaunchOptions) =>
+      chromium.launchPersistentContext(profile, {
+        ...options,
+        executablePath: join(tmpdir(), "no-chromium-here"),
+      });
     const engine = createChromiumEngine({ launch: missing });
     await rejectsWith(engine.start(), "launch");
     await engine.close();
@@ -238,8 +241,8 @@ suite("the wait after a failed start", () => {
     let broken = true;
     let now = 0;
     const engine = createChromiumEngine({
-      launch: (options) =>
-        broken ? Promise.reject(new Error("no browser")) : launchInto(trap)(options),
+      launch: (profile, options) =>
+        broken ? Promise.reject(new Error("no browser")) : launchInto(trap)(profile, options),
       now: () => now,
     });
     await rejectsWith(engine.print(DOCUMENT), "launch");

@@ -1,0 +1,178 @@
+// The chart block: each chart type from columns of a data set, the fields each type takes, and the
+// values a column may hold. chart-document.test.ts has the charts of a document.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { renderBlock, type Block, type Table } from "../../../src/engine/index.ts";
+import type { ChartBlock } from "../../../src/engine/schema/types.ts";
+import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
+import { fails } from "./helpers.ts";
+
+suite("charts of categories from columns of a data set", () => {
+  test("a bar chart: a category per row, a series per column, its label or its name", () => {
+    const html = render(bar({ labels: true }));
+    assert.match(html, /^<div class="ps-chart"><svg [^>]*viewBox=/);
+    const shown = texts(html);
+    for (const text of ["Q1", "Q2", "Q3", "Opened", "closed", "143", "110"]) {
+      assert.ok(shown.includes(text), `${text} in ${shown.join(", ")}`);
+    }
+  });
+
+  test("the title, and each option of a chart type, reach the chart", () => {
+    assert.ok(texts(render(bar({ title: "Tickets" }))).includes("Tickets"));
+    const line = bar({ chart: "line", series: [{ column: "opened" }] });
+    const pie: ChartBlock = {
+      type: "chart",
+      chart: "pie",
+      data: "quarters",
+      category: "quarter",
+      value: "opened",
+    };
+    const options: [ChartBlock, Partial<ChartBlock>][] = [
+      [line, { area: true }],
+      [line, { labels: true }],
+      [bar(), { stacked: true }],
+      [bar(), { horizontal: true }],
+      [pie, { donut: true }],
+    ];
+    for (const [block, option] of options) {
+      assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
+    }
+  });
+
+  test("a pie: a slice per row, a date label in the block's date format", () => {
+    const pie: Block = {
+      type: "chart",
+      chart: "pie",
+      data: "dates",
+      category: "month",
+      value: "value",
+      date: { style: "long" },
+    };
+    const shown = texts(render(pie)).join(" ");
+    assert.match(shown, /1 November 2026/);
+    assert.match(shown, /1 December 2026/);
+  });
+});
+
+suite("charts of one value or of cells", () => {
+  test("a gauge: the value of the data set's one row, in the block's number format", () => {
+    const gauge: Block = {
+      type: "chart",
+      chart: "gauge",
+      data: "one",
+      value: "uptime",
+      label: "Availability",
+      min: 90,
+      number: { style: "percent", digits: 2 },
+    };
+    const shown = texts(render(gauge));
+    assert.ok(shown.includes("99.95%"), shown.join(", "));
+    assert.ok(shown.includes("Availability"));
+    fails(() => render({ ...gauge, data: "quarters", value: "opened" }), "block-value", "/data");
+  });
+
+  test("a heatmap: one row per cell, columns and rows in the order they first come", () => {
+    const heatmap: ChartBlock = {
+      type: "chart",
+      chart: "heatmap",
+      data: "cells",
+      x: "day",
+      y: "team",
+      value: "n",
+      labels: true,
+    };
+    const shown = texts(render(heatmap));
+    for (const text of ["Mon", "Tue", "Alpha", "Beta", "3", "5", "1"]) {
+      assert.ok(shown.includes(text), `${text} in ${shown.join(", ")}`);
+    }
+    const twice: Table = { ...CELLS, rows: [...CELLS.rows, ["Mon", "Alpha", 9]] };
+    fails(() => renderBlock(heatmap, { ...context, data: () => twice }), "block-value", "/value");
+  });
+});
+
+suite("the fields of each chart type", () => {
+  test("a field the type needs and lacks fails at that field", () => {
+    fails(() => render({ ...bar(), category: "" }), "block-column-missing", "/category");
+    fails(
+      () =>
+        render({ type: "chart", chart: "bar", data: "quarters", series: [{ column: "opened" }] }),
+      "block-value",
+      "/category",
+    );
+    fails(() => render({ type: "chart", chart: "gauge", data: "one" }), "block-value", "/value");
+    fails(
+      () => render({ type: "chart", chart: "heatmap", data: "cells", x: "day", value: "n" }),
+      "block-value",
+      "/y",
+    );
+  });
+
+  test("a field of another type fails at that field", () => {
+    fails(() => render(bar({ donut: true })), "block-value", "/donut");
+    fails(() => render(bar({ area: true })), "block-value", "/area");
+    fails(() => render(bar({ value: "opened" })), "block-value", "/value");
+  });
+});
+
+suite("the values of the columns", () => {
+  test("a missing column fails at the field that names it", () => {
+    fails(() => render(bar({ category: "nope" })), "block-column-missing", "/category");
+    fails(
+      () => render(bar({ series: [{ column: "opened" }, { column: "nope" }] })),
+      "block-column-missing",
+      "/series/1/column",
+    );
+  });
+
+  test("text in a column of values fails; an empty value is a gap", () => {
+    fails(() => render(bar({ series: [{ column: "note" }] })), "block-value", "/series/0/column");
+    // Q3's closed is empty: no bar and no label, where a 0 would print one
+    const zeros = (table: Table) =>
+      texts(renderBlock(bar({ labels: true }), { ...context, data: () => table })).filter(
+        (text) => text === "0",
+      ).length;
+    const zero: Table = { ...QUARTERS, rows: [...QUARTERS.rows.slice(0, 2), ["Q3", 143, 0, "c"]] };
+    assert.equal(zeros(QUARTERS) + 1, zeros(zero));
+  });
+});
+
+suite("categories and formats", () => {
+  test("an empty category fails; a number is a category as its digits", () => {
+    const gap: Table = { columns: ["c", "v"], rows: [[null, 1]] };
+    fails(
+      () =>
+        renderBlock(bar({ category: "c", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => gap,
+        }),
+      "block-value",
+      "/category",
+    );
+    const halves: Table = { columns: ["c", "v"], rows: [[1.5, 1]] };
+    fails(
+      () =>
+        renderBlock(bar({ category: "c", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => halves,
+        }),
+      "block-value",
+      "/category",
+    );
+    const years: Table = {
+      columns: ["year", "v"],
+      rows: [
+        [2025, 1],
+        [2026, 2],
+      ],
+    };
+    const html = renderBlock(bar({ category: "year", series: [{ column: "v" }] }), {
+      ...context,
+      data: () => years,
+    });
+    assert.ok(texts(html).includes("2026"));
+  });
+
+  test("a format that cannot be used fails at its field before the chart is drawn", () => {
+    fails(() => render(bar({ number: { style: "currency" } })), "block-format", "/number");
+  });
+});
