@@ -159,6 +159,30 @@ jobs:
             render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
+      - name: A character no bundled font has prints in the image's fallback font
+        # the image brings no font for Chinese (docker/Dockerfile): such text prints in the font
+        # fontconfig falls back to, as docs/concepts/templates.md#fonts says; this shows which
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const request = JSON.parse(fs.readFileSync("examples/report.json", "utf8"));
+            request.report.title = "\u62a5\u544a";
+            fs.writeFileSync("examples/report-zh.json", JSON.stringify(request));
+          '
+          docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+            render /templates/report-zh.json > "$RUNNER_TEMP/report-zh.pdf"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { PDFDocument, PDFDict, PDFName } from "@cantoo/pdf-lib";
+            const pdf = await PDFDocument.load(readFileSync(process.argv[1]));
+            const fonts = new Set();
+            for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+              if (!(object instanceof PDFDict)) continue;
+              const name = object.get(PDFName.of("BaseFont"));
+              if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
+            }
+            console.log("fonts:", [...fonts].sort().join(", "));
+          ' "$RUNNER_TEMP/report-zh.pdf"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
         # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
