@@ -19,9 +19,34 @@ import {
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
 
+/**
+ * Under each line whose colour lacks contrast against the page, a wider line in color.line.strong,
+ * so it stands out from the page by 3:1 like the outline of a bar (WCAG 2.2, 1.4.11). It has no
+ * name, so the legend leaves it out, and all of them lie under every line.
+ */
+function casings(ctx: Context, chart: LineChart): LineSeriesOption[] {
+  const { theme } = ctx;
+  return chart.series.flatMap((series, i) =>
+    outline(theme, seriesColour(theme, i)).borderWidth === 0
+      ? []
+      : [
+          {
+            type: "line",
+            data: [...series.values],
+            silent: true,
+            symbol: "none",
+            lineStyle: {
+              color: theme.lineStrong,
+              width: theme.stroke.strong + 2 * theme.stroke.thin,
+            },
+          },
+        ],
+  );
+}
+
 function lineSeries(ctx: Context, chart: LineChart): LineSeriesOption[] {
   const { theme } = ctx;
-  return chart.series.map((series, i) => {
+  const lines = chart.series.map((series, i): LineSeriesOption => {
     const colour = seriesColour(theme, i);
     return {
       type: "line",
@@ -42,6 +67,7 @@ function lineSeries(ctx: Context, chart: LineChart): LineSeriesOption[] {
       },
     };
   });
+  return [...casings(ctx, chart), ...lines];
 }
 
 function barSeries(ctx: Context, chart: BarChart): BarSeriesOption[] {
@@ -160,7 +186,8 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows),
-    ...(rows > 0 ? { legend: legend(ctx) } : {}),
+    // the legend names the series; a line's casing has no name and stays out of it
+    ...(rows > 0 ? { legend: { ...legend(ctx), data: names } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? values : categories,
     yAxis: horizontal ? { ...categories, inverse: true } : values,

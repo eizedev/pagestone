@@ -388,6 +388,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A line on a line chart whose colour has less than 3:1 contrast against the page lies on a wider
+  line in `color.line.strong`, as bars, slices and points already had an outline. Light series
+  colours on a white page and dark ones on a dark page no longer fade into it
+  ([#285](https://github.com/eizedev/pagestone/issues/285)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

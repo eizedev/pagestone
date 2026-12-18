@@ -216,11 +216,12 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
-Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point
-whose colour has less than 3:1 contrast against the page gets an outline in `color.line.strong`,
-which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `color.text.default`
-or `color.text.on-accent`, whichever stands out more. A line has no outline: on a line chart,
-the points carry the outline, and they show while a series has 60 points or fewer.
+Some chart colours are light, so that neighbouring series stand apart. A bar, a slice, a point or
+a line whose colour has less than 3:1 contrast against the page gets an outline in
+`color.line.strong`, which has more, as WCAG 2.2 asks for graphics. A line lies on a wider line in
+that colour. This works on a dark page too, where the dark series colours are the faint ones. A
+value printed on a fill takes `color.text.default` or `color.text.on-accent`, whichever stands out
+more.
 
 A colour token must be six-digit hex, and the font family plain names. A design with any other
 value fails the chart with `chart-design`.

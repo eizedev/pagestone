@@ -123,3 +123,34 @@ suite("chart contrast", () => {
     }
   });
 });
+
+suite("line contrast", () => {
+  test("lays a casing in the strong line colour under every line that lacks contrast against the page", async () => {
+    // one series per colour of the default design, light and dark ones
+    const series = theme.series.map((_, i) => ({
+      name: `series ${String(i + 1)}`,
+      values: [i, i + 1, i],
+    }));
+    const svg = await render({ type: "line", categories: ["a", "b", "c"], series });
+    const lines = elements(svg).filter(
+      ({ attrs }) => attrs.fill === "none" && attrs.d !== undefined,
+    );
+    const casing = String(theme.stroke.strong + 2 * theme.stroke.thin);
+    const casings = lines.filter(
+      (l) => l.attrs.stroke === theme.lineStrong && l.attrs["stroke-width"] === casing,
+    );
+    const faint = theme.series.filter(
+      (colour) => contrastRatio(srgb(colour), srgb(theme.page)) < MIN_CONTRAST.graphic,
+    );
+    assert.ok(faint.length > 0, "the default design has light series colours");
+    assert.equal(casings.length, faint.length);
+    // each casing lies under the line it serves: the same path, drawn earlier
+    for (const colour of faint) {
+      const line = lines.findIndex((l) => l.attrs.stroke === colour);
+      const under = casings.find((c) => c.attrs.d === lines[line]?.attrs.d);
+      assert.ok(under && lines.indexOf(under) < line, `casing under ${colour}`);
+    }
+    // the legend names the series only, not their casings
+    for (const { name } of series) assert.equal(svg.split(`>${name}<`).length - 1, 1, name);
+  });
+});
