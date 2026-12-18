@@ -3,12 +3,12 @@
 import { dirname, resolve } from "node:path";
 import {
   BLOCK_LIMITS,
-  brandingLogo,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
   REQUEST_DATA_LIMITS,
-  validateRequest,
+  parseRequest,
+  readBrandingLogo,
   renderOptionsOf,
   type Branding,
   type Picture,
@@ -44,26 +44,22 @@ async function readRequest(request: string, io: Io, limit: number): Promise<Rend
     request === "-"
       ? await readLimited(io.stdin, limit, shownAs(request))
       : await readGivenFile(request, limit);
-  let document: unknown;
-  try {
-    document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    // the parser's message quotes the text near the error, which may be data: it is not shown
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-syntax",
-      message: `${shownAs(request)} is not JSON in UTF-8.`,
-      hint: "Check the file with a JSON tool, such as jq.",
-    });
-  }
-  const checked = validateRequest(document);
-  if (!checked.valid) {
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-invalid",
-      message: `${shownAs(request)} is not a valid render request.`,
-      errors: checked.errors,
-    });
-  }
-  return checked.value;
+  const parsed = parseRequest(bytes);
+  if ("request" in parsed) return parsed.request;
+  throw new CliError(
+    EXIT_CODES.input,
+    parsed.code === "request-syntax"
+      ? {
+          code: parsed.code,
+          message: `${shownAs(request)} is not JSON in UTF-8.`,
+          hint: "Check the file with a JSON tool, such as jq.",
+        }
+      : {
+          code: parsed.code,
+          message: `${shownAs(request)} is not a valid render request.`,
+          errors: parsed.errors,
+        },
+  );
 }
 
 /** Checks the request, and says so when it is valid. */
@@ -123,13 +119,11 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
 }
 
 /**
- * The operator's logo from the file the branding setting `logo` names, checked against the image
- * limits the renders use; none without one.
+ * The operator's logo from the file the branding setting `logo` names, read as the server reads it
+ * and checked against the image limits the renders use; none without one.
  */
-async function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
-  if (branding.logo === null) return undefined;
-  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
-  return brandingLogo(await readGivenFile(branding.logo, limits.imageBytes), branding, limits);
+function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+  return readBrandingLogo(branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
 }
 
 /**

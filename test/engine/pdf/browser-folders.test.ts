@@ -1,7 +1,8 @@
 // The browser's folder: a browser started by a process that was killed leaves its folder in the
-// temporary folder, and the next start removes it. A browser that does not start removes its own.
-// A folder that may still be in use, or that is not the engine's, stays. The test runs in a
-// temporary folder of its own, as clean-up.test.ts.
+// temporary folder, and the next start removes it. A browser that does not start removes its own,
+// and one that closes or crashes has none left once close() resolves. A folder that may still be in use, or
+// that is not the engine's, stays. The test runs in a temporary folder of its own, as
+// clean-up.test.ts; each test counts only the folders it made.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -9,12 +10,13 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import type { Browser } from "playwright-core";
 import { createChromiumEngine } from "../../../src/engine/index.ts";
 import {
   folderStart,
   removeLeftFolders,
 } from "../../../src/engine/pdf/chromium/browser-folders.ts";
-import { launchInto, rejectsWith, startTrap, until, type Trap } from "./trap.ts";
+import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
@@ -70,11 +72,64 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
   await engine.start();
   assert.equal(readdirSync(temp).length, 1);
   await engine.close();
-  await until(() => (readdirSync(temp).length === 0 ? true : undefined), "an empty folder");
+  assert.deepEqual(readdirSync(temp), []);
+});
+
+test("a browser's folder is gone once close() resolves, also after Chromium wrote while it ended", async () => {
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  const before = readdirSync(temp);
+  const written: string[] = [];
+  const engine = createChromiumEngine({
+    launch: async (profile, options) => {
+      const context = await launchInto(trap)(profile, options);
+      const browser = context.browser();
+      assert.ok(browser !== null);
+      const close = browser.close.bind(browser);
+      // as Chromium's processes that write into the profile as they end, after its close event
+      browser.close = async (closing) => {
+        await close(closing);
+        mkdirSync(join(profile, "Default"), { recursive: true });
+        writeFileSync(join(profile, "Default", "Preferences"), "{}");
+        written.push(profile);
+      };
+      return context;
+    },
+  });
+  await engine.start();
+  await engine.close();
+  // the control: the profile was written after the browser closed
+  assert.equal(written.length, 1);
+  assert.deepEqual(
+    readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
+    [],
+  );
+});
+
+test("a crashed browser's folder is gone once close() resolves", async () => {
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  const before = readdirSync(temp);
+  const launched: Browser[] = [];
+  const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  await engine.start();
+  const [browser] = launched;
+  assert.ok(browser);
+  const session = await browser.newBrowserCDPSession();
+  void session.send("Browser.crash").catch(() => undefined);
+  await new Promise<void>((resolve) => {
+    browser.once("disconnected", () => {
+      resolve();
+    });
+  });
+  await engine.close();
+  assert.deepEqual(
+    readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
+    [],
+  );
 });
 
 test("a browser that does not start leaves no folder", async () => {
   const ours = `${folderStart()}${String(process.pid)}-`;
+  const before = readdirSync(temp);
   const profiles: string[] = [];
   const engine = createChromiumEngine({
     // as a browser that created its profile, wrote into it and then failed
@@ -91,12 +146,13 @@ test("a browser that does not start leaves no folder", async () => {
   assert.equal(profiles.length, 1);
   assert.ok(profiles[0]?.startsWith(join(temp, ours)));
   assert.deepEqual(
-    readdirSync(temp).filter((name) => name.startsWith(ours)),
+    readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
     [],
   );
 });
 
 test("a folder that may be in use, or is not the engine's, stays", async () => {
+  const before = readdirSync(temp);
   const dead = await endedProcess();
   const kept = [
     // a process that runs, and this one
@@ -117,7 +173,7 @@ test("a folder that may be in use, or is not the engine's, stays", async () => {
   mkdirSync(join(removed, "profile"), { recursive: true });
 
   await removeLeftFolders();
-  const left = readdirSync(temp);
+  const left = readdirSync(temp).filter((name) => !before.includes(name));
   assert.ok(!left.includes(removed.slice(temp.length + 1)));
   assert.equal(left.length, kept.length + 3);
 });

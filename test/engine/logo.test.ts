@@ -15,19 +15,19 @@ const JPEG = Buffer.from([
 
 const refused = (content: Uint8Array, message: RegExp) => {
   assert.throws(
-    () => brandingLogo(content, ACME),
+    () => brandingLogo(content, ACME, BLOCK_LIMITS),
     (error: unknown) =>
       error instanceof BrandingError && error.setting === "logo" && message.test(error.message),
   );
 };
 
 test("a PNG or JPEG file is a picture of its type, named after the branding", () => {
-  assert.deepEqual(brandingLogo(bytes(PNG), ACME), {
+  assert.deepEqual(brandingLogo(bytes(PNG), ACME, BLOCK_LIMITS), {
     mediaType: "image/png",
     content: PNG,
     alt: "Acme Reports",
   });
-  const jpeg = brandingLogo(new Uint8Array(JPEG), ACME);
+  const jpeg = brandingLogo(new Uint8Array(JPEG), ACME, BLOCK_LIMITS);
   assert.deepEqual([jpeg.mediaType, jpeg.content], ["image/jpeg", JPEG.toString("base64")]);
 });
 
@@ -56,4 +56,13 @@ test("the limits the renders use apply to the logo too, lowered or raised", () =
   const large = bytes(pngHeader(10_000, 10_000));
   const raised = { imageBytes: BLOCK_LIMITS.imageBytes, imagePixels: 100_000_000 };
   assert.equal(brandingLogo(large, ACME, raised).mediaType, "image/png");
+});
+
+test("the limits are required", () => {
+  // a type check only: tsc (npm run types) fails on this unused directive once `limits` is optional
+  // again, so no caller checks the logo against BLOCK_LIMITS while its operator set others
+  const leftOut = () =>
+    // @ts-expect-error -- the limits are required
+    brandingLogo(bytes(PNG), ACME);
+  assert.equal(typeof leftOut, "function");
 });

@@ -17,7 +17,7 @@ nav = [
   { "Home" = "index.md" },
   { "Getting started" = ["getting-started/index.md", { "Container image" = "getting-started/container.md" }] },
   { "Concepts" = ["concepts/index.md", { "Data" = "concepts/data.md" }, { "Text" = "concepts/text.md" }, { "Charts" = "concepts/charts.md" }, { "Diagrams" = "concepts/diagrams.md" }, { "SVG check" = "concepts/svg.md" }, { "Design tokens" = "concepts/design-tokens.md" }, { "Templates" = "concepts/templates.md" }, { "Locale" = "concepts/locale.md" }, { "Printing" = "concepts/printing.md" }, { "Limits" = "concepts/limits.md" }] },
-  { "Reference" = ["reference/index.md", { "Schemas" = "reference/schemas.md" }, { "Blocks" = "reference/blocks.md" }, { "Layout blocks" = "reference/layout-blocks.md" }, { "Formats" = "reference/formats.md" }, { "Templates" = "reference/templates.md" }, { "Command line" = "reference/cli.md" }, { "Configuration" = "reference/configuration.md" }, { "Branding" = "reference/branding.md" }] },
+  { "Reference" = ["reference/index.md", { "Schemas" = "reference/schemas.md" }, { "Blocks" = "reference/blocks.md" }, { "Layout blocks" = "reference/layout-blocks.md" }, { "Formats" = "reference/formats.md" }, { "Templates" = "reference/templates.md" }, { "Command line" = "reference/cli.md" }, { "REST API" = "reference/rest-api.md" }, { "Configuration" = "reference/configuration.md" }, { "Branding" = "reference/branding.md" }] },
   { "Network requests" = "network-requests.md" },
   { "Versioning" = "versioning.md" },
   { "Upgrading" = "upgrading.md" },

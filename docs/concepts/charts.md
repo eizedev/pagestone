@@ -57,7 +57,11 @@ The [blocks page](../reference/blocks.md#chart) has an example with the data set
   value is a gap: no bar, a break in the line. A line or bar chart with more than one series has a
   legend. The value axis of bars and of a line with an area starts at zero, since their length
   shows the value. A plain line's axis spans its values, so a change between values close together,
-  such as availability between 99.7 and 100 %, shows.
+  such as availability between 99.7 and 100 %, shows. It does so where the block's number format
+  shows each label of that axis as a text of its own. Otherwise the axis starts at zero too, as it
+  does for one value or equal values. So values that differ only by rounding, such as 0.3 and
+  0.1 + 0.2, draw a flat line. `digits` in the block's `number` lets an axis span values that
+  differ in further decimals.
 - **Pie.** One slice per row, labelled with its category. A slice has no negative value. A pie
   labels each slice instead of a legend.
 - **Gauge.** The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by
@@ -154,6 +158,7 @@ together, each chart's counted before it is drawn. Both are part of its
 | Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
 | SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
 | Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error has a code and names the field and the limit, never a label or a value from the data:
 `chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,

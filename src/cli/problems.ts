@@ -1,11 +1,12 @@
 // What the command line tells its caller when it cannot do what it was asked: an exit code, and a
 // problem with a code, a message and, where known, a hint, a place in the request and the schema
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
-// the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
+// the same codes the REST API's Problem Details carry (src/server/problem.ts). Its own codes are
 // about what only it does: arguments and files.
 import {
   BRANDING_VARIABLES,
   BrandingError,
+  BrandingFileError,
   DEFAULT_BRANDING,
   describeError,
   type Branding,
@@ -80,9 +81,9 @@ export function fileError(code: string, message: string, hint?: string): CliErro
 
 /**
  * The exit code and the problem of any error, with `branding`'s docs links and support line. A
- * branding variable that cannot be used is wrong usage. An error that is neither the command
- * line's nor the engine's is internal: its message may hold anything, so only its kind is shown,
- * never its stack.
+ * branding variable that cannot be used is wrong usage, a file it names that cannot be read a file
+ * problem. An error that is neither the command line's nor the engine's is internal: its message
+ * may hold anything, so only its kind is shown, never its stack.
  */
 export function problemOf(
   error: unknown,
@@ -92,7 +93,9 @@ export function problemOf(
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];
     const hint = `Correct ${variable}, or leave it unset for the default.`;
-    return { exit: EXIT_CODES.usage, problem: { code: error.code, message: error.message, hint } };
+    // a file the setting names that cannot be read is a file problem, as any other file's
+    const exit = error instanceof BrandingFileError ? EXIT_CODES.file : EXIT_CODES.usage;
+    return { exit, problem: { code: error.code, message: error.message, hint } };
   }
   const described = describeError(error, branding);
   if (described !== undefined) {

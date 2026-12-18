@@ -81,7 +81,7 @@ limit's code and points at the block's `content`, such as `/report/sections/0/bl
 | Table cells | 20,000 per block | `text-table-too-large` | as many as the report's [print budget](limits.md) prints. In Markdown, a row with fewer cells than its header is filled up to its width, so a short source can describe a huge table |
 | Nesting | 100 elements deep | `text-nesting-too-deep` | no printed text needs more, and deep nesting makes sanitising slow; elements left open count as nested |
 
-The table cells of every text block also count towards the report's print budget, with those of its
-tables and pivots. So do the elements and the bytes of the sanitised HTML of every text block
+The table cells of every text block also count towards the report's print budget, with the cells of
+its other blocks. So do the elements and the bytes of the sanitised HTML of every text block
 ([text elements and bytes](limits.md#the-print-budget)). The limits of each text block in the
 table above are not settings yet ([#237](https://github.com/eizedev/pagestone/issues/237)).

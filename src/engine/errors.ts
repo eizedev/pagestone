@@ -1,6 +1,6 @@
 // What a caller is told about an error the engine raised: its code, its message and, where known,
-// the place in the request. The command line prints it, and the REST API's Problem Details (#31)
-// will carry the same codes and paths. Only the engine's own error classes are described: their
+// the place in the request. The command line prints it, and the REST API's Problem Details carry
+// the same codes and paths (src/server/problem.ts). Only the engine's own error classes are described: their
 // messages hold no value from the data and no path of the machine. Any other error, such as a
 // file system error with its path, is no answer for a caller and stays undescribed. Where a docs
 // page explains what to do, the problem links it under the operator's docs base (branding.ts).

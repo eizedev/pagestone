@@ -100,6 +100,27 @@ suite("the design of charts", () => {
   });
 });
 
+suite("values from the data that a chart cannot draw", () => {
+  const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
+
+  test("a chart whose values from the data are all too small fails with the block's place", async () => {
+    const one: Table = { columns: ["uptime"], rows: [[1e-300]] };
+    const tiny = { ...context, data: (name: string) => (name === "one" ? one : undefined) };
+    const gauge: Block = {
+      type: "chart",
+      chart: "gauge",
+      data: "one",
+      value: "uptime",
+      min: 0,
+      max: 1e-300,
+    };
+    await assert.rejects(renderDocument({ report: report([gauge]) }, tiny), {
+      code: "chart-value",
+      path: "/sections/0/blocks/0",
+    });
+  });
+});
+
 suite("the limits and places of charts in a document", () => {
   const report = (blocks: Block[]): Report => ({ schemaVersion: 1, sections: [{ blocks }] });
 

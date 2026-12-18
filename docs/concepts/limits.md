@@ -19,7 +19,7 @@ There are two layers:
 
 | Setting | Default | What it counts |
 | --- | --- | --- |
-| `printedCells` | 20,000 | the cells of every table and pivot, and of the tables in text blocks, with their header and total rows |
+| `printedCells` | 20,000 | the cells of every table, pivot and line items block and of the tables in text blocks, with their header and total rows; two cells for each key-value pair and each cover detail |
 | `totalTextElements` | 20,000 | the HTML elements of all text blocks of the report |
 | `totalTextBytes` | 2,097,152 | the UTF-8 bytes (2 MiB) of the sanitised HTML of all text blocks of the report |
 | `pages` | 100 | the pages of the PDF |
@@ -34,11 +34,11 @@ There are two layers:
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
-  add up. A table's cells are its rows times its columns, with the header and the total row. A
-  pivot's are the rows times the columns of its grid, headers included. A cell of a text block's
-  table that spans several columns or rows counts each of them, as its `colspan` and `rowspan`
-  say, even where the table has fewer rows. A line items block counts as a table: its heading,
-  lines and sums, times its columns. A key-value pair and a detail of a cover count two cells.
+  add up, also in a column. A table's cells are its rows times its columns, with the header and the
+  total row. A pivot's are the rows times the columns of its grid, headers included. A cell of a
+  text block's table that spans several columns or rows counts each of them, as its `colspan` and
+  `rowspan` say, even where the table has fewer rows. A line items block's cells are its heading,
+  lines and sums, times its columns.
 - **Text elements.** Each text block counts the elements of its HTML, such as each paragraph, list
   item, link and bold word. They are counted in the block's HTML, after any Markdown conversion and
   before sanitising, so an element the sanitiser then removes counts too. Laying out text costs
@@ -261,8 +261,8 @@ under 1 MiB. Raising the size of a request does not raise that total, which is n
 
 The limits are the operator's. A request cannot change them. The settings set the size of a
 request, the time of a render, the print budget and the limits of each block, in a configuration
-file or in environment variables. The command line reads them, and the REST server will read the
-same ones ([#31](https://github.com/eizedev/pagestone/issues/31)). The
+file or in environment variables. The command line and the
+[REST server](../reference/rest-api.md) read the same ones. The
 [configuration](../reference/configuration.md) lists each with its key, its environment variable
 and its default. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must

@@ -91,7 +91,7 @@ A cover page: a logo, a title, a subtitle and details such as the date and who t
 - Each detail counts two cells of the [print budget](../concepts/limits.md), as a pair does.
 - The logo is the cover's own, else the operator's ([branding setting `logo`](branding.md)), else
   none: a cover without either looks as it would without the field. It passes the checks of an
-  image block, and counts as one image of the print budget, with its pixels.
+  image block, and counts as one image of the print budget, with its pixels and its bytes.
 - The logo keeps its proportions within 60 mm of width and 18 mm of height, the
   [design tokens](../concepts/design-tokens.md) `logo.width` and `logo.height`. A template can
   place it with the class `ps-cover-logo`.
