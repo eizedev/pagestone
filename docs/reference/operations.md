@@ -56,7 +56,8 @@ one per problem. As text, they are plain lines.
 ## Capacity { #capacity }
 
 The server runs a few renders at once, in slots. A slot is one render: its template worker and its
-browser page. The slots together must fit in the container's memory. Under Kubernetes with cgroup
+browser page. A check of `/v1/validate` takes a slot and a place in the wait list too, without a
+browser page, since it reads the data and draws the charts. The slots together must fit in the container's memory. Under Kubernetes with cgroup
 v2, an out-of-memory kill may end the whole container and every render in it
 (`memory.oom.group`), which is not checked yet.
 
