@@ -73,7 +73,8 @@ slot. The `started` line names the number as `slots`, and where it came from as 
 `setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
 two CPUs gets two.
 
-A caller is the name of the [token](tokens.md) a request signed in with, or its address on a server without
+A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
+subject of its [access token](tokens.md#openid-connect), or its address on a server without
 sign-in. Behind a proxy without sign-in, every request comes from the proxy's address: raise
 `limits.concurrency.waitPerCaller` to `limits.concurrency.waitList` there. The server does not
 trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's.

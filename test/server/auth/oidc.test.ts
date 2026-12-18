@@ -170,6 +170,7 @@ suite("who an issuer's caller is", () => {
     const owner = `oidc:${JSON.stringify([up.issuer, "alice"])}`;
     assert.equal(ownerOf(said), owner);
     assert.equal(callerOf("127.0.0.1", said), owner);
+    assert.equal(callerOf("127.0.0.1", { caller: "reports" }), "token:reports");
     assert.equal(callerOf("127.0.0.1", {}), "127.0.0.1");
   });
 });

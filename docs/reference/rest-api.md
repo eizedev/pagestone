@@ -256,8 +256,9 @@ request again. A render stops within moments, except while it reads the data or 
 which it finishes first ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)).
 
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
-exist. With sign-in, the caller is the [token](tokens.md) it signed in with, by its name, and
-`jobs.maxPerOwner` counts per token. Without sign-in, all callers are the same one, and the job's
+exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
+issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
+per caller. Without sign-in, all callers are the same one, and the job's
 id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
 
 ## The schemas
