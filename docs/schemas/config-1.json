@@ -86,6 +86,12 @@
               "minimum": 0,
               "default": 20
             },
+            "chartValues": {
+              "type": "integer",
+              "description": "The setting limits.budget.chartValues; the environment variable PAGESTONE_LIMITS_BUDGET_CHART_VALUES wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 10000
+            },
             "drawingCost": {
               "type": "integer",
               "description": "The setting limits.budget.drawingCost; the environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over it. Its ceiling is not measured yet.",

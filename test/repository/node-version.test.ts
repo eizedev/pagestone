@@ -1,6 +1,6 @@
 // One Node.js major version for every place that runs Pagestone's code: .node-version holds it, CI
-// installs it from there (actions/setup-node's node-version-file), and the container image (#37) is
-// to take it from there too. package.json's engines name the lowest release of that major version
+// installs it from there (actions/setup-node's node-version-file), and the container image's base
+// image is of that major version. package.json's engines name the lowest release of that major version
 // Pagestone runs on (jsdom needs 24.15.0), the Node.js types follow the major version, and the
 // pages that name the minimum say the same as engines.
 import assert from "node:assert/strict";
@@ -39,4 +39,10 @@ test("the pages that name the minimum Node.js version say what engines says", ()
 
 test("the Node.js types are of that version, so the code uses no newer API", () => {
   assert.equal(manifest.devDependencies?.["@types/node"]?.split(".")[0], major);
+});
+
+test("the container image's base image is of that major version", () => {
+  const dockerfile = readFileSync(new URL("docker/Dockerfile", root), "utf8");
+  const bases = [...dockerfile.matchAll(/^FROM node:(\d+)-/gm)].map(([, version]) => version);
+  assert.deepEqual(bases, [major]);
 });

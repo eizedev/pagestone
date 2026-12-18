@@ -76,11 +76,21 @@ suite("long invoices", () => {
     }));
     const html = render(invoice(items, "EUR", PLAIN));
     assert.equal(html.match(/<table>/g)?.length, 1);
-    const more = render(invoice([...items, ...items.slice(0, 1)], "EUR", PLAIN));
+    // one line more stays in the first table, so the total does not stand with a single line
+    assert.equal(
+      render(invoice([...items, ...items.slice(0, 1)], "EUR", PLAIN)).match(/<table>/g)?.length,
+      1,
+    );
+    const more = render(invoice([...items, ...items.slice(0, 2)], "EUR", PLAIN));
     assert.equal(more.match(/<table>/g)?.length, 2);
     assert.match(more, /<tr class="ps-lineitems-total">[^]*<\/table><\/div><\/div>$/);
-    // each line once, in order, the last one alone in the second table, then the total
+    // each line once, in order, the last two in the second table, then the total
     const line = (i: number) => `Line ${String(i)}|1|€0.01|€0.01`;
-    assert.deepEqual(rows(more), [...items.map((_, i) => line(i)), line(0), "Total|€10.01"]);
+    assert.deepEqual(rows(more), [
+      ...items.map((_, i) => line(i)),
+      line(0),
+      line(1),
+      "Total|€10.02",
+    ]);
   });
 });

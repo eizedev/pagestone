@@ -3,6 +3,7 @@
 // category, in the order of the data; nothing is summed, a pivot does that. Every name is looked
 // up in the data set's list of columns, and an error names the block's field, never a value or a
 // column name from the data.
+import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { renderChart } from "../charts/echarts/renderer.ts";
 import { CHART_LIMITS, ChartError } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
@@ -24,7 +25,7 @@ const CHART_BLOCK_SIZE_PT = Object.freeze({ width: 480, height: 270 });
 /** How the charts of one document are drawn: the request's design, and an id for each chart. */
 export interface ChartPlacement {
   readonly design: ChartDesign;
-  /** The next id, unique in the document, such as `chart-3`. */
+  /** The next id, unique in the document, such as `ps-chart-3`. */
   readonly nextId: () => string;
 }
 
@@ -234,7 +235,7 @@ function defined<T extends object>(options: T): Partial<T> {
 }
 
 /** Without a document around it, a chart takes the default design and the one id below. */
-const ALONE: ChartPlacement = { design: chartDesign(), nextId: () => "chart-1" };
+const ALONE: ChartPlacement = { design: chartDesign(), nextId: () => `${ENGINE_ID_PREFIX}chart-1` };
 
 export function renderChartBlock(block: ChartBlock, context: BlockContext): Html {
   checkFields(block);
@@ -248,6 +249,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
     id: placement.nextId(),
     locale: context.locale,
     design: placement.design,
+    budget: context.budget,
     ...defined({ valueFormat: block.number, dateFormat: block.date }),
   });
   // renderChart built the SVG from checked values and passed it through the SVG check

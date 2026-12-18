@@ -1,0 +1,12 @@
+# The build context of docker/Dockerfile: only what its build stage copies, so nothing else, such as
+# node_modules/, dist/ or a local .env, reaches the image or busts its cache.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!tsconfig.json
+!tsconfig.build.json
+!README.md
+!LICENSE
+!scripts/build.ts
+!src/

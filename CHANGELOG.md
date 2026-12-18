@@ -15,6 +15,16 @@ All notable changes to Pagestone are listed here. The format follows
   them with `settings-invalid` and every problem, with where it was set. The
   [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
   default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
+- The [container image](https://pagestone.dev/getting-started/container/), built from the
+  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
+  seccomp profile that lets Chromium's sandbox create namespaces. It runs the command line; CI
+  builds and checks it on amd64 and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)).
+- The values all charts of a report draw count against the new budget setting `chartValues`,
+  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
+  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
+  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
+  ([#231](https://github.com/eizedev/pagestone/issues/231)).
 - A key figure with a target marks it met with a check and missed with a cross after the deviation.
   They are drawn in the text colour beside the coloured bar, so the state reads in black and white
   and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
@@ -23,6 +33,10 @@ All notable changes to Pagestone are listed here. The format follows
   with the request's design and stands in a section or a column. The print budget's new setting
   `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
   `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- A line chart's value axis spans its values, so values close together, such as availability
+  between 99.7 and 100 %, show how they change; bars and a line with an area keep zero. The `sla`
+  example shows availability per month as a line chart
+  ([#152](https://github.com/eizedev/pagestone/issues/152)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may
@@ -255,6 +269,17 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A table, a pivot or line items no longer start at the foot of a page with their heading, header
+  and one row, nor leave their total row alone on a new page. A table starts and ends with at least
+  three rows on a page, its total among the last. A table of more than 1,000 rows prints in
+  chunks. A chunk's repeated header no longer stands alone at the foot of a page: each chunk starts
+  with at least three rows under it ([#234](https://github.com/eizedev/pagestone/issues/234),
+  [#236](https://github.com/eizedev/pagestone/issues/236)).
+- A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
+  start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
+  drops an id that starts so. Before, a text with an id such as
+  `chart-1-...` before a chart could turn a reference inside the chart, such as its clip path, to
+  the text's element ([#211](https://github.com/eizedev/pagestone/issues/211)).
 - A browser whose Node.js process was killed, for example by a container's memory limit, no
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that

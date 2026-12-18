@@ -40,7 +40,8 @@ Playwright reports as "Chromium sandboxing failed!"), and the engine fails with 
   NAS appliances, cannot run the print browser at all.
 - **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
   so Chromium does not start in a container with that profile, even on a recent kernel. Give the
-  container a profile that allows it; a profile that switches seccomp off is not needed.
+  container a profile that allows it; a profile that switches seccomp off is not needed. The
+  [container image](../getting-started/container.md#what-the-host-needs) brings one.
 - **AppArmor** on Ubuntu 23.10 and later keeps programs out of user namespaces unless a profile lets
   them in. Give the headless shell such a profile, as
   [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)

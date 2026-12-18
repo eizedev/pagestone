@@ -1,6 +1,7 @@
 // The browser's folder: a browser started by a process that was killed leaves its folder in the
-// temporary folder, and the next start removes it. A folder that may still be in use, or that is
-// not the engine's, stays. The test runs in a temporary folder of its own, as clean-up.test.ts.
+// temporary folder, and the next start removes it. A browser that does not start removes its own.
+// A folder that may still be in use, or that is not the engine's, stays. The test runs in a
+// temporary folder of its own, as clean-up.test.ts.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -13,7 +14,7 @@ import {
   folderStart,
   removeLeftFolders,
 } from "../../../src/engine/pdf/chromium/browser-folders.ts";
-import { launchInto, startTrap, until, type Trap } from "./trap.ts";
+import { launchInto, rejectsWith, startTrap, until, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
@@ -70,6 +71,29 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
   assert.equal(readdirSync(temp).length, 1);
   await engine.close();
   await until(() => (readdirSync(temp).length === 0 ? true : undefined), "an empty folder");
+});
+
+test("a browser that does not start leaves no folder", async () => {
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  const profiles: string[] = [];
+  const engine = createChromiumEngine({
+    // as a browser that created its profile, wrote into it and then failed
+    launch: (profile) => {
+      mkdirSync(profile);
+      writeFileSync(join(profile, "Local State"), "{}");
+      profiles.push(profile);
+      return Promise.reject(new Error("no browser here"));
+    },
+  });
+  await rejectsWith(engine.start(), "launch");
+  await engine.close();
+  // the control: the launcher wrote its profile in a folder of this process
+  assert.equal(profiles.length, 1);
+  assert.ok(profiles[0]?.startsWith(join(temp, ours)));
+  assert.deepEqual(
+    readdirSync(temp).filter((name) => name.startsWith(ours)),
+    [],
+  );
 });
 
 test("a folder that may be in use, or is not the engine's, stays", async () => {
