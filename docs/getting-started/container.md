@@ -72,6 +72,12 @@ a container, the sandbox needs:
 - **The seccomp profile** of the Compose file. Under Docker's default profile, Chromium cannot
   set up its sandbox.
 
+Ubuntu 23.10 and later keep programs on the host out of user namespaces
+([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
+profile instead, and needs no profile of its own: CI runs the image on Ubuntu 24.04 that way. CI
+tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
+their own settings, untested.
+
 Check a host once, before the first report:
 
 ```bash

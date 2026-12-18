@@ -1,6 +1,7 @@
 // The container image's hardening as files hold it (docker/, docs/getting-started/container.md).
 // CI's job "image" runs the image under it; these tests keep a change from loosening it unseen.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
@@ -23,6 +24,19 @@ const unconditional = profile.syscalls
   .filter((rule) => rule.action === "SCMP_ACT_ALLOW")
   .filter((rule) => !rule.args && !rule.includes && !rule.excludes)
   .flatMap((rule) => rule.names);
+
+/**
+ * Docker's default profile as moby/profiles publishes it in seccomp/v0.3.0, read as JSON: the
+ * SHA-256 of its JSON.stringify. A new release of it replaces the whole profile and this value.
+ */
+const DOCKER_DEFAULT_SHA256 = "3e30a4b18c1cab37399d130ba2abfbaa15827f1db45c451253314c635f57907d";
+
+test("the seccomp profile is Docker's default with one entry added at its end", () => {
+  const docker = { ...profile, syscalls: profile.syscalls.slice(0, -1) };
+  const hash = createHash("sha256").update(JSON.stringify(docker)).digest("hex");
+  assert.equal(hash, DOCKER_DEFAULT_SHA256);
+  assert.deepEqual(profile.syscalls.at(-1)?.names, ["chroot", "clone", "unshare"]);
+});
 
 test("the seccomp profile refuses every system call it does not name", () => {
   assert.equal(profile.defaultAction, "SCMP_ACT_ERRNO");
