@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The values all charts of a report draw count against the new budget setting `chartValues`,
+  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
+  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
+  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
+  ([#231](https://github.com/eizedev/pagestone/issues/231)).
 - A key figure with a target marks it met with a check and missed with a cross after the deviation.
   They are drawn in the text colour beside the coloured bar, so the state reads in black and white
   and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).

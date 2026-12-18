@@ -20,7 +20,8 @@ import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { chartFormats } from "../formats.ts";
 import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../limits.ts";
 import type { Renderer } from "../renderer.ts";
-import type { ChartSpec } from "../spec.ts";
+import { chartValues, type ChartSpec } from "../spec.ts";
+import type { BudgetCounter } from "../../budget.ts";
 import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
@@ -54,6 +55,8 @@ export interface ChartRenderOptions {
   readonly design?: ChartDesign;
   /** Limits to use instead of the defaults in CHART_LIMITS. */
   readonly limits?: Partial<ChartLimits>;
+  /** The report's print budget, which counts the chart's values against `chartValues`. */
+  readonly budget?: BudgetCounter | undefined;
 }
 
 function size(value: number, name: string): number {
@@ -144,7 +147,8 @@ function checkedSvg(svg: string, id: string): string {
 }
 
 /**
- * The SVG of a chart, or a ChartError for a chart or option it refuses. ECharts draws on the
+ * The SVG of a chart, or a ChartError for a chart or option it refuses, and a ReportTooLargeError
+ * when its values take the report over `chartValues` in `options.budget`. ECharts draws on the
  * server in one synchronous call, so a chart block renders with the other blocks; echartsRenderer
  * gives the same behind the Renderer interface.
  */
@@ -157,6 +161,8 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   }
   const theme = chartTheme(options.design ?? tokens);
   const chart = checkCaller(input, limits);
+  // the values of all charts together, after the chart's own limits and before ECharts draws
+  options.budget?.count("chartValues", chartValues(chart));
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
   const svg = checkedSvg(drawChart({ theme, formats, width, height }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {

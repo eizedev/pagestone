@@ -249,6 +249,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
     id: placement.nextId(),
     locale: context.locale,
     design: placement.design,
+    budget: context.budget,
     ...defined({ valueFormat: block.number, dateFormat: block.date }),
   });
   // renderChart built the SVG from checked values and passed it through the SVG check
