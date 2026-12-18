@@ -31,11 +31,23 @@ Chromium always runs with its sandbox on. Pagestone reads the command line of th
 and refuses to work if it finds a switch that turns the sandbox off, in whole or in part. On Linux,
 Chromium itself refuses to start when it cannot set up its sandbox.
 
-On Linux, the sandbox needs user namespaces. Ubuntu 23.10 and later keep programs out of them unless
-an AppArmor profile lets them in, so Chromium does not start there. Give the headless shell such a
-profile, as
-[Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
-describe. Running Chromium without its sandbox is not an option.
+On Linux, the sandbox needs unprivileged user namespaces; the headless shell has no `setuid` helper
+to fall back on. Where it cannot create one, Chromium does not start ("No usable sandbox!", which
+Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code
+`sandbox`. The host must allow user namespaces in each of these places:
+
+- **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
+  NAS appliances, cannot run the print browser at all.
+- **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
+  so Chromium does not start in a container with that profile, even on a recent kernel. Give the
+  container a profile that allows it; a profile that switches seccomp off is not needed.
+- **AppArmor** on Ubuntu 23.10 and later keeps programs out of user namespaces unless a profile lets
+  them in. Give the headless shell such a profile, as
+  [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
+  describe.
+
+`pagestone install-browser --check` starts the browser once with its sandbox, so an operator can
+test a host before the first report. Running Chromium without its sandbox is not an option.
 
 ## The print page
 
@@ -147,10 +159,18 @@ that switch too.
   once, also in the middle of printing. Loading a document into the print page has a limit of its
   own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
   with `launch` after that.
+- When Chromium does not start, the jobs of the next second fail at once with the same error,
+  `launch` or [`sandbox`](#the-sandbox), without starting it again. The wait doubles with each
+  failure in a row, up to a minute, so a host that was fixed, such as one where the browser was
+  installed, prints again within a minute. A browser the start check refused stays refused: jobs
+  fail with `unsafe` until the process restarts.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
 - When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
   crashed page costs only its job, and the shared browser prints on; after a crashed browser, the
   next job gets a fresh one.
-- Chromium keeps its profile in the system's temporary folder. It is removed when the browser
-  closes or crashes. Only if the whole process is killed does it stay, until the system clears the
-  folder.
+- Each browser keeps its profile in a folder of its own in the system's temporary folder (`TMPDIR`),
+  `print-browser-<host>-<process id>-<random>`. It is removed when the browser closes or
+  crashes. When the process itself is killed, the folder stays until a browser starts again: each
+  start removes the folders of this host's processes that no longer run. A folder of a process
+  that still runs stays, so the command line and the service can print side by side. Containers
+  that share a temporary folder need distinct host names.

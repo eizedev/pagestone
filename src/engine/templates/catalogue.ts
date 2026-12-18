@@ -3,6 +3,7 @@
 // Each template has a version and a contract: the fields of the render it expects.
 import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
+import type { TemplatePage } from "./page-room.ts";
 import { TemplateError } from "./limits.ts";
 
 /** A template's name and the names of its files: lower-case letters, digits, `-`, `_` and `.`. */
@@ -43,6 +44,13 @@ export interface Template {
    * landscape page prints more columns of a pivot. A limit the operator sets for the render wins.
    */
   readonly blockLimits?: Readonly<Partial<Record<TemplateBlockLimit, number>>>;
+  /**
+   * The page its tables print on, the design's or the design's turned to landscape, when its CSS
+   * prints each row of a table no lower than the design's tokens make it, as the built-in templates
+   * do. With it, the rows of a report's tables count towards its pages before printing
+   * (templates/page-room.ts); without it, only the print counts them.
+   */
+  readonly page?: TemplatePage;
 }
 
 /** The block limits a template may set: those its page decides. */
@@ -109,6 +117,9 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
       if (!known || (need !== "required" && need !== "optional")) {
         invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
       }
+    }
+    if (template.page !== undefined && !["portrait", "landscape"].includes(template.page)) {
+      invalid(name, "its page is portrait or landscape");
     }
     catalogue[name] = Object.freeze({
       ...template,
