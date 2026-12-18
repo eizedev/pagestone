@@ -164,7 +164,7 @@ its own:
 | Code | What went wrong |
 | --- | --- |
 | `usage` | an unknown command or option, a missing value, or a `--data` without a name or a file |
-| `branding-invalid` | a `PAGESTONE_BRANDING_` variable holds a value its [rules](branding.md#values) refuse; exit code 2 |
+| `branding-invalid` | a `PAGESTONE_BRANDING_` variable holds a value its [rules](branding.md#values) refuse, or names a file the [logo](branding.md) cannot use; exit code 2, or 3 for a logo file that cannot be read |
 | `settings-invalid` | a setting of the [configuration](configuration.md#checked-before-the-start) is wrong, or its file cannot be read; exit code 2 |
 | `request-syntax` | the request is not JSON in UTF-8 |
 | `request-invalid` | the request does not match the schemas; `errors` lists why |
@@ -185,7 +185,7 @@ its own:
 | 0 | Done: the PDF is written, or the request is valid. |
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
 | 2 | Wrong usage: an unknown command or option, a missing value, or a wrong setting. |
-| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. |
+| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. A logo file that is too large is refused with exit code 2, as the server refuses it. |
 | 4 | The print browser cannot be installed or does not start, or the PDF engine failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |
 

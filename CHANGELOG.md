@@ -29,11 +29,14 @@ All notable changes to Pagestone are listed here. The format follows
   (`PAGESTONE_BRANDING_LOGO`), a PNG or JPEG file. The logo passes the checks of an image block
   and counts as one image of the print budget. It fits in the frame of the new design tokens
   `logo.width` and `logo.height`. Library users read the operator's file with the new export
-  `brandingLogo`, which checks it against the image limits they pass, the ones their renders use
+  `readBrandingLogo`, or check bytes they read themselves with `brandingLogo`, against the image
+  limits they pass, the ones their renders use
   ([#258](https://github.com/eizedev/pagestone/issues/258)), and give it to `renderPdf` as
-  `logo`. The type `Branding` has the new field `logo`, and the new type `Picture` is a logo's or
-  an image block's picture. A cover without either looks as before
-  ([#140](https://github.com/eizedev/pagestone/issues/140)).
+  `logo`. A file that cannot be read throws the new `BrandingFileError`. The command line and the
+  server read the file the same way and refuse the same files
+  ([#266](https://github.com/eizedev/pagestone/issues/266)). The type `Branding` has the new field
+  `logo`, and the new type `Picture` is a logo's or an image block's picture. A cover without
+  either looks as before ([#140](https://github.com/eizedev/pagestone/issues/140)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
@@ -303,6 +306,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A plain line chart's value axis spans its values only where the chart's number format shows each
+  label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
+  one value or equal values. Before, values close together compared with the format, such as 0.3 and
+  0.1 + 0.2, got an axis whose labels were all the same. Very small differences, such as between
+  1e-10 and 1e-10 + 1e-20, got no labels where `NODE_ENV` was `production`
+  ([#263](https://github.com/eizedev/pagestone/issues/263)).
 - A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
   1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
   failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was
