@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
-import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
+import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { waitFor } from "../../wait.ts";
-import { jobContexts, LARGE, launchInto, startTrap, type Trap } from "./trap.ts";
+import { jobContexts, LARGE, launchInto, startTrap, testEngine, type Trap } from "./trap.ts";
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-clean-up-"));
@@ -23,7 +23,7 @@ const launched: Browser[] = [];
 
 before(async () => {
   trap = await startTrap();
-  engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  engine = testEngine({ launch: launchInto(trap, launched) });
 });
 after(async () => {
   await engine.close();

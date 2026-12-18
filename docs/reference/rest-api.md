@@ -307,8 +307,9 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
   removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
-  A job whose PDF finds no room fails with `jobs-store-full`; so does a new job whose request cannot
-  be written to `jobs.dir`, such as on a full disk. The defaults and the measurement behind them are
+  `jobs-store-full` means the jobs' storage took no more. A job fails with it when its PDF would
+  pass `jobs.maxStoredBytes` or cannot be written to `jobs.dir`, such as on a full disk. A new job
+  whose request cannot be written there is not created. The defaults and the measurement behind them are
   on [capacity](operations.md#capacity). A job takes its turn with the other renders, as its caller,
   but the wait list's own limits do not count it.
 
