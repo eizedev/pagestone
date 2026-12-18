@@ -37,12 +37,40 @@ The address takes two thirds of the width, the invoice number one third.
 | `columns[].blocks` | yes | the blocks of the column, from top to bottom: any block of the [blocks page](blocks.md) but `columns`, `pagebreak` and `cover` |
 | `columns[].width` | no | the column's share of the width, 1 to 12, against the other columns' shares. Default 1, so columns without a width are equally wide |
 
-- A block in a column prints as it does in a section, in the column's width.
+- A block in a column prints as it does in a section, in the column's width. A chart is drawn at
+  that width and keeps the size of its text. A pie is up to as high as wide there, and a gauge
+  three quarters as high. A pie in a narrow column labels its slices as the
+  [pie](../concepts/charts.md#pie) section says.
+- When a block does not fit its column, the columns [stack](#when-columns-stack).
 - A column longer than the page goes on over the next pages, its table headings repeated.
 - The blocks in the columns count towards the report's
   [print budget](../concepts/limits.md), like any other block.
 - An error in a block of a column names its place through the column, such as
   `/sections/0/blocks/2/columns/1/blocks/0/data`.
+
+### When columns stack
+
+When a block does not fit its column, the columns stack: each prints at the full width, one below
+the other, and the render warns with
+[`columns-stacked`](problems.md#columns-stacked) at the block that did not fit. Its message says
+how many columns, or whether a landscape page, would fit. A block needs a column at least as wide
+as this table says:
+
+| Block | Narrowest column |
+| --- | --- |
+| line, bar or heatmap chart | 180 points |
+| pie or gauge chart | 120 points |
+| table | 45 points per column it shows |
+| any other block | any width |
+
+A chart also needs room for what it shows:
+
+- a line or bar chart its legend, with the plot at least a third as high as the chart
+- a pie every name and figure uncut
+- a gauge its value between the arc's ends
+
+On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a
+bar chart a half, and a table of six columns no half.
 
 ## Page break
 
