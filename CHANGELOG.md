@@ -27,6 +27,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
   Chinese ones. It says how many, never which, and its hint says that a font of the machine may
   still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
+- The warning `text-too-small`: a design sets `font.size.small` or `font.size.chart` below 7 pt,
+  so its smallest text is hard to read on paper. It sits at the token
+  ([#435](https://github.com/eizedev/pagestone/issues/435)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
@@ -39,7 +42,8 @@ All notable changes to Pagestone are listed here. The format follows
   a warning with its level, what happened and what to do, and every problem links its code's
   entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
   instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
-  [#392](https://github.com/eizedev/pagestone/issues/392)).
+  [#392](https://github.com/eizedev/pagestone/issues/392)). Each entry's link leads to the section
+  about its cause, such as a limit ([#417](https://github.com/eizedev/pagestone/issues/417)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -214,17 +218,23 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+- An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
+  `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
+  restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
+  jobs' folder are `emptyDir` volumes; a Service, an Ingress and NetworkPolicies complete it. No
+  cluster has run it yet ([#402](https://github.com/eizedev/pagestone/issues/402)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
   and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- The values all charts of a report draw count against the new budget setting `chartValues`,
-  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
-  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
-  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
-  ([#231](https://github.com/eizedev/pagestone/issues/231)).
+- The values all charts of a report draw count against the new budget setting `chartValues`, 10,000
+  by default, each chart's after its own limits and before ECharts draws it. Drawing a chart and
+  checking its SVG take time that grows with its values: a render of one chart at its limit takes
+  about 4 seconds on 1 CPU. A report whose charts draw more fails with `report-too-large` at the
+  chart that went over ([#231](https://github.com/eizedev/pagestone/issues/231),
+  [#299](https://github.com/eizedev/pagestone/issues/299)).
 - A key figure with a target shows its state at the value. A triangle in `status.ok` or
   `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
   target met or missed. The check and the cross are drawn in the text colour, so the state reads
@@ -482,6 +492,15 @@ All notable changes to Pagestone are listed here. The format follows
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).
 
+### Changed
+
+- The REST server sizes its render slots for the image byte budget. A slot counts what a render
+  of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
+  render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
+  container of 2 GiB gets 2 slots instead of 3, and one of 4 GiB 5 instead of 8. A raised byte
+  budget gives fewer slots; `limits.concurrency.slots` still sets any number
+  ([#432](https://github.com/eizedev/pagestone/issues/432)).
+
 ### Fixed
 
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
@@ -489,6 +508,9 @@ All notable changes to Pagestone are listed here. The format follows
   another font. Sequence diagrams print their actors, messages and notes in the body size instead
   of 16px, and timeline diagrams lay out their nodes for the body size
   ([#426](https://github.com/eizedev/pagestone/issues/426)).
+- A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
+  `jobs-store-full`, as the problems page says, instead of an internal error
+  ([#410](https://github.com/eizedev/pagestone/issues/410)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).

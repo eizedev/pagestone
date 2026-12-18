@@ -14,7 +14,7 @@ import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError } from "../problem.ts";
-import { JobCancelled, notFound, REMOVE_HINT, storeFull } from "./problems.ts";
+import { JobCancelled, notFound, pdfNotWritten, REMOVE_HINT, storeFull } from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
@@ -263,7 +263,7 @@ export class Jobs {
 
   /**
    * Keeps the PDF of a job that succeeded, with its warnings, unless the stored PDFs would pass
-   * their limit.
+   * their limit or jobs.dir takes no file: then the job fails with jobs-store-full.
    */
   async #keep(
     id: string,
@@ -275,7 +275,12 @@ export class Jobs {
     if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
       return this.#finish(id, { state: "failed", problem: storeFull() }, ttlMs);
     }
-    await this.#store.putResult(id, pdf);
+    try {
+      await this.#store.putResult(id, pdf);
+    } catch {
+      // a folder that takes no more files, such as on a full disk; the job's removal clears a part
+      return this.#finish(id, { state: "failed", problem: pdfNotWritten() }, ttlMs);
+    }
     const bytes = pdf.byteLength;
     return this.#finish(
       id,
