@@ -130,6 +130,7 @@ jobs the server holds at once.
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxLinkedPerOwner` | `PAGESTONE_JOBS_MAX_LINKED_PER_OWNER` | 5 | 1 or more | [why](../reference/mcp.md#the-pdf) |
 
 <!-- End of the written table. -->
 

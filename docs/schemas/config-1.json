@@ -270,6 +270,12 @@
           "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
           "minimum": 1,
           "default": 10
+        },
+        "maxLinkedPerOwner": {
+          "type": "integer",
+          "description": "The setting jobs.maxLinkedPerOwner; the environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over it.",
+          "minimum": 1,
+          "default": 5
         }
       }
     },

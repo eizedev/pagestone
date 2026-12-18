@@ -257,7 +257,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   behind. In a container, give `jobs.dir` a volume of its own with mode 0700, owned by the
   server's user; on Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
-  together, and one caller may hold `jobs.maxPerOwner` jobs. A finished job counts until it
+  together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
+  [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it
   expires or is removed with `DELETE`. A new job past one of them gets 429 `server-busy` with
   `Retry-After`. A job whose PDF finds no room fails with `jobs-store-full`. The defaults and the
   measurement behind them are on [capacity](operations.md#capacity). A job takes its turn

@@ -12,7 +12,7 @@ import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
-import { DownloadKeys } from "./downloads.ts";
+import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
 import type { JobRecord, JobState, JobStore, StoredResult } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
@@ -113,24 +113,28 @@ export class Jobs {
   }
 
   /** Refuses a new job of `owner` past a limit, with when to try again. */
-  #checkLimits(owner: string, all: readonly JobRecord[], waits = true): void {
+  #checkLimits(owner: string, all: readonly JobRecord[], linked = false): void {
     const now = this.#now();
-    const { maxPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
+    const { maxPerOwner, maxLinkedPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
     // a job that runs or waits frees its room at the latest after its time limit; a finished one
     // when it expires
     const freed = (jobs: readonly JobRecord[]) =>
       Math.min(...jobs.map((job) => job.expiresAt ?? now + timeoutMs));
-    const own = all.filter((job) => job.owner === owner);
-    if (own.length >= maxPerOwner) {
+    // the jobs and the linked PDFs of an owner are counted apart, each against its own setting
+    const own = all.filter((job) => job.owner === owner && (job.linked === true) === linked);
+    const most = linked ? maxLinkedPerOwner : maxPerOwner;
+    if (own.length >= most) {
       throw busy(
-        `The caller holds ${String(maxPerOwner)} jobs, the most jobs.maxPerOwner allows.`,
+        linked
+          ? `The caller holds ${String(most)} linked PDFs, the most jobs.maxLinkedPerOwner allows.`
+          : `The caller holds ${String(most)} jobs, the most jobs.maxPerOwner allows.`,
         secondsUntil(freed(own), now),
         REMOVE_HINT,
       );
     }
     const queued = all.filter((job) => job.state === "queued");
     // a render whose caller waits does not wait in the job list, so its length does not refuse it
-    if (waits && queued.length >= maxQueued) {
+    if (!linked && queued.length >= maxQueued) {
       // a waiting job starts, and frees its place, once a slot comes free
       const { slots, times } = this.#renderer;
       throw busy(
@@ -190,10 +194,11 @@ export class Jobs {
         throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
       }
       await this.sweep();
-      this.#checkLimits(owner, await this.#store.all(), false);
+      this.#checkLimits(owner, await this.#store.all(), true);
       const now = this.#now();
       const id = randomBytes(16).toString("base64url");
-      await this.#store.put({ id, owner, state: "running", createdAt: now, startedAt: now });
+      const record: JobRecord = { id, owner, state: "running", createdAt: now, linked: true };
+      await this.#store.put({ ...record, startedAt: now });
       return id;
     });
     this.#creating = reserved.catch(() => undefined);
@@ -210,7 +215,8 @@ export class Jobs {
   /** The reserved job `id` with the PDF of `work`; removed again on any failure. */
   async #kept(id: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
     try {
-      const record = await this.#keep(id, await work());
+      // kept for its download link only: as long as the link is valid
+      const record = await this.#keep(id, await work(), DOWNLOAD_KEY_MS);
       if (record.problem !== undefined)
         throw new HttpProblem(record.problem.status, record.problem);
       return record;
@@ -222,23 +228,27 @@ export class Jobs {
   }
 
   /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
-  async #keep(id: string, pdf: Uint8Array): Promise<JobRecord> {
+  async #keep(id: string, pdf: Uint8Array, ttlMs = this.#settings.ttlMs): Promise<JobRecord> {
     const all = await this.#store.all();
     const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
     if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
-      return this.#finish(id, { state: "failed", problem: storeFull() });
+      return this.#finish(id, { state: "failed", problem: storeFull() }, ttlMs);
     }
     await this.#store.putResult(id, pdf);
-    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength });
+    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength }, ttlMs);
   }
 
   /** Marks a job finished with `change`, and when it expires. */
-  #finish(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+  #finish(
+    id: string,
+    change: Partial<JobRecord>,
+    ttlMs = this.#settings.ttlMs,
+  ): Promise<JobRecord> {
     const finishedAt = this.#now();
     return this.#update(id, {
       ...change,
       finishedAt,
-      expiresAt: finishedAt + this.#settings.ttlMs,
+      expiresAt: finishedAt + ttlMs,
     });
   }
 

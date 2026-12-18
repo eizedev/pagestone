@@ -92,7 +92,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   render_report: {
     title: "Render a report to PDF",
     description:
-      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do. Where the server has jobs, the PDF is kept as a finished job that counts against your jobs until it expires: its jobId is in the result. cancel_job removes it, and its link with it: call it only once the user says they have the PDF.",
+      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do. Where the server has jobs, the PDF is kept for its link for an hour as a finished job, and counts against the PDFs you may hold until then: its jobId is in the result. cancel_job removes it, and its link with it: call it only once the user says they have the PDF.",
     input: object({ request: REQUEST }, ["request"]),
     output: PDF,
     readOnly: false,

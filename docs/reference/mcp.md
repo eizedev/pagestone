@@ -101,7 +101,7 @@ either, the endpoint answers with 403 `host-refused`.
 | Tool | Over | What it does |
 | --- | --- | --- |
 | `validate_report` | both | Checks a render request against the schemas: `{ "valid": true }`, or the errors. Unlike `POST /v1/validate`, it renders no block, so it needs no turn in the wait list. |
-| `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a job of the caller from its start. |
+| `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a [linked PDF](#the-pdf) of the caller from its start. |
 | `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit. |
 | `get_job` | HTTP | The status of a job, with the link to its PDF once it succeeded. |
@@ -146,10 +146,12 @@ the user.
   server keeps only their hashes, in memory, so a restart ends them, and logs none. Treat the link
   like the PDF: whoever has it can open it until it expires.
 
-A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start
-until its job expires after `jobs.ttlMs` or is removed.
-Past `jobs.maxPerOwner` or `jobs.maxStoredBytes`, it is refused with `server-busy` before it
-renders; it does not wait in the job list, so the list's length does not refuse it. Its result
+A `render_report` over HTTP keeps its PDF as a finished [job](rest-api.md#jobs) that exists only
+for its link: a linked PDF. It counts from the render's start until it expires an hour after the
+render, with its link, or is removed. A caller may hold `jobs.maxLinkedPerOwner` linked PDFs, 5 by
+default, apart from the `jobs.maxPerOwner` jobs it starts; the stored PDFs of both count against
+`jobs.maxStoredBytes`. Past either limit, the render is refused with `server-busy` before it
+starts. It does not wait in the job list, so the list's length does not refuse it. Its result
 names the job in `jobId`. `cancel_job` removes the job and its link, so a model calls it only once
 the user has the PDF.
 

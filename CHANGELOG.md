@@ -14,15 +14,15 @@ All notable changes to Pagestone are listed here. The format follows
   them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
   jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
   failed request is a tool result with the problem REST would answer with; a full wait list has
-  `retryAfterSeconds`. Over HTTP a `render_report` counts as a job of its caller from its start,
-  and its result names the job. A PDF is linked as a `resource_link`, over HTTP at
-  `/v1/downloads/<key>` with a key valid for an hour. The request log names the `tool`. With
-  issuers, `/.well-known/oauth-protected-resource/mcp` publishes the endpoint as an OAuth
-  protected resource (RFC 9728). `server.publicUrl` names the address callers reach, without a
-  path, and `/` shows a start page that `server.startPage` turns off. An issuer's `audience` may
-  be a list, and is optional with `server.publicUrl`. The [MCP
-  tools](https://pagestone.dev/reference/mcp/) page describes them
-  ([#40](https://github.com/eizedev/pagestone/issues/40)).
+  `retryAfterSeconds`. Over HTTP a `render_report` keeps its PDF for an hour as a linked PDF of
+  its caller, counted against `jobs.maxLinkedPerOwner` from its start, and its result names the
+  job. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>` with a key valid
+  for an hour. The request log names the `tool`. With issuers,
+  `/.well-known/oauth-protected-resource/mcp` publishes the endpoint as an OAuth protected
+  resource (RFC 9728). `server.publicUrl` names the address callers reach, without a path, and `/`
+  shows a start page that `server.startPage` turns off. An issuer's `audience` may be a list, and
+  is optional with `server.publicUrl`. The [MCP tools](https://pagestone.dev/reference/mcp/) page
+  describes them ([#40](https://github.com/eizedev/pagestone/issues/40)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the

@@ -5,7 +5,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 /** How long a download key is valid: an hour, the time a user takes to open a link they asked for. */
-const DOWNLOAD_KEY_MS = 60 * 60 * 1000;
+export const DOWNLOAD_KEY_MS = 60 * 60 * 1000;
 
 /** The most keys of one job: a client that asks get_job again and again pushes out its own keys. */
 const KEYS_PER_JOB = 3;

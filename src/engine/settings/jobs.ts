@@ -15,8 +15,13 @@ export interface JobSettings {
   readonly maxQueued: number;
   /** The bytes of all stored PDFs together. */
   readonly maxStoredBytes: number;
-  /** Jobs one owner holds at a time, whatever their state. */
+  /** Jobs one owner holds at a time, whatever their state, apart from the linked PDFs. */
   readonly maxPerOwner: number;
+  /**
+   * PDFs of the MCP tool render_report over HTTP one owner holds at a time: each is kept as a
+   * finished job for its download link only, for the link's hour.
+   */
+  readonly maxLinkedPerOwner: number;
 }
 
 /**
@@ -35,6 +40,8 @@ export const JOB_DEFAULTS: JobSettings = {
   maxQueued: 20,
   maxStoredBytes: 256 * 1024 * 1024,
   maxPerOwner: 10,
+  // a model that renders, reads and renders again needs a few at once, not a job list's worth
+  maxLinkedPerOwner: 5,
 };
 
 /** Where the jobs' settings are explained. */

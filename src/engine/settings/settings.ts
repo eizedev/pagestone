@@ -315,6 +315,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
   setting("jobs.maxStoredBytes", JOB_DEFAULTS.maxStoredBytes, 1, JOBS_DOCS),
   setting("jobs.maxPerOwner", JOB_DEFAULTS.maxPerOwner, 1, JOBS_DOCS),
+  setting("jobs.maxLinkedPerOwner", JOB_DEFAULTS.maxLinkedPerOwner, 1, "reference/mcp.md#the-pdf"),
   choice("log.level", LOG_LEVELS, LOG_DEFAULTS.level, LOG_DOCS),
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),

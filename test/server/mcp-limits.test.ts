@@ -101,8 +101,12 @@ test("refuses a request past those it holds with 429, before reading its body", 
   }
 });
 
-test("counts a render against the caller's jobs before it starts, and names the job", async () => {
-  const running = await started({ PAGESTONE_JOBS_MAX_PER_OWNER: "1" });
+test("counts a render against the caller's linked PDFs before it starts, apart from its jobs", async () => {
+  const running = await started({
+    PAGESTONE_JOBS_MAX_LINKED_PER_OWNER: "1",
+    PAGESTONE_JOBS_MAX_PER_OWNER: "1",
+    PAGESTONE_JOBS_TTL_MS: String(2 * 60 * 60 * 1000),
+  });
   let prints = 0;
   running.engine.print = () => {
     prints += 1;
@@ -116,6 +120,10 @@ test("counts a render against the caller's jobs before it starts, and names the 
     const refused = await call(client, "render_report", { request: invoice() });
     assert.equal(refused.data?.["code"], "server-busy", refused.text);
     assert.equal(prints, 1, "a refused render does not print");
+    // kept for its link's hour, not jobs.ttlMs, and not one of the jobs.maxPerOwner jobs
+    const left = Date.parse(String(kept.data["expiresAt"])) - Date.now();
+    assert.ok(left > 59 * 60 * 1000 && left <= 60 * 60 * 1000, String(left));
+    assert.equal((await call(client, "start_job", { request: invoice() })).isError, false);
     assert.equal((await call(client, "cancel_job", { jobId })).data?.["done"], "removed");
     assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
   } finally {
@@ -126,7 +134,7 @@ test("counts a render against the caller's jobs before it starts, and names the 
 
 test("leaves no job when the stored PDFs have no room for a render's PDF", async () => {
   const running = await started({
-    PAGESTONE_JOBS_MAX_PER_OWNER: "1",
+    PAGESTONE_JOBS_MAX_LINKED_PER_OWNER: "1",
     PAGESTONE_JOBS_MAX_STORED_BYTES: "4",
   });
   const client = await httpClient(new URL("/mcp", running.server.url), "modern");
