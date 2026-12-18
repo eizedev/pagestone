@@ -27,8 +27,8 @@ request:
 "locale": { "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
 ```
 
-The operator sets defaults for the same fields. They become server settings with
-[#30](https://github.com/eizedev/pagestone/issues/30); until then, code that uses the engine
+The operator sets defaults for the same fields. They are not settings of the server yet
+([#237](https://github.com/eizedev/pagestone/issues/237)); until then, code that uses the engine
 passes them, as [the example below](#use-it-from-code) shows.
 
 ## Resolution order

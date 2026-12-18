@@ -3,16 +3,17 @@
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and imports nothing from server or mcp (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
-import { readFileSync } from "node:fs";
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type Io } from "./commands.ts";
+import { settingsOf } from "./settings.ts";
 import {
   brandingFromEnvironment,
   DEFAULT_BRANDING,
+  packageVersion,
   resolveBranding,
   UNPRINTABLE,
   type Branding,
@@ -25,14 +26,18 @@ const COMMON = {
   json: { type: "boolean" },
 } as const satisfies ParseArgsConfig["options"];
 
+/** The options of a command that reads the operator's settings. */
+const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
+
 const OPTIONS = {
   render: {
     ...COMMON,
+    ...SETTINGS,
     output: { type: "string", short: "o" },
     root: { type: "string" },
     data: { type: "string", multiple: true },
   },
-  validate: COMMON,
+  validate: { ...COMMON, ...SETTINGS },
   "install-browser": {
     ...COMMON,
     "dry-run": { type: "boolean" },
@@ -44,12 +49,6 @@ type Command = keyof typeof OPTIONS;
 
 const isCommand = (word: string | undefined): word is Command =>
   word !== undefined && Object.hasOwn(OPTIONS, word);
-
-/** The version of the package this file belongs to: package.json is two folders up in src/ and dist/. */
-function version(): string {
-  const manifest = readFileSync(new URL("../../package.json", import.meta.url), "utf8");
-  return (JSON.parse(manifest) as { version: string }).version;
-}
 
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 function report(problem: Problem, json: boolean, name: string): string {
@@ -74,6 +73,7 @@ function report(problem: Problem, json: boolean, name: string): string {
     );
   }
   for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
+  for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
   if (problem.hint !== undefined) lines.push(problem.hint);
   if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
   return `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
@@ -119,12 +119,13 @@ async function run(
   }
   if (positionals.length > 1) throw usageError("Give one request.", usage);
   const request = positionals[0] ?? "-";
+  const settings = await settingsOf((values as { config?: string }).config, io.env);
   switch (command) {
     case "validate":
-      return validate(request, io);
+      return validate(request, io, settings);
     case "render": {
       const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-      return render(request, { output, root, data }, io, branding);
+      return render(request, { output, root, data }, io, { branding, settings });
     }
   }
 }
@@ -147,7 +148,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     }
     branding = resolveBranding(settings);
     if (first === "--version") {
-      io.stdout.write(`${version()}\n`);
+      io.stdout.write(`${packageVersion()}\n`);
       return EXIT_CODES.ok;
     }
     if (first === "-h" || first === "--help") {

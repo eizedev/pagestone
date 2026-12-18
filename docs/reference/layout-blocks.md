@@ -54,11 +54,16 @@ The next block starts on a new page. A page break has no fields besides `type`.
 
 ## Cover
 
-A cover page: a title, a subtitle and details such as the date and who the report is for.
+A cover page: a logo, a title, a subtitle and details such as the date and who the report is for.
 
 ```json
 {
   "type": "cover",
+  "logo": {
+    "mediaType": "image/png",
+    "content": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGNQTX79//9/AAx6BHE7f23gAAAAAElFTkSuQmCC",
+    "alt": "Example Ltd"
+  },
   "title": "Service report",
   "subtitle": "December 2026",
   "details": [
@@ -73,6 +78,7 @@ A cover page: a title, a subtitle and details such as the date and who the repor
 | `title` | yes | the title on the cover |
 | `subtitle` | no | a line under the title |
 | `details` | no | labels with their values at the foot of the cover, up to 100, as the pairs of a [key-value block](blocks.md#key-value-pairs) |
+| `logo` | no | a picture above the title: `mediaType`, `content` and `alt` as in an [image block](blocks.md#image), without `width`. Without it, the cover shows the operator's logo, if there is one |
 
 - The cover stands on a page of its own: the title at the top, the details at the foot. The next
   block starts on a new page. Details that do not fit go on over the next page.
@@ -83,3 +89,9 @@ A cover page: a title, a subtitle and details such as the date and who the repor
   title and the section's title. They do not print before it, so the cover is the first page.
   The report's title stays the title of the PDF.
 - Each detail counts two cells of the [print budget](../concepts/limits.md), as a pair does.
+- The logo is the cover's own, else the operator's ([branding setting `logo`](branding.md)), else
+  none: a cover without either looks as it would without the field. It passes the checks of an
+  image block, and counts as one image of the print budget, with its pixels and its bytes.
+- The logo keeps its proportions within 60 mm of width and 18 mm of height, the
+  [design tokens](../concepts/design-tokens.md) `logo.width` and `logo.height`. A template can
+  place it with the class `ps-cover-logo`.

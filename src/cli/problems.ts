@@ -1,7 +1,7 @@
 // What the command line tells its caller when it cannot do what it was asked: an exit code, and a
 // problem with a code, a message and, where known, a hint, a place in the request and the schema
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
-// the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
+// the same codes the REST API's Problem Details carry (src/server/problem.ts). Its own codes are
 // about what only it does: arguments and files.
 import {
   BRANDING_VARIABLES,
@@ -11,6 +11,7 @@ import {
   type Branding,
   type BudgetProblem,
   type SchemaError,
+  type SettingsProblem,
   type ViewIssue,
 } from "../engine/index.ts";
 
@@ -47,6 +48,8 @@ export interface Problem {
   readonly docs?: string;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly ViewIssue[];
+  /** For `settings-invalid`: every wrong setting, with where it was set. */
+  readonly settings?: readonly SettingsProblem[];
 }
 
 /** A failure of the command line itself, with its exit code. */

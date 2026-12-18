@@ -1,0 +1,103 @@
+// Writes the tables of the operator's settings into docs/reference/configuration.md, each
+// between its marker comment and the end marker, from SETTINGS (src/engine/settings/settings.ts):
+// the limits of a render, then the server's own settings. The prose around them is written by
+// hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
+// run `npm run settings` after a change to the settings.
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { ceilingOf } from "../src/engine/settings/schema.ts";
+import {
+  SETTINGS,
+  UNBOUNDED,
+  type IntegerSetting,
+  type Setting,
+} from "../src/engine/settings/settings.ts";
+
+export const PAGE = new URL("../docs/reference/configuration.md", import.meta.url);
+
+/** The comment before each written table, by the group of its settings. */
+export const STARTS = {
+  limits: "<!-- The table below is written by npm run settings. Do not edit it by hand. -->",
+  server:
+    "<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->",
+} as const;
+export const END = "<!-- End of the written table. -->";
+
+const MIB = 1024 * 1024;
+
+/** The issue that measures the ceilings not measured yet, by its number. */
+const CEILINGS_ISSUE = 237;
+
+/** A number as the docs write it, with the unit its key names in words. */
+function amount(key: string, value: number): string {
+  // a port is a name more than an amount: 8080, not 8,080
+  if (!key.startsWith("limits.")) return String(value);
+  const plain = value.toLocaleString("en-US");
+  if (key.endsWith("Bytes") && value >= MIB && value % MIB === 0) {
+    return `${plain} (${String(value / MIB)} MiB)`;
+  }
+  if (key.endsWith("Ms") && value >= 1000 && value % 1000 === 0) {
+    return `${plain} (${String(value / 1000)} s)`;
+  }
+  return plain;
+}
+
+/** What a whole-number setting allows, as the table states it. */
+const range = ({ key, min, max }: IntegerSetting) =>
+  max === UNBOUNDED ? `${String(min)} or more` : `${String(min)} to ${amount(key, max)}`;
+
+/** A setting's default as the table writes it. */
+function shownDefault(setting: Setting): string {
+  if (setting.kind === "integer") return amount(setting.key, setting.default);
+  return `\`${String(setting.default)}\``;
+}
+
+/** What a setting allows, as the table states it. */
+function allowed(setting: Setting): string {
+  if (setting.kind === "integer") return range(setting);
+  return setting.kind === "boolean" ? "`true` or `false`" : "an IP address or a host name";
+}
+
+/** What is known of the setting's ceiling, with the issue that measures it. */
+function ceiling(setting: IntegerSetting): string {
+  const issue = String(CEILINGS_ISSUE);
+  const link = `[#${issue}](https://github.com/eizedev/pagestone/issues/${issue})`;
+  return ceilingOf(setting, link);
+}
+
+/** The table of the settings of `group`: one row per setting, in the order of SETTINGS. */
+export function settingsTable(group: keyof typeof STARTS): string {
+  const settings = SETTINGS.filter((setting) => setting.key.startsWith(`${group}.`));
+  const cells = (setting: Setting) => [
+    `\`${setting.key}\``,
+    `\`${setting.variable}\``,
+    shownDefault(setting),
+    allowed(setting),
+    // a ceiling is the most a limit can take; the server's settings are no limits
+    ...(group === "limits" && setting.kind === "integer" ? [ceiling(setting)] : []),
+    `[why](../${setting.docs})`,
+  ];
+  const head = ["Key", "Environment variable", "Default", "Allowed"];
+  const columns = group === "limits" ? [...head, "Ceiling", "Reason"] : [...head, "Reason"];
+  return [columns, columns.map(() => "---"), ...settings.map(cells)]
+    .map((row) => `| ${row.join(" | ")} |`)
+    .join("\n");
+}
+
+/** The page with each table between its markers written again. */
+export function pageWith(page: string): string {
+  let written = page;
+  for (const [group, start] of Object.entries(STARTS) as [keyof typeof STARTS, string][]) {
+    const from = written.indexOf(start);
+    const end = written.indexOf(END, from);
+    if (from === -1 || end === -1)
+      throw new Error(`the page has no markers for the ${group} table`);
+    written = `${written.slice(0, from + start.length)}\n\n${settingsTable(group)}\n\n${written.slice(end)}`;
+  }
+  return written;
+}
+
+// run as a script (npm run settings), not when the test imports it
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(PAGE, pageWith(readFileSync(PAGE, "utf8")));
+}

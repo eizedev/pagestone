@@ -1,7 +1,7 @@
 // The limits of a chart, with the reason for each, and the error a chart fails with. A caller's
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
-// these limits are checked before ECharts sees anything. The server's configuration (#30) will
-// make them settings; until then these are the values every render uses.
+// these limits are checked before ECharts sees anything. They are not server settings
+// yet (#237); these are the values every render uses.
 
 /** The limits one chart is checked against. */
 export interface ChartLimits {
@@ -38,6 +38,14 @@ export const CHART_LIMITS: ChartLimits = Object.freeze({
  */
 export const CHART_VALUE_MAX = 1e15;
 
+/**
+ * The size the largest value of a chart must reach, either sign, unless all its values are 0: the
+ * mirror of CHART_VALUE_MAX. ECharts labels an axis with at most 20 decimals, so an axis of values
+ * below about 1e-19 would have no labels; Pagestone refuses such a chart itself, whatever ECharts'
+ * mode (#261). A smaller value beside larger ones draws.
+ */
+export const CHART_VALUE_MIN = 1e-15;
+
 /** The largest date, either side of 1970, as milliseconds: the range JavaScript dates have. */
 export const CHART_DATE_MAX_MS = 8.64e15;
 
@@ -49,8 +57,9 @@ export type ChartErrorCode =
   /** The chart is no chart Pagestone knows: an unknown type, a missing or wrong field. */
   | "chart-shape"
   /**
-   * A value that is no finite number or is beyond CHART_VALUE_MAX, a date beyond
-   * CHART_DATE_MAX_MS, or values ECharts cannot lay out, such as a range too small to divide.
+   * A value that is no finite number or is beyond CHART_VALUE_MAX, values whose largest is below
+   * CHART_VALUE_MIN but not 0, a date beyond CHART_DATE_MAX_MS, or values ECharts cannot lay out,
+   * such as a range too small to divide.
    */
   | "chart-value"
   /** A title, label, category or series name over `labelLength`. */

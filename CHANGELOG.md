@@ -8,6 +8,44 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
+  each taking JSON, or multipart with data sets as parts. `GET /v1/openapi.json` serves the
+  OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether the server
+  lives and takes renders. The server has no command name yet: `node` runs its program
+  `dist/server/bin.js`. The [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- Errors of the REST API are RFC 9457 Problem Details with the command line's codes and a status
+  that says whose problem it is ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The REST server renders one request at a time. Waiting for its turn counts against
+  `limits.jobTimeoutMs`; a `job-timeout` while waiting names the step `queue`
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- The settings `server.port`, `server.host` and `server.allowUnauthenticated` set where the
+  server listens. It refuses an address beyond loopback while it has no sign-in, unless the
+  operator allows it. The command line checks them too, so a `PAGESTONE_SERVER_` variable that
+  names no setting stops it as well ([#31](https://github.com/eizedev/pagestone/issues/31)).
+- A [cover](https://pagestone.dev/reference/layout-blocks/#cover) can show a logo above its
+  title: its own, in the new field `logo`, else the operator's, from the new
+  [branding setting](https://pagestone.dev/reference/branding/) `logo`
+  (`PAGESTONE_BRANDING_LOGO`), a PNG or JPEG file. The logo passes the checks of an image block
+  and counts as one image of the print budget. It fits in the frame of the new design tokens
+  `logo.width` and `logo.height`. Library users read the operator's file with the new export
+  `brandingLogo`, which checks it against the image limits they pass, the ones their renders use
+  ([#258](https://github.com/eizedev/pagestone/issues/258)), and give it to `renderPdf` as
+  `logo`. The type `Branding` has the new field `logo`, and the new type `Picture` is a logo's or
+  an image block's picture. A cover without either looks as before
+  ([#140](https://github.com/eizedev/pagestone/issues/140)).
+- The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
+  4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
+  the bytes, so many drawings could hold up the server for seconds even within their drawing cost.
+  A report with more SVG than that now fails with `report-too-large`
+  ([#186](https://github.com/eizedev/pagestone/issues/186)).
+- The operator's settings: the size of a request, the time of a render, the print budget and the
+  limits of each block. They come from a JSON configuration file, named by `--config` or
+  `PAGESTONE_CONFIG`, with its schema `config-1.json`, and from `PAGESTONE_LIMITS_` environment
+  variables, which win over the file. `render` and `validate` read them; a wrong setting stops
+  them with `settings-invalid` and every problem, with where it was set. The
+  [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
+  default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - The [container image](https://pagestone.dev/getting-started/container/), built from the
   repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
@@ -254,7 +292,10 @@ All notable changes to Pagestone are listed here. The format follows
   Mermaid script, with every request but `data:` blocked and a time limit. A diagram's directives
   cannot loosen Mermaid's strict settings, and the SVG is checked before it is placed as an
   `<img>`. Limits on source, edges, SVG size and time; errors name the block's path. Chromium now
-  starts with WebRTC's UDP off ([#17](https://github.com/eizedev/pagestone/issues/17)).
+  starts with WebRTC's UDP off. The package carries Mermaid's one browser file with its licences,
+  so installing Pagestone pulls in no Mermaid: 163 MiB in 57 packages instead of 362 MiB in 171
+  ([#17](https://github.com/eizedev/pagestone/issues/17),
+  [#101](https://github.com/eizedev/pagestone/issues/101)).
 - [Locale per aspect](https://pagestone.dev/concepts/locale/): language, numbers, dates and
   the time zone are resolved one by one from the request and the operator, never from the machine.
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
@@ -262,6 +303,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
+  1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
+  failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was
+  drawn without labels on its value axis. A small value beside larger ones draws as before
+  ([#261](https://github.com/eizedev/pagestone/issues/261)).
 - A table, a pivot or line items no longer start at the foot of a page with their heading, header
   and one row, nor leave their total row alone on a new page. A table starts and ends with at least
   three rows on a page, its total among the last. A table of more than 1,000 rows prints in
@@ -277,7 +323,9 @@ All notable changes to Pagestone are listed here. The format follows
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that
   no longer run. A container that restarts often collected one profile per kill before
-  ([#84](https://github.com/eizedev/pagestone/issues/84)).
+  ([#84](https://github.com/eizedev/pagestone/issues/84)). The engine's `close()` resolves once
+  the folders of its browsers are removed, so a process that exits right after it leaves none
+  ([#255](https://github.com/eizedev/pagestone/issues/255)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
   jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
   with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the

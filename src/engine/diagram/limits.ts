@@ -1,7 +1,7 @@
 // The limits of a diagram block, with the reason for each. A caller's diagram is untrusted, and
 // Mermaid has had diagrams that loop for ever or grow without end: these keep one block from taking
-// the time or memory of the whole job. The server's configuration (#30) will make them settings;
-// until then these are the values every render uses.
+// the time or memory of the whole job. They are not server settings yet (#237); these are
+// the values every render uses.
 
 /** The limits one diagram block is checked against. */
 export interface DiagramLimits {

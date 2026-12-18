@@ -28,14 +28,15 @@ whole picture.
 
 ## The time limit of a render
 
-A render has steps: reading the data, drawing the diagrams, rendering the blocks, rendering the
+A render has steps: on the [REST server](../reference/rest-api.md#the-time-limit), waiting for
+its turn, then reading the data, drawing the diagrams, rendering the blocks, rendering the
 template, and printing with the check of the finished PDF. Each step has limits of its own, such as
 the template's 10 seconds. One time limit covers all of them together, so a render of many slow steps still ends.
-It is 60 seconds by default. The server's settings will make it adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
+([configuration](../reference/configuration.md)).
 
 When the time runs out, the render fails with `job-timeout`, and the error names the step that was
-running: `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
+running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
 once: the template's worker ends, and the browser context of the print or of a diagram closes with
 its page.
 The browser itself stays and serves the next render.

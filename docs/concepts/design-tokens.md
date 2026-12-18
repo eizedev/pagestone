@@ -69,6 +69,7 @@ groups:
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
 | `page` | the sheet's width and height, and its margins |
+| `logo` | the width and height a cover's logo fits in |
 
 The [generated stylesheet](https://github.com/eizedev/pagestone/blob/main/src/engine/tokens/generated/default.css)
 lists every token with its value. Token names are public interface: a release may add one, and
@@ -89,7 +90,7 @@ the other tokens of its side.
 | Rule | Tokens | Code |
 | --- | --- | --- |
 | The margins across each side leave room on the page. | `page.margin.inside` and `page.margin.outside` within `page.width`; `page.margin.top` and `page.margin.bottom` within `page.height` | `pageMargins` |
-| The page and the type have a size. | `page.width`, `page.height`, the `font.size` and `font.line-height` tokens above zero | `tokenRange` |
+| The page, the type and the logo have a size. | `page.width`, `page.height`, the `font.size`, `font.line-height` and `logo` tokens above zero | `tokenRange` |
 | Distances are not negative. | the `page.margin`, `space` and `border` tokens zero or more | `tokenRange` |
 | These tokens keep their type. | the tokens above are `dimension`s, `font.line-height` tokens `number`s | `typeMismatch` |
 

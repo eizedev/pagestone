@@ -25,10 +25,13 @@ export interface RunOptions {
 
 /** Runs `pagestone <args>` and collects what it writes. */
 export function pagestone(args: string[], options: RunOptions = {}): Promise<Result> {
-  // the environment of the test without a display name or branding, so a developer's setting
-  // changes nothing
+  // the environment of the test without a display name, branding or settings, so a developer's
+  // setting changes nothing
   const own = ([variable]: [string, unknown]) =>
-    variable !== "PAGESTONE_CLI_NAME" && !variable.startsWith("PAGESTONE_BRANDING_");
+    variable !== "PAGESTONE_CLI_NAME" &&
+    variable !== "PAGESTONE_CONFIG" &&
+    !variable.startsWith("PAGESTONE_BRANDING_") &&
+    !variable.startsWith("PAGESTONE_LIMITS_");
   const env: NodeJS.ProcessEnv = {
     ...Object.fromEntries(Object.entries(process.env).filter(own)),
     ...options.env,
@@ -99,14 +102,13 @@ export function problem(stderr: string): {
 }
 
 /**
- * Whether `text` names Pagestone apart from the command to type, which stays `pagestone` on every
- * installation: the command followed by one of its commands or `--help`. A leaked site address
- * such as pagestone.dev still counts.
+ * Whether `text` names Pagestone apart from what stays on every installation (decision 0002): the
+ * command to type, `pagestone` followed by one of its commands or `--help`, and the names of the
+ * PAGESTONE_ variables. A leaked site address such as pagestone.dev still counts.
  */
 export const namesPagestone = (text: string) =>
   /pagestone/i.test(
-    text.replace(
-      /\bpagestone(?= (?:render|validate|install-browser|--help|<command>)(?![\w-]))/g,
-      "",
-    ),
+    text
+      .replace(/\bpagestone(?= (?:render|validate|install-browser|--help|<command>)(?![\w-]))/g, "")
+      .replace(/\bPAGESTONE_[A-Z_]+\b/g, ""),
   );

@@ -2,12 +2,17 @@
 // the request the same way, from a file or standard input, bounded before it is parsed.
 import { dirname, resolve } from "node:path";
 import {
+  BLOCK_LIMITS,
+  brandingLogo,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
   REQUEST_DATA_LIMITS,
-  validateRequest,
+  parseRequest,
+  renderOptionsOf,
   type Branding,
+  type Picture,
+  type Settings,
   type RenderRequest,
 } from "../engine/index.ts";
 import {
@@ -30,49 +35,36 @@ export interface Io {
   readonly env: NodeJS.ProcessEnv;
 }
 
-/**
- * The most bytes of a request the command line reads. The server bounds the size of a request
- * with its settings (#30); a file on disk gets the same kind of bound, so a wrong file, such as a
- * large log, is refused before it is parsed. Inline data sets hold at most 32 MiB together
- * (REQUEST_DATA_LIMITS); twice that leaves room for the report, which for a hundred pages is
- * well under 1 MiB.
- */
-const REQUEST_BYTES = 64 * 1024 * 1024;
-
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
 /** The request, parsed as JSON and checked against the schemas. */
-async function readRequest(request: string, io: Io): Promise<RenderRequest> {
+async function readRequest(request: string, io: Io, limit: number): Promise<RenderRequest> {
   const bytes =
     request === "-"
-      ? await readLimited(io.stdin, REQUEST_BYTES, shownAs(request))
-      : await readGivenFile(request, REQUEST_BYTES);
-  let document: unknown;
-  try {
-    document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    // the parser's message quotes the text near the error, which may be data: it is not shown
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-syntax",
-      message: `${shownAs(request)} is not JSON in UTF-8.`,
-      hint: "Check the file with a JSON tool, such as jq.",
-    });
-  }
-  const checked = validateRequest(document);
-  if (!checked.valid) {
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-invalid",
-      message: `${shownAs(request)} is not a valid render request.`,
-      errors: checked.errors,
-    });
-  }
-  return checked.value;
+      ? await readLimited(io.stdin, limit, shownAs(request))
+      : await readGivenFile(request, limit);
+  const parsed = parseRequest(bytes);
+  if ("request" in parsed) return parsed.request;
+  throw new CliError(
+    EXIT_CODES.input,
+    parsed.code === "request-syntax"
+      ? {
+          code: parsed.code,
+          message: `${shownAs(request)} is not JSON in UTF-8.`,
+          hint: "Check the file with a JSON tool, such as jq.",
+        }
+      : {
+          code: parsed.code,
+          message: `${shownAs(request)} is not a valid render request.`,
+          errors: parsed.errors,
+        },
+  );
 }
 
 /** Checks the request, and says so when it is valid. */
-export async function validate(request: string, io: Io): Promise<ExitCode> {
-  await readRequest(request, io);
+export async function validate(request: string, io: Io, settings: Settings): Promise<ExitCode> {
+  await readRequest(request, io, settings.requestBytes);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
   return EXIT_CODES.ok;
 }
@@ -126,12 +118,25 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s producer. */
+/**
+ * The operator's logo from the file the branding setting `logo` names, checked against the image
+ * limits the renders use; none without one.
+ */
+async function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+  if (branding.logo === null) return undefined;
+  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
+  return brandingLogo(await readGivenFile(branding.logo, limits.imageBytes), branding, limits);
+}
+
+/**
+ * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
+ * producer and logo.
+ */
 export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
-  branding: Branding,
+  { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
@@ -141,13 +146,22 @@ export async function render(
     );
   }
   const files = dataFiles(flags);
-  const parsed = await readRequest(request, io);
+  // the operator's file first: a wrong one stops every render, whatever the request
+  const logo = await readLogo(branding, settings);
+  const parsed = await readRequest(request, io, settings.requestBytes);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   const engine = createChromiumEngine();
   let pdf: Uint8Array;
   try {
-    pdf = await renderPdf(parsed, { engine, mermaid: engine, contents, branding });
+    pdf = await renderPdf(parsed, {
+      ...renderOptionsOf(settings),
+      engine,
+      mermaid: engine,
+      contents,
+      branding,
+      ...(logo === undefined ? {} : { logo }),
+    });
   } finally {
     await engine.close();
   }

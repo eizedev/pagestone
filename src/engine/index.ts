@@ -14,6 +14,7 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
+export { brandingLogo, readBrandingLogo } from "./logo.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -21,6 +22,7 @@ export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends
 export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
+export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
@@ -39,6 +41,7 @@ export type {
   LineItem,
   LineItemsBlock,
   PagebreakBlock,
+  Picture,
   PivotBlock,
   Report,
   RenderRequest,
@@ -97,6 +100,7 @@ export type { Reader, ReaderFactory } from "./data/reader.ts";
 // the data sets of a request, inline or as uploads and files, read into a table per name
 export {
   readDataSets,
+  REQUEST_BYTES,
   REQUEST_DATA_LIMITS,
   type DataSetOptions,
   type RequestDataLimits,
@@ -148,6 +152,31 @@ export {
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
 export { renderPdf, type RenderOptions } from "./render.ts";
+// the operator's settings for every interface: their table, their sources and their check
+export {
+  renderOptionsOf,
+  SETTINGS,
+  settingsWith,
+  UNBOUNDED,
+  VARIABLE_PREFIXES,
+  variableOf,
+  type IntegerSetting,
+  type ServerSettings,
+  type Setting,
+  type Settings,
+  type SettingValues,
+} from "./settings/settings.ts";
+export {
+  resolveSettings,
+  settingsFromEnvironment,
+  wrongCount,
+  settingsFromObject,
+  type SettingsLayer,
+  type SettingsProblem,
+} from "./settings/check.ts";
+export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+// the version every interface reports
+export { packageVersion } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

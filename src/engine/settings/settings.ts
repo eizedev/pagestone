@@ -1,0 +1,270 @@
+// The operator's settings: one table of every key with its default, the values it allows, its
+// environment variable and the docs page that gives its reason. The limits of a render are whole
+// numbers; the server's own settings (its port, address and whether it may listen without
+// sign-in) are a number, a host and a yes or no. The check of what an operator set
+// (check.ts) and the reference page (scripts/settings.ts writes docs/reference/configuration.md)
+// are made from it, so they cannot drift apart. The defaults are the engine's own tables, so a
+// default is defined once. What a ceiling is, and that none is measured yet (#237): the page.
+import { isIP } from "node:net";
+import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
+import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+import { REQUEST_BYTES } from "../data/sets.ts";
+import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import type { RenderOptions } from "../render.ts";
+
+/** What every setting has, whatever its kind. */
+interface SettingBase {
+  /** The key in the configuration, such as `limits.budget.pages`. */
+  readonly key: string;
+  /** The environment variable that sets it, made from the key by variableOf. */
+  readonly variable: string;
+  /** The docs page and section with the setting's reason, relative to docs/. */
+  readonly docs: string;
+}
+
+/** A setting that is a whole number in a range, such as every limit. */
+export interface IntegerSetting extends SettingBase {
+  readonly kind: "integer";
+  readonly default: number;
+  readonly min: number;
+  /**
+   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
+   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
+   */
+  readonly max: number;
+  /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */
+  readonly maxReason: string | null;
+}
+
+/** A setting that is true or false. */
+interface BooleanSetting extends SettingBase {
+  readonly kind: "boolean";
+  readonly default: boolean;
+}
+
+/** A setting that names a host to listen on: an IP address or a host name. */
+interface HostSetting extends SettingBase {
+  readonly kind: "host";
+  readonly default: string;
+}
+
+export type Setting = IntegerSetting | BooleanSetting | HostSetting;
+
+/** The value of a setting, of its kind. */
+export type SettingValue = number | boolean | string;
+
+/** What the settings hold once they are checked. */
+export interface Settings {
+  /** The most bytes of a request body, checked before it is parsed. */
+  readonly requestBytes: number;
+  /** The most milliseconds one render may take. */
+  readonly jobTimeoutMs: number;
+  readonly budget: PrintBudget;
+  /**
+   * Only the block limits the operator set. A template's own block limits apply where the operator
+   * set none (checkBlockLimits), such as the 18 pivot columns of report-landscape, so the defaults
+   * must not stand in for the rest.
+   */
+  readonly blockLimits: Partial<BlockLimits>;
+  /** How the REST server listens. */
+  readonly server: ServerSettings;
+}
+
+/** How the REST server listens: its port and address, and whether it may go without sign-in. */
+export interface ServerSettings {
+  readonly port: number;
+  readonly host: string;
+  /**
+   * Whether the server may listen on an address beyond loopback without sign-in: anyone who
+   * reaches the address can then render reports with the server's time and memory.
+   */
+  readonly allowUnauthenticated: boolean;
+}
+
+/** The group of the limits of a render. */
+const GROUP = "limits";
+
+/**
+ * The start of the variable of every setting of each group: the `PAGESTONE_` prefix, which
+ * decision 0002 keeps on every installation, and the group.
+ */
+export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
+  limits: "PAGESTONE_LIMITS_",
+  server: "PAGESTONE_SERVER_",
+});
+
+/** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
+export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
+
+/** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
+export function variableOf(key: string): string {
+  const [group = "", ...parts] = key.split(".");
+  const prefix = Object.hasOwn(VARIABLE_PREFIXES, group) ? VARIABLE_PREFIXES[group] : undefined;
+  if (prefix === undefined || parts.length === 0) throw new RangeError(`${key} is in no group`);
+  const rest = parts.join(".");
+  return (
+    prefix +
+    rest
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .replaceAll(".", "_")
+      .toUpperCase()
+  );
+}
+
+/** The top of a setting's range where the engine refuses a larger value, and why. */
+interface Bound {
+  readonly max: number;
+  readonly reason: string;
+}
+
+const setting = (
+  key: string,
+  value: number,
+  min: number,
+  docs: string,
+  bound?: Bound,
+): IntegerSetting =>
+  Object.freeze({
+    kind: "integer",
+    key,
+    variable: variableOf(key),
+    default: value,
+    min,
+    max: bound?.max ?? UNBOUNDED,
+    maxReason: bound?.reason ?? null,
+    docs,
+  });
+
+/** The longest timer Node.js keeps (job.ts): checkTimeout refuses a longer one. */
+const TIMEOUT_BOUND: Bound = {
+  max: MAX_TIMEOUT_MS,
+  reason: "the longest timer Node.js keeps",
+};
+
+/**
+ * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
+ * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
+ */
+const SERVER_DEFAULTS: ServerSettings = {
+  port: 8080,
+  host: "127.0.0.1",
+  allowUnauthenticated: false,
+};
+
+/** The highest TCP port. */
+const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
+
+/** Where the server's settings are explained. */
+const SERVER_DOCS = "reference/rest-api.md#where-it-listens";
+
+/** The longest host name DNS allows. */
+const HOST_LENGTH = 253;
+
+/** Whether `value` names a host: an IP address, or a host name of letters, digits, hyphens and dots. */
+export function isHost(value: string): boolean {
+  if (isIP(value) !== 0) return true;
+  return (
+    value.length <= HOST_LENGTH &&
+    /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$/i.test(value)
+  );
+}
+
+/** Where each block limit has its reason: the limits page, or the block's own section. */
+const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
+  imageBytes: "reference/blocks.md#image",
+  imagePixels: "reference/blocks.md#image",
+  svgBytes: "reference/blocks.md#svg-drawing",
+};
+
+const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
+
+/**
+ * Every setting, in the order the reference page lists them. A budget limit of 0 forbids what it
+ * counts; a block limit needs at least 1 (docs/concepts/limits.md, "Setting the limits").
+ */
+export const SETTINGS: readonly Setting[] = Object.freeze([
+  setting(`${GROUP}.requestBytes`, REQUEST_BYTES, 1, "concepts/limits.md#the-size-of-a-request"),
+  setting(
+    `${GROUP}.jobTimeoutMs`,
+    JOB_LIMITS.timeoutMs,
+    1,
+    "concepts/index.md#the-time-limit-of-a-render",
+    TIMEOUT_BOUND,
+  ),
+  ...keysOf(PRINT_BUDGET).map((name) =>
+    setting(
+      `${GROUP}.budget.${name}`,
+      PRINT_BUDGET[name],
+      0,
+      "concepts/limits.md#the-print-budget",
+    ),
+  ),
+  ...keysOf(BLOCK_LIMITS).map((name) =>
+    setting(
+      `${GROUP}.block.${name}`,
+      BLOCK_LIMITS[name],
+      1,
+      BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
+    ),
+  ),
+  setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
+  Object.freeze({
+    kind: "host",
+    key: "server.host",
+    variable: variableOf("server.host"),
+    default: SERVER_DEFAULTS.host,
+    docs: SERVER_DOCS,
+  }),
+  Object.freeze({
+    kind: "boolean",
+    key: "server.allowUnauthenticated",
+    variable: variableOf("server.allowUnauthenticated"),
+    default: SERVER_DEFAULTS.allowUnauthenticated,
+    docs: SERVER_DOCS,
+  }),
+]);
+
+/** Values by key, such as the checked settings of one source; a key left out takes its default. */
+export type SettingValues = Readonly<Record<string, SettingValue>>;
+
+const DEFAULTS: SettingValues = Object.freeze(
+  Object.fromEntries(SETTINGS.map(({ key, default: value }) => [key, value])),
+);
+
+/**
+ * The settings as the server uses them: the checked values, the defaults in place of the rest,
+ * except the block limits, which hold only what was set. It checks nothing: give it only values
+ * that resolveSettings (check.ts) has checked.
+ */
+export function settingsWith(values: SettingValues = {}): Settings {
+  const all = { ...DEFAULTS, ...values };
+  // every key has a value: the defaults cover the keys the values leave out
+  const group = <T extends object>(prefix: string, table: T) =>
+    Object.freeze(
+      Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
+    ) as { readonly [K in keyof T]: T[K] };
+  return Object.freeze({
+    ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
+    budget: group("limits.budget", PRINT_BUDGET),
+    blockLimits: Object.freeze(
+      Object.fromEntries(
+        keysOf(BLOCK_LIMITS)
+          .filter((name) => Object.hasOwn(values, `limits.block.${name}`))
+          .map((name) => [name, values[`limits.block.${name}`]]),
+      ),
+    ),
+    server: group("server", SERVER_DEFAULTS),
+  });
+}
+
+/** The options of renderPdf that the settings fill. */
+export function renderOptionsOf(
+  settings: Settings,
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
+  return {
+    timeoutMs: settings.jobTimeoutMs,
+    // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
+    budget: settings.budget,
+    blockLimits: settings.blockLimits,
+  };
+}
