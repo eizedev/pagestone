@@ -7,6 +7,8 @@
 export type PdfEngineErrorCode =
   /** The browser did not start, for example because it is not installed. */
   | "launch"
+  /** The browser did not start because the host does not let it set up its sandbox. */
+  | "sandbox"
   /** The browser would run without its sandbox or with a background service on. */
   | "unsafe"
   /** The document tried to leave the print page, for example with a meta refresh. */
