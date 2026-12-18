@@ -17,7 +17,7 @@ const NAME = "receiver.test";
 
 // CI has openssl and must run these tests; elsewhere they are skipped without it
 const openssl = spawnSync("openssl", ["version"]).status === 0;
-const skip = !openssl && process.env.CI === undefined && "needs the openssl command";
+const skip = !openssl && !process.env.CI && "needs the openssl command";
 
 let dir = "";
 let cert = "";
@@ -25,6 +25,8 @@ let server: Server | undefined;
 let port = 0;
 /** The name each connection asked for in its TLS handshake (SNI). */
 const servernames: string[] = [];
+/** How many connections reached the receiver. */
+let connections = 0;
 
 before(() => {
   if (skip !== false) return;
@@ -43,6 +45,9 @@ before(() => {
   server = createServer({ key, cert }, (message, response) => {
     message.resume();
     message.on("end", () => response.writeHead(204).end());
+  });
+  server.on("connection", () => {
+    connections += 1;
   });
   server.on("secureConnection", (socket) => {
     servernames.push(String(socket.servername));
@@ -63,13 +68,14 @@ after(() => {
 });
 
 /**
- * Every name resolves to loopback, which the test allows; `trusted` adds the test certificate to
- * the authorities Node trusts for this attempt, and leaves Node's request otherwise as it is.
+ * Every name resolves to loopback, which the test allows unless `strict`; `trusted` adds the test
+ * certificate to the authorities Node trusts for this attempt, and leaves Node's request otherwise
+ * as it is.
  */
-function means(trusted: boolean): SendMeans {
+function tlsMeans({ trusted, strict = false }: { trusted: boolean; strict?: boolean }): SendMeans {
   return {
     lookup: lookupOf(["127.0.0.1"]),
-    allowed: () => true,
+    ...(strict ? {} : { allowed: () => true }),
     ...(trusted
       ? { request: (url, options, answer) => httpsRequest(url, { ...options, ca: cert }, answer) }
       : {}),
@@ -84,7 +90,7 @@ test(
   { skip },
   async () => {
     servernames.length = 0;
-    const attempt = await send(at(NAME), HEADERS, "{}", means(true));
+    const attempt = await send(at(NAME), HEADERS, "{}", tlsMeans({ trusted: true }));
     assert.deepEqual(attempt, { outcome: "delivered", status: 204 });
     // the handshake named the host of the address, though the socket reached the looked-up one
     assert.deepEqual(servernames, [NAME]);
@@ -92,15 +98,27 @@ test(
 );
 
 test("a certificate no authority vouches for is not trusted", { skip }, async () => {
-  const attempt = await send(at(NAME), HEADERS, "{}", means(false));
+  const attempt = await send(at(NAME), HEADERS, "{}", tlsMeans({ trusted: false }));
   assert.equal(attempt.outcome, "retry");
   assert.equal(attempt.reason, "the receiver's certificate is not trusted");
   assert.match(attempt.code ?? "", /SELF_SIGNED|UNABLE_TO_VERIFY/);
 });
 
 test("a certificate made for another name is not trusted", { skip }, async () => {
-  const attempt = await send(at("other.test"), HEADERS, "{}", means(true));
+  const attempt = await send(at("other.test"), HEADERS, "{}", tlsMeans({ trusted: true }));
   assert.equal(attempt.outcome, "retry");
   assert.equal(attempt.reason, "the receiver's certificate is not trusted");
   assert.equal(attempt.code, "ERR_TLS_CERT_ALTNAME_INVALID");
 });
+
+test(
+  "a name that resolves to an address a webhook never reaches has no handshake",
+  { skip },
+  async () => {
+    const before = connections;
+    const attempt = await send(at(NAME), HEADERS, "{}", tlsMeans({ trusted: true, strict: true }));
+    assert.deepEqual([attempt.outcome, attempt.code], ["failed", "WEBHOOK_REFUSED_ADDRESS"]);
+    // the lookup refused loopback, so no connection reached the receiver
+    assert.equal(connections, before);
+  },
+);

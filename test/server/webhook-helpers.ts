@@ -1,5 +1,6 @@
 // A webhook receiver for the tests: a local plain-http server that records what it gets and
-// answers as a test says, and the means that make a webhook reach it (send.ts's SendMeans).
+// answers as a test says, the means that make a webhook reach it (send.ts's SendMeans), and the
+// lookup they resolve every name with.
 import { createServer, request, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { SendMeans } from "../../src/server/webhooks/send.ts";
