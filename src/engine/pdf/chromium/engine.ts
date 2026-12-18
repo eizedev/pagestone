@@ -128,11 +128,13 @@ class Engine implements ChromiumEngine {
     this.#current = generation;
     this.#all.add(generation);
     generation.browser.then(
-      // a crashed browser takes no new jobs; the next job starts a fresh one
+      // a crashed browser takes no new jobs; the next job starts a fresh one. It ends like a
+      // closed one, so close() waits until its folder is removed too; one the engine is closing
+      // already has left #all
       (browser) => {
         this.#startFailures.started();
         browser.on("disconnected", () => {
-          this.#forget(generation);
+          if (this.#all.has(generation)) void this.#end(generation);
         });
       },
       // a browser that did not start is tried again by a later job (start-failures.ts)

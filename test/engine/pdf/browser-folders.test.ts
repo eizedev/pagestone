@@ -1,6 +1,6 @@
 // The browser's folder: a browser started by a process that was killed leaves its folder in the
 // temporary folder, and the next start removes it. A browser that does not start removes its own,
-// and one that closes has none left once close() resolves. A folder that may still be in use, or
+// and one that closes or crashes has none left once close() resolves. A folder that may still be in use, or
 // that is not the engine's, stays. The test runs in a temporary folder of its own, as
 // clean-up.test.ts; each test counts only the folders it made.
 import assert from "node:assert/strict";
@@ -10,6 +10,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import type { Browser } from "playwright-core";
 import { createChromiumEngine } from "../../../src/engine/index.ts";
 import {
   folderStart,
@@ -98,6 +99,28 @@ test("a browser's folder is gone once close() resolves, also after Chromium wrot
   await engine.close();
   // the control: the profile was written after the browser closed
   assert.equal(written.length, 1);
+  assert.deepEqual(
+    readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
+    [],
+  );
+});
+
+test("a crashed browser's folder is gone once close() resolves", async () => {
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  const before = readdirSync(temp);
+  const launched: Browser[] = [];
+  const engine = createChromiumEngine({ launch: launchInto(trap, launched) });
+  await engine.start();
+  const [browser] = launched;
+  assert.ok(browser);
+  const session = await browser.newBrowserCDPSession();
+  void session.send("Browser.crash").catch(() => undefined);
+  await new Promise<void>((resolve) => {
+    browser.once("disconnected", () => {
+      resolve();
+    });
+  });
+  await engine.close();
   assert.deepEqual(
     readdirSync(temp).filter((name) => name.startsWith(ours) && !before.includes(name)),
     [],
