@@ -74,6 +74,9 @@ export interface StoredResult {
 }
 
 /** What keeps jobs and their PDFs. Every method may be slow, as a store may be remote. */
+/** What a job's record may change after it was created: never its id, owner or creation time. */
+export type JobChange = Partial<Omit<JobRecord, "id" | "owner" | "createdAt">>;
+
 export interface JobStore {
   /** Adds a job, or replaces the one with its id. */
   put(record: JobRecord): Promise<void>;
@@ -81,7 +84,7 @@ export interface JobStore {
    * Changes the job `id` by `change` in one step, so two changes never undo each other and none
    * brings back a job removed meanwhile; undefined when there is no such job.
    */
-  update(id: string, change: Partial<JobRecord>): Promise<JobRecord | undefined>;
+  update(id: string, change: JobChange): Promise<JobRecord | undefined>;
   get(id: string): Promise<JobRecord | undefined>;
   /** Every job, for the limits and the removal of expired ones. */
   all(): Promise<readonly JobRecord[]>;
@@ -194,7 +197,7 @@ export class FolderStore implements JobStore {
     return Promise.resolve(this.#records.get(id));
   }
 
-  update(id: string, change: Partial<JobRecord>): Promise<JobRecord | undefined> {
+  update(id: string, change: JobChange): Promise<JobRecord | undefined> {
     const record = this.#records.get(id);
     if (record === undefined) return Promise.resolve(undefined);
     const updated = { ...record, ...change, id };

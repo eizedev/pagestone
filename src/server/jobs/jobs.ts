@@ -14,7 +14,14 @@ import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
 import { renderNow, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
-import type { JobRecord, JobState, JobStore, JobWebhook, StoredResult } from "./store.ts";
+import type {
+  JobChange,
+  JobRecord,
+  JobState,
+  JobStore,
+  JobWebhook,
+  StoredResult,
+} from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
 class JobCancelled extends Error {
@@ -212,7 +219,7 @@ export class Jobs {
   }
 
   /** Marks a job finished with `change`, and when it expires. */
-  #finish(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+  #finish(id: string, change: JobChange): Promise<JobRecord> {
     const finishedAt = this.#now();
     return this.#update(id, {
       ...change,
@@ -221,7 +228,7 @@ export class Jobs {
     });
   }
 
-  async #update(id: string, change: Partial<JobRecord>): Promise<JobRecord> {
+  async #update(id: string, change: JobChange): Promise<JobRecord> {
     const updated = await this.#store.update(id, change);
     if (updated === undefined) throw new JobCancelled();
     return updated;
