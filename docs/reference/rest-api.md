@@ -78,7 +78,7 @@ too.
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
-| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. |
+| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
@@ -86,6 +86,7 @@ too.
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
+| `GET /v1/webhook-keys` | open | The public keys that [verify a webhook](webhooks.md#verifying-a-webhook), where webhooks are on: `{ "keys": ["whpk_..."] }`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started or has work that ran past its time limit. It also does so while no issuer's keys are read on a server without static tokens, and once the server shuts down. `detail` names which, in fixed words. |
@@ -168,7 +169,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
-| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout` |
+| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
@@ -229,7 +230,8 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Fetching it neither keeps nor removes it. `DELETE` cancels a job
+succeeded, and 409 before that. Instead of asking again and again, a caller can have the
+server tell it when the job is done, with a [webhook](webhooks.md). Fetching it neither keeps nor removes it. `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
 shortly after. On a finished job it removes the job and its PDF.
 
