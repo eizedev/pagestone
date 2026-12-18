@@ -4,6 +4,7 @@
 // can reach an SVG attribute.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { ChartError } from "../../../src/engine/charts/limits.ts";
 import { chartDesign, chartTheme, outline, textOn } from "../../../src/engine/charts/theme.ts";
 import { contrastRatio, MIN_CONTRAST } from "../../../src/engine/tokens/contrast.ts";
 import { srgb } from "../../../src/engine/tokens/dtcg.ts";
@@ -119,7 +120,11 @@ suite("chart contrast", () => {
       { ...tokens, font: { ...tokens.font, size: { ...tokens.font.size, small: "calc(1em)" } } },
     ];
     for (const design of designs) {
-      await assert.rejects(render(chart, { design }), { name: "ChartError", code: "chart-design" });
+      await assert.rejects(render(chart, { design }), (error: unknown) => {
+        assert.ok(error instanceof ChartError);
+        assert.equal(error.code, "chart-design");
+        return true;
+      });
     }
   });
 });
