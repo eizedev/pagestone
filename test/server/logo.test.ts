@@ -1,6 +1,7 @@
 // The operator's logo on the REST server: read once at the start with the limits the renders use,
 // then on every cover that sends none of its own; a file it cannot use stops the start.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,8 @@ after(() => {
 });
 const logo = join(folder, "logo.png");
 writeFileSync(logo, Buffer.from(PNG, "base64"));
+const fifo = join(folder, "logo.fifo");
+execFileSync("mkfifo", [fifo]);
 
 test("a cover without a logo of its own shows the operator's", async () => {
   const running = await started({ PAGESTONE_BRANDING_LOGO: logo });
@@ -43,10 +46,12 @@ test("a cover without a logo of its own shows the operator's", async () => {
   }
 });
 
-test("does not start with a logo over the image limit, or one that is a folder", async () => {
+test("does not start with a logo over the image limit, a folder or a named pipe", async () => {
   for (const env of [
     { PAGESTONE_BRANDING_LOGO: logo, PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: "10" },
     { PAGESTONE_BRANDING_LOGO: folder },
+    // a named pipe without a writer: opening it would wait for ever
+    { PAGESTONE_BRANDING_LOGO: fifo },
   ]) {
     let stderr = "";
     const code = await startServer({

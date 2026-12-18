@@ -1,7 +1,8 @@
 // How the REST server stops, and what it does for a caller that leaves: the render that runs
 // answers before the stop ends, a stop during the browser's start is no failure, and a caller that
-// leaves while it waits is never rendered.
+// leaves while it waits is never rendered; a connection that never ends is ended past the limit.
 import assert from "node:assert/strict";
+import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
 import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
@@ -82,3 +83,24 @@ test("a stop while the browser starts is no failure of the start", async () => {
   await stopped;
   assert.ok(engine.closed);
 });
+
+test(
+  "a stop ends a connection still open 5 s after the time limit",
+  { timeout: 30_000 },
+  async () => {
+    const running = await started({ PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "100" });
+    const { port } = new URL(running.server.url);
+    const socket = connect(Number(port), "127.0.0.1");
+    socket.on("error", () => undefined);
+    // a body that never ends
+    socket.write(
+      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const begun = performance.now();
+    await running.server.close();
+    const took = performance.now() - begun;
+    assert.ok(took >= 4500 && took < 9000, `stopped after ${String(took)} ms`);
+    socket.destroy();
+  },
+);

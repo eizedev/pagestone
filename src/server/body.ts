@@ -137,6 +137,14 @@ async function partsOf(
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
     if (parts.has(name)) throw syntax("A part is sent twice.", "Send each data set in one part.");
+    // a part without a file name arrives as text, its bytes decoded as UTF-8 with a replacement
+    // character for each that is not: refused, so no value is read with the wrong letters
+    if (typeof value === "string" && value.includes("\uFFFD")) {
+      throw syntax(
+        "A part sent as text is not UTF-8.",
+        "Send every part as UTF-8, or a data set as a file part, such as curl's --form name=@file.",
+      );
+    }
     const content = typeof value === "string" ? value : await value.bytes();
     parts.set(name, typeof content === "string" ? new TextEncoder().encode(content) : content);
   }

@@ -152,3 +152,23 @@ test("a refused body flows on for a moment after its answer, then the connection
     await running.server.close();
   }
 });
+
+test("refuses a part sent as text that is not UTF-8, which would lose its letters", async () => {
+  const running = await started();
+  const boundary = "pagestone-test";
+  const body = Buffer.concat([
+    Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="request"\r\n\r\n`),
+    Buffer.from(SERVICES),
+    Buffer.from(`\r\n--${boundary}\r\nContent-Disposition: form-data; name="services"\r\n\r\n`),
+    // "name", then "Café" in Latin-1
+    Buffer.from([...Buffer.from("name\nCaf"), 0xe9, 0x0a]),
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  const response = await fetch(new URL("/v1/render", running.server.url), {
+    method: "POST",
+    headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+    body,
+  });
+  await running.server.close();
+  assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
+});

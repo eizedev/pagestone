@@ -24,8 +24,8 @@ server yet ([#237](https://github.com/eizedev/pagestone/issues/237)).
 | --- | --- | --- | --- |
 | `name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI and MCP titles once they exist |
 | `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link |
-| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema the server serves ([#39](https://github.com/eizedev/pagestone/issues/39)) |
-| `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the server and the MCP server: the path of a PNG file, read by them ([#31](https://github.com/eizedev/pagestone/issues/31), [#40](https://github.com/eizedev/pagestone/issues/40)) |
+| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema, which the REST API's OpenAPI document refers to; the server serves the schemas with [#39](https://github.com/eizedev/pagestone/issues/39) |
+| `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the server and the MCP server: the path of a PNG file, read by them once [#40](https://github.com/eizedev/pagestone/issues/40) is built |
 | `logo` | `PAGESTONE_BRANDING_LOGO` | none | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name. `none` removes it |
 | `support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line that says where to get help: under the help of the command line and after an unexpected error. `none` removes it |
 | `pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
@@ -36,8 +36,8 @@ is decomposed to ASCII where Unicode defines it, so accents are dropped, and oth
 outside ASCII are left out. A name with no ASCII
 character left gives the `User-Agent` `report-engine`.
 
-`icon`, `schemaBaseUrl` and `webhookUserAgent` are checked when the command line starts, but only
-the server, MCP and webhooks use them. They come with the issues linked in the table.
+`icon` and `webhookUserAgent` are checked when the command line and the server start, but only
+MCP and webhooks will use them, with the issues linked in the table.
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
 does not start, with exit code 2, when the file cannot be read or is no picture it can use. `render`

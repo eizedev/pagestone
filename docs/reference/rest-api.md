@@ -73,7 +73,7 @@ too.
 A path the server does not have answers 404 with the code `not-found`, a route asked with another
 method 405 with the code `method-not-allowed` and an `Allow` header. No answer of a route is to
 be stored: each has `Cache-Control: no-store`. A request Node.js cannot read as HTTP at all is
-answered by Node.js itself, without a body.
+answered by Node.js itself, without a body. Health probes use `GET`: `HEAD` answers 405.
 
 ## Sending a request
 
@@ -83,13 +83,15 @@ answered by Node.js itself, without a body.
   [request schema](schemas.md) describes it, data sets inline in `content`.
 - **Multipart**, with `Content-Type: multipart/form-data`: the request as JSON in a part named
   `request`, and the content of each data set without `content` in a part named after it
-  ([data](../concepts/data.md)). A name may have only one part. `/v1/render` answers 422 with the
+  ([data](../concepts/data.md)). A name may have only one part. A part sent as text, without a
+  file name, must be UTF-8, or the answer is 400 `request-syntax`; send other data as a file part,
+  which the data's own check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the
   code `content` for a part whose name the request does not have, and for a data set without
   content or part.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/render --output report.pdf
-curl --fail-with-body --form 'request=<request.json' --form 'services=<services.csv' \
+curl --fail-with-body --form 'request=<request.json' --form 'services=@services.csv' \
   http://127.0.0.1:8080/v1/render --output report.pdf
 ```
 
@@ -102,8 +104,8 @@ a request names.
 The body is at most `limits.requestBytes`, 64 MiB by default
 ([the size of a request](../concepts/limits.md#the-size-of-a-request)). A body whose
 `Content-Length` says more is refused before it is read; a body without one is counted as it
-arrives, and refused once it is over. The server answers at once, lets the rest of the body flow
-on unread for 2 s, then ends the connection. A body of another type is refused before it is read.
+arrives, and refused once it is over. The server answers at once and lets the rest of the body
+flow on unread for at most 2 s, then ends the connection. A body of another type is refused before it is read.
 
 ## Answers
 
@@ -155,4 +157,6 @@ How many renders run at once, how many may wait, and the answer for a full wait 
 `GET /v1/openapi.json` answers with an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0)
 document of these routes, their bodies and every status they answer with. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
-branding setting `schemaBaseUrl`.
+branding setting `schemaBaseUrl`. The server does not serve the schemas yet
+([#39](https://github.com/eizedev/pagestone/issues/39)); they are published with the
+[schemas](schemas.md).
