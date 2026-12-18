@@ -38,8 +38,8 @@ under [the security exception](#the-security-exception).
 A security fix may close an unsafe default in a minor or patch release. Such a change:
 
 - is marked **Security** in the changelog
-- comes with a way to detect it, for example a log line at start
-- comes with a way back to the old behaviour, unless the old behaviour cannot be made safe
+- comes with a way to detect it, for example a log line or a message at start
+- comes with a way back to the old behaviour, for example a setting the operator raises again
 
 ## What is public interface
 
@@ -74,6 +74,10 @@ an optional field, a route or a flag, is not breaking.
   deprecated, and Pagestone still reads the old name.
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
+- **Limits and defaults**: the [limits of a document](reference/schemas.md#limits), the fixed
+  limits of blocks, text, diagrams and templates, and the default of every setting. Lowering a
+  limit or a default is a break, except under [the security exception](#the-security-exception).
+  Raising one is no break. The changelog names it, since a job may then need more memory.
 - **The lowest supported Node.js version.**
 - **The container image**: its tags, port, mount paths and entrypoint, once the image exists
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
@@ -98,6 +102,9 @@ each version has a schema file of its own, such as `report-1.json` ([schemas](re
   `additionalProperties` or `enum`.
 - Renaming or removing a field, making a field required, or changing what a field or value means
   brings a new `schemaVersion` and a new file, such as `report-2.json`.
+- From 1.0.0, the old version goes away only through [a deprecation](#how-a-deprecation-works):
+  Pagestone still reads it, turns it into the new one and warns, until the next major release.
+  Before 1.0.0, a minor release may stop reading it, marked **Breaking** in the changelog.
 
 ## How a deprecation works
 
@@ -110,11 +117,14 @@ From 1.0.0, nothing public goes away without a deprecation first.
    configuration key gives a log line. Every warning names the id and the replacement.
 3. **Old input keeps working.** Where possible, Pagestone reads the old form and turns it into the
    new one until the next major release.
-4. **A register entry** in the [register below](#register): the id, what is deprecated, the
+4. **A register entry.** The [register below](#register) lists the id, what is deprecated, the
    replacement, the release that deprecated it and the earliest release that removes it.
-5. **A changelog entry** that names the id.
+5. **A changelog entry and an upgrading section.** The changelog names the id. The
+   [upgrading page](upgrading.md) says what to change while the deprecation's release is the newest.
 
 Removal comes no earlier than the next major release.
+[CONTRIBUTING.md](https://github.com/eizedev/pagestone/blob/main/CONTRIBUTING.md#deprecate-something)
+says what a pull request that deprecates something delivers.
 
 ## Register
 
