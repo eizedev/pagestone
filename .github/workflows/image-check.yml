@@ -118,7 +118,8 @@ jobs:
         uses: ./.github/actions/scan-image
         with:
           image: docker:pagestone
-          category: container-image-${{ matrix.runner }}
-          # a pull request from a fork gets no right to write findings; its counts are on the log
-          upload: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          category: container-image-${{ inputs.ref || 'ci' }}-${{ matrix.runner }}
+          # code scanning shows a pull request's findings to everyone who can read it: a pull
+          # request gets the counts on its log and fails on what blocks; main and the releases upload
+          upload: ${{ github.event_name != 'pull_request' }}
           fail: ${{ inputs.scan-blocks }}

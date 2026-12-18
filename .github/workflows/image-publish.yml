@@ -45,6 +45,8 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
+          # every tag, to tell whether this one is the highest release
+          fetch-depth: 0
       - name: Tags and labels
         id: meta
         env:
@@ -55,6 +57,12 @@ jobs:
           version="${TAG#v}"
           [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::$TAG is no release tag v<major>.<minor>.<patch>"; exit 1; }
           minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          # `latest` and the rebuild belong to the highest release only: a patch of an older line
+          # never moves `latest`, and a rebuild approved after a newer release pushes nothing
+          highest="$(scripts/latest-release-tag.sh)"
+          if [ "$TAG" != "$highest" ] && [ "$RELEASE" != "true" ]; then
+            echo "::error::$highest is newer than $TAG: no rebuild of $TAG"; exit 1
+          fi
           # the base image as docker/Dockerfile pins it: name and digest of its first FROM
           base="$(sed -n 's/^FROM \([^@ ]*\)@\(sha256:[0-9a-f]*\).*/\1 \2/p' docker/Dockerfile | head -n 1)"
           read -r base_name base_digest <<< "$base"
@@ -64,7 +72,7 @@ jobs:
             echo "tags<<END"
             if [ "$RELEASE" = "true" ]; then echo "$IMAGE:$version"; fi
             echo "$IMAGE:$minor"
-            echo "$IMAGE:latest"
+            if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
             echo "END"
             echo "labels<<END"
             echo "org.opencontainers.image.title=Pagestone"
@@ -95,6 +103,13 @@ jobs:
         run: |
           if out="$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1)"; then echo "::error::$IMAGE:$VERSION exists already"; exit 1; fi
           grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$VERSION exists: $out"; exit 1; }
+      - name: The release is published
+        # a rebuild moves the tags of a release that was approved and pushed, never of one that was not
+        if: ${{ !inputs.release }}
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null || { echo "::error::$IMAGE:$VERSION is not published: no rebuild"; exit 1; }
       - name: Build and push (linux/amd64, linux/arm64) with provenance and SBOM
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -154,5 +169,5 @@ jobs:
         uses: ./.github/actions/scan-image
         with:
           image: docker:${{ env.IMAGE }}@${{ needs.publish.outputs.digest }}
-          category: published-image-${{ matrix.runner }}
+          category: published-image-${{ inputs.ref }}-${{ matrix.runner }}
           upload: "true"

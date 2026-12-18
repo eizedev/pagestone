@@ -1,6 +1,7 @@
 # Scans a container image for vulnerabilities with Grype. Findings stay private to maintainers until
-# their fix is out (SECURITY.md): they go to code scanning, which lists them to maintainers only,
-# and the public log shows only how many there are of each severity. The step fails on critical
+# their fix is out (SECURITY.md): the public log shows only how many there are of each severity,
+# and the findings go to code scanning, which lists them to maintainers only, when the caller
+# uploads them (not for a pull request, whose findings code scanning shows to its readers). The step fails on critical
 # and high findings that have a fix: a new image would carry the fix. Used by image-check.yml for
 # every built image and by image-publish.yml for the pushed one; the job needs the permission
 # security-events: write.

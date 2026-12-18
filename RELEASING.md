@@ -151,14 +151,22 @@ The tag also publishes the [container image](docs/getting-started/container.md) 
 
 After the first push, `cosign verify` as on the container page shows the signature.
 
-Every Monday, `image.yml` rebuilds the latest release from its tag. The Dockerfile's
-`apt-get upgrade` brings Debian's fixes. The rebuild is checked like a release and waits for the
-same approval, then moves `<major>.<minor>` and `latest`; `<version>` stays. Code scanning lists
-the findings of every scan to maintainers only. A critical or high finding with a fix that a rebuild
-does not remove, such as one in Chromium or an npm package, needs a patch release.
+`latest` moves only with the highest release: a patch of an older line pushes `<version>` and
+`<major>.<minor>`.
 
-Grype, the scanner, is a pinned download in `.github/actions/scan-image/action.yml`: raise its
-version and checksums there by hand.
+Every Monday, `image.yml` rebuilds the highest release from its tag. The Dockerfile's
+`apt-get upgrade` brings Debian's fixes. The rebuild is checked like a release and waits for the
+same approval, then moves `<major>.<minor>` and `latest`; `<version>` stays. It pushes nothing for
+a release that is not on GHCR, or once a newer one is tagged. It runs the tag's files, its scanner
+included. GitHub disables a scheduled workflow after 60 days without activity in the repository:
+check in Actions that it still runs.
+
+The scans of main, the releases and the rebuilds go to code scanning, which lists them to
+maintainers only. A pull request's scan shows counts on its log, as code scanning would show its
+findings to every reader; run Grype on the image yourself to see them. A critical or high finding
+with a fix that a rebuild does not remove, such as one in Chromium or an npm package, needs a patch
+release. Grype is a pinned download in `.github/actions/scan-image/action.yml`: raise its version
+and checksums there by hand.
 
 Before a release, compare `docker/seccomp.json` with the latest `seccomp/` tag of
 [moby/profiles](https://github.com/moby/profiles): the profile is Docker's default with one entry

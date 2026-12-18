@@ -78,12 +78,13 @@ three tags:
 
 | Tag | What it names |
 | --- | --- |
-| `0.1.0` | The image of that release, as it was checked and released. It never moves. |
-| `0.1` | The latest release of 0.1, rebuilt every week with Debian's fixes. |
-| `latest` | The latest release, rebuilt every week like `0.1`. |
+| `0.1.0` | The image of that release, built from its tag after its checks. It never moves. |
+| `0.1` | The latest release of 0.1. |
+| `latest` | The latest release. |
 
-Take `0.1.0`, or a digest, for exactly the image that was tested, and `0.1` for Debian's fixes
-between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
+The latest release is rebuilt every week with Debian's fixes, and its `0.1` and `latest` move to
+the rebuild. Take `0.1.0`, or a digest, for the image that was released, and `latest` or the tag
+of the latest minor version for Debian's fixes between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
 critical or high one with a fix leads to a rebuild, or to a patch release when a rebuild does not
 fix it.
 
