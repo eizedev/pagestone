@@ -63,6 +63,7 @@ the command line, in Problem Details.
 | <span id="pie-many-slices"></span>`pie-many-slices` | warning | A pie has more than 12 slices: their labels crowd together and move away from their slices. | Show the data as a bar chart, or group the small slices into one slice in the data set. [more](../concepts/charts.md#pie) |
 | <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
 | <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md#pie) |
+| <span id="text-glyph-missing"></span>`text-glyph-missing` | warning | The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs. | Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs. [more](../concepts/templates.md#fonts) |
 
 ## The request
 

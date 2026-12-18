@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { parseFragment } from "parse5";
 import { FACES, faceFile, SUBSETS, SYMBOL_FACES, type FontFace } from "./faces.ts";
+import { dejavu } from "./generated/dejavu.ts";
 import { interCharacters } from "./metrics.ts";
 
 const require = createRequire(import.meta.url);
@@ -102,13 +103,13 @@ function bodyCharacters(): ReadonlySet<number> {
   return printable;
 }
 
-/** Whether the text has a character the body font cannot print. */
-function lacksCharacter(text: string): boolean {
+/** Adds to `into` each visible character of the text the body font cannot print. */
+function lacking(text: string, into: Set<number>): void {
   const body = bodyCharacters();
   for (const character of text) {
-    if (!body.has(character.codePointAt(0) ?? 0) && !INVISIBLE.test(character)) return true;
+    const code = character.codePointAt(0) ?? 0;
+    if (!body.has(code) && !INVISIBLE.test(character)) into.add(code);
   }
-  return false;
 }
 
 // a character reference as HTML writes it: `&rarr;`, `&#8594;` or `&#x2192;`; the browser also
@@ -118,43 +119,78 @@ const REFERENCE = /&(?:#x[0-9a-f]+;?|#[0-9]+;?|[a-z][a-z0-9]*;)/giu;
 const CSS_ESCAPE = /\\([0-9a-f]{1,6})/giu;
 
 /**
- * Whether the HTML writes a character the body font cannot print as a reference. A sanitised text
- * without tags keeps its references, and a template author may write `&rarr;` for an arrow. The
- * references are decoded by parse5, as the browser decodes them, once each.
+ * Adds to `into` each character the HTML writes as a reference that the body font cannot print. A
+ * sanitised text without tags keeps its references, and a template author may write `&rarr;` for
+ * an arrow. The references are decoded by parse5, as the browser decodes them, once each.
  */
-function referencesCharacter(html: string): boolean {
+function lackingReferences(html: string, into: Set<number>): void {
   const references = new Set(html.match(REFERENCE));
-  if (references.size === 0) return false;
+  if (references.size === 0) return;
   const decoded = parseFragment([...references].join(" ")).childNodes.map((node) =>
     "value" in node ? node.value : "",
   );
-  return lacksCharacter(decoded.join(""));
+  lacking(decoded.join(""), into);
 }
 
 /**
- * Whether a template's CSS writes a character the body font cannot print as an escape, such as
- * `content: "\2192"`. It reads any backslash with hex digits, also outside a stylesheet: at
- * worst a document carries the symbol font it does not need.
+ * Adds to `into` each character a template's CSS writes as an escape, such as
+ * `content: "\2192"`, that the body font cannot print. It reads any backslash with hex digits, also
+ * outside a stylesheet: at worst a document carries the symbol font it does not need.
  */
-function escapesCharacter(source: string): boolean {
+function lackingEscapes(source: string, into: Set<number>): void {
   for (const [, hex] of source.matchAll(CSS_ESCAPE)) {
     const code = parseInt(hex ?? "", 16);
-    if (code <= 0x10ffff && lacksCharacter(String.fromCodePoint(code))) return true;
+    if (code <= 0x10ffff) lacking(String.fromCodePoint(code), into);
   }
-  return false;
+}
+
+let symbols: ReadonlySet<number> | undefined;
+
+/** The characters the symbol font has, from the `first-last` runs of the generated file. */
+function symbolCharacters(): ReadonlySet<number> {
+  if (symbols === undefined) {
+    const found = new Set<number>();
+    for (const run of dejavu.split(",")) {
+      const [first = 0, last = first] = run.split("-").map(Number);
+      for (let code = first; code <= last; code++) found.add(code);
+    }
+    symbols = found;
+  }
+  return symbols;
+}
+
+/** What a document needs of the fonts beyond the body font. */
+export interface FontNeeds {
+  /** Whether it prints a character the body font cannot print, so it needs the symbol font. */
+  readonly symbols: boolean;
+  /** How many different characters it prints that no bundled font has: they print in a font of the machine. */
+  readonly missing: number;
+}
+
+/**
+ * What the text, and the files `written` by hand, need of the fonts beyond the body font: the
+ * characters they print, written as themselves, as references or, in a file, as CSS escapes.
+ */
+export function fontNeeds(text: string, written: readonly string[] = []): FontNeeds {
+  const lacked = new Set<number>();
+  for (const html of [text, ...written]) {
+    lacking(html, lacked);
+    lackingReferences(html, lacked);
+  }
+  for (const source of written) lackingEscapes(source, lacked);
+  const symbol = symbolCharacters();
+  const missing = [...lacked].filter((code) => !symbol.has(code)).length;
+  return { symbols: lacked.size > 0, missing };
 }
 
 let symbolRules: string | undefined;
 
 /**
- * The @font-face rules of the symbol font when the text, or a file `written` by hand, has a
- * character the body font cannot print, else nothing: most documents need no symbol, and its
- * faces add about 950 KB of HTML.
+ * The @font-face rules of the symbol font when a document needs it, else nothing: most documents
+ * need no symbol, and its faces add about 950 KB of HTML.
  */
-export function symbolStylesheet(text: string, written: readonly string[] = []): string {
-  const needs = (html: string) => lacksCharacter(html) || referencesCharacter(html);
-  if (!needs(text) && !written.some((source) => needs(source) || escapesCharacter(source)))
-    return "";
+export function symbolStylesheet(needs: FontNeeds): string {
+  if (!needs.symbols) return "";
   symbolRules ??= SYMBOL_FACES.map((face) => fontFace(face, faceFile(face, "latin"))).join("\n");
   return symbolRules;
 }
