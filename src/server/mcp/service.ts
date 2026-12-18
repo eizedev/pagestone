@@ -7,8 +7,10 @@ import {
   checkRequest,
   validated,
   type JobStatus,
+  type McpJobs,
   type McpService,
   type Outcome,
+  type StoredPdf,
   type ToolProblem,
 } from "../../mcp/index.ts";
 import type { JobRecord } from "../jobs/store.ts";
@@ -29,6 +31,8 @@ export interface McpCaller {
   readonly signal: AbortSignal;
   /** Notes a failed call's problem code for the request's log line. */
   readonly failed: (code: string) => void;
+  /** Notes the job a call created or reached, once it is the caller's, for the log line. */
+  readonly reached: (jobId: string) => void;
 }
 
 /** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
@@ -38,7 +42,9 @@ function toolProblem(error: unknown, routes: Routes): ToolProblem {
   const hint =
     error instanceof JobTimeoutError
       ? "Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
-      : problem.hint;
+      : problem.code === "server-busy"
+        ? "Try again after retryAfterSeconds. Finished jobs count until they expire: cancel_job removes one whose PDF the user has."
+        : problem.hint;
   return {
     ...problem,
     ...(hint === undefined ? {} : { hint }),
@@ -88,53 +94,72 @@ function sentOf(request: unknown, limit: number) {
   return { request: checked.value, contents: new Map<string, Uint8Array>() };
 }
 
-/** The tools' service for one caller of the server of `routes`. */
-export function httpService(routes: Routes, at: McpCaller): McpService {
+/**
+ * Renders `request` for `at` as a job that runs while it waits (Jobs.keep): the link to its PDF
+ * with the job's id. A caller gone before the link gets no job left behind.
+ */
+async function renderKept(
+  routes: Routes,
+  at: McpCaller,
+  request: unknown,
+  signal: AbortSignal,
+): Promise<StoredPdf> {
+  const gone = AbortSignal.any([signal, at.signal]);
+  const sent = sentOf(request, routes.settings.requestBytes);
+  const record = await routes.jobs.keep(at.owner, () =>
+    render(sent, routes, gone, at.caller, { stopRender: true }),
+  );
+  at.reached(record.id);
+  if (gone.aborted) {
+    // nobody gets its link: it holds no room until it expires
+    await routes.jobs.cancel(at.owner, record.id);
+    throw gone.reason;
+  }
+  // a kept job always has its PDF (Jobs.keep)
+  const { result } = jobStatus(record, at.origin, routes);
+  return { ...(result as StoredPdf), jobId: record.id };
+}
+
+/** The job tools of `at`: REST's jobs, each answered with its status. */
+function jobsOf(routes: Routes, at: McpCaller): McpJobs {
   const limit = routes.settings.requestBytes;
   const job = (work: () => Promise<JobRecord>) =>
-    outcome(async () => jobStatus(await work(), at.origin, routes), routes, at);
+    outcome(
+      async () => {
+        const record = await work();
+        at.reached(record.id);
+        return jobStatus(record, at.origin, routes);
+      },
+      routes,
+      at,
+    );
   return {
-    validate: async (request) => {
-      const checked = await validated(request, limit);
-      if ("problem" in checked) at.failed(checked.problem.code);
-      return checked;
-    },
-    render: (request, signal) =>
+    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, limit))),
+    get: (id) => job(() => routes.jobs.get(at.owner, id)),
+    cancel: (id) =>
       outcome(
         async () => {
-          const gone = AbortSignal.any([signal, at.signal]);
-          const sent = sentOf(request, limit);
-          const record = await routes.jobs.keep(at.owner, () =>
-            render(sent, routes, gone, at.caller, { stopRender: true }),
-          );
-          const { result } = jobStatus(record, at.origin, routes);
-          // the stored PDFs had no room for it: the problem a job would have recorded
-          if (result === undefined) throw problemError(record);
-          return { ...result, jobId: record.id };
+          const { state } = await routes.jobs.get(at.owner, id);
+          at.reached(id);
+          await routes.jobs.cancel(at.owner, id);
+          const waiting = state === "queued" || state === "running";
+          return { id, done: waiting ? ("cancelled" as const) : ("removed" as const) };
         },
         routes,
         at,
       ),
-    jobs: {
-      start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, limit))),
-      get: (id) => job(() => routes.jobs.get(at.owner, id)),
-      cancel: (id) =>
-        outcome(
-          async () => {
-            const { state } = await routes.jobs.get(at.owner, id);
-            await routes.jobs.cancel(at.owner, id);
-            const waiting = state === "queued" || state === "running";
-            return { id, done: waiting ? ("cancelled" as const) : ("removed" as const) };
-          },
-          routes,
-          at,
-        ),
-    },
   };
 }
 
-/** The problem a finished job without a PDF recorded, to throw. */
-function problemError(record: JobRecord): HttpProblem {
-  const problem = record.problem ?? { status: 500, code: "internal", detail: "No PDF was kept." };
-  return new HttpProblem(problem.status, problem);
+/** The tools' service for one caller of the server of `routes`. */
+export function httpService(routes: Routes, at: McpCaller): McpService {
+  return {
+    validate: async (request) => {
+      const checked = await validated(request, routes.settings.requestBytes);
+      if ("problem" in checked) at.failed(checked.problem.code);
+      return checked;
+    },
+    render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
+    jobs: jobsOf(routes, at),
+  };
 }

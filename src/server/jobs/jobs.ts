@@ -113,7 +113,7 @@ export class Jobs {
   }
 
   /** Refuses a new job of `owner` past a limit, with when to try again. */
-  #checkLimits(owner: string, all: readonly JobRecord[]): void {
+  #checkLimits(owner: string, all: readonly JobRecord[], waits = true): void {
     const now = this.#now();
     const { maxPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
     // a job that runs or waits frees its room at the latest after its time limit; a finished one
@@ -128,7 +128,8 @@ export class Jobs {
       );
     }
     const queued = all.filter((job) => job.state === "queued");
-    if (queued.length >= maxQueued) {
+    // a render whose caller waits does not wait in the job list, so its length does not refuse it
+    if (waits && queued.length >= maxQueued) {
       // a waiting job starts, and frees its place, once a slot comes free
       const { slots, times } = this.#renderer;
       throw busy(
@@ -178,7 +179,8 @@ export class Jobs {
   /**
    * Runs a render outside the job runner, such as the MCP tool render_report, as a job of `owner`
    * that runs while its caller waits: it is refused past a limit before `work` starts, and its PDF
-   * is kept as every job's, fetched, counted and removed alike. A render that fails leaves no job.
+   * is kept as every job's, fetched, counted and removed alike. A render that fails, or whose PDF
+   * finds no room, leaves no job; a stop waits for it as for every job.
    */
   async keep(owner: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
     const reserved = this.#creating.then(async () => {
@@ -186,22 +188,35 @@ export class Jobs {
         throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
       }
       await this.sweep();
-      this.#checkLimits(owner, await this.#store.all());
+      this.#checkLimits(owner, await this.#store.all(), false);
       const now = this.#now();
       const id = randomBytes(16).toString("base64url");
       await this.#store.put({ id, owner, state: "running", createdAt: now, startedAt: now });
       return id;
     });
     this.#creating = reserved.catch(() => undefined);
-    const id = await reserved;
-    let pdf: Uint8Array;
+    const kept = this.#kept(await reserved, work);
+    const settled = kept.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#runs.add(settled);
+    void settled.then(() => this.#runs.delete(settled));
+    return kept;
+  }
+
+  /** The reserved job `id` with the PDF of `work`; removed again on any failure. */
+  async #kept(id: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
     try {
-      pdf = await work();
+      const record = await this.#keep(id, await work());
+      if (record.problem !== undefined)
+        throw new HttpProblem(record.problem.status, record.problem);
+      return record;
     } catch (error) {
-      await this.#store.remove(id);
+      // the failure is the caller's answer, also when the removal fails as well
+      await this.#store.remove(id).catch(() => undefined);
       throw error;
     }
-    return this.#keep(id, pdf);
   }
 
   /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */

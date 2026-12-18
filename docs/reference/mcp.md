@@ -28,14 +28,17 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `render`. It needs the [print browser](cli.md#the-print-browser), installed once with
 `pagestone install-browser`: without it, every render fails with its problem in the tool result.
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
-the same command and arguments in their own format:
+the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
+the client does not show, the folder is best given as an absolute path, and settings go into
+`env` as [`PAGESTONE_` variables](configuration.md):
 
 ```json
 {
   "mcpServers": {
     "reports": {
       "command": "npx",
-      "args": ["pagestone", "mcp", "--output", "/home/me/reports"]
+      "args": ["-y", "pagestone", "mcp", "--output", "/home/me/reports"],
+      "env": { "PAGESTONE_LIMITS_JOB_TIMEOUT_MS": "120000" }
     }
   }
 }
@@ -48,7 +51,9 @@ the tools read no file.
 ## Over HTTP
 
 The REST server serves the tools at `POST /mcp` (Streamable HTTP). A client is configured with the
-address and, with sign-in, a token in the `Authorization` header, here again in Claude Code's JSON:
+address and, with sign-in, a token in the `Authorization` header, here again in Claude Code's JSON.
+A [static token](tokens.md) needs a client that lets you set the header; a client that only
+signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
 
 ```json
 {
@@ -78,15 +83,18 @@ address and, with sign-in, a token in the `Authorization` header, here again in 
   `origin-refused`), so a page whose name resolves to the server cannot reach the tools.
 - **Cancelling.** A call whose client closes the connection stops its render, and its place comes
   free. So does `notifications/cancelled` for a call of the same caller from the same address.
-  Without sessions, two clients there may number their calls alike: a second call with the id of
-  one that runs is stopped only by its connection.
+  Without sessions, that names a caller only as well as its token does: clients that share a
+  token, or a server without sign-in, behind a proxy, can stop each other's calls. Give each
+  user a token of their own. A second call with the id of one that runs is stopped only by its
+  connection.
 
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a
 loopback name or the address it listens on: behind a proxy, and on a server that listens on all
 addresses (`0.0.0.0`). Set it to the address clients reach, such as `https://reports.example.com`,
 without a path. The `Host` check lets its host through, and the links in the answers and the
-[resource](#signing-in-from-an-mcp-client) name it. Without it, the endpoint answers such a client
-with 403 `host-refused`.
+[resource](#signing-in-from-an-mcp-client) name it. A proxy must pass on the `Host` the client
+sent, such as nginx with `proxy_set_header Host $host`, not its own name for the server. Without
+either, the endpoint answers with 403 `host-refused`.
 
 ## The tools
 
@@ -138,9 +146,11 @@ the user.
   server keeps only their hashes, in memory, so a restart ends them, and logs none. Treat the link
   like the PDF: whoever has it can open it until it expires.
 
-A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start:
-past `jobs.maxPerOwner` it is refused with `server-busy` before it renders. Its result names the
-job in `jobId`, and `cancel_job` removes it once the user has the PDF.
+A `render_report` over HTTP counts against the caller's [jobs](rest-api.md#jobs) from its start.
+Past `jobs.maxPerOwner` or `jobs.maxStoredBytes`, it is refused with `server-busy` before it
+renders; it does not wait in the job list, so the list's length does not refuse it. Its result
+names the job in `jobId`. `cancel_job` removes the job and its link, so a model calls it only once
+the user has the PDF.
 
 ## Signing in from an MCP client
 

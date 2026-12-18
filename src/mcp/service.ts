@@ -21,7 +21,7 @@ export type Outcome<T> = { readonly value: T } | { readonly problem: ToolProblem
 
 /** A PDF the host keeps for the caller: where it is, its size, and until when it stays. */
 export interface StoredPdf {
-  /** An absolute address: a file:// URI over stdio, the job result route over HTTP. */
+  /** An absolute address: a file:// URI over stdio, a download link over HTTP. */
   readonly uri: string;
   /** A file name for the client to show. */
   readonly name: string;

@@ -31,7 +31,7 @@ export function guardHeaders(message: IncomingMessage, routes: Routes): void {
         : "The server takes no request a browser page sends.",
     hint:
       refused === "host"
-        ? "Set server.publicUrl to the address callers reach the server at."
+        ? "Set server.publicUrl to the address callers reach the server at; behind a proxy, let it pass on the Host the caller sent."
         : "Call the endpoint from an MCP client, not from a web page.",
   });
 }

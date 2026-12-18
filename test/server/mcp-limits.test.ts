@@ -45,6 +45,8 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
   try {
     await call(client, "get_schema", { document: "request" });
     await call(client, "validate_report", { request: { report: "secret-title" } });
+    const job = await call(client, "start_job", { request: invoice() });
+    const jobId = String(job.data?.["id"]);
     await sleep(50);
     const lines = running.stderr
       .split("\n")
@@ -56,8 +58,10 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
       [
         { tool: "get_schema", outcome: "ok", code: undefined },
         { tool: "validate_report", outcome: "error", code: "request-invalid" },
+        { tool: "start_job", outcome: "ok", code: undefined },
       ],
     );
+    assert.equal(calls[2]?.jobId, jobId);
     assert.ok(!running.stderr.includes("secret-title"));
   } finally {
     await client.close();
@@ -116,6 +120,49 @@ test("counts a render against the caller's jobs before it starts, and names the 
     assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
   } finally {
     await client.close();
+    await running.server.close();
+  }
+});
+
+test("leaves no job when the stored PDFs have no room for a render's PDF", async () => {
+  const running = await started({
+    PAGESTONE_JOBS_MAX_PER_OWNER: "1",
+    PAGESTONE_JOBS_MAX_STORED_BYTES: "4",
+  });
+  const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+  try {
+    for (const attempt of [1, 2]) {
+      const refused = await call(client, "render_report", { request: invoice() });
+      assert.equal(
+        refused.data?.["code"],
+        "jobs-store-full",
+        `${String(attempt)}: ${refused.text}`,
+      );
+    }
+  } finally {
+    await client.close();
+    await running.server.close();
+  }
+});
+
+test("answers subscriptions/listen with an error instead of a stream that stays open", async () => {
+  const running = await started();
+  try {
+    const answer = await fetch(new URL("/mcp", running.server.url), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "subscriptions/listen", params: {} }),
+      signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(answer.status, 200);
+    const reply = (await answer.json()) as { id: number; error: { code: number } };
+    assert.equal(reply.id, 7);
+    assert.equal(reply.error.code, -32601);
+  } finally {
     await running.server.close();
   }
 });

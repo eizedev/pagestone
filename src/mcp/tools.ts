@@ -92,7 +92,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   render_report: {
     title: "Render a report to PDF",
     description:
-      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do. Where the server has jobs, the PDF is kept as a finished job that counts against your jobs until it expires: its jobId is in the result, and cancel_job removes it once the user has the PDF.",
+      "Renders a render request to a PDF within the time limit of a synchronous render, and returns a link to the PDF with its size. A report too large for the limit fails with job-timeout; its hint says what to do. Where the server has jobs, the PDF is kept as a finished job that counts against your jobs until it expires: its jobId is in the result. cancel_job removes it, and its link with it: call it only once the user says they have the PDF.",
     input: object({ request: REQUEST }, ["request"]),
     output: PDF,
     readOnly: false,
@@ -103,7 +103,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   start_job: {
     title: "Start a render job",
     description:
-      "Starts a render request as a job, for a large report: it renders without a waiting call. Returns the job's status; ask get_job for it until it has finished.",
+      "Starts a render request as a job, for a large report: it renders without a waiting call. Returns the job's status; ask get_job for it every few seconds until it has finished.",
     input: object({ request: REQUEST }, ["request"]),
     output: JOB,
     readOnly: false,
@@ -114,7 +114,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   get_job: {
     title: "Ask for a job",
     description:
-      "Returns the status of a job you started, and a link to its PDF once it succeeded.",
+      "Returns the status of a job you started, and a link to its PDF once it succeeded. Each call makes a new link, and a job keeps only its three newest: give the user the newest.",
     input: object({ jobId: JOB_ID }, ["jobId"]),
     output: JOB,
     readOnly: true,
@@ -125,7 +125,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   cancel_job: {
     title: "Cancel a job",
     description:
-      "Cancels a job that waits or renders, or removes a finished job with its PDF. Returns which of the two it did.",
+      "Cancels a job that waits or renders, or removes a finished job with its PDF. Returns which of the two it did. A cancelled job still counts against your jobs until it expires or a second cancel_job removes it.",
     input: object({ jobId: JOB_ID }, ["jobId"]),
     output: object({ id: { type: "string" }, done: { enum: ["cancelled", "removed"] } }, [
       "id",
@@ -139,7 +139,7 @@ export const TOOLS: Readonly<Record<string, ToolDefinition>> = {
   get_schema: {
     title: "Get a schema",
     description:
-      "Returns the JSON Schema of the render request, the report or the design tokens, or with block the part of the report schema for one block type, such as table or chart.",
+      "Returns the JSON Schema of the render request, the report or the design tokens, or with block the part of the report schema for one block type, such as table or chart. The request schema refers to the report and tokens schemas: ask for each document by name.",
     input: object(
       {
         document: { enum: Object.keys(SCHEMA_DOCUMENTS) },

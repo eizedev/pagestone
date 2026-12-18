@@ -6,11 +6,11 @@
 // sessions answers. A call ends when its caller goes away or cancels it with
 // notifications/cancelled, and its render with it, so its place in the wait list comes free.
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { Readable } from "node:stream";
+import { pipeline, Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import { packageVersion } from "../../engine/index.ts";
 import { createMcpHttp, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
-import { COMMON_HEADERS } from "../answer.ts";
+import { COMMON_HEADERS, json } from "../answer.ts";
 import { readBody } from "../body.ts";
 import { busy, HttpProblem } from "../problem.ts";
 import { retryAfter } from "../render-times.ts";
@@ -88,6 +88,13 @@ function parsed(bytes: Uint8Array): unknown {
   }
 }
 
+/** The method of a JSON-RPC message, or undefined for a batch or anything else. */
+function methodOf(message: unknown): unknown {
+  return typeof message === "object" && message !== null && !Array.isArray(message)
+    ? (message as { method?: unknown }).method
+    : undefined;
+}
+
 /** The tool a tools/call names, for the log: only one of the tools' names, never the caller's text. */
 function toolOf(message: unknown): string | undefined {
   if (typeof message !== "object" || message === null) return undefined;
@@ -133,10 +140,17 @@ function write(response: ServerResponse, answer: Response): void {
     response.end();
     return;
   }
-  response.once("close", () => {
-    body.cancel().catch(() => undefined);
-  });
-  Readable.fromWeb(body as NodeReadableStream<Uint8Array>).pipe(response);
+  // pipeline ends the stream when the caller goes away, and takes its errors
+  pipeline(Readable.fromWeb(body as NodeReadableStream<Uint8Array>), response, () => undefined);
+}
+
+/**
+ * The answer to subscriptions/listen: this server has no events to send, and a stream that stays
+ * open would hold one of the endpoint's places for as long as its client keeps it.
+ */
+function noSubscriptions(response: ServerResponse, id: unknown): void {
+  const error = { code: -32601, message: "This server has no subscriptions." };
+  json(response, 200, { jsonrpc: "2.0", id: id ?? null, error });
 }
 
 /** Registers the call `key` as running until its answer is written or its caller left. */
@@ -153,6 +167,8 @@ function register(
 }
 
 const post: Handler = async (message, response, routes, { said }) => {
+  // a caller that left during the sign-in is not counted: its close came before any listener
+  if (message.destroyed || response.destroyed) return;
   const mount = mountOf(routes);
   admitRequest(mount, routes, response);
   const gone = new AbortController();
@@ -161,6 +177,10 @@ const post: Handler = async (message, response, routes, { said }) => {
   });
   const bytes = await readBody(message, routes.settings.requestBytes + ENVELOPE_BYTES);
   const body = parsed(bytes);
+  if (methodOf(body) === "subscriptions/listen") {
+    noSubscriptions(response, requestId(body));
+    return;
+  }
   const owner = routes.ownerOf(said);
   const address = message.socket.remoteAddress;
   const cancels = callKey(owner, address, cancelledId(body));
@@ -175,6 +195,9 @@ const post: Handler = async (message, response, routes, { said }) => {
     signal: gone.signal,
     failed: (code) => {
       said.code = code;
+    },
+    reached: (jobId) => {
+      said.jobId = jobId;
     },
   });
   const info = {

@@ -121,9 +121,9 @@ for any other reason, such as a missing browser. A failed download exits with 4 
 
 ## Errors
 
-Errors go to standard error; standard output carries only the PDF. No error shows a stack trace.
-As text, an error names its code in parentheses, the place in the request where it knows one, and a
-hint:
+Errors go to standard error; standard output carries only the PDF, or for `mcp` the protocol. No
+error shows a stack trace. As text, an error names its code in parentheses, the place in the request
+where it knows one, and a hint:
 
 ```text
 pagestone: request.json is not a valid render request. (request-invalid)
