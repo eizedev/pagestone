@@ -161,8 +161,9 @@ export async function rejectsWith(promise: Promise<unknown>, code: string): Prom
 /**
  * How long a test's browser may take to start. npm test runs the test files in parallel, and many
  * of them start browsers; on a loaded machine a start has taken longer than the engine's default of
- * 30 s, and then failed with launch instead of what the test checks. It leaves the test runner's
- * 60 s per test room for the check, the close and the removal of the browser's folder.
+ * 30 s, and then failed with launch instead of what the test checks. The limit holds per start; in
+ * a test with one start it leaves the runner's 60 s per test room for the check, the close and the
+ * removal of the browser's folder.
  */
 const LOADED_START_MS = 45_000;
 
