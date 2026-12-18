@@ -2,17 +2,30 @@
 // environment variable and the docs page that gives its reason. The limits of a render are whole
 // numbers; the server's own settings (its port, address and whether it may listen without
 // sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
-// docs are each one of a few words; the API tokens (#34) are a list, set only in the configuration
-// file, since a list does not fit a variable. The webhooks' key files and hosts (#36) are lists of
-// plain names, which a variable separates. The check of what an operator set (check.ts) and the
-// reference page (scripts/settings.ts writes docs/reference/configuration.md) are made from it, so
-// they cannot drift apart. The defaults are the engine's own tables, so a default is defined once.
-// What a ceiling is, and that none is measured yet (#237): the page.
-import { isIP } from "node:net";
-import { isAbsolute } from "node:path";
+// docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
+// lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
+// key files and hosts (#36) are lists of plain names, which a variable separates. The check of
+// what an operator set (check.ts) and the reference page (scripts/settings.ts writes
+// docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
+// the engine's own tables, so a default is defined once. What a ceiling is, and that none is
+// measured yet (#237): the page.
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
+import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
+import { REQUEST_BYTES } from "../data/sets.ts";
+import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
+import type { RenderOptions } from "../render.ts";
+import type { IssuerEntry } from "../auth/issuers.ts";
+import type { TokenEntry } from "../auth/tokens.ts";
+import type {
+  ChoiceSetting,
+  IntegerSetting,
+  NamesSetting,
+  Setting,
+  SettingValue,
+} from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -20,11 +33,6 @@ import {
   WEBHOOK_DOCS,
   type WebhookSettings,
 } from "./webhooks.ts";
-import { REQUEST_BYTES } from "../data/sets.ts";
-import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
-import type { RenderOptions } from "../render.ts";
-import type { TokenEntry } from "../auth/tokens.ts";
-import type { ChoiceSetting, IntegerSetting, ListSetting, Setting, SettingValue } from "./kinds.ts";
 
 export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 
@@ -34,6 +42,8 @@ export interface Settings {
   readonly requestBytes: number;
   /** The most milliseconds one render may take. */
   readonly jobTimeoutMs: number;
+  /** The most milliseconds the browser may take to start and pass its check. */
+  readonly browserStartMs: number;
   readonly budget: PrintBudget;
   /**
    * Only the block limits the operator set. A template's own block limits apply where the operator
@@ -57,29 +67,17 @@ export interface Settings {
   readonly webhooks: WebhookSettings;
 }
 
-/** How the REST server signs callers in (docs/reference/tokens.md). */
+/**
+ * How the REST server signs callers in (docs/reference/tokens.md). It has sign-in once tokens or
+ * issuers are set, even as an empty list, which lets no caller in.
+ */
 interface AuthSettings {
-  /**
-   * The static API tokens, or null when none are set: the server then has no sign-in. An empty
-   * list is sign-in without a token, so every route but the open ones answers 401.
-   */
+  /** The static API tokens, or null when none are set. */
   readonly tokens: readonly TokenEntry[] | null;
-}
-
-/** The jobs of the REST server: their time, how long a result is kept, and where, and how many. */
-export interface JobSettings {
-  /** The most milliseconds one job may render, from the moment it starts. */
-  readonly timeoutMs: number;
-  /** How long a finished job and its PDF are kept, from the moment it finished. */
-  readonly ttlMs: number;
-  /** The folder of the PDFs, absolute; empty for one under the system's temporary folder. */
-  readonly dir: string;
-  /** Jobs that wait for a place to render. */
-  readonly maxQueued: number;
-  /** The bytes of all stored PDFs together. */
-  readonly maxStoredBytes: number;
-  /** Jobs one owner holds at a time, whatever their state. */
-  readonly maxPerOwner: number;
+  /** The OpenID Connect issuers whose access tokens sign in, or null when none are set. */
+  readonly issuers: readonly IssuerEntry[] | null;
+  /** Plain http to an issuer on a loopback address: for a test issuer only. */
+  readonly allowInsecureIssuers: boolean;
 }
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -230,47 +228,9 @@ const choice = (
 ): ChoiceSetting =>
   Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
-/** The longest host name DNS allows. */
-const HOST_LENGTH = 253;
-
-/** Whether `value` names a host: an IP address, or a host name of letters, digits, hyphens and dots. */
-export function isHost(value: string): boolean {
-  if (isIP(value) !== 0) return true;
-  return (
-    value.length <= HOST_LENGTH &&
-    /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$/i.test(value)
-  );
-}
-
-/**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
- * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
- * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
- * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
- * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
- * at the limit of the PDF check. In the container image they are in its temporary folder, which
- * is memory, so they count against the container's memory limit.
- */
-const JOB_DEFAULTS: JobSettings = {
-  timeoutMs: 5 * JOB_LIMITS.timeoutMs,
-  ttlMs: 60 * 60 * 1000,
-  dir: "",
-  maxQueued: 20,
-  maxStoredBytes: 256 * 1024 * 1024,
-  maxPerOwner: 10,
-};
-
-/** Where the jobs' settings are explained. */
-const JOBS_DOCS = "reference/rest-api.md#jobs";
-
-/** The longest path most file systems take (PATH_MAX on Linux). */
-const PATH_LENGTH = 4096;
-
-/** Whether `value` is the absolute path of a folder, without a control character. */
-export function isFolder(value: string): boolean {
-  // eslint-disable-next-line no-control-regex -- a control character is what is refused
-  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
-}
+/** The list `auth.<kind>` of the sign-in, set only in the file. */
+const list = (kind: "tokens" | "issuers", docs: string): Setting =>
+  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
@@ -280,9 +240,9 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
 };
 
 /** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
-const list = (key: string, of: ListSetting["of"], max: number): ListSetting =>
+const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =>
   Object.freeze({
-    kind: "list",
+    kind: "names",
     key,
     variable: variableOf(key),
     default: Object.freeze([]),
@@ -302,6 +262,13 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   setting(
     `${GROUP}.jobTimeoutMs`,
     JOB_LIMITS.timeoutMs,
+    1,
+    "concepts/index.md#the-time-limit-of-a-render",
+    TIMEOUT_BOUND,
+  ),
+  setting(
+    `${GROUP}.browserStartMs`,
+    BROWSER_START_TIMEOUT_MS,
     1,
     "concepts/index.md#the-time-limit-of-a-render",
     TIMEOUT_BOUND,
@@ -375,14 +342,16 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: WEBHOOK_DEFAULTS.enabled,
     docs: WEBHOOK_DOCS,
   }),
-  list("webhooks.keyFiles", "path", MAX_KEY_FILES),
-  list("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
+  names("webhooks.keyFiles", "path", MAX_KEY_FILES),
+  names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
+  list("tokens", "reference/tokens.md"),
+  list("issuers", "reference/tokens.md#openid-connect"),
   Object.freeze({
-    kind: "tokens",
-    key: "auth.tokens",
+    kind: "boolean",
+    key: "auth.allowInsecureIssuers",
     variable: null,
-    default: null,
-    docs: "reference/tokens.md",
+    default: false,
+    docs: "reference/tokens.md#a-test-issuer",
   }),
 ]);
 
@@ -408,7 +377,11 @@ export function settingsWith(values: SettingValues = {}): Settings {
       Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
     ) as { readonly [K in keyof T]: T[K] };
   return Object.freeze({
-    ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
+    ...group("limits", {
+      requestBytes: REQUEST_BYTES,
+      jobTimeoutMs: JOB_LIMITS.timeoutMs,
+      browserStartMs: BROWSER_START_TIMEOUT_MS,
+    }),
     budget: group("limits.budget", PRINT_BUDGET),
     blockLimits: Object.freeze(
       Object.fromEntries(
@@ -425,6 +398,8 @@ export function settingsWith(values: SettingValues = {}): Settings {
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
+      issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
+      allowInsecureIssuers: all["auth.allowInsecureIssuers"] as boolean,
     }),
   });
 }

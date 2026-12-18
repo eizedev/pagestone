@@ -24,6 +24,16 @@ updates:
       # Node.js follows .node-version, raised by hand with it (test/repository/node-version.test.ts)
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+  # the Authentik of the sign-in check (test/authentik/compose.yaml), pinned by digest
+  - package-ecosystem: "docker-compose"
+    directory: "/test/authentik"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "test(deps)"
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

@@ -73,7 +73,8 @@ slot. The `started` line names the number as `slots`, and where it came from as 
 `setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
 two CPUs gets two.
 
-A caller is the name of the [token](tokens.md) a request signed in with, or its address on a server without
+A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
+subject of its [access token](tokens.md#openid-connect), or its address on a server without
 sign-in. Behind a proxy without sign-in, every request comes from the proxy's address: raise
 `limits.concurrency.waitPerCaller` to `limits.concurrency.waitList` there. The server does not
 trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's.
@@ -163,7 +164,8 @@ The line of a request adds:
 | `traceId` | 32 hex characters: the trace id of a valid W3C `traceparent` header, else a new one |
 | `address` | The socket's peer, unless `log.address` is `off` |
 | `route` | The route it reached, such as `POST /v1/render` or `GET /v1/jobs/{id}`. A request that reached none has no `route` |
-| `token` | The name of the [token](tokens.md) it signed in with, on a server with sign-in, also on a 403; never the token or its hash |
+| `token` | The name of the static [token](tokens.md) it signed in with, on a server with sign-in, also on a 403; never the token or its hash |
+| `issuer`, `subject` | The issuer and the subject (`sub`) of the [access token](tokens.md#openid-connect) it signed in with, also on a 403; never the token. Some providers put an e-mail address in `sub`, which makes it personal data |
 | `jobId` | The [job](rest-api.md#jobs) the request created or reached, once it is the caller's: an id that names no job of the caller is not logged |
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
 | `outcome` | `ok` below 400, else `error` |
@@ -180,10 +182,12 @@ characters.
 | `event` | When |
 | --- | --- |
 | `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), and its [capacity](#capacity): `slots`, `slotsFrom` and `waitList` |
-| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
+| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `token_expired` | At the start, at `warn`: a configured token has expired (`token`, its name). It gets 401 until its entry is removed or renewed |
+| `issuer_loaded` | At `info`: the keys of an [issuer](tokens.md#the-issuers-keys) are read for the first time (`issuer`, `keys`, their number) |
+| `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |
 | `request` | A request that reached a route |
 | `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code` on a failure, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId` |
 | `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |

@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { releaseTsc, VENDORED } from "../../scripts/build.ts";
 import { packProblems } from "../../scripts/stage-package.ts";
 import { VENDORED_ECHARTS } from "../../src/engine/charts/echarts/library.ts";
+import { plainNames } from "../../src/engine/charts/echarts/plain-names.ts";
 import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -109,6 +110,15 @@ test("the package carries Mermaid's and ECharts' builds with their licences, whe
     const engineReads = fileURLToPath(carried).replace(fileURLToPath(root), "");
     assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
   }
+});
+
+test("the package's copy of ECharts' build keys its LRU caches with plain names", () => {
+  const echarts = VENDORED.find(({ to }) => to.endsWith("/echarts.esm.min.mjs"));
+  assert.equal(echarts?.patch, plainNames);
+  const source = readFileSync(new URL(`node_modules/${echarts.from}`, root), "utf8");
+  const copy = echarts.patch(source);
+  assert.ok(!copy.includes("this._map={}"));
+  assert.equal(copy.split("this._map=Object.create(null)").length - 1, 2);
 });
 
 test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {

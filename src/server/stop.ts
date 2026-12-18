@@ -1,4 +1,5 @@
-// The stop of a listening server (start.ts): it takes no new connection, lets the requests that
+// The stop of a listening server (start.ts): it stops reading the issuers' keys, takes no new
+// connection, lets the requests that
 // run finish within the time limit, ends the webhooks' deliveries and the jobs, then closes the
 // browser.
 import type { Server } from "node:http";
@@ -15,11 +16,18 @@ const STOP_GRACE_MS = 5000;
  */
 export function stopper(
   server: Server,
-  { engine, jobs, webhooks, log }: Pick<Routes, "engine" | "jobs" | "webhooks" | "log">,
+  {
+    engine,
+    jobs,
+    webhooks,
+    log,
+    signIn,
+  }: Pick<Routes, "engine" | "jobs" | "webhooks" | "log" | "signIn">,
   limit: number,
 ): () => Promise<void> {
   let closing: Promise<void> | undefined;
   const stop = async () => {
+    signIn?.issuers?.close();
     const closed = new Promise<void>((resolve) => {
       server.close(() => {
         resolve();

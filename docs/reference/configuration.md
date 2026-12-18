@@ -71,6 +71,7 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | --- | --- | --- | --- | --- | --- |
 | `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-size-of-a-request) |
 | `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest timer Node.js keeps | [why](../concepts/index.md#the-time-limit-of-a-render) |
+| `limits.browserStartMs` | `PAGESTONE_LIMITS_BROWSER_START_MS` | 30,000 (30 s) | 1 to 2,147,483,647 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest timer Node.js keeps | [why](../concepts/index.md#the-time-limit-of-a-render) |
 | `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
 | `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
@@ -178,11 +179,14 @@ each setting, and `server.publicUrl` above.
 
 <!-- End of the written table. -->
 
-## The server's tokens
+## The server's sign-in
 
-`auth.tokens` is the list of tokens the REST server signs callers in with. It has no variable and
-no default: it is set only in the configuration file, and without it the server has no sign-in.
-Its entries and how to make them: [tokens](tokens.md#the-entries).
+`auth.tokens` is the list of static tokens the REST server signs callers in with, and
+`auth.issuers` the list of OpenID Connect issuers whose access tokens it takes. Neither has a
+variable or a default: they are set only in the configuration file, and without both the server
+has no sign-in. Their entries: [tokens](tokens.md#the-entries) and
+[issuers](tokens.md#openid-connect). `auth.allowInsecureIssuers`, also only in the file, allows a
+[test issuer](tokens.md#a-test-issuer) on plain `http`; it is `false` by default.
 
 ## Checked before the start
 

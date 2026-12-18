@@ -24,7 +24,14 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
-import { expiredTokens, signInOf, type SignIn } from "./auth.ts";
+import {
+  type SignIn,
+  callerOf,
+  expiredTokens,
+  ownerOf,
+  readyOf,
+  signInOf,
+} from "./auth/sign-in.ts";
 import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
@@ -32,8 +39,7 @@ import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
-import type { ReadyState } from "./readiness.ts";
-import type { Said } from "./requests.ts";
+import { startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { stopper } from "./stop.ts";
@@ -46,12 +52,6 @@ import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
-
-/** The owner of every job on a server without sign-in: the job id is the secret. */
-const ANYONE = "anyone";
-
-/** The owner of a request's jobs: the name of the token it signed in with, or without sign-in ANYONE. */
-const ownerOf = (said: Said) => (said.caller === undefined ? ANYONE : `token:${said.caller}`);
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -157,12 +157,14 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
-  const signIn = signInOf(settings.auth.tokens);
+  const signIn = signInOf(settings.auth, log);
+  if (signIn !== undefined && "problem" in signIn)
+    return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
   if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     return refuse(
       `it has no sign-in, and ${host} may be reached from other machines. ` +
-        "Set auth.tokens, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
+        "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
@@ -251,11 +253,9 @@ function routesOf(
     jobs,
     webhooks,
     ownerOf,
-    // without sign-in, callers take their turns by address
-    callerOf: (message, said) =>
-      said.caller === undefined ? (message.socket.remoteAddress ?? ANYONE) : ownerOf(said),
+    callerOf,
     ready,
-    openapi: openApiDocument(branding, signIn !== undefined, {
+    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
       docs: docs !== undefined,
       webhooks: webhooks !== undefined,
     }),
@@ -312,8 +312,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const { settings, log } = config;
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
-  const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false, stopping: false };
+  const engine =
+    options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings.concurrency);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
   const server = createServer((message, response) => {
@@ -340,6 +341,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await stop().catch(() => undefined);
     return code;
   }
+  // the issuers are read once the server listens, so a server that cannot start asks none
+  config.signIn?.issuers?.start();
   const url = urlOf(server);
   const { level, address } = settings.log;
   const fields = {

@@ -1,6 +1,7 @@
 // The kinds of the operator's settings: what each kind holds, its default and its environment
 // variable. The table of every setting is settings.ts, which checks nothing; check.ts checks a value
 // of each kind.
+import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 
 /** What every setting has, whatever its kind. */
@@ -31,10 +32,9 @@ export interface IntegerSetting extends SettingBase {
   readonly maxReason: string | null;
 }
 
-/** A setting that is true or false. */
+/** A setting that is true or false; one of auth, set only in the file, has no variable. */
 interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
-  readonly variable: string;
   readonly default: boolean;
 }
 
@@ -45,9 +45,12 @@ interface HostSetting extends SettingBase {
   readonly default: string;
 }
 
-/** The list of static API tokens: only in the file, and without a default, which means no sign-in. */
-interface TokensSetting extends SettingBase {
-  readonly kind: "tokens";
+/**
+ * A list of the sign-in: the static API tokens or the OpenID Connect issuers. Only in the file,
+ * and without a default: without both, the server has no sign-in.
+ */
+interface SignInListSetting extends SettingBase {
+  readonly kind: "tokens" | "issuers";
   readonly variable: null;
   readonly default: null;
 }
@@ -74,8 +77,8 @@ export interface ChoiceSetting extends SettingBase {
  * A setting that is a list of absolute paths or of host names. A variable separates them: paths by
  * the system's path delimiter, as PATH does, host names by commas.
  */
-export interface ListSetting extends SettingBase {
-  readonly kind: "list";
+export interface NamesSetting extends SettingBase {
+  readonly kind: "names";
   readonly variable: string;
   readonly default: readonly string[];
   readonly of: "path" | "host";
@@ -96,9 +99,10 @@ export type Setting =
   | HostSetting
   | FolderSetting
   | ChoiceSetting
-  | TokensSetting
-  | ListSetting
+  | SignInListSetting
+  | NamesSetting
   | UrlSetting;
 
 /** The value of a setting, of its kind. */
-export type SettingValue = number | boolean | string | readonly string[] | readonly TokenEntry[];
+export type SettingValue =
+  number | boolean | string | readonly string[] | readonly TokenEntry[] | readonly IssuerEntry[];

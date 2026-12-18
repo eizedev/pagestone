@@ -38,7 +38,7 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
       return { type: "string" };
     case "choice":
       return { type: "string", enum: setting.values, default: setting.default };
-    case "list":
+    case "names":
       return {
         type: "array",
         maxItems: setting.max,
@@ -55,8 +55,8 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
 
 test("holds every setting with its kind, range and default, nested as its key", () => {
   for (const setting of SETTINGS) {
-    // the list of tokens has a test of its own, below
-    if (setting.kind === "tokens") continue;
+    // the lists of tokens and issuers have tests of their own, below
+    if (setting.kind === "tokens" || setting.kind === "issuers") continue;
     assert.deepEqual(
       { ...nodeOf(setting.key), description: undefined },
       { ...expectedOf(setting), description: undefined },
@@ -102,5 +102,35 @@ test("takes the token entries the check takes, and refuses those it refuses", ()
   ]) {
     assert.equal(valid(file(tokens)), false, JSON.stringify(tokens));
     assert.notDeepEqual(settingsFromObject(file(tokens), "config.json").problems, []);
+  }
+});
+
+test("takes the issuer entries the check takes, and refuses those it refuses", () => {
+  const entry = {
+    issuer: "https://auth.example.org/application/o/pagestone/",
+    audience: "pagestone",
+    scopes: { claim: "groups", map: { "report-writers": ["render"], staff: [] } },
+  };
+  const file = (issuers: unknown) => ({ auth: { issuers } });
+  const map = (value: unknown) => ({ ...entry, scopes: { claim: "groups", map: value } });
+  for (const issuers of [[], [entry], [{ ...entry, issuer: "http://127.0.0.1:9000/" }]]) {
+    assert.ok(valid(file(issuers)), JSON.stringify(issuers));
+    assert.deepEqual(settingsFromObject(file(issuers), "config.json").problems, []);
+  }
+  for (const issuers of [
+    [{ ...entry, issuer: "auth.example.org" }],
+    [{ ...entry, issuer: "ftp://auth.example.org/" }],
+    [{ ...entry, audience: "" }],
+    [{ ...entry, keys: [] }],
+    [{ ...entry, scopes: { claim: "groups" } }],
+    [{ ...entry, scopes: { claim: "", map: {} } }],
+    [map({ admins: ["admin"] })],
+    [map({ admins: ["render", "render"] })],
+    [map({ admins: "render" })],
+    [map(Object.fromEntries(Array.from({ length: 101 }, (_, i) => [String(i), []])))],
+    Array.from({ length: 11 }, (_, i) => ({ ...entry, issuer: `https://a.example/${String(i)}/` })),
+  ]) {
+    assert.equal(valid(file(issuers)), false, JSON.stringify(issuers).slice(0, 80));
+    assert.notDeepEqual(settingsFromObject(file(issuers), "config.json").problems, []);
   }
 });
