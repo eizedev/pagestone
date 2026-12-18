@@ -4,18 +4,19 @@
 // flow-narrow.ts draws the same parts from top to bottom for phones.
 import type { DocImage } from "../doc-images.ts";
 import {
+  box,
   callRows,
-  engineLines,
+  engineWithSandbox,
   FLOW_TITLE,
   heading as partHeading,
+  intoSenders,
   lines,
   pdfIcon,
-  sandbox,
   SENDER_LIST,
   SUB,
 } from "./flow-parts.ts";
 import type { Palette } from "./palette.ts";
-import { head, path, rect, stroke, text } from "./svg.ts";
+import { head, path, stroke, text } from "./svg.ts";
 
 const TOP = 40;
 const BOTTOM = 300;
@@ -49,7 +50,7 @@ function senders(c: Palette): string[] {
       const y = middle - SENDERS.height / 2;
       const right = SENDERS.x + SENDERS.width;
       return [
-        rect({ ...SENDERS, y, radius: 10, fill: c.bg, stroke: c.line }),
+        box({ ...SENDERS, y }, c),
         lines(title, sub, SENDERS.x + 16, y + 33, c),
         stroke(
           middle === MIDDLE
@@ -66,11 +67,11 @@ function senders(c: Palette): string[] {
 
 /** The one call: data and text, the report schema and the design tokens. */
 function call(c: Palette): string[] {
-  const box = { ...CALL, y: TOP, height: BOTTOM - TOP };
+  const area = { ...CALL, y: TOP, height: BOTTOM - TOP };
   return [
     heading("One call", CALL.x, c),
-    rect({ ...box, radius: 10, fill: c.bg, stroke: c.line }),
-    ...callRows(box, c),
+    box(area, c),
+    ...callRows(area, c),
     stroke(path`M${CALL.x + CALL.width} ${MIDDLE} H${ENGINE.x - 4}`, c.sub),
     head(ENGINE.x - 2, MIDDLE, "right", c.sub),
   ];
@@ -78,23 +79,8 @@ function call(c: Palette): string[] {
 
 /** The engine, with the sandboxed Chromium that prints inside it. */
 function engine(c: Palette): string[] {
-  const x = SANDBOX.x + SANDBOX.width / 2;
-  return [
-    heading("Pagestone", ENGINE.x, c),
-    rect({
-      ...ENGINE,
-      y: TOP,
-      height: BOTTOM - TOP,
-      radius: 12,
-      fill: c.bg,
-      stroke: c.blue,
-      strokeWidth: 2,
-    }),
-    ...engineLines(ENGINE.x + 16, TOP + 33, c),
-    stroke(path`M${x} ${TOP + 86} V${SANDBOX.y - 4}`, c.sub),
-    head(x, SANDBOX.y - 2, "down", c.sub),
-    ...sandbox(SANDBOX, c),
-  ];
+  const area = { ...ENGINE, y: TOP, height: BOTTOM - TOP };
+  return [heading("Pagestone", ENGINE.x, c), ...engineWithSandbox(area, TOP + 33, SANDBOX, c)];
 }
 
 /** The finished PDF, with the arrow from the sandbox. */
@@ -114,10 +100,12 @@ function wayBack(c: Palette): string[] {
   const centre = x + w / 2;
   return [
     stroke(path`M${centre} ${y + h + 8} V${BACK} H${RAIL} V${senderMiddle(0)}`, c.sub),
-    ...SENDER_LIST.flatMap((_, i) => [
-      stroke(path`M${RAIL} ${senderMiddle(i)} H${SENDERS.x - 6}`, c.sub),
-      head(SENDERS.x - 2, senderMiddle(i), "right", c.sub),
-    ]),
+    ...intoSenders(
+      RAIL,
+      SENDERS.x,
+      SENDER_LIST.map((_, i) => senderMiddle(i)),
+      c,
+    ),
     text("The PDF goes back to the sender that made the call", {
       x: (SENDERS.x + centre) / 2,
       y: BACK + 22,

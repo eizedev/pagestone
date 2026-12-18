@@ -219,6 +219,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The flow diagram on the README and the docs start page is readable on phones. On a screen up to
+  860 pixels wide, a narrow layout from top to bottom takes its place. Its smallest text stays above
+  12 pixels on a phone 375 pixels wide, where the wide layout shrank it to about 5
+  ([#68](https://github.com/eizedev/pagestone/issues/68)).
 - A report of many blocks stops at the render's time limit. Before, each table, pivot or other
   block rendered without a break, so a report of hundreds of tables over a large data set held the
   thread far past the limit and failed only afterwards. Now the render stops at the next block,

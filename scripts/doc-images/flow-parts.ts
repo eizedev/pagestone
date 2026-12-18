@@ -2,10 +2,10 @@
 // one for phones, from top to bottom. Each part is drawn at the position it is given, so the two
 // layouts differ only in where the parts go and how the arrows run between them.
 import type { Palette } from "./palette.ts";
-import { closed, polygon, rect, stroke, text } from "./svg.ts";
+import { closed, head, path, polygon, rect, stroke, text } from "./svg.ts";
 
 /** The text sizes: a box's title and its quieter second line. */
-export const TITLE = 16;
+const TITLE = 16;
 export const SUB = 13.5;
 
 /** One sentence for both diagrams: their SVG title and the alt text where they are shown. */
@@ -18,6 +18,19 @@ export interface Area {
   y: number;
   width: number;
   height: number;
+}
+
+/** A box: a sender or the one call. */
+export function box(area: Area, c: Palette): string {
+  return rect({ ...area, radius: 10, fill: c.bg, stroke: c.line });
+}
+
+/** The arrows of the way back from a rail at `rail` into the boxes whose left edge is `left`. */
+export function intoSenders(rail: number, left: number, middles: number[], c: Palette): string[] {
+  return middles.flatMap((middle) => [
+    stroke(path`M${rail} ${middle} H${left - 6}`, c.sub),
+    head(left - 2, middle, "right", c.sub),
+  ]);
 }
 
 /** A part's heading above its boxes. */
@@ -60,21 +73,23 @@ export function callRows(box: Area, c: Palette): string[] {
   });
 }
 
-/** The engine's three lines, the first baseline at `y`. */
-export function engineLines(x: number, y: number, c: Palette): string[] {
+/**
+ * The engine: its box, its three lines from the baseline `top`, and the arrow down into the
+ * sandbox with the Chromium that prints in it.
+ */
+export function engineWithSandbox(engine: Area, top: number, sandbox: Area, c: Palette): string[] {
+  const x = engine.x + 16;
+  const middle = sandbox.x + sandbox.width / 2;
   return [
-    text("Engine", { x, y, size: TITLE, weight: 600, fill: c.text }),
-    text("lays out the blocks", { x, y: y + 21, size: SUB, fill: c.sub }),
-    text("draws charts and diagrams", { x, y: y + 41, size: SUB, fill: c.sub }),
-  ];
-}
-
-/** The sandbox with the Chromium that prints in it. */
-export function sandbox(box: Area, c: Palette): string[] {
-  return [
-    rect({ ...box, radius: 8, stroke: c.sub, dash: "5 4" }),
-    lines("Chromium", "headless, sandboxed", box.x + 16, box.y + 34, c),
-    text("prints the PDF", { x: box.x + 16, y: box.y + 75, size: SUB, fill: c.sub }),
+    rect({ ...engine, radius: 12, fill: c.bg, stroke: c.blue, strokeWidth: 2 }),
+    text("Engine", { x, y: top, size: TITLE, weight: 600, fill: c.text }),
+    text("lays out the blocks", { x, y: top + 21, size: SUB, fill: c.sub }),
+    text("draws charts and diagrams", { x, y: top + 41, size: SUB, fill: c.sub }),
+    stroke(path`M${middle} ${top + 53} V${sandbox.y - 4}`, c.sub),
+    head(middle, sandbox.y - 2, "down", c.sub),
+    rect({ ...sandbox, radius: 8, stroke: c.sub, dash: "5 4" }),
+    lines("Chromium", "headless, sandboxed", sandbox.x + 16, sandbox.y + 34, c),
+    text("prints the PDF", { x: sandbox.x + 16, y: sandbox.y + 75, size: SUB, fill: c.sub }),
   ];
 }
 

@@ -33,7 +33,10 @@ test("each image comes light and dark in one fixed size", () => {
 });
 
 // Where an image is shown, its alt text is the image's title, word for word.
-const pages: Record<string, string[]> = { "README.md": ["flow"], "docs/index.md": ["flow"] };
+const pages: Record<string, string[]> = {
+  "README.md": ["flow", "flow-narrow"],
+  "docs/index.md": ["flow", "flow-narrow"],
+};
 
 for (const [page, names] of Object.entries(pages)) {
   test(`${page} shows its doc images, light and dark, with the image's title as alt text`, () => {
