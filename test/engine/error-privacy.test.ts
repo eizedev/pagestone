@@ -4,13 +4,13 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import {
-  createChromiumEngine,
   describeError,
   renderPdf,
   validateRequest,
   type ChromiumEngine,
   type RenderOptions,
 } from "../../src/engine/index.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 /** A value no message would hold by chance. */
 const MARKER = "Zq7mkR";
@@ -104,7 +104,7 @@ const CASES: Record<
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();

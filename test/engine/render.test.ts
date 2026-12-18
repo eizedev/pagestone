@@ -5,7 +5,6 @@ import { after, before, suite, test } from "node:test";
 import {
   BlockError,
   checkRender,
-  createChromiumEngine,
   DataError,
   describeError,
   JobTimeoutError,
@@ -17,6 +16,7 @@ import {
   type PdfEngine,
   type RenderRequest,
 } from "../../src/engine/index.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 /** A request with a table of the data set `services`, which has no content of its own. */
 function request(table: object = {}): RenderRequest {
@@ -46,7 +46,7 @@ const CSV = new TextEncoder().encode("service,uptime\nMail,99.95\nWeb,99.99\n");
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();

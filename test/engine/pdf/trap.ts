@@ -127,16 +127,6 @@ export function pdfFacts(pdf: Uint8Array): { images: number; links: string[] } {
 /** A document that takes Chromium seconds to print: long enough for a test to act while it prints. */
 export const LARGE = `<!doctype html><html lang=en><title>T</title><table>${"<tr><td>row</td><td>value</td></tr>".repeat(40_000)}</table>`;
 
-/** What `find` returns once it is defined, checked every 10 ms for up to 4 s. */
-export async function until<T>(find: () => T | undefined, what: string): Promise<T> {
-  for (let tries = 0; tries < 400; tries += 1) {
-    const found = find();
-    if (found !== undefined) return found;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`waited in vain for ${what}`);
-}
-
 /** A temporary folder with files, removed by `remove`. */
 export function tempFiles(files: Record<string, string | Buffer>) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-test-"));
@@ -169,7 +159,7 @@ const LOADED_START_MS = 45_000;
 
 /** A Chromium engine with `options`, whose browser start fits a loaded machine. */
 export function testEngine(
-  options: ChromiumEngineOptions,
+  options: ChromiumEngineOptions = {},
 ): ReturnType<typeof createChromiumEngine> {
   return createChromiumEngine({ startTimeoutMs: LOADED_START_MS, ...options });
 }

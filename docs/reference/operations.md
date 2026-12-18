@@ -15,6 +15,13 @@ lines below.
 The format is pivotkit's ([its operations page](https://pivotkit.eize.dev/reference/operations/)), so one
 collector reads both.
 
+The print browser needs a host that allows user namespaces for its sandbox
+([the sandbox](../concepts/printing.md#the-sandbox),
+[what a container's host needs](../getting-started/container.md#what-the-host-needs)). Where the
+host does not, the server stops right after it starts, with an `error` line whose `code` is
+`sandbox`. The [problems page](problems.md#sandbox) says what to do, and `pagestone explain sandbox`
+prints the same.
+
 ## Settings { #settings }
 
 The three settings are in the [configuration](configuration.md#the-logs-settings), each as a key of
@@ -105,9 +112,12 @@ mean, so for a while more synchronous requests are refused when all slots are bu
 The workflow [`capacity.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/capacity.yml)
 measures the container image on GitHub's runners (ubuntu-24.04, cgroup v2), with the hardening of
 the Compose file. It limits the container to 1 CPU and 1 GiB, then to 2 CPUs and 2 GiB. Each
-scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over 88 pages, at the
-print budget's defaults. All requests come from one address, so ten callers are measured with
-`limits.concurrency.waitPerCaller` at 4. The medians of one run:
+scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over
+88 pages, at the print budget's defaults. All requests come from one address, so ten callers are
+measured with `limits.concurrency.waitPerCaller` at 4. The last two rows come from a later run:
+they send heatmaps of 10,000 cells instead, one as a render and 20 as a job, and ask `/healthz`
+every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) and 240 MiB
+(2 CPUs) in that run. The medians of each run:
 
 | | 1 CPU, 1 GiB | 2 CPUs, 2 GiB |
 | --- | --- | --- |
@@ -118,11 +128,14 @@ print budget's defaults. All requests come from one address, so ten callers are 
 | Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
 | One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
+| One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
+| 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory | 29.8 s, 1525 MiB, 1.3 s |
 
 A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
-The PDF of the report takes 301 KiB. Of these scenarios, nothing ran out of memory but the job
-five times as large in 1 GiB: the kernel ended a process of its render, the job failed, and the
-server went on.
+The PDF of the report takes 301 KiB. Nothing ran out of memory but the jobs past the budget's
+defaults in 1 GiB. The kernel ended a process of their render and the job failed, but the server
+went on and answered the job's status. A heatmap at the limit of one chart holds up the server while
+it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
 
 The workflow also renders pictures at and past the image budgets; the limits page has those numbers
 ([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
@@ -202,7 +215,7 @@ characters.
 | `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code`, `path` and `step` on a failure, as a request's line has them, the `warnings`' codes, and `ms` from its creation to its end. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId`. A [linked PDF](mcp.md#the-pdf) writes none: its request's line has the `jobId` |
 | `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
-| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
+| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `launch` or `sandbox`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
 The health probes `/healthz` and `/readyz` write no line.
 
