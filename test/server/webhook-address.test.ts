@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addressAllowed } from "../../src/server/webhooks/address.ts";
+import { addressAllowed, ownAddress } from "../../src/server/webhooks/address.ts";
 
 test("a webhook reaches public addresses", () => {
   for (const address of [
@@ -74,4 +74,12 @@ test("a text that is no IP address is refused", () => {
   for (const text of ["example.com", "", "999.1.1.1", "::g"]) {
     assert.equal(addressAllowed(text), false, text);
   }
+});
+
+test("nor an address of the server's own interfaces, such as its host's public address", () => {
+  const interfaces = ["198.51.100.7", "2001:db8:5::7"];
+  for (const address of ["198.51.100.7", "::ffff:198.51.100.7", "[2001:db8:5:0::7]"]) {
+    assert.equal(ownAddress(address, interfaces), true, address);
+  }
+  assert.equal(ownAddress("198.51.100.8", interfaces), false);
 });

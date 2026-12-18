@@ -127,7 +127,8 @@ test("with a list of hosts, only those hosts", async () => {
   try {
     const other = await createWith(running, "https://other.example.com/");
     assert.deepEqual(await problemOf(other), [422, "webhook-host-not-allowed"]);
-    assert.equal((await createWith(running, "https://HOOKS.example.com/pdf")).status, 202);
+    // in any case, and with the trailing dot of a fully qualified name
+    assert.equal((await createWith(running, "https://HOOKS.example.com./pdf")).status, 202);
   } finally {
     await running.server.close();
   }

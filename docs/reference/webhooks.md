@@ -32,7 +32,7 @@ The job's status shows its webhook, without the address:
 
 `state` is `pending` until the message is delivered, `delivered`, or `failed` once the delivery
 has ended without it ([deliveries](#deliveries)); `reason` then says why the last attempt failed,
-never what the receiver answered. A
+such as the receiver's status, never its body or its headers. A
 cancelled job sends no message, and its webhook shows `skipped`. Keep `endpointId`: you verify the
 message with it. Without a webhook, nothing changes: the caller polls the job's status.
 
@@ -122,11 +122,16 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
 
 ## What a webhook may reach
 
-A webhook never reaches the server's own network:
+A webhook never reaches the server's own host or private network:
 
 - **Refused addresses**: loopback, private and shared ranges, link-local, multicast, unspecified and
-  broadcast addresses, the cloud metadata addresses, and IPv6 forms that carry one of these IPv4
-  addresses (mapped, NAT64, 6to4, Teredo). No setting allows them.
+  broadcast addresses, and the cloud metadata addresses. So are the addresses of the server's own
+  network interfaces, and IPv6 forms that carry one of the refused IPv4 addresses (mapped, NAT64 on its
+  well-known prefixes, 6to4, Teredo). No setting allows them.
+- **What it can reach**: any public address, including other hosts of the operator's with public
+  addresses, and, when the server runs in a container, the public address of the host it runs on. On an IPv6
+  network whose DNS64 uses a prefix of its own, a name can carry a private IPv4 address in an
+  address that looks public. In each case, set `webhooks.allowedHosts`.
 - **Where it is checked**: in the connection's own DNS lookup, so a name that answers differently
   the second time cannot pass, and once more on the address the socket reached. A name with one
   refused address among others is refused. An IP address in the address is refused when the job
@@ -154,9 +159,9 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
   change takes a restart.
 - **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names (up to 256), written as an
-  address holds them: an international name in its `xn--` form. Without it, any host with a public
-  address, so any caller may have the server send up to 5 signed messages per job to any public
-  `https:` address.
+  address holds them: an international name in its `xn--` form. Without it, a webhook may reach any host with a public
+  address. So any caller may have the server send up to 5 signed messages per job to any public
+  `https:` address and port, and learn from the job's `reason` whether a port answered.
 - **`server.publicUrl`**: the address callers reach the server at, such as
   `https://reports.example.com`, with a path if a proxy serves it under one. Behind a proxy, only
   the operator knows it, so the server never builds it from a request's `Host` header.

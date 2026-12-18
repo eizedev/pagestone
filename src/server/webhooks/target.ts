@@ -7,7 +7,7 @@ import { isIP } from "node:net";
 import type { WebhookSettings } from "../../engine/index.ts";
 import { HttpProblem } from "../problem.ts";
 import type { JobWebhook } from "../jobs/store.ts";
-import { addressAllowed } from "./address.ts";
+import { reachable } from "./address.ts";
 import { endpointIdOf } from "./keys.ts";
 
 /** The header that names a job's webhook: neutral, as operators cannot rename it. */
@@ -33,7 +33,7 @@ function addressOf(text: string): URL {
     throw invalid("A webhook address may hold no user name or password.");
   }
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host) !== 0 && !addressAllowed(host)) {
+  if (isIP(host) !== 0 && !reachable(host)) {
     throw invalid("A webhook never reaches a private, loopback, link-local or metadata address.");
   }
   return url;
@@ -60,7 +60,9 @@ export function webhookOf(
   if (more.length > 0) throw invalid("A job takes one Webhook-Url header.");
   const url = addressOf(text.trim());
   const { allowedHosts } = settings;
-  if (allowedHosts.length > 0 && !allowedHosts.includes(url.hostname.replace(/^\[|\]$/g, ""))) {
+  // "example.com." is example.com: one trailing dot is dropped, on both sides
+  const host = (name: string) => name.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  if (allowedHosts.length > 0 && !allowedHosts.some((each) => host(each) === host(url.hostname))) {
     throw new HttpProblem(422, {
       code: "webhook-host-not-allowed",
       detail: "The webhook's host is not one the operator allows.",

@@ -1,7 +1,6 @@
 // The stop of a listening server (start.ts): it stops reading the issuers' keys, takes no new
-// connection, lets the requests that
-// run finish within the time limit, ends the webhooks' deliveries and the jobs, then closes the
-// browser.
+// connection, lets the requests that run finish within the time limit, ends the webhooks'
+// deliveries and the jobs, then closes the browser.
 import type { Server } from "node:http";
 import type { Routes } from "./routes.ts";
 

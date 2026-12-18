@@ -7,7 +7,7 @@ import { request as httpsRequest, type RequestOptions } from "node:https";
 import type { ClientRequest, IncomingMessage } from "node:http";
 import { isIP, type LookupFunction } from "node:net";
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
-import { addressAllowed } from "./address.ts";
+import { reachable } from "./address.ts";
 
 /** How an attempt ended: delivered, worth another attempt, or failed for good. */
 export interface Attempt {
@@ -164,7 +164,7 @@ export function send(
   means: SendMeans = {},
   signal?: AbortSignal,
 ): Promise<Attempt> {
-  const allowed = means.allowed ?? addressAllowed;
+  const allowed = means.allowed ?? reachable;
   const host = url.hostname.replace(/^\[|\]$/g, "");
   if (isIP(host) !== 0 && !allowed(host)) return Promise.resolve(refusedAttempt);
   if (signal?.aborted === true) return Promise.resolve(stopped);
@@ -172,6 +172,8 @@ export function send(
     method: "POST",
     headers: { ...headers, "content-length": String(Buffer.byteLength(body)) },
     lookup: guardedLookup(means.lookup ?? dnsLookup, allowed),
+    // an agent of its own, not the global one: with NODE_USE_ENV_PROXY that would send the
+    // attempt to a proxy, past the lookup's and the socket's checks
     agent: false,
   };
   return new Promise((resolve) => {

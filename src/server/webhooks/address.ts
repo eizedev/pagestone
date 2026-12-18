@@ -3,6 +3,7 @@
 // pivotkit-node's net.js, MIT, by the same author), which have been through its privacy reviews,
 // without its setting for private addresses: a webhook never reaches one in this version.
 import { isIPv4, isIPv6 } from "node:net";
+import { networkInterfaces } from "node:os";
 
 /** An IP address as its bytes, or null. Brackets and a zone ("%eth0") are dropped first. */
 function ipBytes(text: string): { v: 4 | 6; bytes: number[] } | null {
@@ -113,6 +114,8 @@ const v4Refused = (bytes: readonly number[]) => V4_REFUSED.some((each) => within
  * Whether a webhook may connect to `address`: never to loopback, private, shared, link-local,
  * multicast, unspecified, broadcast or metadata addresses, nor to an IPv6 form that carries one of
  * these IPv4 addresses. A text that is no IP address is refused.
+ *
+ * @internal exported for its tests, which check the ranges without the host's own interfaces
  */
 export function addressAllowed(address: string): boolean {
   const ip = ipBytes(address);
@@ -123,3 +126,29 @@ export function addressAllowed(address: string): boolean {
   const carrier = CARRIERS.find((each) => within(bytes, each.range));
   return carrier === undefined || !carrier.carried(bytes).some(v4Refused);
 }
+
+/** The text of an address as its bytes, to compare two forms of one address. */
+const keyOf = (address: string) => ipBytes(address)?.bytes.join(".") ?? address;
+
+/**
+ * Whether `address` is one of the server's own, such as a public address of its host: a
+ * connection to it reaches every service on the host, also one a firewall keeps from the outside.
+ * An IPv4 address counts in its mapped IPv6 form too.
+ *
+ * @internal exported for its tests, which give it addresses in place of the host's interfaces
+ */
+export function ownAddress(
+  address: string,
+  own: readonly string[] = interfaceAddresses(),
+): boolean {
+  const unmapped = address.replace(/^\[?::ffff:(\d+\.\d+\.\d+\.\d+)\]?$/i, "$1");
+  return own.some((each) => keyOf(each) === keyOf(unmapped));
+}
+
+/** The addresses of the server's network interfaces, read at each call: they can change. */
+const interfaceAddresses = () =>
+  Object.values(networkInterfaces()).flatMap((each) => (each ?? []).map(({ address }) => address));
+
+/** Whether a webhook may connect to `address`: an address addressAllowed allows, not the server's own. */
+export const reachable = (address: string): boolean =>
+  addressAllowed(address) && !ownAddress(address);
