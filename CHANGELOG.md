@@ -503,6 +503,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The MCP tool `get_schema` returns the part of every block type of the report schema, `cover`,
+  `columns` and `pagebreak` too, and its hint lists all of them. The part of `columns` carries the
+  definitions of the content blocks it refers to, so it resolves on its own
+  ([#451](https://github.com/eizedev/pagestone/issues/451)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead

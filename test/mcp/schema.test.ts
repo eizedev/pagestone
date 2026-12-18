@@ -1,0 +1,58 @@
+// get_schema's block parts: every block type a section of report-1.json takes, each a schema that
+// resolves on its own (#451).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { suite, test } from "node:test";
+import { Validator } from "@cfworker/json-schema";
+import { schemaOf } from "../../src/mcp/schema.ts";
+
+const BASE = "https://pagestone.dev/schemas/";
+const report = JSON.parse(
+  readFileSync(new URL("../../docs/schemas/report-1.json", import.meta.url), "utf8"),
+) as { properties: { sections: { items: { properties: { blocks: { items: unknown } } } } } };
+const blockSchema = report.properties.sections.items.properties.blocks.items as {
+  properties: { type: { enum: string[] } };
+};
+const BLOCK_TYPES = blockSchema.properties.type.enum;
+
+/** The part of `block`, or a failed assertion. */
+function partOf(block: string): Record<string, unknown> {
+  const outcome = schemaOf(BASE, "report", block);
+  assert.ok("value" in outcome, `${block}: ${JSON.stringify(outcome)}`);
+  return outcome.value.schema;
+}
+
+suite("get_schema's block types", () => {
+  test("are every block type of report-1.json, cover, columns and pagebreak too", () => {
+    assert.ok(BLOCK_TYPES.includes("cover") && BLOCK_TYPES.length >= 15, BLOCK_TYPES.join(", "));
+    for (const block of BLOCK_TYPES) partOf(block);
+    const unknown = schemaOf(BASE, "report", "nope");
+    assert.ok("problem" in unknown);
+    assert.equal(
+      unknown.problem.hint,
+      `Ask for document report with one of the block types: ${BLOCK_TYPES.join(", ")}.`,
+    );
+  });
+
+  test("each resolve on their own and take a block of their type", () => {
+    const examples: Record<string, unknown> = {
+      cover: { type: "cover", title: "Quarterly report" },
+      pagebreak: { type: "pagebreak" },
+      columns: {
+        type: "columns",
+        columns: [
+          { blocks: [{ type: "heading", text: "Left" }] },
+          { blocks: [{ type: "text", format: "markdown", content: "Right" }] },
+        ],
+      },
+      heading: { type: "heading", text: "Title" },
+    };
+    for (const [block, example] of Object.entries(examples)) {
+      const result = new Validator(partOf(block), "2020-12").validate(example);
+      assert.ok(result.valid, `${block}: ${JSON.stringify(result.errors.slice(0, 3))}`);
+    }
+    // a column's block is a content block: the part checks it, which it can only with its $defs
+    const wrong = { type: "columns", columns: [{ blocks: [{ type: "heading" }] }] };
+    assert.equal(new Validator(partOf("columns") as never, "2020-12").validate(wrong).valid, false);
+  });
+});
