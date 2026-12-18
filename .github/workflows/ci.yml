@@ -253,7 +253,7 @@ jobs:
             request.locale = { tag: "de-DE", timeZone: "Europe/Berlin" };
             fs.writeFileSync("examples/report-de.json", JSON.stringify(request));
           '
-          docker compose --file docker/compose.yaml run --rm -T \
+          docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone \
             --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
             render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
