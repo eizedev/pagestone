@@ -15,6 +15,7 @@ import {
   problem,
   PROBLEM,
   requestBody,
+  RETRY_AFTER_SCHEMA,
   WARNINGS,
   type Operation,
   type Paths,
@@ -210,14 +211,25 @@ const SIGNED_IN = {
 const ISSUER_NOT_LOADED =
   "The keys of the token's issuer have not been read yet: sign-in-unavailable, with Retry-After.";
 
-/** The answers of an operation with a scope, with the 503 of a server with issuers added. */
+/**
+ * The answers of an operation with a scope, with the 503 of a server with issuers added. Its
+ * Retry-After is required only where it is the operation's one 503.
+ */
 function withIssuers(responses: object): object {
   const own = (responses as Record<string, { description?: string } | undefined>)["503"];
   const description =
     own?.description === undefined
       ? ISSUER_NOT_LOADED
       : `${own.description} Or: ${ISSUER_NOT_LOADED}`;
-  return { ...responses, "503": { ...problem(description) } };
+  const retryAfter = {
+    description: "With sign-in-unavailable: seconds until it is worth sending the request again.",
+    required: own === undefined,
+    schema: RETRY_AFTER_SCHEMA,
+  };
+  return {
+    ...responses,
+    "503": { ...problem(description), headers: { "Retry-After": retryAfter } },
+  };
 }
 
 /**
