@@ -159,9 +159,9 @@ jobs:
             render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
-      - name: A character no bundled font has prints in the image's fallback font
-        # the image brings no font for Chinese (docker/Dockerfile): such text prints in the font
-        # fontconfig falls back to, as docs/concepts/templates.md#fonts says; this shows which
+      - name: A character no bundled font has prints in DejaVu Sans, as a missing glyph
+        # the image brings no font for Chinese (docker/Dockerfile), so a Chinese title falls back
+        # to DejaVu Sans, which has no glyph for it, as docs/concepts/templates.md#fonts says
         run: |
           node -e '
             const fs = require("node:fs");
@@ -181,7 +181,13 @@ jobs:
               const name = object.get(PDFName.of("BaseFont"));
               if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
             }
-            console.log("fonts:", [...fonts].sort().join(", "));
+            const list = [...fonts].sort().join(", ");
+            console.log(`fonts: ${list}`);
+            const other = [...fonts].filter((font) => !/^(Inter|DejaVuSans)-/.test(font));
+            if (other.length > 0 || !list.includes("DejaVuSans-")) {
+              console.log(`::error::The Chinese title prints in other fonts than the docs say: ${list}`);
+              process.exit(1);
+            }
           ' "$RUNNER_TEMP/report-zh.pdf"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
