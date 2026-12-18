@@ -181,14 +181,15 @@ is 422 with the code `job-timeout`; its `detail` says whether the request was st
 turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
-A request that cannot be served in time gets 429 `server-busy` at once, without waiting first:
+A request that cannot be served in time gets 429 `server-busy` at once, before its body is read:
 
 - when `limits.concurrency.waitList` requests wait already, or `limits.concurrency.waitPerCaller`
   of its own caller;
-- when its wait, estimated from the requests ahead of it and the last renders' times, plus one
-  render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders.
+- when its wait, estimated from the renders that start before it and the last renders' times,
+  plus one render would pass `limits.jobTimeoutMs`. A request that finds a render free always renders.
 
-Its `Retry-After` gives the seconds until the renders ahead of it are likely done. Send the request
+Its `Retry-After` estimates the seconds until its turn would come
+([capacity](operations.md#capacity)). Send the request
 again after that, or send it as a [job](#jobs), which waits without a connection.
 
 ## Jobs

@@ -125,13 +125,11 @@ export class Jobs {
     }
     const queued = all.filter((job) => job.state === "queued");
     if (queued.length >= maxQueued) {
-      // the first of the waiting jobs starts once the renders ahead of it are done
+      // a waiting job starts, and frees its place, once a slot comes free
       const { slots, times } = this.#renderer;
       throw busy(
         `${String(maxQueued)} jobs wait already, the most jobs.maxQueued allows.`,
-        retryAfter(
-          times.waitMs(Math.max(0, slots.waiting - queued.length), slots.count, slots.full),
-        ),
+        retryAfter(times.waitMs(0, slots.count, slots.full)),
       );
     }
     const stored = all.filter((job) => job.bytes !== undefined);

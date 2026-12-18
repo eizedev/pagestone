@@ -49,6 +49,20 @@ test("a render that could not finish in time is refused at once, with when to co
   assert.ok(pdf.byteLength > 0);
 });
 
+test("a render is not refused for the jobs of another caller, which take turns with it", async () => {
+  // renders take 3 s and twenty jobs of one owner wait: in a line of arrival that is 63 s, but a
+  // new caller's turn comes after one of them
+  const shared = renderer(20_000, 3000);
+  const controller = new AbortController();
+  const held = await shared.slots.take(never, ask);
+  const jobs = Array.from({ length: 20 }, () => shared.slots.take(controller.signal, ask));
+  const rendered = render(sent(), shared, never, "caller");
+  controller.abort(new Error("gone"));
+  await Promise.allSettled(jobs);
+  held();
+  assert.ok((await rendered).byteLength > 0);
+});
+
 test("a render past the wait list's room is refused at once", async () => {
   const shared = renderer(60_000);
   const held = await shared.slots.take(never, ask);

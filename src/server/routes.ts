@@ -14,7 +14,7 @@ import { JOB_ROUTES } from "./jobs/routes.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
-import { render, type Renderer } from "./render.ts";
+import { admit, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
 
@@ -86,6 +86,8 @@ const ROUTES: Readonly<Record<string, Route>> = {
         // is noticed too
         const gone = goneSignal(response);
         const caller = routes.callerOf(message, said);
+        // a request the server has no room for is refused before its body is read
+        admit(routes, caller);
         const pdf = await render(await sent(message, routes), routes, gone, caller).catch(
           (error: unknown) => {
             throw error instanceof JobTimeoutError ? tooSlow(error, routes) : error;

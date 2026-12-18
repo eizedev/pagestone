@@ -32,8 +32,8 @@ export class RenderTimes {
 
   /**
    * How long a render asked for now would wait for its turn, in milliseconds, with `waiting`
-   * renders ahead of it and `slots` slots, all busy: each round of `slots` renders takes a mean
-   * render. Zero when a slot is free.
+   * renders that start before it and `slots` slots, all busy: each round of `slots` renders takes
+   * a mean render. Zero when a slot is free.
    */
   waitMs(waiting: number, slots: number, full: boolean): number {
     if (!full) return 0;

@@ -102,3 +102,19 @@ test("the slots refuse a request past the wait list or its caller's share, but n
   await Promise.allSettled(waits);
   held();
 });
+
+test("the slots count the renders that start before a new one by the callers' turns", async () => {
+  const slots = new Slots({ count: 1, waitList: 4, waitPerCaller: 4 });
+  const controller = new AbortController();
+  const held = await slots.take(never, job("a"));
+  // a has five jobs waiting, b one
+  const waits = [1, 2, 3, 4, 5].map(() => slots.take(controller.signal, job("a")));
+  waits.push(slots.take(controller.signal, job("b")));
+  // a new caller goes after one of a's and b's; a after all of its own and b's one
+  assert.equal(slots.ahead("c"), 2);
+  assert.equal(slots.ahead("b"), 3);
+  assert.equal(slots.ahead("a"), 6);
+  controller.abort(new Error("gone"));
+  await Promise.allSettled(waits);
+  held();
+});

@@ -84,7 +84,7 @@ export class Slots {
     signal.throwIfAborted();
     // a free slot means nobody waits: a slot that comes free starts the next waiter at once
     if (!this.full) return Promise.resolve(this.#taken());
-    if (bounded) this.#checkBounds(caller);
+    if (bounded) this.admit(caller);
     return new Promise((resolve, reject) => {
       const waiter: Waiter = {
         bounded,
@@ -104,8 +104,26 @@ export class Slots {
     });
   }
 
-  /** Throws a WaitListFull when a bounded render of `caller` may not wait. */
-  #checkBounds(caller: string): void {
+  /**
+   * How many renders would start before one `caller` asks for now: its own that wait, and of each
+   * other caller as many as take their turns before it, one per round.
+   */
+  ahead(caller: string): number {
+    const own = this.#queues.get(caller)?.length ?? 0;
+    let others = 0;
+    for (const [other, queue] of this.#queues) {
+      if (other !== caller) others += Math.min(queue.length, own + 1);
+    }
+    return own + others;
+  }
+
+  /**
+   * Throws a WaitListFull when a bounded render of `caller` asked for now would have to wait and
+   * the wait list has no room for it. A request asks before its body is read, and again when it
+   * takes a slot.
+   */
+  admit(caller: string): void {
+    if (!this.full) return;
     const { waitList, waitPerCaller } = this.#limits;
     let all = 0;
     for (const queue of this.#queues.values()) {
@@ -119,7 +137,8 @@ export class Slots {
   #remove(caller: string, waiter: Waiter): void {
     const queue = this.#queues.get(caller);
     if (queue === undefined) return;
-    queue.splice(queue.indexOf(waiter), 1);
+    const index = queue.indexOf(waiter);
+    if (index >= 0) queue.splice(index, 1);
     if (queue.length === 0) this.#queues.delete(caller);
   }
 

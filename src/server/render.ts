@@ -33,6 +33,30 @@ export interface Renderer {
 }
 
 /**
+ * Throws a 429 problem when a synchronous request of `caller` asked for now would find no room in
+ * the wait list, or could not finish in time: its wait, estimated from the renders that start
+ * before it, and a mean render would pass limits.jobTimeoutMs. Returns that wait, in milliseconds.
+ * The route asks before it reads the body, so a refused request is not read; render asks again.
+ */
+export function admit({ settings, slots, times }: Renderer, caller: string): number {
+  const wait = times.waitMs(slots.ahead(caller), slots.count, slots.full);
+  try {
+    slots.admit(caller);
+  } catch (error) {
+    if (error instanceof WaitListFull) throw busy(error.message, retryAfter(wait));
+    throw error;
+  }
+  // a request with a free slot always gets its chance: its render may be smaller than the mean
+  if (wait > 0 && wait + times.mean > settings.jobTimeoutMs) {
+    throw busy(
+      `The request would wait about ${retryAfter(wait)} s for its turn and could not finish within limits.jobTimeoutMs.`,
+      retryAfter(wait),
+    );
+  }
+  return wait;
+}
+
+/**
  * The PDF of a checked request of `caller`, rendered once it is the caller's turn and a place is
  * free, within the time limit from the moment it was asked for. `signal` aborts the wait when the
  * caller goes away; a render that has started runs to its end. Past the limit it fails with a
@@ -45,16 +69,9 @@ export async function render(
   signal: AbortSignal,
   caller: string,
 ): Promise<Uint8Array> {
-  const { settings, slots, times } = renderer;
+  const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
-  const wait = times.waitMs(slots.waiting, slots.count, slots.full);
-  // a request with a free slot always gets its chance: its render may be smaller than the mean
-  if (wait > 0 && wait + times.mean > limit) {
-    throw busy(
-      `The request would wait about ${retryAfter(wait)} s for its turn and could not finish within limits.jobTimeoutMs.`,
-      retryAfter(wait),
-    );
-  }
+  const wait = admit(renderer, caller);
   const asked = performance.now();
   const timer = new AbortController();
   const timeout = setTimeout(() => {
