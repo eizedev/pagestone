@@ -105,9 +105,14 @@ suite("a drawn diagram", () => {
 
   test("prints a sequence diagram's actors and messages in the body size", async () => {
     const svg = await svgOf("sequenceDiagram\n  Alice->>Bob: Hello");
-    // the body text's size, 9.5 pt, where Mermaid's own is 16px
-    const sizes = new Set([...svg.matchAll(/font-size:\s*([\d.]+)px/g)].map(([, size]) => size));
-    assert.ok(sizes.size > 0);
-    for (const size of sizes) assert.match(size ?? "", /^12\.6\d*$/);
+    // the body text's size, where Mermaid's own is 16px
+    const sizes = [...svg.matchAll(/font-size:\s*([\d.]+)px/g)].map(([, size]) => Number(size));
+    assert.ok(sizes.length > 0);
+    // some sizes are written rounded to four places
+    const body = diagramTheme().fontSize;
+    assert.deepEqual(
+      sizes.filter((size) => Math.abs(size - body) > 0.001),
+      [],
+    );
   });
 });
