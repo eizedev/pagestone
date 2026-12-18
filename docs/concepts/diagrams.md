@@ -7,7 +7,8 @@ description: How Pagestone draws Mermaid diagrams for a report - the block, what
 
 A diagram block holds the source of a [Mermaid](https://mermaid.js.org/) diagram: a flowchart, a
 sequence, a state or class diagram, a Gantt chart and the like. Pagestone draws it and places it in
-the report as an image. Mermaid comes with Pagestone, so drawing needs no network.
+the report as an image. Mermaid's browser build comes inside the Pagestone package, so drawing
+needs no network and no Mermaid package.
 
 ```json
 {
