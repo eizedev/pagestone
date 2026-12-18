@@ -19,8 +19,8 @@ read, as `validate` and a render read it.
 
 A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
 string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
-`number`, as the [example](#example) does. Without it, the chart fails with `block-value` at the
-field that names the column, a series' `column` or `value`, and names the first row that holds
+`number`, as the [chart example](chart-example.md) does. Without it, the chart fails with `block-value` at
+the field that names the column, a series' `column` or `value`, and names the first row that holds
 text. A blank cell of such a column is empty text too, and a gap only once the type is `number`.
 
 ## Fields
@@ -46,11 +46,19 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 
 ## Chart types
 
-A category is text, a date, or a whole number such as a year, shown as its digits.
+A category is text, a date, or a whole number such as a year, shown as its digits. Categories stand
+at equal distances in the order of the data, which a chart does not sort, and so do dates and times.
+A gap in time is not drawn: a month without a row looks like any other step, and so does the hour a
+clock change skips. On a line or bar chart, a row for the missing month with an empty value in a
+column of type `number` shows the gap. When the clock goes back, a line, a bar or a pie prints the
+times of the repeated hour twice, and a heatmap fails with `block-value`, as two of its cells would
+share one place. The time zone `UTC`, the default unless the request or the operator sets another in
+the [locale](locale.md#resolution-order), avoids both: a `datetime` with an offset or `Z` then shows
+its time in UTC rather than local time.
 
 ### Line and bar
 
-One category per row of the data set, in the order of the data, and one series per value column.
+One category per row of the data set, and one series per value column.
 Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty value is a gap: no
 bar, a break in the line. A chart with more than one series has a legend. Where the value axis
 starts:
@@ -80,108 +88,6 @@ less than `max`. The arc spans two thirds of a circle, the value prints between 
 
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
 the order they first appear; a cell nobody gives stays empty.
-
-## Example
-
-This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set.
-It renders as written, such as with `pagestone render charts.json -o charts.pdf`.
-
-```json
-{
-  "schemaVersion": 1,
-  "data": [
-    {
-      "name": "uptime",
-      "format": "csv",
-      "types": [{ "column": "availability", "type": "number" }],
-      "content": "month,availability\nJul,99.95\nAug,99.71\nSep,99.98\nOct,99.9\n"
-    },
-    {
-      "name": "tickets",
-      "format": "csv",
-      "types": [
-        { "column": "opened", "type": "number" },
-        { "column": "closed", "type": "number" }
-      ],
-      "content": "quarter,opened,closed\nQ1,120,110\nQ2,98,102\nQ3,143,131\n"
-    },
-    {
-      "name": "channels",
-      "format": "csv",
-      "types": [{ "column": "tickets", "type": "number" }],
-      "content": "channel,tickets\nEmail,120\nPhone,45\nChat,80\n"
-    },
-    {
-      "name": "current",
-      "format": "csv",
-      "types": [{ "column": "availability", "type": "number" }],
-      "content": "availability\n99.95\n"
-    },
-    {
-      "name": "incidents",
-      "format": "csv",
-      "types": [{ "column": "count", "type": "number" }],
-      "content": "day,team,count\nMon,Web,3\nTue,Web,1\nMon,Mail,2\nTue,Mail,4\n"
-    }
-  ],
-  "report": {
-    "schemaVersion": 1,
-    "sections": [
-      {
-        "blocks": [
-          {
-            "type": "chart",
-            "chart": "line",
-            "data": "uptime",
-            "category": "month",
-            "series": [{ "column": "availability", "label": "Availability" }],
-            "number": { "style": "percent", "digits": 2 }
-          },
-          {
-            "type": "chart",
-            "chart": "bar",
-            "data": "tickets",
-            "title": "Tickets per quarter",
-            "category": "quarter",
-            "series": [
-              { "column": "opened", "label": "Opened" },
-              { "column": "closed", "label": "Closed" }
-            ],
-            "labels": true
-          },
-          {
-            "type": "chart",
-            "chart": "pie",
-            "data": "channels",
-            "category": "channel",
-            "value": "tickets",
-            "donut": true
-          },
-          {
-            "type": "chart",
-            "chart": "gauge",
-            "data": "current",
-            "value": "availability",
-            "min": 99,
-            "max": 100,
-            "label": "Availability",
-            "number": { "style": "percent", "digits": 2 }
-          },
-          {
-            "type": "chart",
-            "chart": "heatmap",
-            "data": "incidents",
-            "x": "day",
-            "y": "team",
-            "value": "count",
-            "labels": true
-          }
-        ]
-      }
-    ]
-  }
-}
-```
 
 ## Labels are text
 
@@ -239,8 +145,9 @@ contrast against the page gets an outline in `color.line.strong`, as WCAG 2.2 as
 line's outline is a wider line beneath it, with its dash. A value printed on a fill takes
 `color.text.default` or `color.text.on-accent`, whichever stands out more.
 
-A colour token must be six-digit hex, and the font family plain names. A design with any other
-value fails the chart with `chart-design`.
+A colour token with an `alpha` below 1 fails with `chart-design` at the token, such as
+`/tokens/tokens/color/chart/1`: the contrast above cannot be judged on a fill the page shows
+through. So does a font family that is not plain names.
 
 ### Telling series apart
 
@@ -281,20 +188,19 @@ report draws at most 20 charts, counted before the first. Its charts draw at mos
 together, each chart's counted before it is drawn. Both are part of its
 [print budget](limits.md#the-print-budget).
 
-| Limit | Default | Why |
-| --- | --- | --- |
-| Label | 200 characters | a title, label, category or series name; longer text would be shortened anyway |
-| Series | 24 per chart | a legend with more is not readable on a page |
-| Categories | 1,000 per axis, or slices per pie | a label each needs room, and most would be hidden |
-| Values | 10,000 per chart | series times categories, or heatmap cells: each becomes at least one shape |
-| SVG | 4 MiB per chart | the page carries every chart, and printing takes time in proportion to it |
-| Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
-| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
+| Limit | Default | Code | Why |
+| --- | --- | --- | --- |
+| Label | 200 characters | `chart-label-too-long` | a title, label, category or series name; longer text would be shortened anyway |
+| Series | 24 per chart | `chart-too-many-series` | a legend with more is not readable on a page |
+| Categories | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
+| Values | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
+| SVG | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
+| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
-An error has a code and names the field and the limit, never a label or a value from the data:
-`chart-shape`, `chart-value`, `chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
-`chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
-cause is the request's design, it is the first chart that read it. What the block itself
-names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
-value that is no number, with its row, or a number or date format that cannot be used.
+An error names the block's field and, for a value from the data, its row, counted from 1:
+`Row 3: The value must be a number from ...` at `/series/1/column`. It never names a label, a value
+or a column from the data. Beside the codes above, `chart-labels-ambiguous` is for labels that look
+the same, `chart-design` for a token, and `chart-shape` and `chart-option` for a chart the engine
+cannot build. What the block itself names fails with a [block error](../reference/blocks.md#errors)
+at its field, such as a value that is no number or a missing column.

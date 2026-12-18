@@ -13,6 +13,7 @@ import { markup, trustedHtml, type Html } from "../html/html.ts";
 import { ALL_CHART_FIELDS, CHART_FIELDS, type ChartField } from "../schema/blocks/chart.ts";
 import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
+import { inBlockWords, type HeatmapRows } from "./chart-errors.ts";
 import { BlockError } from "./limits.ts";
 import { DEFAULT_ROOM } from "./room.ts";
 import { columnIndex } from "./table/rows.ts";
@@ -57,7 +58,7 @@ export function chartBlockFits(block: ChartBlock, context: BlockContext, width: 
     const table = dataOf(block, context);
     const date = dateFormatOf(context.locale, block.date, "/date");
     const room = { ...(context.room ?? DEFAULT_ROOM), width };
-    return chartFits(chartOf(block, table, date), {
+    return chartFits(chartOf(block, table, date).chart, {
       ...chartSize({ ...context, room }, block.chart),
       locale: context.locale,
       design: (context.charts ?? ALONE).design,
@@ -144,17 +145,19 @@ function column<T>(
 const key = (category: Category) =>
   typeof category === "string" ? `t${category}` : `${category.kind}${String(category.ms)}`;
 
-/** Each category once, in the order of its first row, with its place. */
+/** Each category once, in the order of its first row, with its place and that row. */
 function distinct(categories: readonly Category[]) {
   const places = new Map<string, number>();
   const list: Category[] = [];
-  for (const each of categories) {
+  const rows: number[] = [];
+  categories.forEach((each, row) => {
     if (!places.has(key(each))) {
       places.set(key(each), list.length);
       list.push(each);
+      rows.push(row);
     }
-  }
-  return { list, place: (each: Category) => places.get(key(each)) ?? 0 };
+  });
+  return { list, rows, place: (each: Category) => places.get(key(each)) ?? 0 };
 }
 
 /**
@@ -177,8 +180,8 @@ function checkGrid(columns: number, rows: number): void {
   }
 }
 
-/** A heatmap's grid from one row per cell; a cell given twice is refused. */
-function heatmap(block: ChartBlock, table: Table): ChartSpec {
+/** A heatmap's grid from one row per cell, and the row of each part; a cell given twice is refused. */
+function heatmap(block: ChartBlock, table: Table): { chart: ChartSpec; rows: HeatmapRows } {
   const xs = column(table, block.x ?? "", "/x", category);
   const ys = column(table, block.y ?? "", "/y", category);
   const values = column(table, block.value ?? "", "/value", value);
@@ -186,32 +189,48 @@ function heatmap(block: ChartBlock, table: Table): ChartSpec {
   const y = distinct(ys);
   checkGrid(x.list.length, y.list.length);
   const grid = y.list.map(() => x.list.map((): number | null | undefined => undefined));
+  const cells = y.list.map(() => x.list.map(() => -1));
   values.forEach((each, i) => {
-    const row = grid[y.place(ys[i] as Category)] as (number | null | undefined)[];
+    const across = y.place(ys[i] as Category);
     const at = x.place(xs[i] as Category);
-    if (row[at] !== undefined) {
-      throw new BlockError("block-value", "Gives a cell of the heatmap twice.", "/value");
+    const first = cells[across]?.[at] ?? -1;
+    if (first >= 0) {
+      const rows = `Rows ${String(first + 1)} and ${String(i + 1)}`;
+      throw new BlockError("block-value", `${rows} give the same cell of the heatmap.`, "/value");
     }
-    row[at] = each;
+    (grid[across] as (number | null | undefined)[])[at] = each;
+    (cells[across] as number[])[at] = i;
   });
   const filled = grid.map((row) => row.map((each) => each ?? null));
   const options = defined({ labels: block.labels });
-  return { type: "heatmap", x: x.list, y: y.list, values: filled, ...titleOf(block), ...options };
+  const chart: ChartSpec = {
+    type: "heatmap",
+    x: x.list,
+    y: y.list,
+    values: filled,
+    ...titleOf(block),
+    ...options,
+  };
+  return { chart, rows: { x: x.rows, y: y.rows, cells } };
 }
 
 /**
  * The chart the block's columns describe, for checkChart and ECharts. checkFields has made sure
  * each field the chart type needs is there.
  */
-function chartOf(block: ChartBlock, table: Table, date: (value: WallTime) => string): ChartSpec {
+function chartOf(
+  block: ChartBlock,
+  table: Table,
+  date: (value: WallTime) => string,
+): { chart: ChartSpec; rows?: HeatmapRows } {
   switch (block.chart) {
     case "line":
     case "bar":
-      return cartesian(block, table);
+      return { chart: cartesian(block, table) };
     case "pie":
-      return pie(block, table, date);
+      return { chart: pie(block, table, date) };
     case "gauge":
-      return gauge(block, table);
+      return { chart: gauge(block, table) };
     case "heatmap":
       return heatmap(block, table);
   }
@@ -273,27 +292,6 @@ function defined<T extends object>(options: T): Partial<T> {
   ) as Partial<T>;
 }
 
-/** The block's field of each part of a chart a ChartError names, such as its categories. */
-const BLOCK_FIELDS: Readonly<Record<string, string>> = {
-  "/categories": "/category",
-  "/slices": "/value",
-  "/series": "/series",
-  "/x": "/x",
-  "/y": "/y",
-};
-
-/** `draw`'s chart, or its ChartError at the block's field rather than the chart's part. */
-function atField(draw: () => string): string {
-  try {
-    return draw();
-  } catch (error) {
-    if (error instanceof ChartError && Object.hasOwn(BLOCK_FIELDS, error.path)) {
-      error.path = BLOCK_FIELDS[error.path] ?? "";
-    }
-    throw error;
-  }
-}
-
 /** Without a document around it, a chart takes the default design and the one id below. */
 const ALONE: ChartPlacement = { design: chartDesign(), nextId: () => `${ENGINE_ID_PREFIX}chart-1` };
 
@@ -304,15 +302,19 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
   formatOf(context.locale, block.number, "/number");
   const date = dateFormatOf(context.locale, block.date, "/date");
   const placement = context.charts ?? ALONE;
-  const svg = atField(() =>
-    renderChart(chartOf(block, table, date), {
-      ...chartSize(context, block.chart),
-      id: placement.nextId(),
-      locale: context.locale,
-      design: placement.design,
-      budget: context.budget,
-      ...defined({ valueFormat: block.number, dateFormat: block.date }),
-    }),
+  const { chart, rows } = chartOf(block, table, date);
+  const svg = inBlockWords(
+    block,
+    () =>
+      renderChart(chart, {
+        ...chartSize(context, block.chart),
+        id: placement.nextId(),
+        locale: context.locale,
+        design: placement.design,
+        budget: context.budget,
+        ...defined({ valueFormat: block.number, dateFormat: block.date }),
+      }),
+    rows,
   );
   // renderChart built the SVG from checked values and passed it through the SVG check
   return markup`<div class="ps-chart">${trustedHtml(svg)}</div>`;
