@@ -3,12 +3,12 @@
 import { dirname, resolve } from "node:path";
 import {
   BLOCK_LIMITS,
-  brandingLogo,
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
   REQUEST_DATA_LIMITS,
   parseRequest,
+  readBrandingLogo,
   renderOptionsOf,
   type Branding,
   type Picture,
@@ -119,13 +119,11 @@ function rootOf(request: string, flags: RenderFlags): Promise<Root> {
 }
 
 /**
- * The operator's logo from the file the branding setting `logo` names, checked against the image
- * limits the renders use; none without one.
+ * The operator's logo from the file the branding setting `logo` names, read as the server reads it
+ * and checked against the image limits the renders use; none without one.
  */
-async function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
-  if (branding.logo === null) return undefined;
-  const limits = { ...BLOCK_LIMITS, ...settings.blockLimits };
-  return brandingLogo(await readGivenFile(branding.logo, limits.imageBytes), branding, limits);
+function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+  return readBrandingLogo(branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
 }
 
 /**
