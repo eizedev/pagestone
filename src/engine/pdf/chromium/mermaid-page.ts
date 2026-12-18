@@ -111,14 +111,15 @@ export async function drawInPage(input: {
     const root = new DOMParser().parseFromString(svg, "text/html").querySelector("svg");
     if (root === null) return { failed: "no SVG" };
     // a gantt chart's line at today's date draws the same chart differently each day; it stays
-    // only where the diagram asks for it with a `todayMarker` statement
-    if (!/^\s*todayMarker\s/m.test(input.source)) {
+    // only where the diagram asks for it with a `todayMarker` statement, any case as Mermaid reads it
+    if (!/^\s*todayMarker\s/im.test(input.source)) {
       for (const today of root.querySelectorAll(":scope > g.today")) today.remove();
     }
-    let xml = new XMLSerializer().serializeToString(root);
     // the icons of an architecture diagram take ids that start with the time Mermaid loaded and
-    // count up from there; the part that changes becomes a fixed one
-    const icons = [...new Set(xml.match(/\bIconifyId\w+/g))];
+    // count up from there; the part that changes becomes a fixed one. Read from the elements, so
+    // a label with such a word changes nothing
+    const icons = [...root.querySelectorAll('[id^="IconifyId"]')].map((icon) => icon.id);
+    let xml = new XMLSerializer().serializeToString(root);
     if (icons.length > 0) {
       let common = icons[0] ?? "";
       for (const id of icons) while (!id.startsWith(common)) common = common.slice(0, -1);
