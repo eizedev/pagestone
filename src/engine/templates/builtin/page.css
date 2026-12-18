@@ -1,13 +1,17 @@
 /*
- * The page of the built-in templates, from the design tokens: its size and margins, the report's
- * title at the top of each page (set in document.liquid, the one place that reads it) and the page number of all pages at the foot. A cover's page (the
- * CSS page ps-cover, blocks.css) has neither. The number has no words, so it reads the same in
+ * The page of the built-in templates, from the design tokens: its size, margins and colour, the
+ * report's title at the top of each page (set in document.liquid, the one place that reads it) and
+ * the page number of all pages at the foot. A cover's page (the CSS page ps-cover, blocks.css) has
+ * neither. The number has no words, so it reads the same in
  * every language. A margin box inherits nothing from the body: it names its font itself.
  */
 @page {
   size: var(--ps-page-width) var(--ps-page-height);
   margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
     var(--ps-page-margin-inside);
+  /* the whole sheet, its margins with the header and the number too: the body's box alone would
+     leave them white on a dark design (#445) */
+  background: var(--ps-color-surface-page);
   /* the content, the report's title, comes from document.liquid */
   @top-left {
     font-family: var(--ps-font-family-body);
@@ -48,7 +52,6 @@
 body {
   margin: 0;
   color: var(--ps-color-text-default);
-  background: var(--ps-color-surface-page);
   font-family: var(--ps-font-family-body);
   font-size: var(--ps-font-size-body);
   line-height: var(--ps-font-line-height-body);

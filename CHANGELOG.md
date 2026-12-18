@@ -503,6 +503,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
+  page colour left the margins white, with the header and the page number on white
+  ([#445](https://github.com/eizedev/pagestone/issues/445)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead

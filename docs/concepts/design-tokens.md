@@ -80,7 +80,9 @@ colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair
 colours are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices,
 points and lines in `color.line.strong` ([charts](charts.md#design)). A design of your own keeps
 these pairs itself: Pagestone checks only the default design's. On a dark page, for example, give
-`color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
+`color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`. The built-in
+templates paint the whole sheet in `color.surface.page`: the margins, with the header and the page
+number in them, as well as the content.
 
 ## What a design must keep
 
