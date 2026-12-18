@@ -84,6 +84,10 @@ function placeOf(path: string, block: ChartBlock, heatmap?: HeatmapRows): Place 
   return undefined;
 }
 
+/** The block's field of the chart's part at `path`, as an error or a warning there is put; else `path`. */
+export const fieldOfPart = (path: string, block: ChartBlock): string =>
+  placeOf(path, block)?.field ?? path;
+
 /**
  * `draw`'s result, or its ChartError at the block's field instead of the chart's part. An error at
  * a part with a fault (charts/check.ts) gets a message in the block's words: the row, the part as

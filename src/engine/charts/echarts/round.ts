@@ -1,6 +1,6 @@
 // Pie and gauge charts: shares of a whole, and one value on a scale.
 import type { NumberFormatSpec } from "../../locale/format.ts";
-import { ChartError } from "../limits.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import type { GaugeChart, PieChart } from "../spec.ts";
 import { outline, seriesColour } from "../theme.ts";
 import { lineHeight } from "./labels.ts";
@@ -14,24 +14,47 @@ function pieLayout(ctx: Context, chart: PieChart) {
   return { center: [ctx.width / 2, centre], radius: chart.donut ? [outer * 0.6, outer] : outer };
 }
 
+/**
+ * The most slices a pie labels beside their slices. Measured at a chart block's 480 by 270 points,
+ * with labels of two 10 px lines: equal slices first push their labels together at the least
+ * distance ECharts keeps at 13 slices, slices of falling size (1/k) at 7, and those overlap from 20.
+ * @internal exported for the test that checks the catalogue's entry names the same number
+ */
+export const PIE_SLICES_LABELLED = 12;
+
 /** How far, in percentage points, the slices of a pie in percent may add up from 100. */
 const PERCENT_SLACK = 1;
 
 /**
- * A ChartError for a pie in the percent format whose slices do not add up to 100: each label would
- * show a percentage its slice does not have, such as 10 % for seven tenths of the pie.
+ * A warning for a pie in the percent format whose slices do not add up to 100: each label shows a
+ * percentage its slice does not have, such as 10 % for seven tenths of the pie.
  */
-export function checkPercentPie(chart: PieChart, format: NumberFormatSpec | undefined): void {
+export function checkPercentPie(
+  chart: PieChart,
+  format: NumberFormatSpec | undefined,
+  warn: Warn,
+): void {
   if (format?.style !== "percent") return;
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   if (Math.abs(whole - 100) > PERCENT_SLACK) {
-    const error = new ChartError(
-      "chart-value",
-      "A pie in the percent format needs slices that add up to 100, give or take one point. For shares of other values, use share.",
-    );
+    const message =
+      "The slices do not add up to 100, so each label shows a percentage its slice does not have.";
     // the chart's number format, which a chart block names in its field `number`
-    error.path = "/number";
-    throw error;
+    warn(warning("pie-percent-sum", message, "/number"));
+  }
+}
+
+/**
+ * Warns about slices of 0, which have no area and print no label: all of them leave the pie
+ * empty, some of them leave their categories out of the labels.
+ */
+function warnZeroSlices(ctx: Context, chart: PieChart): void {
+  const zero = chart.slices.filter((slice) => slice.value === 0).length;
+  if (zero === chart.slices.length) {
+    ctx.warn(warning("pie-all-zero", "Every slice is 0, so the pie draws no slice.", "/slices"));
+  } else if (zero > 0) {
+    const message = `${String(zero)} of ${String(chart.slices.length)} slices are 0: they have no area and print no label.`;
+    ctx.warn(warning("pie-slice-unlabelled", message, "/slices"));
   }
 }
 
@@ -74,10 +97,16 @@ function sliceText(ctx: Context, chart: PieChart, whole: number) {
 
 /**
  * The option of a pie: each slice labelled with its label and value, so it needs no legend. A slice
- * of 0 has no area, so it gets no label and no line pointing at nothing.
+ * of 0 has no area, so it gets no label and no line pointing at nothing, and a warning.
  */
 export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
   const { theme } = ctx;
+  warnZeroSlices(ctx, chart);
+  if (chart.slices.length > PIE_SLICES_LABELLED) {
+    const message = `The pie has more than ${String(PIE_SLICES_LABELLED)} slices, so their labels crowd and move away from their slices.`;
+    // at the block's data set, whose rows are the slices
+    ctx.warn(warning("pie-many-slices", message, "/data"));
+  }
   const whole = chart.slices.reduce((sum, slice) => sum + slice.value, 0);
   const hidden = { label: { show: false }, labelLine: { show: false } };
   return {
@@ -87,7 +116,10 @@ export function pieOption(ctx: Context, chart: PieChart): EChartsOption {
         type: "pie",
         silent: true,
         ...pieLayout(ctx, chart),
-        data: chart.slices.map((slice, i) => {
+        // slices that add up to 0 draw nothing: not equal slices, lines where slices would be or
+        // the circle ECharts draws for a pie of no slices
+        showEmptyCircle: false,
+        data: (whole === 0 ? [] : chart.slices).map((slice, i) => {
           const colour = seriesColour(theme, i);
           return {
             name: slice.label,
@@ -160,12 +192,42 @@ function gaugeTexts(ctx: Context, chart: GaugeChart, radius: number) {
 function beyond(ctx: Context, chart: GaugeChart, value: number): string {
   const { min = 0, max = 100 } = chart;
   const shown = ctx.formats.number(value);
-  if (value > max && shown !== ctx.formats.number(max)) return " \u25b4";
-  return value < min && shown !== ctx.formats.number(min) ? " \u25be" : "";
+  if (value > max && shown !== ctx.formats.number(max)) return ABOVE;
+  return value < min && shown !== ctx.formats.number(min) ? BELOW : "";
+}
+
+/** The arrows after a gauge's value outside its scale. */
+const ABOVE = " \u25b4";
+const BELOW = " \u25be";
+
+/**
+ * Warns about a gauge whose value lies outside its scale, where beyond() prints an arrow: the arc
+ * shows it full or empty. At the block itself; the message holds neither the value nor the scale.
+ */
+function warnBeyond(ctx: Context, chart: GaugeChart): void {
+  const arrow = beyond(ctx, chart, chart.value);
+  if (arrow === ABOVE) {
+    ctx.warn(
+      warning(
+        "gauge-above-max",
+        "The value is above the scale's max, so the arc shows it full.",
+        "",
+      ),
+    );
+  } else if (arrow === BELOW) {
+    ctx.warn(
+      warning(
+        "gauge-below-min",
+        "The value is below the scale's min, so the arc shows it empty.",
+        "",
+      ),
+    );
+  }
 }
 
 /** The option of a gauge: an arc from min to max, filled up to the value, the value in its middle. */
 export function gaugeOption(ctx: Context, chart: GaugeChart): EChartsOption {
+  warnBeyond(ctx, chart);
   const { theme } = ctx;
   const above = top(ctx, chart.title);
   // the scale's ends are labelled below the arc's ends, on one line

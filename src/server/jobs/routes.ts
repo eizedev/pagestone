@@ -26,6 +26,7 @@ export function statusOf(record: JobRecord): object {
       }),
     ),
     ...(record.bytes === undefined ? {} : { result: { bytes: record.bytes } }),
+    ...(record.warnings === undefined ? {} : { warnings: record.warnings }),
     ...(record.problem === undefined ? {} : { problem: record.problem }),
     ...(record.webhook === undefined ? {} : { webhook: webhookStatusOf(record.webhook) }),
   };

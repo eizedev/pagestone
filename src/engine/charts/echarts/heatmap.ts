@@ -1,8 +1,8 @@
 // Heatmaps: values in a grid of two category axes, in steps of shades from the subtle surface to
-// the accent, and to color.chart.negative below 0 when the values cross it (#294).
+// the accent above 0 and to color.chart.negative below it (#294).
 import type { HeatmapSeriesOption } from "echarts/charts";
 import type { VisualMapComponentOption } from "echarts/components";
-import { categoryText } from "../formats.ts";
+import { categoryKey, categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
 import { axisLabels, labelWidth } from "./labels.ts";
@@ -171,10 +171,24 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
   const text = (each: HeatmapChart["x"]) => each.map((c) => categoryText(c, ctx.formats));
   const [columns, rows] = [text(chart.x), text(chart.y)];
   const rowBand = plotHeight(ctx, chart.title, 1) / Math.max(rows.length, 1);
-  const y = axisLabels(rows, { band: rowBand, stacked: true, side }, size, "/y");
+  const y = axisLabels(
+    rows,
+    { band: rowBand, stacked: true, side },
+    size,
+    "/y",
+    ctx.warn,
+    chart.y.map(categoryKey),
+  );
   const left = Math.max(0, ...y.labels.map((label) => labelWidth(label, size))) + LABEL_MARGIN;
   const band = (ctx.width - ctx.theme.gap.medium - left) / Math.max(columns.length, 1);
-  const x = axisLabels(columns, { band, stacked: false, side }, size, "/x");
+  const x = axisLabels(
+    columns,
+    { band, stacked: false, side },
+    size,
+    "/x",
+    ctx.warn,
+    chart.x.map(categoryKey),
+  );
   return { x, y };
 }
 

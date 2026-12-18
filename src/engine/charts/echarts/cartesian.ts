@@ -1,6 +1,6 @@
 // Line and bar charts: series of values over a category axis.
 import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
-import { categoryText } from "../formats.ts";
+import { categoryKey, categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
@@ -212,6 +212,8 @@ function categoryLabels(
     { band, stacked, side: ctx.width / 4 },
     ctx.theme.size.label,
     "/categories",
+    ctx.warn,
+    chart.categories.map(categoryKey),
   );
 }
 
