@@ -70,7 +70,7 @@ function allowed(setting: Setting): string {
     case "folder":
       return "the absolute path of a folder";
     case "url":
-      return "an http or https address";
+      return "an HTTP or HTTPS address";
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";

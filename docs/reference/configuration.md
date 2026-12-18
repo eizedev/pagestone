@@ -109,8 +109,8 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
-| `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an http or https address | [why](../reference/rest-api.md#where-it-listens) |
-| `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/rest-api.md#the-start-page) |
+| `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an HTTP or HTTPS address | [why](../reference/rest-api.md#where-it-listens) |
+| `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
 
 <!-- End of the written table. -->
 

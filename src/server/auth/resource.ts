@@ -1,4 +1,4 @@
-// The server as an OAuth protected resource (RFC 9728, docs/reference/tokens.md#mcp-clients):
+// The server as an OAuth protected resource (RFC 9728, docs/reference/mcp.md#signing-in-from-an-mcp-client):
 // one resource, its MCP endpoint, whose tokens REST takes too. Its metadata names the first
 // issuer as the authorization server, so an MCP client finds where to sign in; the 401 and 403
 // of a server with issuers point at it. The resource is server.publicUrl's, or, without one, the

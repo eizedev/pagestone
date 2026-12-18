@@ -1,4 +1,4 @@
-// The start page at `/` (docs/reference/rest-api.md#the-start-page): what the service is, its MCP
+// The start page at `/` (docs/reference/mcp.md#the-start-page): what the service is, its MCP
 // endpoint with a client's configuration, and links to the OpenAPI document and the docs when the
 // server serves them. It names the operator's name, never a version, so it tells a visitor nothing
 // about the installation they could not learn from the API. A fixed page without a script, under a

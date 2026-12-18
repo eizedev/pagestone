@@ -327,7 +327,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     "server.startPage",
     ["on", "off"],
     SERVER_DEFAULTS.startPage,
-    "reference/rest-api.md#the-start-page",
+    "reference/mcp.md#the-start-page",
   ),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),

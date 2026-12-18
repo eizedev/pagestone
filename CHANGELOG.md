@@ -8,6 +8,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The MCP server for AI clients, with the tools `validate_report`, `render_report` and
+  `get_schema`, and over HTTP `start_job`, `get_job` and `cancel_job`. `pagestone mcp --output
+  <folder>` serves them over stdio and writes each PDF into the folder. The REST server serves
+  them at `POST /mcp` (Streamable HTTP, without sessions) with its sign-in, limits, wait list and
+  jobs. It checks `Host` and `Origin` before the sign-in, and a cancelled call stops its render. A
+  failed request is a tool result with the problem REST would answer with; a full wait list has
+  `retryAfterSeconds`. A PDF is linked as a `resource_link`, over HTTP at `/v1/downloads/<key>`
+  with a key valid for an hour. With issuers, `/.well-known/oauth-protected-resource/mcp`
+  publishes the endpoint as an OAuth protected resource (RFC 9728). `server.publicUrl` names the
+  address callers reach, and `/` shows a start page that `server.startPage` turns off. An
+  issuer's `audience` may be a list, and is optional with `server.publicUrl`. The
+  [MCP tools](https://pagestone.dev/reference/mcp/) page describes them
+  ([#40](https://github.com/eizedev/pagestone/issues/40)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
   issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
   to scopes. The server reads each issuer's keys once it listens and every hour. It checks the

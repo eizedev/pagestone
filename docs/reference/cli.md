@@ -19,6 +19,7 @@ pagestone render request.json --data services=services.csv --output report.pdf
 pagestone validate request.json
 pagestone install-browser
 pagestone token new --name reports --scope render
+pagestone mcp --output reports
 pagestone --help
 pagestone render --help
 ```
@@ -29,6 +30,7 @@ pagestone render --help
 | `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. It prints nothing and reads no data file. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
+| `mcp` | Serves the [MCP tools](mcp.md#over-stdio) on standard input and output, for an AI client that starts it, until the client closes standard input. |
 
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
@@ -41,9 +43,10 @@ a larger one is refused before it is read.
 | Option | Commands | What it does |
 | --- | --- | --- |
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
+| `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
 | `--data <name>=<file>` | `render` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render` | The folder every `--data` file must lie in. |
-| `--config <file>` | `render`, `validate` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--config <file>` | `render`, `validate`, `mcp` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |

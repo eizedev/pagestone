@@ -1,6 +1,6 @@
 ---
 title: REST API
-description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
+description: The Pagestone REST API - starting the server, where it listens and its sign-in, its routes under /v1 and for MCP clients, sending a request as JSON or multipart with data sets, the PDF or a Problem Details answer with its status and request id, the time limit, jobs for large reports, the health routes, the JSON Schemas and the docs it serves, and the OpenAPI document.
 ---
 
 # REST API
@@ -67,8 +67,12 @@ to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other 
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
 that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
 open in a browser on the same machine can send it requests and make it render. The server does
-not check the `Host` header, so a page whose own name resolves to `127.0.0.1` can read the answers
-too.
+not check the `Host` header on its REST routes, so a page whose own name resolves to `127.0.0.1`
+can read their answers too; the [MCP endpoint](mcp.md#over-http) checks it.
+
+**Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
+`https://reports.example.com`: the server names it in the links it returns, in its
+[start page](mcp.md#the-start-page) and as its [sign-in resource](mcp.md#signing-in-from-an-mcp-client).
 
 ## Routes
 
@@ -79,11 +83,15 @@ too.
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
+| `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
+| `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
 | `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
 | `GET /docs/` | open | The [docs](#the-docs) that come with the container image, where the server serves them. |
+| `GET /` | open | The [start page](mcp.md#the-start-page), unless `server.startPage` is `off`. |
+| `GET /.well-known/oauth-protected-resource/mcp` | open | With issuers, the [resource's metadata](mcp.md#signing-in-from-an-mcp-client) (RFC 9728). |
 | `GET /healthz` | open | Whether the process answers: `{ "status": "ok" }`. It starts no browser. |
 | `GET /readyz` | open | Whether the server takes renders: `{ "status": "ready" }`, with `issuersNotLoaded`, the number of issuers whose keys are not read yet, if any. It answers 503 with the code `not-ready` while the browser has not started, no issuer's keys are read on a server without static tokens, or the server shuts down; `detail` names which, in fixed words. |
 
