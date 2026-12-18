@@ -136,7 +136,7 @@ print:
   may behave differently ([#33](https://github.com/eizedev/pagestone/issues/33)).
 
 For an image, the count alone does not bound the memory. Chromium decodes each image to four bytes
-per pixel, so a few large photos can take more than the slot. The [capacity
+per pixel, which the pixel budget bounds. The [capacity
 measurement](../reference/operations.md#capacity) renders two kinds of PNG pictures, each scenario
 in a fresh container. Pictures of 25 million pixels each are at the limit of one image. Pictures of
 noise of about 2 MiB each do not compress and have few pixels, so mainly their bytes cost memory.
@@ -148,17 +148,18 @@ one small render it held about 220 MiB with 1 CPU and 240 MiB with 2 CPUs:
 | 1 of 25 million pixels | about 360 MiB, 0.5 s | about 370 MiB, 0.4 s |
 | 2 of 25 million pixels, the default of 50 million | about 385 MiB, 1.1 s | about 395 MiB, 0.8 s |
 | 4 of 25 million pixels, the budget raised, as a job | about 405 MiB, 2.0 s | about 420 MiB, 1.5 s |
-| 4 of 2 MiB, 8 MiB | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
+| 4 of 2 MiB, 8 MiB in all | about 380 MiB, 2.2 s | about 365 MiB, 1.7 s |
 | 8 of 2 MiB, the default of 16 MiB | about 630 MiB, 4.3 s | about 630 MiB, 3.2 s |
 | 16 of 2 MiB, the budget raised, as a job | killed out of memory in each run | about 1085 MiB, 7.3 s |
 
-So the pixels cost little past the first picture: the default of 50 million pixels stays within the
-slot, and so do 100 million. The bytes cost about 30 MiB of memory for each MiB past 8 MiB. At the
-default of 16 MiB a job takes about 630 MiB, more than the slot of 512 MiB, but one such job fits a
-container of 1 GiB. At 32 MiB the kernel ended a process of the render in 1 GiB, and the server went
-on. Whether the defaults change is open ([#237](https://github.com/eizedev/pagestone/issues/237)).
-The document also carries the SVG drawings: up to the 4 MiB of `totalSvgBytes`, plus the font
-subsets the check embeds, about 80 to 210 KB per drawing. The limits are not added up.
+So the pixels cost little past the first picture, as if Chromium did not keep the decoded pictures:
+the default of 50 million pixels stays within the slot, and so do 100 million. The bytes cost about
+30 MiB of memory for each MiB past 8 MiB. At the default of 16 MiB a job takes about 630 MiB, more
+than the slot of 512 MiB, but one such job fits a container of 1 GiB. At 32 MiB the kernel ended a
+process of the render in 1 GiB, and the server went on. Whether the defaults change is open
+([#237](https://github.com/eizedev/pagestone/issues/237)). The document also carries the SVG
+drawings: up to the 4 MiB of `totalSvgBytes`, plus the font subsets the check embeds, about 80 to
+210 KB per drawing. The limits are not added up.
 
 For text, the pages bound printing but not laying out: Chromium lays out the whole document before
 it knows the pages. A measurement on the same laptop took the peak of all Chromium processes, at
