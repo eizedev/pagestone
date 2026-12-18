@@ -90,7 +90,7 @@ its [start page](mcp.md#the-start-page) and as its
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
 | `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
 | `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
-| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md) and answers `{ "valid": true }`, or the errors. It renders nothing and reads no data set: the data parts of a multipart body are not checked. |
+| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
@@ -185,7 +185,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 ## The time limit
 
-The server runs a few renders at once, as many as fit in its container
+The server runs a few renders at once, and `/v1/validate` counts as one, as many as fit in its container
 ([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
 caller who sends many requests holds up no one else. A request waits and renders within
 `limits.jobTimeoutMs`, 60 s by default

@@ -100,7 +100,7 @@ either, the endpoint answers with 403 `host-refused`.
 
 | Tool | Over | What it does |
 | --- | --- | --- |
-| `validate_report` | both | Checks a render request against the schemas: `{ "valid": true }`, or the errors. |
+| `validate_report` | both | Checks a render request against the schemas: `{ "valid": true }`, or the errors. Unlike `POST /v1/validate`, it renders no block, so it needs no turn in the wait list. |
 | `render_report` | both | Renders a request within `limits.jobTimeoutMs` and returns the [link to the PDF](#the-pdf). Over HTTP it counts as a job of the caller from its start. |
 | `get_schema` | both | The JSON Schema of `document` (`request`, `report` or `tokens`), or with `block` the part of the report schema for one block type, such as `table`. |
 | `start_job` | HTTP | Starts a request as a [job](rest-api.md#jobs), for a report too large for the time limit. |

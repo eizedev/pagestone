@@ -32,15 +32,20 @@ const COMMON = {
 /** The options of a command that reads the operator's settings. */
 const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
 
+/** The options of a command that reads the request's data sets from files. */
+const DATA = {
+  root: { type: "string" },
+  data: { type: "string", multiple: true },
+} as const satisfies ParseArgsConfig["options"];
+
 const OPTIONS = {
   render: {
     ...COMMON,
     ...SETTINGS,
+    ...DATA,
     output: { type: "string", short: "o" },
-    root: { type: "string" },
-    data: { type: "string", multiple: true },
   },
-  validate: { ...COMMON, ...SETTINGS },
+  validate: { ...COMMON, ...SETTINGS, ...DATA },
   mcp: { ...COMMON, ...SETTINGS, output: { type: "string", short: "o" } },
   "install-browser": {
     ...COMMON,
@@ -143,8 +148,10 @@ async function run(
   const request = positionals[0] ?? "-";
   const settings = await settingsOf((values as { config?: string }).config, io.env);
   switch (command) {
-    case "validate":
-      return validate(request, io, settings);
+    case "validate": {
+      const { root, data } = values as { root?: string; data?: string[] };
+      return validate(request, { root, data }, io, settings);
+    }
     case "render": {
       const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
       return render(request, { output, root, data }, io, { branding, settings });

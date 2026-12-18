@@ -1,5 +1,6 @@
 // The one render of the server: what /v1/render answers with, what the jobs of #32 run
-// (jobs/jobs.ts), and what the MCP server will run. A synchronous render waits for a place
+// (jobs/jobs.ts), and what the MCP tools run; and the check /v1/validate runs, which renders
+// the blocks without printing, in a place as a render does. A synchronous render waits for a place
 // (slots.ts), and the wait counts against its time limit, limits.jobTimeoutMs, so a caller waits at
 // most that long for an answer. Past it, the render fails with `job-timeout`, the same code whether
 // it was still waiting or already printing. A request that would not finish in time, by the
@@ -7,6 +8,7 @@
 // instead, as is one the wait list has no room for. A job waits without a connection, so only its
 // render counts against its own limit, jobs.timeoutMs.
 import {
+  checkRender,
   JobTimeoutError,
   renderOptionsOf,
   renderPdf,
@@ -63,13 +65,42 @@ export function admit({ settings, slots, times }: Renderer, caller: string): voi
  * JobTimeoutError. Throws a 429 problem at once when the wait list has no room for it, or when
  * its wait and a mean render would pass the limit.
  */
-export async function render(
+export function render(
   sent: Sent,
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<Uint8Array> {
+  return inPlace(renderer, signal, caller, (left) =>
+    renderNow(sent, renderer, left, stopRender ? signal : undefined),
+  );
+}
+
+/**
+ * Checks a request of `caller` as render would render it, without printing (checkRender): with a
+ * turn, a place and the time limit of a render, since the check reads the data and draws the
+ * charts. It is refused with 429 as a render is.
+ */
+export function check(
+  { request, contents }: Sent,
+  renderer: Renderer,
+  signal: AbortSignal,
+  caller: string,
+): Promise<void> {
+  const options = { ...renderOptionsOf(renderer.settings), contents };
+  return inPlace(renderer, signal, caller, (left) =>
+    checkRender(request, { ...options, timeoutMs: left }),
+  );
+}
+
+/** `work` once it is the caller's turn and a place is free, with the milliseconds left of the limit. */
+async function inPlace<T>(
+  renderer: Renderer,
+  signal: AbortSignal,
+  caller: string,
+  work: (left: number) => Promise<T>,
+): Promise<T> {
   const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
   admit(renderer, caller);
@@ -90,7 +121,7 @@ export async function render(
     signal.throwIfAborted();
     const left = Math.floor(limit - (performance.now() - asked));
     if (left < 1) throw new JobTimeoutError("queue", limit);
-    return await renderNow(sent, renderer, left, stopRender ? signal : undefined);
+    return await work(left);
   } catch (error) {
     // the limit the operator set, not the time that was left of it
     if (error instanceof JobTimeoutError) throw new JobTimeoutError(error.step, limit);
