@@ -13,8 +13,9 @@
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
-import { busy, HttpProblem, problemOfError, type Problem } from "../problem.ts";
-import { renderNow, type Renderer } from "../render.ts";
+import { busy, HttpProblem, problemOfError } from "../problem.ts";
+import { JobCancelled, notFound, REMOVE_HINT, storeFull } from "./problems.ts";
+import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
 import type {
@@ -26,24 +27,12 @@ import type {
   StoredResult,
 } from "./store.ts";
 
-/** Why a job stopped before its end: its owner cancelled it, or the server stops. */
-class JobCancelled extends Error {
-  constructor() {
-    super("The job was cancelled.");
-    this.name = "JobCancelled";
-  }
-}
-
 /** The states of a job that has finished, one way or another. */
 const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancelled"]);
 
 /** How often expired jobs are removed: every minute, or every jobs.ttlMs, but at most every second. */
 const SWEEP_MS = 60_000;
 const SWEEP_FLOOR_MS = 1000;
-
-/** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
-const notFound = () =>
-  new HttpProblem(404, { code: "job-not-found", detail: "There is no such job." });
 
 /** Seconds from `now` until `at`, at least 1, as Retry-After takes them. */
 const secondsUntil = (at: number, now: number) => String(Math.max(1, Math.ceil((at - now) / 1000)));
@@ -198,10 +187,10 @@ export class Jobs {
         sent = await this.#store.takeRequest(record.id);
         if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
-        const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
+        const rendered = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
         // a cancel that came as the render ended still wins
         signal.throwIfAborted();
-        finished = await this.#keep(record.id, pdf);
+        finished = await this.#keep(record.id, rendered);
       } finally {
         release();
       }
@@ -226,7 +215,7 @@ export class Jobs {
    * is kept as every job's, fetched, counted and removed alike. A render that fails, or whose PDF
    * finds no room, leaves no job; a stop waits for it as for every job.
    */
-  async keep(owner: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
+  async keep(owner: string, work: () => Promise<Rendered>): Promise<JobRecord> {
     const reserved = this.#creating.then(async () => {
       if (this.#closed) {
         throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
@@ -251,7 +240,7 @@ export class Jobs {
   }
 
   /** The reserved job `id` with the PDF of `work`; removed again on any failure. */
-  async #kept(id: string, work: () => Promise<Uint8Array>): Promise<JobRecord> {
+  async #kept(id: string, work: () => Promise<Rendered>): Promise<JobRecord> {
     try {
       // kept for its download link only: as long as a link is valid, and never past jobs.ttlMs
       const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
@@ -266,15 +255,29 @@ export class Jobs {
     }
   }
 
-  /** Keeps the PDF of a job that succeeded, unless the stored PDFs would pass their limit. */
-  async #keep(id: string, pdf: Uint8Array, ttlMs = this.#settings.ttlMs): Promise<JobRecord> {
+  /**
+   * Keeps the PDF of a job that succeeded, with its warnings, unless the stored PDFs would pass
+   * their limit.
+   */
+  async #keep(
+    id: string,
+    { pdf, warnings }: Rendered,
+    ttlMs = this.#settings.ttlMs,
+  ): Promise<JobRecord> {
     const all = await this.#store.all();
     const stored = all.reduce((sum, job) => sum + (job.bytes ?? 0), 0);
     if (stored + pdf.byteLength > this.#settings.maxStoredBytes) {
       return this.#finish(id, { state: "failed", problem: storeFull() }, ttlMs);
     }
     await this.#store.putResult(id, pdf);
-    return this.#finish(id, { state: "succeeded", bytes: pdf.byteLength }, ttlMs);
+    const bytes = pdf.byteLength;
+    return this.#finish(
+      id,
+      warnings.length === 0
+        ? { state: "succeeded", bytes }
+        : { state: "succeeded", bytes, warnings },
+      ttlMs,
+    );
   }
 
   /** Marks a job finished with `change`, and when it expires. */
@@ -366,17 +369,4 @@ export class Jobs {
     await Promise.allSettled([...this.#runs]);
     await this.#store.close();
   }
-}
-
-/** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
-const REMOVE_HINT =
-  "A finished job frees its room once it is removed or expires, a waiting one once it ends.";
-
-/** Why a finished job has no PDF when the stored PDFs had no room for it. */
-function storeFull(): Problem {
-  return new HttpProblem(503, {
-    code: "jobs-store-full",
-    detail: "The PDF was not kept: the stored PDFs take all of jobs.maxStoredBytes.",
-    hint: "Send the request again later, or remove finished jobs with DELETE.",
-  }).problem;
 }

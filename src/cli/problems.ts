@@ -9,9 +9,12 @@ import {
   BrandingFileError,
   DEFAULT_BRANDING,
   describeError,
+  withCodeDocs,
+  type Code,
   type Branding,
   type BudgetProblem,
   type JobStep,
+  type RenderWarning,
   type SchemaError,
   type SettingsProblem,
   type ViewIssue,
@@ -37,7 +40,7 @@ export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
 
 /** What a caller is told about a failure, as text or as one JSON object (--json). */
 export interface Problem {
-  readonly code: string;
+  readonly code: Code;
   readonly message: string;
   readonly hint?: string;
   /** Where in the request, as a JSON Pointer (RFC 6901). */
@@ -54,6 +57,8 @@ export interface Problem {
   readonly step?: JobStep;
   /** For `settings-invalid`: every wrong setting, with where it was set. */
   readonly settings?: readonly SettingsProblem[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
 }
 
 /** A failure of the command line itself, with its exit code. */
@@ -75,7 +80,7 @@ export function usageError(message: string, hint: string): CliError {
 }
 
 /** A file that cannot be read, written or is refused. */
-export function fileError(code: string, message: string, hint?: string): CliError {
+export function fileError(code: Code, message: string, hint?: string): CliError {
   return new CliError(
     EXIT_CODES.file,
     hint === undefined ? { code, message } : { code, message, hint },
@@ -92,6 +97,12 @@ export function problemOf(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
 ): { exit: ExitCode; problem: Problem } {
+  const { exit, problem } = problemOfAny(error, branding);
+  return { exit, problem: withCodeDocs(problem, branding) };
+}
+
+/** The exit code and the problem of any error, as problemOf says, without the link to its entry. */
+function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; problem: Problem } {
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];

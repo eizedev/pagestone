@@ -1,6 +1,6 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, `token new` makes an API token for the
-// REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
+// `install-browser` installs the print browser once, `token new`
+// makes an API token for the REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
 // PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
@@ -8,18 +8,21 @@ import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
+import { jsonLine, textLines } from "./output.ts";
 import { installBrowser } from "./browser.ts";
-import { render, validate, type Io } from "./commands.ts";
+import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
 import { settingsOf } from "./settings.ts";
 import {
   brandingFromEnvironment,
   DEFAULT_BRANDING,
+  FAIL_ON,
   packageVersion,
   resolveBranding,
-  UNPRINTABLE,
   type Branding,
+  type FailOn,
+  type RenderWarning,
 } from "../engine/index.ts";
 
 export type { Io } from "./commands.ts";
@@ -32,10 +35,11 @@ const COMMON = {
 /** The options of a command that reads the operator's settings. */
 const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
 
-/** The options of a command that reads the request's data sets from files. */
+/** The options of a command that reads the request's data sets from files and has its warnings. */
 const DATA = {
   root: { type: "string" },
   data: { type: "string", multiple: true },
+  "fail-on": { type: "string" },
 } as const satisfies ParseArgsConfig["options"];
 
 const OPTIONS = {
@@ -67,18 +71,7 @@ const isCommand = (word: string | undefined): word is Command =>
 
 /** A problem as the caller asked for it: one JSON line, or text with the display name. */
 function report(problem: Problem, json: boolean, name: string): string {
-  // JSON escapes C0 controls itself; C1 controls and formatting characters are escaped here too
-  if (json) {
-    const escaped = JSON.stringify(problem).replace(
-      UNPRINTABLE,
-      // every UTF-16 unit, so a character outside the BMP stays a valid pair
-      (c) =>
-        [...Array(c.length).keys()]
-          .map((i) => `\\u${c.charCodeAt(i).toString(16).padStart(4, "0")}`)
-          .join(""),
-    );
-    return `${escaped}\n`;
-  }
+  if (json) return jsonLine(problem);
   const lines = [`${name}: ${problem.message} (${problem.code})`];
   if (problem.path !== undefined) lines.push(`  at ${problem.path}`);
   for (const error of problem.errors ?? []) {
@@ -89,9 +82,36 @@ function report(problem: Problem, json: boolean, name: string): string {
   }
   for (const issue of problem.issues ?? []) lines.push(`  ${issue.path}: ${issue.code}`);
   for (const { source, message } of problem.settings ?? []) lines.push(`  ${source}: ${message}`);
+  for (const { code, message, path } of problem.warnings ?? []) {
+    lines.push(`  ${path ?? "the report"}: ${message} (${code})`);
+  }
   if (problem.hint !== undefined) lines.push(problem.hint);
   if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
-  return `${lines.map((line) => line.replace(UNPRINTABLE, "?")).join("\n")}\n`;
+  return textLines(lines);
+}
+
+/**
+ * A report's warnings as the caller asked for them: one JSON line, or a line of text for each
+ * with its place and its hint below.
+ */
+function warningsText(warnings: readonly RenderWarning[], json: boolean, name: string): string {
+  if (json) return jsonLine({ warnings });
+  return textLines(
+    warnings.flatMap(({ code, message, path, hint, docs }) => [
+      `${name}: warning: ${message} (${code})`,
+      ...(path === undefined ? [] : [`  at ${path}`]),
+      `  ${hint}`,
+      ...(docs === undefined ? [] : [`  See ${docs}`]),
+    ]),
+  );
+}
+
+/** The level --fail-on names, or a usage error. */
+function failOnFlag(given: string | undefined, usage: string): FailOn | undefined {
+  if (given === undefined || (FAIL_ON as readonly string[]).includes(given)) {
+    return given as FailOn | undefined;
+  }
+  throw usageError(`--fail-on takes ${FAIL_ON.join(" or ")}.`, usage);
 }
 
 /** The arguments of a command, or a usage error that names the help. */
@@ -144,19 +164,42 @@ async function run(
     const settings = await settingsOf(config, io.env);
     return serveMcp(output, io, { branding, settings });
   }
-  if (positionals.length > 1) throw usageError("Give one request.", usage);
-  const request = positionals[0] ?? "-";
-  const settings = await settingsOf((values as { config?: string }).config, io.env);
-  switch (command) {
-    case "validate": {
-      const { root, data } = values as { root?: string; data?: string[] };
-      return validate(request, { root, data }, io, settings);
-    }
-    case "render": {
-      const { output, root, data } = values as { output?: string; root?: string; data?: string[] };
-      return render(request, { output, root, data }, io, { branding, settings });
-    }
-  }
+  return runRequest(command, { values, positionals }, io, { name, branding });
+}
+
+/** The options of render and validate, as parsed. */
+interface RequestValues {
+  root?: string;
+  data?: string[];
+  "fail-on"?: string;
+  json?: boolean;
+  config?: string;
+  output?: string;
+}
+
+/** Runs render or validate with the request its arguments name, or standard input. */
+async function runRequest(
+  command: "render" | "validate",
+  parsed: { values: object; positionals: string[] },
+  io: Io,
+  { name, branding }: Shown,
+): Promise<ExitCode> {
+  const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
+  if (parsed.positionals.length > 1) throw usageError("Give one request.", usage);
+  const request = parsed.positionals[0] ?? "-";
+  const given = parsed.values as RequestValues;
+  const flags: DataFlags = {
+    root: given.root,
+    data: given.data,
+    failOn: failOnFlag(given["fail-on"], usage),
+    onWarnings: (warnings) => {
+      io.stderr.write(warningsText(warnings, given.json === true, name));
+    },
+  };
+  const settings = await settingsOf(given.config, io.env);
+  return command === "validate"
+    ? validate(request, flags, io, { branding, settings })
+    : render(request, { ...flags, output: given.output }, io, { branding, settings });
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   type Branding,
   type Picture,
   type ChromiumEngine,
+  type RenderWarning,
   type Settings,
 } from "../engine/index.ts";
 import type { Sent } from "./body.ts";
@@ -32,6 +33,12 @@ export interface Renderer {
   readonly slots: Slots;
   /** How long its renders take, for the wait a request would have and for Retry-After. */
   readonly times: RenderTimes;
+}
+
+/** A finished render: its PDF and the report's warnings, an empty list when there are none. */
+export interface Rendered {
+  readonly pdf: Uint8Array;
+  readonly warnings: readonly RenderWarning[];
 }
 
 /**
@@ -71,7 +78,7 @@ export function render(
   signal: AbortSignal,
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
-): Promise<Uint8Array> {
+): Promise<Rendered> {
   return inPlace(renderer, signal, caller, (left) =>
     renderNow(sent, renderer, left, stopRender ? signal : undefined),
   );
@@ -80,15 +87,15 @@ export function render(
 /**
  * Checks a request of `caller` as render would render it, without printing (checkRender): with a
  * turn, a place and the time limit of a render, since the check reads the data and draws the
- * charts. It is refused with 429 as a render is.
+ * charts. It is refused with 429 as a render is. Gives the report's warnings.
  */
 export function check(
   { request, contents }: Sent,
   renderer: Renderer,
   signal: AbortSignal,
   caller: string,
-): Promise<void> {
-  const options = { ...renderOptionsOf(renderer.settings), contents };
+): Promise<readonly RenderWarning[]> {
+  const options = { ...renderOptionsOf(renderer.settings), contents, branding: renderer.branding };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left }),
   );
@@ -133,15 +140,17 @@ async function inPlace<T>(
 
 /**
  * The PDF of a checked request with the server's settings, branding and logo, rendered at once
- * within `timeoutMs`. `signal` stops it, as the time limit does: a job its caller cancels.
+ * within `timeoutMs`, with its warnings. `signal` stops it, as the time limit does: a job its
+ * caller cancels.
  */
 export async function renderNow(
   { request, contents }: Sent,
   { engine, settings, branding, logo, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
-): Promise<Uint8Array> {
+): Promise<Rendered> {
   const started = performance.now();
+  let warnings: readonly RenderWarning[] = [];
   try {
     const pdf = await renderPdf(request, {
       ...renderOptionsOf(settings),
@@ -150,11 +159,14 @@ export async function renderNow(
       mermaid: engine,
       contents,
       branding,
+      onWarnings: (found) => {
+        warnings = found;
+      },
       ...(logo === undefined ? {} : { logo }),
       ...(signal === undefined ? {} : { signal }),
     });
     times.record(performance.now() - started);
-    return pdf;
+    return { pdf, warnings };
   } catch (error) {
     // a render that hit the limit held its slot that long too: left out, the mean would be too
     // low under overload, and so would Retry-After (#314)

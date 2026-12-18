@@ -14,6 +14,7 @@ import { chartValues, type ChartSpec } from "../spec.ts";
 import type { BudgetCounter } from "../../budget.ts";
 import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
@@ -45,6 +46,8 @@ export interface ChartRenderOptions {
   readonly limits?: Partial<ChartLimits>;
   /** The report's print budget, which counts the chart's values against `chartValues`. */
   readonly budget?: BudgetCounter | undefined;
+  /** What takes the chart's warnings, each at a part of the chart such as `/categories`. */
+  readonly warn?: Warn | undefined;
 }
 
 function size(value: number, name: string): number {
@@ -60,7 +63,10 @@ function size(value: number, name: string): number {
 
 function option(ctx: Context, chart: ChartSpec): EChartsOption {
   const drawn = typeOption(ctx, chart);
-  return chartValues(chart) === 0 ? withNothing(ctx, drawn) : drawn;
+  if (chartValues(chart) > 0) return drawn;
+  // at the block's data set, which has no rows to draw
+  ctx.warn(warning("chart-data-empty", "The data set has no rows, so the plot is empty.", "/data"));
+  return withNothing(ctx, drawn);
 }
 
 function typeOption(ctx: Context, chart: ChartSpec): EChartsOption {
@@ -156,9 +162,10 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   const chart = checkCaller(input, limits);
   // the values of all charts together, after the chart's own limits and before ECharts draws
   options.budget?.count("chartValues", chartValues(chart));
-  if (chart.type === "pie") checkPercentPie(chart, options.valueFormat);
+  const warn = options.warn ?? (() => undefined);
+  if (chart.type === "pie") checkPercentPie(chart, options.valueFormat, warn);
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
-  const svg = checkedSvg(drawChart({ theme, formats, width, height }, chart), options.id);
+  const svg = checkedSvg(drawChart({ theme, formats, width, height, warn }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(
       "chart-output-too-large",

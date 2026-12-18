@@ -8,6 +8,7 @@ import { dataSet } from "./data.ts";
 import { LIMITS } from "./limits.ts";
 import { REPORT_FILE } from "./report.ts";
 import { TOKENS_FILE } from "./tokens.ts";
+import { FAIL_ON } from "../warnings.ts";
 
 const REQUEST_VERSION = 1;
 export const REQUEST_FILE = "request-1.json";
@@ -62,6 +63,12 @@ export const requestSchema = {
         items: dataSet,
       },
       locale,
+      failOn: {
+        type: "string",
+        description:
+          "The level this render fails from: `warning` fails it on any warning, with no PDF. It can only make the operator's setting render.failOn stricter, never looser. Default: the operator's setting, which is `critical` unless set.",
+        enum: [...FAIL_ON],
+      },
     },
     ["schemaVersion", "report"],
   ),

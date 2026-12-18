@@ -35,6 +35,7 @@ import {
   type Said,
 } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
+import { warningCodes, warningHeaders } from "./warnings.ts";
 import type { Webhooks } from "./webhooks/webhooks.ts";
 
 /**
@@ -127,9 +128,11 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        const pdf = await inTurn(message, response, routes, said, render);
+        const { pdf, warnings } = await inTurn(message, response, routes, said, render);
+        said.warnings = warningCodes(warnings);
         response.writeHead(200, {
           ...COMMON_HEADERS,
+          ...warningHeaders(warnings),
           "content-type": "application/pdf",
           "content-length": pdf.byteLength,
         });
@@ -141,8 +144,9 @@ const ROUTES: Readonly<Record<string, Route>> = {
     scope: "render",
     methods: {
       POST: async (message, response, routes, { said }) => {
-        await inTurn(message, response, routes, said, check);
-        json(response, 200, { valid: true });
+        const warnings = await inTurn(message, response, routes, said, check);
+        said.warnings = warningCodes(warnings);
+        json(response, 200, warnings.length === 0 ? { valid: true } : { valid: true, warnings });
       },
     },
   },
@@ -358,6 +362,7 @@ export async function handle(
       error instanceof HttpProblem ? { ...error.headers } : {};
     const problem = problemOfError(error, routes.branding);
     noteProblem(said, problem);
+    said.warnings = warningCodes(problem.warnings);
     // a target that is no path reached no route and named none
     if (said.route === undefined) said.reason ??= "bad_request";
     if (problem.code === "internal") logUnexpected(routes, scope, said.route, error);

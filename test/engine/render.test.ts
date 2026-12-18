@@ -80,6 +80,7 @@ suite("renderPdf", () => {
         message: (error as Error).message,
         path: "/data/0",
         cause: "input",
+        docs: "https://pagestone.dev/reference/problems/#content",
       });
       return true;
     });
@@ -143,6 +144,7 @@ suite("a block's error in the request", () => {
         message: (error as Error).message,
         path: "/report/sections/0/blocks/1/content",
         cause: "input",
+        docs: "https://pagestone.dev/reference/problems/#text-nesting-too-deep",
       });
       return true;
     });
@@ -166,6 +168,7 @@ suite("describeError", () => {
       code: "template-unknown",
       message: "x",
       cause: "input",
+      docs: "https://pagestone.dev/reference/problems/#template-unknown",
     });
     assert.equal(describeError(new DataError("syntax", "x"))?.path, undefined);
   });
@@ -177,6 +180,7 @@ suite("describeError", () => {
       message: timeout.message,
       cause: "input",
       step: "print",
+      docs: "https://pagestone.dev/reference/problems/#job-timeout",
     });
     assert.match(timeout.message, /printing/);
     assert.equal(describeError(new PdfEngineError("timeout", "x"))?.cause, "input");

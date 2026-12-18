@@ -118,7 +118,7 @@ a Kubernetes pod.
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
 | `POST /mcp` | `render` | The [MCP endpoint](mcp.md#over-http) for AI clients. |
 | `GET /v1/downloads/{key}` | open | The PDF an [MCP tool linked](mcp.md#the-pdf), by the key in its link. |
-| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
+| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }` with its `warnings`, if any, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |
@@ -174,7 +174,16 @@ flow on unread for at most 2 s, then ends the connection. A body of another type
 
 ## Answers
 
-A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. Every error of a
+A rendered request answers 200 with the PDF, `Content-Type: application/pdf`. A PDF that printed
+with [warnings](problems.md#how-warnings-arrive) says so in two headers: `Report-Warnings-Count`,
+how many, and `Report-Warnings`, an RFC 9651 list of the first 20 codes, each with its path:
+
+```text
+Report-Warnings-Count: 1
+Report-Warnings: chart-labels-skipped;path="/report/sections/0/blocks/1/category"
+```
+
+`/v1/validate` lists the same warnings in full, with their messages and hints. Every error of a
 route answers
 with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 `Content-Type: application/problem+json`:
@@ -192,11 +201,12 @@ with [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
 ```
 
 `code` is what a program matches on: it is the same on every installation, and `type` is always
-`about:blank`. `requestId` is the id of the request, also in the `X-Request-Id` header of every
+`about:blank`. The [problems](problems.md) page lists every code with what to do, and `docs` links
+its entry. `requestId` is the id of the request, also in the `X-Request-Id` header of every
 answer and on the server's [log line](operations.md#correlation): quote it when you report a
 problem. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
 fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget`,
-`issues` and `step`. `insufficient-scope` adds `scope`, the scope the route needs.
+`issues`, `step` and `warnings`. `insufficient-scope` adds `scope`, the scope the route needs.
 
 | Status | When |
 | --- | --- |
@@ -207,7 +217,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
-| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md) and `job-timeout`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
+| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |

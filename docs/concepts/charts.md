@@ -34,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾. Both warn: `gauge-above-max`, `gauge-below-min` |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
@@ -72,12 +72,14 @@ starts:
 ### Pie
 
 One slice per row, labelled with its category and value instead of a legend, and with its share
-with [`share`](#fields). A slice of 0 has no area, so it gets no label.
+with [`share`](#fields). A slice of 0 has no area, so it gets no label, and the render
+[warns](../reference/problems.md#pie-slice-unlabelled) that its category is missing.
 
-A pie that would mislead fails with `chart-value`: a negative slice, which has no size, and slices
-that are all 0, which share no whole. So do slices in the `percent` number format that do not add
-up to 100, give or take one point: each label would show a percentage its slice does not have. For
-shares of other values, use `share`.
+A negative slice, which has no size, fails with `chart-value`. A pie that prints but may mislead
+warns. Slices that are all 0 share no whole, so they draw no pie (`pie-all-zero`). Slices in the
+`percent` number format that do not add up to 100, give or take one point, show percentages their
+slices do not have (`pie-percent-sum`). For shares of other values, use `share`. More than 12
+slices crowd their labels away from the slices (`pie-many-slices`): a bar chart shows them better.
 
 ### Gauge
 
@@ -107,10 +109,10 @@ Every category, every row and column of a heatmap, and every series in the legen
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
 wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it.
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
-font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
-label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
-`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
-room for about 15 characters on each line, fewer beside wide value labels.
+font, Inter, as the PDF prints it; see [fonts](#fonts). At 480 points wide, six categories have
+room for about 15 characters on each line, fewer beside wide value labels. Two names or dates that
+print alike, shortened or formatted, warn with `chart-labels-ambiguous` at their field, such as
+`category`; a dense axis warns with `chart-labels-skipped` ([problems](../reference/problems.md)).
 
 ## Numbers and dates
 
@@ -199,8 +201,6 @@ together, each chart's counted before it is drawn. Both are part of its
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error names the block's field and, for a value from the data, its row, counted from 1:
-`Row 3: The value must be a number from ...` at `/series/1/column`. It never names a label, a value
-or a column from the data. Beside the codes above, `chart-labels-ambiguous` is for labels that look
-the same, `chart-design` for a token, and `chart-shape` and `chart-option` for a chart the engine
-cannot build. What the block itself names fails with a [block error](../reference/blocks.md#errors)
-at its field, such as a value that is no number or a missing column.
+`Row 3: The value must be a number from ...` at `/series/1/column`, never a label, a value or a
+column from the data. A value that is no number or a missing column is a
+[block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).

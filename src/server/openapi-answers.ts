@@ -12,6 +12,26 @@ export type Operation = { responses: object; [field: string]: unknown };
 /** The operations of the document, by path and method. */
 export type Paths = Record<string, Record<string, Operation>>;
 
+/** A report's warnings (docs/reference/problems.md): what prints, but looks poor. */
+export const WARNINGS: Schema = {
+  type: "array",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["code", "message", "hint"],
+    properties: {
+      code: {
+        type: "string",
+        description: "What a caller matches on; listed on the problems page.",
+      },
+      message: { type: "string" },
+      path: { type: "string", description: "Where in the request, as a JSON Pointer." },
+      hint: { type: "string" },
+      docs: { type: "string", description: "The link to the code's entry on the problems page." },
+    },
+  },
+};
+
 /** The answer of every problem: Problem Details (RFC 9457) with the fields of `pagestone render --json`. */
 export const PROBLEM: { readonly required: readonly string[]; readonly [field: string]: unknown } =
   {
@@ -75,6 +95,10 @@ export const PROBLEM: { readonly required: readonly string[]; readonly [field: s
       step: {
         enum: [...JOB_STEPS],
         description: "For job-timeout: the step that was running when the time ran out.",
+      },
+      warnings: {
+        ...WARNINGS,
+        description: "For render-warnings: the warnings the render stopped on.",
       },
     },
   };

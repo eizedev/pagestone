@@ -1,7 +1,14 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
 // answers them: create one, its status, its PDF, and cancel or remove it; and the public keys of
 // their webhooks (docs/reference/webhooks.md).
-import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-answers.ts";
+import {
+  BODY_PROBLEMS,
+  problem,
+  PROBLEM,
+  requestBody,
+  WARNINGS,
+  type Paths,
+} from "../openapi-answers.ts";
 
 /** The status of a job, as every route of a job answers with it. */
 export const JOB: object = {
@@ -25,6 +32,7 @@ export const JOB: object = {
       required: ["bytes"],
       properties: { bytes: { type: "integer", minimum: 1 } },
     },
+    warnings: { ...WARNINGS, description: "The warnings of a job that printed with them." },
     problem: {
       ...PROBLEM,
       description:
