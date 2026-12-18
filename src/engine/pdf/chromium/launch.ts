@@ -98,10 +98,14 @@ function launchOptions(): LaunchOptions {
  */
 export type Launch = (profile: string, options: LaunchOptions) => Promise<BrowserContext>;
 
+/** The folder of each browser startChromium started, for closeChromium. */
+const folders = new WeakMap<Browser, string>();
+
 /**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
  * fails, and so does this, with the command that installs it (src/cli/browser.ts). The browser
- * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes.
+ * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes, and
+ * once more by closeChromium.
  */
 export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
@@ -123,11 +127,24 @@ export async function startChromium(
     const browser = context.browser();
     if (browser === null) throw new Error("Playwright started no browser.");
     await checkBrowser(browser);
+    folders.set(browser, folder.path);
     return browser;
   } catch (error) {
     await context.close().catch(() => undefined);
+    await removeFolder(folder.path);
     throw error;
   }
+}
+
+/**
+ * Closes a browser startChromium started and removes its folder. The removal on the close event can
+ * run while Chromium's processes still write into their profile as they end, and leave it behind;
+ * once close() resolved, the browser has ended, so this removal leaves nothing.
+ */
+export async function closeChromium(browser: Browser): Promise<void> {
+  await browser.close();
+  const folder = folders.get(browser);
+  if (folder !== undefined) await removeFolder(folder);
 }
 
 /**

@@ -301,6 +301,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart whose values are all smaller than 1e-15, but not all 0, now fails with `chart-value`;
+  1e-15 mirrors the largest value. Before, such a chart, for example of values around 1e-300,
+  failed only where `NODE_ENV` was not `production`. Elsewhere, as in the container image, it was
+  drawn without labels on its value axis. A small value beside larger ones draws as before
+  ([#261](https://github.com/eizedev/pagestone/issues/261)).
 - A table, a pivot or line items no longer start at the foot of a page with their heading, header
   and one row, nor leave their total row alone on a new page. A table starts and ends with at least
   three rows on a page, its total among the last. A table of more than 1,000 rows prints in
@@ -316,7 +321,9 @@ All notable changes to Pagestone are listed here. The format follows
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that
   no longer run. A container that restarts often collected one profile per kill before
-  ([#84](https://github.com/eizedev/pagestone/issues/84)).
+  ([#84](https://github.com/eizedev/pagestone/issues/84)). The engine's `close()` resolves once
+  the folders of its browsers are removed, so a process that exits right after it leaves none
+  ([#255](https://github.com/eizedev/pagestone/issues/255)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
   jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
   with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the

@@ -8,6 +8,7 @@ import { isPlainObject } from "../util/plain-object.ts";
 import {
   CHART_DATE_MAX_MS,
   CHART_VALUE_MAX,
+  CHART_VALUE_MIN,
   ChartError,
   type ChartErrorCode,
   type ChartLimits,
@@ -197,6 +198,38 @@ function heatmap(input: Fields, limits: ChartLimits): ChartSpec {
 
 const CHECKERS: Readonly<Record<ChartType, Checker>> = { line, bar, pie, gauge, heatmap };
 
+/** Every number a chart's scale spans: its values, and a gauge's ends. */
+function scaleValues(chart: ChartSpec): (number | null | undefined)[] {
+  switch (chart.type) {
+    case "line":
+    case "bar":
+      return chart.series.flatMap((series) => series.values);
+    case "pie":
+      return chart.slices.map((slice) => slice.value);
+    case "gauge":
+      return [chart.min, chart.max, chart.value];
+    case "heatmap":
+      return chart.values.flat();
+  }
+}
+
+/**
+ * Refuses a chart whose values are all 0 or smaller than CHART_VALUE_MIN, but not all 0: its scale
+ * could show no labels. A small value beside larger ones, such as the remainder of a sum, draws.
+ */
+function checkScale(chart: ChartSpec): void {
+  const largest = scaleValues(chart).reduce<number>(
+    (most, value) => Math.max(most, Math.abs(value ?? 0)),
+    0,
+  );
+  if (largest > 0 && largest < CHART_VALUE_MIN) {
+    throw new ChartError(
+      "chart-value",
+      `The values of the chart must reach at least ${String(CHART_VALUE_MIN)} in size, or all be 0.`,
+    );
+  }
+}
+
 /** The fields that are set; exactOptionalPropertyTypes keeps `undefined` out of an optional field. */
 function defined<T extends Record<string, unknown>>(
   options: T,
@@ -216,6 +249,7 @@ export function checkChart(input: unknown, limits: ChartLimits): ChartSpec {
     shape("The chart type is not one of the types that can be drawn.");
   const known = fields(input, "A chart", FIELDS[type as ChartType]);
   const chart = CHECKERS[type as ChartType](known, limits);
+  checkScale(chart);
   const title = known.title === undefined ? undefined : text(known.title, "title", limits);
   return { ...chart, ...defined({ title }) };
 }

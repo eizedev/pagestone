@@ -103,10 +103,7 @@ test("a job that fails closes its context", async () => {
 });
 
 test("no temporary file stays behind", async () => {
+  // close() resolves once the folders of its browsers, the crashed one's too, are removed
   await engine.close();
-  const left = await until(() => {
-    const files = readdirSync(temp);
-    return files.length === 0 ? files : undefined;
-  }, "the temporary folder to be empty");
-  assert.deepEqual(left, []);
+  assert.deepEqual(readdirSync(temp), []);
 });
