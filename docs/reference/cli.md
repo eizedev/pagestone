@@ -26,7 +26,7 @@ pagestone render --help
 | Command | What it does |
 | --- | --- |
 | `render [request]` | Prints the request to a PDF. |
-| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints nothing, and leaves a diagram's Mermaid source and the template's own run to `render`. |
+| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints nothing, and leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
 | `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
 

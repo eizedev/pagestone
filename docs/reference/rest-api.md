@@ -79,7 +79,7 @@ too.
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
-| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves a diagram's Mermaid source and the template's own run to the render. |
+| `POST /v1/validate` | `render` | Checks the request against the [schemas](schemas.md), then reads its data sets, inline or as parts, and renders its blocks as `/v1/render` does, without printing. Answers `{ "valid": true }`, or the errors. It takes its turn and keeps to the [time limit](#the-time-limit) as a render does, and leaves diagrams, which it does not draw or measure, and the template's own run to the render. |
 | `GET /v1/openapi.json` | open | The [OpenAPI document](#the-openapi-document) of these routes. |
 | `GET /v1/schemas/` | open | The [JSON Schemas](#the-schemas) it serves: `{ "schemas": [{ "file": "report-1.json", "$id": "..." }] }`. |
 | `GET /v1/schemas/<file>` | open | One [JSON Schema](#the-schemas), such as `/v1/schemas/request-1.json`. |

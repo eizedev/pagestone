@@ -95,6 +95,7 @@ export async function renderPdf(
 ): Promise<Uint8Array> {
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
   const budget = printBudget(options.budget);
+  // a wrong limit fails before any data is read
   checkBlockLimits(options.blockLimits);
   return runJob(
     async (job) => {
@@ -123,6 +124,7 @@ export async function renderPdf(
  */
 export async function checkRender(request: RenderRequest, options: CheckOptions): Promise<void> {
   const budget = printBudget(options.budget);
+  // a wrong limit fails before any data is read
   checkBlockLimits(options.blockLimits);
   await runJob(
     async (job) => {

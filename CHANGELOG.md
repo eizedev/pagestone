@@ -13,8 +13,8 @@ All notable changes to Pagestone are listed here. The format follows
   column without `types` or a data set without content now fails validation, as it fails a render.
   `validate` takes `--data` and `--root` as `render` does, and `/v1/validate` reads inline content
   and multipart parts. `/v1/validate` takes its turn and keeps to the time limit as a render does,
-  and may answer 429 `server-busy`. A diagram's Mermaid source and the template's own run are left
-  to the render ([#289](https://github.com/eizedev/pagestone/issues/289)).
+  and may answer 429 `server-busy`. Diagrams, which it does not draw or measure, and the template's own run
+  are left to the render ([#289](https://github.com/eizedev/pagestone/issues/289)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
