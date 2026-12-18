@@ -19,7 +19,8 @@ The print browser needs a host that allows user namespaces for its sandbox
 ([the sandbox](../concepts/printing.md#the-sandbox),
 [what a container's host needs](../getting-started/container.md#what-the-host-needs)). Where the
 host does not, the server stops right after it starts, with an `error` line whose `code` is
-`sandbox`. The [problems page](problems.md#sandbox) says what to do.
+`sandbox`. The [problems page](problems.md#sandbox) says what to do, and `pagestone explain sandbox`
+prints the same.
 
 ## Settings { #settings }
 
