@@ -51,18 +51,22 @@ an optional field, a route or a flag, is not breaking.
 
 - **The REST API under `/v1`**: its routes, methods, status codes and the OpenAPI document. From
   1.0.0 on, a break of the API needs a new path, `/v2`.
-- **Error types**: the `type` and `status` of each RFC 9457 Problem Details answer. Match on the type,
-  not on the text.
+- **Error codes**, on every interface: the `code` of each error and the names of the fields an
+  error carries. Each code keeps its exit code on the command line and its `status` in an RFC 9457
+  Problem Details answer. Match on `code`, not on the text. A new code for a new kind of failure is
+  no break. Renaming or removing a code, or changing its exit code or status, is one.
 - **`schemaVersion` and the field names of every schema**: the request, the report schema, the
-  design tokens and the data formats Pagestone reads. A field is added without a new
-  `schemaVersion`; renaming or removing one, or changing what it means, is a break.
+  design tokens and the data formats Pagestone reads.
+  [Versions of a schema](#versions-of-a-schema) says what a change means.
 - **Design token names.** Templates and design files refer to them by name.
 - **The command line**: the command name `pagestone`, its commands, flags, exit codes, and what it
   writes to standard output. The display name an operator sets for help and messages
   (`branding.name` or `PAGESTONE_CLI_NAME`, default `pagestone`) does not change the command name.
 - **The MCP tools**: their names and their input and output schemas. A changed tool description is
   no break, but MCP clients must reconnect to see it, and the changelog says so.
-- **Environment variables** with the prefix `PAGESTONE_` and the keys of the server configuration.
+- **Settings**: the environment variables with the prefix `PAGESTONE_` and the keys of the server
+  configuration, with the unit and meaning of each. A renamed setting is deprecated, and the old
+  name keeps working. A check that refuses a value the server started with before is a break.
 - **What a template can use**: the names of the values and filters a template receives, once
   callers can send their own templates.
 - **The lowest supported Node.js version.**
@@ -78,6 +82,16 @@ people will notice:
   documents a JavaScript export as public makes it public.
 - The bundled versions of Chromium, ECharts, Mermaid and the fonts, as long as the output keeps its
   meaning.
+
+## Versions of a schema
+
+Each document Pagestone reads names the version of its schema in `schemaVersion`, and each version
+has a schema file of its own, such as `report-1.json` ([schemas](reference/schemas.md)).
+
+- A new optional field, or a new value of a list such as a new block type, comes without a new
+  `schemaVersion`. A document that uses it fails on an older Pagestone.
+- Renaming or removing a field, making a field required, or changing what a field or value means
+  brings a new `schemaVersion` and a new file, such as `report-2.json`.
 
 ## How a deprecation works
 
