@@ -30,6 +30,9 @@ export const SNIPPET = [
   "  ] }] }",
 ];
 
+/** How a call reaches Pagestone. */
+const CALLS = ["REST", "command line", "MCP"];
+
 /** What the operator's server promises, below the engine. */
 const POINTS = [
   "container image or npm package",
@@ -42,9 +45,8 @@ const POINT = 28;
 export const FLOW_TITLE =
   `You send your content (data in ${either(DATA)}, text in ${either(TEXT)}, pictures in ` +
   `${either(PICTURES)}), a description of the report in JSON and, if you like, your design. ` +
-  "Pagestone runs on your server, from a container image or an npm package, with no telemetry " +
-  "and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the " +
-  "pages, draws the charts and diagrams and prints a branded PDF.";
+  `On your server (${POINTS.join("; ")}), Pagestone takes the call by ${either(CALLS)}, lays ` +
+  "out the pages, draws the charts and diagrams and prints a branded PDF.";
 
 const CONTENT = 150;
 const DESCRIPTION = 62 + codeHeight(SNIPPET.length) + 14;
@@ -79,18 +81,12 @@ export function inputs(area: Area, c: Palette): { svg: string[]; middles: number
         ...pills(words, x + 106, y + 46 + i * 32, c, c.green),
       ]),
       ...card({ x, y: description, width, height: DESCRIPTION }, c.blue, c),
-      ...lines(
-        "A description",
-        ["the report in JSON: which block goes where"],
-        x + 30,
-        description + 30,
-        c,
-      ),
+      ...lines("A description", ["which block goes where, in JSON"], x + 30, description + 30, c),
       ...code(SNIPPET, codeArea, c),
       ...card({ x, y: design, width, height: DESIGN }, c.yellow, c, true),
       text("Your design", { x: x + 30, y: design + 30, size: TITLE, weight: 600, fill: c.text }),
       ...pills(["optional"], x + 140, design + 13, c),
-      ...["a template, by default report", "design tokens: colours, layout"].map((row, i) =>
+      ...["a template by name (default: report)", "design tokens: colours, layout"].map((row, i) =>
         text(row, { x: x + 30, y: design + 53 + i * LINE, size: SUB, fill: c.sub }),
       ),
     ],
@@ -110,7 +106,7 @@ export function server(area: Area, c: Palette): { svg: string[]; middle: number;
   return {
     svg: [
       frame(area, c),
-      text("by REST, command line or MCP", {
+      text(`by ${either(CALLS)}`, {
         x: area.x + 14,
         y: area.y + 26,
         size: 12.5,

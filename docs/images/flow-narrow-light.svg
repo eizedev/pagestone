@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="360" height="1086" viewBox="0 0 360 1086" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
+<title>You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.</title>
 <text x="14" y="22" font-size="13" font-weight="600" fill="#5c6370">What you send</text>
 <rect x="14" y="34" width="332" height="150" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
 <rect x="26" y="48" width="6" height="122" rx="3" fill="#50a14f"/>
@@ -10,10 +10,10 @@
 <rect x="185.8" y="80" width="48.35" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
 <text x="209.98" y="97" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">CSV</text>
 <text x="44" y="129" font-size="13.5" fill="#5c6370">Text</text>
-<rect x="120" y="112" width="82.37" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
-<text x="161.19" y="129" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">Markdown</text>
-<rect x="210.37" y="112" width="57.8" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
-<text x="239.27" y="129" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">HTML</text>
+<rect x="120" y="112" width="86.15" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
+<text x="163.07" y="129" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">Markdown</text>
+<rect x="214.15" y="112" width="57.8" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
+<text x="243.05" y="129" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">HTML</text>
 <text x="44" y="161" font-size="13.5" fill="#5c6370">Pictures</text>
 <rect x="120" y="144" width="48.35" height="24" rx="12" fill="#ffffff" stroke="#50a14f" stroke-width="1.5"/>
 <text x="144.18" y="161" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">PNG</text>
@@ -24,7 +24,7 @@
 <rect x="14" y="198" width="332" height="173" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
 <rect x="26" y="212" width="6" height="145" rx="3" fill="#4078f2"/>
 <text x="44" y="228" font-size="16" font-weight="600" fill="#1f2430">A description</text>
-<text x="44" y="249" font-size="13.5" fill="#5c6370">the report in JSON: which block goes where</text>
+<text x="44" y="249" font-size="13.5" fill="#5c6370">which block goes where, in JSON</text>
 <rect x="44" y="260" width="288" height="97" rx="6" fill="none" stroke="#c8ccd4" stroke-width="1.5"/>
 <text x="54" y="280" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430" xml:space="preserve">{ &quot;schemaVersion&quot;: 1,</text>
 <text x="54" y="297" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#1f2430" xml:space="preserve">  &quot;sections&quot;: [{ &quot;blocks&quot;: [</text>
@@ -34,14 +34,14 @@
 <rect x="14" y="385" width="332" height="90" rx="10" fill="#ffffff" stroke="#5c6370" stroke-width="1.5" stroke-dasharray="6 5"/>
 <rect x="26" y="399" width="6" height="62" rx="3" fill="#c18401"/>
 <text x="44" y="415" font-size="16" font-weight="600" fill="#1f2430">Your design</text>
-<rect x="154" y="398" width="80.48" height="24" rx="12" fill="#c8ccd4"/>
-<text x="194.24" y="415" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">optional</text>
-<text x="44" y="438" font-size="13.5" fill="#5c6370">a template, by default report</text>
+<rect x="154" y="398" width="84.8" height="24" rx="12" fill="#c8ccd4"/>
+<text x="196.4" y="415" font-size="13.5" font-weight="600" text-anchor="middle" fill="#1f2430">optional</text>
+<text x="44" y="438" font-size="13.5" fill="#5c6370">a template by name (default: report)</text>
 <text x="44" y="457" font-size="13.5" fill="#5c6370">design tokens: colours, layout</text>
 <path d="M180 483 V509" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
 <path d="M180 513 L174 503 L186 503 Z" fill="#5c6370"/>
 <text x="14" y="525" font-size="13" font-weight="600" fill="#5c6370">On your server</text>
-<rect x="14" y="535" width="332" height="338" rx="14" fill="none" stroke="#5c6370" stroke-width="1.5" stroke-dasharray="6 5"/>
+<rect x="14" y="535" width="332" height="338" rx="14" fill="none" stroke="#5c6370" stroke-width="1.5"/>
 <text x="28" y="561" font-size="12.5" fill="#5c6370">by REST, command line or MCP</text>
 <rect x="34" y="579" width="292" height="200" rx="12" fill="#ffffff" stroke="#4078f2" stroke-width="2"/>
 <svg x="148" y="599" width="64" height="64" viewBox="0 0 400 400"><rect width="400" height="400" rx="88" fill="#272e3d"/><g transform="translate(200 200) scale(0.8) translate(-200 -200)"><rect x="16" y="16" width="224" height="282" rx="24" fill="#4b5568"/><rect x="16" y="16" width="224" height="262" rx="24" fill="#9aa3b2"/><rect x="34" y="34" width="86" height="105" rx="8" fill="#e6e9ef"/><rect x="50" y="52" width="43" height="12" rx="4" fill="#61afef"/><rect x="136" y="34" width="86" height="105" rx="8" fill="#e6e9ef"/><rect x="152" y="52" width="43" height="12" rx="4" fill="#98c379"/><rect x="34" y="155" width="86" height="105" rx="8" fill="#e6e9ef"/><rect x="50" y="173" width="43" height="12" rx="4" fill="#61afef"/><rect x="136" y="155" width="86" height="105" rx="8" fill="#e6e9ef"/><rect x="152" y="173" width="43" height="12" rx="4" fill="#e5c07b"/><path d="M148 106 L326.4 106 L400 179.6 L400 400 L148 400 Z" fill="#272e3d"/><path d="M164 122 L320 122 L384 186 L384 384 L164 384 Z" fill="#e6e9ef"/><path d="M320 122 L320 186 L384 186 Z" fill="#9aa3b2"/><rect x="194" y="158" width="92.4" height="18" rx="5" fill="#61afef"/><rect x="194" y="253.52" width="28" height="41.4" rx="4" fill="#98c379"/><rect x="236" y="225.92" width="28" height="69" rx="4" fill="#98c379"/><rect x="278" y="244.32" width="28" height="50.6" rx="4" fill="#98c379"/><rect x="320" y="207.52" width="28" height="87.4" rx="4" fill="#98c379"/><rect x="194" y="318" width="160" height="36" rx="8" fill="#e5c07b"/></g></svg>

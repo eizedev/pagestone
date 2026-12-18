@@ -9,8 +9,8 @@ import { arrowRight, heading } from "./parts.ts";
 const WIDTH = 866;
 const TOP = 36;
 const INPUTS = { x: 14, y: TOP, width: 330, height: INPUTS_HEIGHT };
-const SERVER = { x: 400, y: TOP, width: 290, height: INPUTS_HEIGHT };
-const PDF_X = 736;
+const SERVER = { x: 388, y: TOP, width: 320, height: INPUTS_HEIGHT };
+const PDF_X = 744;
 
 function draw(c: Palette): string[] {
   const sent = inputs(INPUTS, c);

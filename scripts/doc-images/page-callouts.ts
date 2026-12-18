@@ -27,7 +27,7 @@ const FROM_DATA = `from ${either(DATA)} data`;
  */
 export const DESIGN = {
   title: "Your colours and layout",
-  sub: "on every page; your logo on the cover",
+  sub: "on every page; your logo on a cover page",
 };
 
 /** The callouts, left side first, each from top to bottom as on the page. */
@@ -73,10 +73,8 @@ export const CALLOUTS: readonly Callout[] = [
 /** The SVG title of both page images and the alt text where they are shown. */
 export const PAGE_TITLE =
   "A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from " +
-  "the design tokens and the template, are on every page, and your logo on the cover. " +
-  `Text is ${either(TEXT)}. Tables, pivots and charts read ` +
-  `${either(DATA)} data. Key figures, pictures in ${either(PICTURES)} and ${either(DIAGRAMS)} ` +
-  "diagrams are sent in the report.";
+  "the design tokens and the template you pick, are on every page, and your logo on a cover page. " +
+  `${CALLOUTS.map(({ title, sub }) => `${title}: ${sub.join(" ").replace(/,$/, "")}`).join(". ")}.`;
 
 /** An excerpt of the report behind the page, marked as one by its `...`, in the order of the page. */
 export const EXCERPT_LABEL = "In the report, the content is made of blocks:";
@@ -87,5 +85,6 @@ export const EXCERPT = [
   '{ "type": "kpi", ... },',
   '{ "type": "table", ... },',
   '{ "type": "chart", ... },',
-  '{ "type": "diagram", ... }',
+  '{ "type": "diagram", ... },',
+  "...",
 ];

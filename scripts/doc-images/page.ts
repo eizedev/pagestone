@@ -37,6 +37,6 @@ export const pageWide = pageImage({
   name: "page",
   width: WIDTH,
   sheet: SHEET,
-  note: { x: (WIDTH - 300) / 2, y: SHEET.y + SHEET.height + 20, width: 300, height: 0 },
+  note: { x: (WIDTH - 340) / 2, y: SHEET.y + SHEET.height + 20, width: 340, height: 0 },
   callouts,
 });

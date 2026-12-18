@@ -63,6 +63,12 @@ for (const [page, names] of Object.entries(pages)) {
       ),
     ];
     assert.ok(shown.length > 0, `${page}: no alt text`);
+    // on the docs site, each layout carries the class the stylesheet hides it by
+    for (const m of markdown.matchAll(/images\/([\w-]+)-(?:light|dark)\.svg[^)]*\)(\{[^}]*\})?/g)) {
+      if (page === "README.md") break;
+      const layout = (m[1] ?? "").endsWith("-narrow") ? "layout-narrow" : "layout-wide";
+      assert.ok(m[2]?.includes(`.${layout}`), `${page}: ${String(m[1])} needs .${layout}`);
+    }
     for (const [name, alt] of shown) {
       const image = IMAGES.find((i) => i.name === name);
       assert.ok(image, `${page}: ${String(name)} is no doc image`);
@@ -87,9 +93,10 @@ test("the docs site's stylesheet hides the image layout that does not fit the wi
 // The page image names the blocks behind its parts, in its callouts and its excerpt of a report:
 // each one is a block of the report schema, so the image cannot show a block that is gone.
 test("the page image names only block types of the report schema", () => {
-  const excerpt = EXCERPT.map((row) => /"type": "([^"]+)"/.exec(row)?.[1]);
+  // every row names a block, but the last one, which says the list goes on
+  const excerpt = EXCERPT.slice(0, -1).map((row) => /"type": "([^"]+)"/.exec(row)?.[1]);
+  assert.equal(EXCERPT.at(-1), "...");
   const named = [...excerpt, ...CALLOUTS.flatMap((callout) => callout.blocks)];
-  assert.ok(excerpt.length === EXCERPT.length && named.length > EXCERPT.length);
   for (const type of named) {
     assert.ok((BLOCK_TYPES as readonly unknown[]).includes(type), String(type));
   }

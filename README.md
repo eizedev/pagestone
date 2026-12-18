@@ -21,7 +21,7 @@ You send your content and a short description of the report; Pagestone prints a 
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. Pagestone runs on your server, from a container image or an npm package, with no telemetry and no download at run time, and is open source under the MIT licence. It takes the call by REST, the command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
+  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design. On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
 </picture>
 
 A page of the PDF, and where each part comes from: the content is made of [blocks](docs/reference/blocks.md) of your report, the look comes from your design.
@@ -30,7 +30,7 @@ A page of the PDF, and where each part comes from: the content is made of [block
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/page-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/page-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.svg">
-  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template, are on every page, and your logo on the cover. Text is Markdown or HTML. Tables, pivots and charts read JSON or CSV data. Key figures, pictures in PNG, JPEG or SVG and Mermaid diagrams are sent in the report.">
+  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
 </picture>
 
 ## Status

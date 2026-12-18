@@ -67,7 +67,7 @@ const EXCEPTIONS: readonly Exception[] = [
   },
   {
     file: "scripts/doc-images/parts.ts",
-    count: 6,
+    count: 5,
     reason:
       "the corner radii of the doc images' boxes in SVG user units, not measures of a printed page",
   },
@@ -78,7 +78,7 @@ const EXCEPTIONS: readonly Exception[] = [
       "drawings as drawing programs export them, with their colours and units, as the check's input",
   },
 ];
-const MOST_EXCEPTIONS = 54;
+const MOST_EXCEPTIONS = 53;
 
 const COLOUR =
   /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/gi;

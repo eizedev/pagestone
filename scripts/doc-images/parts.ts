@@ -30,20 +30,25 @@ type Point = [number, number];
 function measure(s: string, size: number): number {
   let em = 0;
   for (const ch of s) {
-    em += ch === " " ? 0.3 : /[A-Z0-9]/.test(ch) ? 0.7 : /[.,:;'|()]/.test(ch) ? 0.32 : 0.56;
+    em += ch === " " ? 0.3 : /[A-Z0-9]/.test(ch) ? 0.7 : /[.,:;'|()]/.test(ch) ? 0.32 : 0.6;
   }
   return em * size;
 }
 
-/** A plain box. */
-export function box(area: Area, c: Palette): string {
-  return rect({ ...area, radius: 10, fill: c.bg, stroke: c.line });
+/** A plain box; dashed, in a stronger colour, for something optional. */
+export function box(area: Area, c: Palette, dashed = false): string {
+  return rect({
+    ...area,
+    radius: 10,
+    fill: c.bg,
+    ...(dashed ? { stroke: c.sub, dash: "6 5" } : { stroke: c.line }),
+  });
 }
 
 /** A box with a bar in its colour down its left edge; dashed for something optional. */
 export function card(area: Area, colour: string, c: Palette, dashed = false): string[] {
   return [
-    dashed ? rect({ ...area, radius: 10, fill: c.bg, stroke: c.sub, dash: "6 5" }) : box(area, c),
+    box(area, c, dashed),
     rect({
       x: area.x + 12,
       y: area.y + 14,
@@ -60,9 +65,9 @@ export function engineBox(area: Area, c: Palette): string {
   return rect({ ...area, radius: 12, fill: c.bg, stroke: c.blue, strokeWidth: 2 });
 }
 
-/** A dashed frame around what runs in one place, such as the operator's server. */
+/** A frame around what runs in one place, such as the operator's server. */
 export function frame(area: Area, c: Palette): string {
-  return rect({ ...area, radius: 14, stroke: c.sub, dash: "6 5" });
+  return rect({ ...area, radius: 14, stroke: c.sub });
 }
 
 /** A part's heading above its boxes. */
