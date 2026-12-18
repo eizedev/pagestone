@@ -33,7 +33,9 @@ suite("a chart block over a data set with no rows", () => {
 
   test("of a pie or a gauge fails", () => {
     const pie: Block = { type: "chart", chart: "pie", data: "d", category: "c", value: "v" };
-    assert.throws(() => draw(pie));
-    assert.throws(() => draw({ type: "chart", chart: "gauge", data: "d", value: "v" }));
+    assert.throws(() => draw(pie), { code: "chart-shape" });
+    assert.throws(() => draw({ type: "chart", chart: "gauge", data: "d", value: "v" }), {
+      code: "block-value",
+    });
   });
 });

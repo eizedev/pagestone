@@ -46,11 +46,17 @@ suite("a gauge outside its scale", () => {
     // the fixtures' numbers locale is de-DE
     assert.equal(await value({ value: 120 }), "120 \u25b4");
     assert.equal(await value({ value: -12.5 }), "-12,5 \u25be");
+    // on a scale of its own, with a title and a label
+    const own = { min: 50, max: 200, title: "Budget", label: "Spent" };
+    const shown = async (value: number) => texts(await render({ type: "gauge", ...own, value }));
+    assert.deepEqual(await shown(40), ["50", "200", "Spent", "40 \u25be", "Budget"]);
+    assert.deepEqual(await shown(60), ["50", "200", "Spent", "60", "Budget"]);
   });
 
   test("and no arrow on the scale, at its ends too", async () => {
     assert.equal(await value({ value: 99.5 }), "99,5");
-    for (const ends of [{ value: 0 }, { value: 100 }]) {
+    // a value that only rounds to an end prints as that end, without an arrow
+    for (const ends of [{ value: 0 }, { value: 100 }, { value: 100.0004 }, { value: -0.0004 }]) {
       const shown = texts(await render({ type: "gauge", ...ends }));
       assert.ok(!shown.some((text) => /[\u25b4\u25be]/.test(text)), shown.join(" | "));
     }

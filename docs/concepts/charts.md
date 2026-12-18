@@ -71,7 +71,8 @@ slice instead of a legend.
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
 less than `max`. A value above `max` fills the whole arc and prints with ▴ after it, such as 120 ▴
-for a budget spent beyond it; a value below `min` leaves the arc empty and prints with ▾.
+for a budget spent beyond it; a value below `min` leaves the arc empty and prints with ▾. A value
+that prints as the end itself, such as 100.0004 as 100, gets no arrow.
 
 ### Heatmap
 
