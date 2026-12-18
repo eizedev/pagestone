@@ -33,7 +33,10 @@ test("each image comes light and dark in one fixed size", () => {
 });
 
 // Where an image is shown, its alt text is the image's title, word for word.
-const pages: Record<string, string[]> = { "README.md": ["flow"], "docs/index.md": ["flow"] };
+const pages: Record<string, string[]> = {
+  "README.md": ["flow", "flow-narrow"],
+  "docs/index.md": ["flow", "flow-narrow"],
+};
 
 for (const [page, names] of Object.entries(pages)) {
   test(`${page} shows its doc images, light and dark, with the image's title as alt text`, () => {
@@ -56,3 +59,16 @@ for (const [page, names] of Object.entries(pages)) {
     }
   });
 }
+
+// The start page shows both layouts of the flow diagram; its stylesheet hides the one that does not
+// fit the width, or the page shows both, one above the other.
+test("the docs site's stylesheet hides the flow layout that does not fit the width", () => {
+  const css = readFileSync(new URL("docs/stylesheets/flow.css", root), "utf8");
+  // one boundary for both: the wide layout up to it, the narrow one above it
+  const hides = (query: string, layout: string) =>
+    new RegExp(`@media ${query} \\{\\s*\\.md-typeset img\\.${layout} \\{\\s*display: none;`);
+  assert.match(css, hides("\\(max-width: 53\\.75em\\)", "flow-wide"));
+  assert.match(css, hides("not all and \\(max-width: 53\\.75em\\)", "flow-narrow"));
+  const toml = readFileSync(new URL("zensical.toml", root), "utf8");
+  assert.match(toml, /extra_css = \[[^\]]*"stylesheets\/flow\.css"/);
+});

@@ -53,6 +53,7 @@ export interface BudgetProblem {
 /** The PDF engine's codes that are about the engine, not about the document it was given. */
 const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
   "launch",
+  "sandbox",
   "unsafe",
   "crash",
   "closed",
@@ -61,6 +62,7 @@ const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
 /** The docs page of each code whose fix is the operator's: the host must allow the browser. */
 const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
   launch: "concepts/printing/",
+  sandbox: "concepts/printing/#the-sandbox",
   unsafe: "concepts/printing/#the-sandbox",
 };
 

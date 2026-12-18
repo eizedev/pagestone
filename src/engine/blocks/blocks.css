@@ -109,6 +109,18 @@ h3.ps-heading {
 .ps-table tr {
   break-inside: avoid;
 }
+/*
+ * a table starts and ends with at least three rows on a page, its total row among the last ones;
+ * the heading before it keeps with it (above). Every chunk of a long table (table/print.ts) keeps
+ * its first three rows with its header, so a header repeated where a chunk starts never stands
+ * alone at the foot of a page. Chromium follows break-before on table rows;
+ * test/engine/blocks/table-break.test.ts prints both. The three is KEPT_ROWS in table/print.ts,
+ * which keeps a last chunk from being shorter.
+ */
+.ps-table table tbody tr:nth-child(-n + 3),
+.ps-table table:last-child tbody tr:nth-last-child(-n + 2) {
+  break-before: avoid;
+}
 .ps-table .ps-number {
   text-align: right;
   font-variant-numeric: tabular-nums;

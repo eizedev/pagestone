@@ -21,6 +21,10 @@ All notable changes to Pagestone are listed here. The format follows
   with the request's design and stands in a section or a column. The print budget's new setting
   `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
   `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- A line chart's value axis spans its values, so values close together, such as availability
+  between 99.7 and 100 %, show how they change; bars and a line with an area keep zero. The `sla`
+  example shows availability per month as a line chart
+  ([#152](https://github.com/eizedev/pagestone/issues/152)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may
@@ -29,6 +33,12 @@ All notable changes to Pagestone are listed here. The format follows
   stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
   no such streams
   ([#93](https://github.com/eizedev/pagestone/issues/93)).
+- A browser that cannot set up its sandbox fails with the new error code `sandbox` and links the
+  [sandbox section](https://pagestone.dev/concepts/printing/#the-sandbox). That section now names
+  what a Linux host must allow: a kernel with user namespaces, a container seccomp profile that
+  lets the browser create them, and AppArmor on Ubuntu. Before, it failed with `launch` and a hint
+  to install the browser, which does not help there. A script that matched `launch` for this case
+  matches `sandbox` now ([#110](https://github.com/eizedev/pagestone/issues/110)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
@@ -247,16 +257,31 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A table, a pivot or line items no longer start at the foot of a page with their heading, header
+  and one row, nor leave their total row alone on a new page. A table starts and ends with at least
+  three rows on a page, its total among the last. A table of more than 1,000 rows prints in
+  chunks. A chunk's repeated header no longer stands alone at the foot of a page: each chunk starts
+  with at least three rows under it ([#234](https://github.com/eizedev/pagestone/issues/234),
+  [#236](https://github.com/eizedev/pagestone/issues/236)).
+- A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
+  start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
+  drops an id that starts so. Before, a text with an id such as
+  `chart-1-...` before a chart could turn a reference inside the chart, such as its clip path, to
+  the text's element ([#211](https://github.com/eizedev/pagestone/issues/211)).
 - A browser whose Node.js process was killed, for example by a container's memory limit, no
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that
   no longer run. A container that restarts often collected one profile per kill before
   ([#84](https://github.com/eizedev/pagestone/issues/84)).
 - A Chromium that does not start is no longer started again for every job. After a failed start,
-  jobs fail at once with the same `launch` error for a second, a wait that doubles with each
-  failure in a row up to a minute. A browser refused with `unsafe` stays refused until the process
-  restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
+  jobs fail at once with the same `launch` or `sandbox` error for a second, a wait that doubles
+  with each failure in a row up to a minute. A browser refused with `unsafe` stays refused until the
+  process restarts. Before, a host with a missing browser or a blocked sandbox started one Chromium per
   request ([#82](https://github.com/eizedev/pagestone/issues/82)).
+- The flow diagram on the README and the docs start page is readable on phones. On a screen up to
+  860 pixels wide, a narrow layout from top to bottom takes its place. Its smallest text stays above
+  12 pixels on a phone 375 pixels wide, where the wide layout shrank it to about 5
+  ([#68](https://github.com/eizedev/pagestone/issues/68)).
 - A report of many blocks stops at the render's time limit. Before, each table, pivot or other
   block rendered without a break, so a report of hundreds of tables over a large data set held the
   thread far past the limit and failed only afterwards. Now the render stops at the next block,

@@ -86,7 +86,7 @@ Check a host once, before the first report:
 docker compose --file docker/compose.yaml run --rm pagestone install-browser --check
 ```
 
-The command starts the browser the way every print does. It exits with 4 and the code `launch`
+The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
 when the host does not let Chromium set up its sandbox. Pagestone never prints without the sandbox,
 so the fix is on the host, never a switch that turns the sandbox off.
 

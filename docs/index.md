@@ -34,8 +34,10 @@ hide:
 
 ## How it works
 
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-light.svg#only-light)
-![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-dark.svg#only-dark)
+![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-light.svg#only-light){ .flow-wide }
+![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-dark.svg#only-dark){ .flow-wide }
+![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-light.svg#only-light){ .flow-narrow }
+![Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.](images/flow-narrow-dark.svg#only-dark){ .flow-narrow }
 
 1. A script, an application or an AI client over MCP makes one call.
 2. The call carries the data, the text, a report schema that says which blocks go where, and design

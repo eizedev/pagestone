@@ -1,12 +1,12 @@
 // Rows as printed tables, for every block that prints a table (the table and the pivot block). The
-// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, with the same column widths and
-// the header repeated: Chromium lays out one table as a whole, and in a measurement one table of
-// 50,000 rows failed to print at all, as did one table with a tbody per 500 rows. In chunks, 50,000
-// rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
-// that starts in the middle of a page shows the header there once more. A cell never spans rows,
-// so no cell crosses from one chunk into the next. Before the first chunk is made, the table's
-// cells count against the report's print budget (budget.ts), and each chunk's rows towards its
-// pages.
+// rows print as a series of tables of TABLE_CHUNK_ROWS rows each, the last up to two more, with
+// the same column widths and the header repeated: Chromium lays out one table as a whole, and in
+// a measurement one table of 50,000 rows failed to print at all, as did one table with a tbody
+// per 500 rows. In chunks, 50,000 rows printed in 3.5 seconds and 100,000 in 8, with a peak of
+// 3.6 and 4.5 GB in Chromium. A chunk that starts in the middle of a page shows the header there
+// once more, with its first rows. A cell never spans rows, so no cell crosses from one chunk into
+// the next. Before the first chunk is made, the table's cells count against the report's print
+// budget (budget.ts), and each chunk's rows towards its pages.
 import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
@@ -17,6 +17,20 @@ import { checkOutput, type BlockLimits } from "../limits.ts";
  * @internal exported for its tests
  */
 export const TABLE_CHUNK_ROWS = 1000;
+
+/**
+ * The rows a table keeps together at its start and at its end, the end rows such as a total among
+ * the last: blocks.css keeps the first of every chunk with its header and the last of the last
+ * chunk on one page, and a last chunk of fewer rows goes into the one before it, so the end rows
+ * stay together across chunks too.
+ */
+const KEPT_ROWS = 3;
+
+/** Where the chunk from `start` ends: TABLE_CHUNK_ROWS on, or at the last row before a short rest. */
+function chunkEnd(start: number, rowCount: number, endRows: number): number {
+  const stop = Math.min(start + TABLE_CHUNK_ROWS, rowCount);
+  return rowCount - stop + endRows < KEPT_ROWS ? rowCount : stop;
+}
 
 /** The width of a column in characters, as its widest text, within these bounds. */
 const WIDTH = { least: 4, most: 30 };
@@ -80,9 +94,11 @@ export function printTable(
   const top = head(table.widths, table.header);
   const chunks: Html[] = [];
   let bytes = 0;
+  const endRows = table.end?.length ?? 0;
+  let start = 0;
   // one chunk at least, so a table without rows still shows its header and its end rows
-  for (let start = 0; start === 0 || start < table.rowCount; start += TABLE_CHUNK_ROWS) {
-    const stop = Math.min(start + TABLE_CHUNK_ROWS, table.rowCount);
+  do {
+    const stop = chunkEnd(start, table.rowCount, endRows);
     const body = table.rows(start, stop);
     // rows after the last, such as an invoice's total, may print in another font: not counted
     budget?.rows(body.filter(printsText).length);
@@ -92,6 +108,7 @@ export function printTable(
     bytes += Buffer.byteLength(printed.text);
     checkOutput(bytes, limits);
     chunks.push(printed);
-  }
+    start = stop;
+  } while (start < table.rowCount);
   return markup`<div class="ps-table">${chunks}</div>`;
 }

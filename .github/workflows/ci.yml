@@ -222,7 +222,7 @@ jobs:
           done
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
-        # itself and Pagestone exits with 4, the code `launch`: the profile is what lets it start
+        # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
         run: |
           status=0
           docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \

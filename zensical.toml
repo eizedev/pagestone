@@ -12,7 +12,7 @@ repo_name = "eizedev/pagestone"
 edit_uri = "edit/main/docs/"
 copyright = "MIT licensed"
 # site.css is the shared design; previews.css frames the page previews of the templates reference
-extra_css = ["assets/site.css", "stylesheets/previews.css"]
+extra_css = ["assets/site.css", "stylesheets/previews.css", "stylesheets/flow.css"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = ["getting-started/index.md", { "Container image" = "getting-started/container.md" }] },
