@@ -29,11 +29,14 @@ All notable changes to Pagestone are listed here. The format follows
   (`PAGESTONE_BRANDING_LOGO`), a PNG or JPEG file. The logo passes the checks of an image block
   and counts as one image of the print budget. It fits in the frame of the new design tokens
   `logo.width` and `logo.height`. Library users read the operator's file with the new export
-  `brandingLogo`, which checks it against the image limits they pass, the ones their renders use
+  `readBrandingLogo`, or check bytes they read themselves with `brandingLogo`, against the image
+  limits they pass, the ones their renders use
   ([#258](https://github.com/eizedev/pagestone/issues/258)), and give it to `renderPdf` as
-  `logo`. The type `Branding` has the new field `logo`, and the new type `Picture` is a logo's or
-  an image block's picture. A cover without either looks as before
-  ([#140](https://github.com/eizedev/pagestone/issues/140)).
+  `logo`. A file that cannot be read throws the new `BrandingFileError`. The command line and the
+  server read the file the same way and refuse the same files
+  ([#266](https://github.com/eizedev/pagestone/issues/266)). The type `Branding` has the new field
+  `logo`, and the new type `Picture` is a logo's or an image block's picture. A cover without
+  either looks as before ([#140](https://github.com/eizedev/pagestone/issues/140)).
 - The bytes of all SVG blocks of a report count against the new budget setting `totalSvgBytes`,
   4 MiB by default, each block before its check. The check runs in Node.js and its time grows with
   the bytes, so many drawings could hold up the server for seconds even within their drawing cost.

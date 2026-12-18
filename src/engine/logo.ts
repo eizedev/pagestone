@@ -5,7 +5,7 @@
 import { open, stat } from "node:fs/promises";
 import { BlockError, type BlockLimits } from "./blocks/limits.ts";
 import { rasterSize, rasterTypeOf } from "./blocks/image/raster.ts";
-import { BrandingError, type Branding } from "./branding.ts";
+import { BrandingError, BrandingFileError, type Branding } from "./branding.ts";
 import type { Picture } from "./schema/types.ts";
 
 /**
@@ -41,9 +41,9 @@ export function brandingLogo(
 /**
  * The operator's logo from the file the branding setting `logo` names, read once at a start, or
  * undefined without one. Only a regular file is read, at most the image limit and one byte more,
- * so a device or a huge file never holds the start up. Throws a BrandingError for a file that
- * cannot be read, as brandingLogo does for one that is no usable picture; the message names the
- * setting, not the path.
+ * so a device or a huge file never holds the start up. Throws a BrandingFileError for a file that
+ * cannot be read, and a BrandingError, as brandingLogo does, for one that is no usable picture; the
+ * message names the setting, not the path.
  */
 export async function readBrandingLogo(
   branding: Pick<Branding, "name" | "logo">,
@@ -71,8 +71,10 @@ export async function readBrandingLogo(
     } finally {
       await handle.close();
     }
-  } catch {
-    throw new BrandingError("logo", "names a file that cannot be read as a regular file.");
+  } catch (error) {
+    throw new BrandingFileError("logo", "names a file that cannot be read as a regular file.", {
+      cause: error,
+    });
   }
   return brandingLogo(content, branding, limits);
 }
