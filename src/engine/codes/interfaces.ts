@@ -79,7 +79,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   "jobs-store-full": entry(
     "fault",
     "The job's PDF, or its request, finds no room in the jobs' storage.",
-    "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`.",
+    "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written.",
     { see: "reference/rest-api.md#jobs" },
   ),
   "webhooks-off": entry(
