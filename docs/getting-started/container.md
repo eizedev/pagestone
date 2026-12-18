@@ -22,7 +22,9 @@ docker compose --file docker/compose.yaml run --rm -T pagestone render /template
 ```
 
 `PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
-`docker/compose.yaml`. The container sees it, read-only, as `/templates`. The example above prints
+`docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
+too. The files must be readable by the user 10001, such as with mode 0644. The container's root
+is read-only, so send the PDF to standard output, as above, rather than to a file with `--output`. The container sees it, read-only, as `/templates`. The example above prints
 the repository's examples.
 
 ## What the Compose file sets
@@ -54,7 +56,7 @@ Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container 
 Without Compose, `docker run` takes the same settings:
 
 ```bash
-docker run --rm --interactive --user 10001:10001 --read-only \
+docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
@@ -74,7 +76,7 @@ a container, the sandbox needs:
 
 Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
-profile instead, and needs no profile of its own: CI runs the image on Ubuntu 24.04 that way. CI
+profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
 tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
 their own settings, untested.
 

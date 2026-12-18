@@ -7,7 +7,7 @@
 //   duplication  copied code (jscpd, .jscpd.json)
 //   docs         lines per docs page, by kind of page
 //   package      the size of what npm would pack
-//   image        the size of the container image, as Docker reports it (only when named)
+//   image        the size of the container image's files, counted with du inside it (only when named)
 //
 //   node scripts/growth.ts [guard...]                    check (every guard but image without a name)
 //   node scripts/growth.ts --update                      lower the baseline to what is measured now

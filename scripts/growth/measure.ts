@@ -273,13 +273,27 @@ export function measurePackage(cwd: string): PackReport {
 export function measureImage(tag: string): number {
   const result = spawnSync(
     "docker",
-    ["run", "--rm", "--network", "none", "--user", "0", "--entrypoint", "du", tag, "-sxb", "/"],
+    [
+      "run",
+      "--rm",
+      "--pull",
+      "never",
+      "--network",
+      "none",
+      "--user",
+      "0",
+      "--entrypoint",
+      "du",
+      tag,
+      "-sxb",
+      "/",
+    ],
     { encoding: "utf8" },
   );
   if (result.error) throw new Error(`growth: Docker did not run: ${result.error.message}`);
   if (result.status !== 0) {
     throw new Error(
-      `growth: could not measure the image ${tag}; build it first:\n${result.stderr}`,
+      `growth: could not measure the image ${tag}, or it is not built:\n${result.stderr}`,
     );
   }
   const bytes = Number(/^(\d+)\s/.exec(result.stdout)?.[1]);
