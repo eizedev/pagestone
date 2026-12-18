@@ -39,10 +39,11 @@ function range(chart: HeatmapChart): Extent {
 }
 
 /**
- * The shade of `value`: from the subtle surface at the lowest value to the accent at the highest.
- * Values that go below 0 and reach it take the subtle surface at 0, the accent above and
- * color.chart.negative below, both sides reaching the largest amount, so that equal amounts look
- * equally strong.
+ * The shade of `value`. Values above 0 run from the subtle surface to the accent, values below 0
+ * to color.chart.negative, so the colour always says the sign. Values on one side run from the
+ * value nearest 0 in the subtle surface to the farthest in full colour. Values on both sides take
+ * the subtle surface at 0 and reach full colour at the same distance from it on each side, so that
+ * equal amounts look equally strong.
  */
 function shade(theme: ChartTheme, { min, max }: Extent, value: number): string {
   if (min < 0 && max >= 0) {
@@ -51,7 +52,10 @@ function shade(theme: ChartTheme, { min, max }: Extent, value: number): string {
       ? mix(theme.subtle, theme.negative, -value / reach)
       : mix(theme.subtle, theme.accent, value / reach);
   }
-  return mix(theme.subtle, theme.accent, max > min ? (value - min) / (max - min) : 0);
+  const span = max > min ? max - min : 1;
+  return max < 0
+    ? mix(theme.subtle, theme.negative, (max - value) / span)
+    : mix(theme.subtle, theme.accent, (value - min) / span);
 }
 
 /** One step of the scale: the values from `from` up to below `to`, in one shade. */

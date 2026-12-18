@@ -134,14 +134,15 @@ test("values that end at 0 cross it too: those below take color.chart.negative",
   assert.ok(along(below ?? "", theme.negative) > 0.5, below);
 });
 
-test("values all below 0 run from the subtle surface to the accent", async () => {
-  const [low, high] = await fills({
+test("values all below 0 take color.chart.negative, strongest farthest from 0", async () => {
+  const [far, near] = await fills({
     type: "heatmap",
     x: ["a", "b"],
     y: ["row"],
     values: [[-5, -1]],
   });
-  assert.ok(along(low ?? "", theme.accent) < 0.5 && along(high ?? "", theme.accent) > 0.5);
+  const [t1, t2] = [along(far ?? "", theme.negative), along(near ?? "", theme.negative)];
+  assert.ok(t1 > 0.5 && t2 < 0.5, `${String(far)} ${String(near)}`);
 });
 
 test("on a dark page a missing cell takes that page's colour and strong line", async () => {

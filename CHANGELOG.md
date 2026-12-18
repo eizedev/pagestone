@@ -441,9 +441,9 @@ All notable changes to Pagestone are listed here. The format follows
 ### Fixed
 
 - A heatmap prints its scale in about six steps with round bounds, which the legend names, instead
-  of a gradient between the lowest and the highest value. Values that go below 0 and reach it run
-  from the new token `color.chart.negative` through 0 to `color.accent`, so negative values no
-  longer look like the lowest positive ones. A missing cell prints with an outline and a dash, so
+  of a gradient between the lowest and the highest value. Values below 0 take the new token
+  `color.chart.negative` and values above 0 `color.accent`, so negative values no longer look like
+  the lowest positive ones. A missing cell prints with an outline and a dash, so
   it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the

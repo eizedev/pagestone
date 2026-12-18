@@ -95,11 +95,11 @@ value on a bound belongs to the step that starts there; the highest value belong
 step. The legend names each step with its bounds in the chart's number format, one per line where
 they do not fit side by side; `labels` prints the exact values.
 
-The shades run from `color.surface.subtle` at the lowest step to `color.accent` at the highest.
-When the values go below 0 and reach 0 or above, 0 takes `color.surface.subtle`, the values below
-it run to `color.chart.negative` and those above to `color.accent`. Both sides reach their full
-colour at the same distance from 0, so -4 and 4 look equally strong. In black and white print the
-two sides look alike: set `labels` where the sign matters.
+The colour says the sign: steps above 0 take shades of `color.accent`, steps below 0 shades of
+`color.chart.negative`. Values all on one side run from `color.surface.subtle` at the step nearest
+0 to the full colour at the step farthest from it. Values on both sides take
+`color.surface.subtle` at 0 and reach the full colour at the same distance from 0 on each side,
+so -4 and 4 look equally strong. In black and white print the two sides look alike: set `labels` where the sign matters.
 
 ## Labels are text
 
