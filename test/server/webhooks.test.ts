@@ -225,7 +225,9 @@ test("a stop drops the deliveries that wait for their next attempt", async () =>
   assert.equal(hooks.received.length, 1);
   // a job that finishes after the stop sends nothing
   sender.enqueue(job("succeeded"));
+  await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(changes.length, 1);
+  assert.equal(hooks.received.length, 1);
 });
 
 test("callers take turns: one whose receivers hang holds up no other caller", async () => {
@@ -242,7 +244,9 @@ test("callers take turns: one whose receivers hang holds up no other caller", as
   const ids = hooks.received.map(
     ({ body }) => (JSON.parse(body) as { data: { id: string } }).data.id,
   );
-  assert.equal(ids[4], "quick");
+  // two connections started together may arrive in either order; in turn order "quick" would be
+  // seventh
+  assert.ok(ids.slice(0, 5).includes("quick"), ids.join());
   await sender.close();
 });
 
