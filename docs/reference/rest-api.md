@@ -206,7 +206,7 @@ its entry. `requestId` is the id of the request, also in the `X-Request-Id` head
 answer and on the server's [log line](operations.md#correlation): quote it when you report a
 problem. `detail` is the `message` of the [command line's](cli.md#errors) JSON, and the other
 fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`, `budget`,
-`issues` and `warnings`. `insufficient-scope` adds `scope`, the scope the route needs.
+`issues`, `step` and `warnings`. `insufficient-scope` adds `scope`, the scope the route needs.
 
 | Status | When |
 | --- | --- |
@@ -230,8 +230,9 @@ caller who sends many requests holds up no one else. A request waits and renders
 `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
 at most that long for its answer, counted from when its body has been read. Past it, the answer
-is 422 with the code `job-timeout`; its `detail` says whether the request was still waiting for its
-turn or which step was running, and its `hint` points to [jobs](#jobs). A caller that goes away
+is 422 with the code `job-timeout`. Its `step` says whether the request was still waiting for its
+turn (`queue`) or which step was running: `data`, `diagrams`, `blocks`, `template` or `print`.
+Its `detail` says the same in words, and its `hint` points to [jobs](#jobs). A caller that goes away
 while it waits leaves the wait list; a render that has started runs to its end.
 
 A request that cannot be served in time gets 429 `server-busy` at once, before its body is read, or
