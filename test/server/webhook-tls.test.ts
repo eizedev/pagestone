@@ -17,7 +17,10 @@ const NAME = "receiver.test";
 
 // CI has openssl and must run these tests; elsewhere they are skipped without it
 const openssl = spawnSync("openssl", ["version"]).status === 0;
-const skip = !openssl && !process.env.CI && "needs the openssl command";
+const skip =
+  !openssl &&
+  !process.env.CI &&
+  "the openssl command makes this test's certificate and is not installed; CI runs this test";
 
 let dir = "";
 let cert = "";
