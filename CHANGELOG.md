@@ -8,6 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A pie block's `share` prints each slice's share of the whole below its value, such as 20.0%
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - Webhooks: a job created with a `Webhook-Url` header gets one signed `POST` there when it
   succeeds or fails, in the shape of Standard Webhooks, signed with Ed25519 (`v2a`). A receiver
   verifies it with the public keys at `GET /v1/webhook-keys` and the job's `webhook.endpointId`,
@@ -408,6 +410,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
+  equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
+  no longer gets a label with a line to nothing
+  ([#292](https://github.com/eizedev/pagestone/issues/292)).
 - A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
   not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
   more memory than a small container has. The file is removed once the job starts to render or

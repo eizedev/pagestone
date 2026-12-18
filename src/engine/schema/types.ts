@@ -154,6 +154,7 @@ export interface ChartBlock {
   stacked?: boolean;
   horizontal?: boolean;
   donut?: boolean;
+  share?: boolean;
   labels?: boolean;
   number?: NumberFormatSpec;
   date?: DateFormatSpec;

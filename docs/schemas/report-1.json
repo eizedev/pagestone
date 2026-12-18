@@ -815,6 +815,10 @@
                 "type": "boolean",
                 "description": "Pie: a ring with a hole in the middle. Default false."
               },
+              "share": {
+                "type": "boolean",
+                "description": "Pie: print each slice's share of the whole after its value. Default false."
+              },
               "labels": {
                 "type": "boolean",
                 "description": "Line, bar and heatmap: print each value. Default false."
@@ -880,6 +884,7 @@
                     "horizontal": { "not": {}, "description": "A line chart takes no horizontal." },
                     "value": { "not": {}, "description": "A line chart takes no value." },
                     "donut": { "not": {}, "description": "A line chart takes no donut." },
+                    "share": { "not": {}, "description": "A line chart takes no share." },
                     "min": { "not": {}, "description": "A line chart takes no min." },
                     "max": { "not": {}, "description": "A line chart takes no max." },
                     "label": { "not": {}, "description": "A line chart takes no label." },
@@ -898,6 +903,7 @@
                     "area": { "not": {}, "description": "A bar chart takes no area." },
                     "value": { "not": {}, "description": "A bar chart takes no value." },
                     "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                    "share": { "not": {}, "description": "A bar chart takes no share." },
                     "min": { "not": {}, "description": "A bar chart takes no min." },
                     "max": { "not": {}, "description": "A bar chart takes no max." },
                     "label": { "not": {}, "description": "A bar chart takes no label." },
@@ -942,6 +948,7 @@
                       "description": "A gauge chart takes no horizontal."
                     },
                     "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                    "share": { "not": {}, "description": "A gauge chart takes no share." },
                     "x": { "not": {}, "description": "A gauge chart takes no x." },
                     "y": { "not": {}, "description": "A gauge chart takes no y." }
                   }
@@ -964,6 +971,7 @@
                       "description": "A heatmap chart takes no horizontal."
                     },
                     "donut": { "not": {}, "description": "A heatmap chart takes no donut." },
+                    "share": { "not": {}, "description": "A heatmap chart takes no share." },
                     "min": { "not": {}, "description": "A heatmap chart takes no min." },
                     "max": { "not": {}, "description": "A heatmap chart takes no max." },
                     "label": { "not": {}, "description": "A heatmap chart takes no label." }
@@ -1998,6 +2006,10 @@
                         "type": "boolean",
                         "description": "Pie: a ring with a hole in the middle. Default false."
                       },
+                      "share": {
+                        "type": "boolean",
+                        "description": "Pie: print each slice's share of the whole after its value. Default false."
+                      },
                       "labels": {
                         "type": "boolean",
                         "description": "Line, bar and heatmap: print each value. Default false."
@@ -2072,6 +2084,7 @@
                             },
                             "value": { "not": {}, "description": "A line chart takes no value." },
                             "donut": { "not": {}, "description": "A line chart takes no donut." },
+                            "share": { "not": {}, "description": "A line chart takes no share." },
                             "min": { "not": {}, "description": "A line chart takes no min." },
                             "max": { "not": {}, "description": "A line chart takes no max." },
                             "label": { "not": {}, "description": "A line chart takes no label." },
@@ -2093,6 +2106,7 @@
                             "area": { "not": {}, "description": "A bar chart takes no area." },
                             "value": { "not": {}, "description": "A bar chart takes no value." },
                             "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                            "share": { "not": {}, "description": "A bar chart takes no share." },
                             "min": { "not": {}, "description": "A bar chart takes no min." },
                             "max": { "not": {}, "description": "A bar chart takes no max." },
                             "label": { "not": {}, "description": "A bar chart takes no label." },
@@ -2161,6 +2175,7 @@
                               "description": "A gauge chart takes no horizontal."
                             },
                             "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                            "share": { "not": {}, "description": "A gauge chart takes no share." },
                             "x": { "not": {}, "description": "A gauge chart takes no x." },
                             "y": { "not": {}, "description": "A gauge chart takes no y." }
                           }
@@ -2197,6 +2212,10 @@
                             "donut": {
                               "not": {},
                               "description": "A heatmap chart takes no donut."
+                            },
+                            "share": {
+                              "not": {},
+                              "description": "A heatmap chart takes no share."
                             },
                             "min": { "not": {}, "description": "A heatmap chart takes no min." },
                             "max": { "not": {}, "description": "A heatmap chart takes no max." },
