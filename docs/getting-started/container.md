@@ -165,6 +165,20 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
 
+### The licences
+
+The image keeps the licence of each part it holds:
+
+- Pagestone: `/opt/pagestone/LICENSE`.
+- The npm packages, the three font packages among them: their licence files in
+  `/opt/pagestone/node_modules/`.
+- ECharts and Mermaid, which the package carries: `/opt/pagestone/dist/vendor/`.
+- Node.js, with what it bundles: `/usr/local/LICENSE`.
+- The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
+- Debian's packages: `/usr/share/doc/<package>/copyright`.
+
+The [SBOM](#published-images) of a published image lists the Debian and npm packages.
+
 ## What the Compose file sets
 
 [`docker/compose.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.yaml) runs the
@@ -174,7 +188,7 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
+| `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory (not in `/dev/shm`, so the container needs no `shm_size`) and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
@@ -192,9 +206,6 @@ What you set:
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), with an `environment:` entry per variable, such as
   `PAGESTONE_BRANDING_NAME: Acme Reports`.
-
-Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
-`shm_size`.
 
 Without Compose, `docker run` takes the same settings, with the image built above:
 
