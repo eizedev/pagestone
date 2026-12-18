@@ -10,7 +10,7 @@ The pages of this section explain each one as it is built.
 
 | Part | What it is |
 | --- | --- |
-| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the operator's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
+| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the report's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
 | A description | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
 | Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
