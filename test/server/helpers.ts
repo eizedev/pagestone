@@ -41,6 +41,7 @@ export function fakeEngine(): FakeEngine {
       return Promise.resolve();
     },
     renderMermaid: () => Promise.reject(new Error("no diagrams here")),
+    stuck: () => false,
   };
   return engine;
 }

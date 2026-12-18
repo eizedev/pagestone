@@ -163,7 +163,6 @@ export {
   variableOf,
   type DocsSettings,
   type IntegerSetting,
-  type JobSettings,
   type LogSettings,
   type ServerSettings,
   type Setting,
@@ -171,6 +170,7 @@ export {
   type SettingValues,
 } from "./settings/settings.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
+export type { JobSettings } from "./settings/jobs.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,

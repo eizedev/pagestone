@@ -4,6 +4,7 @@
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
+import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 /**
  * The switches that turn off Chromium's own background services. Playwright passes most of them
@@ -60,22 +61,15 @@ const SANDBOX_OFF = [
 ] as const;
 
 /**
- * How long Chromium may take to start, in milliseconds. A start takes a few hundred milliseconds;
- * Playwright's own default of 180 s would keep the engine's close() waiting that long for a browser
- * that hangs, after the job that wanted it ended at its time limit.
- * @internal exported for its tests
- */
-export const LAUNCH_TIMEOUT_MS = 30_000;
-
-/**
  * How the engine starts Chromium: Playwright's headless shell, with its sandbox on. Playwright's
  * signal handlers stay on: without them, a SIGTERM would end Node.js without closing Chromium, and
  * its process and profile would stay behind. A service that drains jobs on shutdown (#33) decides
  * this again.
  */
-function launchOptions(): LaunchOptions {
+function launchOptions(timeoutMs: number): LaunchOptions {
   return {
-    timeout: LAUNCH_TIMEOUT_MS,
+    // Playwright's own default of 180 s would keep a start waiting past the engine's limit
+    timeout: timeoutMs,
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
     args: [
@@ -109,13 +103,17 @@ const folders = new WeakMap<Browser, string>();
  */
 export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
+  timeoutMs = BROWSER_START_TIMEOUT_MS,
 ): Promise<Browser> {
   await removeLeftFolders();
   const folder = await createBrowserFolder();
   let context: BrowserContext;
   try {
     // fresh options per launch, so that no launcher changes the next one
-    context = await launch(folder.profile, { ...launchOptions(), artifactsDir: folder.artifacts });
+    context = await launch(folder.profile, {
+      ...launchOptions(timeoutMs),
+      artifactsDir: folder.artifacts,
+    });
   } catch (error) {
     await removeFolder(folder.path);
     throw launchError(error);
