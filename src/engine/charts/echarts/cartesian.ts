@@ -4,12 +4,16 @@ import { categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, textOn } from "../theme.ts";
+import { distinctLabels, fitLabel, labelWidth, lineHeight } from "./labels.ts";
 import {
   base,
   categoryAxis,
   grid,
+  LABEL_MARGIN,
   legend,
+  legendNames,
   legendRows,
+  plotHeight,
   valueAxis,
   valueText,
   type Context,
@@ -19,13 +23,13 @@ import {
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
 
-function lineSeries(ctx: Context, chart: LineChart): LineSeriesOption[] {
+function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): LineSeriesOption[] {
   const { theme } = ctx;
   return chart.series.map((series, i) => {
     const colour = seriesColour(theme, i);
     return {
       type: "line",
-      name: series.name,
+      name: names[i] ?? series.name,
       data: [...series.values],
       silent: true,
       symbol: "circle",
@@ -44,14 +48,14 @@ function lineSeries(ctx: Context, chart: LineChart): LineSeriesOption[] {
   });
 }
 
-function barSeries(ctx: Context, chart: BarChart): BarSeriesOption[] {
+function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): BarSeriesOption[] {
   const { theme } = ctx;
   const outside = chart.horizontal ? "right" : "top";
   return chart.series.map((series, i) => {
     const colour = seriesColour(theme, i);
     return {
       type: "bar",
-      name: series.name,
+      name: names[i] ?? series.name,
       data: [...series.values],
       silent: true,
       ...(chart.stacked ? { stack: "total" } : {}),
@@ -143,19 +147,62 @@ function fitsValues(ctx: Context, { min, max }: Extent): boolean {
   return labels.size === count + 1;
 }
 
+/** The widest label of the value axis, at ECharts' steps over its span. */
+function valueLabelWidth(ctx: Context, { min, max }: Extent, fitted: boolean, digits: number) {
+  const [low, high] = fitted ? [min, max] : [Math.min(min, 0), Math.max(max, 0)];
+  const format = ctx.formats.axis(digits);
+  const size = ctx.theme.size.label;
+  if (!(high > low)) return labelWidth(format(high), size);
+  const step = niceStep((high - low) / AXIS_SPLITS);
+  const first = Math.floor(low / step);
+  const last = Math.min(Math.ceil(high / step), first + 2 * AXIS_SPLITS);
+  let widest = 0;
+  for (let k = first; k <= last; k += 1)
+    widest = Math.max(widest, labelWidth(format(k * step), size));
+  return widest;
+}
+
+/**
+ * The categories as their axis prints them: below the plot each in its share of the plot's width,
+ * beside horizontal bars in a quarter of the chart's width, as many lines as a bar's height holds;
+ * at most two lines.
+ */
+function categoryLabels(
+  ctx: Context,
+  chart: LineChart | BarChart,
+  rows: number,
+  valueWidth: number,
+): readonly string[] {
+  const { size, gap } = ctx.theme;
+  const names = chart.categories.map((c) => categoryText(c, ctx.formats));
+  const count = Math.max(names.length, 1);
+  const horizontal = chart.type === "bar" && chart.horizontal === true;
+  const width = horizontal
+    ? ctx.width / 4
+    : (ctx.width - gap.medium - valueWidth - LABEL_MARGIN) / count;
+  const band = plotHeight(ctx, chart.title, rows) / count;
+  const lines = horizontal
+    ? Math.min(2, Math.max(1, Math.floor(band / lineHeight(size.label))))
+    : 2;
+  const shown = names.map((name) => fitLabel(name, width, size.label, lines));
+  return distinctLabels(names, shown, "/categories");
+}
+
 /** The option of a line or a bar chart. A single series needs no legend. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
-  const names = chart.series.map((series) => series.name);
-  const rows = names.length > 1 ? legendRows(ctx, names) : 0;
-  const categories = categoryAxis(
+  const names = legendNames(
     ctx,
-    chart.categories.map((c) => categoryText(c, ctx.formats)),
+    chart.series.map((series) => series.name),
   );
+  const rows = names.length > 1 ? legendRows(ctx, names) : 0;
   // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
   // where its axis can be read
   const extent = extentOf(chart);
   const fitted = chart.type === "line" && chart.area !== true && fitsValues(ctx, extent);
-  const values = valueAxis(ctx, fitted, axisDigits(extent, fitted));
+  const digits = axisDigits(extent, fitted);
+  const values = valueAxis(ctx, fitted, digits);
+  const valueWidth = valueLabelWidth(ctx, extent, fitted, digits);
+  const categories = categoryAxis(ctx, categoryLabels(ctx, chart, rows, valueWidth));
   const horizontal = chart.type === "bar" && chart.horizontal === true;
   return {
     ...base(ctx, chart.title),
@@ -164,6 +211,6 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? values : categories,
     yAxis: horizontal ? { ...categories, inverse: true } : values,
-    series: chart.type === "line" ? lineSeries(ctx, chart) : barSeries(ctx, chart),
+    series: chart.type === "line" ? lineSeries(ctx, chart, names) : barSeries(ctx, chart, names),
   };
 }

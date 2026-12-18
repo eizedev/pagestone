@@ -1,0 +1,87 @@
+// Every category, heatmap row and column, and legend entry prints, wrapped to its room at most two
+// lines; names that would print as the same label are refused (#281).
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { fitLabel } from "../../../src/engine/charts/echarts/labels.ts";
+import { textWidth } from "../../../src/engine/fonts/metrics.ts";
+import { render } from "./fixtures.ts";
+import { texts } from "./svg-tree.ts";
+
+const SIZE = 10;
+
+/** The bar chart of `categories`, one series, as text pieces of its SVG. */
+async function barTexts(categories: string[], horizontal = false): Promise<string[]> {
+  const values = categories.map((_, i) => i + 1);
+  const svg = await render({
+    type: "bar",
+    categories,
+    horizontal,
+    series: [{ name: "s", values }],
+  });
+  return texts(svg);
+}
+
+suite("fitLabel", () => {
+  test("keeps a label that fits, and wraps at spaces", () => {
+    assert.equal(fitLabel("Web", 100, SIZE, 2), "Web");
+    const width = textWidth("Customer portal", SIZE, "regular");
+    assert.equal(fitLabel("Customer portal login", width, SIZE, 2), "Customer portal\nlogin");
+  });
+
+  test("shortens the last of its lines with an ellipsis, within the width", () => {
+    const width = textWidth("Customer portal", SIZE, "regular");
+    const shown = fitLabel("Customer portal login page for staff", width, SIZE, 2);
+    assert.equal(shown.split("\n").length, 2);
+    assert.ok(shown.endsWith("…"), shown);
+    for (const line of shown.split("\n")) assert.ok(textWidth(line, SIZE, "regular") <= width);
+  });
+
+  test("breaks a word wider than the room between its characters", () => {
+    const width = textWidth("WWWW", SIZE, "regular");
+    assert.equal(fitLabel("WWWWWW", width, SIZE, 2), "WWWW\nWW");
+  });
+
+  test("keeps the line breaks of the label", () => {
+    assert.equal(fitLabel("a\nb", 100, SIZE, 2), "a\nb");
+    assert.equal(fitLabel("a\nb\nc", 100, SIZE, 2), "a\nb…");
+  });
+});
+
+suite("category labels", () => {
+  test("print for every bar, also short ones beside a long one", async () => {
+    const short = await barTexts(["Web", "Mail", "DNS", "VPN", "Backup"]);
+    for (const name of ["Web", "Mail", "DNS", "VPN", "Backup"])
+      assert.ok(short.includes(name), name);
+    const mixed = await barTexts(["A service whose name runs on for a long way here", "Short"]);
+    assert.ok(mixed.includes("Short"), mixed.join(" | "));
+  });
+
+  test("wrap beside horizontal bars too", async () => {
+    const names = ["A service whose name runs on for a long way here", "Short"];
+    const shown = await barTexts(names, true);
+    assert.ok(shown.includes("Short"), shown.join(" | "));
+  });
+
+  test("that print as the same text are refused with the field", async () => {
+    const prefix = "Customer self-service portal reporting ";
+    const names = ["one", "two", "three", "four", "five", "six"].map((n) => prefix + n);
+    await assert.rejects(barTexts(names), { code: "chart-labels-ambiguous", path: "/categories" });
+    // the same names, once they differ early on, print
+    const shown = await barTexts(names.map((name) => name.split(" ").at(-1) ?? ""));
+    assert.ok(shown.includes("six"));
+  });
+
+  test("of a heatmap's rows and columns, and of a legend, are refused the same way", async () => {
+    const long = (n: string) => `${"Long row name of a heatmap ".repeat(3)}${n}`;
+    const heatmap = (x: string[], y: string[]) =>
+      render({ type: "heatmap", x, y, values: y.map(() => x.map(() => 1)) });
+    await assert.rejects(heatmap(["a"], [long("1"), long("2")]), { path: "/y" });
+    await assert.rejects(heatmap([long("1"), long("2"), "b", "c"], ["a"]), { path: "/x" });
+    const legend = render({
+      type: "line",
+      categories: ["a", "b"],
+      series: [long("1"), long("2")].map((name) => ({ name, values: [1, 2] })),
+    });
+    await assert.rejects(legend, { code: "chart-labels-ambiguous", path: "/series" });
+  });
+});

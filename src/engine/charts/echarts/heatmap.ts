@@ -3,10 +3,13 @@ import type { HeatmapSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
+import { distinctLabels, fitLabel, labelWidth, lineHeight } from "./labels.ts";
 import {
   base,
   categoryAxis,
   grid,
+  LABEL_MARGIN,
+  plotHeight,
   valueText,
   type Context,
   type EChartsOption,
@@ -42,10 +45,36 @@ function cells(theme: ChartTheme, chart: HeatmapChart, min: number, max: number)
   );
 }
 
+/**
+ * The rows and columns as their axes print them: each row in a quarter of the chart's width, as
+ * many lines as its height holds; each column in its share of the plot's width; at most two lines.
+ */
+function axisLabels(ctx: Context, chart: HeatmapChart) {
+  const size = ctx.theme.size.label;
+  const text = (each: HeatmapChart["x"]) => each.map((c) => categoryText(c, ctx.formats));
+  const [columns, rows] = [text(chart.x), text(chart.y)];
+  const rowHeight = plotHeight(ctx, chart.title, 1) / Math.max(rows.length, 1);
+  const rowLines = Math.min(2, Math.max(1, Math.floor(rowHeight / lineHeight(size))));
+  const y = distinctLabels(
+    rows,
+    rows.map((name) => fitLabel(name, ctx.width / 4, size, rowLines)),
+    "/y",
+  );
+  const left = Math.max(0, ...y.map((label) => labelWidth(label, size))) + LABEL_MARGIN;
+  const width = (ctx.width - ctx.theme.gap.medium - left) / Math.max(columns.length, 1);
+  const x = distinctLabels(
+    columns,
+    columns.map((name) => fitLabel(name, width, size, 2)),
+    "/x",
+  );
+  return { x, y };
+}
+
 /** The option of a heatmap, with its scale below the plot. */
 export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption {
   const { theme, formats } = ctx;
   const { min, max } = range(chart);
+  const labels = axisLabels(ctx, chart);
   const series: HeatmapSeriesOption = {
     type: "heatmap",
     silent: true,
@@ -57,17 +86,11 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, 1),
     xAxis: {
-      ...categoryAxis(
-        ctx,
-        chart.x.map((c) => categoryText(c, formats)),
-      ),
+      ...categoryAxis(ctx, labels.x),
       splitArea: { show: false },
     },
     yAxis: {
-      ...categoryAxis(
-        ctx,
-        chart.y.map((c) => categoryText(c, formats)),
-      ),
+      ...categoryAxis(ctx, labels.y),
       inverse: true,
     },
     visualMap: {
