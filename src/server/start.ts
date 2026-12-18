@@ -39,7 +39,7 @@ import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
-import type { ReadyState } from "./readiness.ts";
+import { startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
@@ -333,8 +333,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const { settings, log } = config;
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
-  const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false, stopping: false, ...readyOf(config.signIn) };
+  const engine =
+    options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings.concurrency);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
   const server = createServer((message, response) => {

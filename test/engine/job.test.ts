@@ -23,7 +23,8 @@ import {
 } from "../../src/engine/index.ts";
 
 import { finished } from "../../src/engine/pdf/finished-engine.ts";
-import { LAUNCH_TIMEOUT_MS, type Launch } from "../../src/engine/pdf/chromium/launch.ts";
+import type { Launch } from "../../src/engine/pdf/chromium/launch.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../../src/engine/pdf/chromium/start-limit.ts";
 import { inIsolatedPage } from "../../src/engine/pdf/chromium/isolated-page.ts";
 import { createCatalogue } from "../../src/engine/templates/catalogue.ts";
 import { renderDocument } from "../../src/engine/templates/document.ts";
@@ -68,6 +69,16 @@ suite("a job's steps", () => {
       { timeoutMs: 20 },
     );
     await timesOut(job, "print", 20);
+  });
+
+  test("a step that does not end on its signal still ends the job at the limit", async () => {
+    const begun = performance.now();
+    const job = runJob((job) => job.step("print", () => new Promise<never>(() => undefined)), {
+      timeoutMs: 20,
+      graceMs: 50,
+    });
+    await timesOut(job, "print", 20);
+    assert.ok(performance.now() - begun < 1_000);
   });
 
   test("a job within its limit returns its result", async () => {
@@ -270,17 +281,21 @@ suite("a print checked after the abort", () => {
 });
 
 suite("an engine and a job that ended", () => {
-  test("Chromium starts with the engine's launch limit, not Playwright's 180 s", async () => {
+  test("Chromium starts with the engine's start limit, not Playwright's 180 s", async () => {
     const asked: LaunchOptions[] = [];
-    const starting = createChromiumEngine({
-      launch: (profile, options) => {
-        asked.push(options);
-        return launchInto()(profile, options);
-      },
-    });
-    await starting.start();
-    await starting.close();
-    assert.equal(asked[0]?.timeout, LAUNCH_TIMEOUT_MS);
+    const launch: Launch = (profile, options) => {
+      asked.push(options);
+      return launchInto()(profile, options);
+    };
+    for (const options of [{ launch }, { launch, startTimeoutMs: 12_345 }]) {
+      const starting = createChromiumEngine(options);
+      await starting.start();
+      await starting.close();
+    }
+    assert.deepEqual(
+      asked.map(({ timeout }) => timeout),
+      [BROWSER_START_TIMEOUT_MS, 12_345],
+    );
   });
 
   test("a signal that aborted already starts no browser", async () => {
