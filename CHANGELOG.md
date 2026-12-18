@@ -503,6 +503,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
+  of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
+  another font. Sequence diagrams print their actors, messages and notes in the body size instead
+  of 16px, and timeline diagrams lay out their nodes for the body size
+  ([#426](https://github.com/eizedev/pagestone/issues/426)).
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).
