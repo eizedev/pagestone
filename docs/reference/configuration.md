@@ -52,35 +52,43 @@ Every value is a whole number. A key that ends in `Bytes` counts bytes, one that
 milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
 the last column links.
 
+Each default can be raised up to the setting's ceiling, the most the setting allows. The ceiling is
+the point past which the engine would fail rather than slow down. Between the default and the
+ceiling, a render may be slow, but it ends with a clear error and does not take the server down.
+Most ceilings are not measured yet
+([#237](https://github.com/eizedev/pagestone/issues/237)). Until one is, its setting allows any
+whole number up to a bound of Node.js, where there is one, and a value far above the default can
+run the server out of memory.
+
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
 12, replaces that ([templates](../concepts/templates.md#writing-a-template)).
 
 <!-- The table below is written by npm run settings. Do not edit it by hand. -->
 
-| Key | Environment variable | Default | Allowed | Reason |
-| --- | --- | --- | --- | --- |
-| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 or more | [why](../concepts/limits.md#the-size-of-a-request) |
-| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | [why](../concepts/index.md#the-time-limit-of-a-render) |
-| `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.pages` | `PAGESTONE_LIMITS_BUDGET_PAGES` | 100 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.images` | `PAGESTONE_LIMITS_BUDGET_IMAGES` | 20 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalImagePixels` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS` | 50,000,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalImageBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES` | 16,777,216 (16 MiB) | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.diagrams` | `PAGESTONE_LIMITS_BUDGET_DIAGRAMS` | 20 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.charts` | `PAGESTONE_LIMITS_BUDGET_CHARTS` | 20 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.drawingCost` | `PAGESTONE_LIMITS_BUDGET_DRAWING_COST` | 100,000 | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalSvgBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES` | 4,194,304 (4 MiB) | 0 or more | [why](../concepts/limits.md#the-print-budget) |
-| `limits.block.tableRows` | `PAGESTONE_LIMITS_BLOCK_TABLE_ROWS` | 20,000 | 1 or more | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.outputBytes` | `PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES` | 33,554,432 (32 MiB) | 1 or more | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotValueColumns` | `PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS` | 12 | 1 or more | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotRows` | `PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS` | 20,000 | 1 or more | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotCells` | `PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS` | 20,000 | 1 or more | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | [why](../reference/blocks.md#image) |
-| `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | [why](../reference/blocks.md#image) |
-| `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | [why](../reference/blocks.md#svg-drawing) |
+| Key | Environment variable | Default | Allowed | Ceiling | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 to 536,870,888 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest string Node.js holds, as a request is decoded into one | [why](../concepts/limits.md#the-size-of-a-request) |
+| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | the longest timer Node.js keeps; a longer one would fire at once | [why](../concepts/index.md#the-time-limit-of-a-render) |
+| `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.pages` | `PAGESTONE_LIMITS_BUDGET_PAGES` | 100 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.images` | `PAGESTONE_LIMITS_BUDGET_IMAGES` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalImagePixels` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS` | 50,000,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalImageBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES` | 16,777,216 (16 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.diagrams` | `PAGESTONE_LIMITS_BUDGET_DIAGRAMS` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.charts` | `PAGESTONE_LIMITS_BUDGET_CHARTS` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.drawingCost` | `PAGESTONE_LIMITS_BUDGET_DRAWING_COST` | 100,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalSvgBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES` | 4,194,304 (4 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
+| `limits.block.tableRows` | `PAGESTONE_LIMITS_BLOCK_TABLE_ROWS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.outputBytes` | `PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES` | 33,554,432 (32 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotValueColumns` | `PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS` | 12 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotRows` | `PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotCells` | `PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
+| `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
+| `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#svg-drawing) |
 
 <!-- End of the written table. -->
 

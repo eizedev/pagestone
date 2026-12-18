@@ -21,7 +21,7 @@ type Node = { type: string; description: string; [key: string]: unknown };
 function leaf(setting: Setting): Node {
   return {
     type: "integer",
-    description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`,
+    description: `The setting ${setting.key}; the environment variable ${setting.variable} wins over it. ${setting.ceilingKnown ? `Its ceiling is ${String(setting.maxReason)}.` : "Its ceiling is not measured yet."}`,
     minimum: setting.min,
     maximum: setting.max,
     default: setting.default,

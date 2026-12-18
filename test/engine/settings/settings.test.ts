@@ -2,6 +2,7 @@
 // defaults, whatever the check lets through the engine accepts, and a later source wins. Each
 // source has its own file: environment, file and load (the configuration file on disk).
 import assert from "node:assert/strict";
+import { constants } from "node:buffer";
 import { suite, test } from "node:test";
 import { checkBlockLimits } from "../../../src/engine/blocks/limits.ts";
 import { printBudget } from "../../../src/engine/budget.ts";
@@ -19,6 +20,7 @@ import {
   renderOptionsOf,
   settingsWith,
   SETTINGS,
+  UNBOUNDED,
   variableOf,
 } from "../../../src/engine/settings/settings.ts";
 import { settingsOf } from "./helpers.ts";
@@ -30,9 +32,9 @@ function engineAccepts(key: string, value: number): boolean {
     if (group === "budget") printBudget({ [name]: value });
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
-    // requestBytes has no counterpart in the engine: the server bounds a body itself, so the
-    // setting's own range is all there is to hold it to
-    else return Number.isSafeInteger(value) && value >= 1;
+    // requestBytes has no check in the engine: a body is bounded before it is read, and decoded
+    // into one string, which the runtime holds only up to its longest
+    else return Number.isSafeInteger(value) && value >= 1 && value <= constants.MAX_STRING_LENGTH;
     return true;
   } catch (error) {
     assert.ok(error instanceof RangeError);
@@ -61,6 +63,18 @@ suite("the table", () => {
     };
     assert.deepEqual(Object.fromEntries(SETTINGS.map((s) => [s.key, s.default])), expected);
     assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
+  });
+
+  test("names why each range stops where it does; an unmeasured ceiling says so", () => {
+    for (const { key, max, maxReason, ceilingKnown, default: value } of SETTINGS) {
+      assert.equal(max === UNBOUNDED, maxReason === null, key);
+      assert.ok(!ceilingKnown || maxReason !== null, key);
+      assert.ok(value <= max, key);
+    }
+    const byKey = (key: string) => SETTINGS.find((each) => each.key === key);
+    assert.equal(byKey("limits.requestBytes")?.max, constants.MAX_STRING_LENGTH);
+    assert.equal(byKey("limits.requestBytes")?.ceilingKnown, false);
+    assert.equal(byKey("limits.jobTimeoutMs")?.ceilingKnown, true);
   });
 
   test("the engine accepts every value the check lets through, and refuses those it refuses", () => {

@@ -15,6 +15,9 @@ export const END = "<!-- End of the written table. -->";
 
 const MIB = 1024 * 1024;
 
+/** The issue that measures the ceilings not measured yet, by its number. */
+const CEILINGS_ISSUE = 237;
+
 /** A number as the docs write it, with the unit its key names in words. */
 function amount(key: string, value: number): string {
   const plain = value.toLocaleString("en-US");
@@ -31,15 +34,23 @@ function amount(key: string, value: number): string {
 const allowed = ({ key, min, max }: Setting) =>
   max === UNBOUNDED ? `${String(min)} or more` : `${String(min)} to ${amount(key, max)}`;
 
+/** Why the setting's ceiling is where it is, or that it is not measured yet and what bounds it. */
+function ceiling({ maxReason, ceilingKnown }: Setting): string {
+  if (ceilingKnown && maxReason !== null) return maxReason;
+  const issue = String(CEILINGS_ISSUE);
+  const open = `not measured yet ([#${issue}](https://github.com/eizedev/pagestone/issues/${issue}))`;
+  return maxReason === null ? open : `${open}; the range stops at ${maxReason}`;
+}
+
 /** The table: one row per setting, in the order of SETTINGS. */
 export function settingsTable(): string {
   const rows = SETTINGS.map(
     (setting) =>
-      `| \`${setting.key}\` | \`${setting.variable}\` | ${amount(setting.key, setting.default)} | ${allowed(setting)} | [why](../${setting.docs}) |`,
+      `| \`${setting.key}\` | \`${setting.variable}\` | ${amount(setting.key, setting.default)} | ${allowed(setting)} | ${ceiling(setting)} | [why](../${setting.docs}) |`,
   );
   return [
-    "| Key | Environment variable | Default | Allowed | Reason |",
-    "| --- | --- | --- | --- | --- |",
+    "| Key | Environment variable | Default | Allowed | Ceiling | Reason |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...rows,
   ].join("\n");
 }

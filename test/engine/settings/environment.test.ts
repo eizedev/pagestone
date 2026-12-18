@@ -1,6 +1,7 @@
 // The server's settings from the PAGESTONE_LIMITS_ variables: each is checked against its
 // setting, and each problem names the variable.
 import assert from "node:assert/strict";
+import { constants } from "node:buffer";
 import { test } from "node:test";
 import { settingsFromEnvironment } from "../../../src/engine/settings/check.ts";
 import { linesOf, settingsOf } from "./helpers.ts";
@@ -37,7 +38,7 @@ test("refuses what is not a whole number in range, and names the variable", () =
     'PAGESTONE_LIMITS_BUDGET_IMAGES: "-1" is not a whole number of at least 0.',
     'PAGESTONE_LIMITS_BLOCK_TABLE_ROWS: "0" is not a whole number of at least 1.',
     'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "1e3" is not a whole number from 1 to 2147483647.',
-    'PAGESTONE_LIMITS_REQUEST_BYTES: "1.5" is not a whole number of at least 1.',
+    `PAGESTONE_LIMITS_REQUEST_BYTES: "1.5" is not a whole number from 1 to ${String(constants.MAX_STRING_LENGTH)}.`,
   ]);
 });
 

@@ -16,14 +16,14 @@
       "properties": {
         "requestBytes": {
           "type": "integer",
-          "description": "The setting limits.requestBytes; the environment variable PAGESTONE_LIMITS_REQUEST_BYTES wins over it.",
+          "description": "The setting limits.requestBytes; the environment variable PAGESTONE_LIMITS_REQUEST_BYTES wins over it. Its ceiling is not measured yet.",
           "minimum": 1,
-          "maximum": 9007199254740991,
+          "maximum": 536870888,
           "default": 67108864
         },
         "jobTimeoutMs": {
           "type": "integer",
-          "description": "The setting limits.jobTimeoutMs; the environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over it.",
+          "description": "The setting limits.jobTimeoutMs; the environment variable PAGESTONE_LIMITS_JOB_TIMEOUT_MS wins over it. Its ceiling is the longest timer Node.js keeps; a longer one would fire at once.",
           "minimum": 1,
           "maximum": 2147483647,
           "default": 60000
@@ -35,77 +35,77 @@
           "properties": {
             "printedCells": {
               "type": "integer",
-              "description": "The setting limits.budget.printedCells; the environment variable PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS wins over it.",
+              "description": "The setting limits.budget.printedCells; the environment variable PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 20000
             },
             "totalTextElements": {
               "type": "integer",
-              "description": "The setting limits.budget.totalTextElements; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS wins over it.",
+              "description": "The setting limits.budget.totalTextElements; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 20000
             },
             "totalTextBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalTextBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES wins over it.",
+              "description": "The setting limits.budget.totalTextBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 2097152
             },
             "pages": {
               "type": "integer",
-              "description": "The setting limits.budget.pages; the environment variable PAGESTONE_LIMITS_BUDGET_PAGES wins over it.",
+              "description": "The setting limits.budget.pages; the environment variable PAGESTONE_LIMITS_BUDGET_PAGES wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 100
             },
             "images": {
               "type": "integer",
-              "description": "The setting limits.budget.images; the environment variable PAGESTONE_LIMITS_BUDGET_IMAGES wins over it.",
+              "description": "The setting limits.budget.images; the environment variable PAGESTONE_LIMITS_BUDGET_IMAGES wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 20
             },
             "totalImagePixels": {
               "type": "integer",
-              "description": "The setting limits.budget.totalImagePixels; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over it.",
+              "description": "The setting limits.budget.totalImagePixels; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 50000000
             },
             "totalImageBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalImageBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over it.",
+              "description": "The setting limits.budget.totalImageBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 16777216
             },
             "diagrams": {
               "type": "integer",
-              "description": "The setting limits.budget.diagrams; the environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over it.",
+              "description": "The setting limits.budget.diagrams; the environment variable PAGESTONE_LIMITS_BUDGET_DIAGRAMS wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 20
             },
             "charts": {
               "type": "integer",
-              "description": "The setting limits.budget.charts; the environment variable PAGESTONE_LIMITS_BUDGET_CHARTS wins over it.",
+              "description": "The setting limits.budget.charts; the environment variable PAGESTONE_LIMITS_BUDGET_CHARTS wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 20
             },
             "drawingCost": {
               "type": "integer",
-              "description": "The setting limits.budget.drawingCost; the environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over it.",
+              "description": "The setting limits.budget.drawingCost; the environment variable PAGESTONE_LIMITS_BUDGET_DRAWING_COST wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 100000
             },
             "totalSvgBytes": {
               "type": "integer",
-              "description": "The setting limits.budget.totalSvgBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over it.",
+              "description": "The setting limits.budget.totalSvgBytes; the environment variable PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 0,
               "maximum": 9007199254740991,
               "default": 4194304
@@ -119,56 +119,56 @@
           "properties": {
             "tableRows": {
               "type": "integer",
-              "description": "The setting limits.block.tableRows; the environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over it.",
+              "description": "The setting limits.block.tableRows; the environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 20000
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it.",
+              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 33554432
             },
             "pivotValueColumns": {
               "type": "integer",
-              "description": "The setting limits.block.pivotValueColumns; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS wins over it.",
+              "description": "The setting limits.block.pivotValueColumns; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 12
             },
             "pivotRows": {
               "type": "integer",
-              "description": "The setting limits.block.pivotRows; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over it.",
+              "description": "The setting limits.block.pivotRows; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 20000
             },
             "pivotCells": {
               "type": "integer",
-              "description": "The setting limits.block.pivotCells; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS wins over it.",
+              "description": "The setting limits.block.pivotCells; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 20000
             },
             "imageBytes": {
               "type": "integer",
-              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it.",
+              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 10485760
             },
             "imagePixels": {
               "type": "integer",
-              "description": "The setting limits.block.imagePixels; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS wins over it.",
+              "description": "The setting limits.block.imagePixels; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 25000000
             },
             "svgBytes": {
               "type": "integer",
-              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it.",
+              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its ceiling is not measured yet.",
               "minimum": 1,
               "maximum": 9007199254740991,
               "default": 2097152
