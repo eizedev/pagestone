@@ -1,0 +1,74 @@
+// What the MCP tools need from the program that serves them (docs/reference/mcp.md): the command
+// line over stdio, the REST server over HTTP. The tools here are the protocol's side only; checking,
+// rendering, storing a PDF and the jobs are the host's, passed in as an McpService bound to one
+// caller. So this part imports only the engine and the SDK, and cli and server import it.
+
+/**
+ * A request that failed, as REST answers it in Problem Details (docs/reference/rest-api.md):
+ * its `code` and `detail` always, and the fields of the problem it has, such as `errors`, `path`,
+ * `hint` or `retryAfterSeconds` for a full wait list.
+ */
+export interface ToolProblem {
+  readonly code: string;
+  readonly detail: string;
+  readonly hint?: string;
+  readonly retryAfterSeconds?: number;
+  readonly [field: string]: unknown;
+}
+
+/** What a host answers: the tool's JSON, or the problem of a request that failed. */
+export type Outcome<T> = { readonly value: T } | { readonly problem: ToolProblem };
+
+/** A PDF the host keeps for the caller: where it is, its size, and until when it stays. */
+export interface StoredPdf {
+  /** An absolute address: a file:// URI over stdio, a download link over HTTP. */
+  readonly uri: string;
+  /** A file name for the client to show. */
+  readonly name: string;
+  readonly bytes: number;
+  /** When it is removed, as ISO 8601; a file over stdio stays. */
+  readonly expiresAt?: string;
+  /** The finished job that keeps it, where the host has jobs. */
+  readonly jobId?: string;
+}
+
+/** The status of a job, as GET /v1/jobs/{id} answers it, with its PDF once it succeeded. */
+export interface JobStatus {
+  readonly id: string;
+  readonly state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  readonly createdAt: string;
+  readonly startedAt?: string;
+  readonly finishedAt?: string;
+  readonly expiresAt?: string;
+  readonly problem?: ToolProblem;
+  readonly result?: StoredPdf;
+}
+
+/** The jobs of one caller: only over HTTP, where a job outlives the call that started it. */
+export interface McpJobs {
+  start(request: unknown): Promise<Outcome<JobStatus>>;
+  get(id: string): Promise<Outcome<JobStatus>>;
+  /** Cancels a job that waits or renders, or removes a finished one with its PDF. */
+  cancel(
+    id: string,
+  ): Promise<Outcome<{ readonly id: string; readonly done: "cancelled" | "removed" }>>;
+}
+
+/** What the tools of one caller do, bound to that caller by the host. */
+export interface McpService {
+  /** Checks a render request against the schemas, as POST /v1/validate does. */
+  validate(request: unknown): Promise<Outcome<{ readonly valid: true }>>;
+  /** Renders a request within the time limit of a synchronous render and keeps the PDF. */
+  render(request: unknown, signal: AbortSignal): Promise<Outcome<StoredPdf>>;
+  /** The caller's jobs; none over stdio. */
+  readonly jobs?: McpJobs;
+}
+
+/** How a host presents the server: its title from the branding, its version and schemas. */
+export interface McpServerInfo {
+  /** branding.name: the title a client shows. */
+  readonly title: string;
+  readonly version: string;
+  /** The base of the schemas' $id, as the host serves them (schemaBaseUrl). */
+  readonly schemaBase: string;
+}

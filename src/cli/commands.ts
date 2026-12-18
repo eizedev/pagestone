@@ -139,7 +139,7 @@ export async function validate(
  * The operator's logo from the file the branding setting `logo` names, read as the server reads it
  * and checked against the image limits the renders use; none without one.
  */
-function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+export function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
   return readBrandingLogo(branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
 }
 

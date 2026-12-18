@@ -146,7 +146,8 @@ test("the engine's PDFs carry the job's metadata, and name no browser", async ()
 /**
  * Chromium's environment with a home, a temporary folder, a user name and a host name that each
  * hold a marker. The engine puts Chromium's profile into Node.js's temporary folder, so that folder
- * moves too until `restore`.
+ * moves too until `restore`. Chromium's own temporary folder stays the one the engine gives it, a
+ * folder in there, so the test prints as the engine does.
  */
 function hostileEnvironment() {
   const user = "markeruser";
@@ -162,7 +163,10 @@ function hostileEnvironment() {
     user,
     markers,
     launch: (profile: string, options: LaunchOptions) =>
-      launchInto(trap)(profile, { ...options, env: { ...process.env, ...env } }),
+      launchInto(trap)(profile, {
+        ...options,
+        env: { ...process.env, ...env, TMPDIR: options.env?.TMPDIR ?? temp },
+      }),
     restore: () => {
       if (outerTemp === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = outerTemp;
