@@ -95,6 +95,33 @@ function checkedList(
   return { value: "tokens" in result ? result.tokens : result.issuers };
 }
 
+/** The settings that are one line of text, and what each kind allows, as its problem says. */
+type TextSetting = Extract<Setting, { kind: "host" | "folder" | "choice" }>;
+
+const TEXT_KINDS: Readonly<
+  Record<
+    TextSetting["kind"],
+    { ok: (value: string, setting: TextSetting) => boolean; is: (setting: TextSetting) => string }
+  >
+> = {
+  host: { ok: isHost, is: () => "an IP address or a host name" },
+  folder: { ok: isFolder, is: () => "the absolute path of a folder" },
+  choice: {
+    ok: (value, setting) => (setting as ChoiceOf).values.includes(value),
+    is: (setting) => `one of ${(setting as ChoiceOf).values.join(", ")}`,
+  },
+};
+
+type ChoiceOf = Extract<Setting, { kind: "choice" }>;
+
+/** The value of a setting of one line of text, or the problem with it. */
+function checkedText(setting: TextSetting, given: unknown): { value: string } | { wrong: string } {
+  const kind = TEXT_KINDS[setting.kind];
+  return typeof given === "string" && kind.ok(given, setting)
+    ? { value: given }
+    : { wrong: `${shown(given)} is not ${kind.is(setting)}.` };
+}
+
 /**
  * The value of `setting` that `given` holds, or the problem with it. `given` is a JSON value from
  * a file, or the trimmed text of a variable when `fromText` is true.
@@ -114,17 +141,9 @@ function checked(
         : { wrong: `${shown(given)} is not true or false.` };
     }
     case "host":
-      return typeof given === "string" && isHost(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not an IP address or a host name.` };
     case "folder":
-      return typeof given === "string" && isFolder(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not the absolute path of a folder.` };
     case "choice":
-      return typeof given === "string" && setting.values.includes(given)
-        ? { value: given }
-        : { wrong: `${shown(given)} is not one of ${setting.values.join(", ")}.` };
+      return checkedText(setting, given);
     case "tokens":
     case "issuers":
       return checkedList(setting.kind, given);

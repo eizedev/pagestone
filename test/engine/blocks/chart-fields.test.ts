@@ -29,6 +29,7 @@ const VALUES: Record<ChartField, unknown> = {
   stacked: true,
   horizontal: true,
   donut: true,
+  share: true,
   labels: true,
 };
 

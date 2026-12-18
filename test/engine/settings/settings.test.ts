@@ -169,6 +169,7 @@ suite("the server's settings", () => {
       host: "127.0.0.1",
       allowUnauthenticated: false,
       publicUrl: "",
+      startPage: "on",
     });
     assert.equal(settingsWith().auth.tokens, null);
   });
@@ -180,10 +181,10 @@ suite("the server's settings", () => {
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
     });
     assert.deepEqual(settingsOf(env).server, {
+      ...settingsWith().server,
       port: 9000,
       host: "::",
       allowUnauthenticated: true,
-      publicUrl: "",
     });
     const file = settingsFromObject(
       { server: { host: "reports.internal", allowUnauthenticated: false } },

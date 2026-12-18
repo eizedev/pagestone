@@ -12,6 +12,9 @@ import { drain, readSent, type Sent } from "./body.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
+import { MCP_PATH, METADATA_PATH, METADATA_ROUTE, metadataUrlOf } from "./auth/resource.ts";
+import { MCP_ROUTE } from "./mcp/route.ts";
+import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
 import { notReadyBecause, type ReadyState } from "./readiness.ts";
@@ -76,6 +79,10 @@ export type Handler = (
  */
 export interface Route {
   readonly scope: Scope | "open";
+  /** Methods that need no sign-in on a route with a scope, such as a redirect. */
+  readonly open?: readonly string[];
+  /** A check of the request that runs before the sign-in and the body, such as its Host. */
+  readonly guard?: (message: IncomingMessage, routes: Routes) => void;
   readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
 }
 
@@ -230,6 +237,13 @@ function found(
   routes: Routes,
 ): { route: Route; named: string; id: string } | undefined {
   if (Object.hasOwn(ROUTES, path)) return { route: ROUTES[path] as Route, named: path, id: "" };
+  if (path === MCP_PATH) return { route: MCP_ROUTE, named: path, id: "" };
+  if (path === METADATA_PATH && routes.signIn?.issuers !== undefined) {
+    return { route: METADATA_ROUTE, named: path, id: "" };
+  }
+  if (path === "/" && routes.settings.server.startPage === "on") {
+    return { route: START_ROUTE, named: path, id: "" };
+  }
   if (path === WEBHOOK_KEYS && routes.webhooks !== undefined) {
     return { route: webhookKeysRoute(routes.webhooks), named: path, id: "" };
   }
@@ -274,7 +288,8 @@ function routeOf(message: IncomingMessage, routes: Routes, said: Said) {
   }
   // a fixed text of the route table or a schema's, never the path as the caller sent it
   said.route = `${method} ${at.named}`;
-  return { handler, id: at.id, probe: PROBES.has(at.named), scope: at.route.scope };
+  const open = at.route.scope === "open" || at.route.open?.includes(method) === true;
+  return { handler, id: at.id, probe: PROBES.has(at.named), route: at.route, open };
 }
 
 /** Writes the `error` line of an error nobody planned for: its kind, its message only at debug. */
@@ -307,9 +322,13 @@ export async function handle(
   let probe = false;
   logOnClose(routes.log, scope, response, () => (probe ? undefined : said));
   try {
-    const { handler, id, probe: isProbe, scope: needs } = routeOf(message, routes, said);
+    const { handler, id, probe: isProbe, route, open } = routeOf(message, routes, said);
     probe = isProbe;
-    if (needs !== "open") await authorize(message, routes.signIn, needs, said);
+    route.guard?.(message, routes);
+    if (!open && route.scope !== "open") {
+      const metadata = metadataUrlOf(message, routes);
+      await authorize(message, routes.signIn, route.scope, said, metadata);
+    }
     await handler(message, response, routes, { id, said });
   } catch (error) {
     // a caller that went away, as its body was read or its answer written: nobody to answer, and

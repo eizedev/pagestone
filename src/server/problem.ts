@@ -104,6 +104,7 @@ function internal(error: unknown): Problem {
 }
 
 /** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
-export function busy(detail: string, retryAfter: string): HttpProblem {
-  return new HttpProblem(429, { code: "server-busy", detail }, { "retry-after": retryAfter });
+export function busy(detail: string, retryAfter: string, hint?: string): HttpProblem {
+  const problem = { code: "server-busy", detail, ...(hint === undefined ? {} : { hint }) };
+  return new HttpProblem(429, problem, { "retry-after": retryAfter });
 }

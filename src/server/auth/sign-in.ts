@@ -37,17 +37,24 @@ export interface SignIn {
 
 /**
  * The sign-in of the configured `auth` settings, undefined when neither tokens nor issuers are set
- * (no sign-in), or why the server does not start: an issuer address it does not request.
+ * (no sign-in), or why the server does not start: an issuer address it does not request, or an
+ * issuer without an audience on a server without `resource`, the MCP resource of server.publicUrl.
  */
 export function signInOf(
   { tokens, issuers, allowInsecureIssuers }: Settings["auth"],
   log: Pick<Log, "write">,
+  resource?: string,
 ): SignIn | undefined | { readonly problem: string } {
-  for (const { issuer } of issuers ?? []) {
+  for (const { issuer, audience } of issuers ?? []) {
     const problem = addressProblem(issuer, allowInsecureIssuers);
     if (problem !== undefined) {
       return {
         problem: `the issuer ${issuer} ${problem}; see auth.allowInsecureIssuers for a test issuer.`,
+      };
+    }
+    if (audience === undefined && resource === undefined) {
+      return {
+        problem: `the issuer ${issuer} has no audience; set its audience, or server.publicUrl, so that tokens for the server's resource sign in.`,
       };
     }
   }
@@ -56,7 +63,7 @@ export function signInOf(
     issuers:
       issuers === null
         ? undefined
-        : issuersOf(issuers, { insecureLoopback: allowInsecureIssuers, log }),
+        : issuersOf(issuers, { insecureLoopback: allowInsecureIssuers, resource, log }),
     keys: (tokens ?? []).map((entry) => {
       const hash = hashBytes(entry.sha256);
       // the check of the settings lets only a hash of 32 bytes through
@@ -100,8 +107,14 @@ export function expiredTokens(signIn: SignIn | undefined, now: Date): TokenEntry
 /** A bearer token as RFC 6750 writes it (b64token), after the scheme. */
 const BEARER = /^Bearer +([A-Za-z0-9._~+/-]+=*) *$/i;
 
+/** A Bearer challenge with `fields`, and resource_metadata where the server has its metadata. */
+function challenge(fields: string[], metadata: string | undefined): string {
+  const all = [...fields, ...(metadata === undefined ? [] : [`resource_metadata="${metadata}"`])];
+  return all.length === 0 ? "Bearer" : `Bearer ${all.join(", ")}`;
+}
+
 /** The problem of a request without a known, valid token; `sent` when it sent one. */
-function unauthenticated(sent: boolean): HttpProblem {
+function unauthenticated(sent: boolean, metadata?: string): HttpProblem {
   return new HttpProblem(
     401,
     {
@@ -110,16 +123,16 @@ function unauthenticated(sent: boolean): HttpProblem {
         ? "The token is not known, or it has expired."
         : "The route needs a token: send it as Authorization: Bearer <token>.",
     },
-    { "www-authenticate": sent ? 'Bearer error="invalid_token"' : "Bearer" },
+    { "www-authenticate": challenge(sent ? ['error="invalid_token"'] : [], metadata) },
   );
 }
 
 /** The bearer token `message` sends, or a 401. */
-function bearerOf(message: IncomingMessage): string {
+function bearerOf(message: IncomingMessage, metadata: string | undefined): string {
   const header = message.headers.authorization;
-  if (header === undefined) throw unauthenticated(false);
+  if (header === undefined) throw unauthenticated(false, metadata);
   const token = BEARER.exec(header)?.[1];
-  if (token === undefined) throw unauthenticated(true);
+  if (token === undefined) throw unauthenticated(true, metadata);
   return token;
 }
 
@@ -129,14 +142,16 @@ function bearerOf(message: IncomingMessage): string {
  * matches, or none. An expired token gets the same answer as an unknown one, so the answer does
  * not tell whether a guessed token once existed.
  */
-function keyOf(token: string, signIn: SignIn): Key {
+function keyOf(token: string, signIn: SignIn, metadata: string | undefined): Key {
   const hash = tokenHash(token);
   let found: Key | undefined;
   for (const key of signIn.keys) {
     const equal = timingSafeEqual(hash, key.hash);
     if (equal && found === undefined) found = key;
   }
-  if (found === undefined || isExpired(found.entry, new Date())) throw unauthenticated(true);
+  if (found === undefined || isExpired(found.entry, new Date())) {
+    throw unauthenticated(true, metadata);
+  }
   return found;
 }
 
@@ -144,9 +159,14 @@ function keyOf(token: string, signIn: SignIn): Key {
  * The scopes of an issuer's access token, with its issuer and subject in `said`; 401 for a token
  * no issuer signs in, 503 while its issuer's keys have not been read.
  */
-async function issuerScopes(token: string, issuers: Issuers, said: Said): Promise<Set<Scope>> {
+async function issuerScopes(
+  token: string,
+  issuers: Issuers,
+  said: Said,
+  metadata: string | undefined,
+): Promise<Set<Scope>> {
   const verdict = await issuers.verify(token);
-  if (verdict.kind === "refused") throw unauthenticated(true);
+  if (verdict.kind === "refused") throw unauthenticated(true, metadata);
   if (verdict.kind === "not-loaded") {
     throw new HttpProblem(
       503,
@@ -167,21 +187,23 @@ async function issuerScopes(token: string, issuers: Issuers, said: Said): Promis
  * known, valid token, 403 with one that lacks the scope, 503 while the keys of its issuer have not
  * been read. Who signed in goes into `said` for the request's log line and the owner of its jobs,
  * a 403's too: a static token's name, or an issuer's token's issuer and subject. Without sign-in,
- * every caller is let through.
+ * every caller is let through. `metadata`, the address of the resource's metadata (RFC 9728) on a
+ * server with issuers, goes into the challenges of 401 and 403.
  */
 export async function authorize(
   message: IncomingMessage,
   signIn: SignIn | undefined,
   scope: Scope,
   said: Said,
+  metadata?: string,
 ): Promise<void> {
   if (signIn === undefined) return;
-  const token = bearerOf(message);
+  const token = bearerOf(message, metadata);
   let scopes: ReadonlySet<Scope>;
   if (signIn.issuers !== undefined && isJwt(token)) {
-    scopes = await issuerScopes(token, signIn.issuers, said);
+    scopes = await issuerScopes(token, signIn.issuers, said, metadata);
   } else {
-    const key = keyOf(token, signIn);
+    const key = keyOf(token, signIn, metadata);
     said.caller = key.entry.name;
     scopes = key.scopes;
   }
@@ -193,7 +215,7 @@ export async function authorize(
       detail: `The token does not have the scope ${scope}, which the route needs.`,
       scope,
     },
-    { "www-authenticate": `Bearer error="insufficient_scope", scope="${scope}"` },
+    { "www-authenticate": challenge(['error="insufficient_scope"', `scope="${scope}"`], metadata) },
   );
 }
 
