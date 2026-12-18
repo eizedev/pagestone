@@ -7,7 +7,7 @@ import { test } from "node:test";
 import type { Browser } from "playwright-core";
 import { createChromiumEngine, JobTimeoutError } from "../../../src/engine/index.ts";
 import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
-import { launchInto, rejectsWith, until } from "./trap.ts";
+import { launchInto, rejectsWith, testEngine, until } from "./trap.ts";
 
 const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><h1>Report</h1>";
 const isPdf = (pdf: Uint8Array) => Buffer.from(pdf.subarray(0, 5)).toString("latin1") === "%PDF-";
@@ -66,7 +66,7 @@ test("a job ends after the grace time; its browser closes once its other jobs en
     }
     return context;
   };
-  const engine = createChromiumEngine({ launch, graceMs: 100 });
+  const engine = testEngine({ launch, graceMs: 100 });
   try {
     await engine.start();
     const controller = new AbortController();
@@ -110,7 +110,7 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
     };
     return context;
   };
-  const engine = createChromiumEngine({ launch, graceMs: 100 });
+  const engine = testEngine({ launch, graceMs: 100 });
   try {
     const controller = new AbortController();
     const job = engine.print(DOCUMENT, { signal: controller.signal });
@@ -128,7 +128,7 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
 
 test("close returns after its wait when a browser does not close", async () => {
   const launched: Browser[] = [];
-  const engine = createChromiumEngine({
+  const engine = testEngine({
     launch: launchInto(undefined, launched),
     closeWaitMs: 100,
   });

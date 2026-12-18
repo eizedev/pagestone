@@ -12,14 +12,14 @@ import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
   launchInto,
+  trappedBrowser,
   navigatingAfterLoad,
-  pdfFacts,
   PNG,
+  pdfFacts,
   rejectsWith,
   startTrap,
   tempFiles,
   testEngine,
-  trappedBrowser,
   type Trap,
 } from "./trap.ts";
 

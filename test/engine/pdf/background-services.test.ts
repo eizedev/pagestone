@@ -5,7 +5,6 @@
 // to another build. launch.ts names what full Chromium contacts without the switches.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {} from "../../../src/engine/index.ts";
 import { launchInto, startTrap, testEngine } from "./trap.ts";
 
 const IDLE_MS = 5000;

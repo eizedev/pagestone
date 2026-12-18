@@ -16,12 +16,11 @@ import {
   type PDFObject,
 } from "@cantoo/pdf-lib";
 import type { Browser, LaunchOptions } from "playwright-core";
-import {} from "../../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { allText, utf16 } from "./fixtures.ts";
-import { launchInto, pdfFacts, PNG, startTrap, testEngine, type Trap } from "./trap.ts";
+import { launchInto, PNG, pdfFacts, startTrap, testEngine, type Trap } from "./trap.ts";
 
 const DATE = new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
 const METADATA = { title: "Report", producer: "Pagestone", date: DATE };
