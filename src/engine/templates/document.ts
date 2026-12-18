@@ -19,6 +19,7 @@ import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
+import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
@@ -26,6 +27,7 @@ import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
+import { pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -147,7 +149,7 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
       design ??= chartDesign(tokens?.tokens);
       return design;
     },
-    nextId: () => `chart-${String((charts += 1))}`,
+    nextId: () => `${ENGINE_ID_PREFIX}chart-${String((charts += 1))}`,
   };
 }
 
@@ -196,7 +198,8 @@ export async function renderDocument(
     input.template ?? DEFAULT_TEMPLATE,
   );
   const job = options.job ?? untimedJob();
-  const budget = budgetCounter(printBudget(options.budget));
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
   // the blocks render only for a template that places them
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins

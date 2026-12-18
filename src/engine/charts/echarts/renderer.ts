@@ -41,7 +41,7 @@ export interface ChartRenderOptions {
   /** The height in points, from CHART_SIZE_PT's min to its max. */
   readonly height: number;
   /**
-   * The start of every id in the SVG, unique on the page, such as `chart-3`: lower-case letters,
+   * The start of every id in the SVG, unique on the page, such as `ps-chart-3`: lower-case letters,
    * digits and `-`, starting with a letter, up to 64 characters.
    */
   readonly id: string;
