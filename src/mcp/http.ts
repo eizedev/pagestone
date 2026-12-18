@@ -49,8 +49,8 @@ export function createMcpHttp(onerror: (error: Error) => void) {
       const bound = authInfo?.extra?.["bound"] as Bound;
       return mcpServerOf(bound.service, bound.info);
     },
-    // the body is parsed already; JSON answers, so a closed connection is the only stream to watch
-    { legacy: "stateless", responseMode: "json", onerror },
+    // the SDK's diagnostics are dropped, so nothing of it reaches the log unasked; its refusals reach onerror
+    { legacy: "stateless", onerror, logger: { debug: () => undefined, warn: () => undefined } },
   );
   return {
     /** The answer to `request`, whose parsed body is `body`, for the caller `bound` names. */
