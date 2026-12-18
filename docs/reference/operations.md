@@ -74,7 +74,7 @@ The line of a request adds:
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
 | `outcome` | `ok` below 400, else `error` |
 | `code` | The [problem's code](rest-api.md#answers), on a failure |
-| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the caller went away; `broken`, the server broke its answer off |
+| `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
 
 The line of a request that went well is `info`; of a 4xx, `warn`; of a 5xx, `error`. A caller that

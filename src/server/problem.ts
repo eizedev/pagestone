@@ -93,6 +93,6 @@ function internal(error: unknown): Problem {
   return problemOf(500, {
     code: "internal",
     detail: `An unexpected error (${kind}) stopped the request.`,
-    hint: "This is a bug in the server. Report it with the time of the request.",
+    hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
 }
