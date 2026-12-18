@@ -443,6 +443,10 @@ All notable changes to Pagestone are listed here. The format follows
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).
+- A gauge outside its scale prints an arrow after its value: ▴ above `max`, where the arc is full,
+  and ▾ below `min`, where it is empty. A line, a bar or a heatmap over a data set with no rows
+  prints a dash in the middle of its empty plot instead of an empty chart without a sign. A heatmap
+  of no cells shows no scale ([#293](https://github.com/eizedev/pagestone/issues/293)).
 - A pie that would mislead fails with `chart-value`: one whose slices are all 0, which drew two
   equal halves, and one in the `percent` format whose slices do not add up to 100. A slice of 0
   no longer gets a label with a line to nothing
