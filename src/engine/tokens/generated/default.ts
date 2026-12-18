@@ -16,6 +16,7 @@ export const tokens = {
       "6": "#2dd4bf",
       "7": "#115e59",
       "8": "#fb923c",
+      negative: "#ea580c",
     },
   },
   font: {

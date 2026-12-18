@@ -8,6 +8,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
+  default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
   PDF. Each warning has a `code`, a `message`, a `path` into the request, a `hint` and a `docs`
   link. The first codes are `chart-data-empty`, `chart-labels-ambiguous`, `chart-labels-skipped`,
@@ -467,6 +469,12 @@ All notable changes to Pagestone are listed here. The format follows
   block needs. The page header and number print at `font.size.small`, 7.5 pt, and a diagram's
   labels at `font.size.body`. `font.size.tiny` is gone: a design that set it sets
   `font.size.small` instead ([#283](https://github.com/eizedev/pagestone/issues/283)).
+- A heatmap prints its scale in about six steps with round bounds, which the legend names, instead
+  of a gradient between the lowest and the highest value. Values below 0 take the new token
+  `color.chart.negative` and values above 0 `color.accent`, so negative values no longer look like
+  the lowest positive ones. A missing cell prints with an outline and a dash, so
+  it no longer looks like the lowest value or the page
+  ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
