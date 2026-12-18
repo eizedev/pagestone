@@ -1,6 +1,7 @@
 // A diagram block: Mermaid source from a caller, drawn to SVG in a page of its own and placed in
 // the report as an image. The report schema describes the block (schema/blocks/diagram.ts);
 // renderDocument draws each one before the blocks render.
+import { ReportTooLargeError, type BudgetCounter } from "../budget.ts";
 import { PdfEngineError } from "../pdf/pdf-engine.ts";
 import type { DiagramBlock } from "../schema/types.ts";
 import { checkDrawing, svgImage } from "../svg/check.ts";
@@ -23,6 +24,8 @@ export interface DiagramBlockOptions {
   readonly limits?: Partial<DiagramLimits>;
   /** Ends the drawing when it aborts, such as at the job's time limit (job.ts). */
   readonly signal?: AbortSignal | undefined;
+  /** The report's print budget, which counts the drawn SVG's bytes against `totalSvgBytes`. */
+  readonly budget?: BudgetCounter | undefined;
 }
 
 /** The diagram's SVG through the SVG check, or a DiagramError "diagram-content" with its reason. */
@@ -39,7 +42,8 @@ function checkDiagram(xml: string) {
 /**
  * The <img> of a diagram block, ready for a template to place as a value. Throws a DiagramError
  * with the block's path when the diagram is over a limit, broken, draws markup a report does not
- * take, or brings down the page that draws it.
+ * take, or brings down the page that draws it, and a ReportTooLargeError with the block's path
+ * when its SVG takes the report over `totalSvgBytes`.
  */
 export async function renderDiagramBlock(
   renderer: MermaidRenderer,
@@ -52,15 +56,19 @@ export async function renderDiagramBlock(
       throw new DiagramError("diagram-source-too-large", { limit: limits.sourceBytes });
     }
     const xml = await renderer.renderMermaid(block.content, limits, { signal: options.signal });
-    if (utf8Bytes(xml) > limits.outputBytes) {
+    const bytes = utf8Bytes(xml);
+    if (bytes > limits.outputBytes) {
       throw new DiagramError("diagram-output-too-large", { limit: limits.outputBytes });
     }
+    // the bytes of all SVG the check reads, before the check, whose time grows with them
+    options.budget?.count("totalSvgBytes", bytes);
     return svgImage(checkDiagram(xml));
   } catch (error) {
     // an abort is the job's, not the diagram's: it keeps its reason, whatever the page reported
     if (options.signal?.aborted) throw options.signal.reason as Error;
     const path = options.path ?? "";
     if (error instanceof DiagramError) throw error.at(path);
+    if (error instanceof ReportTooLargeError) error.path = path + error.path;
     // a crash or a navigation while drawing is most likely the diagram's doing; a closed engine is not
     if (
       error instanceof PdfEngineError &&
