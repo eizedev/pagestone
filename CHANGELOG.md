@@ -8,6 +8,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A key figure with a target marks it met with a check and missed with a cross after the deviation.
+  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
+  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting
