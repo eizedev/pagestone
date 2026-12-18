@@ -8,7 +8,13 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { PDFDocument, PDFName, PDFRawStream } from "@cantoo/pdf-lib";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { BLOCK_LIMITS, DEFAULT_BRANDING } from "../../src/engine/index.ts";
+import {
+  BLOCK_LIMITS,
+  BrandingError,
+  BrandingFileError,
+  DEFAULT_BRANDING,
+  readBrandingLogo,
+} from "../../src/engine/index.ts";
 import { PNG } from "../engine/blocks/helpers.ts";
 import {
   namesPagestone as named,
@@ -221,21 +227,46 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
   const found = problem(svg.stderr) as { code: string; hint?: string };
   assert.equal(found.code, "branding-invalid");
   assert.match(found.hint ?? "", /PAGESTONE_BRANDING_LOGO/);
+  // a file that cannot be read keeps the exit code of files
   const missing = await pagestone(args, {
     cwd: work.dir,
     env: { PAGESTONE_BRANDING_LOGO: join(work.dir, "no-logo.png") },
   });
   assert.equal(missing.code, EXIT_CODES.file, missing.stderr);
-  assert.match(missing.stderr, /no-logo\.png/);
-  // a file larger than an image may be is refused as it is read, before anything decodes it
+  assert.equal((problem(missing.stderr) as { code: string }).code, "branding-invalid");
+  // a file larger than an image may be is refused after one byte more than the limit is read
   const large = join(work.dir, "large.png");
   writeFileSync(large, Buffer.alloc(BLOCK_LIMITS.imageBytes + 1));
   const tooLarge = await pagestone(args, {
     cwd: work.dir,
     env: { PAGESTONE_BRANDING_LOGO: large },
   });
-  assert.equal(tooLarge.code, EXIT_CODES.file, tooLarge.stderr);
-  assert.equal((problem(tooLarge.stderr) as { code: string }).code, "file-too-large");
+  assert.equal(tooLarge.code, EXIT_CODES.usage, tooLarge.stderr);
+  const refused = problem(tooLarge.stderr) as { code: string; message: string };
+  assert.equal(refused.code, "branding-invalid");
+  assert.match(refused.message, /more than 10485760 bytes/);
+});
+
+test("the command line and the server read the same logo file to the same result", async () => {
+  const args = ["render", "missing.json", "--json", "-o", join(work.dir, "x.pdf")];
+  const files = ["logo.svg", "no-logo.png", ".", "large.png"].map((name) => join(work.dir, name));
+  writeFileSync(files[3] ?? "", Buffer.alloc(BLOCK_LIMITS.imageBytes + 1));
+  for (const logo of files) {
+    // the server reads the logo with readBrandingLogo (src/server/start.ts)
+    const expected = await readBrandingLogo({ name: "Acme", logo }, BLOCK_LIMITS).then(
+      () => assert.fail(`${logo} was read`),
+      (error: unknown) => error,
+    );
+    assert.ok(expected instanceof BrandingError, logo);
+    const run = await pagestone(args, { cwd: work.dir, env: { PAGESTONE_BRANDING_LOGO: logo } });
+    const found = problem(run.stderr) as { code: string; message: string };
+    assert.deepEqual([found.code, found.message], [expected.code, expected.message], logo);
+    const exit = expected instanceof BrandingFileError ? EXIT_CODES.file : EXIT_CODES.usage;
+    assert.equal(run.code, exit, logo);
+  }
+  // the control: a usable logo passes both
+  const png = join(work.dir, "logo.png");
+  assert.ok(await readBrandingLogo({ name: "Acme", logo: png }, BLOCK_LIMITS));
 });
 
 test("an operator's lower image limit stops the render at the logo, before the request is read", async () => {
@@ -247,8 +278,10 @@ test("an operator's lower image limit stops the render at the logo, before the r
       PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: "10",
     },
   });
-  assert.equal(lowered.code, EXIT_CODES.file, lowered.stderr);
-  assert.equal((problem(lowered.stderr) as { code: string }).code, "file-too-large");
+  assert.equal(lowered.code, EXIT_CODES.usage, lowered.stderr);
+  const refused = problem(lowered.stderr) as { code: string; message: string };
+  assert.equal(refused.code, "branding-invalid");
+  assert.match(refused.message, /more than 10 bytes/);
   // the logo has 2 pixels
   const fewerPixels = await pagestone(args, {
     cwd: work.dir,
