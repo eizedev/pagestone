@@ -6,7 +6,7 @@ import { readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
-import { BIN, namesPagestone, pagestone, problem, REQUEST, scratch } from "./run.ts";
+import { BIN, namesPagestone, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 const posix = process.platform !== "win32";
 
@@ -14,6 +14,7 @@ let work: ReturnType<typeof scratch>;
 before(() => {
   work = scratch();
   writeFileSync(join(work.dir, "request.json"), JSON.stringify(REQUEST));
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
 });
 after(() => {
   work.remove();
@@ -91,10 +92,12 @@ suite("the display name", () => {
 });
 
 suite("validate", () => {
-  test("a valid request exits with 0, from a file or from standard input", async () => {
-    const fromFile = await pagestone(["validate", "request.json"], { cwd: work.dir });
+  test("a valid request with its data exits with 0, from a file or from standard input", async () => {
+    const data = ["--data", "services=services.csv"];
+    const fromFile = await pagestone(["validate", "request.json", ...data], { cwd: work.dir });
     assert.equal(fromFile.code, EXIT_CODES.ok, fromFile.stderr);
-    const fromStdin = await pagestone(["validate", "-"], { stdin: JSON.stringify(REQUEST) });
+    const stdin = JSON.stringify(REQUEST);
+    const fromStdin = await pagestone(["validate", "-", ...data], { stdin, cwd: work.dir });
     assert.equal(fromStdin.code, EXIT_CODES.ok, fromStdin.stderr);
   });
 
@@ -126,5 +129,31 @@ suite("validate", () => {
       assert.equal(result.code, EXIT_CODES.file, path);
       assert.match(problem(result.stderr).code, /^file-/);
     }
+  });
+});
+
+suite("validate reads the data", () => {
+  test("the data is checked as render reads it: a missing data set or column fails", async () => {
+    const without = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir });
+    assert.equal(without.code, EXIT_CODES.input, without.stderr);
+    assert.equal(problem(without.stderr).code, "content");
+    // a chart of a column the data set does not have passes the schemas, and fails its render
+    const chart = {
+      type: "chart",
+      chart: "pie",
+      data: "services",
+      category: "service",
+      value: "nope",
+    };
+    const request = structuredClone(REQUEST);
+    request.report.sections[0]?.blocks.push(chart);
+    const args = ["validate", "-", "--data", "services=services.csv", "--json"];
+    const result = await pagestone(args, { stdin: JSON.stringify(request), cwd: work.dir });
+    assert.equal(result.code, EXIT_CODES.input, result.stderr);
+    const found = problem(result.stderr);
+    assert.deepEqual(
+      [found.code, found.path],
+      ["block-column-missing", "/report/sections/0/blocks/2/value"],
+    );
   });
 });

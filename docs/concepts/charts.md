@@ -13,8 +13,8 @@ A report names what the chart shows: a chart type, a data set and its columns. P
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
 and a chart block with any field it does not know is refused. The report schema also says which
 [fields](#fields) each chart type needs and takes, so validation refuses a pie with `series` at
-that field, before any data is read. Whether a column is in the data set shows only when the chart
-renders.
+that field, before any data is read. Whether a column is in the data set shows when the data is
+read, as `validate` and a render read it.
 
 A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
 string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
