@@ -192,8 +192,8 @@ export {
   type Scope,
   type TokenEntry,
 } from "./auth/tokens.ts";
-// the version every interface reports
-export { packageVersion } from "./version.ts";
+// the version every interface reports, and the versions of the libraries the package carries
+export { bundledVersions, packageVersion, type BundledVersions } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

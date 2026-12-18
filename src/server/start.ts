@@ -11,6 +11,7 @@
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
+  bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   brandingFromEnvironment,
@@ -355,6 +356,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logFormat: log.format,
     logAddress: address,
     docs: config.docsState,
+    // the libraries the package carries, which npm ls and npm audit cannot see
+    ...bundledVersions(),
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };

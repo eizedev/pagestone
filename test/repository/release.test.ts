@@ -6,14 +6,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { releaseTsc, VENDORED } from "../../scripts/build.ts";
+import { CARRIED, releaseTsc } from "../../scripts/build.ts";
 import { packProblems } from "../../scripts/stage-package.ts";
 import { VENDORED_ECHARTS } from "../../src/engine/charts/echarts/library.ts";
 import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
 
 const root = new URL("../../", import.meta.url);
-/** The files of dependencies the package carries, which every package must hold. */
-const CARRIED = VENDORED.map(({ to }) => to);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
   version: string;
   private?: boolean;
@@ -95,10 +93,12 @@ test("the package carries Mermaid's and ECharts' builds with their licences, whe
   const packed = ["package.json", "dist/engine/index.js"];
   assert.deepEqual(
     packProblems(packed, []),
-    CARRIED.map((path) => `${path} is missing: the build copies it from node_modules/`),
+    CARRIED.map((path) => `${path} is missing: the build makes it from node_modules/`),
   );
+  // each with its licence, and its manifest, which names its version for the started line and SBOMs
   for (const library of ["mermaid", "echarts"]) {
     assert.ok(CARRIED.includes(`dist/vendor/${library}/LICENSE`), library);
+    assert.ok(CARRIED.includes(`dist/vendor/${library}/package.json`), library);
   }
   // ECharts' build holds code of d3 and zrender: their licences travel with it, d3's where ECharts' LICENSE points
   for (const licence of ["licenses/LICENSE-d3", "zrender-LICENSE"]) {
