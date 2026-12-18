@@ -13,22 +13,7 @@ A report names what the chart shows: a chart type, a data set and its columns. P
 how it looks. ECharts options, formatter functions and template strings are not part of a chart,
 and a chart block with any field it does not know is refused.
 
-```json
-{
-  "type": "chart",
-  "chart": "bar",
-  "data": "tickets",
-  "title": "Tickets per quarter",
-  "category": "quarter",
-  "series": [
-    { "column": "opened", "label": "Opened" },
-    { "column": "closed", "label": "Closed" }
-  ],
-  "labels": true
-}
-```
-
-The [blocks page](../reference/blocks.md#chart) has an example with the data set it reads.
+The [example](#one-chart-of-each-type) at the end of the chart types is a complete request with one chart of each type.
 
 ## Fields
 
@@ -52,24 +37,136 @@ The [blocks page](../reference/blocks.md#chart) has an example with the data set
 
 ## Chart types
 
-- **Line and bar.** One category per row of the data set, in the order of the data, and one series
-  per value column. Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty
-  value is a gap: no bar, a break in the line. A line or bar chart with more than one series has a
-  legend. The value axis of bars and of a line with an area starts at zero, since their length
-  shows the value. A plain line's axis spans its values, so a change between values close together,
-  such as availability between 99.7 and 100 %, shows. It does so where the block's number format
-  shows each label of that axis as a text of its own. Otherwise the axis starts at zero too, as it
-  does for one value or equal values. So values that differ only by rounding, such as 0.3 and
-  0.1 + 0.2, draw a flat line. `digits` in the block's `number` lets an axis span values that
-  differ in further decimals.
-- **Pie.** One slice per row, labelled with its category. A slice has no negative value. A pie
-  labels each slice instead of a legend.
-- **Gauge.** The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by
-  default. `min` is less than `max`.
-- **Heatmap.** One row of the data set per cell, with its column, its row and its value. Columns
-  and rows come in the order they first appear; a cell nobody gives stays empty.
-
 A category is text, a date, or a whole number such as a year, shown as its digits.
+
+### Line and bar
+
+One category per row of the data set, in the order of the data, and one series per value column.
+Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty value is a gap: no
+bar, a break in the line. A chart with more than one series has a legend. Where the value axis
+starts:
+
+| Chart | Value axis | Why |
+| --- | --- | --- |
+| Bars, and a line with `area` | from zero | their length or area shows the value |
+| A plain line | from its lowest to its highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
+| A plain line whose number format shows two labels of the axis as the same text, or with one value or equal values | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
+
+### Pie
+
+One slice per row, labelled with its category. A slice has no negative value. A pie labels each
+slice instead of a legend.
+
+### Gauge
+
+The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
+less than `max`.
+
+### Heatmap
+
+One row of the data set per cell, with its column, its row and its value. Columns and rows come in
+the order they first appear; a cell nobody gives stays empty.
+
+### One chart of each type
+
+This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set.
+It renders as written, such as with `pagestone render charts.json -o charts.pdf`.
+
+```json
+{
+  "schemaVersion": 1,
+  "data": [
+    {
+      "name": "uptime",
+      "format": "csv",
+      "types": [{ "column": "availability", "type": "number" }],
+      "content": "month,availability\nJul,99.95\nAug,99.71\nSep,99.98\nOct,99.9\n"
+    },
+    {
+      "name": "tickets",
+      "format": "csv",
+      "types": [
+        { "column": "opened", "type": "number" },
+        { "column": "closed", "type": "number" }
+      ],
+      "content": "quarter,opened,closed\nQ1,120,110\nQ2,98,102\nQ3,143,131\n"
+    },
+    {
+      "name": "channels",
+      "format": "csv",
+      "types": [{ "column": "tickets", "type": "number" }],
+      "content": "channel,tickets\nEmail,120\nPhone,45\nChat,80\n"
+    },
+    {
+      "name": "month",
+      "format": "csv",
+      "types": [{ "column": "availability", "type": "number" }],
+      "content": "availability\n99.95\n"
+    },
+    {
+      "name": "incidents",
+      "format": "csv",
+      "types": [{ "column": "count", "type": "number" }],
+      "content": "day,team,count\nMon,Web,3\nTue,Web,1\nMon,Mail,2\nTue,Mail,4\n"
+    }
+  ],
+  "report": {
+    "schemaVersion": 1,
+    "sections": [
+      {
+        "blocks": [
+          {
+            "type": "chart",
+            "chart": "line",
+            "data": "uptime",
+            "category": "month",
+            "series": [{ "column": "availability", "label": "Availability" }],
+            "number": { "style": "percent", "digits": 2 }
+          },
+          {
+            "type": "chart",
+            "chart": "bar",
+            "data": "tickets",
+            "title": "Tickets per quarter",
+            "category": "quarter",
+            "series": [
+              { "column": "opened", "label": "Opened" },
+              { "column": "closed", "label": "Closed" }
+            ],
+            "labels": true
+          },
+          {
+            "type": "chart",
+            "chart": "pie",
+            "data": "channels",
+            "category": "channel",
+            "value": "tickets",
+            "donut": true
+          },
+          {
+            "type": "chart",
+            "chart": "gauge",
+            "data": "month",
+            "value": "availability",
+            "min": 99,
+            "max": 100,
+            "label": "Availability"
+          },
+          {
+            "type": "chart",
+            "chart": "heatmap",
+            "data": "incidents",
+            "x": "day",
+            "y": "team",
+            "value": "count",
+            "labels": true
+          }
+        ]
+      }
+    ]
+  }
+}
+```
 
 ## Labels are text
 
