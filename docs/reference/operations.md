@@ -127,17 +127,17 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
 ### The defaults and their reasons
 
 - **The slots** fit the measured memory: what one render takes, counted with room to spare.
-- **The wait list** stays short. A waiting request holds its body in memory, up to
+- **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
   request is not read, but every request the server reads holds its body while it arrives.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
-  finish in about 12 s on one CPU. A waiting job holds its request in memory, so 20 bodies of
-  `limits.requestBytes` could take more than a small container has: lower one of them there.
+  finish in about 12 s on one CPU. A waiting job keeps its request in `jobs.dir`, not in the
+  server's memory: up to 20 requests of `limits.requestBytes` on the disk.
 - **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
-  hundreds at the budget's defaults. In the container image the PDFs are kept in memory unless
-  `jobs.dir` has a volume ([container](../getting-started/container.md)).
+  hundreds at the budget's defaults. In the container image the PDFs and the waiting requests are
+  kept in memory unless `jobs.dir` has a volume ([container](../getting-started/container.md)).
 
 A server whose print budget is raised needs fewer slots than its memory suggests: set
 `limits.concurrency.slots`.
