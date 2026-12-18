@@ -1,10 +1,14 @@
 // Checks an answer of the server against an OpenAPI document: its route lists the status, the
-// media type and the body. contract.test.ts and contract-busy.test.ts use it.
+// media type, the body and the headers it requires. contract.test.ts and contract-busy.test.ts use it.
 import assert from "node:assert/strict";
 import { Validator, type Schema } from "@cfworker/json-schema";
 
+type Header = { required?: boolean; schema?: Schema };
 type Operation = {
-  responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
+  responses: Record<
+    string,
+    { content?: Record<string, { schema?: Schema }>; headers?: Record<string, Header> }
+  >;
 };
 export type Document = {
   paths: Record<string, Record<string, Operation>>;
@@ -28,6 +32,21 @@ function resolved(schema: Schema, within: Document): Schema {
   return Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, walk(value)]));
 }
 
+/** Checks the header `header` documents in `response`: there if required, and of its type. */
+function headerConforms(where: string, header: Header, response: Response): void {
+  const name = where.slice(where.lastIndexOf(" ") + 1);
+  const value = response.headers.get(name);
+  if (value === null) {
+    assert.ok(header.required !== true, `${where} is missing`);
+    return;
+  }
+  if (header.schema === undefined) return;
+  // a header is text: a whole number is read as one, as its schema types it
+  const typed = header.schema.type === "integer" && /^\d+$/.test(value) ? Number(value) : value;
+  const result = new Validator(header.schema, "2020-12").validate(typed);
+  assert.ok(result.valid, `${where}: ${value} ${JSON.stringify(result.errors)}`);
+}
+
 /** Checks `response` of `method` on `path` against the document `within`. */
 export async function conformsTo(
   within: Document,
@@ -39,6 +58,9 @@ export async function conformsTo(
   assert.ok(operation !== undefined, `${method} ${path} is not in the document`);
   const documented = operation.responses[String(response.status)];
   assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
+  for (const [name, header] of Object.entries(documented.headers ?? {})) {
+    headerConforms(`${method} ${path} ${String(response.status)} ${name}`, header, response);
+  }
   const type = response.headers.get("content-type")?.split(";")[0] ?? "";
   if (documented.content === undefined) {
     // an answer without a body, such as 204 or 304
