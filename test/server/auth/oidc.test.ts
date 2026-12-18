@@ -1,0 +1,226 @@
+// Sign-in with an OpenID Connect issuer's access tokens, as a caller and an operator meet it on a
+// running server: the scopes its groups map to, a static token beside it, the 503 of an issuer not
+// read yet with what /readyz says, jobs that stay with issuer and subject, the log line, the
+// OpenAPI document and the start's refusal of plain http. The issuers are local, on loopback.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, suite, test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { newToken, tokenHash } from "../../../src/engine/index.ts";
+import { callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
+import { startServer } from "../../../src/server/index.ts";
+import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
+import { startIssuer, type LocalIssuer } from "./issuer.ts";
+
+const folder = mkdtempSync(join(tmpdir(), "pagestone-oidc-"));
+after(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+/** A configuration file with `auth`, and its path. */
+function configWith(auth: object, file: string): string {
+  const path = join(folder, file);
+  writeFileSync(path, JSON.stringify({ auth }));
+  return path;
+}
+
+/** An entry of auth.issuers for `local`, mapping the group report-writers to render. */
+const entryOf = (local: LocalIssuer) => ({
+  issuer: local.issuer,
+  audience: "pagestone",
+  scopes: { claim: "groups", map: { "report-writers": ["render"] } },
+});
+
+const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
+
+/** Sends the invoice to `path` with `headers`. */
+function post(running: Started, path: string, headers: Record<string, string> = {}) {
+  return fetch(new URL(path, running.server.url), {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(invoice()),
+  });
+}
+
+/** Waits until /readyz is ready with `notLoaded` issuers not loaded, and gives its answer. */
+async function readyWith(running: Started, notLoaded: number): Promise<Response> {
+  for (let tries = 0; tries < 200; tries += 1) {
+    const response = await fetch(new URL("/readyz", running.server.url));
+    const body = (await response.clone().json()) as { issuersNotLoaded?: number };
+    if (response.ok && (body.issuersNotLoaded ?? 0) === notLoaded) return response;
+    await sleep(10);
+  }
+  throw new Error(`/readyz was never ready with ${String(notLoaded)} issuers not loaded`);
+}
+
+const STATIC = newToken();
+
+let up: LocalIssuer;
+let down: LocalIssuer;
+let running: Started;
+
+before(async () => {
+  [up, down] = [await startIssuer("up"), await startIssuer("down")];
+  // its metadata names another issuer, so its keys are never read
+  down.metadata = { issuer: "https://another.example/", jwks_uri: `${down.issuer}jwks/` };
+  const config = configWith(
+    {
+      tokens: [
+        { name: "reports", sha256: tokenHash(STATIC).toString("base64url"), scopes: ["render"] },
+      ],
+      issuers: [entryOf(up), entryOf(down)],
+      allowInsecureIssuers: true,
+    },
+    "both.json",
+  );
+  running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_LOG_FORMAT: "json" });
+  await readyWith(running, 1);
+});
+after(async () => {
+  await running.server.close();
+  await Promise.all([up.close(), down.close()]);
+});
+
+suite("a server with an issuer", () => {
+  test("renders with an issuer's token whose groups map to render, and with a static token", async () => {
+    for (const headers of [bearer(await up.sign({ groups: ["report-writers"] })), bearer(STATIC)]) {
+      const response = await post(running, "/v1/validate", headers);
+      assert.equal(response.status, 200);
+      await response.arrayBuffer();
+    }
+  });
+
+  test("answers 403 to a token whose groups map to no scope, and 401 to a forged one", async () => {
+    const scopeless = await post(
+      running,
+      "/v1/validate",
+      bearer(await up.sign({ groups: ["staff"] })),
+    );
+    assert.deepEqual(await problemOf(scopeless), [403, "insufficient-scope"]);
+    const forged = await post(running, "/v1/validate", bearer(await up.sign({ aud: "another" })));
+    assert.deepEqual(await problemOf(forged), [401, "unauthenticated"]);
+    assert.equal(forged.headers.get("www-authenticate"), 'Bearer error="invalid_token"');
+  });
+
+  test("answers 503 with Retry-After for an issuer not read yet, and stays ready", async () => {
+    const response = await post(running, "/v1/validate", bearer(await down.sign()));
+    assert.equal(response.headers.get("retry-after"), "30");
+    assert.deepEqual(await problemOf(response), [503, "sign-in-unavailable"]);
+    const ready = await readyWith(running, 1);
+    assert.equal(JSON.stringify(await ready.json()).includes(down.issuer), false);
+    assert.match(running.stderr, /"event":"issuer_unavailable"/);
+  });
+});
+
+suite("what a server with an issuer keeps and tells", () => {
+  test("keeps a job with its issuer and subject: another subject gets 404", async () => {
+    const own = bearer(await up.sign({ groups: ["report-writers"], sub: "alice" }));
+    const created = await post(running, "/v1/jobs", own);
+    assert.equal(created.status, 202);
+    await created.arrayBuffer();
+    const job = new URL(created.headers.get("location") ?? "", running.server.url);
+    const other = bearer(await up.sign({ groups: ["report-writers"], sub: "bob" }));
+    assert.deepEqual(await problemOf(await fetch(job, { headers: other })), [404, "job-not-found"]);
+    const mine = await fetch(job, { headers: own });
+    assert.equal(mine.status, 200);
+    await mine.arrayBuffer();
+  });
+
+  test("names the issuer and the subject on the request's line, never the token", async () => {
+    const token = await up.sign({ groups: ["report-writers"], sub: "carol" });
+    const response = await post(running, "/v1/validate", bearer(token));
+    await response.arrayBuffer();
+    const id = response.headers.get("x-request-id");
+    let line: Record<string, unknown> | undefined;
+    for (let tries = 0; tries < 100 && line === undefined; tries += 1) {
+      line = running.stderr
+        .split("\n")
+        .filter((text) => text.startsWith("{"))
+        .map((text) => JSON.parse(text) as Record<string, unknown>)
+        .find((each) => each.requestId === id);
+      if (line === undefined) await sleep(10);
+    }
+    assert.equal(line?.issuer, up.issuer);
+    assert.equal(line.subject, "carol");
+    assert.ok(!running.stderr.includes(token));
+  });
+
+  test("lists 503 for an issuer not read yet in its OpenAPI document", async () => {
+    const document = (await (
+      await fetch(new URL("/v1/openapi.json", running.server.url))
+    ).json()) as {
+      paths: Record<string, Record<string, { responses: Record<string, { description: string }> }>>;
+    };
+    assert.match(
+      document.paths["/v1/validate"]?.post?.responses["503"]?.description ?? "",
+      /sign-in-unavailable/,
+    );
+    assert.match(
+      document.paths["/v1/render"]?.post?.responses["503"]?.description ?? "",
+      /print engine.*sign-in-unavailable/,
+    );
+  });
+});
+
+suite("who an issuer's caller is", () => {
+  test("takes its turns and owns its jobs as its issuer and subject, not by its address", () => {
+    const said = { issuer: up.issuer, subject: "alice" };
+    const owner = `oidc:${JSON.stringify([up.issuer, "alice"])}`;
+    assert.equal(ownerOf(said), owner);
+    assert.equal(callerOf("127.0.0.1", said), owner);
+    assert.equal(callerOf("127.0.0.1", { caller: "reports" }), "token:reports");
+    assert.equal(callerOf("127.0.0.1", {}), "127.0.0.1");
+  });
+});
+
+suite("the start with issuers", () => {
+  test("is not ready while no issuer's keys are read", async () => {
+    const config = configWith(
+      { issuers: [entryOf(down)], allowInsecureIssuers: true },
+      "down.json",
+    );
+    const only = await started({ PAGESTONE_CONFIG: config });
+    try {
+      for (let tries = 0; tries < 200 && !only.stderr.includes("issuer_unavailable"); tries += 1) {
+        await sleep(10);
+      }
+      const ready = await fetch(new URL("/readyz", only.server.url));
+      const body = (await ready.json()) as { status: number; code: string; detail: string };
+      assert.deepEqual([body.status, body.code], [503, "not-ready"]);
+      assert.match(body.detail, /No issuer's keys/);
+    } finally {
+      await only.server.close();
+    }
+  });
+
+  test("is ready with no issuer's keys read while a static token signs in", async () => {
+    const tokens = [
+      { name: "reports", sha256: tokenHash(STATIC).toString("base64url"), scopes: [] },
+    ];
+    const config = configWith(
+      { tokens, issuers: [entryOf(down)], allowInsecureIssuers: true },
+      "static-and-down.json",
+    );
+    const both = await started({ PAGESTONE_CONFIG: config });
+    try {
+      const ready = await readyWith(both, 1);
+      assert.deepEqual(await ready.json(), { status: "ready", issuersNotLoaded: 1 });
+    } finally {
+      await both.server.close();
+    }
+  });
+
+  test("refuses an issuer on plain http without auth.allowInsecureIssuers", async () => {
+    let stderr = "";
+    const config = configWith({ issuers: [entryOf(up)] }, "plain.json");
+    const code = await startServer({
+      env: { PAGESTONE_SERVER_PORT: await freePort(), PAGESTONE_CONFIG: config },
+      stderr: { write: (text: string) => (stderr += text) },
+    });
+    assert.equal(code, 2);
+    assert.match(stderr, /does not use https/);
+    assert.equal(up.requests.filter((path) => path.includes("well-known")).length, 1);
+  });
+});

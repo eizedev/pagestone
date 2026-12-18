@@ -4,8 +4,9 @@
 // page's HTML parser reads it.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { plainNames } from "../../../src/engine/charts/echarts/plain-names.ts";
 import { CHART_LIMITS, ChartError } from "../../../src/engine/charts/limits.ts";
-import { charts, render } from "./fixtures.ts";
+import { charts, OBJECT_NAMES, render } from "./fixtures.ts";
 import { elements, texts } from "./svg-tree.ts";
 
 // the allowlist as this test expects it; a change to the sanitiser's list changes this one too
@@ -45,6 +46,42 @@ suite("hostile labels", () => {
       }
     });
   }
+});
+
+/** The own fields of Object, its prototype and the prototype's functions, to see a change in them. */
+function builtins(): string {
+  const prototype = Object.prototype as unknown as Record<string, unknown>;
+  const functions = Object.getOwnPropertyNames(prototype).map((name) => prototype[name]);
+  return JSON.stringify(
+    [Object, prototype, ...functions].map((each) =>
+      typeof each === "function" || (typeof each === "object" && each !== null)
+        ? Object.getOwnPropertyNames(each)
+        : [],
+    ),
+  );
+}
+
+suite("names Object.prototype has", () => {
+  test("are labels as any other, in every chart type, and change no built-in object", async () => {
+    const before = builtins();
+    for (const name of OBJECT_NAMES) {
+      // twice, so that the second chart reads what the first one left in ECharts' caches
+      for (const chart of [...charts(() => name), ...charts(() => name)]) {
+        const svg = await render(chart);
+        assert.ok(texts(svg).includes(name), `${chart.type} prints ${name} as text`);
+        assert.equal(builtins(), before, `${chart.type} with ${name}`);
+      }
+    }
+  });
+
+  test("reach ECharts' caches only as plain keys, and a changed ECharts build is named", () => {
+    const cache = "function t(t){this._map={}};t.prototype.clear=function(){this._map={}}";
+    assert.equal(
+      plainNames(cache),
+      "function t(t){this._map=Object.create(null)};t.prototype.clear=function(){this._map=Object.create(null)}",
+    );
+    assert.throws(() => plainNames("this._map=new Map"), /0 LRU caches where 2 were expected/);
+  });
 });
 
 suite("long labels", () => {

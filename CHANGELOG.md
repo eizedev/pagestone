@@ -8,6 +8,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
+  issuers, each with its audience and a mapping from the values of one claim, such as `groups`,
+  to scopes. The server reads each issuer's keys once it listens and every hour. It checks the
+  signature, algorithm, issuer, audience and times of every token. An access token's jobs belong
+  to its issuer and subject. A token of an issuer whose keys are not read yet gets 503
+  `sign-in-unavailable` with `Retry-After`. Without static tokens, `/readyz` answers ready once
+  one issuer's keys are read; `issuersNotLoaded` counts the others. The log names an access token's `issuer` and
+  `subject`, and writes `issuer_loaded` and `issuer_unavailable` lines.
+  `auth.allowInsecureIssuers` allows a test issuer on plain `http` to loopback
+  ([#35](https://github.com/eizedev/pagestone/issues/35)).
+- The setting `limits.browserStartMs` limits how long the browser may take to start and pass its
+  check, 30 seconds by default. A start that takes longer fails with `launch`, and a later render
+  starts a fresh browser ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Sign-in with static API tokens: once the configuration file sets `auth.tokens`, every route of
   the REST server but `/healthz`, `/readyz`, `/v1/openapi.json` and `/v1/schemas/` needs a token
   with its scope, sent as `Authorization: Bearer`. The one scope so far, `render`, allows
@@ -370,6 +383,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart treats every category, label, series and column name as plain text, also a name that
+  JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
+  build in the package keys the text width cache of `zrender` with an object without a prototype
+  ([#304](https://github.com/eizedev/pagestone/pull/304)).
+- A render fails at its time limit also when a step does not stop: 10 seconds after the time ran
+  out, it is no longer waited for. A browser that still runs such work takes no new render and
+  closes once its other renders ended, the next render starts a fresh one, and `/readyz` answers
+  503 until the work ends. Closing the engine waits at most 30 seconds for its browsers
+  ([#305](https://github.com/eizedev/pagestone/issues/305)).
 - Validation refuses a chart block that lacks a field its chart type needs or has one it does not
   take, such as a pie with `series`. The error names that field. This holds for
   `pagestone validate`, `POST /v1/validate` and an editor with the report schema. A render
