@@ -153,7 +153,7 @@ export {
 } from "./charts/limits.ts";
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
-export { renderPdf, type RenderOptions } from "./render.ts";
+export { checkRender, renderPdf, type CheckOptions, type RenderOptions } from "./render.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
