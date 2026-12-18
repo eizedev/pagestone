@@ -84,7 +84,7 @@ suite("the design of charts", () => {
       },
     );
   });
-  test("the engine's own checks fail with the block's place, such as a gauge's scale", async () => {
+  test("the engine's own checks fail at the block's field, such as a gauge's scale", async () => {
     const gauge: Block = {
       type: "chart",
       chart: "gauge",
@@ -95,7 +95,8 @@ suite("the design of charts", () => {
     };
     await assert.rejects(renderDocument({ report: report([gauge]) }, context), {
       code: "chart-value",
-      path: "/sections/0/blocks/0",
+      path: "/sections/0/blocks/0/min",
+      message: "min must be less than max.",
     });
   });
 });
@@ -186,13 +187,29 @@ suite("the print budget of charts", () => {
     );
   });
 
-  test("a design that puts a token inside a token of the default design fails at the first chart", async () => {
+  test("a design that puts a token inside a token of the default design fails at the tokens", async () => {
     const hover = { $type: "color" as const, $value: srgb(defaults.color.status.bad) };
     const design = { schemaVersion: 1 as const, tokens: { color: { accent: { hover } } } };
     await assert.rejects(renderDocument({ report: report([bar()]), tokens: design }, context), {
       code: "chart-design",
-      path: "/sections/0/blocks/0",
+      path: "/tokens",
     });
+  });
+
+  test("a chart colour with alpha fails at its token, also in what a caller is told", async () => {
+    const seeThrough = { $type: "color" as const, $value: { ...srgb("#336699"), alpha: 0.5 } };
+    const design = { schemaVersion: 1 as const, tokens: { color: { chart: { "1": seeThrough } } } };
+    const error = await renderDocument({ report: report([bar()]), tokens: design }, context).catch(
+      (caught: unknown) => caught,
+    );
+    assert.ok(error instanceof ChartError);
+    const told = {
+      code: "chart-design",
+      message: "color.chart.1 has an alpha below 1: a chart needs opaque colours.",
+      path: "/tokens/tokens/color/chart/1",
+    };
+    assert.deepEqual({ code: error.code, message: error.message, path: error.path }, told);
+    assert.deepEqual(describeError(error), { ...told, cause: "input" });
   });
 });
 

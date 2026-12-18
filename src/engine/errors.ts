@@ -8,7 +8,7 @@ import { BlockError } from "./blocks/limits.ts";
 import { PivotViewError, type ViewIssue } from "./blocks/pivot/view.ts";
 import { DEFAULT_BRANDING, docsLink, type Branding } from "./branding.ts";
 import { ReportTooLargeError, type BudgetSetting } from "./budget.ts";
-import { ChartError } from "./charts/limits.ts";
+import { ChartDesignError, ChartError } from "./charts/limits.ts";
 import { DataError } from "./data/errors.ts";
 import { DiagramError } from "./diagram/errors.ts";
 import { JobTimeoutError } from "./job.ts";
@@ -77,6 +77,11 @@ export function describeError(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
 ): EngineProblem | undefined {
+  // a token in the request, not a place in the report
+  if (error instanceof ChartDesignError) {
+    const { code, message, path } = error;
+    return { code, message, path, cause: "input" };
+  }
   if (
     error instanceof BlockError ||
     error instanceof ChartError ||

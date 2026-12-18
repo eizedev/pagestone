@@ -12,7 +12,7 @@ import {
   type BudgetCounter,
   type CountedSetting,
 } from "../budget.ts";
-import { ChartError } from "../charts/limits.ts";
+import { ChartDesignError, ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
@@ -118,7 +118,8 @@ export function inBlock<T>(place: string, work: () => T): T {
 function placed(place: string, error: unknown): unknown {
   if (error instanceof BlockError) error.placeIn(place);
   else if (
-    error instanceof ChartError ||
+    // a design error's path is its token in the request, no place in the report
+    (error instanceof ChartError && !(error instanceof ChartDesignError)) ||
     error instanceof TextLimitError ||
     error instanceof ReportTooLargeError
   ) {

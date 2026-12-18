@@ -237,8 +237,10 @@ which has more, as WCAG 2.2 asks for graphics. A value printed on a fill takes `
 or `color.text.on-accent`, whichever stands out more. A line has no outline: on a line chart,
 the points carry the outline, and they show while a series has 60 points or fewer.
 
-A colour token must be six-digit hex, and the font family plain names. A design with any other
-value fails the chart with `chart-design`.
+A chart needs opaque colours: a colour token with an `alpha` below 1 fails the render with
+`chart-design`, because the contrast above cannot be judged on a fill the page shows through. So
+does a font family that is not plain names. The error's path is the token, such as
+`/tokens/tokens/color/chart/1`.
 
 ## Fonts
 
@@ -289,10 +291,12 @@ together, each chart's counted before it is drawn. Both are part of its
 | Value | -10<sup>15</sup> to 10<sup>15</sup> | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
-An error has a code and names the field and the limit, never a label or a value from the data:
-`chart-shape`, `chart-value`, `chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
+An error has a code and names the block's field and the limit, and for a value from the data its
+row, counted from 1: `Row 3: The value must be a number from ...` at `/series/1/column`. It never
+names a label, a value or a column from the data. The codes are `chart-shape`, `chart-value`,
+`chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
 `chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
-`chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
-cause is the request's design, it is the first chart that read it. What the block itself
-names fails with a [block error](../reference/blocks.md#errors) at its field: a missing column, a
-value that is no number, with its row, or a number or date format that cannot be used.
+`chart-output-too-large`. What the block itself names fails with a
+[block error](../reference/blocks.md#errors) at its field: a value that is no number, with its row,
+a number or date format that cannot be used, or a missing column. Column names match exactly, case
+included; the error says when only the case differs.
