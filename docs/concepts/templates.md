@@ -115,6 +115,12 @@ the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the colu
 pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
 for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
 
+A template whose CSS prints each row of a table at least as high as the design's tokens make it
+names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
+rows of its tables then count towards the report's pages before printing
+([limits](limits.md#the-print-budget)). Every built-in template names it. A template whose
+CSS makes rows lower must leave it out; its pages are then counted only while printing.
+
 ## Fonts
 
 Pagestone brings Inter for text and JetBrains Mono for code, each in its regular and bold faces.

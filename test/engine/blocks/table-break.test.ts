@@ -1,25 +1,29 @@
 // Where a table breaks across pages, printed through the engine. A table starts with its heading,
 // its header and at least three rows on a page. It ends with at least three, its total among them.
+// Each chunk of a long table starts with at least three rows under its repeated header.
 // A report is printed with ever more lines of text before the table, so the table's start and its
 // end each pass the foot of a page once.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
 import { createChromiumEngine, renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
 
 const engine = createChromiumEngine({});
 after(() => engine.close());
 
 const ROWS = 20;
-const rows = Array.from({ length: ROWS }, (_, i) => ({
-  name: `row${String(i + 1).padStart(2, "0")}`,
-  n: i,
-}));
 
-/** A report of `lines` lines of text, then a heading and a table of ROWS rows with a total. */
-const request = (lines: number): RenderRequest => ({
+/** `count` rows named row0001 and on, so that no name starts another. */
+const rowsOf = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ name: `row${String(i + 1).padStart(4, "0")}`, n: i }));
+
+const rows = rowsOf(ROWS);
+
+/** A report of `lines` lines of text, then a heading and a table of `table` with a total. */
+const request = (lines: number, table = rows): RenderRequest => ({
   schemaVersion: 1,
-  data: [{ name: "t", format: "json", content: JSON.stringify(rows) }],
+  data: [{ name: "t", format: "json", content: JSON.stringify(table) }],
   report: {
     schemaVersion: 1,
     sections: [
@@ -44,14 +48,12 @@ const request = (lines: number): RenderRequest => ({
 });
 
 /**
- * The page each line first shows on, by the start of the line: the heading, every row's name, the
- * total. The runs of a line are joined without spaces, since Chromium on Linux splits words into
- * runs of their own (margins.ts).
+ * The lines of each page from top to bottom. The runs of a line are joined without spaces, since
+ * Chromium on Linux splits words into runs of their own (margins.ts).
  */
-async function pagesOf(pdf: Uint8Array): Promise<Map<string, number>> {
+async function linesOf(pdf: Uint8Array): Promise<string[][]> {
   const document = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
-  const labels = [...rows.map((row) => row.name), "Tickets", "Total"];
-  const pages = new Map<string, number>();
+  const pages: string[][] = [];
   for (let number = 1; number <= document.numPages; number++) {
     const page = await document.getPage(number);
     const lines = new Map<number, { x: number; text: string }[]>();
@@ -60,24 +62,40 @@ async function pagesOf(pdf: Uint8Array): Promise<Map<string, number>> {
       const y = Math.round(item.transform[5] as number);
       lines.set(y, [...(lines.get(y) ?? []), { x: item.transform[4] as number, text: item.str }]);
     }
-    for (const runs of lines.values()) {
-      const line = runs
-        .sort((a, b) => a.x - b.x)
-        .map(({ text }) => text)
-        .join("")
-        .replace(/\s+/gu, "");
-      const label = labels.find((each) => line.startsWith(each));
-      if (label !== undefined && !pages.has(label)) pages.set(label, number);
-    }
+    // PDF coordinates grow upwards: the highest line is the first
+    pages.push(
+      [...lines.entries()]
+        .sort(([a], [b]) => b - a)
+        .map(([, runs]) =>
+          runs
+            .sort((a, b) => a.x - b.x)
+            .map(({ text }) => text)
+            .join("")
+            .replace(/\s+/gu, ""),
+        ),
+    );
   }
   return pages;
+}
+
+/** The page each label first shows on, counted from 1, by the start of a line. */
+function pagesOf(pages: string[][], labels: string[]): Map<string, number> {
+  const found = new Map<string, number>();
+  pages.forEach((lines, index) => {
+    for (const line of lines) {
+      const label = labels.find((each) => line.startsWith(each));
+      if (label !== undefined && !found.has(label)) found.set(label, index + 1);
+    }
+  });
+  return found;
 }
 
 test("a table keeps three rows with its heading and two with its total at a page break", async () => {
   const breaks = { start: 0, end: 0 };
   // from a table that fits below the text on its page to one whose start passes the foot of it
   for (let lines = 40; lines <= 62; lines++) {
-    const pages = await pagesOf(await renderPdf(request(lines), { engine }));
+    const labels = [...rows.map((row) => row.name), "Tickets", "Total"];
+    const pages = pagesOf(await linesOf(await renderPdf(request(lines), { engine })), labels);
     const on = (page: number | undefined) => rows.filter((row) => pages.get(row.name) === page);
     const heading = pages.get("Tickets");
     const total = pages.get("Total");
@@ -93,4 +111,30 @@ test("a table keeps three rows with its heading and two with its total at a page
   }
   // the text moved each end of the table past the foot of a page
   assert.ok(breaks.start > 0 && breaks.end > 0, JSON.stringify(breaks));
+});
+
+test("a chunk of a long table starts with three rows under its repeated header", async () => {
+  const long = rowsOf(TABLE_CHUNK_ROWS + 10);
+  const [last, first, second, third] = long.slice(TABLE_CHUNK_ROWS - 1).map((row) => row.name);
+  let atFoot = 0;
+  // line by line, the text moves the end of the first chunk across the foot of a page; at a step
+  // of two, the line where only the repeated header fits is skipped
+  for (let lines = 10; lines <= 24; lines++) {
+    const pages = await linesOf(await renderPdf(request(lines, long), { engine }));
+    const on = pagesOf(pages, [last ?? "", first ?? "", second ?? "", third ?? ""]);
+    const start = on.get(first ?? "");
+    assert.ok(start !== undefined, `${String(lines)} lines: the second chunk is missing`);
+    // its first three rows on one page, and no page ends with a header alone
+    assert.equal(on.get(second ?? ""), start, `${String(lines)} lines`);
+    assert.equal(on.get(third ?? ""), start, `${String(lines)} lines`);
+    for (const [index, page] of pages.entries()) {
+      assert.ok(
+        !page.at(-1)?.startsWith("Name"),
+        `${String(lines)} lines: page ${String(index + 1)}`,
+      );
+    }
+    if (on.get(last ?? "") !== start) atFoot += 1;
+  }
+  // the second chunk started on a new page at least once: its start passed the foot of a page
+  assert.ok(atFoot > 0, `the second chunk never started on a new page`);
 });

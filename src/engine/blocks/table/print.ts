@@ -3,9 +3,10 @@
 // same column widths and the header repeated: Chromium lays out one table as a whole, and in a measurement one table of
 // 50,000 rows failed to print at all, as did one table with a tbody per 500 rows. In chunks, 50,000
 // rows printed in 3.5 seconds and 100,000 in 8, with a peak of 3.6 and 4.5 GB in Chromium. A chunk
-// that starts in the middle of a page shows the header there once more. A cell never spans rows,
+// that starts in the middle of a page shows the header there once more, with its first rows. A cell never spans rows,
 // so no cell crosses from one chunk into the next. Before the first chunk is made, the table's
-// cells count against the report's print budget (budget.ts).
+// cells count against the report's print budget (budget.ts), and each chunk's rows towards its
+// pages.
 import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
@@ -19,8 +20,9 @@ export const TABLE_CHUNK_ROWS = 1000;
 
 /**
  * The rows a table keeps together at its start and at its end, the end rows such as a total among
- * the last: blocks.css keeps them on one page within a chunk, and a last chunk of fewer rows goes
- * into the one before it, so they stay together across chunks too.
+ * the last: blocks.css keeps the first of every chunk with its header and the last of the last
+ * chunk on one page, and a last chunk of fewer rows goes into the one before it, so the end rows
+ * stay together across chunks too.
  */
 const KEPT_ROWS = 3;
 
@@ -59,6 +61,9 @@ export interface PrintedTable {
   readonly end?: readonly Html[] | undefined;
 }
 
+/** Whether a row prints text, and so a line: a character other than a space after a tag. */
+const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
+
 function head(widths: readonly number[], header: readonly Html[]): Html {
   const sum = widths.reduce((all, width) => all + width, 0);
   const cols = widths.map(
@@ -95,6 +100,8 @@ export function printTable(
   do {
     const stop = chunkEnd(start, table.rowCount, endRows);
     const body = table.rows(start, stop);
+    // rows after the last, such as an invoice's total, may print in another font: not counted
+    budget?.rows(body.filter(printsText).length);
     if (stop === table.rowCount) body.push(...(table.end ?? []));
     const printed = markup`<table>${top}<tbody>${body}</tbody></table>`;
     // checked as the chunks are made, so a table over the limit stops early

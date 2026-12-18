@@ -47,8 +47,8 @@ The [blocks page](../reference/blocks.md#chart) has an example with the data set
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
 | `labels` | line, bar, heatmap | print each value |
-| `number` | all | how every value shows: a [number format](../reference/blocks.md#number-formats) |
-| `date` | all | how categories that are dates show: a [date format](../reference/blocks.md#date-formats) |
+| `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
+| `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
 
 ## Chart types
 
