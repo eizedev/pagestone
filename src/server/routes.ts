@@ -60,7 +60,8 @@ const ROUTES: Readonly<Record<string, { method: "GET" | "POST"; handle: Handler 
   "/v1/render": {
     method: "POST",
     handle: async (message, response, routes) => {
-      // made before the body is read, so a caller that leaves while sending it is noticed too
+      // made before the body is read, so a caller that leaves between its last byte and its turn
+      // is noticed too
       const gone = goneSignal(response);
       const pdf = await render(await sent(message, routes), routes, gone);
       response.writeHead(200, {

@@ -183,14 +183,21 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await engine.close();
     return START_EXIT_CODE;
   }
-  const close = stopper(server, engine, settings.jobTimeoutMs);
+  const stop = stopper(server, engine, settings.jobTimeoutMs);
+  // a stop asked for while the browser starts ends that start: no failure to report
+  let stopping = false;
+  const close = () => {
+    stopping = true;
+    return stop();
+  };
   const started = engine.start().then(
     () => {
       ready.browserStarted = true;
     },
     async (error: unknown) => {
+      if (stopping) return;
       // the reason the browser did not start, even if the stop fails as well
-      await close().catch(() => undefined);
+      await stop().catch(() => undefined);
       const problem = describeError(error, branding);
       throw new Error(problem?.message ?? "The browser did not start.", { cause: error });
     },

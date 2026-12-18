@@ -2,7 +2,7 @@
 // when it sends no logo of its own (blocks/page.ts). An interface reads the file once, at its
 // start, and gives the bytes here; they pass the checks of an image block before any render, so a
 // wrong file stops the interface at once, not the first report with a cover.
-import { open } from "node:fs/promises";
+import { open, stat } from "node:fs/promises";
 import { BLOCK_LIMITS, BlockError, type BlockLimits } from "./blocks/limits.ts";
 import { rasterSize, rasterTypeOf } from "./blocks/image/raster.ts";
 import { BrandingError, type Branding } from "./branding.ts";
@@ -51,10 +51,14 @@ export async function readBrandingLogo(
   if (branding.logo === null) return undefined;
   let content: Uint8Array;
   try {
+    // checked before it is opened, as opening a named pipe waits for a writer
+    if (!(await stat(branding.logo)).isFile()) throw new Error("not a regular file");
     const handle = await open(branding.logo, "r");
     try {
-      if (!(await handle.stat()).isFile()) throw new Error("not a regular file");
-      const buffer = new Uint8Array(limits.imageBytes + 1);
+      const stats = await handle.stat();
+      if (!stats.isFile()) throw new Error("not a regular file");
+      // no larger than the file: a high image limit allocates nothing it does not need
+      const buffer = new Uint8Array(Math.min(stats.size, limits.imageBytes) + 1);
       let size = 0;
       for (;;) {
         const { bytesRead } = await handle.read(buffer, size, buffer.length - size);

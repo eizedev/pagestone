@@ -1,8 +1,10 @@
 // How the REST server stops, and what it does for a caller that leaves: the render that runs
-// answers before the stop ends, and a caller that leaves while it waits is never rendered.
+// answers before the stop ends, a stop during the browser's start is no failure, and a caller that
+// leaves while it waits is never rendered.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAKE_PDF, invoice, postJson, started } from "./helpers.ts";
+import { startServer } from "../../src/server/index.ts";
+import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
 
 test("a stop lets the render that runs finish and answer", async () => {
   const running = await started();
@@ -62,4 +64,21 @@ test("a caller that leaves while it waits is never rendered", async () => {
   } finally {
     await running.server.close();
   }
+});
+
+test("a stop while the browser starts is no failure of the start", async () => {
+  const engine = fakeEngine();
+  let fail: (error: Error) => void = () => undefined;
+  engine.start = () => new Promise((_resolve, reject) => (fail = reject));
+  const server = await startServer({
+    env: { PAGESTONE_SERVER_PORT: await freePort() },
+    stderr: { write: () => true },
+    engine,
+  });
+  assert.ok(typeof server !== "number");
+  const stopped = server.close();
+  fail(new Error("closed while starting"));
+  await server.ready;
+  await stopped;
+  assert.ok(engine.closed);
 });

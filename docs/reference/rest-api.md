@@ -56,7 +56,9 @@ unless `server.allowUnauthenticated` is `true`. Loopback is `localhost`, an addr
 to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
 name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
 that signs callers in, or on a network only trusted callers reach. Even on loopback, a web page
-open in a browser on the same machine can send it requests and make it render.
+open in a browser on the same machine can send it requests and make it render. The server does
+not check the `Host` header, so a page whose own name resolves to `127.0.0.1` can read the answers
+too.
 
 ## Routes
 
