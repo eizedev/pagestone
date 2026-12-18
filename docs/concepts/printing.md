@@ -31,11 +31,24 @@ Chromium always runs with its sandbox on. Pagestone reads the command line of th
 and refuses to work if it finds a switch that turns the sandbox off, in whole or in part. On Linux,
 Chromium itself refuses to start when it cannot set up its sandbox.
 
-On Linux, the sandbox needs user namespaces. Ubuntu 23.10 and later keep programs out of them unless
-an AppArmor profile lets them in, so Chromium does not start there. Give the headless shell such a
-profile, as
-[Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
-describe. Running Chromium without its sandbox is not an option.
+On Linux, the sandbox needs unprivileged user namespaces; the headless shell has no `setuid` helper
+to fall back on. Where it cannot create one, Chromium reports "No usable sandbox!" and does not
+start. The host must allow it in each of these places:
+
+- **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
+  NAS appliances, cannot run the print browser at all.
+- **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
+  so Chromium does not start in a container with that profile, even on a recent kernel. Give the
+  container a profile that allows it; the Compose file will ship one
+  ([#37](https://github.com/eizedev/pagestone/issues/37)). A profile that switches seccomp off is
+  not needed.
+- **AppArmor** on Ubuntu 23.10 and later keeps programs out of user namespaces unless a profile lets
+  them in. Give the headless shell such a profile, as
+  [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
+  describe.
+
+`pagestone install-browser --check` starts the browser once with its sandbox, so an operator can
+test a host before the first report. Running Chromium without its sandbox is not an option.
 
 ## The print page
 
