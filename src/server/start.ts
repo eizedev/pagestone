@@ -36,13 +36,12 @@ import type { ReadyState } from "./readiness.ts";
 import type { Said } from "./requests.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
-import { Slots } from "./slots.ts";
+import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
+import { RenderTimes } from "./render-times.ts";
+import { Slots, type SlotLimits } from "./slots.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
-
-/** How many renders run at once, until #33 sets it from the server's memory. */
-const SLOTS = 1;
 
 /** The owner of every job on a server without sign-in: the job id is the secret. */
 const ANYONE = "anyone";
@@ -256,8 +255,16 @@ function routesOf(
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
+  slots: SlotLimits,
 ): Routes {
-  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  const renderer = {
+    engine,
+    settings,
+    branding,
+    logo,
+    slots: new Slots(slots),
+    times: new RenderTimes(),
+  };
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
   };
@@ -265,6 +272,9 @@ function routesOf(
     ...renderer,
     jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
     ownerOf,
+    // without sign-in, callers take their turns by address
+    callerOf: (message, said) =>
+      said.caller === undefined ? (message.socket.remoteAddress ?? ANYONE) : ownerOf(said),
     ready,
     openapi: openApiDocument(branding, signIn !== undefined, { docs: docs !== undefined }),
     schemas: servedSchemas(branding.schemaBaseUrl),
@@ -322,7 +332,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine = options.engine ?? createChromiumEngine();
   const ready: ReadyState = { browserStarted: false, stopping: false };
-  const routes = routesOf(config, store, engine, ready);
+  const capacity = await slotLimitsOf(settings.concurrency);
+  const routes = routesOf(config, store, engine, ready, capacity.limits);
   const server = createServer((message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
@@ -355,7 +366,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logFormat: log.format,
     logAddress: address,
     docs: config.docsState,
+    ...slotFields(capacity),
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };
+}
+
+/** The start line's fields on the slots: how many, where the number came from, the wait list. */
+function slotFields({ limits, source }: { limits: SlotLimits; source: SlotsSource }) {
+  return { slots: limits.count, slotsFrom: source, waitList: limits.waitList };
 }
