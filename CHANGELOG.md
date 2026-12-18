@@ -202,10 +202,10 @@ All notable changes to Pagestone are listed here. The format follows
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
 - An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
-  `docker/kubernetes.example.yaml`, with a page that explains it: the REST server under the
-  restricted Pod Security Standard, with the image's seccomp profile, probes, `/tmp` and the jobs'
-  folder on `emptyDir` volumes, a Service, an Ingress and NetworkPolicies. No cluster has run it
-  yet ([#402](https://github.com/eizedev/pagestone/issues/402)).
+  `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
+  restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
+  jobs' folder are `emptyDir` volumes; a Service, an Ingress and NetworkPolicies complete it. No
+  cluster has run it yet ([#402](https://github.com/eizedev/pagestone/issues/402)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
