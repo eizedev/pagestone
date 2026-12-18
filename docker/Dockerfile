@@ -8,7 +8,10 @@
 # The base image is pinned by the digest of its multi-platform index, so amd64 and arm64 build from
 # the same release; Dependabot raises it. Its Node.js major version is the one of .node-version
 # (test/repository/node-version.test.ts). Debian 13 (trixie) rather than 12: 13 has regular
-# security support.
+# security support. Slim, with its shell and package tools, rather than distroless: the image runs
+# without root on a read-only root, so nothing can install with them, and scanners recognise the
+# packages from dpkg's records; Chromium's libraries change with its versions, which a distroless
+# image would have to copy by hand (docs/getting-started/container.md).
 FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS base
 # where the build installs the print browser and Pagestone finds it when it prints
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pagestone/browsers
@@ -28,23 +31,39 @@ RUN node scripts/build.ts \
   && tar --extract --gzip --file /tmp/pagestone-*.tgz --directory /opt/pagestone --strip-components 1 \
   && cp package-lock.json /opt/pagestone/
 WORKDIR /opt/pagestone
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+# The production dependencies without the optional ones, as `npm install pagestone` gives them:
+# `npm ci` would also install optional peers, such as jsdom's canvas, which nothing uses. Files no
+# program reads go: source maps, type declarations, Markdown other than licences, demo folders.
+RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
+  && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' \
+    -o -name '*.d.cts' -o \( -iname '*.md' ! -iname 'licen[cs]e*' ! -iname 'notice*' \) \) -delete \
+  && find node_modules -type d -name demo -prune -exec rm -rf {} +
 # The print browser: Playwright's installer of the pinned playwright-core, the program
 # `pagestone install-browser` starts too. That command would also start the browser, which needs
 # the sandbox, so the browser is checked when the image runs (docs/getting-started/container.md).
-RUN node node_modules/playwright-core/cli.js install chromium-headless-shell
+# Chromium reads the texts of its own interface from locales/, only those of its language, which is
+# en-US in the image; a report's language does not change it. FFmpeg plays and records video,
+# which a print never does.
+RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
+  && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
+  && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
 # fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
 # `install-deps` would add a virtual display and fonts in many scripts, which Pagestone does not
 # use: a report brings its fonts.
+# libgbm1 is installed without its dependency on Mesa, which brings LLVM, about 190 MiB: the
+# headless shell links libgbm, but draws with its own SwiftShader and never loads Mesa's drivers.
+# dpkg records libgbm1 as installed, so the SBOM and scanners list it; nothing runs apt after it.
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends \
     libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 \
-    libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 \
-    libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
-    libfontconfig1 libfreetype6 \
+    libdbus-1-3 libdrm2 libexpat1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 \
+    libwayland-server0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 \
+    libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 \
+  && cd /tmp && apt-get download libgbm1 \
+  && dpkg --force-depends --install libgbm1_*.deb && rm libgbm1_*.deb && cd / \
   && rm -rf /var/lib/apt/lists/* \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \

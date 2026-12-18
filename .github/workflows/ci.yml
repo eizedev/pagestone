@@ -209,6 +209,12 @@ jobs:
           test "$user" = "pagestone:pagestone" || { echo "::error::The image runs as '$user'"; exit 1; }
           docker run --rm --entrypoint sh pagestone -c \
             'for tool in npm npx corepack yarn yarnpkg; do if command -v "$tool"; then exit 1; fi; done'
+      - name: The browser finds every library it links
+        # libgbm1 is installed without its dependencies (docker/Dockerfile): what it links must be there
+        run: |
+          missing=$(docker run --rm --pull never --network none --entrypoint sh pagestone -c \
+            'ldd /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell | grep "not found" || true')
+          test -z "$missing" || { echo "::error::Missing libraries: $missing"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T pagestone install-browser --check
       - name: Every example prints
@@ -220,6 +226,20 @@ jobs:
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
+      - name: A report in another language prints
+        # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
+        # another language, with its numbers and dates, still prints
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const request = JSON.parse(fs.readFileSync("examples/report.json", "utf8"));
+            request.locale = { tag: "de-DE", timeZone: "Europe/Berlin" };
+            fs.writeFileSync("examples/report-de.json", JSON.stringify(request));
+          '
+          docker compose --file docker/compose.yaml run --rm -T pagestone \
+            render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
+          test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
+          echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
         # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
@@ -230,31 +250,6 @@ jobs:
           test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
       - name: Image size
         run: node scripts/growth.ts image
-      - name: Image size by part (temporary, #243)
-        run: |
-          docker run --rm --pull never --network none --user 0 --entrypoint sh pagestone -c '
-            echo "== libgbm itself"; ldd /usr/lib/*-linux-gnu/libgbm.so.1
-            echo "== locales"; du -sk /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/locales; ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/locales | wc -l
-            echo "== shell folder"; du -sk /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/* | sort -rn | head
-            echo "== optional in lock"; grep -c "\"optional\": true" /opt/pagestone/package-lock.json
-            b=$(echo /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell)
-            echo "== needed libraries"; ldd "$b" | sort
-            echo "== who brings mesa"; for p in libgbm1 mesa-libgallium libllvm19 libz3-4; do dpkg-query -W -f="\${Package}: \${Depends}\n" "$p" 2>/dev/null; done
-            echo "== reverse"; for p in mesa-libgallium libllvm19; do echo "$p <-"; grep -l "Depends:.*$p" /var/lib/dpkg/status >/dev/null && awk -v p="$p" "/^Package:/{n=\$2} /^Depends:/ && index(\$0,p){print \"  \" n}" /var/lib/dpkg/status; done
-            nm=/opt/pagestone/node_modules
-            echo "== node_modules by kind (KiB)"
-            for pat in "*.map" "*.d.ts" "*.d.mts" "*.d.cts" "*.md" "*.markdown" "*.gif" "*.png"; do printf "%s\t%s\n" "$(find $nm -type f -name "$pat" -exec du -ck {} + | awk "/total/{t+=\$1} END{print t+0}")" "$pat"; done
-            for d in test tests __tests__ demo docs example examples; do printf "%s\tdir %s\n" "$(find $nm -type d -name "$d" -prune -exec du -ck {} + | awk "/total/{t+=\$1} END{print t+0}")" "$d"; done
-            echo "== mermaid tree"; du -ck $nm/mermaid $nm/@mermaid-js $nm/cytoscape* $nm/elkjs $nm/katex $nm/d3* $nm/dagre-d3-es $nm/khroma $nm/es-toolkit $nm/lodash-es $nm/chevrotain $nm/@chevrotain $nm/dayjs $nm/marked $nm/@iconify 2>/dev/null | tail -1
-            echo "== echarts dist"; du -ck $nm/echarts/dist | tail -1; du -sk $nm/echarts/* | sort -rn | head
-            echo "== top level"; du -sxm /* 2>/dev/null | sort -rn | head -20
-            echo "== /usr"; du -sxm /usr/* /usr/lib/* /usr/share/* /usr/local/* /usr/local/lib/* 2>/dev/null | sort -rn | head -40
-            echo "== /opt/pagestone"; du -sm /opt/pagestone/* /opt/pagestone/browsers/* /opt/pagestone/browsers/*/* 2>/dev/null | sort -rn | head -30
-            echo "== node_modules"; du -sk /opt/pagestone/node_modules/* /opt/pagestone/node_modules/@*/* 2>/dev/null | sort -rn | head -40
-            echo "== browser files"; find /opt/pagestone/browsers -type f -size +1M -exec du -k {} + | sort -rn | head -30
-            echo "== largest files"; find / -xdev -type f -size +3M -exec du -k {} + 2>/dev/null | sort -rn | head -40
-            echo "== dpkg"; dpkg-query -Wf "\${Installed-Size}\t\${Package}\n" | sort -rn | head -40
-          '
 
   # The documentation site, built strictly as docs.yml publishes it.
   docs:
