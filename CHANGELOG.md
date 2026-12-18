@@ -251,8 +251,8 @@ All notable changes to Pagestone are listed here. The format follows
   drawn by ECharts on the server as SVG in the colours and font of the design tokens. A caller
   sends labels and numbers, never ECharts options; labels stay text, numbers and dates take the
   request's formats, and the SVG passes an allowlist. Limits on labels, series, categories, values
-  and SVG size. The package carries ECharts' one ESM file with the licences of ECharts and
-  `zrender`, so installing Pagestone pulls in no ECharts and loads the renderer faster
+  and SVG size. The package carries ECharts' one ESM file with the licences of ECharts,
+  `zrender` and d3, so installing Pagestone pulls in no ECharts and loads the renderer faster
   ([#16](https://github.com/eizedev/pagestone/issues/16),
   [#226](https://github.com/eizedev/pagestone/issues/226)).
 - [Text blocks](https://pagestone.dev/concepts/text/) from Markdown or HTML fragments, both

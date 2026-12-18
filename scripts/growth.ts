@@ -106,7 +106,7 @@ export const PACKAGE_BUDGET_KIB = 935;
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
  * so the package budget keeps watching the package's own files (VENDORED in scripts/build.ts).
  * Mermaid's browser build with its licences takes 5,626 KiB with Mermaid 12.4.1, ECharts' ESM build
- * with its and zrender's licences 1,108 KiB with ECharts 6.1.0. Past the budget, a raise is a
+ * with its, d3's and zrender's licences 1,110 KiB with ECharts 6.1.0. Past the budget, a raise is a
  * decision.
  */
 export const VENDORED_BUDGET_KIB = 7000;

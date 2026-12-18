@@ -46,6 +46,8 @@ export const VENDORED: readonly { readonly from: string; readonly to: string }[]
   { from: "echarts/dist/echarts.esm.min.mjs", to: "dist/vendor/echarts/echarts.esm.min.mjs" },
   { from: "echarts/LICENSE", to: "dist/vendor/echarts/LICENSE" },
   { from: "echarts/NOTICE", to: "dist/vendor/echarts/NOTICE" },
+  // code from d3, which ECharts' LICENSE names and points to this file for
+  { from: "echarts/licenses/LICENSE-d3", to: "dist/vendor/echarts/licenses/LICENSE-d3" },
   // ECharts' build holds zrender, under a licence of its own
   { from: "zrender/LICENSE", to: "dist/vendor/echarts/zrender-LICENSE" },
 ];

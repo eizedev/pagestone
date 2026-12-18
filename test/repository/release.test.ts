@@ -100,6 +100,10 @@ test("the package carries Mermaid's and ECharts' builds with their licences, whe
   for (const library of ["mermaid", "echarts"]) {
     assert.ok(CARRIED.includes(`dist/vendor/${library}/LICENSE`), library);
   }
+  // ECharts' build holds code of d3 and zrender: their licences travel with it, d3's where ECharts' LICENSE points
+  for (const licence of ["licenses/LICENSE-d3", "zrender-LICENSE"]) {
+    assert.ok(CARRIED.includes(`dist/vendor/echarts/${licence}`), licence);
+  }
   // the engine's modules sit in dist/ as in src/, so their addresses name the copies the build makes
   for (const carried of [VENDORED_MERMAID, VENDORED_ECHARTS]) {
     const engineReads = fileURLToPath(carried).replace(fileURLToPath(root), "");
