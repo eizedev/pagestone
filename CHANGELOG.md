@@ -425,6 +425,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The default chart colours have different hues and lightness, so neighbouring series stay apart
+  for readers with a colour vision deficiency. Each line marks its points with its own shape, and
+  the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the
+  24 series look alike. Bars take the colours again from the ninth series; the charts page says
+  so ([#284](https://github.com/eizedev/pagestone/issues/284)).
 - Chromium's own temporary files, such as its shared memory, now go into its browser's folder, not
   the system's temporary folder. After a kill, the next start removes them with that folder
   ([#358](https://github.com/eizedev/pagestone/issues/358)).

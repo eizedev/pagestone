@@ -38,16 +38,18 @@ export const defaultTokens = {
       warn: color("#d97706"),
       bad: color("#dc2626"),
     },
-    // the series of a chart, in order; a ninth series starts again at 1
+    // the series of a chart, in order: hues that stay apart for the common colour vision
+    // deficiencies and in lightness (test/engine/charts/palette.test.ts); a ninth series takes the
+    // colours again with a dashed line
     chart: {
       "1": { $value: "{color.accent}" },
-      "2": color("#93c5fd"),
+      "2": color("#facc15"),
       "3": color("#1e3a8a"),
-      "4": color("#9ca3af"),
-      "5": color("#4b5563"),
-      "6": color("#60a5fa"),
-      "7": color("#d1d5db"),
-      "8": color("#1d4ed8"),
+      "4": color("#a78bfa"),
+      "5": color("#ec4899"),
+      "6": color("#2dd4bf"),
+      "7": color("#115e59"),
+      "8": color("#fb923c"),
     },
   },
   font: {
