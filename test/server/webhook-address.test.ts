@@ -78,7 +78,9 @@ test("a text that is no IP address is refused", () => {
 
 test("nor an address of the server's own interfaces, such as its host's public address", () => {
   const interfaces = ["198.51.100.7", "2001:db8:5::7"];
-  for (const address of ["198.51.100.7", "::ffff:198.51.100.7", "[2001:db8:5:0::7]"]) {
+  // the URL parser writes a mapped address in hex: [::ffff:c633:6407]
+  const forms = ["198.51.100.7", "::ffff:198.51.100.7", "[::ffff:c633:6407]", "64:ff9b::c633:6407"];
+  for (const address of [...forms, "2002:c633:6407::1", "[2001:db8:5:0::7]"]) {
     assert.equal(ownAddress(address, interfaces), true, address);
   }
   assert.equal(ownAddress("198.51.100.8", interfaces), false);

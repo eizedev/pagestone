@@ -127,13 +127,21 @@ export function addressAllowed(address: string): boolean {
   return carrier === undefined || !carrier.carried(bytes).some(v4Refused);
 }
 
-/** The text of an address as its bytes, to compare two forms of one address. */
-const keyOf = (address: string) => ipBytes(address)?.bytes.join(".") ?? address;
+/**
+ * The forms `address` can reach a host by, each as its bytes joined: itself, and for an IPv6
+ * address that carries an IPv4 one (mapped, NAT64, 6to4, Teredo), that IPv4 address too.
+ */
+function formsOf(address: string): string[] {
+  const ip = ipBytes(address);
+  if (ip === null) return [];
+  const carrier = ip.v === 6 ? CARRIERS.find((each) => within(ip.bytes, each.range)) : undefined;
+  return [ip.bytes, ...(carrier?.carried(ip.bytes) ?? [])].map((bytes) => bytes.join("."));
+}
 
 /**
  * Whether `address` is one of the server's own, such as a public address of its host: a
  * connection to it reaches every service on the host, also one a firewall keeps from the outside.
- * An IPv4 address counts in its mapped IPv6 form too.
+ * An IPv4 address counts in every IPv6 form that carries it too, in any spelling.
  *
  * @internal exported for its tests, which give it addresses in place of the host's interfaces
  */
@@ -141,8 +149,8 @@ export function ownAddress(
   address: string,
   own: readonly string[] = interfaceAddresses(),
 ): boolean {
-  const unmapped = address.replace(/^\[?::ffff:(\d+\.\d+\.\d+\.\d+)\]?$/i, "$1");
-  return own.some((each) => keyOf(each) === keyOf(unmapped));
+  const owned = new Set(own.flatMap((each) => formsOf(each).slice(0, 1)));
+  return formsOf(address).some((form) => owned.has(form));
 }
 
 /** The addresses of the server's network interfaces, read at each call: they can change. */
