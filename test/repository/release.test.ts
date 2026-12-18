@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { releaseTsc, VENDORED } from "../../scripts/build.ts";
 import { packProblems } from "../../scripts/stage-package.ts";
+import { VENDORED_ECHARTS } from "../../src/engine/charts/echarts/library.ts";
 import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
 
 const root = new URL("../../", import.meta.url);
@@ -90,16 +91,20 @@ test("packProblems fails a package without a built module", () => {
   ]);
 });
 
-test("the package carries Mermaid's browser build with its licences, where the engine reads it", () => {
+test("the package carries Mermaid's and ECharts' builds with their licences, where the engine reads them", () => {
   const packed = ["package.json", "dist/engine/index.js"];
   assert.deepEqual(
     packProblems(packed, []),
     CARRIED.map((path) => `${path} is missing: the build copies it from node_modules/`),
   );
-  assert.ok(CARRIED.some((path) => path.endsWith("/LICENSE")));
-  // the engine's module sits in dist/ as in src/, so its address names the copy the build makes
-  const engineReads = fileURLToPath(VENDORED_MERMAID).replace(fileURLToPath(root), "");
-  assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
+  for (const library of ["mermaid", "echarts"]) {
+    assert.ok(CARRIED.includes(`dist/vendor/${library}/LICENSE`), library);
+  }
+  // the engine's modules sit in dist/ as in src/, so their addresses name the copies the build makes
+  for (const carried of [VENDORED_MERMAID, VENDORED_ECHARTS]) {
+    const engineReads = fileURLToPath(carried).replace(fileURLToPath(root), "");
+    assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
+  }
 });
 
 test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {
