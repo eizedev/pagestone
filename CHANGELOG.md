@@ -387,6 +387,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart's value axis shows the fraction digits its steps need where the number format shows
+  fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
+  from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before
+  ([#282](https://github.com/eizedev/pagestone/issues/282)).
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
   build in the package keys the text width cache of `zrender` with an object without a prototype
