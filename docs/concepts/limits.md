@@ -27,7 +27,7 @@ There are two layers:
 | `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
-| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks of the report, 4 MiB |
+| `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG the check reads, 4 MiB: every SVG block and every drawn diagram |
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
@@ -80,10 +80,12 @@ There are two layers:
 - **SVG bytes.** The check of a drawing runs in Node.js and holds up every other job of the
   server while it runs. Its time grows with the drawing's bytes, not with its cost: on a laptop,
   the slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So
-  the bytes of all SVG blocks add up, each block counted before its check. 4 MiB are two drawings
-  at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An operator
-  who raises that limit past 4 MiB raises this one with it. The count of images bounds how many
-  SVG blocks a report has.
+  the bytes of all SVG the check reads add up, each counted before its check: every SVG block, and
+  the SVG Mermaid draws for every diagram, which runs through the same check. 4 MiB are two
+  drawings at the [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An
+  operator who raises that limit past 4 MiB raises this one with it. The counts of images and
+  diagrams bound how many drawings a report has. A diagram block placed twice by code is drawn and
+  checked once, so its bytes count once.
 
 ## Where the defaults come from
 

@@ -1,5 +1,6 @@
 // A report's diagram blocks: counted against the print budget before any is drawn, drawn one
-// after the other with the job's signal before the blocks render, and placed where they stand.
+// after the other with the job's signal before the blocks render, each drawing's bytes counted
+// against totalSvgBytes before its check, and placed where they stand.
 // A renderer stands in for the browser here; print.test.ts draws a real one.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -124,11 +125,16 @@ test("diagram blocks are not drawn for a template that places no blocks", async 
   assert.equal(calls.length, 0);
 });
 
-test("a diagram block placed twice in code is drawn once and counted twice", async () => {
+test("a diagram block placed twice in code is drawn once and counted twice, its bytes once", async () => {
   const { renderer, calls } = recording();
   const once = diagram("Twice");
   const twice: Report = { schemaVersion: 1, sections: [{ blocks: [once, once] }] };
-  const html = await renderDocument({ report: twice }, CONTEXT, { mermaid: renderer });
+  const drawn = Buffer.byteLength(await renderer.renderMermaid(once.content, {} as never), "utf8");
+  calls.length = 0;
+  const html = await renderDocument({ report: twice }, CONTEXT, {
+    mermaid: renderer,
+    budget: { totalSvgBytes: drawn },
+  });
   assert.equal(calls.length, 1);
   assert.equal(html.match(/alt="Twice"/g)?.length, 2);
   await assert.rejects(
@@ -152,5 +158,69 @@ test("a diagram that outlasts the job's time fails with the step diagrams", asyn
       timeoutMs: 50,
     }),
     { code: "job-timeout", step: "diagrams" },
+  );
+});
+
+test("the SVG of diagram blocks counts against totalSvgBytes before its check, at the block that went over", async () => {
+  const { renderer } = recording();
+  const svg = await renderer.renderMermaid(diagram("First").content, {} as never);
+  const bytes = Buffer.byteLength(svg, "utf8");
+  // "First" and "Second" draw SVGs of different sizes: the limit fits both exactly, then one less
+  const second = Buffer.byteLength(
+    await renderer.renderMermaid(diagram("Second").content, {} as never),
+    "utf8",
+  );
+  await renderDocument({ report: REPORT }, CONTEXT, {
+    mermaid: renderer,
+    budget: { totalSvgBytes: bytes + second },
+  });
+  await assert.rejects(
+    renderDocument({ report: REPORT }, CONTEXT, {
+      mermaid: renderer,
+      budget: { totalSvgBytes: bytes + second - 1 },
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof ReportTooLargeError);
+      assert.equal(error.setting, "totalSvgBytes");
+      assert.equal(error.path, "/sections/0/blocks/1/columns/1/blocks/0");
+      return true;
+    },
+  );
+});
+
+test("diagrams and SVG blocks share totalSvgBytes", async () => {
+  const { renderer } = recording();
+  const drawn = Buffer.byteLength(
+    await renderer.renderMermaid(diagram("Only").content, {} as never),
+    "utf8",
+  );
+  const content =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1"/></svg>';
+  const report: Report = {
+    schemaVersion: 1,
+    sections: [{ blocks: [{ type: "svg", alt: "", content }, diagram("Only")] }],
+  };
+  const total = drawn + Buffer.byteLength(content, "utf8");
+  await renderDocument({ report }, CONTEXT, {
+    mermaid: renderer,
+    budget: { totalSvgBytes: total },
+  });
+  // the diagram is drawn before the blocks render, so the SVG block is the one that goes over
+  await assert.rejects(
+    renderDocument({ report }, CONTEXT, {
+      mermaid: renderer,
+      budget: { totalSvgBytes: total - 1 },
+    }),
+    { code: "report-too-large", setting: "totalSvgBytes", path: "/sections/0/blocks/0" },
+  );
+});
+
+test("a diagram over totalSvgBytes is not checked: its markup would be refused", async () => {
+  const refused: MermaidRenderer = {
+    renderMermaid: () => Promise.resolve("<svg><script/></svg>"),
+  };
+  await assert.rejects(
+    renderDocument({ report: REPORT }, CONTEXT, { mermaid: refused, budget: { totalSvgBytes: 5 } }),
+    { code: "report-too-large", setting: "totalSvgBytes", path: "/sections/0/blocks/0" },
   );
 });

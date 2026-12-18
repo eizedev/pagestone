@@ -15,7 +15,7 @@ import {
 } from "../blocks/render.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
-import { budgetCounter, printBudget, type PrintBudget } from "../budget.ts";
+import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
 import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
@@ -90,11 +90,13 @@ const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
  * The image of each diagram block of the report, drawn one after the other, so a report takes one
- * page of the browser at a time. Throws a DiagramError with the block's place.
+ * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
+ * or a ReportTooLargeError with the block's place.
  */
 async function drawDiagrams(
   report: Report,
   mermaid: MermaidRenderer | undefined,
+  budget: BudgetCounter,
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
   const diagrams: { block: DiagramBlock; place: string }[] = [];
@@ -105,9 +107,10 @@ async function drawDiagrams(
   if (diagrams.length === 0) return drawn;
   if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
   for (const { block, place } of diagrams) {
-    // a block a caller in code placed twice is drawn once; it still counts twice in the budget
+    // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
+    // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal }));
+    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal, budget }));
   }
   return drawn;
 }
@@ -167,7 +170,7 @@ export async function renderDocument(
     // what each block places is counted first, so a report with too many diagrams draws none
     countReport(input.report, budget);
     const drawn = await job.step("diagrams", (signal) =>
-      drawDiagrams(input.report, options.mermaid, signal),
+      drawDiagrams(input.report, options.mermaid, budget, signal),
     );
     const diagram = (block: DiagramBlock) => drawn.get(block);
     sections = await job.step("blocks", (signal) =>

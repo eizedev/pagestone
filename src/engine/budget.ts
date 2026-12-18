@@ -60,10 +60,11 @@ export interface PrintBudget {
    */
   readonly drawingCost: number;
   /**
-   * The most UTF-8 bytes of all SVG blocks together, counted before each is parsed. The check of a
-   * drawing blocks Node.js, and its time grows with the bytes, not with the drawing cost: on a
-   * laptop, the slowest drawings measured took about 0.7 s per MiB, some of them at a drawing cost
-   * of 1,600. So 4 MiB, two drawings at the limit of one (BLOCK_LIMITS.svgBytes), take about 3 s.
+   * The most UTF-8 bytes of all SVG the check reads: every SVG block and every diagram's drawn SVG,
+   * each counted before it is parsed. The check of a drawing blocks Node.js, and its time grows
+   * with the bytes, not with the drawing cost: on a laptop, the slowest drawings measured took
+   * about 0.7 s per MiB, some of them at a drawing cost of 1,600. So 4 MiB, two drawings at the
+   * limit of one (BLOCK_LIMITS.svgBytes), take about 3 s.
    */
   readonly totalSvgBytes: number;
 }
@@ -153,7 +154,8 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
  * its elements and the cells of its tables (text/text-block.ts), a block that places an image or
  * a diagram one of those (blocks/render.ts names each block type's count, so a new type cannot
  * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
- * and its drawing cost once the check has weighed it (blocks/image/image.ts).
+ * and its drawing cost once the check has weighed it (blocks/image/image.ts). A diagram counts
+ * its drawn SVG's bytes before the check too (diagram/diagram-block.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */

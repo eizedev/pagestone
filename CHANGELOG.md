@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The SVG Mermaid draws for each diagram block counts against the budget setting `totalSvgBytes`
+  before the SVG check reads it, with the bytes of the SVG blocks. The setting now bounds all SVG
+  the check reads, whose time grows with the bytes. A report over it fails with
+  `report-too-large` at the block that went over
+  ([#207](https://github.com/eizedev/pagestone/issues/207)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may
