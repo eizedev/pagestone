@@ -5,8 +5,8 @@
 // as a second guard. A report over its budget fails before Chromium is touched, with the one error
 // below; only the page count needs the browser, and its cap holds while printing (pdf/). Nothing is
 // cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
-// each limit with its source. The server's configuration (#30) will make them settings; until then
-// renderPdf takes them in its options.
+// each limit with its source. renderPdf takes them in its options, and
+// the server fills those from its settings (src/server/settings.ts).
 
 export interface PrintBudget {
   /**

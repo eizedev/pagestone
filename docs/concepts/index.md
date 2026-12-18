@@ -31,8 +31,8 @@ whole picture.
 A render has steps: reading the data, drawing the diagrams, rendering the blocks, rendering the
 template, and printing with the check of the finished PDF. Each step has limits of its own, such as
 the template's 10 seconds. One time limit covers all of them together, so a render of many slow steps still ends.
-It is 60 seconds by default. The server's settings will make it adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)).
+It is 60 seconds by default, and the operator sets it with `limits.jobTimeoutMs`
+([server configuration](../reference/server-configuration.md)).
 
 When the time runs out, the render fails with `job-timeout`, and the error names the step that was
 running: `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at

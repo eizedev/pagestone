@@ -79,14 +79,16 @@ A block over a limit fails the render, and nothing of the block is printed.
 | SVG | 2 MiB | the image goes into the document the print page loads |
 | Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
-A report draws at most 20 diagrams, counted before the first is drawn: that is part of its [print
-budget](limits.md). The server's settings will make these limits adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)). The bytes of each drawn SVG count against
-the budget's `totalSvgBytes` before the SVG check reads them, with those of the SVG blocks. A report
-draws its diagrams one after the other, before its blocks render, within the time limit of the whole
-render. Each diagram is one job of the shared browser, like a print; across renders, the limit on
-parallel jobs ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw at once.
-Chromium bounds the memory of each page, and a page that runs out crashes and fails its block.
+A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
+[print budget](limits.md). The 20 diagrams are a setting of the
+[server](../reference/server-configuration.md); the limits of each diagram are not yet
+([#237](https://github.com/eizedev/pagestone/issues/237)). The bytes of each drawn SVG count
+against the budget's `totalSvgBytes` before the SVG check reads them, with those of the SVG blocks.
+A report draws its diagrams one after the other, before its blocks render, within the time limit of
+the whole render. Each diagram is one job of the shared browser, like a print; across renders, the
+limit on parallel jobs ([#33](https://github.com/eizedev/pagestone/issues/33)) bounds how many draw
+at once. Chromium bounds the memory of each page, and a page that runs out crashes and fails its
+block.
 
 ## Errors
 

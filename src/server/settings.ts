@@ -1,0 +1,130 @@
+// The server's settings: one table of every key with its default, the range it allows, its
+// environment variable and the docs page that gives its reason. The check of what an operator set
+// (settings-check.ts) and the reference page (scripts/settings.ts writes
+// docs/reference/server-configuration.md) are made from it, so they cannot drift apart. The
+// defaults are the engine's own tables, so a default is defined once.
+import {
+  BLOCK_LIMITS,
+  JOB_LIMITS,
+  MAX_TIMEOUT_MS,
+  PRINT_BUDGET,
+  REQUEST_BYTES,
+  type BlockLimits,
+  type PrintBudget,
+  type RenderOptions,
+} from "../engine/index.ts";
+
+/** One setting: a whole number in a range. */
+export interface Setting {
+  /** The key in the configuration, such as `limits.budget.pages`. */
+  readonly key: string;
+  /** The environment variable that sets it, made from the key by variableOf. */
+  readonly variable: string;
+  readonly default: number;
+  readonly min: number;
+  readonly max: number;
+  /** The docs page and section with the setting's reason, relative to docs/. */
+  readonly docs: string;
+}
+
+/** What the settings hold once they are checked. */
+export interface ServerSettings {
+  /** The most bytes of a request body, checked before it is parsed. */
+  readonly requestBytes: number;
+  /** The most milliseconds one render may take. */
+  readonly jobTimeoutMs: number;
+  readonly budget: PrintBudget;
+  readonly blockLimits: BlockLimits;
+}
+
+/** The prefix of every environment variable (decision 0002 keeps it on every installation). */
+const PREFIX = "PAGESTONE_";
+
+/** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
+export function variableOf(key: string): string {
+  return (
+    PREFIX +
+    key
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .replaceAll(".", "_")
+      .toUpperCase()
+  );
+}
+
+const setting = (key: string, value: number, min: number, docs: string, max?: number): Setting =>
+  Object.freeze({
+    key,
+    variable: variableOf(key),
+    default: value,
+    min,
+    max: max ?? Number.MAX_SAFE_INTEGER,
+    docs,
+  });
+
+/** Where each block limit has its reason: the limits page, or the block's own section. */
+const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
+  imageBytes: "reference/blocks.md#image",
+  imagePixels: "reference/blocks.md#image",
+  svgBytes: "reference/blocks.md#svg-drawing",
+};
+
+const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
+
+/**
+ * Every setting, in the order the reference page lists them. A budget limit of 0 forbids what it
+ * counts; a block limit needs at least 1 (docs/concepts/limits.md, "Setting the limits").
+ */
+export const SETTINGS: readonly Setting[] = Object.freeze([
+  setting("limits.requestBytes", REQUEST_BYTES, 1, "concepts/limits.md#the-size-of-a-request"),
+  setting(
+    "limits.jobTimeoutMs",
+    JOB_LIMITS.timeoutMs,
+    1,
+    "concepts/index.md#the-time-limit-of-a-render",
+    MAX_TIMEOUT_MS,
+  ),
+  ...keysOf(PRINT_BUDGET).map((name) =>
+    setting(`limits.budget.${name}`, PRINT_BUDGET[name], 0, "concepts/limits.md#the-print-budget"),
+  ),
+  ...keysOf(BLOCK_LIMITS).map((name) =>
+    setting(
+      `limits.block.${name}`,
+      BLOCK_LIMITS[name],
+      1,
+      BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
+    ),
+  ),
+]);
+
+/** Values by key, such as the checked settings of one source; a key left out takes its default. */
+export type SettingValues = Readonly<Record<string, number>>;
+
+const DEFAULTS: SettingValues = Object.freeze(
+  Object.fromEntries(SETTINGS.map(({ key, default: value }) => [key, value])),
+);
+
+/** The settings as the server uses them: the checked values, the defaults in place of the rest. */
+export function serverSettingsOf(values: SettingValues = {}): ServerSettings {
+  const all = { ...DEFAULTS, ...values };
+  // every key has a value: the defaults cover the keys the values leave out
+  const group = <T extends object>(prefix: string, table: T) =>
+    Object.freeze(
+      Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
+    ) as { readonly [K in keyof T]: number };
+  return Object.freeze({
+    ...group("limits", { requestBytes: REQUEST_BYTES, jobTimeoutMs: JOB_LIMITS.timeoutMs }),
+    budget: group("limits.budget", PRINT_BUDGET),
+    blockLimits: group("limits.block", BLOCK_LIMITS),
+  });
+}
+
+/** The options of renderPdf that the settings fill. */
+export function renderOptionsOf(
+  settings: ServerSettings,
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
+  return {
+    timeoutMs: settings.jobTimeoutMs,
+    budget: settings.budget,
+    blockLimits: settings.blockLimits,
+  };
+}

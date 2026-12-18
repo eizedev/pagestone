@@ -5,6 +5,7 @@ import {
   createChromiumEngine,
   DATA_LIMITS,
   renderPdf,
+  REQUEST_BYTES,
   REQUEST_DATA_LIMITS,
   validateRequest,
   type Branding,
@@ -29,15 +30,6 @@ export interface Io {
   readonly stderr: NodeJS.WritableStream;
   readonly env: NodeJS.ProcessEnv;
 }
-
-/**
- * The most bytes of a request the command line reads. The server bounds the size of a request
- * with its settings (#30); a file on disk gets the same kind of bound, so a wrong file, such as a
- * large log, is refused before it is parsed. Inline data sets hold at most 32 MiB together
- * (REQUEST_DATA_LIMITS); twice that leaves room for the report, which for a hundred pages is
- * well under 1 MiB.
- */
-const REQUEST_BYTES = 64 * 1024 * 1024;
 
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);

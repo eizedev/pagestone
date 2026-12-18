@@ -153,8 +153,8 @@ The codes of the engine pass through unchanged: those of [validation](schemas.md
 [templates](../concepts/templates.md), the [print engine](../concepts/printing.md) and the
 [print budget](../concepts/limits.md), and the
 [time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
-renders with the default limits until the server's settings make them adjustable
-([#30](https://github.com/eizedev/pagestone/issues/30)). The REST API
+renders with the default limits, which the [server configuration](server-configuration.md)
+lists. The REST API
 will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
 command line adds its own:
 

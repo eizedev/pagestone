@@ -16,6 +16,8 @@ export {
 } from "./branding.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
+// whether caller or operator input is an object as JSON makes it
+export { isPlainObject } from "./util/plain-object.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
 export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends
@@ -97,6 +99,7 @@ export type { Reader, ReaderFactory } from "./data/reader.ts";
 // the data sets of a request, inline or as uploads and files, read into a table per name
 export {
   readDataSets,
+  REQUEST_BYTES,
   REQUEST_DATA_LIMITS,
   type DataSetOptions,
   type RequestDataLimits,
@@ -152,6 +155,7 @@ export { describeError, type BudgetProblem, type EngineProblem } from "./errors.
 export {
   JOB_LIMITS,
   JobTimeoutError,
+  MAX_TIMEOUT_MS,
   runJob,
   type Job,
   type JobLimits,

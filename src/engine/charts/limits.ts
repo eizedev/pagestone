@@ -1,7 +1,7 @@
 // The limits of a chart, with the reason for each, and the error a chart fails with. A caller's
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
-// these limits are checked before ECharts sees anything. The server's configuration (#30) will
-// make them settings; until then these are the values every render uses.
+// these limits are checked before ECharts sees anything. They are not server settings
+// yet (#237); these are the values every render uses.
 
 /** The limits one chart is checked against. */
 export interface ChartLimits {

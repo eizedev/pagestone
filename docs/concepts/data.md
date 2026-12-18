@@ -44,8 +44,8 @@ The time zone of a `datetime` comes from the [locale](locale.md), not from the d
 The content comes in one of two ways, never both:
 
 - **Inline**, in `content`. Its size counts against the [data limits](#limits), not against the
-  text limit of the request schema. So the server must bound the size of a whole request before
-  it checks it ([#30](https://github.com/eizedev/pagestone/issues/30)).
+  text limit of the request schema. So the size of a whole request is bounded before it is
+  checked ([the size of a request](limits.md#the-size-of-a-request)).
 - **Under the data set's name**, without `content`: as an upload for REST and MCP
   ([#31](https://github.com/eizedev/pagestone/issues/31)), or as a file the
   [command line](../reference/cli.md#data-files-and-the-root-folder) is given with `--data`. REST
@@ -124,8 +124,8 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 ## Limits
 
 Each limit is checked before the work it guards, for each data set on its own, inline or uploaded.
-The limits are the operator's: a request cannot change them. The settings to change them come with
-the server's configuration ([#30](https://github.com/eizedev/pagestone/issues/30)); until then,
+The limits are the operator's: a request cannot change them. They are not settings of the server yet
+([#237](https://github.com/eizedev/pagestone/issues/237)); until then,
 code that uses the engine passes them.
 
 | Limit | Default | Checked |
