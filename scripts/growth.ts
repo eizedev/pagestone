@@ -104,11 +104,12 @@ export const PACKAGE_BUDGET_KIB = 812;
 
 /**
  * The most the container image (docker/Dockerfile) may take, in MiB: its files, as `du` counts
- * them inside the image IMAGE_TAG (measureImage says why not Docker's own numbers). Most of it is the base image, the print
- * browser and the dependencies; the budget catches a build tool, a cache or a second browser that
- * should not be in it. Measured on CI when the image was added: IMAGE_MEASURED.
+ * them inside the image IMAGE_TAG (measureImage says why not Docker's own numbers). Most of it is
+ * the base image, the print browser and the dependencies; the budget catches a build tool, a cache
+ * or a second browser that should not be in it. Measured on CI when the image was added: 1069 MiB
+ * on amd64 and 1071 MiB on arm64. The budget leaves about 10 % above that.
  */
-const IMAGE_BUDGET_MIB = 1536;
+const IMAGE_BUDGET_MIB = 1180;
 
 /** The image's name in docker/compose.yaml, which CI builds and checks (ci.yml, job "image"). */
 const IMAGE_TAG = "pagestone";
