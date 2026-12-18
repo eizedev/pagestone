@@ -124,6 +124,12 @@ test(
       chmodSync(dir, 0o500);
       const refused = await create(running);
       assert.deepEqual(await problemOf(refused.clone()), [503, "jobs-store-full"]);
+      // the request's line names the system's code; the answer does not
+      const line = await waitFor("the request's line", () =>
+        linesOf(running).find((entry) => entry.route === "POST /v1/jobs"),
+      );
+      assert.equal(line["error"], "EACCES");
+      assert.doesNotMatch(await refused.clone().text(), /EACCES/);
       const answer = await fetch(new URL("/v1/openapi.json", running.server.url));
       const document = (await answer.json()) as Document;
       await conformsTo(document, "post", "/v1/jobs", refused);
