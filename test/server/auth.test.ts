@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
-import { invoice, problemOf, started, type Started } from "./helpers.ts";
+import { invoice, linesOf, problemOf, started, type Started } from "./helpers.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-auth-"));
 after(() => {
@@ -50,13 +50,6 @@ async function lineOf(started: Started, response: Response): Promise<Record<stri
   }
   throw new Error(`no line for the request ${String(id)}`);
 }
-
-/** The JSON lines a started server wrote, each parsed. */
-const linesOf = (started: Started) =>
-  started.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Record<string, unknown>);
 
 /** The server with TOKENS, which the first three suites share. */
 let running: Started;
