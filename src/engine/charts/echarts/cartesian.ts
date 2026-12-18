@@ -269,15 +269,15 @@ function legendRowsOf(ctx: Context, names: readonly string[]): number {
 }
 
 /**
- * Whether the chart stays readable with its legend: the plot keeps at least half the chart's
- * height. A chart never drops its legend; a columns block stacks instead (#283).
+ * Whether the chart stays readable with its legend: the plot keeps at least a third of the
+ * chart's height. A chart never drops its legend; a columns block stacks instead (#283).
  */
 export function legendFits(ctx: Context, chart: LineChart | BarChart): boolean {
   const names = legendNames(
     ctx,
     chart.series.map((series) => series.name),
   );
-  return plotHeight(ctx, chart.title, legendRowsOf(ctx, names)) >= ctx.height / 2;
+  return plotHeight(ctx, chart.title, legendRowsOf(ctx, names)) >= ctx.height / 3;
 }
 
 /**

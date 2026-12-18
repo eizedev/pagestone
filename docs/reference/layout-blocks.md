@@ -52,7 +52,7 @@ The address takes two thirds of the width, the invoice number one third.
   | any other block | any width |
 
   A chart also needs room for what it shows:
-  - a line or bar chart its legend, with the plot at least half as high as the chart
+  - a line or bar chart its legend, with the plot at least a third as high as the chart
   - a pie every name and figure uncut
   - a gauge its value between the arc's ends
 

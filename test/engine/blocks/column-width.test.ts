@@ -92,14 +92,14 @@ suite("a chart too tight for its details", () => {
 
 suite("a chart that would lose what it needs", () => {
   test("keeps its legend, and its columns stack where the chart and its legend do not fit", () => {
-    const names = Array.from({ length: 8 }, (_, i) => `Series number ${String(i)}`);
+    const names = Array.from({ length: 12 }, (_, i) => `Series number ${String(i)}`);
     const rows = [["Q1", ...names.map((_, i) => i + 1)]];
     const data = () => ({ columns: ["quarter", ...names], rows });
     const many = bar({ series: names.map((column) => ({ column })) });
     const shown = texts(
       renderBlock(many, { ...context, data, room: { ...DEFAULT_ROOM, width: 180 } }),
     );
-    assert.ok(shown.includes(names[7] ?? ""), String(shown));
+    assert.ok(shown.includes(names[11] ?? ""), String(shown));
     const warnings: BlockWarning[] = [];
     const columns = [{ blocks: [many] }, { blocks: [many] }];
     renderBlock({ type: "columns", columns }, { ...context, data, warn: (w) => warnings.push(w) });

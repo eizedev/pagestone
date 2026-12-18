@@ -428,9 +428,9 @@ an empty value is a gap. A CSV column, or numbers written as JSON strings, need 
 the data set's [`types`](../concepts/data.md#types).
 
 A chart is drawn at the width of its room, at 16:9: the text width of the page, 482 points on A4,
-or the width of its [column](layout-blocks.md#columns); a pie or a gauge in a column is higher. It is never scaled down, so its text prints
-at the size of the design's `font.size.chart` in a column too. A report draws at most 20 charts, as its
-[print budget](../concepts/limits.md#the-print-budget) says.
+or the width of its [column](layout-blocks.md#columns). A pie or a gauge in a column is higher.
+A chart is never scaled down, so its text prints at the size of the design's `font.size.chart`
+in a column too. A report draws at most 20 charts, as its [print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address
 
