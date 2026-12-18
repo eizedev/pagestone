@@ -1,9 +1,9 @@
-// How long renders take on this server, from the last ones that finished (#33, #277). It answers
-// two questions before a render starts: how long a request would wait for its turn, so a request
-// that could not finish in time is refused at once, and when a refused caller should come back
-// (Retry-After). The renders of a server differ in size, so the estimate is the mean of the last
-// few, and a server that has finished none yet takes a typical render from the measurement
-// (docs/reference/operations.md#capacity).
+// How long renders take on this server, from the last ones, those that hit the time limit too
+// (#33, #277, #314). It answers two questions before a render starts: how long a request would
+// wait for its turn, so a request that could not finish in time is refused at once, and when a
+// refused caller should come back (Retry-After). The renders of a server differ in size, so the
+// estimate is the mean of the last few, and a server that has recorded none yet takes a typical
+// render from the measurement (docs/reference/operations.md#capacity).
 
 /** How many of the last renders the mean is taken over. */
 const KEPT = 20;
@@ -22,6 +22,15 @@ export class RenderTimes {
   record(ms: number): void {
     this.#last.push(ms);
     if (this.#last.length > KEPT) this.#last.shift();
+  }
+
+  /**
+   * Notes a render that hit its time limit after `ms`. It would have taken longer, and a render
+   * that waited had less than the whole limit, so it counts as at least a mean render: a
+   * timeout never lowers the mean.
+   */
+  recordTimedOut(ms: number): void {
+    this.record(Math.max(ms, this.mean));
   }
 
   /** The mean time of the last renders, or the typical one before there are any. */
