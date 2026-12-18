@@ -70,10 +70,13 @@ export type ChartErrorCode =
 
 /**
  * A chart Pagestone refuses to draw. The message names the field and the limit, never a label or a
- * value: both can be customer data, and messages reach logs and answers.
+ * value: both can be customer data, and messages reach logs and answers. A chart block's error
+ * carries the block's place in the report in `path`, which renderDocument puts in front; a chart
+ * drawn on its own has "".
  */
 export class ChartError extends Error {
   readonly code: ChartErrorCode;
+  path = "";
 
   constructor(code: ChartErrorCode, message: string) {
     super(message);

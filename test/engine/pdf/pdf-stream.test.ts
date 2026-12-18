@@ -5,7 +5,7 @@ import { after, before, suite, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { printToPdf } from "../../../src/engine/pdf/chromium/pdf-stream.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
-import { launchInto, rejectsWith, startTrap, type Trap } from "./trap.ts";
+import { rejectsWith, startTrap, trappedBrowser, type Trap } from "./trap.ts";
 
 const MIB = 1024 * 1024;
 
@@ -116,7 +116,7 @@ suite("in Chromium", () => {
   let browser: Browser;
   before(async () => {
     trap = await startTrap();
-    browser = await launchInto(trap)({});
+    browser = await trappedBrowser(trap);
   });
   after(async () => {
     await browser.close();
