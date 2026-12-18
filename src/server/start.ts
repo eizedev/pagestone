@@ -11,6 +11,7 @@
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
 import {
+  bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   brandingFromEnvironment,
@@ -43,6 +44,7 @@ import { startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
+import { stopper } from "./stop.ts";
 import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
 
@@ -182,54 +184,6 @@ async function docsOf(
   return { docs, docsState: docs === undefined ? "none" : "served" };
 }
 
-/** How long past the time limit a stop waits for a connection before it ends it. */
-const STOP_GRACE_MS = 5000;
-
-/**
- * The stop of a listening server: once, however often it is called. It takes no new connection
- * and waits for the requests that run or wait, each at most the time limit; a connection still
- * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
- * The `stopped` line says how long it took, or an `error` line why the browser did not close.
- */
-function stopper(
-  server: Server,
-  { engine, jobs, log, signIn }: Pick<Routes, "engine" | "jobs" | "log" | "signIn">,
-  limit: number,
-): () => Promise<void> {
-  let closing: Promise<void> | undefined;
-  const stop = async () => {
-    signIn?.issuers?.close();
-    const closed = new Promise<void>((resolve) => {
-      server.close(() => {
-        resolve();
-      });
-    });
-    server.closeIdleConnections();
-    const deadline = setTimeout(() => {
-      server.closeAllConnections();
-    }, limit + STOP_GRACE_MS);
-    await closed;
-    clearTimeout(deadline);
-    try {
-      await jobs.close();
-    } finally {
-      await engine.close();
-    }
-  };
-  return () =>
-    (closing ??= (async () => {
-      const start = performance.now();
-      try {
-        await stop();
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        log.write("error", "error", `The server did not stop cleanly: ${reason}`, {}, true);
-        throw error;
-      }
-      log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
-    })());
-}
-
 /** The store of the jobs in jobs.dir, or the exit code after it logged why it cannot use it. */
 async function openStore(
   settings: Settings,
@@ -331,6 +285,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, log } = config;
+  // read before the server listens: a package without its manifests fails here, as it would without the builds
+  const bundled = bundledVersions();
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
   const engine =
@@ -373,6 +329,8 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     logAddress: address,
     docs: config.docsState,
     ...slotFields(capacity),
+    // the libraries the package carries, which npm ls and npm audit cannot see
+    ...bundled,
   };
   log.write("info", "info", "started", fields, true);
   return { url, ...startBrowser(routes, ready, stop) };
