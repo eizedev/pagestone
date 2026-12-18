@@ -32,6 +32,8 @@ hide:
 
 </div>
 
+For AI agents, [llms.txt](llms.txt) lists these pages and [llms-full.txt](llms-full.txt) holds them in one file.
+
 ## How it works
 
 How a report is made:
