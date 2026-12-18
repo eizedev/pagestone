@@ -27,6 +27,9 @@ All notable changes to Pagestone are listed here. The format follows
 - The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
   Chinese ones. It says how many, never which, and its hint says that a font of the machine may
   still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
+- The warning `text-too-small`: a design sets `font.size.small` or `font.size.chart` below 7 pt,
+  so its smallest text is hard to read on paper. It sits at the token
+  ([#435](https://github.com/eizedev/pagestone/issues/435)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
