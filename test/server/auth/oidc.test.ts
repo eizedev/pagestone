@@ -101,7 +101,10 @@ suite("a server with an issuer", () => {
     assert.deepEqual(await problemOf(scopeless), [403, "insufficient-scope"]);
     const forged = await post(running, "/v1/validate", bearer(await up.sign({ aud: "another" })));
     assert.deepEqual(await problemOf(forged), [401, "unauthenticated"]);
-    assert.equal(forged.headers.get("www-authenticate"), 'Bearer error="invalid_token"');
+    assert.equal(
+      forged.headers.get("www-authenticate"),
+      `Bearer error="invalid_token", resource_metadata="${new URL("/.well-known/oauth-protected-resource/mcp", running.server.url).href}"`,
+    );
   });
 
   test("answers 503 with Retry-After for an issuer not read yet, and stays ready", async () => {

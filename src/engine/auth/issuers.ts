@@ -10,8 +10,11 @@ import { SCOPES, type Scope } from "./tokens.ts";
 export interface IssuerEntry {
   /** Matched exactly against a token's `iss`, a trailing slash included. */
   readonly issuer: string;
-  /** Must be one of a token's `aud` values. */
-  readonly audience: string;
+  /**
+   * One value, or a list of values, of which a token's `aud` must hold one. Optional when
+   * server.publicUrl is set: a token for the MCP resource then signs in too.
+   */
+  readonly audience?: string | readonly string[];
   /** The values of one claim, mapped to scopes; a value the map does not name gives none. */
   readonly scopes: {
     readonly claim: string;
@@ -25,6 +28,7 @@ export const ISSUER_LIMITS = Object.freeze({
   issuerLength: 2048,
   textLength: 256,
   mapValues: 100,
+  audiences: 10,
 });
 
 /** Whether `value` is one printable line of 1 to `max` characters. */
@@ -74,6 +78,17 @@ function scopesProblem(scopes: unknown): string | undefined {
   return undefined;
 }
 
+/** Whether `audience` is one line, or a list of 1 to ISSUER_LIMITS.audiences different lines. */
+function isAudience(audience: unknown): boolean {
+  if (!Array.isArray(audience)) return isLine(audience, ISSUER_LIMITS.textLength);
+  return (
+    audience.length > 0 &&
+    audience.length <= ISSUER_LIMITS.audiences &&
+    audience.every((value) => isLine(value, ISSUER_LIMITS.textLength)) &&
+    new Set(audience).size === audience.length
+  );
+}
+
 /** The fields an entry may have. */
 const FIELDS = new Set(["issuer", "audience", "scopes"]);
 
@@ -83,7 +98,9 @@ function entryProblem(entry: unknown): string | undefined {
   if (Object.keys(entry).some((field) => !FIELDS.has(field))) {
     return "has a field that is not issuer, audience or scopes.";
   }
-  if (!isLine(entry.audience, ISSUER_LIMITS.textLength)) return "has no audience.";
+  if (entry.audience !== undefined && !isAudience(entry.audience)) {
+    return `has an audience that is not one line or a list of up to ${String(ISSUER_LIMITS.audiences)} different lines.`;
+  }
   return issuerProblem(entry.issuer) ?? scopesProblem(entry.scopes);
 }
 

@@ -7,13 +7,13 @@ import { COMMON_HEADERS, json } from "../answer.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { webhookOf } from "../webhooks/target.ts";
-import type { JobRecord } from "./store.ts";
+import type { JobRecord, StoredResult } from "./store.ts";
 
 /** How long a caller waits before it asks again for a job that has not finished, in seconds. */
 const POLL_SECONDS = "2";
 
 /** The status of a job as a caller sees it: no owner, times as ISO 8601, no webhook address. */
-function statusOf(record: JobRecord): object {
+export function statusOf(record: JobRecord): object {
   const times = ["createdAt", "startedAt", "finishedAt", "expiresAt"] as const;
   return {
     id: record.id,
@@ -59,17 +59,34 @@ const status: Handler = async (_message, response, routes, { id, said }) => {
   answerStatus(response, 200, record);
 };
 
-const result: Handler = async (_message, response, routes, { id, said }) => {
-  const owner = routes.ownerOf(said);
-  said.jobId = (await routes.jobs.get(owner, id)).id;
-  const { stream, bytes } = await routes.jobs.result(owner, id);
+/** Writes a job's PDF. */
+function answerPdf(
+  response: ServerResponse,
+  { stream, bytes }: StoredResult,
+  headers: Record<string, string> = {},
+): void {
   response.writeHead(200, {
     ...COMMON_HEADERS,
     "content-type": "application/pdf",
     "content-length": bytes,
+    ...headers,
   });
   // pipeline closes the file when the caller goes away mid-download, too
   pipeline(stream, response, () => undefined);
+}
+
+const result: Handler = async (_message, response, routes, { id, said }) => {
+  const owner = routes.ownerOf(said);
+  said.jobId = (await routes.jobs.get(owner, id)).id;
+  answerPdf(response, await routes.jobs.result(owner, id));
+};
+
+/** A PDF by its download key, without a token: the key is the permission (downloads.ts). */
+const download: Handler = async (_message, response, routes, { id: key, said }) => {
+  const { id, result: stored } = await routes.jobs.download(key);
+  said.jobId = id;
+  // the browser shows it, and saves it under the name the tool result gave
+  answerPdf(response, stored, { "content-disposition": `inline; filename="report-${id}.pdf"` });
 };
 
 const cancel: Handler = async (_message, response, routes, { id, said }) => {
@@ -100,6 +117,11 @@ export const JOB_ROUTES: readonly { pattern: RegExp; path: string; route: Route 
     pattern: new RegExp(`^/v1/jobs/${ID}$`),
     path: "/v1/jobs/{id}",
     route: { scope: "render", methods: { GET: status, DELETE: cancel } },
+  },
+  {
+    pattern: new RegExp(`^/v1/downloads/${ID}$`),
+    path: "/v1/downloads/{key}",
+    route: { scope: "open", methods: { GET: download } },
   },
   {
     pattern: new RegExp(`^/v1/jobs/${ID}/result$`),
