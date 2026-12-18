@@ -76,7 +76,10 @@ test("the smallest text prints at 7.5 pt: a chart's labels in a column, a KPI's 
     printed.filter((item) => item.text === text).map(({ size }) => size.toFixed(1));
   // the chart's categories in half and third columns, and the KPI's label
   for (const text of ["Platform", "Mobile", "Opened"]) {
-    assert.ok(sizeOf(text).length > 0, text);
+    assert.ok(
+      sizeOf(text).length > 0,
+      `${text} not among ${JSON.stringify(printed.map((item) => item.text))}`,
+    );
     assert.ok(
       sizeOf(text).every((size) => size === "7.5"),
       `${text}: ${String(sizeOf(text))}`,
