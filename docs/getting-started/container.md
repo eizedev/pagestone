@@ -144,8 +144,7 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
-- **No fonts but the bundled ones.** A Chinese, Japanese, Korean or other character that no
-  bundled font has prints as the missing-glyph sign of DejaVu Sans
+- **No fonts but the bundled ones.** A Chinese character prints as a missing-glyph sign
   ([fonts](../concepts/templates.md#fonts)).
 - **The docs site.** The image build builds it as the docs site is built, from the repository and
   the pinned shared design, and the server serves it under `/docs/`.

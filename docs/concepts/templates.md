@@ -136,22 +136,24 @@ also uses Latin Extended.
 Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are the
 letters of other scripts. They print in DejaVu Sans, regular and bold, which the default design
 names after Inter and after JetBrains Mono. It has Greek, Cyrillic, Armenian, Georgian and Hebrew
-letters, about 165 Arabic characters, and about 1,900 symbols such as arrows and shapes. In code they break the column grid: DejaVu Sans
-is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
-allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB
-of HTML, only when it prints a character Inter has no glyph for. That character may be in the
-report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
-`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
-keep it. A symbol in a diagram or an SVG drawing prints in a font of the machine: an image carries
-only the body font ([SVG](svg.md#fonts)).
+letters, about 165 Arabic characters, and about 1,900 symbols such as arrows and shapes. In code,
+these characters break the column grid: DejaVu Sans is not a monospace font. Its
+[licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) allows commercial use,
+changes and redistribution. A document gets the symbol font, about 950 KB of HTML, only when it
+prints a character Inter has no glyph for. That character may be in the report's text or in the
+template's files, written as itself or as a reference such as `&rarr;` or `\2192` in CSS. A design
+that names its own font families can name `DejaVu Sans` after them to keep it. A symbol in a diagram
+or an SVG drawing prints in a font of the machine: an image carries only the body font
+([SVG](svg.md#fonts)).
 
-No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters, nor most emoji and a
-few symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the machine where it has one.
-The [container image](../getting-started/container.md) brings no other font. There it falls back
-to DejaVu Sans, which has no glyph for it, and prints as its missing-glyph sign. The image check
-renders a Chinese title and finds only Inter and DejaVu Sans in the PDF. So a report in
-these scripts prints differently from machine to machine. Fonts of an organisation's own are for the operator to add
-([#316](https://github.com/eizedev/pagestone/issues/316)); a request cannot bring font files.
+No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
+few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the
+machine where it has one. The [container image](../getting-started/container.md) brings no other
+font. There it falls back to DejaVu Sans, which has no glyph for it, so it prints as a missing-glyph
+sign. The image check renders a Chinese title and finds only Inter and DejaVu Sans in the PDF. So a
+report in these scripts prints differently from machine to machine. Fonts of an organisation's own
+are for the operator to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request
+cannot bring font files.
 
 ## Limits
 

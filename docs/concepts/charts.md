@@ -171,8 +171,9 @@ The PDF prints charts in the body font. To lay out labels, legends and titles, P
 text with the advance widths of the regular and bold faces of Inter, in its Latin and Latin
 Extended subsets. They come from the font files of Inter, and a test fails when they differ from
 them. A character outside those subsets, such as a Greek or a Chinese one, counts as one em wide.
-A Greek or Cyrillic letter prints narrower, in DejaVu Sans, so its label gets more room than it
-takes ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with another body font
+A Greek or Cyrillic letter prints in DejaVu Sans, on average 0.6 to 0.8 em wide. So such a label
+mostly gets more room than it takes, but a few letters, such as some bold Cyrillic ones, are wider
+than one em ([#389](https://github.com/eizedev/pagestone/issues/389)). A design with another body font
 is measured as Inter, so its labels can be a little shorter or longer than the room ECharts leaves.
 
 A chart goes into the page inline, not as an image, so its text takes the fonts of the page. The
