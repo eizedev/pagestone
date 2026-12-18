@@ -468,8 +468,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A section's title no longer stands alone at the foot of a page: when the section's first block
-  does not fit below it, such as a chart or columns, the title moves to the next page with it
+- A section's title no longer stands alone at the foot of a page. When the section's first block,
+  such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
