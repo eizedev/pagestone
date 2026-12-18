@@ -5,13 +5,36 @@ import { suite, test } from "node:test";
 import { fontNeeds } from "../../../src/engine/fonts/embed.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import type { Block, Report } from "../../../src/engine/schema/types.ts";
-import { checkDocument, renderDocument } from "../../../src/engine/templates/document.ts";
+import { createCatalogue } from "../../../src/engine/templates/catalogue.ts";
+import {
+  checkDocument,
+  renderDocument,
+  type DocumentOptions,
+} from "../../../src/engine/templates/document.ts";
 import type { RenderWarning } from "../../../src/engine/warnings.ts";
 
 const text = (content: string): Block => ({ type: "text", format: "markdown", content });
 
+/** A catalogue of one template, "plain", whose only file is `main`. */
+const plain = (main: string): DocumentOptions => ({
+  catalogue: createCatalogue([
+    {
+      name: "plain",
+      version: "1.0.0",
+      fields: { sections: "required" },
+      entry: "main.liquid",
+      files: { "main.liquid": main },
+    },
+  ]),
+});
+
 /** The warnings of a report with this title and text, rendered and checked. */
-async function warningsOf(title: string, content = "Hello"): Promise<RenderWarning[][]> {
+async function warningsOf(
+  title: string,
+  content = "Hello",
+  options?: DocumentOptions,
+): Promise<RenderWarning[][]> {
+  const template = options === undefined ? undefined : "plain";
   const report: Report = { schemaVersion: 1, title, sections: [{ blocks: [text(content)] }] };
   const runs: RenderWarning[][] = [];
   for (const run of [renderDocument, checkDocument]) {
@@ -21,7 +44,7 @@ async function warningsOf(title: string, content = "Hello"): Promise<RenderWarni
       data: () => undefined,
       warn: (warning: RenderWarning) => warnings.push(warning),
     };
-    await run({ report }, context);
+    await run({ report, template }, context, options);
     runs.push(warnings);
   }
   return runs;
@@ -35,7 +58,8 @@ suite("characters no bundled font has", () => {
         [
           {
             code: "text-glyph-missing",
-            message: "The report prints 3 different characters that no bundled font has.",
+            message:
+              "The report or its template prints 3 different characters that no bundled font has.",
             path: undefined,
           },
         ],
@@ -48,6 +72,24 @@ suite("characters no bundled font has", () => {
   test("a report in the scripts of the bundled fonts does not warn", async () => {
     // Latin in Inter, Greek, Cyrillic and symbols in DejaVu Sans
     for (const warnings of await warningsOf("Größe Ωμέγα Привет → ✓", "Łódź ≥ 5 €")) {
+      assert.deepEqual(warnings, []);
+    }
+  });
+
+  test("a template's own file counts, an escape that makes no character does not", async () => {
+    const [rendered, checked] = await warningsOf(
+      "Hello",
+      "Hello",
+      plain("目录 {{ sections | size }}"),
+    );
+    assert.equal(rendered?.[0]?.message.includes("2 different characters"), true);
+    assert.deepEqual(rendered, checked);
+    // `\added` in a comment reads as an escape of an unassigned code point, `\d800` as half a pair
+    for (const warnings of await warningsOf(
+      "Hello",
+      "Hello",
+      plain("{% comment %} \\added \\d800 {% endcomment %}"),
+    )) {
       assert.deepEqual(warnings, []);
     }
   });

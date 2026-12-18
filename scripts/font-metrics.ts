@@ -23,6 +23,7 @@ import {
 } from "../src/engine/fonts/faces.ts";
 
 const root = new URL("../", import.meta.url);
+const require = createRequire(import.meta.url);
 
 /** The generated files, from the repository root. */
 export const GENERATED = "src/engine/fonts/generated/inter.ts";
@@ -133,7 +134,6 @@ function encode(widths: Map<number, number>): string {
 
 /** The widths of one face, from all its subsets; a character in two subsets has one width. */
 async function face(source: FontFace): Promise<{ unitsPerEm: number; text: string }> {
-  const require = createRequire(import.meta.url);
   const merged = new Map<number, number>();
   let unitsPerEm = 0;
   for (const subset of SUBSETS) {
@@ -153,7 +153,6 @@ async function face(source: FontFace): Promise<{ unitsPerEm: number; text: strin
 
 /** The version of a Fontsource package, for the header of a generated file. */
 async function versionOf(source: FontFace): Promise<string> {
-  const require = createRequire(import.meta.url);
   const { version } = JSON.parse(
     await readFile(require.resolve(`${source.package}/package.json`), "utf8"),
   ) as { version: string };
@@ -182,16 +181,15 @@ export async function generate(): Promise<string> {
 
 /** Characters as runs of consecutive ones, `first-last` or `first` alone, joined by `,`. */
 function encodeRuns(characters: ReadonlySet<number>): string {
-  const runs: string[] = [];
-  const codes = [...characters].sort((a, b) => a - b);
-  for (let i = 0; i < codes.length;) {
-    const first = codes[i] ?? 0;
-    let last = first;
-    while (codes[i + 1] === last + 1) [i, last] = [i + 1, last + 1];
-    runs.push(first === last ? String(first) : `${String(first)}-${String(last)}`);
-    i++;
+  const runs: [number, number][] = [];
+  for (const code of [...characters].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run !== undefined && code === run[1] + 1) run[1] = code;
+    else runs.push([code, code]);
   }
-  return runs.join(",");
+  return runs
+    .map(([first, last]) => (first === last ? String(first) : `${String(first)}-${String(last)}`))
+    .join(",");
 }
 
 /**
@@ -199,7 +197,6 @@ function encodeRuns(characters: ReadonlySet<number>): string {
  * warning about a missing glyph errs towards silence for the few characters only one face has.
  */
 export async function generateSymbols(): Promise<string> {
-  const require = createRequire(import.meta.url);
   const characters = new Set<number>();
   for (const source of SYMBOL_FACES) {
     const file = await readFile(require.resolve(faceFile(source, "latin")));

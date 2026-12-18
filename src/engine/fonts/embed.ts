@@ -144,6 +144,12 @@ function lackingEscapes(source: string, into: Set<number>): void {
   }
 }
 
+/**
+ * Code points that are no character: unassigned ones and halves of a surrogate pair. A CSS escape
+ * read outside a stylesheet, such as `\added` in a comment, can make one; no font is missing it.
+ */
+const NO_CHARACTER = /^[\p{Cn}\p{Cs}]$/u;
+
 let symbols: ReadonlySet<number> | undefined;
 
 /** The characters the symbol font has, from the `first-last` runs of the generated file. */
@@ -179,7 +185,9 @@ export function fontNeeds(text: string, written: readonly string[] = []): FontNe
   }
   for (const source of written) lackingEscapes(source, lacked);
   const symbol = symbolCharacters();
-  const missing = [...lacked].filter((code) => !symbol.has(code)).length;
+  const missing = [...lacked].filter(
+    (code) => !symbol.has(code) && !NO_CHARACTER.test(String.fromCodePoint(code)),
+  ).length;
   return { symbols: lacked.size > 0, missing };
 }
 

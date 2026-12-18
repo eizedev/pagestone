@@ -87,9 +87,12 @@ function fontsOf(
   const needs = fontNeeds(printedText(title, sections), Object.values(template.files));
   if (needs.missing > 0) {
     const count = needs.missing;
-    const characters = count === 1 ? "1 character" : `${String(count)} different characters`;
+    const characters = count === 1 ? "a character" : `${String(count)} different characters`;
     context.warn?.(
-      warning("text-glyph-missing", `The report prints ${characters} that no bundled font has.`),
+      warning(
+        "text-glyph-missing",
+        `The report or its template prints ${characters} that no bundled font has.`,
+      ),
     );
   }
   return needs;
@@ -240,7 +243,8 @@ async function sectionsOf(
 /**
  * Checks a report as renderDocument renders it, and prints nothing: the template it names, the
  * blocks with their data, charts drawn as SVG and the print budget. A diagram is not drawn, so its
- * Mermaid source and its size are left to the render, as is the template's own run. Throws what
+ * Mermaid source and its size are left to the render, as is the template's own run, and so is a
+ * diagram's text in the warning about characters no bundled font has. Throws what
  * renderDocument throws for those checks.
  */
 export async function checkDocument(
