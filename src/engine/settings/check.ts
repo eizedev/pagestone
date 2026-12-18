@@ -4,13 +4,13 @@
 // then lays the sources over the defaults in the order given: a later source wins. Nothing
 // reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
 // told as an internal error.
+import { isIP } from "node:net";
+import { isAbsolute } from "node:path";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
   FILE_ONLY_PREFIXES,
-  isFolder,
-  isHost,
   SETTINGS,
   settingsWith,
   UNBOUNDED,
@@ -20,6 +20,27 @@ import {
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+
+/** The longest host name DNS allows. */
+const HOST_LENGTH = 253;
+
+/** Whether `value` names a host: an IP address, or a host name of letters, digits, hyphens and dots. */
+function isHost(value: string): boolean {
+  if (isIP(value) !== 0) return true;
+  return (
+    value.length <= HOST_LENGTH &&
+    /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$/i.test(value)
+  );
+}
+
+/** The longest path most file systems take (PATH_MAX on Linux). */
+const PATH_LENGTH = 4096;
+
+/** Whether `value` is the absolute path of a folder, without a control character. */
+function isFolder(value: string): boolean {
+  // eslint-disable-next-line no-control-regex -- a control character is what is refused
+  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
+}
 
 /** One wrong setting: where it was set, and what is wrong with it. */
 export interface SettingsProblem {

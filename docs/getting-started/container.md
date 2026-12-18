@@ -160,7 +160,7 @@ image hardened. Keep these settings when you write your own:
 | `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`: give them a volume of their own. |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
-| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |

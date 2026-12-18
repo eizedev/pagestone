@@ -43,6 +43,9 @@ function engineAccepts(key: string, value: number): boolean {
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
     else if (group === "browserStartMs") createChromiumEngine({ startTimeoutMs: value });
+    // the server's own: 0 slots for as many as fit in the container, a wait list of 0 for none,
+    // and a caller whose share of the wait list is at least one
+    else if (group === "concurrency") return value >= (name === "waitPerCaller" ? 1 : 0);
     // requestBytes has no counterpart in the engine: a body is bounded before it is read, so the
     // setting's own range is all there is to hold it to
     else return Number.isSafeInteger(value) && value >= 1;
@@ -53,14 +56,19 @@ function engineAccepts(key: string, value: number): boolean {
   }
 }
 
-/** The default of each limit, as renderPdf and the Chromium engine have it. */
-const LIMIT_DEFAULTS = {
-  "limits.requestBytes": REQUEST_BYTES,
-  "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
-  "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
-  ...Object.fromEntries(Object.entries(PRINT_BUDGET).map(([k, v]) => [`limits.budget.${k}`, v])),
-  ...Object.fromEntries(Object.entries(BLOCK_LIMITS).map(([k, v]) => [`limits.block.${k}`, v])),
-};
+/** Each limit's key with its default: the engine's, the Chromium engine's start, and the server's concurrency. */
+function everyLimit(): Record<string, number> {
+  const under = (prefix: string, values: object) =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}.${k}`, v as number]));
+  return {
+    "limits.requestBytes": REQUEST_BYTES,
+    "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
+    "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
+    ...under("limits.budget", PRINT_BUDGET),
+    ...under("limits.block", BLOCK_LIMITS),
+    ...under("limits.concurrency", settingsWith().concurrency),
+  };
+}
 
 suite("the table", () => {
   test("names each variable after its key, under the prefix of its group", () => {
@@ -76,8 +84,8 @@ suite("the table", () => {
     );
   });
 
-  test("holds every limit renderPdf and the Chromium engine take, with their defaults, once", () => {
-    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), LIMIT_DEFAULTS);
+  test("holds every limit renderPdf takes, with the engine's default, and the server's concurrency, once", () => {
+    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), everyLimit());
     assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
   });
 

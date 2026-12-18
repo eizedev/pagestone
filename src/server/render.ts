@@ -2,8 +2,10 @@
 // (jobs/jobs.ts), and what the MCP server will run. A synchronous render waits for a place
 // (slots.ts), and the wait counts against its time limit, limits.jobTimeoutMs, so a caller waits at
 // most that long for an answer. Past it, the render fails with `job-timeout`, the same code whether
-// it was still waiting or already printing. A job waits without a connection, so only its render
-// counts against its own limit, jobs.timeoutMs.
+// it was still waiting or already printing. A request that would not finish in time, by the
+// renders ahead of it and how long renders take (render-times.ts), is refused at once with 429
+// instead, as is one the wait list has no room for. A job waits without a connection, so only its
+// render counts against its own limit, jobs.timeoutMs.
 import {
   JobTimeoutError,
   renderOptionsOf,
@@ -14,7 +16,9 @@ import {
   type Settings,
 } from "../engine/index.ts";
 import type { Sent } from "./body.ts";
-import type { Slots } from "./slots.ts";
+import { busy } from "./problem.ts";
+import { retryAfter, type RenderTimes } from "./render-times.ts";
+import { WaitListFull, type Slots } from "./slots.ts";
 
 /** What every render of a server shares: its engine, its settings, its branding, its places. */
 export interface Renderer {
@@ -24,20 +28,49 @@ export interface Renderer {
   /** The operator's logo for covers without their own, read at the start. */
   readonly logo?: Picture | undefined;
   readonly slots: Slots;
+  /** How long its renders take, for the wait a request would have and for Retry-After. */
+  readonly times: RenderTimes;
 }
 
 /**
- * The PDF of a checked request, rendered once a place is free and within the time limit from the
- * moment it was asked for. `signal` aborts the wait when the caller goes away; a render that has
- * started runs to its end. Past the limit it fails with a JobTimeoutError.
+ * Throws a 429 problem when a synchronous request of `caller` asked for now would find no room in
+ * the wait list, or could not finish in time: its wait, estimated from the renders that start
+ * before it, and a mean render would pass limits.jobTimeoutMs.
+ * The route asks before it reads the body, so a refused request is not read; render asks again.
+ */
+export function admit({ settings, slots, times }: Renderer, caller: string): void {
+  const wait = times.waitMs(slots.ahead(caller), slots.count, slots.full);
+  try {
+    slots.admit(caller);
+  } catch (error) {
+    if (error instanceof WaitListFull) throw busy(error.message, retryAfter(wait));
+    throw error;
+  }
+  // a request with a free slot always gets its chance: its render may be smaller than the mean
+  if (wait > 0 && wait + times.mean > settings.jobTimeoutMs) {
+    throw busy(
+      `The request would wait about ${retryAfter(wait)} s for its turn and could not finish within limits.jobTimeoutMs.`,
+      retryAfter(wait),
+    );
+  }
+}
+
+/**
+ * The PDF of a checked request of `caller`, rendered once it is the caller's turn and a place is
+ * free, within the time limit from the moment it was asked for. `signal` aborts the wait when the
+ * caller goes away; a render that has started runs to its end. Past the limit it fails with a
+ * JobTimeoutError. Throws a 429 problem at once when the wait list has no room for it, or when
+ * its wait and a mean render would pass the limit.
  */
 export async function render(
   sent: Sent,
   renderer: Renderer,
   signal: AbortSignal,
+  caller: string,
 ): Promise<Uint8Array> {
   const { settings, slots } = renderer;
   const limit = settings.jobTimeoutMs;
+  admit(renderer, caller);
   const asked = performance.now();
   const timer = new AbortController();
   const timeout = setTimeout(() => {
@@ -45,7 +78,8 @@ export async function render(
   }, limit);
   let release: () => void;
   try {
-    release = await slots.take(AbortSignal.any([timer.signal, signal]));
+    // admit just checked the bounds, so take finds room for it
+    release = await slots.take(AbortSignal.any([timer.signal, signal]), { caller, bounded: true });
   } finally {
     clearTimeout(timeout);
   }
@@ -68,13 +102,14 @@ export async function render(
  * The PDF of a checked request with the server's settings, branding and logo, rendered at once
  * within `timeoutMs`. `signal` stops it, as the time limit does: a job its caller cancels.
  */
-export function renderNow(
+export async function renderNow(
   { request, contents }: Sent,
-  { engine, settings, branding, logo }: Renderer,
+  { engine, settings, branding, logo, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
-  return renderPdf(request, {
+  const started = performance.now();
+  const pdf = await renderPdf(request, {
     ...renderOptionsOf(settings),
     timeoutMs,
     engine,
@@ -84,4 +119,7 @@ export function renderNow(
     ...(logo === undefined ? {} : { logo }),
     ...(signal === undefined ? {} : { signal }),
   });
+  // only a render that finished says how long renders take
+  times.record(performance.now() - started);
+  return pdf;
 }

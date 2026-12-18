@@ -36,11 +36,19 @@ export interface ChromiumEngineOptions {
    * BROWSER_START_TIMEOUT_MS, the setting limits.browserStartMs.
    */
   startTimeoutMs?: number;
-  /** How long the engine waits for what a job or close() left running. Tests pass less. @internal */
+  /** How long a job's work may go on after its signal, GRACE_MS. Tests pass less. @internal */
   graceMs?: number;
+  /** How long close() waits for its browsers, CLOSE_WAIT_MS. Tests pass less. @internal */
+  closeWaitMs?: number;
 }
 
 const DEFAULT_JOBS_PER_BROWSER = 100;
+
+/**
+ * How long close() waits for its browsers, in milliseconds. A browser closes within a second;
+ * on a host busy with other work it has taken over 10 s, and the wait leaves room for that.
+ */
+const CLOSE_WAIT_MS = 30_000;
 
 /** `ms`, or a RangeError when a Node.js timer cannot keep it. */
 function checkedMs(name: string, ms: number): number {
@@ -79,6 +87,7 @@ class Engine implements ChromiumEngine {
   readonly #startFailures: StartFailures;
   readonly #startTimeoutMs: number;
   readonly #graceMs: number;
+  readonly #closeWaitMs: number;
   /** The starts and jobs that ran past their time and have not ended. */
   #overdue = 0;
   #closed = false;
@@ -96,6 +105,7 @@ class Engine implements ChromiumEngine {
       options.startTimeoutMs ?? BROWSER_START_TIMEOUT_MS,
     );
     this.#graceMs = checkedMs("graceMs", options.graceMs ?? GRACE_MS);
+    this.#closeWaitMs = checkedMs("closeWaitMs", options.closeWaitMs ?? CLOSE_WAIT_MS);
     this.#launch = options.launch;
     this.#startFailures = new StartFailures(options.now);
   }
@@ -157,14 +167,14 @@ class Engine implements ChromiumEngine {
     }
   }
 
-  /** Closes every browser; one that does not close within the grace time is left behind. */
+  /** Closes every browser; one that does not close within CLOSE_WAIT_MS is left behind. */
   async close(): Promise<void> {
     this.#closed = true;
     this.#current = undefined;
     const ending = Promise.all([...this.#all].map((generation) => this.#end(generation)))
       // browsers that were closing already, such as a retired one whose last job just ended
       .then(() => Promise.all(this.#closing));
-    await Promise.race([ending, delay(this.#graceMs)]);
+    await Promise.race([ending, delay(this.#closeWaitMs)]);
   }
 
   /** Counts the engine as stuck until `work` settles. Its rejection is its caller's. */

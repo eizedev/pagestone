@@ -126,9 +126,12 @@ test("a stuck job alone in its browser closes that browser when it gives up", as
   }
 });
 
-test("close returns after the grace time when a browser does not close", async () => {
+test("close returns after its wait when a browser does not close", async () => {
   const launched: Browser[] = [];
-  const engine = createChromiumEngine({ launch: launchInto(undefined, launched), graceMs: 100 });
+  const engine = createChromiumEngine({
+    launch: launchInto(undefined, launched),
+    closeWaitMs: 100,
+  });
   await engine.start();
   const browser = launched[0] as Browser;
   const close = browser.close.bind(browser);
@@ -139,8 +142,14 @@ test("close returns after the grace time when a browser does not close", async (
   await close();
 });
 
-test("the start and grace limits are whole numbers of at least 1", () => {
-  for (const options of [{ startTimeoutMs: 0 }, { startTimeoutMs: 1.5 }, { graceMs: -1 }]) {
+test("the start, grace and close limits are whole numbers of at least 1", () => {
+  const wrong = [
+    { startTimeoutMs: 0 },
+    { startTimeoutMs: 1.5 },
+    { graceMs: -1 },
+    { closeWaitMs: 0 },
+  ];
+  for (const options of wrong) {
     assert.throws(() => createChromiumEngine(options), RangeError);
   }
 });

@@ -7,10 +7,9 @@
 // reference page (scripts/settings.ts writes docs/reference/configuration.md) are made from it, so
 // they cannot drift apart. The defaults are the engine's own tables, so a default is defined once.
 // What a ceiling is, and that none is measured yet (#237): the page.
-import { isIP } from "node:net";
-import { isAbsolute } from "node:path";
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
@@ -105,6 +104,8 @@ export interface Settings {
    * must not stand in for the rest.
    */
   readonly blockLimits: Partial<BlockLimits>;
+  /** How many renders the REST server runs at once, and how many may wait (#33). */
+  readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
   readonly server: ServerSettings;
   /** The jobs of the REST server (#32). */
@@ -286,45 +287,26 @@ const choice = (
 ): ChoiceSetting =>
   Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
-/** The longest host name DNS allows. */
-const HOST_LENGTH = 253;
-
-/** Whether `value` names a host: an IP address, or a host name of letters, digits, hyphens and dots. */
-export function isHost(value: string): boolean {
-  if (isIP(value) !== 0) return true;
-  return (
-    value.length <= HOST_LENGTH &&
-    /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$/i.test(value)
-  );
-}
-
 /**
- * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"). A job is for a
- * report too slow for a waiting connection, so it gets five times the 60 s of a synchronous render,
- * a first value until #33 measures one. A result is kept one hour (#32). The counts bound what
- * grows with the jobs: a waiting job holds its request in memory, up to limits.requestBytes, and a
- * stored PDF its disk, up to 256 MiB, the limit of the PDF check.
+ * The jobs of the REST server without a setting (docs/reference/rest-api.md, "Jobs"; the
+ * measurement behind them: docs/reference/operations.md#capacity). A job is for a report too slow
+ * for a waiting connection, so it gets five times the 60 s of a synchronous render. A result is
+ * kept one hour (#32). The counts bound what grows with the jobs: a waiting job holds its request
+ * in memory, up to limits.requestBytes, and the stored PDFs take 256 MiB at most, room for one PDF
+ * at the limit of the PDF check. In the container image they are in its temporary folder, which
+ * is memory, so they count against the container's memory limit.
  */
 const JOB_DEFAULTS: JobSettings = {
   timeoutMs: 5 * JOB_LIMITS.timeoutMs,
   ttlMs: 60 * 60 * 1000,
   dir: "",
   maxQueued: 20,
-  maxStoredBytes: 1024 * 1024 * 1024,
+  maxStoredBytes: 256 * 1024 * 1024,
   maxPerOwner: 10,
 };
 
 /** Where the jobs' settings are explained. */
 const JOBS_DOCS = "reference/rest-api.md#jobs";
-
-/** The longest path most file systems take (PATH_MAX on Linux). */
-const PATH_LENGTH = 4096;
-
-/** Whether `value` is the absolute path of a folder, without a control character. */
-export function isFolder(value: string): boolean {
-  // eslint-disable-next-line no-control-regex -- a control character is what is refused
-  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
-}
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
@@ -370,6 +352,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       1,
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
     ),
+  ),
+  setting(`${GROUP}.concurrency.slots`, CONCURRENCY_DEFAULTS.slots, 0, CONCURRENCY_DOCS),
+  setting(`${GROUP}.concurrency.waitList`, CONCURRENCY_DEFAULTS.waitList, 0, CONCURRENCY_DOCS),
+  setting(
+    `${GROUP}.concurrency.waitPerCaller`,
+    CONCURRENCY_DEFAULTS.waitPerCaller,
+    1,
+    CONCURRENCY_DOCS,
   ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
@@ -446,6 +436,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
+    concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),

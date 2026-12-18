@@ -1,6 +1,6 @@
 ---
 title: Operations and logs
-description: Running the Pagestone REST server - its log on standard error, the settings log.level, log.format and log.address, the fields and events of a line, request ids and trace ids, what is never logged, and how the fields map to the OpenTelemetry log data model.
+description: Running the Pagestone REST server - how many renders it runs at once and how many wait, measured in containers, its log on standard error, the settings log.level, log.format and log.address, the fields and events of a line, request ids and trace ids, what is never logged, and how the fields map to the OpenTelemetry log data model.
 ---
 
 # Operations and logs
@@ -53,6 +53,93 @@ A setting that is wrong stops the start before there is a log
 read for it. As JSON, they are `error` lines with the code `settings-invalid`: a first line, then
 one per problem. As text, they are plain lines.
 
+## Capacity { #capacity }
+
+The server runs a few renders at once, in slots. A slot is one render: its template worker and its
+browser page. The slots together must fit in the container's memory. Under Kubernetes with cgroup
+v2, an out-of-memory kill may end the whole container and every render in it
+(`memory.oom.group`), which is not checked yet.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `limits.concurrency.slots` | 0 | Renders at the same time. 0 works it out at the start, below. |
+| `limits.concurrency.waitList` | 4 | Requests that may wait for a slot. 0 lets none wait. |
+| `limits.concurrency.waitPerCaller` | 2 | How many of those may come from one caller. Above `waitList`, `waitList` binds first. |
+
+With `limits.concurrency.slots` at 0, the server reads the container's memory limit and CPUs from
+its cgroup (v2, or v1 on older hosts). It counts 300 MiB for itself and 450 MiB for each slot,
+and takes as many slots as fit, but no more than its CPUs. Without a memory limit it takes one
+slot. The `started` line names the number as `slots`, and where it came from as `slotsFrom`:
+`setting`, `container` or `default`. A container of 1 GiB gets one slot, and one of 2 GiB with
+two CPUs gets two.
+
+A caller is the name of the [token](tokens.md) a request signed in with, or its address on a server without
+sign-in. Behind a proxy without sign-in, every request comes from the proxy's address: raise
+`limits.concurrency.waitPerCaller` to `limits.concurrency.waitList` there. The server does not
+trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's.
+
+Callers take turns, so one script that sends many requests holds up no one else. A synchronous
+request past the wait list, or one that could not finish within `limits.jobTimeoutMs`, gets 429
+`server-busy` before its body is read, or right after it if the list filled meanwhile
+([the time limit](rest-api.md#the-time-limit)). A
+[job](rest-api.md#jobs) takes its turn in the same list, but only the jobs' own limits count it.
+
+**What ten requests at once see**, with one slot:
+
+- From ten callers, the first renders at once, four wait, and five get 429 at once with
+  `Retry-After`. With two slots, six are served.
+- From one caller, such as a script, the first renders and two wait: three are served. With two
+  slots, four are.
+
+Those refused learn at once when to come back, and none waits in a long line only to time out.
+`Retry-After` estimates when the request's turn would come: the renders that start before it, in
+rounds of one render per slot, each as long as the mean of the last 20 finished renders, jobs
+included. For
+a caller past its own share, the wait is that of a new request, an upper bound. A few large jobs
+raise the mean, so for a while more synchronous requests are refused when all slots are busy.
+
+### The measurement
+
+The workflow [`capacity.yml`](https://github.com/eizedev/pagestone/blob/main/.github/workflows/capacity.yml)
+measures the container image on GitHub's runners (ubuntu-24.04, cgroup v2), with the hardening of
+the Compose file. It limits the container to 1 CPU and 1 GiB, then to 2 CPUs and 2 GiB. Each
+scenario runs three times in a fresh container. The report is a table of 20,000 printed cells over 88 pages, at the
+print budget's defaults. All requests come from one address, so ten callers are measured with
+`limits.concurrency.waitPerCaller` at 4. The medians of one run:
+
+| | 1 CPU, 1 GiB | 2 CPUs, 2 GiB |
+| --- | --- | --- |
+| Slots worked out | 1 | 2 |
+| Memory with nothing to render | 209 MiB | 221 MiB |
+| One render: time, memory peak | 1.2 s, 621 MiB | 1.1 s, 652 MiB |
+| Ten renders at once from ten callers: served, refused, all done | 5, 5, 6.2 s | 6, 4, 4.5 s |
+| Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
+| Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
+| One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
+
+A render adds about 420 MiB, so the 300 and 450 MiB the slots are counted with leave some room.
+The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in
+1 GiB: the kernel ended a process of its render, the job failed, and the server went on.
+Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
+
+### The defaults and their reasons
+
+- **The slots** fit the measured memory: what one render takes, counted with room to spare.
+- **The wait list** stays short. A waiting request holds its body in memory, up to
+  `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
+  request is not read, but every request the server reads holds its body while it arrives.
+- **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
+  budget's defaults renders in 5 s but needs about 1.5 GiB.
+- **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
+  finish in about 12 s on one CPU. A waiting job holds its request in memory, so 20 bodies of
+  `limits.requestBytes` could take more than a small container has: lower one of them there.
+- **`jobs.maxStoredBytes`**, 256 MiB: room for one PDF at the limit of the PDF check, and for
+  hundreds at the budget's defaults. In the container image the PDFs are kept in memory unless
+  `jobs.dir` has a volume ([container](../getting-started/container.md)).
+
+A server whose print budget is raised needs fewer slots than its memory suggests: set
+`limits.concurrency.slots`.
+
 ## Lines { #lines }
 
 Every line has these fields:
@@ -92,7 +179,7 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, and `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)) |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), and its [capacity](#capacity): `slots`, `slotsFrom` and `waitList` |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
