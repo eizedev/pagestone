@@ -249,4 +249,16 @@ test("an operator's lower image limit stops the render at the logo, before the r
   });
   assert.equal(lowered.code, EXIT_CODES.file, lowered.stderr);
   assert.equal((problem(lowered.stderr) as { code: string }).code, "file-too-large");
+  // the logo has 2 pixels
+  const fewerPixels = await pagestone(args, {
+    cwd: work.dir,
+    env: {
+      PAGESTONE_BRANDING_LOGO: join(work.dir, "logo.png"),
+      PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS: "1",
+    },
+  });
+  assert.equal(fewerPixels.code, EXIT_CODES.usage, fewerPixels.stderr);
+  const found = problem(fewerPixels.stderr) as { code: string; message: string };
+  assert.equal(found.code, "branding-invalid");
+  assert.match(found.message, /more than 1 pixels/);
 });
