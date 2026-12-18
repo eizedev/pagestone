@@ -67,6 +67,19 @@ jobs:
             echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
+      - name: The image holds the licences the container page names
+        # docs/getting-started/container.md#what-the-image-holds says where they are
+        run: |
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            for file in /opt/pagestone/LICENSE /opt/pagestone/node_modules/playwright-core/LICENSE \
+              /opt/pagestone/node_modules/@fontsource/inter/LICENSE \
+              /opt/pagestone/dist/vendor/echarts/LICENSE /opt/pagestone/dist/vendor/mermaid/LICENSE \
+              /usr/share/doc/libnss3/copyright /usr/share/doc/tini/copyright; do
+              test -s "$file" || { echo "$file is missing"; exit 1; }
+            done
+            ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/LICENSE.headless_shell
+          ' || { echo "::error::The image lacks a licence file the container page names"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The server becomes healthy and renders

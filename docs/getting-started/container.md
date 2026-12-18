@@ -151,6 +151,11 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   ([fonts](../concepts/templates.md#fonts)).
 - **The docs site.** The image build builds it as the docs site is built, from the repository and
   the pinned shared design, and the server serves it under `/docs/`.
+- **The licences.** Pagestone's own is `/opt/pagestone/LICENSE`. The npm packages keep their
+  licence files in `/opt/pagestone/node_modules/`, and the two libraries the package carries,
+  ECharts and Mermaid, keep theirs in `/opt/pagestone/dist/vendor/`. Debian's packages have theirs
+  in `/usr/share/doc/<package>/copyright`, and the print browser has `LICENSE.headless_shell` in
+  its folder in `/opt/pagestone/browsers/`. The [SBOM](#published-images) lists every package.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
