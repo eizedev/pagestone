@@ -48,8 +48,8 @@ export interface Log {
   write(level: Level, event: string, msg: string, fields?: Fields, always?: boolean): void;
 }
 
-/** The fields the text format leaves out: the same on every line, or meant for a collector. */
-const TEXT_LEFT_OUT = new Set(["severity", "service", "version", "traceId"]);
+/** The fields the text format leaves out: the same on every line, meant for a collector, or `msg` again. */
+const TEXT_LEFT_OUT = new Set(["severity", "service", "version", "traceId", "message"]);
 
 /** The most characters of a text on a line: an error's message at debug can be of any length. */
 const TEXT_LIMIT = 500;
@@ -82,6 +82,10 @@ function jsonLine(fields: Fields): string {
   );
 }
 
+/** The format `format` resolves to on `stream`: `auto` is text on a terminal, JSON otherwise. */
+export const formatOn = (format: LogSettings["format"], stream: LogStream): "text" | "json" =>
+  format === "auto" ? (stream.isTTY === true ? "text" : "json") : format;
+
 /**
  * The log of `settings` on `stream`. `auto` writes text when the stream is a terminal and JSON
  * otherwise. `clock` is for tests.
@@ -91,8 +95,7 @@ export function createLog(
   stream: LogStream,
   clock: () => Date = () => new Date(),
 ): Log {
-  const format =
-    settings.format === "auto" ? (stream.isTTY === true ? "text" : "json") : settings.format;
+  const format = formatOn(settings.format, stream);
   const version = packageVersion();
   const enabled = (level: Level) => RANK[level] >= RANK[settings.level];
   return {
@@ -108,6 +111,9 @@ export function createLog(
         msg,
         service: SERVICE,
         version,
+        // `msg` again, as pivotkit writes it on the lines of the server itself, for collectors that
+        // read `message`; a request's lines have `msg` only
+        message: event === "info" || always ? msg : undefined,
         ...fields,
       };
       // the version on a text line only where it is news: the line that says the server started

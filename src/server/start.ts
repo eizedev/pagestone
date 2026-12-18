@@ -114,7 +114,7 @@ interface Configured {
  * does not start: a wrong setting, a wrong branding variable, or an address it refuses.
  */
 async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
-  const settings = settingsOrExit(await readSettings(options.env), options.stderr);
+  const settings = settingsOrExit(await readSettings(options.env), options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
   // written at every level but off: an operator who sees nothing else must see why

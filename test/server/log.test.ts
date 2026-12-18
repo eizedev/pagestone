@@ -63,6 +63,22 @@ suite("a JSON line", () => {
   });
 });
 
+test("the lines of the server itself repeat msg as message; a request's line does not", () => {
+  const { log, lines } = kept("info", "json");
+  log.write("info", "info", "started", { url: "http://127.0.0.1:8080" }, true);
+  log.write("error", "error", "The server does not start: no", { code: "x" }, true);
+  log.write("warn", "request", "POST /v1/render: 422 request-invalid");
+  const parsed = lines.map((text) => JSON.parse(text) as Record<string, unknown>);
+  assert.deepEqual(
+    parsed.map((line) => line.message),
+    ["started", "The server does not start: no", undefined],
+  );
+  assert.deepEqual(Object.keys(parsed[0] ?? {}).slice(6, 8), ["version", "message"]);
+  const text = kept("info", "text");
+  text.log.write("info", "info", "ready", {}, true);
+  assert.ok(!(text.lines[0] ?? "").includes("message="));
+});
+
 suite("levels", () => {
   test("a line is written when its level reaches the setting", () => {
     const { log, lines } = kept("warn", "json");

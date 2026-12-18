@@ -10,6 +10,7 @@ import {
 import { settingsOrExit, SETTINGS_EXIT_CODE } from "../../src/server/settings.ts";
 
 test("does not start on a wrong setting: every problem of every source, then exit 2", () => {
+  // as text on a terminal
   let written = "";
   const stderr = { write: (text: string) => (written += text) };
   const result = settingsOrExit(
@@ -17,7 +18,8 @@ test("does not start on a wrong setting: every problem of every source, then exi
       settingsFromObject({ limits: { budget: { page: 1 } } }, "the configuration file"),
       settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }),
     ],
-    stderr,
+    {},
+    { ...stderr, isTTY: true },
   );
   assert.equal(result, SETTINGS_EXIT_CODE);
   assert.equal(SETTINGS_EXIT_CODE, 2);
@@ -34,9 +36,55 @@ test("does not start on a wrong setting: every problem of every source, then exi
 
 test("starts with the settings when all are right, and writes nothing", () => {
   let written = "";
-  const result = settingsOrExit([settingsFromEnvironment({})], {
-    write: (text: string) => (written += text),
-  });
+  const result = settingsOrExit(
+    [settingsFromEnvironment({})],
+    {},
+    {
+      write: (text: string) => (written += text),
+    },
+  );
   assert.deepEqual(result, settingsWith());
   assert.equal(written, "");
+});
+
+test("writes the problems as JSON lines where standard error is no terminal, or JSON is asked for", () => {
+  const layers = [settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" })];
+  const cases: [NodeJS.ProcessEnv, boolean | undefined][] = [
+    [{}, undefined],
+    [{ PAGESTONE_LOG_FORMAT: "json" }, true],
+    // a wrong format is no reason to leave the default: auto, here no terminal
+    [{ PAGESTONE_LOG_FORMAT: "xml" }, false],
+  ];
+  for (const [env, isTTY] of cases) {
+    let written = "";
+    settingsOrExit(layers, env, { write: (text: string) => (written += text), isTTY });
+    const lines = written
+      .trimEnd()
+      .split("\n")
+      .map((text) => JSON.parse(text) as Record<string, unknown>);
+    assert.deepEqual(
+      lines.map(({ level, event, code, msg, message }) => [level, event, code, msg, message]),
+      [
+        [
+          "error",
+          "error",
+          "settings-invalid",
+          "The server does not start: 1 setting is wrong.",
+          "The server does not start: 1 setting is wrong.",
+        ],
+        [
+          "error",
+          "error",
+          "settings-invalid",
+          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
+          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
+        ],
+      ],
+      JSON.stringify(env),
+    );
+    assert.equal(lines[0]?.service, "pagestone-server");
+  }
+  let text = "";
+  settingsOrExit(layers, { PAGESTONE_LOG_FORMAT: "text" }, { write: (t: string) => (text += t) });
+  assert.match(text, /^The server does not start: 1 setting is wrong.\n/);
 });

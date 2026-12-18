@@ -129,7 +129,9 @@ what the settings do are on [operations and logs](operations.md).
 Every setting is checked before a render and before the server starts, the server's settings by
 the command line too. When one is wrong, nothing renders: every problem is reported at once, each
 with where the value was set (the variable, or the file and the key in it) and what is allowed.
-The server does not start: it writes the problems to standard error and exits with code 2.
+The server does not start: it writes the problems to standard error and exits with code 2. On a
+terminal they read as below; elsewhere they are JSON lines, as its
+[log](operations.md#settings) writes them.
 
 ```text
 The server does not start: 2 settings are wrong.

@@ -46,8 +46,11 @@ the file and a `PAGESTONE_LOG_` variable:
   `address`: the socket's peer, which behind a proxy is the proxy. An address is personal data;
   `off` leaves it out.
 
-A setting that is wrong stops the start before there is a log. Its problems are plain lines, the
-same in every format ([checked before the start](configuration.md#checked-before-the-start)).
+A setting that is wrong stops the start before there is a log
+([checked before the start](configuration.md#checked-before-the-start)). Its problems follow
+`PAGESTONE_LOG_FORMAT`, or `auto` where that is not set or wrong; the configuration file is not
+read for it. As JSON, they are `error` lines with the code `settings-invalid`: a first line, then
+one per problem. As text, they are plain lines.
 
 ## Lines { #lines }
 
@@ -60,6 +63,7 @@ Every line has these fields:
 | `severity` | The level as an RFC 5424 number: `error` 3, `warn` 4, `info` 6, `debug` 7 |
 | `event` | What happened ([events](#events)) |
 | `msg` | A short sentence, such as `POST /v1/render: 422 request-invalid` or `started`. Its wording may change; query `event`, `outcome` and `code` |
+| `message` | `msg` again, for collectors that read `message`: on the lines of the server itself (`info` and the start and stop `error` lines), not on a request's. Text leaves it out |
 | `service` | `pagestone-server`, also where the [branding](branding.md) replaces the name: a collector matches on it, as on the command `pagestone` |
 | `version` | The package's version |
 
@@ -90,7 +94,7 @@ characters.
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `request` | A request that reached a route |
 | `refused` | A request that reached no route: a target that is no path (`warn`), or, at `debug` only, a path or method nobody serves |
-| `error` | The server does not start or stops, with `code` where the error has one, such as `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
+| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid` or `launch`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
 The health probes `/healthz` and `/readyz` write no line.
 
