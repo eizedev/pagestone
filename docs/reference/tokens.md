@@ -1,6 +1,6 @@
 ---
 title: Tokens
-description: Signing callers in to the Pagestone REST server with static API tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401 and 403, expiry, rotation and removal.
+description: Signing callers in to the Pagestone REST server with static API tokens and OpenID Connect access tokens - scopes, making a token with token new, the auth.tokens entries, sending a token, the answers 401, 403 and 503, expiry, rotation and removal, and issuers such as Authentik.
 ---
 
 # Tokens
@@ -9,9 +9,12 @@ A token lets an application call the [REST server](rest-api.md). The operator ma
 to the application, and enters its hash in the [configuration](configuration.md). The application
 sends it with every request.
 
-Once the configuration sets `auth.tokens`, the server signs callers in: every route but the open
-ones needs a token, on loopback too. Without `auth.tokens`, the server has no sign-in, and it
-listens only on loopback unless `server.allowUnauthenticated` is `true`
+An application can also send an access token of an identity provider such as Authentik, once the
+operator names that provider in `auth.issuers` ([OpenID Connect](#openid-connect)).
+
+Once the configuration sets `auth.tokens` or `auth.issuers`, the server signs callers in: every
+route but the open ones needs a token, on loopback too. Without either, the server has no sign-in,
+and it listens only on loopback unless `server.allowUnauthenticated` is `true`
 ([where it listens](rest-api.md#where-it-listens)).
 
 ## Scopes
@@ -20,7 +23,7 @@ A scope says what a token allows. A token without a scope reaches only the open 
 
 | Scope | What it allows |
 | --- | --- |
-| `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the token that created it: any other token gets 404 for it |
+| `render` | `POST /v1/render`, `POST /v1/validate` and the [jobs](rest-api.md#jobs). A job belongs to the static token that created it, or to the issuer and subject of an access token: any other caller gets 404 for it |
 
 The open routes need no token: `GET /healthz`, `GET /readyz`, `GET /v1/openapi.json` and the
 [JSON Schemas](rest-api.md#the-schemas) under `/v1/schemas/`. The OpenAPI document and the schemas
@@ -119,13 +122,14 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | An unknown or expired token, or another kind of `Authorization` | 401 | `unauthenticated` | `Bearer error="invalid_token"` |
 | A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"` |
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
+| An issuer's token while the server has not read that issuer's keys | 503 | `sign-in-unavailable`, with `Retry-After` | none |
 
 A token in the address is refused first, on every route. Then a path that does not exist answers
 404 and a wrong method 405, with or without a token; 401 and 403 come only on a route that exists
 and takes the method. An expired token gets the same answer as an unknown one, so the answer does
-not tell whether a guessed token once existed. Neither the answer nor the server's log ever holds the token or its hash.
-The line of each request names the token's `name` in its field `token`
-([operations and logs](operations.md)).
+not tell whether a guessed token once existed. Neither the answer nor the server's log ever holds
+the token or its hash. The line of each request names a static token's `name` in its field
+`token`, or an access token's `issuer` and `subject` ([operations and logs](operations.md)).
 
 ## Expiry, rotation and removal
 
@@ -141,3 +145,72 @@ ends the renders that run.
 - **Replacement at once.** Put the new hash into the old entry and restart. The old token gets
   401 from then on, also where the application has not switched yet.
 - **Removal.** Remove the entry and restart. The token gets 401 from then on.
+
+## OpenID Connect
+
+The server also takes the access tokens of OpenID Connect issuers, such as an application in
+Authentik. Access is given with groups at the provider, and the configuration decides which group
+gets which scope. A token with three dot-separated parts is read as such a token, any other as a
+static one; static tokens and issuers may be set together.
+
+```json
+{
+  "auth": {
+    "issuers": [
+      {
+        "issuer": "https://auth.example.org/application/o/pagestone/",
+        "audience": "pagestone",
+        "scopes": { "claim": "groups", "map": { "report-writers": ["render"] } }
+      }
+    ]
+  }
+}
+```
+
+| Field | What it holds |
+| --- | --- |
+| `issuer` | The issuer as its tokens name it in `iss`, matched exactly, a trailing slash included. Unique; `https`, or plain `http` for a [test issuer](#a-test-issuer). |
+| `audience` | A value the token's `aud` must hold, such as the client ID of the application. Any token of the issuer with this value signs in, an ID token too: keep the application to Pagestone. |
+| `scopes.claim` | The claim whose values give the scopes, such as `groups`. A text is read as words separated by spaces, a list as its texts. |
+| `scopes.map` | Each value of the claim with the [scopes](#scopes) it gives. A value it does not list gives none, and a token without a scope reaches only the open routes. |
+
+`auth.issuers` holds at most 10 issuers, set only in the configuration file. Authentik gives each
+application an issuer of its own, so each application is an entry. Give its provider a signing
+key: without one, Authentik signs with HMAC, which the server refuses. Its scope `profile` puts
+`groups` into the token. The caller of an access token is its issuer and its subject (`sub`): its
+jobs belong to them.
+
+The server checks every token with the keys of the issuer it names, and only with that issuer's
+audience and mapping:
+
+- the signature, with a key of the issuer that matches the token's `kid`
+- the algorithm: `RS256`, `PS256`, `ES256` or `EdDSA`; `none` and the HMAC algorithms are refused
+- `iss`, `aud`, `exp` and `nbf`, with 60 seconds of allowed clock difference; a token needs `exp`
+  and `sub`
+
+There is no revocation list: a token works until it expires. Give access tokens a short lifetime
+at the provider, such as 10 minutes.
+
+### The issuer's keys
+
+Once the server listens, it reads each issuer's `/.well-known/openid-configuration` and the key
+set its `jwks_uri` names ([network requests](../network-requests.md)). Each answer may take at
+most 10 seconds and 256 KiB, follows no redirect, and a key set may hold at most 20 signing keys.
+The server reads the keys again every hour. A token with a `kid` it does not know makes it read them again at once, at most once a minute
+per issuer. So a token signed with a new key within that minute gets 401, and the next one after
+it signs in.
+
+Each issuer loads on its own. While an issuer's keys have not been read, its tokens get 503
+`sign-in-unavailable` with `Retry-After`, and the server tries again every 30 seconds; the tokens
+of the other issuers and the static tokens work. A failed read is an `issuer_unavailable` line at
+`warn`. Without a static token, `/readyz` answers ready only once at least one issuer's keys are
+read. Its `issuersNotLoaded` counts the issuers not loaded without naming them
+([REST API](rest-api.md#routes)). A provider that is down later leaves the keys read before in
+use, also a key it has withdrawn since, until a read succeeds. A key set without a signing key
+counts as a failed read.
+
+### A test issuer
+
+An issuer address must use `https`. For a test issuer on the same machine, set
+`auth.allowInsecureIssuers` to `true`: it allows plain `http` to a loopback address, and nothing
+more. Never set it on a server others use.

@@ -82,7 +82,8 @@ suite("the table", () => {
 
   test("holds every limit renderPdf takes, with the engine's default, and the server's concurrency, once", () => {
     assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), everyLimit());
-    assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
+    // every variable is a setting's own; a setting only in the file has none
+    assert.equal(new Set(SETTINGS.map((s) => s.variable ?? s.key)).size, SETTINGS.length);
   });
 
   test("bounds only the time limit, where the engine refuses more; no ceiling is measured", () => {
@@ -160,9 +161,8 @@ suite("the server's settings", () => {
   });
 
   test("an empty list of tokens is sign-in without a token, not the default", () => {
-    assert.deepEqual(settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file")).auth, {
-      tokens: [],
-    });
+    const { auth } = settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file"));
+    assert.deepEqual(auth.tokens, []);
   });
 
   test("take a port, a host and true or false, from a variable or the file", () => {

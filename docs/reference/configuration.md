@@ -160,11 +160,14 @@ serves them while the [branding](branding.md) keeps the name Pagestone, and not 
 
 <!-- End of the written table. -->
 
-## The server's tokens
+## The server's sign-in
 
-`auth.tokens` is the list of tokens the REST server signs callers in with. It has no variable and
-no default: it is set only in the configuration file, and without it the server has no sign-in.
-Its entries and how to make them: [tokens](tokens.md#the-entries).
+`auth.tokens` is the list of static tokens the REST server signs callers in with, and
+`auth.issuers` the list of OpenID Connect issuers whose access tokens it takes. Neither has a
+variable or a default: they are set only in the configuration file, and without both the server
+has no sign-in. Their entries: [tokens](tokens.md#the-entries) and
+[issuers](tokens.md#openid-connect). `auth.allowInsecureIssuers`, also only in the file, allows a
+[test issuer](tokens.md#a-test-issuer) on plain `http`; it is `false` by default.
 
 ## Checked before the start
 
