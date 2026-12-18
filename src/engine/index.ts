@@ -55,7 +55,7 @@ export type {
 
 // the blocks of a report as HTML fragments for a template, and the stylesheet of their classes
 export { blockStylesheet, renderBlock } from "./blocks/render.ts";
-export type { BlockContext } from "./blocks/context.ts";
+export type { BlockContext, BlockWarning } from "./blocks/context.ts";
 export {
   BLOCK_LIMITS,
   BlockError,

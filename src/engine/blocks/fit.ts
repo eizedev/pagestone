@@ -6,7 +6,7 @@ import type { ContentBlock } from "../schema/types.ts";
 import type { BlockContext } from "./context.ts";
 
 /** The narrowest column of a chart of each type, in points. */
-export const CHART_MIN_WIDTH_PT = Object.freeze({
+const CHART_MIN_WIDTH_PT = Object.freeze({
   line: 180,
   bar: 180,
   heatmap: 180,
@@ -15,7 +15,7 @@ export const CHART_MIN_WIDTH_PT = Object.freeze({
 });
 
 /** The width each column of a table needs, in points. */
-export const TABLE_COLUMN_MIN_PT = 45;
+const TABLE_COLUMN_MIN_PT = 45;
 
 /** The columns a table block shows: those it names, or every column of its data set. */
 function shownColumns(block: Extract<ContentBlock, { type: "table" }>, context: BlockContext) {

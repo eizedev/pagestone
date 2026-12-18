@@ -5,6 +5,7 @@ import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
 import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
+import { cartesianLabelled } from "./value-labels.ts";
 import {
   base,
   categoryAxis,
@@ -16,7 +17,6 @@ import {
   plotHeight,
   valueAxis,
   valueText,
-  valueLabelsFit,
   type Context,
   type EChartsOption,
 } from "./options.ts";
@@ -212,18 +212,19 @@ function categoryLabels(ctx: Context, chart: LineChart | BarChart, band: number)
 }
 
 /**
- * Whether the chart prints its values (`labels`): only where each fits its bar, or its category on
- * a line, so none overlaps the next. Side by side bars share their category; stacked ones each
- * take it all, a label inside its part.
+ * The length of one unit of value along the value axis: the plot's length over the span ECharts'
+ * axis rounds out to, at its steps. Beside horizontal bars the plot loses up to a quarter of the
+ * chart's width to the category labels.
  */
-function labelled(ctx: Context, chart: LineChart | BarChart, band: number): boolean {
-  if (chart.labels !== true) return false;
-  const each = chart.type === "bar" && chart.stacked !== true ? band / chart.series.length : band;
-  const values = chart.series.flatMap((series) => series.values);
-  // beside horizontal bars a label runs along the bar, and needs a bar's height
-  return horizontalBars(chart)
-    ? valueLabelsFit(ctx, values, Infinity, each)
-    : valueLabelsFit(ctx, values, each, Infinity);
+function valueUnit(ctx: Context, chart: LineChart | BarChart, rows: number, span: Extent): number {
+  const { gap } = ctx.theme;
+  const length = horizontalBars(chart)
+    ? (ctx.width * 3) / 4 - gap.medium - LABEL_MARGIN
+    : plotHeight(ctx, chart.title, rows);
+  const range = span.max - span.min;
+  if (!(range > 0)) return Infinity;
+  const step = niceStep(range / AXIS_SPLITS);
+  return length / (Math.ceil(span.max / step) * step - Math.floor(span.min / step) * step);
 }
 
 /**
@@ -262,7 +263,9 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const band = categoryBand(ctx, chart, rows, valueWidth);
   const categories = categoryAxis(ctx, categoryLabels(ctx, chart, band));
   const horizontal = horizontalBars(chart);
-  const shown = labelled(ctx, chart, band);
+  const span = fitted ? extent : { min: Math.min(extent.min, 0), max: Math.max(extent.max, 0) };
+  const unit = valueUnit(ctx, chart, rows, span);
+  const shown = cartesianLabelled(ctx, chart, { band, unit, horizontal });
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows),

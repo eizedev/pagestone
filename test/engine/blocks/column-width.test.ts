@@ -1,0 +1,143 @@
+// A block in a column (#283): a chart is drawn at its column's width and never scaled down, so its
+// text keeps its size; a chart too tight for its details drops them, data labels first, the legend
+// where the plot would get too low; a block that needs more than its column stacks the columns.
+import assert from "node:assert/strict";
+import { suite, test } from "node:test";
+import { renderBlock, type BlockContext, type BlockWarning } from "../../../src/engine/index.ts";
+import { columnWidths, DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";
+import type { ChartBlock, ContentBlock } from "../../../src/engine/schema/types.ts";
+import { bar, context, texts } from "./chart-helpers.ts";
+
+const PX_PER_PT = 4 / 3;
+
+/** The blocks in `count` equal columns, each column holding `block`, and the warnings it gave. */
+function inColumns(block: ContentBlock, count: number) {
+  const warnings: BlockWarning[] = [];
+  const columns = Array.from({ length: count }, () => ({ blocks: [block] }));
+  const html = renderBlock({ type: "columns", columns }, {
+    ...context,
+    warn: (warning) => warnings.push(warning),
+  } satisfies BlockContext);
+  return { html, warnings };
+}
+
+/** The widths of the charts' SVGs in points, in order. */
+const chartWidths = (html: string) =>
+  [...html.matchAll(/<svg width="([\d.]+)"/g)].map(([, px]) => Number(px) / PX_PER_PT);
+
+suite("the room of a block", () => {
+  test("is the text width of A4 in the default design, shared out less the gaps", () => {
+    assert.equal(DEFAULT_ROOM.width.toFixed(1), "481.9");
+    assert.deepEqual(
+      columnWidths(DEFAULT_ROOM, [1, 1, 1]).map((width) => width.toFixed(1)),
+      ["151.3", "151.3", "151.3"],
+    );
+    assert.deepEqual(
+      columnWidths(DEFAULT_ROOM, [2, 1]).map((width) => width.toFixed(1)),
+      ["311.9", "156.0"],
+    );
+  });
+});
+
+suite("a chart in a column", () => {
+  test("is drawn at its column's width at 16:9, not at the page's", () => {
+    const { html, warnings } = inColumns(bar(), 2);
+    assert.deepEqual(warnings, []);
+    assert.deepEqual(
+      chartWidths(html).map((width) => width.toFixed(1)),
+      ["233.9", "233.9"],
+    );
+    const [, height = ""] = /<svg width="[\d.]+" height="([\d.]+)"/.exec(html) ?? [];
+    assert.equal((Number(height) / PX_PER_PT).toFixed(1), ((233.9 * 9) / 16).toFixed(1));
+    assert.doesNotMatch(html, /ps-columns-stacked/);
+  });
+});
+
+suite("a chart too tight for its details", () => {
+  test("prints all its data labels where each fits, and none where one would not", () => {
+    const labelled = bar({ labels: true });
+    const wide = texts(renderBlock(labelled, context));
+    assert.ok(
+      ["120", "110", "98", "102", "143"].every((value) => wide.includes(value)),
+      String(wide),
+    );
+    // twelve categories of two series in a pie's narrowest column leave no room for a label of 3 digits
+    const many: ChartBlock = { ...labelled, data: "many" };
+    const rows = Array.from({ length: 12 }, (_, i) => [`M${String(i)}`, 101 + i, 203 + i, ""]);
+    const tight = { ...context, room: { ...DEFAULT_ROOM, width: 200 } };
+    const narrow = texts(
+      renderBlock(many, {
+        ...tight,
+        data: () => ({ columns: ["quarter", "opened", "closed", "note"], rows }),
+      }),
+    );
+    assert.ok(!narrow.includes("101") && !narrow.includes("214"), String(narrow));
+  });
+
+  test("prints no data labels on lines whose points at one category are less than a line apart", () => {
+    // a line a unit above the other: the axis spans a hundred units, a unit is less than a line
+    const lines = (closed: number) => {
+      const rows = [
+        ["Q1", 103, closed, ""],
+        ["Q2", 217, closed + 114, ""],
+      ];
+      const data = () => ({ columns: ["quarter", "opened", "closed", "note"], rows });
+      const chart = bar({ chart: "line", labels: true });
+      return texts(renderBlock(chart, { ...context, data }));
+    };
+    assert.ok(!lines(104).includes("217"), "close lines");
+    assert.ok(lines(13).includes("217") && lines(13).includes("127"), "lines far apart");
+  });
+
+  test("drops its legend where the plot with it would be lower than half the chart", () => {
+    const names = Array.from({ length: 8 }, (_, i) => `Series number ${String(i)}`);
+    const rows = [["Q1", ...names.map((_, i) => i + 1)]];
+    const data = () => ({ columns: ["quarter", ...names], rows });
+    const many = bar({ series: names.map((column) => ({ column })) });
+    const legend = (width: number) =>
+      texts(renderBlock(many, { ...context, data, room: { ...DEFAULT_ROOM, width } })).includes(
+        names[7] ?? "",
+      );
+    assert.equal(legend(DEFAULT_ROOM.width), true);
+    assert.equal(legend(180), false);
+  });
+});
+
+suite("columns too narrow for a block", () => {
+  test("stack, each column at the full width, with the warning columns-stacked at the block", () => {
+    const { html, warnings } = inColumns(bar(), 3);
+    assert.match(html, /<div class="ps-columns ps-columns-stacked">/);
+    assert.doesNotMatch(html, /grid-template-columns/);
+    assert.deepEqual(warnings, [{ code: "columns-stacked", path: "/columns/0/blocks/0" }]);
+    assert.deepEqual(
+      chartWidths(html).map((width) => width.toFixed(1)),
+      ["481.9", "481.9", "481.9"],
+    );
+  });
+
+  test("a pie or a gauge fits a third, a table of six columns no half", () => {
+    const pie: ChartBlock = {
+      type: "chart",
+      chart: "pie",
+      data: "quarters",
+      category: "quarter",
+      value: "opened",
+    };
+    assert.deepEqual(inColumns(pie, 3).warnings, []);
+    const six = { columns: ["a", "b", "c", "d", "e", "f"], rows: [[1, 2, 3, 4, 5, 6]] };
+    const table: ContentBlock = { type: "table", data: "six" };
+    const warnings: BlockWarning[] = [];
+    renderBlock(
+      {
+        type: "columns",
+        columns: [{ blocks: [{ type: "heading", text: "A" }] }, { blocks: [table] }],
+      },
+      {
+        ...context,
+        data: () => six,
+        warn: (warning) => warnings.push(warning),
+      },
+    );
+    assert.deepEqual(warnings, [{ code: "columns-stacked", path: "/columns/1/blocks/0" }]);
+  });
+});

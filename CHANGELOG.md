@@ -425,6 +425,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A chart in a column is drawn at the column's width instead of being scaled down, so its text
+  prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
+  only where all of them fit, and leaves out its legend where the plot would be lower than half
+  the chart. A columns block whose block needs a wider column than it has stacks its columns at
+  the full width; the [columns](https://pagestone.dev/reference/layout-blocks/#columns) page
+  names the width each block needs. The page header and number print at `font.size.small`,
+  7.5 pt, and `font.size.tiny` is gone ([#283](https://github.com/eizedev/pagestone/issues/283),
+  [#286](https://github.com/eizedev/pagestone/issues/286)).
 - The default chart colours have different hues and lightness, so neighbouring series stay apart
   for readers with a colour vision deficiency. Each line marks its points with its own shape, and
   the legend shows it; after the eighth series, lines are dashed and then dotted, so no two of the

@@ -22,7 +22,7 @@ function share(width: number | undefined, at: string): number {
 }
 
 /** The share of each column, checked: a wrong width fails before any block of the columns renders. */
-export const columnShares = (block: ColumnsBlock): number[] =>
+const columnShares = (block: ColumnsBlock): number[] =>
   block.columns.map((column, i) => share(column.width, `/columns/${String(i)}/width`));
 
 /** The place of the first block too wide for its column, or undefined when every block fits. */

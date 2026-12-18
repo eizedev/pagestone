@@ -4,13 +4,13 @@ import { categoryText } from "../formats.ts";
 import type { HeatmapChart } from "../spec.ts";
 import { textOn, type ChartTheme } from "../theme.ts";
 import { axisLabels, labelWidth } from "./labels.ts";
+import { valueLabelsFit } from "./value-labels.ts";
 import {
   base,
   categoryAxis,
   grid,
   LABEL_MARGIN,
   plotHeight,
-  valueLabelsFit,
   valueText,
   type Context,
   type EChartsOption,
