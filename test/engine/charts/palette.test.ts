@@ -6,11 +6,15 @@ import { suite, test } from "node:test";
 import { chartTheme, seriesColour, seriesMark } from "../../../src/engine/charts/theme.ts";
 import { CHART_LIMITS } from "../../../src/engine/charts/limits.ts";
 import { tokens } from "../../../src/engine/tokens/generated/default.ts";
-import { difference, VISIONS, type Vision } from "./colour-vision.ts";
+import { ciede2000, difference, VISIONS, type Vision } from "./colour-vision.ts";
 import { render } from "./fixtures.ts";
 import { elements } from "./svg-tree.ts";
 
 const theme = chartTheme(tokens);
+
+/** `n` different hex colours, for a design with more or fewer colours than the default one. */
+const colours = (n: number) =>
+  Array.from({ length: n }, (_, i) => `#${(i + 1).toString(16).padStart(6, "0")}`);
 
 /**
  * The least CIEDE2000 between any two default colours, per vision. About 10 reads as clearly
@@ -41,17 +45,25 @@ suite("default chart colours", () => {
     });
   }
 
-  test("no two series of a chart share colour, marker and dash, up to the most series", () => {
-    const looks = Array.from({ length: CHART_LIMITS.series }, (_, i) => {
-      const { symbol, round } = seriesMark(theme, i);
-      return `${seriesColour(theme, i)} ${symbol} ${String(round)}`;
-    });
-    assert.equal(new Set(looks).size, looks.length);
-    // and in the legend, which shows colour and marker only
-    assert.equal(
-      new Set(looks.map((look) => look.split(" ").slice(0, 2).join(" "))).size,
-      looks.length,
-    );
+  test("CIEDE2000 gives the published values", () => {
+    // pairs 1 to 3 of the test data of Sharma, Wu and Dalal (2005)
+    const pairs: [[number, number, number], [number, number, number], number][] = [
+      [[50, 2.6772, -79.7751], [50, 0, -82.7485], 2.0425],
+      [[50, 3.1571, -77.2803], [50, 0, -82.7485], 2.8615],
+      [[50, 2.8361, -74.02], [50, 0, -82.7485], 3.4412],
+    ];
+    for (const [a, b, expected] of pairs) assert.ok(Math.abs(ciede2000(a, b) - expected) < 1e-4);
+  });
+
+  test("series that share a colour differ in marker, up to the most series, with six colours or more", () => {
+    for (let count = 6; count <= CHART_LIMITS.series; count += 1) {
+      const design = { ...theme, series: theme.series.slice(0, 1).concat(colours(count - 1)) };
+      // the legend shows colour and marker only
+      const looks = Array.from({ length: CHART_LIMITS.series }, (_, i) => {
+        return `${seriesColour(design, i)} ${seriesMark(design, i).symbol}`;
+      });
+      assert.equal(new Set(looks).size, looks.length, `${String(count)} colours`);
+    }
   });
 
   test("a line of a later round of colours is dashed, then dotted", async () => {

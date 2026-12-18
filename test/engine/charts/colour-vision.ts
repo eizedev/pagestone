@@ -57,7 +57,7 @@ const hue = (b: number, a: number) => (Math.atan2(b, a) / RAD + 360) % 360;
 const seventh = (c: number) => Math.sqrt(c ** 7 / (c ** 7 + 25 ** 7));
 
 /** CIEDE2000 between two CIELAB colours. */
-function ciede2000([l1, a1, b1]: Vector, [l2, a2, b2]: Vector): number {
+export function ciede2000([l1, a1, b1]: Vector, [l2, a2, b2]: Vector): number {
   const g = 0.5 * (1 - seventh((Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2));
   const [p1, p2] = [(1 + g) * a1, (1 + g) * a2];
   const [c1, c2] = [Math.hypot(p1, b1), Math.hypot(p2, b2)];

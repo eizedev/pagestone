@@ -185,8 +185,23 @@ Titles, categories, series names and slice labels are printed as written. Markup
 `{name}` in a label shows as those characters and is never read as HTML or as an ECharts template.
 Control characters are dropped, a tab too; a line break starts a new line.
 
-A label longer than its room is shortened with an ellipsis. ECharts measures the room with the
-widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
+Every category, every row and column of a heatmap, and every series in the legend prints:
+
+| Where | A label's room | Lines |
+| --- | --- | --- |
+| Below the plot | the category's share of the plot's width | two |
+| Beside horizontal bars and heatmap rows | a quarter of the chart's width | two, one where a bar or row is too low |
+| In the legend | a third of the chart's width | one |
+| A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
+
+A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
+wider than its room is shortened with an ellipsis; a label of one such word alone breaks inside it. Two labels side by side keep half a line
+apart. The room
+is measured with the widths of the body font, Inter, as the PDF prints it; see [fonts](#fonts).
+Two different names that print as the same label fail the chart with `chart-labels-ambiguous` at
+the field that holds them, such as `category`, `x`, `y` or `series`: shorten them so they differ
+early on. At 480 points wide, six categories have room for about 15 characters on each line,
+fewer beside wide value labels.
 
 ## Numbers and dates
 
@@ -235,10 +250,12 @@ clearly in it, so a line chart does not rely on colour alone:
 - Each line marks its points with a shape, in turn a circle, a square, a triangle and a diamond.
   The legend shows each series with its colour and shape.
 - After the last colour, the colours start again. A line of the second round is dashed, of the
-  third dotted, and its shapes are shifted by one, so no two of the 24 series a chart may hold look
-  alike.
+  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
+  share colour and shape, in a design with six chart colours or more.
 - Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
   before it. A bar chart that needs more series apart takes a design with more chart colours.
+- A pie's slices take the colours in turn too. Each slice is labelled with its name, so a colour
+  that comes again is still told apart.
 
 ## Fonts
 
@@ -290,7 +307,7 @@ together, each chart's counted before it is drawn. Both are part of its
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error has a code and names the field and the limit, never a label or a value from the data:
-`chart-shape`, `chart-value`, `chart-label-too-long`, `chart-too-many-series`,
+`chart-shape`, `chart-value`, `chart-label-too-long`, `chart-labels-ambiguous`, `chart-too-many-series`,
 `chart-too-many-categories`, `chart-too-many-values`, `chart-option`, `chart-design` and
 `chart-output-too-large`. Its path is the block's place in the report; for `chart-design`, whose
 cause is the request's design, it is the first chart that read it. What the block itself

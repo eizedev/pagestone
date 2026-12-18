@@ -11,6 +11,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { plainNames } from "../src/engine/charts/echarts/plain-names.ts";
+import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const src = fileURLToPath(new URL("../src/", import.meta.url));
@@ -63,6 +64,37 @@ export const VENDORED: readonly {
   { from: "zrender/LICENSE", to: "dist/vendor/echarts/zrender-LICENSE" },
 ];
 
+/**
+ * The manifest of each carried library beside its files: its name, version and licence, from the
+ * installed devDependency. The server's started line reads the version (engine/version.ts), and
+ * SBOM tools and scanners such as Syft and Grype find the library by it, which they cannot in a
+ * minified file.
+ */
+function writeManifests(): void {
+  for (const name of BUNDLED_LIBRARIES) {
+    const installed = join(root, "node_modules", name, "package.json");
+    const { version, license } = JSON.parse(readFileSync(installed, "utf8")) as {
+      version: unknown;
+      license: unknown;
+    };
+    if (typeof version !== "string" || typeof license !== "string") {
+      throw new Error(`${installed} names no version or no licence as text`);
+    }
+    const description = `The build of ${name} that Pagestone carries; no package of its own.`;
+    const manifest = { name, version, license, description };
+    writeFileSync(
+      join(dist, "vendor", name, "package.json"),
+      `${JSON.stringify(manifest, null, 2)}\n`,
+    );
+  }
+}
+
+/** Every file the package carries from dependencies: the copied files and the manifests. */
+export const CARRIED: readonly string[] = [
+  ...VENDORED.map(({ to }) => to),
+  ...BUNDLED_LIBRARIES.map((name) => `dist/vendor/${name}/package.json`),
+];
+
 export function buildPackage(): void {
   rmSync(dist, { recursive: true, force: true });
   const tsc = releaseTsc([], "inherit");
@@ -77,6 +109,7 @@ export function buildPackage(): void {
     if (patch === undefined) cpSync(source, join(root, to));
     else writeFileSync(join(root, to), patch(readFileSync(source, "utf8")));
   }
+  writeManifests();
 }
 
 // Run as a script, not when another script imports it (scripts/doc-images.ts says why not
