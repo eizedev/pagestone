@@ -1,7 +1,7 @@
 // The jobs of the REST server (#32, docs/reference/rest-api.md#jobs): a render that runs without a
 // waiting connection. A job is created from a checked request, waits for a place to render like
-// every render (slots.ts), renders within jobs.timeoutMs, and keeps its PDF in the store for
-// jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
+// every render (slots.ts) with its request in the store, not in memory (#315), renders within
+// jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. Only its owner sees it: to anyone else every job answers as a job
 // that does not exist. What grows with the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes,
 // jobs.maxPerOwner); a new job past one gets 429 with Retry-After. Webhooks (#36) plug in through
 // `onFinished`. A job takes its turn in the wait list that is fair per caller, as its owner, but
@@ -99,10 +99,17 @@ export class Jobs {
       createdAt: this.#now(),
     };
     await this.#store.put(record);
+    try {
+      await this.#store.putRequest(record.id, sent);
+    } catch (error) {
+      // a job whose request was not kept was never created
+      await this.#store.remove(record.id);
+      throw error;
+    }
     const controller = new AbortController();
     this.#running.set(record.id, controller);
     // a run records its own failures; a store that fails while recording one leaves nothing to do
-    const run = this.#run(record, sent, controller.signal).catch(() => undefined);
+    const run = this.#run(record, controller.signal).catch(() => undefined);
     this.#runs.add(run);
     void run.then(() => this.#runs.delete(run));
     return record;
@@ -141,15 +148,21 @@ export class Jobs {
     }
   }
 
-  /** Runs a job to its end: waits for a place, renders, keeps the PDF, or records why not. */
-  async #run(record: JobRecord, sent: Sent, signal: AbortSignal): Promise<void> {
+  /**
+   * Runs a job to its end: waits for a place, takes its request from the store, renders, keeps the
+   * PDF, or records why not.
+   */
+  async #run(record: JobRecord, signal: AbortSignal): Promise<void> {
     let finished: JobRecord;
+    let sent: Sent | undefined;
     try {
       const release = await this.#renderer.slots.take(signal, {
         caller: record.owner,
         bounded: false,
       });
       try {
+        sent = await this.#store.takeRequest(record.id);
+        if (sent === undefined) throw new Error("The job's request is no longer in the store.");
         await this.#update(record.id, { state: "running", startedAt: this.#now() });
         const pdf = await renderNow(sent, this.#renderer, this.#settings.timeoutMs, signal);
         // a cancel that came as the render ended still wins
@@ -167,6 +180,8 @@ export class Jobs {
       );
     } finally {
       this.#running.delete(record.id);
+      // a job cancelled while it waited leaves no request behind
+      if (sent === undefined) await this.#store.takeRequest(record.id).catch(() => undefined);
     }
     this.#onFinished(finished);
   }

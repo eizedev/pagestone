@@ -388,6 +388,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A job that waits keeps its request as a file in `jobs.dir`, readable by the server's user only,
+  not in the server's memory. Up to `jobs.maxQueued` requests of `limits.requestBytes` could take
+  more memory than a small container has. The file is removed once the job starts to render or
+  ends ([#315](https://github.com/eizedev/pagestone/issues/315)).
 - A chart's value axis shows the fraction digits its steps need where the number format shows
   fewer, also on an axis that starts at zero and on stacked bars. With the default format, values
   from 0.001 to 0.002 now read in steps of 0.0005, where labels such as 0.001 repeated before

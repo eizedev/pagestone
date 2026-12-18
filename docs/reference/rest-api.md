@@ -239,7 +239,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   count. `limits.jobTimeoutMs` stays the limit of `/v1/render`.
 - **Time to live.** A finished job and its PDF are kept for `jobs.ttlMs`, 1 h by default, counted
   from its end. After that, every route of the job answers 404.
-- **Storage.** The PDFs are files in `jobs.dir`, readable by the server's user only. The server
+- **Storage.** The PDFs, and the request of each job that waits, are files in `jobs.dir`, readable
+  by the server's user only. A request's file is removed once its job starts to render or ends. The server
   creates the folder with mode 0700, and refuses to start on a folder that others may enter, since
   a listing would show the job ids. A `jobs.dir` belongs to one server: each removes the PDFs it
   finds there once it listens. Without `jobs.dir`, the server makes a new folder under the system's
