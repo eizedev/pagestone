@@ -120,7 +120,12 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
 
   const engine = createChromiumEngine({ launch: launchInto(trap) });
   await engine.start();
-  assert.equal(readdirSync(temp).length, 1);
+  // only this process's browser folder is left, named so a failure shows what else stayed
+  const ours = `${folderStart()}${String(process.pid)}-`;
+  assert.deepEqual(
+    readdirSync(temp).map((name) => (name.startsWith(ours) ? "ours" : name)),
+    ["ours"],
+  );
   await engine.close();
   assert.deepEqual(readdirSync(temp), []);
 });
