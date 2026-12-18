@@ -55,7 +55,9 @@ The [blocks page](../reference/blocks.md#chart) has an example with the data set
 - **Line and bar.** One category per row of the data set, in the order of the data, and one series
   per value column. Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty
   value is a gap: no bar, a break in the line. A line or bar chart with more than one series has a
-  legend.
+  legend. The value axis of bars and of a line with an area starts at zero, since their length
+  shows the value. A plain line's axis spans its values, so a change between values close together,
+  such as availability between 99.7 and 100 %, shows.
 - **Pie.** One slice per row, labelled with its category. A slice has no negative value. A pie
   labels each slice instead of a legend.
 - **Gauge.** The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by

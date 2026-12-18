@@ -13,6 +13,10 @@ All notable changes to Pagestone are listed here. The format follows
   with the request's design and stands in a section or a column. The print budget's new setting
   `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
   `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- A line chart's value axis spans its values, so values close together, such as availability
+  between 99.7 and 100 %, show how they change; bars and a line with an area keep zero. The `sla`
+  example shows availability per month as a line chart
+  ([#152](https://github.com/eizedev/pagestone/issues/152)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may

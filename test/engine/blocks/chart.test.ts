@@ -38,7 +38,31 @@ suite("charts of categories from columns of a data set", () => {
       assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
     }
   });
+});
 
+suite("the value axis and pies", () => {
+  test("a line's value axis spans its values; a bar's and an area's start at zero", () => {
+    const months: Table = {
+      columns: ["month", "uptime"],
+      rows: [
+        ["Jul", 99.95],
+        ["Aug", 99.71],
+        ["Sep", 99.98],
+      ],
+    };
+    const axis = (change: Partial<ChartBlock>) =>
+      texts(
+        renderBlock(bar({ category: "month", series: [{ column: "uptime" }], ...change }), {
+          ...context,
+          data: () => months,
+        }),
+      ).filter((text) => /^\d/.test(text ?? ""));
+    const line = axis({ chart: "line" });
+    assert.ok(!line.includes("0"), line.join(", "));
+    assert.ok(Number(line[0]) >= 99, line.join(", "));
+    assert.ok(axis({ chart: "bar" }).includes("0"));
+    assert.ok(axis({ chart: "line", area: true }).includes("0"));
+  });
   test("a pie: a slice per row, a date label in the block's date format", () => {
     const pie: Block = {
       type: "chart",
