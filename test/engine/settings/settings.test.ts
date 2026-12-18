@@ -170,6 +170,7 @@ suite("the server's settings", () => {
       host: "127.0.0.1",
       allowUnauthenticated: false,
       publicUrl: "",
+      allowedHosts: [],
       startPage: "on",
     });
     assert.equal(settingsWith().auth.tokens, null);

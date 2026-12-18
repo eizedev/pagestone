@@ -139,7 +139,7 @@ test("a refused body flows on for a moment after its answer, then the connection
       }),
     );
     socket.write(
-      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" +
+      "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n" +
         "Content-Length: 100000000\r\n\r\n" +
         "x".repeat(1000),
     );

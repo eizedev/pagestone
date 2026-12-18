@@ -9,6 +9,7 @@ import { JobTimeoutError, type Scope } from "../engine/index.ts";
 import { answerProblem, COMMON_HEADERS, json, REQUEST_ID } from "./answer.ts";
 import { authorize, refuseTokenInQuery, type SignIn } from "./auth/sign-in.ts";
 import { drain, readSent, type Sent } from "./body.ts";
+import { guardHeaders } from "./guard.ts";
 import { answerDocs, type DocsSite } from "./docs.ts";
 import type { Jobs } from "./jobs/jobs.ts";
 import { JOB_ROUTES } from "./jobs/routes.ts";
@@ -23,7 +24,7 @@ import { MCP_ROUTE } from "./mcp/route.ts";
 import { START_ROUTE } from "./start-page.ts";
 import type { Log } from "./log.ts";
 import { HttpProblem, problemOf, problemOfError } from "./problem.ts";
-import { notReadyBecause, type ReadyState } from "./readiness.ts";
+import { notReadyBecause, PROBES, type ReadyState } from "./readiness.ts";
 import { admit, check, render, type Renderer } from "./render.ts";
 import { logOnClose, scopeFields, scopeOf, type RequestScope, type Said } from "./requests.ts";
 import { answerServed, type Served } from "./schemas.ts";
@@ -88,13 +89,8 @@ export interface Route {
   readonly scope: Scope | "open";
   /** Methods that need no sign-in on a route with a scope, such as a redirect. */
   readonly open?: readonly string[];
-  /** A check of the request that runs before the sign-in and the body, such as its Host. */
-  readonly guard?: (message: IncomingMessage, routes: Routes) => void;
   readonly methods: Readonly<Partial<Record<"GET" | "POST" | "DELETE", Handler>>>;
 }
-
-/** The health probes, which write no log line. */
-const PROBES: ReadonlySet<string> = new Set(["/healthz", "/readyz"]);
 
 /**
  * What `work` makes of the request in the body, a render or a check, in the caller's turn. A
@@ -337,7 +333,8 @@ export async function handle(
   try {
     const { handler, id, probe: isProbe, route, open } = routeOf(message, routes, said);
     probe = isProbe;
-    route.guard?.(message, routes);
+    // a probe names the server as its platform reaches it, often by an address no setting knows
+    if (!isProbe) guardHeaders(message, routes);
     if (!open && route.scope !== "open") {
       const metadata = metadataUrlOf(message, routes);
       await authorize(message, routes.signIn, route.scope, said, metadata);

@@ -111,6 +111,7 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
 
 <!-- End of the written table. -->

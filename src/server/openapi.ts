@@ -19,6 +19,7 @@ import {
   type Paths,
 } from "./openapi-answers.ts";
 import { DOCS_PATHS } from "./docs.ts";
+import { PROBES } from "./readiness.ts";
 import { MCP_PATHS, openMcpPaths } from "./mcp/openapi.ts";
 import { schemaPaths } from "./schemas.ts";
 import { HEADER_ENTRIES } from "./warnings.ts";
@@ -140,16 +141,47 @@ const TOKEN_IN_ADDRESS = problem(
   "The address holds a token (access_token): request-syntax. A token goes in the Authorization header.",
 );
 
-/** `paths` with every operation changed by `change`. */
-function eachOperation(paths: Paths, change: (operation: Operation) => Operation): Paths {
+/** `paths` with every operation changed by `change`, which is told the operation's path. */
+function eachOperation(
+  paths: Paths,
+  change: (operation: Operation, path: string) => Operation,
+): Paths {
   return Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
       path,
       Object.fromEntries(
-        Object.entries(operations).map(([method, operation]) => [method, change(operation)]),
+        Object.entries(operations).map(([method, operation]) => [method, change(operation, path)]),
       ),
     ]),
   );
+}
+
+/** Why every route but the probes answers 403, besides its own reasons (guard.ts). */
+const HEADERS_REFUSED =
+  "The Host names no address of the server, or a browser page sent the request: host-refused, origin-refused.";
+
+/** The answers of an operation on `path`, with the 403 of the Host and Origin checks added. */
+function withGuard(responses: object, path: string): object {
+  if (PROBES.has(path)) return responses;
+  const own = (responses as Record<string, { description?: string } | undefined>)["403"];
+  const description =
+    own?.description === undefined ? HEADERS_REFUSED : `${own.description} Or: ${HEADERS_REFUSED}`;
+  return { ...responses, "403": { ...problem(description) } };
+}
+
+/**
+ * The operation on `path` with what every route answers: a token in the address with 400, a method
+ * it does not take with 405, and, but on the probes, a foreign Host or an Origin with 403.
+ */
+function withCommonAnswers(operation: Operation, path: string): Operation {
+  return {
+    ...operation,
+    responses: {
+      "400": TOKEN_IN_ADDRESS,
+      ...withGuard(operation.responses, path),
+      "405": WRONG_METHOD,
+    },
+  };
 }
 
 /** The name of the token's security scheme. */
@@ -226,11 +258,7 @@ export function openApiDocument(
         ...openMcpPaths(signIn?.issuers === true, startPage),
         ...(webhooks ? WEBHOOK_KEY_PATHS : {}),
       },
-      // every route answers a token in the address with 400, a method it does not take with 405
-      (operation) => ({
-        ...operation,
-        responses: { "400": TOKEN_IN_ADDRESS, ...operation.responses, "405": WRONG_METHOD },
-      }),
+      withCommonAnswers,
     ),
     components: {
       schemas: { Problem: PROBLEM, Job: JOB },

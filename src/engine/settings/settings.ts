@@ -204,7 +204,12 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
 };
 
 /** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
-const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =>
+const names = (
+  key: string,
+  of: NamesSetting["of"],
+  max: number,
+  docs = WEBHOOK_DOCS,
+): NamesSetting =>
   Object.freeze({
     kind: "names",
     key,
@@ -212,7 +217,7 @@ const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =
     default: Object.freeze([]),
     of,
     max,
-    docs: WEBHOOK_DOCS,
+    docs,
   });
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
@@ -283,6 +288,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: "",
     docs: SERVER_DOCS,
   }),
+  names("server.allowedHosts", "host", MAX_ALLOWED_HOSTS, "reference/rest-api.md#host-and-origin"),
   choice(
     "server.startPage",
     ["on", "off"],
