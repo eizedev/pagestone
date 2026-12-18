@@ -245,8 +245,8 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
   folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
   server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
-  makes a new folder under the system's temporary folder at each start and removes it when it stops;
-  a server that is killed leaves it behind, with the requests of the jobs that waited. In a
+  makes a new folder under the system's temporary folder at each start and removes it when it stops.
+  A server that is killed leaves it behind, with the requests of the jobs that waited. In a
   container, give `jobs.dir` a volume of its own with mode 0700, owned by the server's user; on
   Kubernetes, an init container can run `chmod 700` on it.
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
