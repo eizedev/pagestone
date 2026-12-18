@@ -132,6 +132,11 @@ that switch too.
   once, also in the middle of printing. Loading a document into the print page has a limit of its
   own, 30 seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails
   with `launch` after that.
+- When Chromium does not start, the jobs of the next second fail at once with the same `launch`
+  error, without starting it again. The wait doubles with each failure in a row, up to a minute,
+  so a host that was fixed, such as one where the browser was installed, prints again within a
+  minute. A browser the start check refused stays refused: jobs fail with `unsafe` until the
+  process restarts.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
 - When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
   crashed page costs only its job, and the shared browser prints on; after a crashed browser, the

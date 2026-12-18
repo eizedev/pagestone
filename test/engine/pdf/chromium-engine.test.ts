@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type LaunchOptions } from "playwright-core";
 import { createChromiumEngine } from "../../../src/engine/index.ts";
+import { FIRST_WAIT_MS, LONGEST_WAIT_MS } from "../../../src/engine/pdf/chromium/start-failures.ts";
 import {
   BACKGROUND_SERVICES_OFF,
   commandLine,
@@ -98,16 +99,23 @@ suite("close", () => {
 
 /**
  * Starts an engine whose launcher changes the engine's options, and checks that the engine refuses
- * the browser for every job and closes it.
+ * the browser and closes it, and that ten more jobs, also an hour later, fail with the same error
+ * without starting another browser.
  */
 async function refusesLaunch(change: (options: LaunchOptions) => LaunchOptions): Promise<void> {
   const launched: Browser[] = [];
+  let now = 0;
   const engine = createChromiumEngine({
     launch: (options) => launchInto(trap, launched)(change(options)),
+    now: () => now,
   });
   await rejectsWith(engine.start(), "unsafe");
-  await rejectsWith(engine.print(DOCUMENT), "unsafe");
-  assert.ok(launched.length > 0 && launched.every((browser) => !browser.isConnected()));
+  for (let job = 0; job < 10; job += 1) {
+    now += 6 * 60_000;
+    await rejectsWith(engine.print(DOCUMENT), "unsafe");
+  }
+  assert.equal(launched.length, 1);
+  assert.equal(launched[0]?.isConnected(), false);
   await engine.close();
 }
 
@@ -152,6 +160,74 @@ suite("the check at start", () => {
       chromium.launch({ ...options, executablePath: join(tmpdir(), "no-chromium-here") });
     const engine = createChromiumEngine({ launch: missing });
     await rejectsWith(engine.start(), "launch");
+    await engine.close();
+  });
+});
+
+suite("a browser that does not start", () => {
+  /** An engine whose launcher always fails, how often it was called, and its clock. */
+  function brokenEngine() {
+    const state = { launches: 0, now: 0 };
+    const engine = createChromiumEngine({
+      launch: () => {
+        state.launches += 1;
+        return Promise.reject(new Error("no browser here"));
+      },
+      now: () => state.now,
+    });
+    return { engine, state };
+  }
+
+  test("ten jobs start it once, and fail at once with the same error", async () => {
+    const { engine, state } = brokenEngine();
+    const errors: unknown[] = [];
+    for (let job = 0; job < 10; job += 1) {
+      await rejectsWith(
+        engine.print(DOCUMENT).catch((error: unknown) => {
+          errors.push(error);
+          throw error;
+        }),
+        "launch",
+      );
+    }
+    assert.equal(state.launches, 1);
+    assert.equal(new Set(errors).size, 1);
+    await engine.close();
+  });
+
+  test("the wait doubles with each failure in a row, up to a minute", async () => {
+    const { engine, state } = brokenEngine();
+    const waits: number[] = [];
+    let since = 0;
+    for (let failure = 0; failure < 9; failure += 1) {
+      await rejectsWith(engine.print(DOCUMENT), "launch");
+      // the job a millisecond before the wait ends fails without a start
+      const launches = state.launches;
+      const wait = Math.min(FIRST_WAIT_MS * 2 ** failure, LONGEST_WAIT_MS);
+      state.now = since + wait - 1;
+      await rejectsWith(engine.print(DOCUMENT), "launch");
+      assert.equal(state.launches, launches);
+      state.now = since + wait;
+      since = state.now;
+      waits.push(wait);
+    }
+    assert.equal(state.launches, 9);
+    assert.equal(waits.at(-1), LONGEST_WAIT_MS);
+    await engine.close();
+  });
+
+  test("a browser that starts again ends the wait", async () => {
+    let broken = true;
+    let now = 0;
+    const engine = createChromiumEngine({
+      launch: (options) =>
+        broken ? Promise.reject(new Error("no browser")) : launchInto(trap)(options),
+      now: () => now,
+    });
+    await rejectsWith(engine.print(DOCUMENT), "launch");
+    broken = false;
+    now += FIRST_WAIT_MS;
+    assert.ok(isPdf(await engine.print(DOCUMENT)));
     await engine.close();
   });
 });
