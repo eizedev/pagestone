@@ -103,7 +103,8 @@ test("the folder of a browser whose Node.js was killed is removed at the next st
     once(child, "exit").then(() => assert.fail("the process ended before its browser started")),
   ])) as [Buffer];
   const browserId = Number(said.toString());
-  assert.ok(Number.isInteger(browserId) && browserId > 0);
+  // never 1 or less: a kill of group -1 would reach every process of the user
+  assert.ok(Number.isInteger(browserId) && browserId > 1);
   child.kill("SIGKILL");
   await once(child, "exit");
   try {
