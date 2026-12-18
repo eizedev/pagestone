@@ -3,7 +3,7 @@ import type { BarSeriesOption, LineSeriesOption } from "echarts/charts";
 import { categoryText } from "../formats.ts";
 import { CHART_VALUE_MIN } from "../limits.ts";
 import type { BarChart, LineChart } from "../spec.ts";
-import { outline, seriesColour, textOn } from "../theme.ts";
+import { outline, seriesColour, seriesMark, textOn } from "../theme.ts";
 import { axisLabels, labelWidth, type AxisLabels } from "./labels.ts";
 import {
   base,
@@ -23,19 +23,27 @@ import {
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
 
+/** The line of each round of colours: solid, then dashed, then dotted, then solid again. */
+const DASHES = ["solid", "dashed", "dotted"] as const;
+
 function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): LineSeriesOption[] {
   const { theme } = ctx;
   return chart.series.map((series, i) => {
     const colour = seriesColour(theme, i);
+    const { symbol, round } = seriesMark(theme, i);
     return {
       type: "line",
       name: names[i] ?? series.name,
       data: [...series.values],
       silent: true,
-      symbol: "circle",
+      symbol,
       symbolSize: theme.gap.small * 1.5,
       showSymbol: chart.categories.length <= MOST_POINTS_SHOWN,
-      lineStyle: { color: colour, width: theme.stroke.strong },
+      lineStyle: {
+        color: colour,
+        width: theme.stroke.strong,
+        type: DASHES[round % DASHES.length] ?? "solid",
+      },
       itemStyle: { color: colour, ...outline(theme, colour) },
       ...(chart.area ? { areaStyle: { color: colour, opacity: 0.15 } } : {}),
       label: {
@@ -187,6 +195,16 @@ function categoryLabels(
   );
 }
 
+/**
+ * The legend's items: for a line chart each with the marker of its points, whose shape tells apart
+ * series that share a colour; for bars the legend's swatch.
+ */
+function legendItems(ctx: Context, chart: LineChart | BarChart, names: readonly string[]) {
+  return names.map((name, i) =>
+    chart.type === "line" ? { name, icon: seriesMark(ctx.theme, i).symbol } : { name },
+  );
+}
+
 /** The option of a line or a bar chart. A single series needs no legend. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = legendNames(
@@ -206,7 +224,7 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows),
-    ...(rows > 0 ? { legend: legend(ctx) } : {}),
+    ...(rows > 0 ? { legend: { ...legend(ctx), data: legendItems(ctx, chart, names) } } : {}),
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? values : categories,
     yAxis: horizontal ? { ...categories, inverse: true } : values,
