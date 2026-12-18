@@ -30,7 +30,7 @@ export const JOB: object = {
       required: PROBLEM.required.filter((field) => field !== "requestId"),
     },
   },
-} as const;
+};
 
 /** A status answer of a job. */
 const jobAnswer = (description: string) => ({

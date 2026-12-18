@@ -273,6 +273,5 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
 document of these routes, their bodies and every status they answer with. With sign-in, it names
 the token each route needs and the answers 401 and 403. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
-branding setting `schemaBaseUrl`. The server does not serve the schemas yet
-([#39](https://github.com/eizedev/pagestone/issues/39)); they are published with the
-[schemas](schemas.md).
+branding setting `schemaBaseUrl`; the server serves the schemas itself
+([the schemas](#the-schemas)).

@@ -120,8 +120,10 @@ Errors are [Problem Details](rest-api.md#answers) with the `WWW-Authenticate` he
 | A valid token without the scope the route needs | 403 | `insufficient-scope`, with the scope in `scope` | `Bearer error="insufficient_scope", scope="render"` |
 | A token in the address | 400 | `request-syntax` | `Bearer error="invalid_request"` |
 
-An expired token gets the same answer as an unknown one, so the answer does not tell whether a
-guessed token once existed. Neither the answer nor the server's log ever holds the token or its hash.
+A token in the address is refused first, on every route. Then a path that does not exist answers
+404 and a wrong method 405, with or without a token; 401 and 403 come only on a route that exists
+and takes the method. An expired token gets the same answer as an unknown one, so the answer does
+not tell whether a guessed token once existed. Neither the answer nor the server's log ever holds the token or its hash.
 The line of each request names the token's `name` in its field `token`
 ([operations and logs](operations.md)).
 
