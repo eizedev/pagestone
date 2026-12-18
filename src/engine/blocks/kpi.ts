@@ -1,8 +1,9 @@
 // A key figure block as HTML: the label, the value and, with a target, the target and the
 // deviation from it. The deviation is computed exactly (decimal/decimal.ts), so 99.95 against 99.9
-// shows +0.05, never +0.04999999. Whether the target is met shows twice: in colour, as a bar, and
-// without colour, as a check or a cross after the deviation (blocks.css), so it reads in black and
-// white too. The deviation's sign says only the direction, which means a miss only with `better`.
+// shows +0.05, never +0.04999999. Whether the target is met shows twice: in colour, as the triangle
+// before the deviation that points its way, and without colour, as a check or a cross after it
+// (blocks.css), so it reads in black and white too. The deviation's sign and the triangle say only
+// the direction, which means a miss only with `better`.
 import { compareDecimal, subtractDecimal, type Decimal } from "../decimal/decimal.ts";
 import { markup, type Html } from "../html/html.ts";
 import type { KpiBlock } from "../schema/types.ts";
@@ -28,6 +29,10 @@ export function renderKpi(block: KpiBlock, context: BlockContext): Html {
   // zero has none
   const exact = difference.units === 0n;
   const deviation = exact ? show(difference) : signed(difference);
-  const line = markup`<div class="ps-kpi-target">${block.target.label} ${show(target)} <span class="ps-kpi-deviation">${deviation}<span class="ps-kpi-mark"></span></span></div>`;
+  // an exact zero has no direction, so no triangle
+  const arrow = exact
+    ? ""
+    : markup`<span class="ps-kpi-arrow ps-kpi-${difference.units > 0n ? "up" : "down"}"></span>`;
+  const line = markup`<div class="ps-kpi-status"><span class="ps-kpi-deviation">${arrow}${deviation}<span class="ps-kpi-mark"></span></span> <span class="ps-kpi-target">${block.target.label} ${show(target)}</span></div>`;
   return markup`<div class="ps-kpi ps-kpi-${state}">${head}${line}</div>`;
 }

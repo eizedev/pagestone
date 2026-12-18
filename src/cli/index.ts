@@ -1,13 +1,15 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
-// `install-browser` installs the print browser once, `token new`
-// makes an API token for the REST server, and `mcp` serves the MCP tools over standard input and output. The operator's branding comes from the
-// PAGESTONE_BRANDING_ variables (docs/reference/branding.md): its name, links and support line.
+// `install-browser` installs the print browser once, `explain` prints what a code means, `token
+// new` makes an API token for the REST server, and `mcp` serves the MCP tools over standard input
+// and output. The operator's branding comes from the PAGESTONE_BRANDING_ variables
+// (docs/reference/branding.md): its name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
+import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
 import { installBrowser } from "./browser.ts";
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
@@ -56,6 +58,7 @@ const OPTIONS = {
     "dry-run": { type: "boolean" },
     check: { type: "boolean" },
   },
+  explain: COMMON,
   token: {
     ...COMMON,
     name: { type: "string" },
@@ -157,6 +160,11 @@ async function run(
       throw usageError('The command is "token new".', usage);
     }
     return tokenNew(values as TokenOptions, io);
+  }
+  if (command === "explain") {
+    if (positionals.length !== 1) throw usageError("Give one code.", usage);
+    io.stdout.write(explainText(positionals[0] ?? "", values.json === true, branding));
+    return EXIT_CODES.ok;
   }
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);

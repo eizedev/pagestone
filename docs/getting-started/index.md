@@ -23,7 +23,8 @@ The [milestones](https://github.com/eizedev/pagestone/milestones) show when each
 
 Pagestone prints where it can. What prints but looks poor, such as a chart that had to skip axis
 labels, comes as a warning beside the PDF. Only what cannot print as sent fails, with a code. The
-[problems](../reference/problems.md) page lists every code with what to do.
+[problems](../reference/problems.md) page lists every code with what to do, and
+`pagestone explain <code>` prints the same.
 
 - **At your desk.** Check a request first with `pagestone validate request.json`, then render it.
   Read the warnings on standard error: each names its code, its place in the request and what to
@@ -32,6 +33,8 @@ labels, comes as a warning beside the PDF. Only what cannot print as sent fails,
   `warning`, so a render with warnings fails with exit code 1 instead of printing. Use `--json` for
   output a program reads, a [webhook](../reference/webhooks.md) for jobs, and the codes on the
   [log line](../reference/operations.md#lines) for alerts.
+- **From an AI client.** The [MCP tools](../reference/mcp.md#warnings) put the warnings first in
+  their result and ask the model to tell the user before the PDF is used.
 
 ## What it takes on disk
 

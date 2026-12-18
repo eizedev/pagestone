@@ -1,7 +1,7 @@
 // What the print tests watch with: a trap server that records every connection Chromium makes, a
 // launcher that sends all of Chromium's traffic to it, a reader for what a PDF holds, and a document
 // that is slow to print with a wait for what happens while it prints, a browser whose pages navigate
-// after they load, and the check of an engine's error.
+// after they load, the check of an engine's error, and an engine whose start fits a loaded machine.
 //
 // The trap listens on 127.0.0.1. Chromium reaches it in two ways: directly, for an address on the
 // loopback interface, and as its proxy, for every other address. So a request to a cloud metadata
@@ -14,7 +14,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, BrowserContext } from "playwright-core";
 import { chromium } from "playwright-core";
-import { PdfEngineError } from "../../../src/engine/index.ts";
+import {
+  createChromiumEngine,
+  PdfEngineError,
+  type ChromiumEngineOptions,
+} from "../../../src/engine/index.ts";
 import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
 
 export interface Trap {
@@ -142,4 +146,20 @@ export async function rejectsWith(promise: Promise<unknown>, code: string): Prom
     assert.equal(error.code, code);
     return true;
   });
+}
+
+/**
+ * How long a test's browser may take to start. npm test runs the test files in parallel, and many
+ * of them start browsers; on a loaded machine a start has taken longer than the engine's default of
+ * 30 s, and then failed with launch instead of what the test checks. The limit holds per start; in
+ * a test with one start it leaves the runner's 60 s per test room for the check, the close and the
+ * removal of the browser's folder.
+ */
+const LOADED_START_MS = 45_000;
+
+/** A Chromium engine with `options`, whose browser start fits a loaded machine. */
+export function testEngine(
+  options: ChromiumEngineOptions,
+): ReturnType<typeof createChromiumEngine> {
+  return createChromiumEngine({ startTimeoutMs: LOADED_START_MS, ...options });
 }

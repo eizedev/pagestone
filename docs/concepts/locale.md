@@ -63,13 +63,14 @@ Every value given is checked, also one that a step before it makes unused. A val
 use is an error with a code, never skipped. So is a field the settings do not have, such as
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
 Validation of a request reports each refused field at its path, such as `/locale/tag`, with a
-hint. A tag or a time zone Pagestone cannot use has one of these codes:
+hint. A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
+([problems](../reference/problems.md#the-request)):
 
-| Code | Refused |
-| --- | --- |
-| `locale` | a tag that is not a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag, a tag with an extension (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), and a language without locale data, such as `xx` or `und` |
-| `time-zone` | a time zone that is neither an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or `UTC`, nor a fixed offset such as `+01:00` |
-
+- A tag is a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag without an extension
+  (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), of a language with locale data; `xx` and
+  `und` have none.
+- A time zone is an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or
+  `UTC`, or a fixed offset such as `+01:00`.
 - A tag Node.js has no data for would quietly format in the machine's locale. That is why
   Pagestone refuses it.
 - A region or variant without data of its own falls back to its language, as BCP 47 lookup does:

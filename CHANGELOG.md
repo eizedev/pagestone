@@ -20,9 +20,22 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
+  Chinese ones. It says how many, never which, and its hint says that a font of the machine may
+  still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
+- The MCP tools put a report's warnings first in their text, one line each with code, place and
+  hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
+  tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
+  warnings too ([#383](https://github.com/eizedev/pagestone/issues/383)).
+- `pagestone explain <code>` prints a code's entry of the problems page: its level, what happened,
+  what to do, an example where one helps and the docs link, with `--json` as one object. A name
+  that is no code fails with `code-unknown` and names the nearest codes
+  ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
+  instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
+  [#392](https://github.com/eizedev/pagestone/issues/392)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -194,6 +207,9 @@ All notable changes to Pagestone are listed here. The format follows
   in the image starts only when `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`; the Compose
   file sets it and publishes the port on the host's loopback only
   ([#31](https://github.com/eizedev/pagestone/issues/31)).
+  The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
+  as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
+  ([#276](https://github.com/eizedev/pagestone/issues/276)).
 - Each release publishes the container image as `ghcr.io/eizedev/pagestone`, with provenance and
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
@@ -205,9 +221,13 @@ All notable changes to Pagestone are listed here. The format follows
   and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
   limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
   ([#231](https://github.com/eizedev/pagestone/issues/231)).
-- A key figure with a target marks it met with a check and missed with a cross after the deviation.
-  They are drawn in the text colour beside the coloured bar, so the state reads in black and white
-  and without telling colours apart ([#96](https://github.com/eizedev/pagestone/issues/96)).
+- A key figure with a target shows its state at the value. A triangle in `status.ok` or
+  `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
+  target met or missed. The check and the cross are drawn in the text colour, so the state reads
+  in black and white and without telling colours apart. The block has a thin border and no
+  coloured edge. Its status line is `.ps-kpi-status`, with `.ps-kpi-arrow`, `.ps-kpi-deviation` and
+  `.ps-kpi-target` for the target alone ([#96](https://github.com/eizedev/pagestone/issues/96),
+  [#377](https://github.com/eizedev/pagestone/issues/377)).
 - The [chart block](https://pagestone.dev/reference/blocks/#chart): a line, bar, pie, gauge or
   heatmap chart of columns of a named data set, one row per category, slice or cell. It is drawn
   with the request's design and stands in a section or a column. The print budget's new setting
@@ -479,6 +499,10 @@ All notable changes to Pagestone are listed here. The format follows
   the lowest positive ones. A missing cell prints with an outline and a dash, so
   it no longer looks like the lowest value or the page
   ([#294](https://github.com/eizedev/pagestone/issues/294)).
+- The fonts section names the scripts the bundled fonts cover. A character none of them has, such
+  as a Chinese one, prints in a font of the machine, and in the container image as a missing-glyph
+  sign; the image check makes sure
+  ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
   chart Pagestone builds from it: `Row 3: The value must be a number from ...` at
   `/series/1/column`, not `series 2, value 3` at the block. A heatmap cell given twice names both
