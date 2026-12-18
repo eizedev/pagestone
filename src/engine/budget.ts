@@ -59,6 +59,14 @@ export interface PrintBudget {
    */
   readonly charts: number;
   /**
+   * The most values all charts draw together (charts/spec.ts), counted before ECharts draws each.
+   * ECharts lays a chart out in one call that no timeout stops, and the SVG check then reads its
+   * SVG; both take time that grows with the values. On a laptop, a chart at its own limit of
+   * 10,000 values became about 4 MiB of SVG and took about 3 s to draw and check, as long as
+   * `totalSvgBytes` allows for drawings.
+   */
+  readonly chartValues: number;
+  /**
    * The most drawing cost of all SVG blocks together, in the unit of svg/limits.ts: an element
    * drawn once, more for a filter, a mask or a pattern. Not measured in the container yet: one
    * drawing at its own limit of 50,000 took Chromium about 0.2 GB to print on a laptop, so two
@@ -84,6 +92,7 @@ export const PRINT_BUDGET: PrintBudget = Object.freeze({
   totalImageBytes: 16 * 1024 * 1024,
   diagrams: 20,
   charts: 20,
+  chartValues: 10_000,
   drawingCost: 100_000,
   totalSvgBytes: 4 * 1024 * 1024,
 });
@@ -104,6 +113,7 @@ const COUNTS: Record<BudgetSetting, string> = {
   totalImageBytes: "image bytes",
   diagrams: "diagrams",
   charts: "charts",
+  chartValues: "chart values",
   drawingCost: "units of drawing cost",
   totalSvgBytes: "bytes of SVG",
 };
@@ -164,7 +174,8 @@ export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
  * diagram or a chart one of those (blocks/render.ts names each block type's count, so a new type cannot
  * leave it out), and an image block its pixels and bytes, an SVG block its bytes before the check
  * and its drawing cost once the check has weighed it (blocks/image/image.ts). A diagram counts
- * its drawn SVG's bytes before the check too (diagram/diagram-block.ts).
+ * its drawn SVG's bytes before the check too (diagram/diagram-block.ts), and a chart its values
+ * before ECharts draws it (charts/echarts/renderer.ts).
  */
 export interface BudgetCounter {
   /** Counts `amount` against the limit; throws ReportTooLargeError once the total is over it. */
@@ -185,6 +196,7 @@ export function budgetCounter(budget: PrintBudget): BudgetCounter {
     totalImageBytes: 0,
     diagrams: 0,
     charts: 0,
+    chartValues: 0,
     drawingCost: 0,
     totalSvgBytes: 0,
   };

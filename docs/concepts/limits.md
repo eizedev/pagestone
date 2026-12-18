@@ -27,6 +27,7 @@ There are two layers:
 | `totalImageBytes` | 16,777,216 | the bytes (16 MiB) of all PNG and JPEG images of the report, each image's file |
 | `diagrams` | 20 | the diagram blocks of the report |
 | `charts` | 20 | the chart blocks of the report |
+| `chartValues` | 10,000 | the values all charts of the report draw: series times categories, heatmap cells, pie slices, a gauge's one value |
 | `drawingCost` | 100,000 | the [drawing cost](svg.md#drawing-cost) of all SVG blocks of the report |
 | `totalSvgBytes` | 4,194,304 | the UTF-8 bytes of all SVG blocks and drawn diagrams of the report, 4 MiB |
 
@@ -88,6 +89,15 @@ There are two layers:
   raises that limit past 4 MiB raises this one with it. The counts of images and diagrams bound how
   many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
   bytes count once.
+- **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
+  profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs too.
+  Both take time that grows with the values the chart draws. So the values of all charts add up,
+  each chart counted after its [own limits](charts.md#limits) and before ECharts draws it. On a
+  laptop, a bar chart and a heatmap at the limit of one chart, 10,000 values with their labels,
+  each became about 4 MiB of SVG. Each took about 0.3 to 0.75 seconds to draw and 1.7 to 2.4
+  seconds to check, about 0.4 to 0.6 seconds per MiB. So 10,000 values take about 3 seconds, as
+  long as the 4 MiB of SVG bytes allow for drawings. They are also far more values than a page
+  shows readably.
 
 ## Where the defaults come from
 
