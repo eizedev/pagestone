@@ -55,7 +55,7 @@ export const CHART_FIELDS = {
 type Fields = typeof CHART_FIELDS;
 type Needs<T extends keyof Fields> = Fields[T]["needs"];
 /** The fields a chart type does not take. */
-export type Refused<T extends keyof Fields> = Exclude<
+type Refused<T extends keyof Fields> = Exclude<
   ChartField,
   Needs<T>[number] | Fields[T]["may"][number]
 >;
@@ -140,6 +140,7 @@ const block = object(
 
 export const chart = {
   ...block,
+  // one rule per entry of CHART_FIELDS; chart-fields.test.ts fails for a chart type without one
   allOf: [
     fieldRule("line"),
     fieldRule("bar"),
