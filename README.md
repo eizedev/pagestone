@@ -7,19 +7,30 @@
 
 <h3 align="center">Data in. Branded PDF out.</h3>
 
-Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design
-tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts,
-sandboxed headless Chromium. MIT.
+Self-hosted report engine: send your content (data, text and pictures), a description of the
+report and, if you like, your design, and get back a branded multi-page PDF. It runs on your
+server, and you call it by REST, the command line or MCP. MIT.
 
-Pagestone works offline (the container image needs no download), phones home to nobody, and the
+Pagestone works offline (the container image needs no download), [connects only where its operator says](docs/network-requests.md), and the
 service and its PDFs take your name and design instead of its own.
 It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
+
+How a report is made:
 
 <picture>
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.">
+  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
+</picture>
+
+A page of the PDF, and where each part comes from: the content is made of [blocks](docs/reference/blocks.md) of your report, the look comes from your design.
+
+<picture>
+  <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/page-narrow-dark.svg">
+  <source media="(max-width: 860px)" srcset="docs/images/page-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.svg">
+  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
 </picture>
 
 ## Status
