@@ -9,6 +9,7 @@ import {
   type ColumnType,
   type DataErrorCode,
 } from "../../../src/engine/index.ts";
+import { cpuTime } from "../cpu-time.ts";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -49,10 +50,11 @@ suite("fields", () => {
   });
 
   test("many empty lines take linear time", () => {
-    const started = performance.now();
-    const table = csvReader.read("a\n" + "\n".repeat(99_000) + "x\n");
+    const { result: table, ms } = cpuTime(() =>
+      csvReader.read("a\n" + "\n".repeat(99_000) + "x\n"),
+    );
     assert.equal(table.rows.length, 99_001);
-    assert.ok(performance.now() - started < 1000, "read 99,000 empty lines in under a second");
+    assert.ok(ms < 1000, "read 99,000 empty lines in under a second");
   });
 
   test("values keep their spaces", () => {

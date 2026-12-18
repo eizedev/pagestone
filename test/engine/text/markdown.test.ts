@@ -5,6 +5,7 @@ import { suite, test } from "node:test";
 import { parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 import { TEXT_LIMITS, type TextLimits } from "../../../src/engine/text/limits.ts";
 import { markdownToHtml } from "../../../src/engine/text/markdown.ts";
+import { cpuTime } from "../cpu-time.ts";
 
 // the elements CommonMark with tables and strikethrough produces; nothing else comes from Markdown
 const MARKDOWN_ELEMENTS = new Set(
@@ -105,9 +106,10 @@ suite("limits", () => {
       [tables, "text-table-too-large"],
       [references, "text-output-too-large"],
     ] as const) {
-      const started = performance.now();
-      assert.throws(() => render(source), { code });
-      assert.ok(performance.now() - started < 2000, code);
+      const { ms } = cpuTime(() => {
+        assert.throws(() => render(source), { code });
+      });
+      assert.ok(ms < 2000, code);
     }
   });
 });
