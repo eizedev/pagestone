@@ -146,6 +146,10 @@ export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
       fontSize: theme.size.label,
       margin: LABEL_MARGIN,
       interval,
+      // the first label always prints, and on an axis of every label the last too: their place
+      // is kept free by axisLabels, so ECharts must not drop them as touching
+      showMinLabel: true,
+      ...(interval === 0 ? { showMaxLabel: true } : {}),
     },
   };
 }

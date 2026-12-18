@@ -127,11 +127,18 @@ function leastWidth(name: string, size: number): number {
   return textWidth(least, size, "regular");
 }
 
+/** The room per category along a dense axis, less the half label that sticks out at each end. */
+function spacing(room: AxisRoom, count: number, need: number): number {
+  const along = room.band * count - (room.stacked ? 0 : need);
+  return Math.max(along, 0) / count;
+}
+
 /**
- * The labels of `names` on an axis with `room`, at `size`. Where each label has room for its
- * least, each prints, wrapped to at most two lines, one beside a bar too low for two. Where it
- * has not, the axis is dense: every k-th label prints in full on one line, up to `side` wide, k
- * as small as keeps them apart. A ChartError at `path` when two printed labels look the same.
+ * The labels of `names` on an axis with `room`, at `size`, with a gap of half a line between two.
+ * Where each label has room for its least, each prints, wrapped to at most two lines, one beside a
+ * bar too low for two. Where it has not, the axis is dense: every k-th label prints from the first,
+ * on one line, in full where its k categories hold it and at least `side` wide, k as small as keeps
+ * them a line apart. A ChartError at `path` when two printed labels look the same.
  */
 export function axisLabels(
   names: readonly string[],
@@ -140,16 +147,22 @@ export function axisLabels(
   path: string,
 ): AxisLabels {
   const line = lineHeight(size);
+  const room1 = room.band - size / 2;
   const least = room.stacked ? line : Math.max(0, ...names.map((name) => leastWidth(name, size)));
-  if (room.band >= least) {
-    const width = room.stacked ? room.side : room.band;
-    const lines = room.stacked ? Math.min(2, Math.floor(room.band / line)) : 2;
+  if (room1 >= least) {
+    const width = room.stacked ? room.side : room1;
+    const lines = room.stacked ? Math.min(2, Math.floor(room1 / line)) : 2;
     const shown = names.map((name) => fitLabel(name, width, size, lines));
     return { labels: distinctLabels(names, shown, path), interval: 0 };
   }
-  const shown = names.map((name) => fitLabel(name, room.side, size, 1));
-  // a label and a gap of half a line between two of them
-  const need = room.stacked ? line : Math.max(...shown.map((label) => labelWidth(label, size)));
-  const every = Math.ceil((need + size / 2) / room.band);
+  const count = Math.max(names.length, 1);
+  const first = names.map((name) => fitLabel(name, room.side, size, 1));
+  const need = room.stacked ? line : Math.max(...first.map((label) => labelWidth(label, size)));
+  const each = spacing(room, count, need);
+  const every = each > 0 ? Math.min(Math.ceil((need + size) / each), count) : count;
+  // across the axis, a k-th label may take the room of its k categories, also once it sticks out more
+  const wide = room.stacked ? room.side : every * each - size;
+  const fits = wide > room.side && every * spacing(room, count, wide) - size >= wide;
+  const shown = fits ? names.map((name) => fitLabel(name, wide, size, 1)) : first;
   return { labels: distinctLabels(names, shown, path, every), interval: every - 1 };
 }

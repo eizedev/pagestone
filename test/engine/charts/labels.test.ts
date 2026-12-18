@@ -61,6 +61,9 @@ suite("category labels", () => {
     const names = ["A service whose name runs on for a long way here", "Short"];
     const shown = await barTexts(names, true);
     assert.ok(shown.includes("Short"), shown.join(" | "));
+    // two lines of the long name, the second where the first ended
+    const lines = shown.filter((text) => names[0]?.includes(text.replace("\u2026", "")));
+    assert.equal(lines.length, 2, shown.join(" | "));
   });
 
   test("that print as the same text are refused with the field", async () => {
@@ -111,6 +114,18 @@ suite("a dense axis", () => {
     everyKth(
       await printed({ type: "line", categories: weeks, series: [{ name: "s", values }] }, weeks),
     );
+  });
+
+  test("of wide labels prints the first, then every k-th", async () => {
+    const names = Array.from(
+      { length: 100 },
+      (_, i) => `Fleet member server number ${String(i + 1).padStart(3, "0")}`,
+    );
+    const values = names.map((_, i) => i);
+    for (const type of ["line", "bar"]) {
+      const chart = { type, categories: names, series: [{ name: "s", values }] };
+      everyKth(await printed(chart, names));
+    }
   });
 
   test("of a heatmap with 100 columns and rows prints every k-th of each", async () => {
