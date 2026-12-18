@@ -172,7 +172,7 @@ The line of a request adds:
 | `status` | The HTTP status of the answer. A caller that went away before its answer ended has none |
 | `outcome` | `ok` below 400, else `error`; also `error` for an MCP tool call that failed, which answers 200 |
 | `code` | The [problem's code](rest-api.md#answers), on a failure, also of a failed tool call |
-| `path` | Where in the request the problem is: its `path`, or for `request-invalid` the first error's. A segment stays when it is an index or a field name of the [schemas](rest-api.md#the-schemas); a name the caller chose, such as a token group's, is `*`: `/tokens/tokens/*/$value` |
+| `path` | Where in the request's body the problem is: its `path`, or for `request-invalid` the first error's. A field name of the [schemas](rest-api.md#the-schemas) stays, and a number stays where it counts the items of a list; anything else the caller chose, such as a token group's name, is `*`: `/tokens/tokens/*/$value` |
 | `step` | For `job-timeout`: the step that ran out of time, as the problem's `step` |
 | `reason` | Why a request reached no route: `not_found`, `method_not_allowed` or `bad_request`. Why it has no `status`: `gone`, the connection ended before the answer, by the caller or by a stop past its grace period; `broken`, the server broke its answer off |
 | `ms` | The time from the request's first byte to its answer, in milliseconds |
@@ -222,7 +222,8 @@ trace id is made. A trace id is a hint to join lines, not proof of where a reque
 
 A line never holds what a caller sent:
 
-- the path and the query of a request: a line names the `route` from the server's own table
+- the path and the query of a request's address: a line names the `route` from the server's own
+  table. Its `path` field is a place in the request's body, with every name the caller chose as `*`
 - a header's value, other than the trace id of `traceparent` and the host of a job's
   [webhook](webhooks.md)
 - the body: the request, its data, its texts, its images and the names of its parts and files

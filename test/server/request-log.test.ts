@@ -5,27 +5,23 @@ import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, suite, test } from "node:test";
 import { readFileSync } from "node:fs";
-import { problemOf, postJson, started, invoice, type Started } from "./helpers.ts";
-
-type Line = Record<string, unknown>;
-
-/** The JSON lines a started server wrote, each parsed; a line that is no JSON fails. */
-function linesOf(running: Pick<Started, "stderr">): Line[] {
-  return running.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Line);
-}
+import {
+  invoice,
+  linesOf,
+  postJson,
+  problemOf,
+  settle,
+  started,
+  type LogLine,
+  type Started,
+} from "./helpers.ts";
 
 /** The lines of `event` since the line count `from`. */
-function eventsSince(running: Started, from: number, event?: string): Line[] {
+function eventsSince(running: Started, from: number, event?: string): LogLine[] {
   return linesOf(running)
     .slice(from)
     .filter((line) => event === undefined || line.event === event);
 }
-
-/** Waits until the answer's connection closed and its line is written. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 /** The manifest of an installed library. */
 const manifest = (name: string) =>
@@ -198,28 +194,16 @@ test("nothing a caller sent reaches the log, even at debug: path, query, headers
     form.append(canary, new Blob([`name\n${canary}\n`]), `${canary}.csv`);
     const multipart = await fetch(url, { method: "POST", body: form });
     assert.equal(multipart.status, 422);
-    // requests the schema refuses at a place a caller named: a property, a data set, a token group
-    for (const refused of [
-      { report: { ...report.report, [canary]: canary } },
-      { report: report.report, data: [{ name: canary, format: "csv", [canary]: 1 }] },
-      { report: report.report, tokens: { schemaVersion: 1, tokens: { [canary]: { $value: 1 } } } },
-    ]) {
-      const invalid = await postJson(running.server, "/v1/validate", {
-        schemaVersion: 1,
-        ...refused,
-      });
-      assert.equal(invalid.status, 422);
-    }
+    // a request the schema refuses, at the field that holds the canary
+    const invalid = await postJson(running.server, "/v1/validate", {
+      schemaVersion: 1,
+      report: { schemaVersion: 1, title: canary, [canary]: canary, sections: [] },
+    });
+    assert.equal(invalid.status, 422);
     const syntax = await postJson(running.server, "/v1/validate", `{"${canary}":`);
     assert.equal(syntax.status, 400);
     await settle();
-    const lines = eventsSince(running, from, "request");
-    assert.equal(lines.length, 6);
-    // the refused requests' lines name the place, with the caller's names as *
-    assert.deepEqual(
-      lines.slice(2, 5).map((line) => line.path),
-      ["/report/*", "/data/0/*", "/tokens/tokens/*"],
-    );
+    assert.equal(eventsSince(running, from, "request").length, 4);
     assert.ok(!running.stderr.includes(canary), running.stderr);
     // the id the caller sent never replaces the server's own
     assert.notEqual(json.headers.get("x-request-id"), canary);

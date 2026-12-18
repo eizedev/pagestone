@@ -122,7 +122,8 @@ A request that fails is a tool result with `isError`, so the model reads why: it
 `detail` and the fields of that code, such as `errors` for `request-invalid`. Over HTTP it has
 the same `type`, `title` and `status` as on REST, and a full wait list (`server-busy`) has
 `retryAfterSeconds`, the seconds to wait before trying again. A render past the time limit fails
-with `job-timeout`; its hint says to use `start_job` over HTTP, or to raise the limit over stdio.
+with `job-timeout`, with the `step` that ran out of time; its hint says to use `start_job` over
+HTTP, or to raise the limit over stdio.
 A client built on the TypeScript SDK of MCP gives up on a call after 60 seconds by default, the
 default of `limits.jobTimeoutMs` too: for a large report, `start_job` is the safer way.
 Only a request the protocol itself refuses, such as an unknown tool, is a JSON-RPC error.

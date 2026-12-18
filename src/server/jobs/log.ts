@@ -1,8 +1,8 @@
 // The log line of a job that finished (docs/reference/operations.md#events): the event `job`, its
-// id, its state, its problem's code, place (log-path.ts) and step, and how long it took, never anything of its request. The
-// request that created it has a line of its own with the same jobId.
+// id, its state, its problem's code, place (log-path.ts) and step, and how long it took, never
+// anything of its request. The request that created it has a line of its own with the same jobId.
 import type { Level, Log } from "../log.ts";
-import { problemPath } from "../log-path.ts";
+import { problemFields } from "../log-path.ts";
 import type { JobRecord } from "./store.ts";
 
 /** The level of a finished job's line: as a request's by the status of its problem. */
@@ -18,9 +18,7 @@ export function logJob(log: Log, record: JobRecord): void {
     jobId: record.id,
     state: record.state,
     outcome: record.state === "failed" ? "error" : "ok",
-    code,
-    path: record.problem === undefined ? undefined : problemPath(record.problem),
-    step: record.problem?.step,
+    ...(record.problem === undefined ? {} : problemFields(record.problem)),
     ms: record.finishedAt === undefined ? undefined : record.finishedAt - record.createdAt,
   });
 }

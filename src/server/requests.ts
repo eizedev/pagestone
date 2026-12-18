@@ -1,14 +1,14 @@
 // The log line of each request (docs/reference/operations.md#lines): its own id, which the answer
 // carries as X-Request-Id and every problem as `requestId`, the trace id of a W3C traceparent, the
-// route, the status, the outcome, the problem's code, place (log-path.ts) and step, and the time it
-// took. A line never holds the path, the query, a header's value other than traceparent's trace id, or anything of the body:
-// a caller types those, and they may hold a report's data. The health probes write no line.
+// route, the status, the outcome, the problem's code, place in the request (log-path.ts) and step,
+// and the time it took. A line never holds the address's path or query, a header's value other than
+// traceparent's trace id, or anything of the body: a caller types those, and they may hold a
+// report's data. The health probes write no line.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { JOB_STEPS, type JobStep } from "../engine/index.ts";
+import type { JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
-import { problemPath } from "./log-path.ts";
-import type { Problem } from "./problem.ts";
+import { problemFields } from "./log-path.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -90,21 +90,9 @@ export interface Outcome {
 /** What a request's handler notes for its line while it runs. */
 export type Said = { -readonly [K in keyof Outcome]: Outcome[K] };
 
-/**
- * Notes the problem a request answered with for its line: its code, place and step. A tool's
- * problem carries any field, so each is taken only when it has its type.
- */
-export function noteProblem(
-  said: Said,
-  problem: Pick<Problem, "code"> & {
-    readonly path?: unknown;
-    readonly errors?: unknown;
-    readonly step?: unknown;
-  },
-): void {
-  said.code = problem.code;
-  said.path = problemPath(problem);
-  said.step = JOB_STEPS.find((known) => known === problem.step);
+/** Notes the problem a request answered with for its line: its code, place and step. */
+export function noteProblem(said: Said, problem: Parameters<typeof problemFields>[0]): void {
+  Object.assign(said, problemFields(problem));
 }
 
 /**
