@@ -102,7 +102,8 @@ same way.
 - A format with a field it does not have, an unknown style or more than 20 digits is a `format`
   error.
 - A number shows up to three fraction digits, or exactly the number of digits a format names, from
-  0 to 20. A value that rounds to zero shows as `0`, never as `-0`.
+  0 to 20. A chart's value axis shows more where its steps need them
+  ([charts](charts.md#numbers-and-dates)). A value that rounds to zero shows as `0`, never as `-0`.
 - Percent takes the value as prepared data sends it, such as an uptime of `99.95`. Where the sign
   goes, and whether a space comes before it, depends on the numbers locale.
 - A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in

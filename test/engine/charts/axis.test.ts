@@ -94,10 +94,11 @@ suite("a line's value axis digits", () => {
     const small = await axis([0.001, 0.0015, 0.002]);
     assert.ok(small.includes("0,0005") && small.includes("0,002"), small.join(", "));
     distinct(small);
-    // a format of exactly 2 digits keeps them where its steps need no more
+    // a format of exactly 2 digits shows as many digits on every label, and 2 where they suffice
     const fixed = await axis([0.001, 0.002], { style: "currency", currency: "EUR", digits: 2 });
-    assert.ok(fixed.includes("0,00&nbsp;€") && fixed.includes("0,0005&nbsp;€"), fixed.join(", "));
+    assert.ok(fixed.includes("0,0000&nbsp;€") && fixed.includes("0,0005&nbsp;€"), fixed.join(", "));
     distinct(fixed);
+    assert.ok((await axis([10, 20], { digits: 2 })).includes("10,00"));
     assert.ok((await axis([10, 20])).every((label) => !label.includes(",")));
   });
 });
