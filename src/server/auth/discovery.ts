@@ -65,8 +65,9 @@ async function cappedText(response: Response, address: string): Promise<string> 
 
 /** The JSON object at `address`, or an IssuerReadError that says why not. */
 async function readObject(address: string, insecureLoopback: boolean): Promise<object> {
+  const shown = withoutCredentials(address);
   const problem = addressProblem(address, insecureLoopback);
-  if (problem !== undefined) throw new IssuerReadError(`${withoutCredentials(address)} ${problem}`);
+  if (problem !== undefined) throw new IssuerReadError(`${shown} ${problem}`);
   let response: Response;
   try {
     response = await fetch(address, {
@@ -75,34 +76,34 @@ async function readObject(address: string, insecureLoopback: boolean): Promise<o
       signal: AbortSignal.timeout(ISSUER_FETCH.timeoutMs),
     });
   } catch (error) {
-    throw new IssuerReadError(`${address} could not be reached`, { cause: error });
+    throw new IssuerReadError(`${shown} could not be reached`, { cause: error });
   }
-  if (!response.ok) throw new IssuerReadError(`${address} answered ${String(response.status)}`);
+  if (!response.ok) throw new IssuerReadError(`${shown} answered ${String(response.status)}`);
   let value: unknown;
   try {
-    value = JSON.parse(await cappedText(response, address));
+    value = JSON.parse(await cappedText(response, shown));
   } catch (error) {
     if (error instanceof IssuerReadError) throw error;
-    throw new IssuerReadError(`${address} did not answer with JSON`, { cause: error });
+    throw new IssuerReadError(`${shown} did not answer with JSON`, { cause: error });
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new IssuerReadError(`${address} did not answer with a JSON object`);
+    throw new IssuerReadError(`${shown} did not answer with a JSON object`);
   }
   return value;
 }
 
 /** The signing keys of a key set: those without `use`, or with `use` "sig". */
-function signingKeys(set: object, address: string): JSONWebKeySet {
+function signingKeys(set: object, shown: string): JSONWebKeySet {
   const keys = "keys" in set ? set.keys : undefined;
-  if (!Array.isArray(keys)) throw new IssuerReadError(`${address} holds no list of keys`);
+  if (!Array.isArray(keys)) throw new IssuerReadError(`${shown} holds no list of keys`);
   const signing = keys.filter(
     (key: unknown): key is JSONWebKeySet["keys"][number] =>
       typeof key === "object" && key !== null && (!("use" in key) || key.use === "sig"),
   );
   // an empty set would refuse every token until the next read: keep the keys read before instead
-  if (signing.length === 0) throw new IssuerReadError(`${address} holds no signing keys`);
+  if (signing.length === 0) throw new IssuerReadError(`${shown} holds no signing keys`);
   if (signing.length > MAX_KEYS) {
-    throw new IssuerReadError(`${address} holds more than ${String(MAX_KEYS)} signing keys`);
+    throw new IssuerReadError(`${shown} holds more than ${String(MAX_KEYS)} signing keys`);
   }
   return { keys: signing };
 }
@@ -123,5 +124,6 @@ export async function readIssuerKeys(
   if (!("jwks_uri" in metadata) || typeof metadata.jwks_uri !== "string") {
     throw new IssuerReadError(`${address} names no jwks_uri`);
   }
-  return signingKeys(await readObject(metadata.jwks_uri, insecureLoopback), metadata.jwks_uri);
+  const keySet = await readObject(metadata.jwks_uri, insecureLoopback);
+  return signingKeys(keySet, withoutCredentials(metadata.jwks_uri));
 }

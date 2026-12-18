@@ -196,8 +196,9 @@ at the provider, such as 10 minutes.
 Once the server listens, it reads each issuer's `/.well-known/openid-configuration` and the key
 set its `jwks_uri` names ([network requests](../network-requests.md)). Each answer may take at
 most 10 seconds and 256 KiB, follows no redirect, and a key set may hold at most 20 signing keys.
-The server reads the keys again every hour. A token with a `kid` it does not know makes it read
-them again at once, at most once a minute per issuer.
+The server reads the keys again every hour. A token with a `kid` it does not know makes it read them again at once, at most once a minute
+per issuer. So a token signed with a new key within that minute gets 401, and the next one after
+it signs in.
 
 Each issuer loads on its own. While an issuer's keys have not been read, its tokens get 503
 `sign-in-unavailable` with `Retry-After`, and the server tries again every 30 seconds; the tokens

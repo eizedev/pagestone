@@ -73,6 +73,7 @@ async function createApplication(): Promise<void> {
     authorization_flow: await flow("default-provider-authorization-implicit-consent"),
     invalidation_flow: await flow("default-provider-invalidation-flow"),
     client_type: "confidential",
+    grant_types: ["client_credentials"],
     client_id: CLIENT_ID,
     client_secret: CLIENT_SECRET,
     signing_key: await first(

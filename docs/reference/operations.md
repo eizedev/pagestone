@@ -94,7 +94,7 @@ characters.
 | `event` | When |
 | --- | --- |
 | `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, and `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)) |
-| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready |
+| `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `token_expired` | At the start, at `warn`: a configured token has expired (`token`, its name). It gets 401 until its entry is removed or renewed |
