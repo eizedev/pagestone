@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  csvReader,
   jsonReader,
   renderBlock,
   resolveLocale,
@@ -119,6 +120,32 @@ suite("the total row", () => {
       "block-value",
       "/total/columns/1",
     );
+  });
+});
+
+suite("a total over text", () => {
+  test("of a CSV column names the row and the types it needs", () => {
+    const read = (types = {}) =>
+      csvReader.read("service,cost\nWeb,0.1\nMail,\nDNS,0.2\n", { types });
+    const total = { label: "T", columns: ["cost"] };
+    // sorted, the first row shown is row 3 of the data set; its text is no number until typed
+    assert.throws(
+      () => render({ total, sort: [{ column: "service" }] }, read()),
+      (error: Error) => {
+        assert.match(error.message, /^Row 3 holds text, not a number\. .*types/);
+        return true;
+      },
+    );
+    const empty = csvReader.read("service,cost\nWeb,\n", {});
+    assert.throws(
+      () => render({ total }, empty),
+      (error: Error) => {
+        assert.match(error.message, /^Row 1 holds empty text.* left out\.$/);
+        return true;
+      },
+    );
+    const html = render({ total }, read({ cost: "number" }));
+    assert.match(html, /<tr class="ps-table-total"><td>T<\/td><td class="ps-number">0.3<\/td>/);
   });
 });
 

@@ -15,7 +15,7 @@ import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
 import { BlockError } from "./limits.ts";
 import { columnIndex } from "./table/rows.ts";
-import { dateFormatOf, formatOf } from "./values.ts";
+import { dateFormatOf, formatOf, noNumber } from "./values.ts";
 
 /**
  * The size a chart is drawn at, in points: the text width of an A4 page with the default margins,
@@ -81,18 +81,7 @@ function checkRows(table: Table): void {
  */
 function value(cell: Cell, path: string, row: number): number | null {
   if (cell === null || typeof cell === "number") return cell;
-  throw new BlockError("block-value", `Row ${String(row + 1)} ${noNumber(cell)}`, path);
-}
-
-/** What a cell that is no number holds, and what to do where a type helps. */
-function noNumber(cell: string | boolean | WallTime): string {
-  const types = "Give the column the type number in the data set's types";
-  if (cell === "") return `holds empty text, not a number. ${types}: an empty cell is then a gap.`;
-  if (typeof cell === "string") return `holds text, not a number. ${types}.`;
-  if (typeof cell === "boolean") return "holds true or false, not a number.";
-  return cell.kind === "date"
-    ? "holds a date, not a number."
-    : "holds a date and time, not a number.";
+  throw new BlockError("block-value", `Row ${String(row + 1)} ${noNumber(cell, "a gap")}`, path);
 }
 
 /** The values of a named column, one per row. */
