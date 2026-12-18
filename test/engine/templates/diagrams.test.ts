@@ -55,6 +55,10 @@ function recording() {
   return { renderer, calls };
 }
 
+/** The UTF-8 bytes of the SVG the recording renderer draws for the diagram named `name`. */
+const drawnBytes = async (name: string) =>
+  Buffer.byteLength(await recording().renderer.renderMermaid(diagram(name).content, {} as never));
+
 test("diagram blocks are drawn in their order, with the job's signal, and placed where they stand", async () => {
   const { renderer, calls } = recording();
   const html = await renderDocument({ report: REPORT }, CONTEXT, { mermaid: renderer });
@@ -129,8 +133,7 @@ test("a diagram block placed twice in code is drawn once and counted twice, its 
   const { renderer, calls } = recording();
   const once = diagram("Twice");
   const twice: Report = { schemaVersion: 1, sections: [{ blocks: [once, once] }] };
-  const drawn = Buffer.byteLength(await renderer.renderMermaid(once.content, {} as never), "utf8");
-  calls.length = 0;
+  const drawn = await drawnBytes("Twice");
   const html = await renderDocument({ report: twice }, CONTEXT, {
     mermaid: renderer,
     budget: { totalSvgBytes: drawn },
@@ -163,21 +166,16 @@ test("a diagram that outlasts the job's time fails with the step diagrams", asyn
 
 test("the SVG of diagram blocks counts against totalSvgBytes before its check, at the block that went over", async () => {
   const { renderer } = recording();
-  const svg = await renderer.renderMermaid(diagram("First").content, {} as never);
-  const bytes = Buffer.byteLength(svg, "utf8");
   // "First" and "Second" draw SVGs of different sizes: the limit fits both exactly, then one less
-  const second = Buffer.byteLength(
-    await renderer.renderMermaid(diagram("Second").content, {} as never),
-    "utf8",
-  );
+  const both = (await drawnBytes("First")) + (await drawnBytes("Second"));
   await renderDocument({ report: REPORT }, CONTEXT, {
     mermaid: renderer,
-    budget: { totalSvgBytes: bytes + second },
+    budget: { totalSvgBytes: both },
   });
   await assert.rejects(
     renderDocument({ report: REPORT }, CONTEXT, {
       mermaid: renderer,
-      budget: { totalSvgBytes: bytes + second - 1 },
+      budget: { totalSvgBytes: both - 1 },
     }),
     (error: unknown) => {
       assert.ok(error instanceof ReportTooLargeError);
@@ -190,10 +188,7 @@ test("the SVG of diagram blocks counts against totalSvgBytes before its check, a
 
 test("diagrams and SVG blocks share totalSvgBytes", async () => {
   const { renderer } = recording();
-  const drawn = Buffer.byteLength(
-    await renderer.renderMermaid(diagram("Only").content, {} as never),
-    "utf8",
-  );
+  const drawn = await drawnBytes("Only");
   const content =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1"/></svg>';
   const report: Report = {
