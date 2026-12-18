@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
+  and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
+  report with a diagram, with the new code `diagram-design`. With the default design, diagrams
+  look as before ([#364](https://github.com/eizedev/pagestone/issues/364)).
 - The design token `color.chart.negative` for the values of a heatmap below 0, orange in the
   default design ([#294](https://github.com/eizedev/pagestone/issues/294)).
 - Warnings: a render that prints, but looks poor or differs from the request, says so beside the
@@ -20,6 +24,9 @@ All notable changes to Pagestone are listed here. The format follows
   and the log line names their codes. The operator's `render.failOn` (`PAGESTONE_RENDER_FAIL_ON`)
   set to `warning` makes such a render fail with `render-warnings`; a request's `failOn` and
   `--fail-on` may only make it stricter ([#330](https://github.com/eizedev/pagestone/issues/330)).
+- The warning `text-glyph-missing`: a report prints characters that no bundled font has, such as
+  Chinese ones. It says how many, never which, and its hint says that a font of the machine may
+  still print them ([#298](https://github.com/eizedev/pagestone/issues/298)).
 - The MCP tools put a report's warnings first in their text, one line each with code, place and
   hint, and `structuredContent.warnings` holds the same list. Their descriptions ask the model to
   tell the user. `validate_report` checks data and blocks as `/v1/validate` does, so it returns
@@ -30,7 +37,9 @@ All notable changes to Pagestone are listed here. The format follows
   ([#384](https://github.com/eizedev/pagestone/issues/384)).
 - The [problems](https://pagestone.dev/reference/problems/) page lists every code of an error or
   a warning with its level, what happened and what to do, and every problem links its code's
-  entry in `docs` ([#330](https://github.com/eizedev/pagestone/issues/330)).
+  entry in `docs`. The pages on data, diagrams, templates, locale, blocks and webhooks link it
+  instead of listing the codes again ([#330](https://github.com/eizedev/pagestone/issues/330),
+  [#392](https://github.com/eizedev/pagestone/issues/392)).
 - A `job-timeout` problem names its `step`, the step that ran out of time, in the REST answer, a
   failed job's status, `pagestone render --json` and the MCP tools. A failed request's and a failed
   job's log line add the problem's `step` and its `path`, with each name the caller chose as `*`
@@ -211,11 +220,12 @@ All notable changes to Pagestone are listed here. The format follows
   and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
   process, and CI scans every image for vulnerabilities
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- The values all charts of a report draw count against the new budget setting `chartValues`,
-  10,000 by default, each chart's after its own limits and before ECharts draws it. Drawing a chart
-  and checking its SVG take time that grows with its values, about 3 seconds for one chart at its
-  limit. A report whose charts draw more fails with `report-too-large` at the chart that went over
-  ([#231](https://github.com/eizedev/pagestone/issues/231)).
+- The values all charts of a report draw count against the new budget setting `chartValues`, 10,000
+  by default, each chart's after its own limits and before ECharts draws it. Drawing a chart and
+  checking its SVG take time that grows with its values: a render of one chart at its limit takes
+  about 4 seconds on 1 CPU. A report whose charts draw more fails with `report-too-large` at the
+  chart that went over ([#231](https://github.com/eizedev/pagestone/issues/231),
+  [#299](https://github.com/eizedev/pagestone/issues/299)).
 - A key figure with a target shows its state at the value. A triangle in `status.ok` or
   `status.bad` points the way of the deviation. A check or a cross after the deviation marks the
   target met or missed. The check and the cross are drawn in the text colour, so the state reads
@@ -473,11 +483,23 @@ All notable changes to Pagestone are listed here. The format follows
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).
 
+### Changed
+
+- The REST server sizes its render slots for the image byte budget. A slot counts what a render
+  of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
+  render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
+  container of 2 GiB gets 2 slots instead of 3, and one of 4 GiB 5 instead of 8. A raised byte
+  budget gives fewer slots; `limits.concurrency.slots` still sets any number
+  ([#432](https://github.com/eizedev/pagestone/issues/432)).
+
 ### Fixed
 
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).
+- A section's title no longer stands alone at the foot of a page. When the section's first block,
+  such as a chart or columns, does not fit below it, the title moves to the next page with it
+  ([#407](https://github.com/eizedev/pagestone/issues/407)).
 - A chart in a column is drawn at the column's width instead of being scaled down, so its text
   prints at 7.5 pt, the size of the new token `font.size.chart`. A chart prints its data labels
   only where all of them fit. A pie has a legend below; in a narrow column its slices carry only

@@ -12,6 +12,8 @@ import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
 import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
+import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
+import { diagramTheme } from "../../diagram/theme.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
 import { mermaidConfig } from "./mermaid-config.ts";
 
@@ -190,12 +192,15 @@ export async function withDrawingPage<T>(
   );
 }
 
-/** Draws one diagram in a fresh drawing page of `browser`; `signal` ends the job. */
+/**
+ * Draws one diagram in a fresh drawing page of `browser`, in `theme`, the default design's without
+ * one; `signal` ends the job.
+ */
 export async function drawMermaid(
   browser: Browser,
   source: string,
   limits: DiagramLimits,
-  signal?: AbortSignal,
+  { signal, theme = diagramTheme() }: RenderMermaidOptions = {},
 ): Promise<string> {
   const answer: unknown = await withDrawingPage(
     browser,
@@ -203,7 +208,7 @@ export async function drawMermaid(
     (page) =>
       page.evaluate(drawInPage, {
         source,
-        config: mermaidConfig(limits),
+        config: mermaidConfig(limits, theme),
         // a character is at least one byte, so more characters than bytes are too many
         outputChars: limits.outputBytes,
       }),

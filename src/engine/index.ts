@@ -93,7 +93,12 @@ export {
 } from "./diagram/diagram-block.ts";
 export type { MermaidRenderer, RenderMermaidOptions } from "./diagram/renderer.ts";
 export { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
-export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from "./diagram/errors.ts";
+export {
+  DiagramDesignError,
+  DiagramError,
+  type DiagramErrorCode,
+  type DiagramErrorDetails,
+} from "./diagram/errors.ts";
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";

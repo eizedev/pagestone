@@ -2,16 +2,17 @@
 // its pages drawn as an image and compared with its reference in test/golden/references/. A change
 // to Chromium, a template, the design tokens or the fonts that moves anything on a page fails here.
 // CI runs them with `npm run golden`; `npm test` does not, so the local checks stay fast.
-// `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: CONTRIBUTING.md says
-// when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
+// `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` writes the references instead: test/golden/README.md
+// says when, and on which system. A failed page leaves its image and a diff in test-results/golden/.
 import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { after, before, suite, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
-import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../src/engine/index.ts";
+import { renderPdf, type ChromiumEngine } from "../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../src/engine/pdf/chromium/launch.ts";
 import { examples } from "../engine/templates/examples.ts";
 import { drawPages, openDrawingPage, type DrawnPage } from "./draw.ts";
+import { testEngine } from "../engine/pdf/trap.ts";
 
 const REFERENCES = new URL("references/", import.meta.url);
 const RESULTS = new URL("../../test-results/golden/", import.meta.url);
@@ -84,7 +85,7 @@ let engine: ChromiumEngine;
 let browser: Browser;
 let page: Page;
 before(async () => {
-  engine = createChromiumEngine();
+  engine = testEngine();
   browser = await startChromium();
   page = await openDrawingPage(browser);
   rmSync(RESULTS, { recursive: true, force: true });

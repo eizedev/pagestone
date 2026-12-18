@@ -7,22 +7,22 @@ const TOO_LARGE = "Show less, or ask the operator to raise the limit the message
 export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
   "block-data-missing": entry(
     "critical",
-    "A block names a data set the request does not have.",
+    "A block names a data set the request does not have; validation of a request finds it first.",
     "Add the data set to the request, or correct the block's `data`.",
   ),
   "block-column-missing": entry(
     "critical",
-    "A block names a column its data set does not have, or a total names a column the table does not show.",
+    "A block names a column its data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs.",
     "Correct the column's name.",
   ),
   "block-value": entry(
     "critical",
-    "A value cannot be shown as the block asks, such as text in a column to add up or a date that does not exist.",
+    "A value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist or a tax rate above 100. In a line items block, also a taxed line without the words for its tax.",
     "Fix the value, or the block's field the path names.",
   ),
   "block-format": entry(
     "critical",
-    "A format the block gives cannot be used, such as currency without a known currency code.",
+    "A format the block gives cannot be used, such as currency without a known currency code, or a pair with both a number and a date format.",
     "Correct the format the message names.",
     { see: "reference/formats.md" },
   ),
@@ -32,7 +32,11 @@ export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
     "Send the image in the type it declares, and leave out of a drawing what a report does not take.",
     { see: "concepts/svg.md" },
   ),
-  "block-too-large": entry("critical", "A block is over one of its limits.", TOO_LARGE),
+  "block-too-large": entry(
+    "critical",
+    "A block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's.",
+    TOO_LARGE,
+  ),
   "block-view": entry(
     "critical",
     "A pivot's view has an issue pivotkit counts as an error. `issues` lists each with its code and path.",
@@ -108,6 +112,12 @@ export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
     "A text block nests its elements deeper than its limit.",
     "Nest lists and quotes less deeply.",
     { see: "concepts/text.md#limits" },
+  ),
+  "diagram-design": entry(
+    "critical",
+    "A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`.",
+    "Give the token an opaque colour or a plain font name.",
+    { see: "concepts/diagrams.md#the-design" },
   ),
   "diagram-source-too-large": entry(
     "critical",

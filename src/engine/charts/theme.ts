@@ -1,16 +1,18 @@
 // The look of a chart, read from the design tokens: colours, the body font, type sizes and line
-// widths. Every value that ends up in the SVG comes from here, checked for its form first: a
-// design is input, and only a plain colour or a plain font name goes into the chart's SVG
-// attributes. Lengths become CSS pixels, the unit
-// ECharts lays out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
+// widths. Every value that ends up in the SVG comes from here, checked for its form first by the
+// checks a diagram shares (tokens/drawing.ts). Lengths become CSS pixels, the unit ECharts lays
+// out in; the SVG keeps them, and a CSS pixel prints at 1/96 inch.
 import { contrastRatio, MIN_CONTRAST } from "../tokens/contrast.ts";
 import { cssValues, type CssValues } from "../tokens/css.ts";
 import { resolveTokens, srgb, type TokenGroup } from "../tokens/dtcg.ts";
+import { designChecks, type Refuse } from "../tokens/drawing.ts";
 import { aliases, tokens } from "../tokens/generated/default.ts";
-import { cssPixels, type DimensionUnit } from "../tokens/values.ts";
 import { ChartDesignError, ChartError } from "./limits.ts";
 
-/** The design tokens a chart reads, as CSS text: the shape of the generated `tokens` constants. */
+/**
+ * The design tokens a chart reads, and a diagram (diagram/theme.ts), as CSS text: the shape of the
+ * generated `tokens` constants.
+ */
 export interface ChartDesign {
   readonly color: {
     readonly accent: string;
@@ -25,7 +27,12 @@ export interface ChartDesign {
   };
   readonly font: {
     readonly family: { readonly body: string };
-    readonly size: { readonly chart: string; readonly h3: string; readonly kpi: string };
+    readonly size: {
+      readonly body: string;
+      readonly chart: string;
+      readonly h3: string;
+      readonly kpi: string;
+    };
     readonly weight: { readonly bold: string };
   };
   readonly space: { readonly "3": string; readonly "4": string };
@@ -35,16 +42,17 @@ export interface ChartDesign {
 /**
  * The design a chart of a report is drawn with: the default design's tokens with the request's in
  * their place, as the stylesheet has them. A default alias the request does not set follows its
- * target, as its `var()` does. chartTheme checks every value it reads.
+ * target, as its `var()` does. chartTheme checks every value it reads. A diagram reads the same
+ * design, and `refuse`s a design that cannot be laid over the default one with its own error.
  */
-export function chartDesign(tree?: TokenGroup): ChartDesign {
+export function chartDesign(tree?: TokenGroup, refuse: Refuse = design): ChartDesign {
   if (tree === undefined) return tokens;
   let values: CssValues;
   try {
     values = cssValues(tree, tokens);
   } catch {
     // such as a group where the default design has a token: `color.accent.hover`
-    design("The design cannot be laid over the default design, such as a token inside a token.");
+    refuse("The design cannot be laid over the default design, such as a token inside a token.");
   }
   const own = new Set(resolveTokens(tree).map(({ path }) => path.join(".")));
   // the default design's aliases point at tokens that are no aliases themselves
@@ -97,58 +105,7 @@ function design(message: string, name?: string): never {
   throw new ChartDesignError(message, name);
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
-// a colour with alpha below 1, as tokens/css.ts writes it
-const SEE_THROUGH = /^#[0-9a-f]{8}$/i;
-
-/**
- * A colour as six-digit hex. A chart refuses one with alpha: the contrast of a mark's outline and
- * of a label on a fill (outline, textOn) cannot be judged for a fill the page shows through.
- */
-function colour(value: unknown, name: string): string {
-  if (typeof value === "string" && HEX.test(value)) return value.toLowerCase();
-  if (typeof value === "string" && SEE_THROUGH.test(value))
-    design(`${name} has an alpha below 1: a chart needs opaque colours.`, name);
-  return design(`${name} is not a colour a chart can use.`, name);
-}
-
-/** The largest length a chart takes from a token, in CSS pixels: far more than a page needs. */
-const MOST_PX = 1000;
-
-function pixels(value: unknown, name: string): number {
-  const match =
-    typeof value !== "string" ? null : /^(\d{1,4}(?:\.\d{1,4})?)(px|pt|mm)$/.exec(value);
-  const px = match
-    ? cssPixels({ value: Number(match[1]), unit: match[2] as DimensionUnit })
-    : Infinity;
-  return px <= MOST_PX
-    ? px
-    : design(`${name} must be a length in px, pt or mm, up to ${String(MOST_PX)}px.`, name);
-}
-
-/** The longest font family list a chart takes: it is repeated into every text of the SVG. */
-const MOST_FAMILY_LENGTH = 200;
-
-const GENERIC = new Set(["serif", "sans-serif", "monospace", "system-ui", "cursive", "fantasy"]);
-
-/**
- * A font family list in CSS, with each name checked: letters, digits, spaces, `_` and `-` only.
- * Names are quoted with single quotes, so the list fits into a double-quoted SVG attribute.
- */
-function family(value: unknown): string {
-  const token = "font.family.body";
-  if (typeof value !== "string") return design(`${token} must be text.`, token);
-  if (value.length > MOST_FAMILY_LENGTH) design(`${token} is too long for a chart.`, token);
-  return value
-    .split(",")
-    .map((part) => part.trim().replace(/^(["'])(.*)\1$/, "$2"))
-    .map((name) => {
-      if (!/^[A-Za-z0-9][A-Za-z0-9 _-]*$/.test(name))
-        design(`${token} has a font name a chart cannot use.`, token);
-      return GENERIC.has(name) ? name : `'${name}'`;
-    })
-    .join(", ");
-}
+const { colour, pixels, family } = designChecks("a chart", design);
 
 /**
  * The chart theme of a design, or a ChartError (chart-design) for a value it cannot use or a token
@@ -186,7 +143,7 @@ function readTheme(tokens: ChartDesign): ChartTheme {
     line: colour(color.line.default, "color.line.default"),
     lineStrong: colour(color.line.strong, "color.line.strong"),
     series,
-    fontFamily: family(font.family.body),
+    fontFamily: family(font.family.body, "font.family.body"),
     bold,
     size: {
       label: pixels(font.size.chart, "font.size.chart"),
