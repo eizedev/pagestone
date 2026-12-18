@@ -1,11 +1,16 @@
 // A columns block as HTML: its columns side by side in a CSS grid, each with its blocks rendered
-// as they would be in a section. A column's width is its share against the others'.
+// as they would be in a section. A column's width is its share against the others'. When a block
+// needs more than its column (fit.ts), the columns stack, each at the full width, and the block
+// that did not fit is reported as a warning: a block is never scaled down to fit (#283).
 import { markup, type Html } from "../html/html.ts";
 import type { ColumnsBlock, ContentBlock } from "../schema/types.ts";
+import type { BlockContext } from "./context.ts";
+import { minimumWidth } from "./fit.ts";
 import { BlockError } from "./limits.ts";
+import { columnWidths, DEFAULT_ROOM } from "./room.ts";
 
-/** Renders one content block; render.ts passes its own, with the block's place in front of errors. */
-export type RenderContent = (block: ContentBlock, place: string) => Html;
+/** Renders one content block in `context`; render.ts passes its own, with the block's place in front of errors. */
+export type RenderContent = (block: ContentBlock, place: string, context: BlockContext) => Html;
 
 /** A column's share, 1 to 12, checked here: it is the one value written into the style. */
 function share(width: number | undefined, at: string): number {
@@ -20,15 +25,55 @@ function share(width: number | undefined, at: string): number {
 export const columnShares = (block: ColumnsBlock): number[] =>
   block.columns.map((column, i) => share(column.width, `/columns/${String(i)}/width`));
 
-export function renderColumns(block: ColumnsBlock, render: RenderContent): Html {
-  const shares = columnShares(block);
-  // minmax(0, ...): a column never grows past its share for a long word or a wide table
-  const template = shares.map((width) => `minmax(0, ${String(width)}fr)`).join(" ");
-  const cells = block.columns.map((column, i) => {
-    const blocks = column.blocks.map((inner, j) =>
-      render(inner, `/columns/${String(i)}/blocks/${String(j)}`),
+/** The place of the first block too wide for its column, or undefined when every block fits. */
+function tooWide(block: ColumnsBlock, widths: readonly number[], context: BlockContext) {
+  for (const [i, column] of block.columns.entries()) {
+    const j = column.blocks.findIndex((inner) => minimumWidth(inner, context) > (widths[i] ?? 0));
+    if (j >= 0) return `/columns/${String(i)}/blocks/${String(j)}`;
+  }
+  return undefined;
+}
+
+/** How a columns block lays out: the context of each column's blocks, and whether the columns stack. */
+export interface ColumnLayout {
+  readonly contexts: readonly BlockContext[];
+  readonly stacked: boolean;
+}
+
+/**
+ * The layout of `block` in `context`: each column at its share of the room, or, when a block needs
+ * more than its column, every column at the full width, stacked, with the warning
+ * `columns-stacked` for the first block that did not fit. Checks the widths first.
+ */
+export function columnLayout(block: ColumnsBlock, context: BlockContext): ColumnLayout {
+  const room = context.room ?? DEFAULT_ROOM;
+  const widths = columnWidths(room, columnShares(block));
+  const narrow = tooWide(block, widths, context);
+  // #330: the warning leaves through context.warn, which the warnings of a render connect to
+  if (narrow !== undefined) context.warn?.({ code: "columns-stacked", path: narrow });
+  const contexts = widths.map((width) => ({
+    ...context,
+    room: { ...room, width: narrow === undefined ? width : room.width },
+  }));
+  return { contexts, stacked: narrow !== undefined };
+}
+
+/** The HTML of `block` laid out as `layout` says, each block as `render` gives it. */
+export function renderColumns(
+  block: ColumnsBlock,
+  layout: ColumnLayout,
+  render: RenderContent,
+): Html {
+  const cells = layout.contexts.map((context, i) => {
+    const blocks = (block.columns[i]?.blocks ?? []).map((one, j) =>
+      render(one, `/columns/${String(i)}/blocks/${String(j)}`, context),
     );
     return markup`<div class="ps-column">${blocks}</div>`;
   });
+  if (layout.stacked) return markup`<div class="ps-columns ps-columns-stacked">${cells}</div>`;
+  // minmax(0, ...): a column never grows past its share for a long word or a wide table
+  const template = columnShares(block)
+    .map((width) => `minmax(0, ${String(width)}fr)`)
+    .join(" ");
   return markup`<div class="ps-columns" style="grid-template-columns: ${template}">${cells}</div>`;
 }

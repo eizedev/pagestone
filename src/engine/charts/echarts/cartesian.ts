@@ -16,6 +16,7 @@ import {
   plotHeight,
   valueAxis,
   valueText,
+  valueLabelsFit,
   type Context,
   type EChartsOption,
 } from "./options.ts";
@@ -23,7 +24,12 @@ import {
 /** A line chart shows its points while there is room for them: up to this many per series. */
 const MOST_POINTS_SHOWN = 60;
 
-function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): LineSeriesOption[] {
+function lineSeries(
+  ctx: Context,
+  chart: LineChart,
+  names: readonly string[],
+  labelled: boolean,
+): LineSeriesOption[] {
   const { theme } = ctx;
   return chart.series.map((series, i) => {
     const colour = seriesColour(theme, i);
@@ -39,7 +45,7 @@ function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): L
       itemStyle: { color: colour, ...outline(theme, colour) },
       ...(chart.area ? { areaStyle: { color: colour, opacity: 0.15 } } : {}),
       label: {
-        show: chart.labels ?? false,
+        show: labelled,
         position: "top",
         color: theme.text,
         formatter: ({ value }) => valueText(ctx, value),
@@ -48,7 +54,12 @@ function lineSeries(ctx: Context, chart: LineChart, names: readonly string[]): L
   });
 }
 
-function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): BarSeriesOption[] {
+function barSeries(
+  ctx: Context,
+  chart: BarChart,
+  names: readonly string[],
+  labelled: boolean,
+): BarSeriesOption[] {
   const { theme } = ctx;
   const outside = chart.horizontal ? "right" : "top";
   return chart.series.map((series, i) => {
@@ -61,7 +72,7 @@ function barSeries(ctx: Context, chart: BarChart, names: readonly string[]): Bar
       ...(chart.stacked ? { stack: "total" } : {}),
       itemStyle: { color: colour, ...outline(theme, colour) },
       label: {
-        show: chart.labels ?? false,
+        show: labelled,
         position: chart.stacked ? "inside" : outside,
         color: chart.stacked ? textOn(theme, colour) : theme.text,
         formatter: ({ value }) => valueText(ctx, value),
@@ -163,37 +174,66 @@ function valueLabelWidth(ctx: Context, { min, max }: Extent, fitted: boolean, di
 }
 
 /**
- * The categories as their axis prints them (axisLabels): below the plot each with its share of the
- * plot's width, beside horizontal bars with its share of the plot's height and a quarter of the
- * chart's width.
+ * The room of one category along its axis: a share of the plot's height beside horizontal bars, of
+ * the plot's width below the plot.
  */
-function categoryLabels(
+function categoryBand(
   ctx: Context,
   chart: LineChart | BarChart,
   rows: number,
   valueWidth: number,
-): AxisLabels {
-  const names = chart.categories.map((c) => categoryText(c, ctx.formats));
-  const count = Math.max(names.length, 1);
-  const stacked = chart.type === "bar" && chart.horizontal === true;
-  const band = stacked
+): number {
+  const count = Math.max(chart.categories.length, 1);
+  return horizontalBars(chart)
     ? plotHeight(ctx, chart.title, rows) / count
     : (ctx.width - ctx.theme.gap.medium - valueWidth - LABEL_MARGIN) / count;
-  return axisLabels(
-    names,
-    { band, stacked, side: ctx.width / 4 },
-    ctx.theme.size.label,
-    "/categories",
-  );
 }
 
-/** The option of a line or a bar chart. A single series needs no legend. */
+const horizontalBars = (chart: LineChart | BarChart) =>
+  chart.type === "bar" && chart.horizontal === true;
+
+/**
+ * The categories as their axis prints them (axisLabels): below the plot each with its share of the
+ * plot's width, beside horizontal bars with its share of the plot's height and a quarter of the
+ * chart's width.
+ */
+function categoryLabels(ctx: Context, chart: LineChart | BarChart, band: number): AxisLabels {
+  const names = chart.categories.map((c) => categoryText(c, ctx.formats));
+  const room = { band, stacked: horizontalBars(chart), side: ctx.width / 4 };
+  return axisLabels(names, room, ctx.theme.size.label, "/categories");
+}
+
+/**
+ * Whether the chart prints its values (`labels`): only where each fits its bar, or its category on
+ * a line, so none overlaps the next. Side by side bars share their category; stacked ones each
+ * take it all, a label inside its part.
+ */
+function labelled(ctx: Context, chart: LineChart | BarChart, band: number): boolean {
+  if (chart.labels !== true) return false;
+  const each = chart.type === "bar" && chart.stacked !== true ? band / chart.series.length : band;
+  const values = chart.series.flatMap((series) => series.values);
+  // beside horizontal bars a label runs along the bar, and needs a bar's height
+  return horizontalBars(chart)
+    ? valueLabelsFit(ctx, values, Infinity, each)
+    : valueLabelsFit(ctx, values, each, Infinity);
+}
+
+/**
+ * The rows of the legend, or none: a single series needs no legend, and a chart drops it where the
+ * plot with it would be lower than half the chart (#283).
+ */
+function legendRowsOf(ctx: Context, chart: LineChart | BarChart, names: readonly string[]): number {
+  const rows = names.length > 1 ? legendRows(ctx, names) : 0;
+  return rows > 0 && plotHeight(ctx, chart.title, rows) < ctx.height / 2 ? 0 : rows;
+}
+
+/** The option of a line or a bar chart. */
 export function cartesianOption(ctx: Context, chart: LineChart | BarChart): EChartsOption {
   const names = legendNames(
     ctx,
     chart.series.map((series) => series.name),
   );
-  const rows = names.length > 1 ? legendRows(ctx, names) : 0;
+  const rows = legendRowsOf(ctx, chart, names);
   // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
   // where its axis can be read
   const extent = extentOf(chart);
@@ -201,8 +241,10 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
   const digits = axisDigits(extent, fitted);
   const values = valueAxis(ctx, fitted, digits);
   const valueWidth = valueLabelWidth(ctx, extent, fitted, digits);
-  const categories = categoryAxis(ctx, categoryLabels(ctx, chart, rows, valueWidth));
-  const horizontal = chart.type === "bar" && chart.horizontal === true;
+  const band = categoryBand(ctx, chart, rows, valueWidth);
+  const categories = categoryAxis(ctx, categoryLabels(ctx, chart, band));
+  const horizontal = horizontalBars(chart);
+  const shown = labelled(ctx, chart, band);
   return {
     ...base(ctx, chart.title),
     grid: grid(ctx, chart.title, rows),
@@ -210,6 +252,9 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     // horizontal bars read from the top, like a table
     xAxis: horizontal ? values : categories,
     yAxis: horizontal ? { ...categories, inverse: true } : values,
-    series: chart.type === "line" ? lineSeries(ctx, chart, names) : barSeries(ctx, chart, names),
+    series:
+      chart.type === "line"
+        ? lineSeries(ctx, chart, names, shown)
+        : barSeries(ctx, chart, names, shown),
   };
 }

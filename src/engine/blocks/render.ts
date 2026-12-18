@@ -20,7 +20,7 @@ import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
 import { renderChartBlock } from "./chart.ts";
-import { columnShares, renderColumns } from "./columns.ts";
+import { columnLayout, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
@@ -58,10 +58,10 @@ const RENDERERS: Renderers = {
   lineitems: renderLineItems,
   diagram: renderDiagram,
   chart: renderChartBlock,
-  columns: (block, context) => {
-    const beside = inColumn(context);
-    return renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, beside)));
-  },
+  columns: (block, context) =>
+    renderColumns(block, columnLayout(block, inColumn(context)), (inner, place, beside) =>
+      inBlock(place, () => renderOne(inner, beside)),
+    ),
   pagebreak: renderPagebreak,
   cover: renderCover,
 };
@@ -201,11 +201,11 @@ export async function renderBlockInTurns(
     await turn();
     return renderOne(block, context).text;
   }
-  // the widths first, as renderColumns checks them before it renders a block
-  columnShares(block);
-  const beside = inColumn(context);
+  // the layout first: it checks the widths before any block renders
+  const layout = columnLayout(block, inColumn(context));
   const rendered = new Map<string, Html>();
   for (const [i, column] of block.columns.entries()) {
+    const beside = layout.contexts[i] ?? context;
     for (const [j, inner] of column.blocks.entries()) {
       const place = `/columns/${String(i)}/blocks/${String(j)}`;
       await turn();
@@ -216,7 +216,7 @@ export async function renderBlockInTurns(
     }
   }
   // each block was rendered above, at the place renderColumns asks for
-  const html = renderColumns(block, (_inner, place) => rendered.get(place) ?? markup``);
+  const html = renderColumns(block, layout, (_inner, place) => rendered.get(place) ?? markup``);
   checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
   return html.text;
 }

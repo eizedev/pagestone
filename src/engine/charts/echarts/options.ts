@@ -48,6 +48,24 @@ export function valueText(ctx: Context, value: unknown): string {
   return typeof number === "number" ? ctx.formats.number(number) : "";
 }
 
+/**
+ * Whether the label of every value fits a room `across` wide and `up` high. A chart prints the
+ * labels of all its values or, where one would overlap its neighbour, of none (#283): a chart with
+ * some of its values labelled reads as if the others were missing.
+ */
+export function valueLabelsFit(
+  ctx: Context,
+  values: readonly (number | null)[],
+  across: number,
+  up: number,
+): boolean {
+  if (lineHeight(ctx.theme.size.label) > up) return false;
+  return values.every(
+    (value) =>
+      value === null || textWidth(valueText(ctx, value), ctx.theme.size.label, "regular") <= across,
+  );
+}
+
 /** The room above the plot: the title's line and a gap, or a gap alone. */
 export function top(ctx: Context, title: string | undefined): number {
   const { size, gap } = ctx.theme;

@@ -24,8 +24,8 @@ export const tokens = {
       mono: '"JetBrains Mono", "DejaVu Sans", monospace',
     },
     size: {
-      tiny: "6.5pt",
       small: "7.5pt",
+      chart: "7.5pt",
       code: "8pt",
       body: "9.5pt",
       h3: "10.5pt",

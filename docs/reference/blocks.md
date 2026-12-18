@@ -425,8 +425,9 @@ column of values fails the render with `block-value` and names its row; an empty
 A CSV column, or numbers written as JSON strings, need the type `number` in the data set's
 [`types`](../concepts/data.md#types).
 
-A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
-it has, in a column too. A report draws at most 20 charts, as its
+A chart is drawn at the width of its room, at 16:9: the text width of the page, 482 points on A4,
+or the width of its [column](layout-blocks.md#columns). It is never scaled down, so its text prints
+at the size of the design's `font.size.chart` in a column too. A report draws at most 20 charts, as its
 [print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address

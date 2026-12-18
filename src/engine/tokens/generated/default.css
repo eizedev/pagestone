@@ -21,8 +21,8 @@
   --ps-color-chart-8: #1d4ed8;
   --ps-font-family-body: "Inter", "DejaVu Sans", sans-serif;
   --ps-font-family-mono: "JetBrains Mono", "DejaVu Sans", monospace;
-  --ps-font-size-tiny: 6.5pt;
   --ps-font-size-small: 7.5pt;
+  --ps-font-size-chart: 7.5pt;
   --ps-font-size-code: 8pt;
   --ps-font-size-body: 9.5pt;
   --ps-font-size-h3: 10.5pt;

@@ -14,14 +14,21 @@ import { ALL_CHART_FIELDS, CHART_FIELDS, type ChartField } from "../schema/block
 import type { ChartBlock } from "../schema/types.ts";
 import { dataOf, type BlockContext } from "./context.ts";
 import { BlockError } from "./limits.ts";
+import { DEFAULT_ROOM } from "./room.ts";
 import { columnIndex } from "./table/rows.ts";
 import { dateFormatOf, formatOf, noNumber } from "./values.ts";
 
+/** A chart's height against its width. */
+const CHART_ASPECT = 9 / 16;
+
 /**
- * The size a chart is drawn at, in points: the text width of an A4 page with the default margins,
- * at 16:9. The SVG scales down to the room it has, in a column too, and never up.
+ * The size a chart is drawn at, in points: the width of its room, the page's or its column's, at
+ * 16:9. It prints at that size, so its text keeps the size of its token in a column too (#283).
  */
-const CHART_BLOCK_SIZE_PT = Object.freeze({ width: 480, height: 270 });
+function chartSize(context: BlockContext): { width: number; height: number } {
+  const { width } = context.room ?? DEFAULT_ROOM;
+  return { width, height: width * CHART_ASPECT };
+}
 
 /** How the charts of one document are drawn: the request's design, and an id for each chart. */
 export interface ChartPlacement {
@@ -261,7 +268,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
   const placement = context.charts ?? ALONE;
   const svg = atField(() =>
     renderChart(chartOf(block, table, date), {
-      ...CHART_BLOCK_SIZE_PT,
+      ...chartSize(context),
       id: placement.nextId(),
       locale: context.locale,
       design: placement.design,

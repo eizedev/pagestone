@@ -10,6 +10,7 @@ import {
   grid,
   LABEL_MARGIN,
   plotHeight,
+  valueLabelsFit,
   valueText,
   type Context,
   type EChartsOption,
@@ -59,7 +60,7 @@ function axisLabelsOf(ctx: Context, chart: HeatmapChart) {
   const left = Math.max(0, ...y.labels.map((label) => labelWidth(label, size))) + LABEL_MARGIN;
   const band = (ctx.width - ctx.theme.gap.medium - left) / Math.max(columns.length, 1);
   const x = axisLabels(columns, { band, stacked: false, side }, size, "/x");
-  return { x, y };
+  return { x, y, cell: { across: band, up: rowBand } };
 }
 
 /** The option of a heatmap, with its scale below the plot. */
@@ -72,7 +73,12 @@ export function heatmapOption(ctx: Context, chart: HeatmapChart): EChartsOption 
     silent: true,
     data: cells(theme, chart, min, max),
     itemStyle: { borderColor: theme.page, borderWidth: theme.stroke.thin },
-    label: { show: chart.labels ?? false, formatter: ({ value }) => valueText(ctx, value) },
+    label: {
+      show:
+        chart.labels === true &&
+        valueLabelsFit(ctx, chart.values.flat(), labels.cell.across, labels.cell.up),
+      formatter: ({ value }) => valueText(ctx, value),
+    },
   };
   return {
     ...base(ctx, chart.title),

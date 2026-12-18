@@ -2,6 +2,7 @@
 // report's print budget, the operator's logo, and the diagrams and charts drawn before the blocks.
 import type { BudgetCounter } from "../budget.ts";
 import type { ChartPlacement } from "./chart.ts";
+import type { BlockRoom } from "./room.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
 import type { DiagramBlock, Picture } from "../schema/types.ts";
@@ -37,6 +38,25 @@ export interface BlockContext {
    * takes the default design and an id that is unique only on a page of one chart.
    */
   readonly charts?: ChartPlacement;
+  /**
+   * The width the block prints in (templates/page-room.ts): the page's, or its column's in a
+   * columns block. Without it, the text width of an A4 page with the default margins.
+   */
+  readonly room?: BlockRoom;
+  /**
+   * Where a block reports what it printed differently from what the report asked for, such as
+   * columns stacked because a block did not fit (blocks/columns.ts). The warnings of #330 connect
+   * here; without it, nothing is reported.
+   */
+  readonly warn?: (warning: BlockWarning) => void;
+}
+
+/** What a block printed differently from what the report asked for, and where. */
+export interface BlockWarning {
+  /** What happened, such as `columns-stacked`. */
+  readonly code: "columns-stacked";
+  /** The place of the block that caused it, from the block that reports it, such as `/columns/1/blocks/0`. */
+  readonly path: string;
 }
 
 /** The data set a block names in its `data` field, or a BlockError at that field. */

@@ -39,7 +39,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
-| `labels` | line, bar, heatmap | print each value |
+| `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
 
@@ -194,7 +194,7 @@ Every category, every row and column of a heatmap, and every series in the legen
 | --- | --- | --- |
 | Below the plot | the category's share of the plot's width | two |
 | Beside horizontal bars and heatmap rows | a quarter of the chart's width | two, one where a bar or row is too low |
-| In the legend | a third of the chart's width | one |
+| In the legend, left out where the plot with it would be lower than half the chart | a third of the chart's width | one |
 | A dense axis: less room than the first three characters of its widest label and an ellipsis, or a row lower than a line | every k-th label from the first, at the smallest fixed interval that keeps them a line apart, as for a line over 365 days | one, in full where its k categories hold it, else at least a quarter of the chart's width |
 
 A label wraps at spaces, and its last line ends with an ellipsis when more would follow. A word
@@ -202,8 +202,8 @@ wider than its room is shortened with an ellipsis; a label of one such word alon
 Two labels side by side keep half a line apart. The room is measured with the widths of the body
 font, Inter, as the PDF prints it; see [fonts](#fonts). Two different names that print as the same
 label fail the chart with `chart-labels-ambiguous` at the field that holds them, such as `category`,
-`x`, `y` or `series`: shorten them so they differ early on. At 480 points wide, six categories have
-room for about 15 characters on each line, fewer beside wide value labels.
+`x`, `y` or `series`: shorten them so they differ early on. At the text width of an A4 page, six
+categories have room for about 15 characters on each line, fewer beside wide value labels.
 
 ## Numbers and dates
 
@@ -230,7 +230,7 @@ A chart takes its look from the [design tokens](design-tokens.md):
 | The lowest value of a heatmap | `color.surface.subtle` |
 | Text, and axis labels | `color.text.default`, `color.text.muted` |
 | Axis lines and outlines | `color.line.strong` |
-| Font, label and title size, the gauge's value | `font.family.body`, `font.size.small`, `font.size.h3`, `font.size.kpi` |
+| Font, label and title size, the gauge's value | `font.family.body`, `font.size.chart`, `font.size.h3`, `font.size.kpi` |
 | Line widths, gaps | `border.width`, `border.width-strong`, `space.3`, `space.4` |
 
 Some chart colours are light, so that neighbouring series stand apart. A bar, a slice or a point

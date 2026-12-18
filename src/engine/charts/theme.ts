@@ -25,7 +25,7 @@ export interface ChartDesign {
   };
   readonly font: {
     readonly family: { readonly body: string };
-    readonly size: { readonly small: string; readonly h3: string; readonly kpi: string };
+    readonly size: { readonly chart: string; readonly h3: string; readonly kpi: string };
     readonly weight: { readonly bold: string };
   };
   readonly space: { readonly "3": string; readonly "4": string };
@@ -175,7 +175,7 @@ function readTheme(tokens: ChartDesign): ChartTheme {
     fontFamily: family(font.family.body),
     bold,
     size: {
-      label: pixels(font.size.small, "font.size.small"),
+      label: pixels(font.size.chart, "font.size.chart"),
       title: pixels(font.size.h3, "font.size.h3"),
       value: pixels(font.size.kpi, "font.size.kpi"),
     },
