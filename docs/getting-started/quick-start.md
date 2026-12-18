@@ -23,11 +23,11 @@ npm install --global "$(npm pack --silent)"
 pagestone install-browser
 ```
 
-`npm pack` leaves the package file in the repository's folder. Where npm may not write to its
-global folder, give it one of your own first: `npm config set prefix ~/.local`, with
-`~/.local/bin` on your `PATH`. From the first release, 0.1.0, `npm install --global pagestone`
-installs it without the build. The commands below use the examples in the repository's
-`examples/` folder, so run them in its folder.
+Where npm may not write to its global folder, give it one of your own first, such as with
+`npm config set prefix ~/.local` and `~/.local/bin` on your `PATH`.
+
+From the first release, 0.1.0, `npm install --global pagestone` installs it without the build. The
+commands below use the examples in the repository's `examples/` folder, so run them in its folder.
 
 `pagestone install-browser` downloads Chromium's headless shell, the browser that prints, and starts
 it once with its sandbox ([the print browser](../reference/cli.md#the-print-browser)). It is the one
