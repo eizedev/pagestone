@@ -1,7 +1,8 @@
 // The MCP tools' service over HTTP, bound to one caller (src/mcp/service.ts): the same checks,
 // render, wait list and jobs as REST, so a model's call and a REST request share every limit.
-// A render_report counts as a job of its caller from its start, and its PDF is kept as a finished job; the link of render_report and of a job that
-// succeeded opens it with a download key of its own, as a user's client has no token.
+// A render_report counts as a job of its caller from its start, and its PDF is kept as a finished
+// job. The link of render_report and of a job that succeeded opens it with a download key of its
+// own, as a user's client has no token.
 import { JobTimeoutError } from "../../engine/index.ts";
 import {
   checkRequest,

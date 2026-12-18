@@ -320,7 +320,7 @@ export class Jobs {
 
 /** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
 const REMOVE_HINT =
-  "Remove a finished job whose PDF you no longer need, or wait until one expires.";
+  "A finished job frees its room once it is removed or expires, a waiting one once it ends.";
 
 /** Why a finished job has no PDF when the stored PDFs had no room for it. */
 function storeFull(): Problem {
