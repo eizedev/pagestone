@@ -41,7 +41,7 @@ The server listens on port 8080 of every address of the container (`PAGESTONE_SE
 `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
 ([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
 publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
-but not everything on the host: a web page open in a browser there can send the server requests
+but not everything on the host. A web page open in a browser there can send the server requests
 too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
 the same Compose network. Publish it further only behind a proxy that signs callers in.
 
