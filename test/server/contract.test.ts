@@ -1,0 +1,123 @@
+// The contract: every answer of the server, for every route and every problem a caller can meet, is
+// one the OpenAPI document lists for its route, with the media type and the body it describes.
+// A route or a status the document leaves out fails here.
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { Validator, type Schema } from "@cfworker/json-schema";
+import { PdfEngineError } from "../../src/engine/index.ts";
+import { FAKE_PDF, invoice, postJson, started, type Started } from "./helpers.ts";
+
+type Operation = {
+  responses: Record<string, { content?: Record<string, { schema?: Schema }> }>;
+};
+type Document = {
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, Schema> };
+};
+
+let running: Started;
+let document: Document;
+
+before(async () => {
+  running = await started({ PAGESTONE_LIMITS_REQUEST_BYTES: "100000" });
+  document = (await (
+    await fetch(new URL("/v1/openapi.json", running.server.url))
+  ).json()) as Document;
+});
+after(() => running.server.close());
+
+/** `schema` with its references into the document's components put in place. */
+function resolved(schema: Schema): Schema {
+  const ref = schema.$ref;
+  if (typeof ref === "string" && ref.startsWith("#/components/schemas/")) {
+    const found = document.components.schemas[ref.slice("#/components/schemas/".length)];
+    assert.ok(found !== undefined, ref);
+    return found;
+  }
+  return schema;
+}
+
+/** Checks `response` of `method` on `path` against the document. */
+async function conforms(method: string, path: string, response: Response): Promise<void> {
+  const operation = document.paths[path]?.[method];
+  assert.ok(operation !== undefined, `${method} ${path} is not in the document`);
+  const documented = operation.responses[String(response.status)];
+  assert.ok(documented !== undefined, `${method} ${path} does not list ${String(response.status)}`);
+  const type = response.headers.get("content-type")?.split(";")[0] ?? "";
+  const content = documented.content?.[type];
+  assert.ok(content !== undefined, `${method} ${path} ${String(response.status)} lists no ${type}`);
+  if (type.endsWith("json") && content.schema !== undefined) {
+    const result = new Validator(resolved(content.schema), "2020-12").validate(
+      await response.json(),
+    );
+    assert.ok(result.valid, `${method} ${path}: ${JSON.stringify(result.errors)}`);
+  }
+}
+
+/** Each answer a caller can get, as the request that gets it. */
+const CASES: Record<string, () => Promise<[string, string, Response]>> = {
+  "a PDF": async () => [
+    "post",
+    "/v1/render",
+    await postJson(running.server, "/v1/render", invoice()),
+  ],
+  "a valid request": async () => [
+    "post",
+    "/v1/validate",
+    await postJson(running.server, "/v1/validate", invoice()),
+  ],
+  "a body that is not JSON": async () => [
+    "post",
+    "/v1/render",
+    await postJson(running.server, "/v1/render", "{"),
+  ],
+  "an invalid request": async () => [
+    "post",
+    "/v1/validate",
+    await postJson(running.server, "/v1/validate", {}),
+  ],
+  "a body over the limit": async () => [
+    "post",
+    "/v1/validate",
+    await postJson(running.server, "/v1/validate", "x".repeat(100_001)),
+  ],
+  "a body of another type": async () => [
+    "post",
+    "/v1/render",
+    await fetch(new URL("/v1/render", running.server.url), { method: "POST", body: "x" }),
+  ],
+  "a failed engine": async () => {
+    running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
+    return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
+  },
+  "an internal error": async () => {
+    running.engine.print = () => Promise.reject(new Error("unplanned"));
+    return ["post", "/v1/render", await postJson(running.server, "/v1/render", invoice())];
+  },
+  "the document": async () => [
+    "get",
+    "/v1/openapi.json",
+    await fetch(new URL("/v1/openapi.json", running.server.url)),
+  ],
+  liveness: async () => ["get", "/healthz", await fetch(new URL("/healthz", running.server.url))],
+  readiness: async () => ["get", "/readyz", await fetch(new URL("/readyz", running.server.url))],
+};
+
+for (const [name, run] of Object.entries(CASES)) {
+  test(`answers ${name} as the OpenAPI document says`, async () => {
+    running.engine.print = () => Promise.resolve(FAKE_PDF);
+    const [method, path, response] = await run();
+    await conforms(method, path, response);
+  });
+}
+
+test("lists every status it answers with a problem as Problem Details", () => {
+  for (const [path, operations] of Object.entries(document.paths)) {
+    for (const [method, { responses }] of Object.entries(operations)) {
+      for (const [status, answer] of Object.entries(responses)) {
+        if (Number(status) < 400) continue;
+        assert.ok(answer.content?.["application/problem+json"], `${method} ${path} ${status}`);
+      }
+    }
+  }
+});

@@ -172,6 +172,8 @@ export {
   type SettingsProblem,
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+// the version every interface reports
+export { packageVersion } from "./version.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
 export {
   JOB_LIMITS,

@@ -1,0 +1,169 @@
+// How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
+// names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
+// refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
+// server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
+// browser; /readyz says ready once that passed its check. A browser that does not start ends the
+// server. Stopping lets the renders that run finish, then closes the browser.
+import { createServer, type Server } from "node:http";
+import { isIP } from "node:net";
+import {
+  brandingFromEnvironment,
+  createChromiumEngine,
+  describeError,
+  readSettings,
+  resolveBranding,
+  type Branding,
+  type ChromiumEngine,
+  type Settings,
+} from "../engine/index.ts";
+import { openApiDocument } from "./openapi.ts";
+import type { ReadyState } from "./readiness.ts";
+import { handle, type Routes } from "./routes.ts";
+import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
+import { Slots } from "./slots.ts";
+
+/** The exit code of a server that could not listen or start its browser. */
+export const START_EXIT_CODE = 1;
+
+/** How many renders run at once, until #33 sets it from the server's memory. */
+const SLOTS = 1;
+
+/** What the server is started with: the process's, or a test's. */
+export interface StartOptions {
+  readonly env: NodeJS.ProcessEnv;
+  readonly stderr: { write(text: string): unknown };
+  /** The print engine; by default a Chromium engine of its own. */
+  readonly engine?: ChromiumEngine;
+}
+
+/** A server that listens. */
+export interface RunningServer {
+  /** The address it listens on, such as `http://127.0.0.1:8080`. */
+  readonly url: string;
+  /** Settles once the browser started: rejects with what stopped it, and the server is closed. */
+  readonly ready: Promise<void>;
+  /** Stops taking requests, lets those that run finish, then closes the browser. */
+  close(): Promise<void>;
+}
+
+/**
+ * Whether `host` is reached only from this machine.
+ * @internal exported for its test, which checks addresses a test machine cannot listen on.
+ */
+export function isLoopback(host: string): boolean {
+  if (host.toLowerCase() === "localhost") return true;
+  if (isIP(host) === 4) return host.startsWith("127.");
+  return isIP(host) === 6 && /^(::1|::ffff:127\.[\d.]+)$/i.test(host);
+}
+
+/** The branding, or a problem line about the variable that is wrong. */
+function brandingOf(env: NodeJS.ProcessEnv): Branding | string {
+  try {
+    return resolveBranding(brandingFromEnvironment(env));
+  } catch (error) {
+    if (error instanceof Error && "code" in error) return error.message;
+    throw error;
+  }
+}
+
+/** Listens on `port` and `host`, or rejects with the reason it cannot, such as a port in use. */
+function listen(server: Server, port: number, host: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+}
+
+/** The address a caller reaches the listening server at. */
+function urlOf(server: Server): string {
+  const address = server.address();
+  if (address === null || typeof address === "string") return String(address);
+  const host = address.family === "IPv6" ? `[${address.address}]` : address.address;
+  return `http://${host}:${String(address.port)}`;
+}
+
+/**
+ * The settings and branding to serve with, or the exit code 2 after writing why the server does
+ * not start: a wrong setting, a wrong branding variable, or an address it refuses.
+ */
+async function configured(
+  options: StartOptions,
+): Promise<{ settings: Settings; branding: Branding } | typeof SETTINGS_EXIT_CODE> {
+  const settings = settingsOrExit(await readSettings(options.env), options.stderr);
+  if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
+  const branding = brandingOf(options.env);
+  if (typeof branding === "string") {
+    options.stderr.write(`The server does not start: ${branding}\n`);
+    return SETTINGS_EXIT_CODE;
+  }
+  const { host, allowUnauthenticated } = settings.server;
+  if (!isLoopback(host) && !allowUnauthenticated) {
+    options.stderr.write(
+      `The server does not start: it has no sign-in yet, and ${host} may be reached from other machines.\n` +
+        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.\n",
+    );
+    return SETTINGS_EXIT_CODE;
+  }
+  return { settings, branding };
+}
+
+/** The stop of a listening server: once, however often it is called. */
+function stopper(server: Server, engine: ChromiumEngine): () => Promise<void> {
+  let closing: Promise<void> | undefined;
+  return () =>
+    (closing ??= (async () => {
+      const closed = new Promise<void>((resolve) => {
+        server.close(() => {
+          resolve();
+        });
+      });
+      server.closeIdleConnections();
+      await closed;
+      await engine.close();
+    })());
+}
+
+/**
+ * Starts the server, or writes why it does not to `stderr` and returns the exit code: 2 for a
+ * wrong setting or an address it refuses, 1 when it cannot listen.
+ */
+export async function startServer(options: StartOptions): Promise<RunningServer | number> {
+  const config = await configured(options);
+  if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
+  const { settings, branding } = config;
+  const engine = options.engine ?? createChromiumEngine();
+  const ready: ReadyState = { browserStarted: false };
+  const routes: Routes = {
+    engine,
+    settings,
+    branding,
+    slots: new Slots(SLOTS),
+    ready,
+    openapi: openApiDocument(branding),
+  };
+  const server = createServer((message, response) => void handle(message, response, routes));
+  const { port, host } = settings.server;
+  try {
+    await listen(server, port, host);
+  } catch (error) {
+    const reason = (error as NodeJS.ErrnoException).code ?? "an error";
+    options.stderr.write(`The server cannot listen on ${host} port ${String(port)}: ${reason}.\n`);
+    await engine.close();
+    return START_EXIT_CODE;
+  }
+  const close = stopper(server, engine);
+  const started = engine.start().then(
+    () => {
+      ready.browserStarted = true;
+    },
+    async (error: unknown) => {
+      await close();
+      const problem = describeError(error, branding);
+      throw new Error(problem?.message ?? "The browser did not start.", { cause: error });
+    },
+  );
+  return { url: urlOf(server), ready: started, close };
+}

@@ -8,6 +8,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The REST API: `POST /v1/render` answers with the PDF and `POST /v1/validate` checks a request,
+  each taking JSON or multipart with data sets as parts. Errors are RFC 9457 Problem Details with
+  the command line's codes and a status that says whose problem it is. `GET /v1/openapi.json`
+  serves the OpenAPI document under the operator's name, and `/healthz` and `/readyz` say whether
+  the server lives and takes renders. The server renders one request at a time; waiting counts
+  against `limits.jobTimeoutMs`. The new settings `server.port`, `server.host` and
+  `server.allowUnauthenticated` set where it listens; it refuses an address beyond loopback while
+  it has no sign-in, unless the operator allows it. The
+  [REST API](https://pagestone.dev/reference/rest-api/) describes it
+  ([#31](https://github.com/eizedev/pagestone/issues/31)).
 - The operator's settings: the size of a request, the time of a render, the print budget and the
   limits of each block. They come from a JSON configuration file, named by `--config` or
   `PAGESTONE_CONFIG`, with its schema `config-1.json`, and from `PAGESTONE_LIMITS_` environment

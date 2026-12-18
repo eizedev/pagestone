@@ -37,13 +37,13 @@ export interface IntegerSetting extends SettingBase {
 }
 
 /** A setting that is true or false. */
-export interface BooleanSetting extends SettingBase {
+interface BooleanSetting extends SettingBase {
   readonly kind: "boolean";
   readonly default: boolean;
 }
 
 /** A setting that names a host to listen on: an IP address or a host name. */
-export interface HostSetting extends SettingBase {
+interface HostSetting extends SettingBase {
   readonly kind: "host";
   readonly default: string;
 }
@@ -142,7 +142,7 @@ const TIMEOUT_BOUND: Bound = {
 };
 
 /** The port the REST server listens on by default (#31). */
-export const DEFAULT_PORT = 8080;
+const DEFAULT_PORT = 8080;
 
 /** The highest TCP port. */
 const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };

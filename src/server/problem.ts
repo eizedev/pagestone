@@ -1,0 +1,82 @@
+// Errors as RFC 9457 Problem Details: the same fields as `pagestone render --json` writes, with
+// `message` as the standard `detail`, and the status that says whose problem it is. `type` is
+// always `about:blank`: the code in `code` is what a caller matches on, the same on every
+// installation (decision on #31). Nothing from the request reaches an answer the engine did not
+// put there itself: an error the server does not know is `internal`, with its kind only.
+import { STATUS_CODES } from "node:http";
+import {
+  describeError,
+  type Branding,
+  type BudgetProblem,
+  type SchemaError,
+} from "../engine/index.ts";
+
+/** A problem as the server answers it. */
+export interface Problem {
+  readonly type: "about:blank";
+  readonly title: string;
+  readonly status: number;
+  readonly code: string;
+  readonly detail: string;
+  readonly path?: string;
+  readonly hint?: string;
+  readonly docs?: string;
+  /** For `request-invalid`: every error validation found. */
+  readonly errors?: readonly SchemaError[];
+  /** For `report-too-large`: the limit of the print budget the report is over. */
+  readonly budget?: BudgetProblem;
+  /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
+  readonly issues?: readonly { readonly code: string; readonly path: string }[];
+}
+
+/** The fields of a problem besides those its status gives. */
+type Fields = Omit<Problem, "type" | "title" | "status">;
+
+/** A problem the server raises itself, such as a body over its limit; thrown, then answered. */
+export class HttpProblem extends Error {
+  readonly problem: Problem;
+  /** Headers the answer needs, such as `Allow` for 405. */
+  readonly headers: Readonly<Record<string, string>>;
+
+  constructor(status: number, fields: Fields, headers: Readonly<Record<string, string>> = {}) {
+    super(fields.detail);
+    this.name = "HttpProblem";
+    this.problem = problemOf(status, fields);
+    this.headers = headers;
+  }
+}
+
+/** The problem of `status` with `fields`, titled after the status. */
+export function problemOf(status: number, fields: Fields): Problem {
+  return { type: "about:blank", title: STATUS_CODES[status] ?? "Error", status, ...fields };
+}
+
+/** The status of a request that cannot be rendered as sent, and of a print engine that failed. */
+const INPUT = 422;
+const ENGINE = 503;
+
+/**
+ * The problem of any error a request ran into. The engine's own errors keep their code, path and
+ * docs link (describeError); their cause gives the status: 422 when the request cannot be
+ * rendered as sent, 503 when the print engine failed on its own. Anything else is 500
+ * `internal`, which names only the error's kind, never its message.
+ */
+export function problemOfError(error: unknown, branding: Branding): Problem {
+  if (error instanceof HttpProblem) return error.problem;
+  const described = describeError(error, branding);
+  if (described !== undefined) {
+    const { cause, message, ...fields } = described;
+    return problemOf(cause === "engine" ? ENGINE : INPUT, { ...fields, detail: message });
+  }
+  return internal(error);
+}
+
+/** The problem of an error nobody planned for: its kind and what to do, nothing of the request. */
+function internal(error: unknown): Problem {
+  const kind = error instanceof Error ? error.name : typeof error;
+  return problemOf(500, {
+    code: "internal",
+    detail: `An unexpected error (${kind}) stopped the request.`,
+    hint: "This is a bug. Report it to the operator with the time of the request.",
+  });
+}
