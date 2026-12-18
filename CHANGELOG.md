@@ -362,7 +362,7 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A chart treats every category, label, series and column name as plain text, also a name that
   JavaScript objects have, such as `__proto__`, `constructor` or `toString`. The copy of ECharts'
-  build in the package keys zrender's text width cache with an object without a prototype
+  build in the package keys the text width cache of `zrender` with an object without a prototype
   ([#304](https://github.com/eizedev/pagestone/pull/304)).
 - A plain line chart's value axis spans its values only where the chart's number format shows each
   label of that axis as a text of its own. Otherwise it starts at zero, as a bar's does, also for
