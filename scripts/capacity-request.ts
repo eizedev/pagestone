@@ -6,9 +6,12 @@ import { PRINT_BUDGET } from "../src/engine/budget.ts";
 /** Columns of the table; its rows fill the budget's printed cells with the header row. */
 const COLUMNS = ["service", "region", "month", "requests", "errors", "p95"];
 
-/** A render request whose table prints `PRINT_BUDGET.printedCells` cells, its header included. */
-export function budgetRequest(): object {
-  const rows = Math.floor(PRINT_BUDGET.printedCells / COLUMNS.length) - 1;
+/**
+ * A render request whose table prints `PRINT_BUDGET.printedCells` cells, its header included, or
+ * `times` as many.
+ */
+export function budgetRequest(times = 1): object {
+  const rows = Math.floor((times * PRINT_BUDGET.printedCells) / COLUMNS.length) - 1;
   const lines = [COLUMNS.join(",")];
   for (let row = 0; row < rows; row += 1) {
     const month = String((row % 12) + 1).padStart(2, "0");

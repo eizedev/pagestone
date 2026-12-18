@@ -7,7 +7,7 @@
 //
 //   docker build --file docker/Dockerfile --tag pagestone .
 //   node scripts/capacity.ts --image pagestone --cpus 1 --memory 1g --runs 3 --out capacity
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -26,6 +26,8 @@ const { values: options } = parseArgs({
 const MIB = 1024 * 1024;
 const AT_ONCE = 10;
 const BUDGET = JSON.stringify(budgetRequest());
+/** The report five times over: 100,000 printed cells, for a print budget raised to fit it. */
+const FIVEFOLD = JSON.stringify(budgetRequest(5));
 const INVOICE = readFileSync(new URL("../examples/invoice.json", import.meta.url), "utf8");
 
 /** What one request saw. */
@@ -56,7 +58,7 @@ const docker = (...args: string[]) =>
   execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 /** Starts the server's container with the cgroup limits and the Compose file's hardening. */
-function startContainer(): { id: string; url: string } {
+function startContainer(env: readonly string[]): { id: string; url: string } {
   const id = docker(
     ...["run", "--detach", "--cpus", options.cpus, "--memory", options.memory],
     ...["--memory-swap", options.memory, "--pids-limit", "512", "--read-only"],
@@ -64,6 +66,7 @@ function startContainer(): { id: string; url: string } {
     ...["--security-opt", "no-new-privileges:true"],
     ...["--security-opt", "seccomp=docker/seccomp.json"],
     ...["--env", "PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true"],
+    ...env.flatMap((setting) => ["--env", setting]),
     ...["--publish", "127.0.0.1::8080", options.image],
   );
   const port = docker("port", id, "8080/tcp").split("\n")[0]?.split(":").at(-1) ?? "";
@@ -112,14 +115,14 @@ async function send(url: string, path: string, body: string): Promise<Seen> {
 }
 
 /** Sends a job, then asks for its status until it finished; the time is to its end. */
-async function job(url: string): Promise<Seen> {
+async function job(url: string, body = BUDGET): Promise<Seen> {
   const begun = performance.now();
   const created = await fetch(`${url}/v1/jobs`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: BUDGET,
+    body,
   });
-  const body = (await created.json()) as { id?: string; code?: string };
+  const answer = (await created.json()) as { id?: string; code?: string };
   const seen = (status: number, code?: string): Seen => ({
     status,
     firstByteMs: 0,
@@ -128,45 +131,76 @@ async function job(url: string): Promise<Seen> {
     retryAfter: created.headers.get("retry-after"),
     ...(code === undefined ? {} : { code }),
   });
-  if (created.status !== 202 || body.id === undefined) return seen(created.status, body.code);
+  if (created.status !== 202 || answer.id === undefined) return seen(created.status, answer.code);
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 250));
-    const status = (await (await fetch(`${url}/v1/jobs/${body.id}`)).json()) as { state: string };
+    const status = (await (await fetch(`${url}/v1/jobs/${answer.id}`)).json()) as {
+      state: string;
+    };
     if (["succeeded", "failed", "cancelled"].includes(status.state)) {
       return seen(status.state === "succeeded" ? 200 : 500, status.state);
     }
   }
 }
 
-/** The requests of each scenario, sent at once. */
-const SCENARIOS: Record<string, (url: string) => Promise<Seen>[]> = {
-  one: (url) => [send(url, "/v1/render", BUDGET)],
-  "ten-sync": (url) => Array.from({ length: AT_ONCE }, () => send(url, "/v1/render", BUDGET)),
-  "ten-small": (url) => Array.from({ length: AT_ONCE }, () => send(url, "/v1/render", INVOICE)),
-  "ten-jobs": (url) => Array.from({ length: AT_ONCE }, () => job(url)),
+/** A scenario: the settings of its server, and its requests, sent at once. */
+interface Scenario {
+  readonly env: readonly string[];
+  readonly send: (url: string) => Promise<Seen>[];
+}
+
+/**
+ * Every request of the measurement comes from one address. Ten callers, as ten people would send
+ * them, are measured with a share per caller as large as the wait list: the turns change the order,
+ * not how many are served.
+ */
+const TEN_CALLERS = ["PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER=4"];
+
+const ten = (request: () => Promise<Seen>) => Array.from({ length: AT_ONCE }, request);
+
+const SCENARIOS: Record<string, Scenario> = {
+  one: { env: [], send: (url) => [send(url, "/v1/render", BUDGET)] },
+  "ten-sync": { env: TEN_CALLERS, send: (url) => ten(() => send(url, "/v1/render", BUDGET)) },
+  "ten-sync-one-caller": { env: [], send: (url) => ten(() => send(url, "/v1/render", BUDGET)) },
+  "ten-small": { env: TEN_CALLERS, send: (url) => ten(() => send(url, "/v1/render", INVOICE)) },
+  "ten-jobs": { env: [], send: (url) => ten(() => job(url)) },
+  "job-fivefold": {
+    env: [
+      "PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS=100000",
+      "PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS=100000",
+      "PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES=10485760",
+      "PAGESTONE_LIMITS_BUDGET_PAGES=500",
+    ],
+    send: (url) => [job(url, FIVEFOLD)],
+  },
 };
+
+/** The server's `started` line, from the container's standard error. */
+function startedLine(id: string): Record<string, unknown> {
+  const { stderr } = spawnSync("docker", ["logs", id], { encoding: "utf8" });
+  for (const line of stderr.split("\n")) {
+    try {
+      const fields = JSON.parse(line) as Record<string, unknown>;
+      if (fields.msg === "started") return fields;
+    } catch {
+      // a line that is no JSON, such as one of Chromium's own
+    }
+  }
+  return {};
+}
 
 /** Runs one scenario in a fresh container, after one small render to warm it up. */
 async function measure(scenario: string): Promise<Measured> {
-  const { id, url } = startContainer();
+  const { env, send: requests } = SCENARIOS[scenario] ?? { env: [], send: () => [] };
+  const { id, url } = startContainer(env);
   try {
     await untilReady(url);
     await send(url, "/v1/render", INVOICE);
     const baseMib = Math.round(Number(cgroup(id, "memory.current")) / MIB);
     const begun = performance.now();
-    const requests = await Promise.all(SCENARIOS[scenario]?.(url) ?? []);
+    const seen = await Promise.all(requests(url));
     const ms = Math.round(performance.now() - begun);
-    const started =
-      docker("logs", id)
-        .split("\n")
-        .map((line) => {
-          try {
-            return JSON.parse(line) as Record<string, unknown>;
-          } catch {
-            return {};
-          }
-        })
-        .find((line) => line.msg === "started") ?? {};
+    const started = startedLine(id);
     return {
       scenario,
       slots: started.slots,
@@ -175,7 +209,7 @@ async function measure(scenario: string): Promise<Measured> {
       peakMib: Math.round(Number(cgroup(id, "memory.peak")) / MIB),
       oomKills: field(cgroup(id, "memory.events"), "oom_kill"),
       throttledMs: Math.round(field(cgroup(id, "cpu.stat"), "throttled_usec") / 1000),
-      requests,
+      requests: seen,
       ms,
     };
   } finally {
