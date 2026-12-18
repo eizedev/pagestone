@@ -1,5 +1,6 @@
 // A webhook receiver for the tests: a local plain-http server that records what it gets and
-// answers as a test says, and the means that make a webhook reach it (send.ts's SendMeans).
+// answers as a test says, the means that make a webhook reach it (send.ts's SendMeans), and the
+// lookup they resolve every name with.
 import { createServer, request, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { SendMeans } from "../../src/server/webhooks/send.ts";
@@ -34,6 +35,17 @@ export interface Receiver {
   close(): void;
 }
 
+/** A lookup in place of the system's that resolves every name to `addresses`. */
+export function lookupOf(addresses: string[]): NonNullable<SendMeans["lookup"]> {
+  return ((_name: string, _options: unknown, callback: (...args: unknown[]) => void) => {
+    const family = (address: string) => (address.includes(":") ? 6 : 4);
+    callback(
+      null,
+      addresses.map((address) => ({ address, family: family(address) })),
+    );
+  }) as unknown as NonNullable<SendMeans["lookup"]>;
+}
+
 /** Starts a receiver on loopback. */
 export async function receiver(): Promise<Receiver> {
   const received: Received[] = [];
@@ -57,13 +69,7 @@ export async function receiver(): Promise<Receiver> {
   const means = (addresses = ["127.0.0.1"], strict = false): SendMeans => ({
     request: (url, options, callback) =>
       request({ ...options, host: url.hostname, port, path: url.pathname + url.search }, callback),
-    lookup: ((_name: string, _options: unknown, callback: (...args: unknown[]) => void) => {
-      const family = (address: string) => (address.includes(":") ? 6 : 4);
-      callback(
-        null,
-        addresses.map((address) => ({ address, family: family(address) })),
-      );
-    }) as unknown as NonNullable<SendMeans["lookup"]>,
+    lookup: lookupOf(addresses),
     ...(strict ? {} : { allowed: () => true }),
     connectMs: 1000,
     totalMs: 300,

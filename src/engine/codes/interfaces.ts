@@ -79,7 +79,7 @@ export const SERVER_CODES = inArea("server", "reference/rest-api.md#answers", {
   "jobs-store-full": entry(
     "fault",
     "The job's PDF, or its request, finds no room in the jobs' storage.",
-    "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`.",
+    "Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written.",
     { see: "reference/rest-api.md#jobs" },
   ),
   "webhooks-off": entry(
@@ -127,6 +127,12 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
     "critical",
     "An unknown command or option, a missing value, or a `--data` without a name or a file.",
     "Run the command with `--help` for its usage.",
+  ),
+  "code-unknown": entry(
+    "critical",
+    "The command `explain` names no code. The hint names the nearest codes.",
+    "Give the code as an error or a warning names it.",
+    { example: "explain chart-label-skipped", see: "reference/cli.md#commands" },
   ),
   "branding-invalid": entry(
     "critical",

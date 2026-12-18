@@ -8,6 +8,7 @@ description: Every code Pagestone answers with, errors and warnings together - i
 Pagestone prints where it can, warns about what prints but looks poor, and fails only where it
 cannot print the request as sent. Every error and every warning has a code that stays the same on
 every installation: match on the code, not on the message. This page lists every code. The command
+`pagestone explain <code>` prints the same entry, with an example where one helps.
 
 ## Levels
 
@@ -174,7 +175,7 @@ the command line, in Problem Details.
 | <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after `jobs.ttlMs`. [more](rest-api.md#jobs) |
 | <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds `Retry-After` names. [more](rest-api.md#jobs) |
 | <span id="job-no-result"></span>`job-no-result` | critical | The job has no PDF: it failed or was cancelled. Its status has the problem. | Read the job's problem, fix the request and start a new job. [more](rest-api.md#jobs) |
-| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes`. [more](rest-api.md#jobs) |
+| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written. [more](rest-api.md#jobs) |
 | <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the operator has not switched webhooks on. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
 | <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The operator allows only some webhook hosts, and this is not one of them. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
@@ -187,6 +188,7 @@ the command line, in Problem Details.
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
 | <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
+| <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
 | <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
 | <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |
