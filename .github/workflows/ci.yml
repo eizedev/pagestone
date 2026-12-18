@@ -230,6 +230,17 @@ jobs:
           test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
       - name: Image size
         run: node scripts/growth.ts image
+      - name: Image size by part (temporary, #243)
+        run: |
+          docker run --rm --pull never --network none --user 0 --entrypoint sh pagestone -c '
+            echo "== top level"; du -sxm /* 2>/dev/null | sort -rn | head -20
+            echo "== /usr"; du -sxm /usr/* /usr/lib/* /usr/share/* /usr/local/* /usr/local/lib/* 2>/dev/null | sort -rn | head -40
+            echo "== /opt/pagestone"; du -sm /opt/pagestone/* /opt/pagestone/browsers/* /opt/pagestone/browsers/*/* 2>/dev/null | sort -rn | head -30
+            echo "== node_modules"; du -sk /opt/pagestone/node_modules/* /opt/pagestone/node_modules/@*/* 2>/dev/null | sort -rn | head -40
+            echo "== browser files"; find /opt/pagestone/browsers -type f -size +1M -exec du -k {} + | sort -rn | head -30
+            echo "== largest files"; find / -xdev -type f -size +3M -exec du -k {} + 2>/dev/null | sort -rn | head -40
+            echo "== dpkg"; dpkg-query -Wf "\${Installed-Size}\t\${Package}\n" | sort -rn | head -40
+          '
 
   # The documentation site, built strictly as docs.yml publishes it.
   docs:
