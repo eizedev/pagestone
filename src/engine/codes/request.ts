@@ -18,6 +18,24 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Show fewer categories, such as weeks instead of days, or a table for this many.",
     { example: "A line chart over 365 days.", see: "concepts/charts.md#labels-are-text" },
   ),
+  "chart-data-empty": entry(
+    "warning",
+    "A line, bar or heatmap chart's data set has no rows, so it prints an empty plot with a dash.",
+    "Check the data set, or leave the chart out of a report without data.",
+    { see: "reference/blocks.md#chart" },
+  ),
+  "gauge-above-max": entry(
+    "warning",
+    "A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it.",
+    "Give a `max` that holds the value, or check the value.",
+    { see: "concepts/charts.md#fields" },
+  ),
+  "gauge-below-min": entry(
+    "warning",
+    "A gauge's value is below its scale's `min`: the arc shows it empty, and an arrow after the value marks it.",
+    "Give a `min` that holds the value, or check the value.",
+    { see: "concepts/charts.md#fields" },
+  ),
   "pie-all-zero": entry(
     "warning",
     "Every slice of a pie is 0, so the pie draws no slice.",

@@ -34,7 +34,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
-| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾ |
+| `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾. Both warn: `gauge-above-max`, `gauge-below-min` |
 | `label` | gauge | a word under the value, such as Availability |
 | `area` | line | fill the area under each line |
 | `stacked`, `horizontal` | bar | stack the series; bars from left to right |

@@ -179,12 +179,42 @@ function gaugeTexts(ctx: Context, chart: GaugeChart, radius: number) {
 function beyond(ctx: Context, chart: GaugeChart, value: number): string {
   const { min = 0, max = 100 } = chart;
   const shown = ctx.formats.number(value);
-  if (value > max && shown !== ctx.formats.number(max)) return " \u25b4";
-  return value < min && shown !== ctx.formats.number(min) ? " \u25be" : "";
+  if (value > max && shown !== ctx.formats.number(max)) return ABOVE;
+  return value < min && shown !== ctx.formats.number(min) ? BELOW : "";
+}
+
+/** The arrows after a gauge's value outside its scale. */
+const ABOVE = " \u25b4";
+const BELOW = " \u25be";
+
+/**
+ * Warns about a gauge whose value lies outside its scale, where beyond() prints an arrow: the arc
+ * shows it full or empty. At the block itself; the message holds neither the value nor the scale.
+ */
+function warnBeyond(ctx: Context, chart: GaugeChart): void {
+  const arrow = beyond(ctx, chart, chart.value);
+  if (arrow === ABOVE) {
+    ctx.warn(
+      warning(
+        "gauge-above-max",
+        "The value is above the scale's max, so the arc shows it full.",
+        "",
+      ),
+    );
+  } else if (arrow === BELOW) {
+    ctx.warn(
+      warning(
+        "gauge-below-min",
+        "The value is below the scale's min, so the arc shows it empty.",
+        "",
+      ),
+    );
+  }
 }
 
 /** The option of a gauge: an arc from min to max, filled up to the value, the value in its middle. */
 export function gaugeOption(ctx: Context, chart: GaugeChart): EChartsOption {
+  warnBeyond(ctx, chart);
   const { theme } = ctx;
   const above = top(ctx, chart.title);
   // the scale's ends are labelled below the arc's ends, on one line

@@ -14,7 +14,7 @@ import { chartValues, type ChartSpec } from "../spec.ts";
 import type { BudgetCounter } from "../../budget.ts";
 import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
-import type { Warn } from "../../warnings.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
@@ -63,7 +63,10 @@ function size(value: number, name: string): number {
 
 function option(ctx: Context, chart: ChartSpec): EChartsOption {
   const drawn = typeOption(ctx, chart);
-  return chartValues(chart) === 0 ? withNothing(ctx, drawn) : drawn;
+  if (chartValues(chart) > 0) return drawn;
+  // at the block's data set, which has no rows to draw
+  ctx.warn(warning("chart-data-empty", "The data set has no rows, so the plot is empty.", "/data"));
+  return withNothing(ctx, drawn);
 }
 
 function typeOption(ctx: Context, chart: ChartSpec): EChartsOption {

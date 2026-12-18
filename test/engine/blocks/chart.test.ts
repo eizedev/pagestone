@@ -239,6 +239,20 @@ suite("labels that look the same", () => {
     const twoSeries = bar({ category: "c", series: [{ column: long(1) }, { column: long(2) }] });
     assert.deepEqual(at(twoSeries, legend), ["chart-labels-ambiguous /series"]);
   });
+
+  test("warn at the data set of an empty chart, and at the block of a gauge off its scale", () => {
+    const at = (block: Block, data: Table) => {
+      const warnings: RenderWarning[] = [];
+      renderBlock(block, { ...context, data: () => data, warn: (w) => warnings.push(w) });
+      return warnings.map((warning) => `${warning.code} ${warning.path ?? ""}`);
+    };
+    const none: Table = { columns: ["c", "v"], rows: [] };
+    assert.deepEqual(at(bar({ category: "c", series: [{ column: "v" }] }), none), [
+      "chart-data-empty /data",
+    ]);
+    const gauge: Block = { type: "chart", chart: "gauge", data: "d", value: "v" };
+    assert.deepEqual(at(gauge, { columns: ["v"], rows: [[120]] }), ["gauge-above-max "]);
+  });
 });
 
 suite("categories and formats", () => {
