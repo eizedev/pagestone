@@ -8,6 +8,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
+  per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
+  object stream is read from its own part of the stream. All cross-reference streams together may
+  declare as many entries as the object limit allows, and each must hold the entries it declares.
+  A PDF over a limit, with such a stream in a filter other than `FlateDecode`, or with an object
+  stream whose table does not match its content, fails the job with `unreadable`. Chromium writes
+  no such streams
+  ([#93](https://github.com/eizedev/pagestone/issues/93)).
 - The [diagram block](https://pagestone.dev/reference/blocks/#diagram): a report places a Mermaid
   diagram from its source, in a section or in a column. Pagestone draws each diagram before the
   blocks render, within the time limit of the render, whose `job-timeout` error then names the
