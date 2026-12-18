@@ -90,7 +90,7 @@ cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 
 | 16 MiB, the default | 636 MiB | 1 | 2 | 5 |
 | 32 MiB | 1148 MiB | 1 | 1 | 3 |
 
-Each count is at most the container's CPUs. To run another number of renders at once, set
+Each count is at most the container's CPUs, and at least one, even where one slot does not fit. To run another number of renders at once, set
 `limits.concurrency.slots` (`PAGESTONE_LIMITS_CONCURRENCY_SLOTS`): the server then takes that
 number whatever the container holds, and the slots together must still fit its memory.
 
@@ -139,8 +139,8 @@ print budget's defaults. All requests come from one address, so ten callers are 
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
 | One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
 
-A render adds about 420 MiB, so the 300 and 450 MiB a slot at the print budget's defaults is
-counted with leave some room.
+A render adds about 420 MiB, so the 300 MiB for the server and the 450 MiB for a slot at the print
+budget's defaults leave some room.
 The PDF of the report takes 301 KiB. Nothing ran out of memory but the job five times as large in
 1 GiB: the kernel ended a process of its render, the job failed, and the server went on.
 Run the workflow by hand, or add the label `capacity` to a pull request, to measure again.
@@ -162,8 +162,8 @@ Run the workflow by hand, or add the label `capacity` to a pull request, to meas
   in memory unless `jobs.dir` is a volume, as the Compose file sets it
   ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 
-A server whose print budget is raised in another way than the image bytes needs fewer slots than
-its memory suggests: set `limits.concurrency.slots`.
+A server whose print budget is raised by any other limit needs fewer slots than its memory
+suggests: set `limits.concurrency.slots`.
 
 ## Lines { #lines }
 

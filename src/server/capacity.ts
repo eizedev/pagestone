@@ -2,12 +2,12 @@
 // template worker and its browser page. The measurement (docs/reference/operations.md#capacity)
 // gives the memory the server takes with nothing to do and the memory one render adds: at the print
 // budget's defaults, or at the image byte budget, whichever is more (#432). The slots are as many
-// as fit in the container's memory limit, and no more than its CPUs. The limits come from the container's cgroup (v2, or v1 on older hosts). Without
-// a memory limit the server cannot tell what fits, and takes one slot; limits.concurrency.slots
-// sets any number instead.
+// as fit in the container's memory limit, and no more than its CPUs. The limits come from the
+// container's cgroup (v2, or v1 on older hosts). Without a memory limit the server cannot tell what
+// fits, and takes one slot; limits.concurrency.slots sets any number instead.
 import { readFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
-import type { ConcurrencySettings } from "../engine/index.ts";
+import type { Settings } from "../engine/index.ts";
 import type { SlotLimits } from "./slots.ts";
 
 const MIB = 1024 * 1024;
@@ -97,18 +97,17 @@ function slotsFor(
 
 /**
  * The slots and wait list of a server with `settings`, and where the number of slots came from:
- * the setting, or what fits in the container when it is 0, in slots sized for the image byte
- * budget `totalImageBytes`. `read` is a test's.
+ * `limits.concurrency.slots`, or what fits in the container when it is 0, in slots sized for the
+ * image byte budget. `read` is a test's.
  */
 export async function slotLimitsOf(
-  settings: ConcurrencySettings,
-  totalImageBytes: number,
+  { concurrency, budget }: Pick<Settings, "concurrency" | "budget">,
   read: Read = readCgroup,
 ): Promise<{ limits: SlotLimits; source: SlotsSource }> {
   const { slots, source } =
-    settings.slots > 0
-      ? { slots: settings.slots, source: "setting" as const }
-      : slotsFor(await containerLimits(read), slotMib(totalImageBytes));
-  const { waitList, waitPerCaller } = settings;
+    concurrency.slots > 0
+      ? { slots: concurrency.slots, source: "setting" as const }
+      : slotsFor(await containerLimits(read), slotMib(budget.totalImageBytes));
+  const { waitList, waitPerCaller } = concurrency;
   return { limits: { count: slots, waitList, waitPerCaller }, source };
 }

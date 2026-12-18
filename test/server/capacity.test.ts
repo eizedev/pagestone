@@ -12,7 +12,6 @@ import { invoice, rendererOf } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
 const MIB = 1024 * 1024;
-const DEFAULTS = settingsWith().concurrency;
 /** The image byte budget's default, 16 MiB. */
 const IMAGE_BYTES = settingsWith().budget.totalImageBytes;
 
@@ -25,7 +24,8 @@ const cgroup = (files: Record<string, string>) => (path: string) =>
  * container with the cgroup files given.
  */
 async function slotsIn(files: Record<string, string>, imageBytes = IMAGE_BYTES) {
-  const { limits, source } = await slotLimitsOf(DEFAULTS, imageBytes, cgroup(files));
+  const settings = settingsWith({ "limits.budget.totalImageBytes": imageBytes });
+  const { limits, source } = await slotLimitsOf(settings, cgroup(files));
   return { slots: limits.count, source };
 }
 
@@ -56,6 +56,9 @@ suite("the slots", () => {
     assert.equal(await fits(2048, 8, 8 * MIB), Math.min(3, most));
     // each MiB past 8 MiB counts 32 MiB: 32 MiB of pictures take a slot of 1148 MiB
     assert.equal(await fits(300 + 3 * 1148 - 1, 8, 32 * MIB), Math.min(2, most));
+    // 10.5 MiB: 380 + 2.5 x 32 = 460 MiB, a part of a MiB rounded up
+    assert.equal(await fits(300 + 3 * 460, 8, 10.5 * MIB), Math.min(3, most));
+    assert.equal(await fits(300 + 3 * 460 - 1, 8, 10.5 * MIB), Math.min(2, most));
     assert.equal(await fits(2048, 8, 32 * MIB), 1);
     assert.equal(await fits(300 + 3 * 1148, 8, 32 * MIB), Math.min(3, most));
   });
@@ -78,7 +81,7 @@ suite("the slots", () => {
   test("are what the setting says, whatever the container holds", async () => {
     const set = settingsWith({ "limits.concurrency.slots": 5, "limits.concurrency.waitList": 9 });
     const two = cgroup({ "memory.max": String(2048 * MIB) });
-    assert.deepEqual(await slotLimitsOf(set.concurrency, set.budget.totalImageBytes, two), {
+    assert.deepEqual(await slotLimitsOf(set, two), {
       limits: { count: 5, waitList: 9, waitPerCaller: 2 },
       source: "setting",
     });
