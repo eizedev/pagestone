@@ -3,11 +3,12 @@
 // lines of text before the section, so the title passes the foot of the first page once.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { createChromiumEngine, renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
+import { renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
 import type { Block } from "../../../src/engine/schema/types.ts";
 import { linesOf, pagesOf } from "../page-lines.ts";
+import { testEngine } from "../pdf/trap.ts";
 
-const engine = createChromiumEngine({});
+const engine = testEngine({});
 after(() => engine.close());
 
 /** A key figure, which never splits across pages. */

@@ -4,10 +4,11 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { createChromiumEngine, renderPdf } from "../../../src/engine/index.ts";
+import { renderPdf } from "../../../src/engine/index.ts";
 import type { RenderRequest } from "../../../src/engine/schema/types.ts";
+import { testEngine } from "../pdf/trap.ts";
 
-const engine = createChromiumEngine({});
+const engine = testEngine({});
 after(() => engine.close());
 
 /** Each text of the PDF, without its spaces, with the size it prints at, in points. */
