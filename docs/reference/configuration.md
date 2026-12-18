@@ -8,8 +8,7 @@ description: The operator's settings - the configuration file and its schema, th
 The settings are the operator's. A request cannot change them. Today they are the limits of a
 render: the size of a request, the time of a render, the
 [print budget](../concepts/limits.md#the-print-budget) and the
-[limits of each block](../concepts/limits.md#the-limits-of-each-block). The settings that follow
-are listed in [#237](https://github.com/eizedev/pagestone/issues/237).
+[limits of each block](../concepts/limits.md#the-limits-of-each-block). Further settings are tracked in [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md) reads them today. The REST server
 ([#31](https://github.com/eizedev/pagestone/issues/31)) and the MCP server will read the same
@@ -53,10 +52,10 @@ milliseconds. A budget limit of 0 forbids what it counts. The reason of each def
 the last column links.
 
 No ceiling is measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)). Until one
-is, a setting allows every value the engine accepts, so a value far above the default can run the
-server out of memory. A measured ceiling will be the point past which the engine would fail rather
-than slow down. Once the ceilings are measured, a value between the default and the ceiling may
-make a render slow, but it will end with a clear error and not take the server down.
+is, a setting allows every whole number the engine accepts, up to the largest a number holds
+exactly, so a value far above the default may run the server out of memory. A measured ceiling
+will be the point past which the engine would fail rather than slow down; below it, a render may
+be slow but is meant to end with a clear error.
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
