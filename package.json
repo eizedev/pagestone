@@ -12,7 +12,8 @@
   "bugs": "https://github.com/eizedev/pagestone/issues",
   "type": "module",
   "bin": {
-    "pagestone": "./dist/cli/bin.js"
+    "pagestone": "./dist/cli/bin.js",
+    "pagestone-server": "./dist/server/bin.js"
   },
   "files": [
     "dist"

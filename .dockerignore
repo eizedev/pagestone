@@ -10,3 +10,4 @@
 !LICENSE
 !scripts/build.ts
 !src/
+!docker/healthcheck.mjs
