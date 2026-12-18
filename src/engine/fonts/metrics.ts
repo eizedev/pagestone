@@ -25,7 +25,8 @@ export type FaceWeight = keyof typeof faces;
 
 /**
  * A character Inter does not have, such as a Chinese one, prints in a fallback font. It counts as
- * one em wide, which is as wide as such characters are in most fonts, and errs on the wide side.
+ * one em wide, which is as wide as such characters are in most fonts, and errs on the wide side:
+ * a Greek letter in DejaVu Sans is narrower (#389).
  */
 const MISSING_EM = 1;
 

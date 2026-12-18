@@ -159,7 +159,7 @@ jobs:
             render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
-      - name: A character no bundled font has prints in DejaVu Sans, as a missing glyph
+      - name: A character no bundled font has falls back to DejaVu Sans
         # the image brings no font for Chinese (docker/Dockerfile), so a Chinese title falls back
         # to DejaVu Sans, which has no glyph for it, as docs/concepts/templates.md#fonts says
         run: |
@@ -183,8 +183,8 @@ jobs:
             }
             const list = [...fonts].sort().join(", ");
             console.log(`fonts: ${list}`);
-            const other = [...fonts].filter((font) => !/^(Inter|DejaVuSans)-/.test(font));
-            if (other.length > 0 || !list.includes("DejaVuSans-")) {
+            const other = [...fonts].filter((font) => !/^(Inter-(Regular|Bold)|DejaVuSans(-Bold)?)$/.test(font));
+            if (other.length > 0 || ![...fonts].some((font) => /^DejaVuSans(-Bold)?$/.test(font))) {
               console.log(`::error::The Chinese title prints in other fonts than the docs say: ${list}`);
               process.exit(1);
             }
