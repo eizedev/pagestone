@@ -33,8 +33,13 @@ A diagram or a drawing is refused, and the render fails, if it holds:
   and escapes in CSS, which could spell any of them
 - a dash array with a function such as `var()` or `calc()`: its entries could come from
   anywhere, and the cost could not count them
+- `attr()` or `if()` in a `style` element or in an attribute, such as
+  `filter: attr(data-f type(*))`: they take filters, mask images or shadows from where the cost
+  does not read them
 - a text shadow other than `none` in a `style` element or attribute: it is drawn for each text
   that inherits it. A filter with `feDropShadow` does the same, and the cost weighs it
+- a box shadow from a custom property anywhere, such as `box-shadow: var(--s)`: it could hold any
+  number of shadows
 - a path or shape in CSS, such as `d: path(...)` or `clip-path: polygon(...)`: write paths as
   attributes, and clip with a `clipPath`
 - a DOCTYPE that defines anything, such as entities, a processing instruction, or XML that is not
@@ -94,6 +99,7 @@ What Chromium draws as a picture of its own counts more, each time it applies:
 | a mask, or a mask image in CSS | 10 |
 | a fill or stroke with a pattern | 100 |
 | a blend mode, such as `mix-blend-mode: multiply` | 10 |
+| a shadow or an image on the root's box, such as `box-shadow` or a gradient in `background` | 500 |
 | the dashes of a dashed stroke | 1 for each 20 dashes, and 1 more for each 500 entries of its dash array |
 
 Chromium keeps the pixels of a filtered element while it prints and writes them into the PDF. For
@@ -124,6 +130,13 @@ wrote about 90 times the PDF of a plain one. Two things are not weighed, as they
 more in the measurements: `opacity`, which cost what a plain element costs, and the size of a
 pattern's tiles, since the PDF repeats a tile itself.
 
+The root `svg` element is the one element of a drawing with a CSS box. Its `style` attribute is
+dropped with its size, but a `<style>` rule can still paint its box. A blurred shadow the size of
+the page took 27 ms and wrote 55 KB of PDF, and a radial gradient 6.5 ms and 30 KB. So each layer
+of a shadow or an image in `background`, `border-image` or `-webkit-mask-box-image` on the root
+counts 500. A plain background colour costs
+nothing.
+
 The check reads `<style>` rules too. A rule whose selector it can match, such as `.node rect`,
 `#id` or `[data-look="neo"] rect`, counts for the elements it matches. Any other rule counts for
 every element: one with a comment or a selector the check cannot parse, a nested rule and a rule in `@keyframes`. So do the rules past a matching budget of 1 million element visits; a rule of classes only, such as `.st0`, takes only the elements it matches. Where
@@ -138,7 +151,8 @@ most `drawingCost` of the [print budget](limits.md#the-print-budget). At 50,000,
 elements, or of 5,000 small filtered ones, took Chromium about 0.2 GB to print on a laptop. These
 weights are provisional: they come from measurements on a laptop, not yet from the container the
 rest of the budget was measured in. A flowchart of 500 edges costs about 26,000, most other
-diagrams under 2,000. A diagram's or a chart's cost is checked against the limit of one drawing,
+diagrams under 2,000. The bytes of all SVG blocks count against `totalSvgBytes`, since the check's
+time grows with them. A diagram's or a chart's cost is checked against the limit of one drawing,
 but not added to `drawingCost`: the budget's `diagrams` setting and a chart's
 [own limits](charts.md#limits) bound them.
 

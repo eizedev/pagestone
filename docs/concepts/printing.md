@@ -81,18 +81,33 @@ with the error `refused` when the PDF holds:
 - a base address for links, or a name tree other than the named places of the document
 
 A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
-PDF, or one with an object of a later generation. So does a PDF over one of these limits:
+PDF, or one with an object of a later generation. So does a PDF with an object or cross-reference
+stream in a filter other than `FlateDecode`, or with an object stream whose table of objects does
+not match its content. A PDF over one of these limits fails the same way:
 
 | Limit | Value | When it is checked |
 | --- | --- | --- |
 | Size | 256 MiB | while Chromium hands over the PDF, before Pagestone holds all of it, and again before any engine's PDF is read |
 | Indirect objects, the numbered ones | 100,000 | while the PDF is read: reading stops at the next object, or at an object stream that declares more objects than the limit still has room for |
+| One object or cross-reference stream, inflated | 32 MiB | while the PDF is read, before the stream's objects are read: inflating stops at the limit |
+| All object and cross-reference streams, inflated together | 64 MiB | as for one stream |
+| Entries of all cross-reference streams together | the object limit, and a free first entry for each stream | after each stream is inflated, before its entries are read; a stream must also hold every entry it declares |
 | Arrays and dictionaries inside each other in one object | 32 | after the PDF is read, before it is written anew |
 
 Chromium writes an object for each link. So a report at the
 [print budget's](limits.md#the-print-budget) 20,000 printed cells holds about 20,000 objects
 when every cell is a link; it nests 3 deep. An object that a later revision of the file stores
 again counts again, since reading it costs again.
+
+Chromium packs no objects into compressed streams (it writes a PDF 1.4 cross-reference table), but the check also reads the output of other
+engines. A small compressed stream can inflate to many times its size, so the PDF's size does not
+bound what reading it costs. The objects of a Chromium report full of links took about 180 bytes
+each, measured as pdf-lib writes them, so 100,000 objects take about 17 MiB. One stream may hold
+about twice that, and all of them together about four times. A cross-reference stream's entries
+are read one by one, so their number counts, not the stream's size. An object stream's objects are
+each read from their own part of the stream, so no byte is read twice. The memory it takes depends
+on the content: a stream full of numbers takes about 30 times its inflated size once read, as a
+PDF's own objects do.
 
 Pagestone then writes the PDF anew, without the parts that Chromium added, and the check reads the
 objects as they are written: one copy of each, with no older revision and no object stream. Links,

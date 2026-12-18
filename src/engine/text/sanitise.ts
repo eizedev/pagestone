@@ -63,6 +63,17 @@ type TreeLimits = Pick<TextLimits, "nestingDepth" | "outputBytes" | "tableCells"
 const CELLS: ReadonlySet<string> = new Set(["td", "th"]);
 
 /**
+ * The text elements an element counts: none for a cell or a row with cells, which count as table
+ * cells, so a text table keeps the reach of `tableCells`; one for any other element, a row without
+ * cells included, which Chromium lays out as well.
+ */
+function elementsOf(element: DefaultTreeAdapterTypes.Element): number {
+  if (CELLS.has(element.tagName)) return 0;
+  if (element.tagName !== "tr") return 1;
+  return element.childNodes.some((child) => "tagName" in child && CELLS.has(child.tagName)) ? 0 : 1;
+}
+
+/**
  * The span of a cell's `colspan` or `rowspan` as the HTML table model reads it: a number at the
  * start of the value, 1 when there is none, capped at the model's own maximum. A `rowspan` of 0
  * reaches to the end of its row group, so it counts as the maximum.
@@ -85,12 +96,13 @@ const cellsOf = (element: DefaultTreeAdapterTypes.Element): number =>
 /**
  * Throws when an HTML fragment is over a limit as the tree DOMPurify will build from it, before
  * jsdom builds it: elements nested deeper than `nestingDepth` (`template` content included), more
- * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than `outputBytes` as HTML. A parser repeats
- * formatting elements left open, so the tree can be much larger than the source. It parses as
- * DOMPurify's parser does: a whole document with scripting off, so `noscript` content counts as
- * elements. Returns the table cells it counted: at least as many as the sanitised fragment has.
+ * table cells than `tableCells` (a spanning cell counts each slot it fills), or a tree larger than
+ * `outputBytes` as HTML. A parser repeats formatting elements left open, so the tree can be much
+ * larger than the source. It parses as DOMPurify's parser does: a whole document with scripting
+ * off, so `noscript` content counts as elements. Returns the table cells and the elements it counted: at least as many as the sanitised
+ * fragment has, since the sanitiser only removes.
  */
-function checkTree(html: string, limits: TreeLimits): number {
+function checkTree(html: string, limits: TreeLimits): Counted {
   type Node = DefaultTreeAdapterTypes.ChildNode;
   const document = parse(html, { scriptingEnabled: false });
   // `html` is depth 0, `head` and `body` depth 0 too, the fragment's own elements start at 1
@@ -98,9 +110,12 @@ function checkTree(html: string, limits: TreeLimits): number {
     .flatMap((node) => ("childNodes" in node ? node.childNodes : []))
     .map((node) => ({ node, depth: 0 }));
   let cells = 0;
+  let elements = 0;
   for (let next = pending.pop(); next; next = pending.pop()) {
     const { node, depth } = next;
     if (!("tagName" in node)) continue;
+    // `head` and `body` are the parser's, not the fragment's
+    if (depth > 0) elements += elementsOf(node);
     if (depth > limits.nestingDepth) {
       throw new TextLimitError("text-nesting-too-deep", limits.nestingDepth);
     }
@@ -114,14 +129,20 @@ function checkTree(html: string, limits: TreeLimits): number {
   if (utf8Bytes(serialize(document)) > limits.outputBytes) {
     throw new TextLimitError("text-output-too-large", limits.outputBytes);
   }
-  return cells;
+  return { tableCells: cells, elements };
 }
 
-/** A sanitised fragment, with the table cells it prints. */
-export interface Sanitised {
-  readonly html: string;
-  /** The table cells of the fragment, as checkTree counted them before sanitising. */
+/** What checkTree counted in a fragment before sanitising. */
+interface Counted {
+  /** The table cells, each slot a spanning cell fills. */
   readonly tableCells: number;
+  /** The elements of the fragment at every depth, but for the cells of its tables and their rows. */
+  readonly elements: number;
+}
+
+/** A sanitised fragment, with what it prints as checkTree counted it before sanitising. */
+export interface Sanitised extends Counted {
+  readonly html: string;
 }
 
 /**
@@ -133,6 +154,6 @@ export interface Sanitised {
  * is, so DOMPurify's SAFE_FOR_TEMPLATES is not needed here.
  */
 export function sanitiseHtml(html: string, limits: TreeLimits): Sanitised {
-  const tableCells = checkTree(html, limits);
-  return { html: purifier.sanitize(html, CONFIG), tableCells };
+  const counted = checkTree(html, limits);
+  return { html: purifier.sanitize(html, CONFIG), ...counted };
 }

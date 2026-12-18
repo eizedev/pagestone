@@ -67,6 +67,20 @@ suite("columns", () => {
       assert.equal(error.path, "/sections/0/blocks/0/columns/0/blocks/1/data");
       return true;
     });
+    // a wrong width fails first, in a report as on its own, before any block of the columns renders
+    const [first, ...rest] = missing.columns;
+    const wide: ColumnsBlock = {
+      ...missing,
+      columns: [{ blocks: first?.blocks ?? [], width: 13 }, ...rest],
+    };
+    await assert.rejects(
+      renderDocument({ report: { ...report, sections: [{ blocks: [wide] }] } }, context),
+      (error: unknown) => {
+        assert.ok(error instanceof BlockError);
+        assert.equal(error.path, "/sections/0/blocks/0/columns/0/width");
+        return true;
+      },
+    );
   });
 });
 

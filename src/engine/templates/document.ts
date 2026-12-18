@@ -12,7 +12,7 @@ import {
   countReport,
   eachBlock,
   inBlock,
-  renderBlock,
+  renderBlockInTurns,
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
@@ -87,6 +87,9 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
     "\n",
   );
 
+/** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
+const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
+
 /**
  * The image of each diagram block of the report, drawn one after the other, so a report takes one
  * page of the browser at a time. Throws a DiagramError with the block's place.
@@ -145,14 +148,29 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   };
 }
 
-/** The blocks of the report as HTML, section by section, each counting what it prints. */
-function renderSections(report: Report, context: BlockContext) {
-  return report.sections.map(({ title, blocks }, index) => {
-    const html = blocks.map((block, at) =>
-      inBlock(blockPlace(index, at), () => renderBlock(block, context)),
-    );
-    return title === undefined ? { blocks: html } : { title, blocks: html };
-  });
+/**
+ * The blocks of the report as HTML, section by section, each counting what it prints; countReport
+ * has counted what each places as a whole. A block renders on the main thread and cannot be
+ * stopped while it does; between blocks the event loop runs, so the job's deadline fires and
+ * `signal` stops the render at the next block, and a server serves other work meanwhile.
+ * docs/concepts/index.md gives the time one block takes.
+ */
+async function renderSections(report: Report, context: BlockContext, signal: AbortSignal) {
+  const turn = async () => {
+    await nextTurn();
+    signal.throwIfAborted();
+  };
+  const sections: Section[] = [];
+  for (const [index, { title, blocks }] of report.sections.entries()) {
+    const html: string[] = [];
+    for (const [at, block] of blocks.entries()) {
+      html.push(
+        await inBlock(blockPlace(index, at), () => renderBlockInTurns(block, context, turn)),
+      );
+    }
+    sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
+  }
+  return sections;
 }
 
 /**
@@ -180,7 +198,7 @@ export async function renderDocument(
   const placesBlocks = Object.hasOwn(template.fields, "sections");
   // the template's page may hold more than the defaults; a limit the operator set wins
   const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  let sections: ReturnType<typeof renderSections> = [];
+  let sections: Section[] = [];
   if (placesBlocks) {
     // what each block places is counted first, so a report with too many diagrams draws none
     countReport(input.report, budget);
@@ -189,8 +207,8 @@ export async function renderDocument(
     );
     const diagram = (block: DiagramBlock) => drawn.get(block);
     const charts = chartPlacement(input.tokens);
-    sections = await job.step("blocks", () =>
-      renderSections(input.report, { ...context, limits, budget, diagram, charts }),
+    sections = await job.step("blocks", (signal) =>
+      renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
     );
   }
   const offered: Record<TemplateField, unknown> = {

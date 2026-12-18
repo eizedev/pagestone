@@ -16,10 +16,12 @@ function share(width: number | undefined, at: string): number {
   return width;
 }
 
+/** The share of each column, checked: a wrong width fails before any block of the columns renders. */
+export const columnShares = (block: ColumnsBlock): number[] =>
+  block.columns.map((column, i) => share(column.width, `/columns/${String(i)}/width`));
+
 export function renderColumns(block: ColumnsBlock, render: RenderContent): Html {
-  const shares = block.columns.map((column, i) =>
-    share(column.width, `/columns/${String(i)}/width`),
-  );
+  const shares = columnShares(block);
   // minmax(0, ...): a column never grows past its share for a long word or a wide table
   const template = shares.map((width) => `minmax(0, ${String(width)}fr)`).join(" ");
   const cells = block.columns.map((column, i) => {

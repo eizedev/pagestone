@@ -3,7 +3,8 @@
 // to itself. Before that, each is checked. A raster image must be the PNG or JPEG it declares, within
 // the byte and pixel limits read from its header; its bytes are written out again, so the address
 // holds nothing but canonical base64. A drawing passes the SVG check with the caller's profile
-// (svg/check.ts), and its drawing cost counts against the report's print budget.
+// (svg/check.ts). A picture's pixels and bytes, and a drawing's cost and bytes, count against the
+// report's print budget.
 import { markup, type Html } from "../../html/html.ts";
 import type { ImageBlock, SvgBlock } from "../../schema/types.ts";
 import { checkDrawing, svgAddress, type CheckedSvg } from "../../svg/check.ts";
@@ -49,6 +50,7 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
   const size = rasterSize(bytes, block.mediaType, limits.imagePixels);
   // the pixels of all images together, from the header, before Chromium decodes any of them
   context.budget?.count("totalImagePixels", size.width * size.height);
+  context.budget?.count("totalImageBytes", bytes.length);
   return placed(
     `data:${block.mediaType};base64,${bytes.toString("base64")}`,
     block.alt,
@@ -58,7 +60,10 @@ export function renderImage(block: ImageBlock, context: BlockContext): Html {
 
 export function renderSvg(block: SvgBlock, context: BlockContext): Html {
   const limits = limitsOf(context);
-  if (utf8Bytes(block.content) > limits.svgBytes) throw tooLarge("drawing", limits.svgBytes);
+  const bytes = utf8Bytes(block.content);
+  if (bytes > limits.svgBytes) throw tooLarge("drawing", limits.svgBytes);
+  // the bytes of all drawings together, before the check, whose time grows with them
+  context.budget?.count("totalSvgBytes", bytes);
   let svg: CheckedSvg;
   try {
     svg = checkDrawing(block.content, "caller");
