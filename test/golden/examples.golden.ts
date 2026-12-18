@@ -9,7 +9,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { after, before, suite, test } from "node:test";
 import type { Browser, Page } from "playwright-core";
 import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../src/engine/index.ts";
-import { startChromium } from "../../src/engine/pdf/chromium/launch.ts";
+import { closeChromium, startChromium } from "../../src/engine/pdf/chromium/launch.ts";
 import { examples } from "../engine/templates/examples.ts";
 import { drawPages, openDrawingPage, type DrawnPage } from "./draw.ts";
 
@@ -91,7 +91,7 @@ before(async () => {
   mkdirSync(REFERENCES, { recursive: true });
 });
 after(async () => {
-  await browser.close();
+  await closeChromium(browser);
   await engine.close();
 });
 
