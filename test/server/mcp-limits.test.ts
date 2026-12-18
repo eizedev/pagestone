@@ -47,7 +47,7 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
     await call(client, "get_schema", { document: "request" });
     await call(client, "validate_report", { request: { report: "secret-title" } });
     const job = await call(client, "start_job", { request: invoice() });
-    const jobId = String(job.data?.["id"]);
+    const jobId = String(job.data?.["jobId"]);
     await sleep(50);
     const lines = running.stderr
       .split("\n")
@@ -274,7 +274,7 @@ test("opens a PDF by its link without a token, until its job is removed", async 
     const result = new URL(`/v1/jobs/${jobId}/result`, running.server.url);
     assert.equal((await fetch(result)).status, 401);
     assert.deepEqual((await call(client, "cancel_job", { jobId })).data, {
-      id: jobId,
+      jobId,
       done: "removed",
     });
     assert.equal((await fetch(uri)).status, 404);

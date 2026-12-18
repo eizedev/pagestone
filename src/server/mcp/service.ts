@@ -74,7 +74,9 @@ async function outcome<T>(
  * key, so the user's client opens it without the token (jobs/downloads.ts).
  */
 function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus {
-  const status = statusOf(record) as Omit<JobStatus, "result">;
+  // REST's `id`, as `jobId`: the name every tool gives a job, in results and inputs alike
+  const { id, ...rest } = statusOf(record) as Omit<JobStatus, "jobId" | "result"> & { id: string };
+  const status = { jobId: id, ...rest };
   if (record.bytes === undefined) return status;
   const { key, until } = routes.jobs.downloads.issue(record.id, record.expiresAt);
   const result = {
@@ -159,7 +161,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
         async () => {
           const done = await routes.jobs.cancel(at.owner, id);
           at.reached(id);
-          return { id, done };
+          return { jobId: id, done };
         },
         routes,
         at,
