@@ -116,7 +116,7 @@ test("a table keeps three rows with its heading and two with its total at a page
 test("a chunk of a long table starts with three rows under its repeated header", async () => {
   const long = rowsOf(TABLE_CHUNK_ROWS + 10);
   const [last, first, second, third] = long.slice(TABLE_CHUNK_ROWS - 1).map((row) => row.name);
-  let atFoot = 0;
+  const starts = { onNewPage: 0, midPage: 0 };
   // line by line, the text moves the end of the first chunk across the foot of a page; without the
   // rule for every chunk, at 17 lines the repeated header and one row stood at the foot of a page
   for (let lines = 10; lines <= 24; lines++) {
@@ -136,8 +136,10 @@ test("a chunk of a long table starts with three rows under its repeated header",
         `${String(lines)} lines: a header alone on page ${String(index + 1)}`,
       );
     }
-    if (on.get(last ?? "") !== start) atFoot += 1;
+    if (on.get(last ?? "") === start) starts.midPage += 1;
+    else starts.onNewPage += 1;
   }
-  // the second chunk started on a new page at least once: its start passed the foot of a page
-  assert.ok(atFoot > 0, `the second chunk never started on a new page`);
+  // the second chunk started both in the middle of a page and on a new one, so its start passed
+  // the foot of a page
+  assert.ok(starts.midPage > 0 && starts.onNewPage > 0, JSON.stringify(starts));
 });

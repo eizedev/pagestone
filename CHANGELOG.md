@@ -16,6 +16,10 @@ All notable changes to Pagestone are listed here. The format follows
   with the request's design and stands in a section or a column. The print budget's new setting
   `charts` (20) limits the charts of a report. A chart error now carries the block's place as its
   `path` ([#155](https://github.com/eizedev/pagestone/issues/155)).
+- A line chart's value axis spans its values, so values close together, such as availability
+  between 99.7 and 100 %, show how they change; bars and a line with an area keep zero. The `sla`
+  example shows availability per month as a line chart
+  ([#152](https://github.com/eizedev/pagestone/issues/152)).
 - The check of every finished PDF inflates its object and cross-reference streams within 32 MiB
   per stream and 64 MiB for all of them together, before it reads their objects. Each object of an
   object stream is read from its own part of the stream. All cross-reference streams together may
@@ -254,6 +258,11 @@ All notable changes to Pagestone are listed here. The format follows
   chunks. A chunk's repeated header no longer stands alone at the foot of a page: each chunk starts
   with at least three rows under it ([#234](https://github.com/eizedev/pagestone/issues/234),
   [#236](https://github.com/eizedev/pagestone/issues/236)).
+- A text block's id can no longer take the place of a chart's. The ids Pagestone gives the page now
+  start with `ps-`, such as a chart's `ps-chart-1-...` (before `chart-1-...`), and a text block
+  drops an id that starts so. Before, a text with an id such as
+  `chart-1-...` before a chart could turn a reference inside the chart, such as its clip path, to
+  the text's element ([#211](https://github.com/eizedev/pagestone/issues/211)).
 - A browser whose Node.js process was killed, for example by a container's memory limit, no
   longer leaves its files in the temporary folder for good. Each browser keeps its profile in a
   folder of its own there, and the next start of a browser removes the folders of processes that

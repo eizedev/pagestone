@@ -6,7 +6,7 @@
 // 3.6 and 4.5 GB in Chromium. A chunk that starts in the middle of a page shows the header there
 // once more, with its first rows. A cell never spans rows, so no cell crosses from one chunk into
 // the next. Before the first chunk is made, the table's cells count against the report's print
-// budget (budget.ts).
+// budget (budget.ts), and each chunk's rows towards its pages.
 import type { BudgetCounter } from "../../budget.ts";
 import { markup, type Html } from "../../html/html.ts";
 import { checkOutput, type BlockLimits } from "../limits.ts";
