@@ -227,13 +227,21 @@ function valueUnit(ctx: Context, chart: LineChart | BarChart, rows: number, span
   return length / (Math.ceil(span.max / step) * step - Math.floor(span.min / step) * step);
 }
 
+/** The rows of the legend: none for a single series. */
+function legendRowsOf(ctx: Context, names: readonly string[]): number {
+  return names.length > 1 ? legendRows(ctx, names) : 0;
+}
+
 /**
- * The rows of the legend, or none: a single series needs no legend, and a chart drops it where the
- * plot with it would be lower than half the chart (#283).
+ * Whether the chart stays readable with its legend: the plot keeps at least half the chart's
+ * height. A chart never drops its legend; a columns block stacks instead (#283).
  */
-function legendRowsOf(ctx: Context, chart: LineChart | BarChart, names: readonly string[]): number {
-  const rows = names.length > 1 ? legendRows(ctx, names) : 0;
-  return rows > 0 && plotHeight(ctx, chart.title, rows) < ctx.height / 2 ? 0 : rows;
+export function legendFits(ctx: Context, chart: LineChart | BarChart): boolean {
+  const names = legendNames(
+    ctx,
+    chart.series.map((series) => series.name),
+  );
+  return plotHeight(ctx, chart.title, legendRowsOf(ctx, names)) >= ctx.height / 2;
 }
 
 /**
@@ -252,7 +260,7 @@ export function cartesianOption(ctx: Context, chart: LineChart | BarChart): ECha
     ctx,
     chart.series.map((series) => series.name),
   );
-  const rows = legendRowsOf(ctx, chart, names);
+  const rows = legendRowsOf(ctx, names);
   // a bar's or an area's size shows its value, so it keeps zero; a plain line's position does not,
   // where its axis can be read
   const extent = extentOf(chart);

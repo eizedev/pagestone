@@ -1,11 +1,11 @@
 // A columns block as HTML: its columns side by side in a CSS grid, each with its blocks rendered
 // as they would be in a section. A column's width is its share against the others'. When a block
-// needs more than its column (fit.ts), the columns stack, each at the full width, and the block
+// does not fit its column (fit.ts), the columns stack, each at the full width, and the block
 // that did not fit is reported as a warning: a block is never scaled down to fit (#283).
 import { markup, type Html } from "../html/html.ts";
 import type { ColumnsBlock, ContentBlock } from "../schema/types.ts";
 import type { BlockContext } from "./context.ts";
-import { minimumWidth } from "./fit.ts";
+import { fitsColumn } from "./fit.ts";
 import { BlockError } from "./limits.ts";
 import { columnWidths, DEFAULT_ROOM } from "./room.ts";
 
@@ -28,7 +28,7 @@ const columnShares = (block: ColumnsBlock): number[] =>
 /** The place of the first block too wide for its column, or undefined when every block fits. */
 function tooWide(block: ColumnsBlock, widths: readonly number[], context: BlockContext) {
   for (const [i, column] of block.columns.entries()) {
-    const j = column.blocks.findIndex((inner) => minimumWidth(inner, context) > (widths[i] ?? 0));
+    const j = column.blocks.findIndex((inner) => !fitsColumn(inner, widths[i] ?? 0, context));
     if (j >= 0) return `/columns/${String(i)}/blocks/${String(j)}`;
   }
   return undefined;

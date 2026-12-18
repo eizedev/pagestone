@@ -1,8 +1,10 @@
-// The narrowest column each block stays readable in, in points: a chart at the size of its text
-// token, a table at that of the body. A columns block whose block needs more than its column stacks
-// its columns (columns.ts). The widths are fixed, so a report's author can tell from the docs
-// (docs/reference/blocks.md#columns) where a block fits.
+// Whether a block stays readable in a column of a given width, in points: a chart at the size of
+// its text token, a table at that of the body. Each needs a fixed narrowest column, named in the
+// docs (docs/reference/layout-blocks.md#columns), and a chart also its legend, its labels uncut
+// and its value clear of its arc (charts/echarts/fit.ts). A columns block whose block does not
+// fit stacks its columns (columns.ts).
 import type { ContentBlock } from "../schema/types.ts";
+import { chartBlockFits } from "./chart.ts";
 import type { BlockContext } from "./context.ts";
 
 /** The narrowest column of a chart of each type, in points. */
@@ -24,14 +26,18 @@ function shownColumns(block: Extract<ContentBlock, { type: "table" }>, context: 
   return context.data(block.data)?.columns.length ?? 0;
 }
 
-/** The narrowest column `block` stays readable in, in points; 0 for a block that fits any. */
-export function minimumWidth(block: ContentBlock, context: BlockContext): number {
+/** Whether `block` stays readable in a column `width` points wide. */
+export function fitsColumn(block: ContentBlock, width: number, context: BlockContext): boolean {
   switch (block.type) {
-    case "chart":
-      return Object.hasOwn(CHART_MIN_WIDTH_PT, block.chart) ? CHART_MIN_WIDTH_PT[block.chart] : 0;
+    case "chart": {
+      const least = Object.hasOwn(CHART_MIN_WIDTH_PT, block.chart)
+        ? CHART_MIN_WIDTH_PT[block.chart]
+        : 0;
+      return width >= least && chartBlockFits(block, context, width);
+    }
     case "table":
-      return shownColumns(block, context) * TABLE_COLUMN_MIN_PT;
+      return width >= shownColumns(block, context) * TABLE_COLUMN_MIN_PT;
     default:
-      return 0;
+      return true;
   }
 }

@@ -107,13 +107,20 @@ export function legend(ctx: Context): LegendComponentOption {
   };
 }
 
-/** How many lines the legend of `names` takes, laid out as ECharts lays out a plain legend. */
-export function legendRows(ctx: Context, names: readonly string[]): number {
+/**
+ * How many lines the legend of `names` takes, laid out as ECharts lays out a plain legend, each
+ * name at most `widest` wide: a third of the chart's width, as legendNames fits a series' name.
+ */
+export function legendRows(
+  ctx: Context,
+  names: readonly string[],
+  widest: number = ctx.width / 3,
+): number {
   const { size, gap } = ctx.theme;
   let rows = 0;
   let line = Infinity;
   for (const name of names) {
-    const text = Math.min(textWidth(name, size.label, "regular"), ctx.width / 3);
+    const text = Math.min(textWidth(name, size.label, "regular"), widest);
     const item = size.label + gap.small + text;
     if (line + gap.medium + item > ctx.width) [rows, line] = [rows + 1, item];
     else line += gap.medium + item;
@@ -122,7 +129,7 @@ export function legendRows(ctx: Context, names: readonly string[]): number {
 }
 
 /** The room below the plot for a legend of `rows` lines. */
-function legendRoom(ctx: Context, rows: number): number {
+export function legendRoom(ctx: Context, rows: number): number {
   const { size, gap } = ctx.theme;
   return rows === 0 ? gap.medium : rows * (size.label + gap.medium) + gap.medium;
 }

@@ -4,7 +4,7 @@
 // up in the data set's list of columns, and an error names the block's field, never a value or a
 // column name from the data.
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
-import { renderChart } from "../charts/echarts/renderer.ts";
+import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
 import { CHART_LIMITS, ChartError } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
@@ -25,9 +25,39 @@ const CHART_ASPECT = 9 / 16;
  * The size a chart is drawn at, in points: the width of its room, the page's or its column's, at
  * 16:9. It prints at that size, so its text keeps the size of its token in a column too (#283).
  */
-function chartSize(context: BlockContext): { width: number; height: number } {
+function chartSize(
+  context: BlockContext,
+  type: ChartBlock["chart"],
+): { width: number; height: number } {
   const { width } = context.room ?? DEFAULT_ROOM;
-  return { width, height: width * CHART_ASPECT };
+  // a pie is round: in a column it takes up to its width in height, so it keeps its size beside
+  // its legend, but no more than a chart across an A4 page does
+  const height = width * CHART_ASPECT;
+  if (type === "pie") {
+    return { width, height: Math.max(height, Math.min(width, DEFAULT_ROOM.width * CHART_ASPECT)) };
+  }
+  return { width, height };
+}
+
+/**
+ * Whether the chart stays understandable drawn `width` wide (charts/echarts/fit.ts). A block that
+ * cannot be drawn counts as fitting: renderChartBlock then fails it at its field.
+ */
+export function chartBlockFits(block: ChartBlock, context: BlockContext, width: number): boolean {
+  try {
+    checkFields(block);
+    const table = dataOf(block, context);
+    const date = dateFormatOf(context.locale, block.date, "/date");
+    const room = { ...(context.room ?? DEFAULT_ROOM), width };
+    return chartFits(chartOf(block, table, date), {
+      ...chartSize({ ...context, room }, block.chart),
+      locale: context.locale,
+      design: (context.charts ?? ALONE).design,
+      ...defined({ valueFormat: block.number, dateFormat: block.date }),
+    });
+  } catch {
+    return true;
+  }
 }
 
 /** How the charts of one document are drawn: the request's design, and an id for each chart. */
@@ -268,7 +298,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
   const placement = context.charts ?? ALONE;
   const svg = atField(() =>
     renderChart(chartOf(block, table, date), {
-      ...chartSize(context),
+      ...chartSize(context, block.chart),
       id: placement.nextId(),
       locale: context.locale,
       design: placement.design,
