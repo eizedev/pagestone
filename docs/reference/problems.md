@@ -191,12 +191,12 @@ the command line, in Problem Details.
 | <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
 | <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
-| <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#errors) |
-| <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#errors) |
-| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#errors) |
-| <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#errors) |
+| <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
 | <span id="file-unwritable"></span>`file-unwritable` | critical | The PDF cannot be written to the output file, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
 | <span id="browser-install"></span>`browser-install` | fault | The print browser cannot be downloaded or installed. | Check the network and the free disk space. [more](../concepts/printing.md) |
 
