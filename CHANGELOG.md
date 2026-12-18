@@ -452,6 +452,14 @@ All notable changes to Pagestone are listed here. The format follows
   One set of formatters shows numbers, percentages, amounts in a named currency, dates and times
   ([#18](https://github.com/eizedev/pagestone/issues/18)).
 
+### Changed
+
+- A key figure shows whether its target is met at the value: a triangle in the status colour points
+  the way of the deviation, before the deviation with its check or cross and the target. The
+  coloured edge of the block is gone, in the `sla` template the coloured bar on top too, and the
+  block has a thin border and no fill
+  ([#377](https://github.com/eizedev/pagestone/issues/377)).
+
 ### Fixed
 
 - A chart's error names the chart block's field and the data row, counted from 1, instead of the
