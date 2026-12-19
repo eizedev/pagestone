@@ -16,9 +16,9 @@ export type SandboxLevel = (typeof SANDBOX_LEVELS)[number];
 /**
  * The layers `full` refuses: those read to lack user namespaces or Chromium's filter. The setuid
  * helper replaces user namespaces, which full needs, so full refuses it whether or not the filter
- * could be read. Layers that cannot be read (`unknown`, such as user namespaces before Linux 5.9 under a
- * container's seccomp profile) are not refused: Pagestone refuses what it has read, and reports
- * `unknown` where it read nothing.
+ * could be read. Layers that cannot be read (`unknown`, such as a browser with user namespaces
+ * whose filter cannot be told: before Linux 5.9, a container's seccomp profile hides it) are not
+ * refused: Pagestone refuses what it has read, and reports `unknown` where it read nothing.
  */
 const NOT_FULL: ReadonlySet<SandboxLayers> = new Set([
   "namespaces",
