@@ -58,8 +58,9 @@ The message has the shape of [Standard Webhooks](https://www.standardwebhooks.co
   caller's sign-in: the message holds neither.
 - `warnings` lists the report's [warnings](problems.md#how-warnings-arrive), for a job that printed
   with them or failed on them (`render-warnings`); left out without warnings. They hold codes,
-  places and hints, never a value of the data. On a server without sign-in, the job's ID is all it
-  takes to fetch the PDF, so give such a job a webhook only to a receiver you trust.
+  places and hints, never a value of the data. On a server
+  [without sign-in](rest-api.md#running-without-sign-in), the job's ID is all it takes to fetch
+  the PDF, so give such a job a webhook only to a receiver you trust.
 - `User-Agent` is the [branding](branding.md) setting `webhookUserAgent`.
 
 ## Verifying a webhook
@@ -110,7 +111,7 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
   with growing pauses. Any other answer, a redirect included, ends the delivery.
 - At most 4 attempts run at once, beside the renders, and take no render slot. With sign-in, the
   callers take turns, so one whose receivers are slow holds up no other caller. Without sign-in,
-  all callers are one, as for the jobs' limits.
+  all callers are one ([running without sign-in](rest-api.md#running-without-sign-in)).
 - At most 2 host names are looked up at once, through the system's resolver, which reads
   `/etc/hosts`. A lookup holds one of the threads the server's file access uses until the resolver
   answers, also past the attempt's time limit. Further attempts wait their turn within their own

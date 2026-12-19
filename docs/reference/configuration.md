@@ -102,7 +102,7 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 How the REST server listens, how long it waits for a request and how many connections it holds.
 Without sign-in, it refuses to start on an address beyond loopback unless
-`server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#where-it-listens)).
+`server.allowUnauthenticated` is `true` ([running without sign-in](rest-api.md#running-without-sign-in)).
 
 <!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -110,7 +110,7 @@ Without sign-in, it refuses to start on an address beyond loopback unless
 | --- | --- | --- | --- | --- |
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
-| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#running-without-sign-in) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
