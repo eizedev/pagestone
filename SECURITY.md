@@ -8,14 +8,16 @@ These are in scope:
 - the container image built from this repository
 
 Pagestone treats these as untrusted: the data, the Markdown and HTML text, the report schema, the
-design tokens and a caller's own template. Over REST and MCP, the callers and the AI model are
-untrusted too.
+design tokens and the pictures and diagrams a caller sends. Over REST and MCP, the callers and the
+AI model are untrusted too. The operator's configuration and the templates in its `templates.dir`
+are trusted. The [security baseline](https://pagestone.dev/security/) lists what Pagestone
+guarantees, each promise with the code that keeps it and its test.
 
-Report a way to:
+Report a way to break a promise of the baseline, or to:
 
 - run code, or script in the print page, from any of them
 - make Pagestone read a file, or send a request to an address the operator did not configure
-- escape the template sandbox or its limits
+- escape the template worker's limits
 - put something dangerous into a PDF, such as a link outside `https`, `mailto` and in-document links
 - get another caller's job, result or token, or a result after it expired
 - leak a token or a secret into a PDF, a log line or an error
