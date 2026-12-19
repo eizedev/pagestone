@@ -35,7 +35,7 @@ jobs:
       security-events: write
     env:
       # the examples as the folder the command line reads, relative to docker/compose.yaml
-      PAGESTONE_TEMPLATES: ../examples
+      PAGESTONE_REPORTS: ../examples
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,7 +108,7 @@ jobs:
           for request in examples/*.json; do
             name=$(basename "$request" .json)
             docker compose "${offline[@]}" run --rm -T --entrypoint pagestone pagestone \
-              render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
+              render "/reports/$name.json" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
@@ -126,7 +126,7 @@ jobs:
             const pdf = await fetch(`${base}/v1/render`, {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: await readFile("/templates/invoice.json"),
+              body: await readFile("/reports/invoice.json"),
             });
             const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString();
             if (!pdf.ok || head !== "%PDF-") throw new Error(`render: ${pdf.status}`);
@@ -170,7 +170,7 @@ jobs:
           '
           docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone \
             --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
-            render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
+            render /reports/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
       - name: A character no bundled font has falls back to DejaVu Sans
@@ -184,7 +184,7 @@ jobs:
             fs.writeFileSync("examples/report-zh.json", JSON.stringify(request));
           '
           docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-            render /templates/report-zh.json > "$RUNNER_TEMP/report-zh.pdf"
+            render /reports/report-zh.json > "$RUNNER_TEMP/report-zh.pdf"
           node --input-type=module -e '
             import { readFileSync } from "node:fs";
             import { PDFDocument, PDFDict, PDFName } from "@cantoo/pdf-lib";
