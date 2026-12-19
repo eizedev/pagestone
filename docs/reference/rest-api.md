@@ -338,10 +338,12 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
   folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
   server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
-  makes a new folder under the system's temporary folder at each start and removes it when it stops.
-  A server that is killed leaves it behind, with the requests of the jobs that waited. In a
-  container, give `jobs.dir` a volume of its own
-  ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
+  makes a new folder under the system's temporary folder at each start,
+  `report-jobs-<host>-<process id>-<random>`, and removes it when it stops. A server that is killed
+  leaves it behind, with its PDFs and the requests of the jobs that waited. The next server without
+  `jobs.dir` on this host removes the folders of servers that no longer run when it starts.
+  Containers that share a temporary folder need distinct host names. In a container, give
+  `jobs.dir` a volume of its own ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
