@@ -39,7 +39,8 @@ export interface StoredPdf {
 
 /** The status of a job, as GET /v1/jobs/{id} answers it, with its PDF once it succeeded. */
 export interface JobStatus {
-  readonly id: string;
+  /** The job's id, named as render_report's result and the job tools' input name it. */
+  readonly jobId: string;
   readonly state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
   readonly createdAt: string;
   readonly startedAt?: string;
@@ -64,7 +65,7 @@ export interface McpJobs {
   /** Cancels a job that waits or renders, or removes a finished one with its PDF. */
   cancel(
     id: string,
-  ): Promise<Outcome<{ readonly id: string; readonly done: "cancelled" | "removed" }>>;
+  ): Promise<Outcome<{ readonly jobId: string; readonly done: "cancelled" | "removed" }>>;
 }
 
 /** What the tools of one caller do, bound to that caller by the host. */

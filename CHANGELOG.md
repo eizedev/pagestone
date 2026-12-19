@@ -505,6 +505,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The MCP tools name a job `jobId` everywhere: `start_job` and `get_job` return the job's status
+  with `jobId` instead of `id`, and `cancel_job` returns `{ "jobId", "done" }`, as
+  `render_report` and the job tools' argument already named it. Over stdio, the server's
+  instructions say there are no job tools
+  ([#454](https://github.com/eizedev/pagestone/issues/454)).
 - The REST server sizes its render slots for the image byte budget. A slot counts what a render
   of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
   render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
