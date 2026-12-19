@@ -42,3 +42,12 @@ export const QUARTERLY: Record<string, string> = {
   "quarterly.liquid": block("liquid", "`quarterly.liquid` places"),
   "quarterly.css": block("css", "`quarterly.css` takes"),
 };
+
+/** What a file holds, which no problem may show. */
+export const SECRET = "SECRET-CONTENT-7f3a";
+
+/** The example template with `change` laid over its files. */
+export const quarterly = (change: Record<string, string | Buffer> = {}) => ({
+  ...QUARTERLY,
+  ...change,
+});

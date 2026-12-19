@@ -214,7 +214,8 @@ What you set:
   entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`.
 - Your own [templates](../concepts/templates.md#your-own-templates), if any: their folder as a
   read-only volume, such as `/srv/pagestone/templates:/templates:ro`, and
-  `PAGESTONE_TEMPLATES_DIR: /templates`. The server reads it once at its start.
+  `PAGESTONE_TEMPLATES_DIR: /templates`. The user 10001 must be able to read its files. The server
+  reads it once at its start.
 
 Without Compose, `docker run` takes the same settings, with the image built above:
 

@@ -306,9 +306,11 @@ a tag Node.js has no locale data for, or a time zone it does not know, is a prob
 
 `templates.dir` names the folder of the operator's own templates, which requests pick by name
 beside the built-in ones. Each folder in it is one template: its `template.json` and its Liquid and
-CSS files. The [templates](../concepts/templates.md#your-own-templates) page says how to write one
-and the rules and limits of the folder. It is read once, before the server starts and when a command
-reads its settings; a folder or a template that cannot be used is a problem like a wrong value.
+CSS files. In the file it is `{ "templates": { "dir": "/srv/pagestone/templates" } }`. The
+[templates](../concepts/templates.md#your-own-templates) page says how to write one, and the
+[templates reference](templates.md#your-own-templates) the rules and limits of the folder. It is
+read once, before the server starts and when a command reads its settings; a folder or a template
+that cannot be used is a problem like a wrong value.
 
 <!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
 

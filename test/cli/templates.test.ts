@@ -7,7 +7,9 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
 import { QUARTERLY, templateFolder } from "../engine/templates/own.ts";
-import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { call, clientOf } from "../mcp/client.ts";
+import { BIN, pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
 
 let work: ReturnType<typeof scratch>;
 let templates: ReturnType<typeof templateFolder>;
@@ -69,5 +71,27 @@ test("a template that cannot be used stops render and validate as a wrong settin
     }
   } finally {
     broken.remove();
+  }
+});
+
+test("pagestone mcp takes a template of templates.dir by its name", async () => {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [BIN, "mcp", "--output", work.dir],
+    env: { PATH: process.env["PATH"] ?? "", PAGESTONE_TEMPLATES_DIR: templates.dir },
+    stderr: "pipe",
+  });
+  const client = clientOf("modern");
+  await client.connect(transport);
+  try {
+    const data = [{ name: "services", format: "csv", content: SERVICES_CSV }];
+    const request = { ...REQUEST, data, template: "quarterly" };
+    assert.deepEqual((await call(client, "validate_report", { request })).data, { valid: true });
+    const unknown = await call(client, "validate_report", {
+      request: { ...request, template: "x" },
+    });
+    assert.equal(unknown.data?.["code"], "template-unknown");
+  } finally {
+    await client.close();
   }
 });

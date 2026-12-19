@@ -196,32 +196,8 @@ h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
 ```
 
 With `PAGESTONE_TEMPLATES_DIR=/srv/pagestone/templates`, a request with `"template": "quarterly"`
-prints with it. The rules of the folder:
-
-- The folder's name is the template's name. It starts with a lower-case letter or a digit, then
-  holds only those, `-`, `_` and dots, at most 64 characters. A built-in template's name is refused,
-  so an own template never takes the place of a built-in one unseen.
-- The files lie directly in the template's folder: Liquid files (`.liquid`), CSS files (`.css`) and
-  `template.json`, no other kind and no folder. A file's name follows the rule of a template's name.
-  A name that starts with a dot is skipped, in `templates.dir` and in each template's folder: systems
-  and editors put such files there.
-- A link may lead to a file elsewhere in `templates.dir`, such as a stylesheet two templates share,
-  never out of it.
-- The folder holds at most 32 templates, a template at most 32 files, `template.json` included.
-  `template.json` has at most 64 KiB. A template's Liquid and CSS files have at most 1,000,000
-  bytes together: what the worker [parses](#limits) for one render.
-- Everything is read once: when the server starts, and when a command of the command line reads its
-  settings. A change counts from the next start. A render reads no file.
-
-A folder or a template that cannot be used is a wrong setting: the server does not start, and
-`render`, `validate` and `mcp` stop with [`settings-invalid`](../reference/cli.md#errors). The
-problem names the template and its file, never what the file holds. It names the first problem
-found:
-
-```text
-The server does not start: 1 setting is wrong.
-templates.dir, quarterly/template.json: Its version is major.minor.patch, such as 1.0.0.
-```
+prints with it. The [templates reference](../reference/templates.md#your-own-templates) holds the
+rules of the folder, its limits, the trial render at the start and the problems it reports.
 
 An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
 It prints whatever its files hold, so the folder belongs to the operator alone: whoever may write

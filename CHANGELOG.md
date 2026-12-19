@@ -89,7 +89,8 @@ All notable changes to Pagestone are listed here. The format follows
   folder, and each folder in it is one template. A request picks it by the folder's name, beside
   the built-in ones, on the command line, the REST server and MCP. A template is a `template.json` with its
   version, fields and entry, and its Liquid and CSS files. The folder is read once, within limits,
-  before the server starts and when a command reads its settings. A folder or a template that
+  before the server starts and when a command reads its settings, and each template renders once
+  as a trial. A folder or a template that
   cannot be used, or one with a built-in template's name, is a `settings-invalid` problem that
   names the template and the file. The server's `started` line names the operator's templates as
   `templates`. Code that calls `renderPdf` or `checkRender` passes the templates as `catalogue`,

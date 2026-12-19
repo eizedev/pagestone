@@ -2,9 +2,9 @@
 // (docs/concepts/templates.md#your-own-templates). Each folder in it is one template, named after
 // the folder: a manifest, template.json, with what the template is besides its files, and its
 // Liquid and CSS files beside it. Everything is read once, when an interface reads its settings,
-// within TEMPLATE_FOLDER_LIMITS, and checked by createCatalogue as the built-in templates are; a
-// render reads no file. The first problem stops the reading: it names the template and the file,
-// relative to the folder, never a file's content.
+// within TEMPLATE_FOLDER_LIMITS, checked by createCatalogue as the built-in templates are, and
+// rendered once as a trial in the worker; a render reads no file. The first problem stops the
+// reading: it names the template and the file, relative to the folder, never a file's content.
 import { opendir, realpath, stat } from "node:fs/promises";
 import { extname, join, sep } from "node:path";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -16,8 +16,10 @@ import {
   TemplateDefinitionError,
   type Catalogue,
   type Template,
+  type TemplateField,
 } from "./catalogue.ts";
-import { TEMPLATE_LIMITS } from "./limits.ts";
+import { runTemplate } from "./host.ts";
+import { TEMPLATE_LIMITS, TemplateError } from "./limits.ts";
 
 /** The limits of what is read from templates.dir, each checked before what it counts is read. */
 export const TEMPLATE_FOLDER_LIMITS = Object.freeze({
@@ -68,7 +70,10 @@ function unreadable(error: unknown, what: "file" | "folder"): string {
   return code === "ENOENT" ? `The ${what} does not exist.` : `The ${what} cannot be read.`;
 }
 
-/** The names in `folder`, at most `max` of them, sorted; a hidden name, starting with `.`, is left out. */
+/**
+ * The names in `folder`, at most `max` of them, sorted; a hidden name, starting with `.`, is left
+ * out without counting.
+ */
 async function namesIn(folder: string, max: number, at: string, what: string): Promise<string[]> {
   const names: string[] = [];
   let entries;
@@ -77,16 +82,21 @@ async function namesIn(folder: string, max: number, at: string, what: string): P
   } catch (error) {
     throw new TemplateFolderError(at, unreadable(error, "folder"));
   }
-  // closed by the loop, also when it stops early
-  for await (const entry of entries) {
-    if (entry.name.startsWith(".")) continue;
-    if (names.length === max) {
-      throw new TemplateFolderError(
-        at,
-        `It holds more than ${String(max)} ${what}, the most it may.`,
-      );
+  try {
+    // closed by the loop, also when it stops early
+    for await (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      if (names.length === max) {
+        throw new TemplateFolderError(
+          at,
+          `It holds more than ${String(max)} ${what}, the most it may.`,
+        );
+      }
+      names.push(entry.name);
     }
-    names.push(entry.name);
+  } catch (error) {
+    if (error instanceof TemplateFolderError) throw error;
+    throw new TemplateFolderError(at, unreadable(error, "folder"));
   }
   return names.sort();
 }
@@ -120,7 +130,8 @@ async function inside(
 async function textOf(path: string, bytes: number, at: string, tooLarge: string): Promise<string> {
   let content: Uint8Array;
   try {
-    content = await readAtMost(path, bytes + 1);
+    // the path's links are resolved (inside), so a link in its place now is refused
+    content = await readAtMost(path, bytes + 1, { follow: false });
   } catch (error) {
     throw new TemplateFolderError(at, unreadable(error, "file"));
   }
@@ -174,7 +185,8 @@ async function filesOf(root: string, folder: string, name: string, names: readon
         "It is a folder: a template's files lie directly in its own.",
       );
     }
-    if (!KINDS.includes(extname(file))) {
+    // the kind in any case: a name in capitals is the name's problem, which createCatalogue names
+    if (!KINDS.includes(extname(file).toLowerCase())) {
       throw new TemplateFolderError(
         at,
         `A template holds only ${KINDS.join(" and ")} files and ${MANIFEST}.`,
@@ -219,11 +231,48 @@ async function templateIn(root: string, name: string, builtin: Catalogue): Promi
   const files = await filesOf(root, folder, name, names);
   // a template of its own, so a problem is about this one
   const template = { ...manifest, name, files } as unknown as Template;
+  let checked: Template;
   try {
-    return createCatalogue([template])[name] ?? template;
+    checked = createCatalogue([template])[name] ?? template;
   } catch (error) {
     if (error instanceof TemplateDefinitionError) throw refused(error, name);
     throw error;
+  }
+  // the render starts with Liquid: a stylesheet as the entry would print as text
+  if (extname(checked.entry) !== ".liquid") {
+    throw new TemplateFolderError(shownAt(name, MANIFEST), "Its entry is a .liquid file.");
+  }
+  await tried(checked, name);
+  return checked;
+}
+
+/**
+ * What a trial render gives each field: a title and one section with an empty block, so the
+ * template's loops and its `if` on the title run, and nothing of a report.
+ */
+const TRIAL: Readonly<Record<TemplateField, unknown>> = {
+  title: "Trial",
+  lang: "en",
+  sections: [{ title: "Trial", blocks: [""] }],
+  stylesheet: "",
+};
+
+/**
+ * Renders the template once in its worker, within its limits, with the fields of TRIAL its
+ * contract names: a Liquid error, a partial or a variable that does not exist stops the start, not
+ * the first report. A path only real content takes is still left to the render.
+ */
+async function tried(template: Template, name: string): Promise<void> {
+  const data = Object.fromEntries(
+    Object.keys(template.fields).map((field) => [field, TRIAL[field as TemplateField]]),
+  );
+  const { files, entry } = template;
+  try {
+    await runTemplate({ files, entry, data, limits: TEMPLATE_LIMITS });
+  } catch (error) {
+    if (!(error instanceof TemplateError)) throw error;
+    const at = shownAt(name, error.position?.file ?? entry);
+    throw new TemplateFolderError(at, `A trial render failed: ${error.message}`);
   }
 }
 

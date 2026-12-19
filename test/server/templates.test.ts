@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startServer } from "../../src/server/start.ts";
 import { QUARTERLY, templateFolder } from "../engine/templates/own.ts";
+import { call, httpClient } from "../mcp/client.ts";
+import { waitFor } from "../wait.ts";
 import { fakeEngine, invoice, linesOf, postJson, started } from "./helpers.ts";
 
 const JSON_LOG = { PAGESTONE_LOG_FORMAT: "json" };
@@ -62,6 +64,33 @@ test("does not start with a template it cannot use, exit code 2", async () => {
     assert.match(lines[1]?.msg ?? "", /^templates\.dir, report: A built-in template/);
     assert.ok(!stderr.includes(folder.dir), stderr);
   } finally {
+    folder.remove();
+  }
+});
+
+test("validate, a job and MCP over HTTP take the same templates as a render", async () => {
+  const folder = templateFolder({ quarterly: QUARTERLY });
+  const running = await started({ ...JSON_LOG, PAGESTONE_TEMPLATES_DIR: folder.dir });
+  try {
+    const request = { ...invoice(), template: "quarterly" };
+    const valid = await postJson(running.server, "/v1/validate", request);
+    assert.equal(valid.status, 200, await valid.clone().text());
+    const created = await postJson(running.server, "/v1/jobs", request);
+    const url = new URL(created.headers.get("location") ?? "", running.server.url);
+    const state = await waitFor("the job finished", async () => {
+      const job = (await (await fetch(url)).json()) as { state: string };
+      return job.state !== "queued" && job.state !== "running" && job.state;
+    });
+    assert.equal(state, "succeeded");
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    try {
+      const result = await call(client, "validate_report", { request });
+      assert.deepEqual(result.data, { valid: true });
+    } finally {
+      await client.close();
+    }
+  } finally {
+    await running.server.close();
     folder.remove();
   }
 });

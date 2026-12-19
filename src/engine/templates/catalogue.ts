@@ -130,7 +130,7 @@ function limitMap(template: Template): NonNullable<Template["blockLimits"]> {
     if (!known || !Number.isSafeInteger(value) || (value as number) < 1) {
       invalid(
         template.name,
-        `its block limits are whole numbers over 0 of ${TEMPLATE_BLOCK_LIMITS.join(", ")}`,
+        `its block limits hold only ${TEMPLATE_BLOCK_LIMITS.join(", ")}, each a whole number of at least 1`,
       );
     }
   }
@@ -158,7 +158,10 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
     for (const [field, need] of Object.entries(offered)) {
       const known = (TEMPLATE_FIELDS as readonly string[]).includes(field);
       if (!known || (need !== "required" && need !== "optional")) {
-        invalid(name, `its fields are some of ${TEMPLATE_FIELDS.join(", ")}`);
+        invalid(
+          name,
+          `its fields are some of ${TEMPLATE_FIELDS.join(", ")}, each required or optional`,
+        );
       }
     }
     if (template.page !== undefined && !["portrait", "landscape"].includes(template.page)) {

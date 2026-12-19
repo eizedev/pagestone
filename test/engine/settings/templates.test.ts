@@ -1,6 +1,7 @@
 // templates.dir: the folder of the operator's own templates, a setting like any other, read by
 // loadSettings once the other settings are right, and given to every render by renderOptionsOf.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
@@ -80,4 +81,26 @@ test("renderOptionsOf refuses settings whose folder was not read", () => {
     TypeError,
   );
   assert.equal(renderOptionsOf(settingsWith()).catalogue, undefined);
+});
+
+test("the problem the templates reference shows is what a wrong version gives", async () => {
+  const page = readFileSync(
+    new URL("../../../docs/reference/templates.md", import.meta.url),
+    "utf8",
+  );
+  const shown = /```text\n[^\n]*\n([^\n]*)\n```/.exec(page.slice(page.indexOf("## Your own")))?.[1];
+  const manifest = { ...(JSON.parse(QUARTERLY["template.json"] ?? "") as object), version: "1.0" };
+  const folder = templateFolder({
+    quarterly: { ...QUARTERLY, "template.json": JSON.stringify(manifest) },
+  });
+  try {
+    const loaded = await loadSettings([
+      settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: folder.dir }),
+    ]);
+    assert.ok("problems" in loaded);
+    const [problem] = loaded.problems;
+    assert.equal(`${String(problem?.source)}: ${String(problem?.message)}`, shown);
+  } finally {
+    folder.remove();
+  }
 });
