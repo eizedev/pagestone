@@ -20,25 +20,28 @@ const BODY_PT = 9.5;
 const WORD = "Minimum2026";
 
 /** How much of the page's width the line fills. */
-const FILL = 0.98;
+const FILL = 0.99;
 
 /** The text's characters after the first word, one at a time: a space, then the word again. */
 const next = (i: number) => ` ${WORD}`[i % (WORD.length + 1)] ?? "";
 
-test("a line of text that its font's widths fit into the page's width prints on one line", async () => {
-  // words, the last one cut, that fill 98 % of the text width of an A4 page
-  let text = WORD;
-  const fill = DEFAULT_ROOM.width * FILL;
-  for (let i = 0; textWidth(`${text}${next(i)}`, BODY_PT, "regular") < fill; i++) {
-    text += next(i);
-  }
-  const request: RenderRequest = {
-    schemaVersion: 1,
-    report: {
+for (const weight of ["regular", "bold"] as const) {
+  test(`a ${weight} line of text that its font's widths fit into the page's width prints on one line`, async () => {
+    // words, the last one cut, that fill the text width of an A4 page all but a little
+    let text = WORD;
+    const fill = DEFAULT_ROOM.width * FILL;
+    for (let i = 0; textWidth(`${text}${next(i)}`, BODY_PT, weight) < fill; i++) {
+      text += next(i);
+    }
+    const content = weight === "bold" ? `**${text}**` : text;
+    const request: RenderRequest = {
       schemaVersion: 1,
-      sections: [{ blocks: [{ type: "text", format: "markdown", content: text }] }],
-    },
-  };
-  const [lines = []] = await linesOf(await renderPdf(request, { engine }));
-  assert.ok(lines.includes(text.replaceAll(" ", "")), lines.join("\n"));
-});
+      report: {
+        schemaVersion: 1,
+        sections: [{ blocks: [{ type: "text", format: "markdown", content }] }],
+      },
+    };
+    const [lines = []] = await linesOf(await renderPdf(request, { engine }));
+    assert.ok(lines.includes(text.replaceAll(" ", "")), lines.join("\n"));
+  });
+}
