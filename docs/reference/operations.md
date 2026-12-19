@@ -92,7 +92,9 @@ cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 
 
 Each count is at most the container's CPUs, and at least one, even where one slot does not fit. To run another number of renders at once, set
 `limits.concurrency.slots` (`PAGESTONE_LIMITS_CONCURRENCY_SLOTS`): the server then takes that
-number whatever the container holds, and the slots together must still fit its memory.
+number whatever the container holds, and the slots together must still fit its memory. The
+setting stops at its [ceiling](configuration.md#ceilings) of 4, measured in 2 GiB; the number the
+server works out at 0 is not held to it.
 
 A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
 subject of its [access token](tokens.md#openid-connect), or its address on a server without
@@ -155,8 +157,8 @@ it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
 The workflow also renders pictures at and past the image budgets; the limits page has those numbers
 ([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
 hand, or add the label `capacity` to a pull request, to measure again. Run by hand with the set
-`ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours
-([#237](https://github.com/eizedev/pagestone/issues/237)).
+`ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours.
+Its results set the [ceilings](configuration.md#ceilings).
 
 ### The defaults and their reasons
 

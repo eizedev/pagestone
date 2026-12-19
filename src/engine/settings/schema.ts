@@ -5,6 +5,7 @@
 import { ISSUER_LIMITS } from "../auth/issuers.ts";
 import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
+import { MEASURED_IN } from "./ceilings.ts";
 import { UNBOUNDED } from "./define.ts";
 import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
@@ -117,12 +118,12 @@ const ISSUER_ENTRY = {
 } as const;
 
 /**
- * What is known of a setting's ceiling, as the reference page and the schema state it; `link`,
- * such as the issue that measures it, follows "not measured yet" in brackets.
+ * What is known of a setting's ceiling, as the reference page states it: its measured reason, the
+ * bound of the runtime where none is measured, or none.
  */
-export function ceilingOf({ maxReason }: IntegerSetting, link?: string): string {
-  const open = link === undefined ? "not measured yet" : `not measured yet (${link})`;
-  return maxReason === null ? open : `${open}; the range stops at ${maxReason}`;
+export function ceilingOf({ maxReason, measured }: IntegerSetting): string {
+  if (maxReason === null) return "none";
+  return measured ? maxReason : `the range stops at ${maxReason}`;
 }
 
 type Node = { type: string; description: string; [key: string]: unknown };
@@ -158,9 +159,8 @@ function leaf(setting: Setting): Node {
     case "integer":
       return {
         type: "integer",
-        // a ceiling is the most a limit can take; the server's port is no limit
-        description: setting.key.startsWith("limits.")
-          ? `${description} Its ceiling is ${ceilingOf(setting)}.`
+        description: setting.measured
+          ? `${description} Its ceiling, ${MEASURED_IN}: ${ceilingOf(setting)}.`
           : description,
         minimum: setting.min,
         // no maximum where nothing bounds a setting: a stand-in number would read as its ceiling

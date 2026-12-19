@@ -17,6 +17,7 @@ import {
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+import { MEASURED_IN } from "./ceilings.ts";
 import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
 import type { NamesSetting } from "./kinds.ts";
 import { isFolder, isHost } from "./values.ts";
@@ -73,9 +74,11 @@ function outOfRange(setting: IntegerSetting, value: number, given: unknown): str
   if (Number.isSafeInteger(value) && value >= setting.min && value <= setting.max) return undefined;
   if (Number.isInteger(value) && value > setting.max) {
     // an unbounded setting stops only where a number can no longer be held exactly
-    return setting.max === UNBOUNDED
-      ? `${shown(given)} is too large to be held exactly.`
-      : `${shown(given)} is more than ${String(setting.max)}, the most it can be.`;
+    if (setting.max === UNBOUNDED) return `${shown(given)} is too large to be held exactly.`;
+    const over = `${shown(given)} is more than ${String(setting.max)}`;
+    return setting.measured
+      ? `${over}, the ceiling of ${setting.key}, ${MEASURED_IN}: ${String(setting.maxReason)}. A higher ceiling needs a new measurement; the configuration reference says how.`
+      : `${over}, the most it can be: ${String(setting.maxReason)}.`;
   }
   return `${shown(given)} is not ${range(setting)}.`;
 }

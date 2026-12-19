@@ -29,9 +29,9 @@ test("lists every wrong key and value, each with the file and the key", () => {
   assert.deepEqual(linesOf(layer), [
     "the configuration file, limit: There is no such setting. Did you mean limits?",
     "the configuration file, limits.budget.page: There is no such setting. Did you mean pages?",
-    'the configuration file, limits.budget.pages: "200" is not a whole number of at least 0.',
-    "the configuration file, limits.budget.images: 1.5 is not a whole number of at least 0.",
-    "the configuration file, limits.budget.charts: -1 is not a whole number of at least 0.",
+    'the configuration file, limits.budget.pages: "200" is not a whole number from 0 to 2400.',
+    "the configuration file, limits.budget.images: 1.5 is not a whole number from 0 to 1000.",
+    "the configuration file, limits.budget.charts: -1 is not a whole number from 0 to 200.",
     "the configuration file, limits.block: 5 is not an object of settings.",
   ]);
   assert.deepEqual(layer.values, {});

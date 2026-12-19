@@ -263,9 +263,11 @@ file or in environment variables. The command line and the
 [configuration](../reference/configuration.md) lists each with its key, its environment variable
 and its default. A budget limit
 must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
-be a whole number of at least 1. Code that calls the engine's
-`renderPdf` passes `budget` and `blockLimits` in its options. There, a wrong value or an unknown
-name fails the render with a `RangeError` that names the setting, before any data is read.
+be a whole number of at least 1. Each setting stops at its measured
+[ceiling](../reference/configuration.md#ceilings). Code that calls the engine's
+`renderPdf` passes `budget` and `blockLimits` in its options, without the ceilings. There, a wrong
+value or an unknown name fails the render with a `RangeError` that names the setting, before any
+data is read.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 

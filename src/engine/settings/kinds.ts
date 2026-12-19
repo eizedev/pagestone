@@ -24,12 +24,21 @@ export interface IntegerSetting extends SettingBase {
   readonly default: number;
   readonly min: number;
   /**
-   * The most it can be: where the engine refuses a larger value, else UNBOUNDED, where only the
-   * check's own rule of a safe integer holds. It is not a measured ceiling (#237).
+   * The most it can be: its measured ceiling (ceilings.ts), else where the runtime refuses a larger
+   * value, else UNBOUNDED, where only the check's own rule of a safe integer holds.
    */
   readonly max: number;
-  /** Why the engine refuses a value above `max`, in a few words; null for UNBOUNDED. */
+  /** Why the check refuses a value above `max`, in a few words; null for UNBOUNDED. */
   readonly maxReason: string | null;
+  /** Whether `max` is a measured ceiling rather than a bound of the runtime. */
+  readonly measured: boolean;
+}
+
+/** The top of a setting's range, why the check refuses a larger value, and whether it is measured. */
+export interface Bound {
+  readonly max: number;
+  readonly reason: string;
+  readonly measured: boolean;
 }
 
 /** A setting that is true or false; one of auth, set only in the file, has no variable. */

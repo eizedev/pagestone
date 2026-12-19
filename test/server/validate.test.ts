@@ -40,16 +40,16 @@ suite("validate with the data", () => {
   });
 });
 
-test("a picture and a drawing over the default pass where the operator raised their limits", async () => {
-  // a PNG with bytes after its end, which the header check reads past, and a drawing with room in it
-  const picture = Buffer.concat([
-    Buffer.from(PNG, "base64"),
-    Buffer.alloc(BLOCK_LIMITS.imageBytes + 1024),
-  ]).toString("base64");
-  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2"/>${" ".repeat(BLOCK_LIMITS.svgBytes)}</svg>`;
-  const blocks = [
-    { type: "image", mediaType: "image/png", content: picture, alt: "Plan" },
-    { type: "svg", content: drawing, alt: "Plan" },
+test("the operator's limit, not the schema, decides the size of a picture and a drawing", async () => {
+  // a PNG with bytes after its end, which the header check reads past, and a drawing with room in
+  // it, each of `bytes` and a little more
+  const picture = (bytes: number) =>
+    Buffer.concat([Buffer.from(PNG, "base64"), Buffer.alloc(bytes + 1024)]).toString("base64");
+  const drawing = (bytes: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2"/>${" ".repeat(bytes)}</svg>`;
+  const blocks = (bytes: { image: number; svg: number }) => [
+    { type: "image", mediaType: "image/png", content: picture(bytes.image), alt: "Plan" },
+    { type: "svg", content: drawing(bytes.svg), alt: "Plan" },
   ];
   const validate = async (env: NodeJS.ProcessEnv, block: object) => {
     const running = await started(env);
@@ -60,14 +60,21 @@ test("a picture and a drawing over the default pass where the operator raised th
       await running.server.close();
     }
   };
-  const raised = {
-    PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(2 * BLOCK_LIMITS.imageBytes),
-    PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(2 * BLOCK_LIMITS.svgBytes),
+  // their ceilings are their defaults, so an operator can only lower them
+  const half = { image: BLOCK_LIMITS.imageBytes / 2, svg: BLOCK_LIMITS.svgBytes / 2 };
+  const lowered = {
+    PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(half.image),
+    PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(half.svg),
   };
-  for (const block of blocks) {
-    const passed = await validate(raised, block);
+  for (const block of blocks(half)) {
+    const passed = await validate({}, block);
     assert.deepEqual([passed.status, await passed.json()], [200, { valid: true }], block.type);
-    // without the settings, the renderer refuses it with its own code
+    // with the lowered settings, the renderer refuses it with its own code
+    assert.deepEqual(await problemOf(await validate(lowered, block)), [422, "block-too-large"]);
+  }
+  // over the default, the renderer refuses it too, not the schema with its maxLength
+  const over = { image: BLOCK_LIMITS.imageBytes, svg: BLOCK_LIMITS.svgBytes };
+  for (const block of blocks(over)) {
     assert.deepEqual(await problemOf(await validate({}, block)), [422, "block-too-large"]);
   }
 });

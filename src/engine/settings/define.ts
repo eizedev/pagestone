@@ -1,7 +1,7 @@
 // How a setting is defined: the environment variable made from its key, the bounds of a number,
 // and one maker per kind of setting. The table of every setting is settings.ts.
 import { MAX_TIMEOUT_MS } from "../job.ts";
-import type { ChoiceSetting, IntegerSetting, NamesSetting, Setting } from "./kinds.ts";
+import type { Bound, ChoiceSetting, IntegerSetting, NamesSetting, Setting } from "./kinds.ts";
 import { WEBHOOK_DOCS } from "./webhooks.ts";
 
 /**
@@ -42,13 +42,7 @@ export function variableOf(key: string): string {
   );
 }
 
-/** The top of a setting's range where the engine refuses a larger value, and why. */
-interface Bound {
-  readonly max: number;
-  readonly reason: string;
-}
-
-/** A whole-number setting `key`, at least `min`, explained at `docs`. */
+/** A whole-number setting `key`, at least `min`, explained at `docs`, up to `bound` if given. */
 export const setting = (
   key: string,
   value: number,
@@ -64,6 +58,7 @@ export const setting = (
     min,
     max: bound?.max ?? UNBOUNDED,
     maxReason: bound?.reason ?? null,
+    measured: bound?.measured ?? false,
     docs,
   });
 
@@ -71,10 +66,11 @@ export const setting = (
 export const TIMEOUT_BOUND: Bound = {
   max: MAX_TIMEOUT_MS,
   reason: "the longest timer Node.js keeps",
+  measured: false,
 };
 
 /** The highest TCP port. */
-export const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
+export const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port", measured: false };
 
 /** A setting `key` that is one of `values`, explained at `docs`. */
 export const choice = (
