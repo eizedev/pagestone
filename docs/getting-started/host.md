@@ -66,7 +66,8 @@ On such a host, `docker compose up` stops at the seccomp profile before `install
 can run: go straight to the commands below. Keep `no-new-privileges` on every other container of
 the image, where the helper must stay inert. An npm install on such a kernel needs the helper
 placed by an administrator: `chrome_sandbox` from Playwright's full Chromium of the same build,
-as `chrome-sandbox` next to `chrome-headless-shell`, owned by root with mode 4755.
+as `chrome-sandbox` next to `chrome-headless-shell`, owned by root with mode 4755, and
+`browser.sandbox` set to `setuid`. This Compose file always needs tokens.
 
 [`docker/compose.setuid.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.setuid.yaml)
 sets it up over the Compose file. It needs tokens, as a server at this level does not start without
