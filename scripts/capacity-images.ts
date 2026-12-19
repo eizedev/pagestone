@@ -38,7 +38,7 @@ function png(side: number, pixel: (offset: number) => number, level: number): Bu
  * A picture of `side` by `side` pixels that compresses well: a colour ramp, shifted by `index`, so
  * its file is small and only its pixels cost memory.
  */
-function rampPicture(side: number, index: number): Buffer {
+export function rampPicture(side: number, index: number): Buffer {
   return png(side, (offset) => (Math.floor(offset / 3 / side) + offset * (index + 1)) & 0xff, 6);
 }
 
@@ -46,7 +46,7 @@ function rampPicture(side: number, index: number): Buffer {
  * A picture of `side` by `side` pixels of noise that does not compress, seeded by `index`, so its
  * file is about three bytes per pixel and its bytes cost memory of their own.
  */
-function noisePicture(side: number, index: number): Buffer {
+export function noisePicture(side: number, index: number): Buffer {
   let state = (index + 1) * 0x9e3779b1;
   return png(
     side,
@@ -62,7 +62,7 @@ function noisePicture(side: number, index: number): Buffer {
 }
 
 /** A render request that places `pictures` as image blocks, one after the other. */
-function picturesRequest(pictures: Buffer[]): object {
+export function picturesRequest(pictures: Buffer[]): object {
   return {
     schemaVersion: 1,
     report: {

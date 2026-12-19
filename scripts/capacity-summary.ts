@@ -16,10 +16,14 @@ export interface Measured {
   scenario: string;
   slots: unknown;
   slotsFrom: unknown;
+  /** From the container's start until /readyz answered: the server and its browser started. */
+  readyMs: number;
   /** The memory after the server started and rendered one small request. */
   baseMib: number;
   peakMib: number;
   oomKills: number;
+  /** The container stopped: the kernel ended the server itself, not only a process of its browser. */
+  serverDied: boolean;
   throttledMs: number;
   /** The longest GET /healthz took while the scenario ran, asked every 100 ms. */
   healthMs: number;
@@ -42,10 +46,19 @@ function failures(runs: Measured[]): string {
   return failed > 0 ? `, ${String(failed)} unanswered` : "";
 }
 
+/** How many of `runs` ended with the server itself gone, as text after the kills, or nothing. */
+function died(runs: Measured[]): string {
+  const count = runs.filter((run) => run.serverDied).length;
+  return count > 0 ? `, server died in ${String(count)}` : "";
+}
+
 /** One summary line of a scenario over its runs. */
 function summaryLine(scenario: string, runs: Measured[]): string {
   const all = runs.flatMap((run) => run.requests);
-  const statuses = Object.entries(Object.groupBy(all, (seen) => String(seen.status))).map(
+  // a refused or failed request with the code of its problem, such as "422 too-large"
+  const answer = (seen: Seen) =>
+    seen.code === undefined ? String(seen.status) : `${String(seen.status)} ${seen.code}`;
+  const statuses = Object.entries(Object.groupBy(all, answer)).map(
     ([status, seen]) => `${status}: ${String((seen?.length ?? 0) / runs.length)}`,
   );
   const ok = all.filter((seen) => seen.status === 200);
@@ -53,6 +66,7 @@ function summaryLine(scenario: string, runs: Measured[]): string {
   return [
     scenario,
     String(runs[0]?.slots),
+    spread(runs.map((run) => run.readyMs)),
     spread(runs.map((run) => run.baseMib)),
     spread(runs.map((run) => run.peakMib)),
     statuses.join(", "),
@@ -61,7 +75,7 @@ function summaryLine(scenario: string, runs: Measured[]): string {
     retry.join(", ") || "-",
     spread(runs.map((run) => run.throttledMs)),
     spread(runs.map((run) => run.healthMs)) + failures(runs),
-    String(runs.reduce((sum, run) => sum + run.oomKills, 0)),
+    String(runs.reduce((sum, run) => sum + run.oomKills, 0)) + died(runs),
     ok[0]?.bytes ? String(Math.round(ok[0].bytes / 1024)) : "-",
   ].join(" | ");
 }
@@ -71,10 +85,10 @@ export function summaryOf(title: string, scenarios: string[], results: Measured[
   return [
     `### ${title}`,
     "",
-    "Median (range) over the runs. Requests per run by status; times of the requests answered 200, in ms. Health ms: the slowest answer to GET /healthz, asked every 100 ms, and the requests it left unanswered.",
+    "Median (range) over the runs. Ready ms: from the container's start to the first answer of GET /readyz. Requests per run by status, with the code of a problem; times of the requests answered 200, in ms. Health ms: the slowest answer to GET /healthz, asked every 100 ms, and the requests it left unanswered.",
     "",
-    "| Scenario | Slots | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | Health ms | OOM kills | PDF KiB |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Scenario | Slots | Ready ms | Base MiB | Peak MiB | Statuses | Request ms | Scenario ms | Retry-After | Throttled ms | Health ms | OOM kills | PDF KiB |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...scenarios.map(
       (scenario) =>
         `| ${summaryLine(
