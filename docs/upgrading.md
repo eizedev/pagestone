@@ -10,6 +10,9 @@ affected and the steps, release by release. The [changelog](https://github.com/e
 marks each break **Breaking** and links its section here. [Versioning](versioning.md) says which
 releases may break something.
 
+Every update of the npm package needs `pagestone install-browser` again, because each version
+prints with its own build of the browser ([the print browser](reference/cli.md#the-print-browser)).
+
 A release that changes the description or the schema of an [MCP tool](reference/mcp.md#the-tools)
 says so here too: MCP clients must reconnect to see it.
 

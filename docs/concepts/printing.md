@@ -22,8 +22,8 @@ pagestone install-browser
 The command downloads the headless shell that Pagestone's Playwright version names, then starts it
 once with its sandbox; `pagestone install-browser --check` repeats that check without a download.
 The [command line page](../reference/cli.md#the-print-browser) says what it downloads, from where
-and to which folder. The container image will bring Chromium itself
-([#37](https://github.com/eizedev/pagestone/issues/37)).
+and to which folder, and why it runs again after each update of Pagestone. The
+[container image](../getting-started/container.md) carries Chromium itself.
 
 ## The sandbox
 
