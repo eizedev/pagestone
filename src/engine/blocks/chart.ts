@@ -204,7 +204,12 @@ function heatmap(block: ChartBlock, table: Table): { chart: ChartSpec; rows: Hea
     const first = cells[across]?.[at] ?? -1;
     if (first >= 0) {
       const rows = `Rows ${String(first + 1)} and ${String(i + 1)}`;
-      throw new BlockError("block-value", `${rows} give the same cell of the heatmap.`, "/value");
+      const error = new BlockError(
+        "block-value",
+        `${rows} give the same cell of the heatmap.`,
+        "/value",
+      );
+      throw nameColumns(error, block.x ?? "", block.y ?? "");
     }
     (grid[across] as (number | null | undefined)[])[at] = each;
     (cells[across] as number[])[at] = i;
@@ -271,7 +276,8 @@ function pie(block: ChartBlock, table: Table, date: (value: WallTime) => string)
   const slices = labels.map((label, i) => {
     const each = values[i];
     if (each === null || each === undefined) {
-      throw new BlockError("block-value", "Holds an empty slice value.", "/value");
+      const error = new BlockError("block-value", "Holds an empty slice value.", "/value");
+      throw nameColumns(error, block.value ?? "");
     }
     return { label: typeof label === "string" ? label : date(label), value: each };
   });
@@ -286,7 +292,8 @@ function gauge(block: ChartBlock, table: Table): ChartSpec {
   }
   const [figure] = column(table, block.value ?? "", "/value", value);
   if (figure === null || figure === undefined) {
-    throw new BlockError("block-value", "Holds an empty gauge value.", "/value");
+    const error = new BlockError("block-value", "Holds an empty gauge value.", "/value");
+    throw nameColumns(error, block.value ?? "");
   }
   const options = defined({ min: block.min, max: block.max, label: block.label });
   return { type: "gauge", value: figure, ...titleOf(block), ...options };

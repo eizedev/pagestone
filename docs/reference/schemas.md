@@ -194,7 +194,9 @@ do about it:
 | `hint` | what to do |
 
 Messages and hints come from the schema. They repeat no value from the document, only names of
-fields and tokens, so an error can go into a log without the data it is about. A `path` holds the field names of the document;
+fields and tokens, so an error can go into a log without the data it is about. The operator's
+setting `render.namesInProblems` adds the names of data sets and columns
+([names in problems](problems.md#names-in-problems)). A `path` holds the field names of the document;
 a name longer than the name limit or with a control or formatting character is refused before any
 path holds it.
 

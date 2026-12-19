@@ -13,6 +13,7 @@ import {
   parseRequest,
   readBrandingLogo,
   renderOptionsOf,
+  validateOptionsOf,
   type Branding,
   type FailOn,
   type Picture,
@@ -50,7 +51,7 @@ async function readRequest(request: string, io: Io, settings: Settings): Promise
     request === "-"
       ? await readLimited(io.stdin, limit, shownAs(request))
       : await readGivenFile(request, limit);
-  const parsed = parseRequest(bytes, { namesInProblems: settings.render.namesInProblems });
+  const parsed = parseRequest(bytes, validateOptionsOf(settings));
   if ("request" in parsed) return parsed.request;
   throw new CliError(
     EXIT_CODES.input,

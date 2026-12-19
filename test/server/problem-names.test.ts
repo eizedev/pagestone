@@ -1,9 +1,13 @@
 // The operator's render.namesInProblems on the REST server: with it on, a problem's detail and the
-// request's own errors name the column and the data set; the server's log lines still do not.
-// Without it, nothing names them. The engine's cases are in test/engine/problem-names.test.ts.
+// request's own errors name the column and the data set, on every route that answers a problem: a
+// render, a job's status, MCP and a multipart body; the server's log lines
+// still do not. Without it, nothing names them. The engine's cases are in
+// test/engine/problem-names.test.ts.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { call, httpClient } from "../mcp/client.ts";
 import { postJson, started } from "./helpers.ts";
+import { until } from "./jobs-helpers.ts";
 
 const SET = "Nm4wQeSet";
 const COLUMN = "Nm4wQeCol";
@@ -50,6 +54,39 @@ test("without the setting, the same problems name nothing", async () => {
       assert.equal(answer.status, 422);
       assert.ok(!text.includes("Nm4wQe"), text);
     }
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("with the setting, a job, MCP and a multipart body name them too", async () => {
+  const running = await started({ PAGESTONE_RENDER_NAMES_IN_PROBLEMS: "true" });
+  const names = ` Column "${COLUMN}x", data set "${SET}".`;
+  try {
+    const created = await postJson(running.server, "/v1/jobs", sorted(`${COLUMN}x`));
+    const { id } = (await created.json()) as { id: string };
+    const failed: { problem?: Partial<Answer> } = await until(running, id, "failed");
+    assert.ok(failed.problem?.detail?.endsWith(names), JSON.stringify(failed));
+
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    try {
+      const result = await call(client, "validate_report", { request: sorted(`${COLUMN}x`) });
+      assert.ok(result.text.includes(names.trim()), result.text);
+    } finally {
+      await client.close();
+    }
+
+    const form = new FormData();
+    form.append("request", new Blob([JSON.stringify(sorted(COLUMN))]), "request.json");
+    form.append(SET, new Blob(["a\n1\n"]), "one.csv");
+    form.append(SET, new Blob(["a\n2\n"]), "two.csv");
+    const twice = await fetch(new URL("/v1/validate", running.server.url), {
+      method: "POST",
+      body: form,
+    });
+    const part = (await twice.json()) as Answer;
+    assert.equal(part.detail, `A part is sent twice. Data set "${SET}".`);
+    assert.ok(!running.stderr.includes("Nm4wQe"), running.stderr);
   } finally {
     await running.server.close();
   }

@@ -97,12 +97,24 @@ function dataSetOf(error: unknown, request: RenderRequest): string | undefined {
   return inReport ? blockDataSet(request.report, error.path) : undefined;
 }
 
+/** The characters JSON.stringify leaves as they are that could change how a line reads. */
+const FORMATTING = /[\p{Cf}\u2028\u2029]/gu;
+
+/** The UTF-16 unit at `index` of `text` as a JSON escape, such as `\u202e` for a bidi override. */
+const escaped = (text: string, index: number) =>
+  `\\u${text.charCodeAt(index).toString(16).padStart(4, "0")}`;
+
 /**
  * A name as a message quotes it: cut at MAX_NAME UTF-16 units, in JSON quotes. JSON.stringify
- * escapes a half of a pair the cut leaves, and every control character.
+ * escapes the C0 control characters and a half of a pair the cut leaves; a formatting character,
+ * such as a bidi override or a zero-width space, is escaped too, so a name cannot change how the
+ * line around it reads.
  */
 function quoted(name: string): string {
-  return JSON.stringify(name.length > MAX_NAME ? `${name.slice(0, MAX_NAME)}...` : name);
+  const cut = name.length > MAX_NAME ? `${name.slice(0, MAX_NAME)}...` : name;
+  return JSON.stringify(cut).replace(FORMATTING, (character) =>
+    Array.from({ length: character.length }, (_, i) => escaped(character, i)).join(""),
+  );
 }
 
 /** "Column "Umsatz", data set "sales"." for the names that are known, or "" for none. */

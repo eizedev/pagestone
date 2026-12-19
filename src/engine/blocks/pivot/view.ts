@@ -64,10 +64,11 @@ const placeOf = (issue: Issue): string =>
 
 /** The issues of the severity "error", as ViewIssues; pivotkit gives every issue a code. */
 export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
-  return issues
-    .filter((issue) => issue.severity !== "warning")
-    .map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
+  return severe(issues).map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
 }
+
+/** The issues of the severity "error": pivotkit prints a view with only warnings. */
+const severe = (issues: readonly Issue[]) => issues.filter((issue) => issue.severity !== "warning");
 
 /** The view normalised against the data, or a PivotViewError with its error issues. */
 export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {
@@ -79,7 +80,7 @@ export function checkedView(input: unknown, data: Encoded, limits: Partial<Limit
 
 /** The fields the error issues name, which only render.namesInProblems lets a message show. */
 function fieldsOf(issues: readonly Issue[]): string[] {
-  return issues
-    .filter((issue) => issue.severity !== "warning")
-    .flatMap(({ params }) => (typeof params?.field === "string" ? [params.field] : []));
+  return severe(issues).flatMap(({ params }) =>
+    typeof params?.field === "string" ? [params.field] : [],
+  );
 }

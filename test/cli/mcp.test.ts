@@ -196,3 +196,32 @@ for (const era of Object.keys(ERAS) as Era[]) {
     });
   });
 }
+
+test("over stdio, render.namesInProblems names the column and the data set of a problem", async () => {
+  const work = scratch();
+  const session = await stdioClient(["--output", work.dir], "modern", {
+    PAGESTONE_RENDER_NAMES_IN_PROBLEMS: "true",
+  });
+  try {
+    const request = {
+      ...REQUEST,
+      report: {
+        schemaVersion: 1,
+        sections: [{ blocks: [{ type: "table", data: "services", sort: [{ column: "Nm4wQe" }] }] }],
+      },
+    };
+    const checked = await call(session.client, "validate_report", { request });
+    assert.equal(checked.data?.["code"], "block-column-missing", checked.text);
+    assert.ok(checked.text.includes('Column "Nm4wQe", data set "services".'), checked.text);
+    const unknown = {
+      ...request,
+      report: { ...request.report, sections: [{ blocks: [{ type: "table", data: "Nm4wQe" }] }] },
+    };
+    const invalid = await call(session.client, "validate_report", { request: unknown });
+    const errors = invalid.data?.["errors"] as { message: string }[] | undefined;
+    assert.ok(errors?.[0]?.message.endsWith(' Data set "Nm4wQe".'), JSON.stringify(invalid.data));
+  } finally {
+    await session.close();
+    work.remove();
+  }
+});

@@ -123,6 +123,28 @@ const CASES: Record<string, Case> = {
     data: [csv(rows)],
     names: `Column "${COLUMN}", data set "${SET}".`,
   },
+  "an empty pie slice": {
+    code: "block-value",
+    blocks: [{ type: "chart", chart: "pie", data: SET, category: "other", value: COLUMN }],
+    data: [csv(`${COLUMN},other\n,${VALUE}\n`, { types: [{ column: COLUMN, type: "number" }] })],
+    names: `Column "${COLUMN}", data set "${SET}".`,
+  },
+  "an empty gauge value": {
+    code: "block-value",
+    blocks: [{ type: "chart", chart: "gauge", data: SET, value: COLUMN }],
+    data: [csv(`${COLUMN},other\n,${VALUE}\n`, { types: [{ column: COLUMN, type: "number" }] })],
+    names: `Column "${COLUMN}", data set "${SET}".`,
+  },
+  "two rows of one heatmap cell": {
+    code: "block-value",
+    blocks: [{ type: "chart", chart: "heatmap", data: SET, x: COLUMN, y: "other", value: "n" }],
+    data: [
+      csv(`${COLUMN},other,n\n${VALUE},${VALUE},1\n${VALUE},${VALUE},2\n`, {
+        types: [{ column: "n", type: "number" }],
+      }),
+    ],
+    names: `Columns "${COLUMN}", "other", data set "${SET}".`,
+  },
   "a pie slice below zero": {
     code: "chart-value",
     blocks: [{ type: "chart", chart: "pie", data: SET, category: "other", value: COLUMN }],
@@ -169,6 +191,16 @@ suite("with render.namesInProblems", () => {
     }).catch((error: unknown) => error);
     const message = describeError(failure)?.message ?? "";
     assert.ok(message.includes(`Column "${long.slice(0, 80)}...", data set`), message);
+  });
+
+  test("a formatting character in a name is escaped", async () => {
+    const spoofed = `${NAME}\u202ecod.exe\u200b`;
+    const blocks = [{ type: "table", data: SET, sort: [{ column: spoofed }] }];
+    const failure: unknown = await checkRender(request(blocks, [csv(rows)]), {
+      namesInProblems: true,
+    }).catch((error: unknown) => error);
+    const message = describeError(failure)?.message ?? "";
+    assert.ok(message.includes(`Column "${NAME}\\u202ecod.exe\\u200b", data set`), message);
   });
 
   test("without the setting, the same problem names nothing", async () => {

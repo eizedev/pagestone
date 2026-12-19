@@ -26,6 +26,7 @@ import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
+import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
 import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
@@ -372,6 +373,11 @@ export function settingsWith(values: SettingValues = {}): Settings {
       allowInsecureIssuers: all["auth.allowInsecureIssuers"] as boolean,
     }),
   });
+}
+
+/** The options of validateRequest that the settings fill: whether a problem names names. */
+export function validateOptionsOf(settings: Settings): ValidateOptions {
+  return { namesInProblems: settings.render.namesInProblems };
 }
 
 /** The options of renderPdf that the settings fill. */

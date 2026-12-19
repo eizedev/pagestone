@@ -5,7 +5,9 @@
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
 import {
+  namesText,
   parseRequest,
+  validateOptionsOf,
   type RenderRequest,
   type Settings,
   type ValidateOptions,
@@ -124,10 +126,14 @@ function formOf(contentType: string | undefined): Form {
   });
 }
 
-/** The parts of a multipart body, by name; a name given twice is refused. */
+/**
+ * The parts of a multipart body, by name; a name given twice is refused, and named as the
+ * options say: a part's name is a data set's.
+ */
 async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
+  options: ValidateOptions,
 ): Promise<Map<string, Uint8Array>> {
   let form: FormData;
   try {
@@ -141,7 +147,10 @@ async function partsOf(
   }
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
-    if (parts.has(name)) throw syntax("A part is sent twice.", "Send each data set in one part.");
+    if (parts.has(name)) {
+      const named = options.namesInProblems === true ? ` ${namesText([], name)}` : "";
+      throw syntax(`A part is sent twice.${named}`, "Send each data set in one part.");
+    }
     // a part without a file name arrives as text, its bytes decoded as UTF-8 with a replacement
     // character for each that is not: refused, so no value is read with the wrong letters
     if (typeof value === "string" && value.includes("\uFFFD")) {
@@ -169,7 +178,7 @@ async function sentRequest(
   options: ValidateOptions,
 ): Promise<Sent> {
   if (form === "json") return { request: parsedRequest(bytes, options), contents: new Map() };
-  const parts = await partsOf(bytes, contentType);
+  const parts = await partsOf(bytes, contentType, options);
   const request = parts.get("request");
   if (request === undefined) {
     throw syntax(
@@ -189,6 +198,5 @@ export async function readSent(message: IncomingMessage, settings: Settings): Pr
   const contentType = message.headers["content-type"] ?? "";
   const form = formOf(contentType);
   const bytes = await readBody(message, settings.requestBytes);
-  const options = { namesInProblems: settings.render.namesInProblems };
-  return sentRequest(bytes, form, contentType, options);
+  return sentRequest(bytes, form, contentType, validateOptionsOf(settings));
 }

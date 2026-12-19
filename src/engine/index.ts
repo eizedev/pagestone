@@ -25,6 +25,7 @@ export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
 export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
 export type { ValidateOptions } from "./schema/data-checks.ts";
+export { namesText } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
@@ -173,6 +174,7 @@ export {
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
+  validateOptionsOf,
   SETTINGS,
   settingsWith,
   UNBOUNDED,

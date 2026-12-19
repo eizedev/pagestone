@@ -48,23 +48,26 @@ By default, a problem names no column and no data set, since both can be custome
 message says what is wrong, and its `path` points at the field of the request, such as
 `/report/sections/0/blocks/0/sort/0/column`.
 
-The operator's setting `render.namesInProblems` ([configuration](configuration.md#the-renders-settings))
-lets a message also name them at its end:
+The operator's setting `render.namesInProblems`
+([configuration](configuration.md#the-renders-settings)) lets a message also name them at its end:
 
 ```text
 Names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
 ```
 
-It adds names only, never a value of the data. A name longer than 80 characters is cut. Every
-problem about a column or a data set names them: the request's own checks, such as
-`block-data-missing`, the errors of reading the data, such as `value` or `header`, and those of the
-blocks, such as `block-column-missing`, `block-view` or `chart-value`.
+It adds names only, never a value of the data. A name longer than 80 characters is cut, and a
+formatting character in it, such as a right-to-left override, is escaped. Every problem about a column or a
+data set names them: the request's own checks, such as `block-data-missing`, the errors of reading
+the data, such as `value` or `header`, and those of the blocks, such as `block-column-missing`,
+`block-view` or `chart-value`. A problem of a block that shows a data set names that data set,
+whatever the problem. Warnings name no column and no data set either way.
 
 With the setting on, the names reach everything that carries a problem's message:
 
 - the answers of the [REST API](rest-api.md#answers) and of the [MCP tools](mcp.md), so a model
   and its client read them
-- a [job's](rest-api.md#jobs) status, and its record in `jobs.dir` until the job expires
+- a [job's](rest-api.md#jobs) status, until the job expires; until the server signs callers in,
+  whoever has the job's id can read it
 - the command line's standard error, and every log that keeps it, such as a CI or container log
 
 The server's own [log lines](operations.md#privacy) hold a problem's code and path, never its

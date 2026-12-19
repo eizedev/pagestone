@@ -1,17 +1,19 @@
 // The render request a tool takes, checked the same way over stdio and HTTP: its size against
 // limits.requestBytes as JSON in UTF-8, then the schemas. Its codes are those REST answers with
 // (request-too-large, request-invalid), so a model sees the same problem whichever way it came.
-import { validateRequest, type RenderRequest, type Settings } from "../engine/index.ts";
+import {
+  validateOptionsOf,
+  validateRequest,
+  type RenderRequest,
+  type Settings,
+} from "../engine/index.ts";
 import type { Outcome } from "./service.ts";
 
 /**
  * The request `request`, checked: at most limits.requestBytes as JSON, and valid against the
  * schemas, its problems named as render.namesInProblems says.
  */
-export function checkRequest(
-  request: unknown,
-  settings: Pick<Settings, "requestBytes" | "render">,
-): Outcome<RenderRequest> {
+export function checkRequest(request: unknown, settings: Settings): Outcome<RenderRequest> {
   const limit = settings.requestBytes;
   const bytes = Buffer.byteLength(JSON.stringify(request), "utf8");
   if (bytes > limit) {
@@ -23,9 +25,7 @@ export function checkRequest(
       },
     };
   }
-  const checked = validateRequest(request, {
-    namesInProblems: settings.render.namesInProblems,
-  });
+  const checked = validateRequest(request, validateOptionsOf(settings));
   if (checked.valid) return { value: checked.value };
   return {
     problem: {
