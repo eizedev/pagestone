@@ -62,8 +62,8 @@ miss:
 | Every request but `data:` is aborted | images, fonts, style sheets and frames from any address, and the request of a meta refresh |
 | A content security policy | everything from anywhere but `data:`, before a request starts; a second policy in the document loosens nothing |
 | A meta refresh fails the job | a document that would replace itself with another page, or with a blank one |
-| A declarative shadow root, a frame, an object or an embed fails the job | a document inside the document, whose links the link check below would not see |
-| SVG animation fails the job | an animation that sets a link's target after the link check |
+| A declarative shadow root, a frame, an object or an embed fails the job with `markup` | a document inside the document, whose links the link check below would not see |
+| SVG animation fails the job with `markup` | an animation that sets a link's target after the link check |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
 | Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images. A `mailto` link may carry only the fields `subject`, `body`, `cc` and `bcc` | links to `javascript:`, `file:` and other targets, and mail links with other fields, such as an attachment; the link text stays |
 

@@ -106,6 +106,12 @@ suite("nearestCodes", () => {
     assert.deepEqual(nearestCodes("chart-label-skipped").slice(0, 1), ["chart-labels-skipped"]);
     assert.deepEqual(nearestCodes("timeout").slice(0, 1), ["timeout"]);
     assert.deepEqual(nearestCodes("zzzzzzzzzzzz"), []);
+    // a code's start lists the codes it begins, though they are far in edits
+    assert.deepEqual(nearestCodes("chart-labels"), [
+      "chart-labels-ambiguous",
+      "chart-labels-skipped",
+    ]);
+    assert.deepEqual(nearestCodes("ch"), []);
     // at most three, nearest first
     assert.deepEqual(nearestCodes("block-valu"), ["block-value", "block-view", "block-image"]);
     assert.deepEqual(nearestCodes("toString"), []);

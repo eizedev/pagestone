@@ -34,6 +34,11 @@ labels, comes as a warning beside the PDF. Only what cannot print as sent fails,
   `warning`, so a render with warnings fails with exit code 1 instead of printing. Use `--json` for
   output a program reads, a [webhook](../reference/webhooks.md) for jobs, and the codes on the
   [log line](../reference/operations.md#lines) for alerts.
+- **Many at once.** The REST service renders a few requests at once, and by default lets two more
+  requests of one caller wait. A caller is its token, or its address on a server without sign-in. A request past
+  that gets 429 `server-busy` with `Retry-After`: send it again after that, or as a
+  [job](../reference/rest-api.md#jobs). The [capacity](../reference/operations.md#capacity) says how
+  many renders run at once.
 - **From an AI client.** The [MCP tools](../reference/mcp.md#warnings) put the warnings first in
   their result and ask the model to tell the user before the PDF is used.
 

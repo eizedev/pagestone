@@ -117,7 +117,7 @@ suite("no file is read", () => {
     for (const body of frames()) {
       await assert.rejects(
         engine.print(page(body)),
-        (error) => error instanceof PdfEngineError && error.code === "content",
+        (error) => error instanceof PdfEngineError && error.code === "markup",
       );
     }
   });
@@ -235,7 +235,7 @@ suite("markup the print page refuses", () => {
   };
   for (const [name, body] of Object.entries(cases)) {
     test(name, async () => {
-      await assert.rejects(engine.print(page(body)), refused("content"));
+      await assert.rejects(engine.print(page(body)), refused("markup"));
     });
   }
 

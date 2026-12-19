@@ -101,6 +101,12 @@ export function problemOf(
   return { exit, problem: withCodeDocs(problem, branding) };
 }
 
+/** What to type for a problem of the request whose fix is an option of the command line. */
+const CLI_HINTS: Readonly<Partial<Record<string, string>>> = {
+  content:
+    "Give each data set its content once: inline in the request, or as a file with --data <name>=<file> for a name the request has.",
+};
+
 /** The exit code and the problem of any error, as problemOf says, without the link to its entry. */
 function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; problem: Problem } {
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
@@ -114,7 +120,11 @@ function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; pro
   const described = describeError(error, branding);
   if (described !== undefined) {
     const { cause, ...problem } = described;
-    return { exit: cause === "engine" ? EXIT_CODES.engine : EXIT_CODES.input, problem };
+    const hint = CLI_HINTS[problem.code];
+    return {
+      exit: cause === "engine" ? EXIT_CODES.engine : EXIT_CODES.input,
+      problem: hint === undefined ? problem : { ...problem, hint },
+    };
   }
   const kind = error instanceof Error ? error.name : typeof error;
   return {

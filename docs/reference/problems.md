@@ -97,7 +97,7 @@ the command line, in Problem Details.
 | <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#csv) |
 | <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#types) |
 | <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
-| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses. | Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template. [more](../concepts/data.md#data-sets-in-a-request) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. | Give each data set its content once, by its name: inline as `content`, or as a file or an upload of that name. [more](../concepts/data.md#data-sets-in-a-request) |
 
 ## Blocks, charts, text and diagrams
 
@@ -154,6 +154,7 @@ the command line, in Problem Details.
 | <span id="launch"></span>`launch` | fault | The print browser did not start, for example because it is not installed. | Install it with the command `install-browser`, and check that the host has what it needs. [more](../concepts/printing.md) |
 | <span id="sandbox"></span>`sandbox` | fault | The print browser did not start because the host does not let it set up its sandbox. | Allow unprivileged user namespaces on the host. [more](../concepts/printing.md#the-sandbox) |
 | <span id="unsafe"></span>`unsafe` | fault | The print browser would run without its sandbox or with a background service on. | Remove the switch that turns the sandbox off. [more](../concepts/printing.md#the-sandbox) |
+| <span id="markup"></span>`markup` | critical | The document holds markup the print page refuses: a declarative shadow root, a frame, an object, an embed or SVG animation. | Leave out the markup, such as a declarative shadow root in a template. [more](../concepts/printing.md#the-print-page) |
 | <span id="navigation"></span>`navigation` | critical | The document tried to leave the print page, for example with a meta refresh. | Leave out what navigates, such as a meta refresh in a template. [more](../concepts/printing.md) |
 | <span id="timeout"></span>`timeout` | critical | The document took longer than its limit to load in the print page. | Print less, such as fewer or smaller images. [more](../concepts/printing.md) |
 | <span id="crash"></span>`crash` | fault | The print page or the browser crashed during the job. | Render again later; if it stays, ask the operator to check the server's log. [more](../concepts/printing.md) |

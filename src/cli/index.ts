@@ -117,14 +117,28 @@ function failOnFlag(given: string | undefined, usage: string): FailOn | undefine
   throw usageError(`--fail-on takes ${FAIL_ON.join(" or ")}.`, usage);
 }
 
+/**
+ * What parseArgs refused, in a sentence of our own for an unknown option: its own message goes on
+ * about positional arguments after `--` and leaves a quote open. Its message holds only what was typed.
+ */
+function parseMessage(error: unknown, command: Command): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const unknown = /^Unknown option '([^']*)'/.exec(message);
+  if ((error as { code?: unknown }).code !== "ERR_PARSE_ARGS_UNKNOWN_OPTION" || unknown === null) {
+    return message;
+  }
+  return `${command} has no option ${unknown[1] ?? ""}.`;
+}
+
 /** The arguments of a command, or a usage error that names the help. */
 function parse(command: Command, args: string[]) {
   try {
     return parseArgs({ args, options: OPTIONS[command], allowPositionals: true, strict: true });
   } catch (error) {
-    // parseArgs names the option it refused; its message holds only what was typed
-    const message = error instanceof Error ? error.message : String(error);
-    throw usageError(message, `Run "${COMMAND} ${command} --help" for the options.`);
+    throw usageError(
+      parseMessage(error, command),
+      `Run "${COMMAND} ${command} --help" for the options.`,
+    );
   }
 }
 
