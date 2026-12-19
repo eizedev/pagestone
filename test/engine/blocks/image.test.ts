@@ -102,7 +102,7 @@ suite("image block, refused", () => {
     const header = Buffer.from(PNG, "base64");
     const content = Buffer.concat([header, Buffer.alloc(bytes - header.length)]).toString("base64");
     const limits = { imageBytes: bytes, outputBytes: CEILINGS["limits.block.outputBytes"].max };
-    const html = String(image({ content, width: 100, alt: "A plan of every floor" }, { limits }));
+    const html = image({ content, width: 100, alt: "A plan of every floor" }, { limits });
     assert.ok(Buffer.byteLength(html) <= limits.outputBytes, String(Buffer.byteLength(html)));
   });
 
