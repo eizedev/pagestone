@@ -521,6 +521,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- `pagestone-server --help` prints its usage and `--version` its version instead of starting the
+  server. Any other argument stops it with exit code 2 and a hint, rather than being ignored
+  ([#450](https://github.com/eizedev/pagestone/issues/450)).
 - The same diagram gives the same image. Class, requirement, git and architecture diagrams drew
   differently on each render, and the ids of a git diagram's commits, which print as labels,
   changed each time. A Gantt chart draws its line at today's date only where it asks for one with
