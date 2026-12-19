@@ -13,7 +13,6 @@ import {
   readBrandingLogo,
   renderOptionsOf,
   validateOptionsOf,
-  type Branding,
   type FailOn,
   type Picture,
   type RenderRequest,
@@ -168,15 +167,15 @@ export async function validate(
   request: string,
   flags: DataFlags,
   io: Io,
-  { branding, settings }: { branding: Branding; settings: Settings },
+  settings: Settings,
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
   // the logo render reads, before the request as there: a file render refuses fails here too,
   // and a cover counts it against the budget
-  const logo = await readLogo(branding, settings);
+  const logo = await readLogo(settings);
   const parsed = await readRequest(request, io, settings);
   const contents = await readData(files, await rootOf(request, flags), settings);
-  const options = { ...optionsOf(settings, flags), contents, branding, ...(logo && { logo }) };
+  const options = { ...optionsOf(settings, flags), contents, ...(logo && { logo }) };
   const warnings = await checkRender(parsed, options);
   if (warnings.length > 0) flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
@@ -187,20 +186,20 @@ export async function validate(
  * The operator's logo from the file the branding setting `logo` names, read as the server reads it
  * and checked against the image limits the renders use; none without one.
  */
-export function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
-  return readBrandingLogo(branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
+export function readLogo(settings: Settings): Promise<Picture | undefined> {
+  return readBrandingLogo(settings.branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
 }
 
 /**
- * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
- * producer and logo, then says its warnings. A missing print browser is installed first only with
- * consent (browser.ts).
+ * Prints the request and writes the PDF, only once it is finished and checked, with the producer
+ * and logo of the settings' branding, then says its warnings. A missing print browser is
+ * installed first only with consent (browser.ts).
  */
 export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
-  { branding, settings, name }: { branding: Branding; settings: Settings; name: string },
+  { settings, name }: { settings: Settings; name: string },
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
@@ -211,7 +210,7 @@ export async function render(
   }
   const files = dataFiles(flags);
   // the operator's file first: a wrong one stops every render, whatever the request
-  const logo = await readLogo(branding, settings);
+  const logo = await readLogo(settings);
   const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root, settings);
@@ -228,7 +227,6 @@ export async function render(
       engine,
       mermaid: engine,
       contents,
-      branding,
       ...(logo === undefined ? {} : { logo }),
     });
   } finally {

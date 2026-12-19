@@ -2,7 +2,7 @@
 // which wins. A file that cannot be used is a problem that names it, never a crash.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -81,5 +81,25 @@ test(
     const [layer] = await readSettings({}, fifo);
     assert.ok(layer);
     assert.deepEqual(linesOf(layer), [`${fifo}: The file is not a regular file.`]);
+  },
+);
+
+test("a relative path in the file counts from the file's folder, not the working folder", async () => {
+  const path = file("paths.json", JSON.stringify({ templates: { dir: "templates" } }));
+  const [layer] = await readSettings({}, path);
+  assert.equal(layer?.values["templates.dir"], join(dir, "templates"));
+});
+
+test(
+  "a configuration file behind a link counts from the link's folder, not the target's",
+  { skip: process.platform === "win32" },
+  async () => {
+    mkdirSync(join(dir, "real"));
+    mkdirSync(join(dir, "mounted"));
+    file(join("real", "c.json"), JSON.stringify({ branding: { logo: "logo.png" } }));
+    const link = join(dir, "mounted", "c.json");
+    symlinkSync(join("..", "real", "c.json"), link);
+    const [layer] = await readSettings({}, link);
+    assert.equal(layer?.values["branding.logo"], join(dir, "mounted", "logo.png"));
   },
 );

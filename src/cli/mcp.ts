@@ -57,29 +57,25 @@ async function outputFolder(output: string | undefined): Promise<string> {
 async function checkNow(
   request: unknown,
   signal: AbortSignal,
-  { branding, settings }: { branding: Branding; settings: Settings },
+  settings: Settings,
 ): Promise<{ value: Validity } | { problem: ToolProblem }> {
   const checked = checkRequest(request, settings);
   if ("problem" in checked) return checked;
   try {
     // the logo as a render has it: a file it refuses fails here too, and a cover counts it
-    const logo = await readLogo(branding, settings);
-    const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
+    const logo = await readLogo(settings);
+    const options = { ...renderOptionsOf(settings), contents: new Map(), signal };
     const warnings = await checkRender(checked.value, { ...options, ...(logo && { logo }) });
     return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
   } catch (error) {
-    return { problem: toolProblem(error, branding) };
+    return { problem: toolProblem(error, settings.branding) };
   }
 }
 
 /** The tools' service over stdio: checks, and renders into `folder`, one render at a time. */
 function stdioService(
   folder: string,
-  {
-    branding,
-    settings,
-    stderr,
-  }: { branding: Branding; settings: Settings; stderr: NodeJS.WritableStream },
+  { settings, stderr }: { settings: Settings; stderr: NodeJS.WritableStream },
 ): { service: McpService; close: () => Promise<void> } {
   let engine: ChromiumEngine | undefined;
   let turn: Promise<unknown> = Promise.resolve();
@@ -87,7 +83,7 @@ function stdioService(
     const checked = checkRequest(request, settings);
     if ("problem" in checked) return checked;
     try {
-      const logo = await readLogo(branding, settings);
+      const logo = await readLogo(settings);
       engine ??= createChromiumEngine(chromiumOptionsOf(settings, warnTo(stderr)));
       let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
@@ -98,7 +94,6 @@ function stdioService(
         engine,
         mermaid: engine,
         contents: new Map(),
-        branding,
         signal,
         ...(logo === undefined ? {} : { logo }),
       });
@@ -109,11 +104,11 @@ function stdioService(
       const stored = { uri: pathToFileURL(path).href, name, bytes: pdf.byteLength };
       return { value: warnings.length === 0 ? stored : { ...stored, warnings } };
     } catch (error) {
-      return { problem: toolProblem(error, branding) };
+      return { problem: toolProblem(error, settings.branding) };
     }
   };
   const service: McpService = {
-    validate: (request, signal) => checkNow(request, signal, { branding, settings }),
+    validate: (request, signal) => checkNow(request, signal, settings),
     render: (request, signal) => {
       const rendered = turn.then(() => renderNow(request, signal));
       turn = rendered.catch(() => undefined);
@@ -127,10 +122,10 @@ function stdioService(
 export async function serveMcp(
   output: string | undefined,
   io: Io,
-  shown: { branding: Branding; settings: Settings },
+  settings: Settings,
 ): Promise<ExitCode> {
   const folder = await outputFolder(output);
-  const { service, close } = stdioService(folder, { ...shown, stderr: io.stderr });
+  const { service, close } = stdioService(folder, { settings, stderr: io.stderr });
   const input = Readable.from(io.stdin);
   const ended = new Promise((done) => input.once("close", done));
   // the SDK writes to a Writable; a test's stream need not be one
@@ -138,12 +133,12 @@ export async function serveMcp(
     write: (chunk: Buffer, _encoding, done) => io.stdout.write(chunk, done),
   });
   const transport = new StdioServerTransport(input, out, {
-    maxBufferSize: shown.settings.requestBytes + ENVELOPE_BYTES,
+    maxBufferSize: settings.requestBytes + ENVELOPE_BYTES,
   });
   const server = mcpServerOf(service, {
-    title: shown.branding.name,
+    title: settings.branding.name,
     version: packageVersion(),
-    schemaBase: shown.branding.schemaBaseUrl,
+    schemaBase: settings.branding.schemaBaseUrl,
   });
   const handle = serveStdio(() => server, { transport });
   await ended;
