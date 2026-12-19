@@ -51,6 +51,23 @@ suite("resolveBranding", () => {
     assert.deepEqual([own.pdfProducer, own.webhookUserAgent], ["Acme PDF", "acme/1"]);
   });
 
+  test("under another name, the docs links and the support line are off unless they are set", () => {
+    const named = resolveBranding({ name: "Acme Reports" });
+    assert.deepEqual([named.docsUrl, named.support], [null, null]);
+    assert.equal(docsLink(named, "reference/cli/"), undefined);
+    const own = resolveBranding({
+      name: "Acme Reports",
+      docsUrl: "https://reports.example/docs/",
+      support: "Help: reports-team@example.com",
+    });
+    assert.deepEqual(
+      [own.docsUrl, own.support],
+      ["https://reports.example/docs/", "Help: reports-team@example.com"],
+    );
+    // Pagestone's own name, set or not, keeps its links
+    assert.deepEqual(resolveBranding({ name: "Pagestone" }), DEFAULT_BRANDING);
+  });
+
   test("the User-Agent of a name outside ASCII drops the accents, and is never Pagestone", () => {
     assert.equal(resolveBranding({ name: "Bérichte Zürich" }).webhookUserAgent, "Berichte Zurich");
     assert.equal(resolveBranding({ name: "報告" }).webhookUserAgent, "report-engine");

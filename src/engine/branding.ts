@@ -144,6 +144,13 @@ export const FOLLOW_NAME: readonly BrandingSetting[] = Object.freeze([
   "webhookUserAgent",
 ]);
 
+/**
+ * The settings whose default is Pagestone's own: its docs site and its issue tracker. Once the
+ * name is changed they have none unless they are set, so a renamed service sends nobody to
+ * Pagestone's site.
+ */
+export const PAGESTONE_LINKS: readonly BrandingSetting[] = Object.freeze(["docsUrl", "support"]);
+
 /** A line of its setting's length, or a BrandingError. */
 const plain = (setting: BrandingSetting) => (value: string) =>
   line(setting, value, BRANDING_LENGTHS[setting]);
@@ -176,7 +183,8 @@ export function checkBrandingValue(setting: BrandingSetting, value: string): str
 
 /**
  * The branding of `settings`, every default filled in. The producer and the User-Agent follow the
- * name unless they are set, so setting the name alone renames every text. Throws a BrandingError,
+ * name unless they are set, so setting the name alone renames every text, and the docs links and
+ * the support line are off unless they are set (PAGESTONE_LINKS). Throws a BrandingError,
  * as checkBrandingValue does, for a value that cannot be used.
  */
 export function resolveBranding(settings: BrandingSettings = {}): Branding {
@@ -184,12 +192,15 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
     const value = settings[setting];
     return typeof value === "string" ? checkBrandingValue(setting, value) : value;
   };
-  // undefined takes the default; null, where the type allows it, switches the setting off
+  const name = checked("name") ?? DEFAULT_BRANDING.name;
+  const own = renamed({ name });
+  // undefined takes the default, or none for Pagestone's links under another name; null, where
+  // the type allows it, switches the setting off
   const orDefault = <Key extends (typeof SWITCHABLE)[number]>(setting: Key) => {
     const value = checked(setting);
-    return value === undefined ? DEFAULT_BRANDING[setting] : value;
+    if (value !== undefined) return value;
+    return own && PAGESTONE_LINKS.includes(setting) ? null : DEFAULT_BRANDING[setting];
   };
-  const name = checked("name") ?? DEFAULT_BRANDING.name;
   return Object.freeze({
     name,
     docsUrl: orDefault("docsUrl"),

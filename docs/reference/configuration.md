@@ -232,11 +232,11 @@ the icon, the logo or the support line; in the file, `null` does too.
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `branding.name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
-| `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/`; none once `branding.name` is set | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user | [why](../reference/branding.md#the-settings) |
 | `branding.icon` | `PAGESTONE_BRANDING_ICON` | none | the path of a PNG file, not read yet; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG or JPEG file; `none` for none | [why](../reference/branding.md#the-settings) |
-| `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues`; none once `branding.name` is set | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
 | `branding.webhookUserAgent` | `PAGESTONE_BRANDING_WEBHOOK_USER_AGENT` | the name, in ASCII | one line of at most 200 characters of visible ASCII | [why](../reference/branding.md#the-settings) |
 

@@ -9,6 +9,7 @@ import {
   checkBrandingValue,
   DEFAULT_BRANDING,
   FOLLOW_NAME,
+  PAGESTONE_LINKS,
   resolveBranding,
   SWITCHABLE,
   type Branding,
@@ -27,14 +28,18 @@ const lineOf = (limit: number) => `one line of at most ${limit.toLocaleString("e
 const BASE =
   "an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user";
 
+/** The default of one of Pagestone's links in words: it is none once the name is set. */
+const renamedOff = (setting: (typeof PAGESTONE_LINKS)[number]) =>
+  `\`${String(DEFAULT_BRANDING[setting])}\`; none once \`branding.name\` is set`;
+
 /** What each setting allows, in words, and what it is without a value where its default is none. */
 const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string }>> = {
   name: { allowed: lineOf(BRANDING_LIMITS.name) },
-  docsUrl: { allowed: BASE },
+  docsUrl: { allowed: BASE, unset: renamedOff("docsUrl") },
   schemaBaseUrl: { allowed: BASE },
   icon: { allowed: "the path of a PNG file, not read yet", unset: "none" },
   logo: { allowed: "the path of a PNG or JPEG file", unset: "none" },
-  support: { allowed: lineOf(BRANDING_LIMITS.line) },
+  support: { allowed: lineOf(BRANDING_LIMITS.line), unset: renamedOff("support") },
   pdfProducer: { allowed: lineOf(BRANDING_LIMITS.name), unset: "the name" },
   webhookUserAgent: {
     allowed: `${lineOf(BRANDING_LIMITS.line)} of visible ASCII`,
@@ -56,8 +61,10 @@ function checked(setting: BrandingSetting, value: string): { value: string } | {
 export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
   keysOf(ROWS).map((name) => {
     const key = `branding.${name}`;
-    // the producer and the User-Agent follow the name: their default is no value of their own
-    const own = FOLLOW_NAME.includes(name) ? null : DEFAULT_BRANDING[name];
+    // the producer and the User-Agent follow the name, and Pagestone's links are none under
+    // another name: their default is no value of their own
+    const own =
+      FOLLOW_NAME.includes(name) || PAGESTONE_LINKS.includes(name) ? null : DEFAULT_BRANDING[name];
     return Object.freeze({
       kind: "line",
       key,

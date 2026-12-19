@@ -669,6 +669,10 @@ All notable changes to Pagestone are listed here. The format follows
     `chart-labels`.
   - A table with more rows than it prints and no `limit` points at the block, not at the `limit`
     it does not set.
+- Setting only `branding.name` now also switches off the docs links and the support line, unless
+  `branding.docsUrl` or `branding.support` are set, so a service under another name sends nobody to
+  Pagestone's site or issue tracker ([branding](docs/reference/branding.md#the-settings),
+  [#567](https://github.com/eizedev/pagestone/issues/567)).
 
 ### Fixed
 

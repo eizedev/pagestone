@@ -212,7 +212,9 @@ function textLeaf(setting: Extract<Setting, { kind: "line" }>, description: stri
   const allowed = setting.allowed.replaceAll("`", "");
   const off = setting.off ? '; "none" or null for none' : "";
   const unset =
-    setting.default === null && setting.unset !== "none" ? ` Without it: ${setting.unset}.` : "";
+    setting.default === null && setting.unset !== "none"
+      ? ` Without it: ${setting.unset.replaceAll("`", "")}.`
+      : "";
   return {
     type: setting.off ? ["string", "null"] : "string",
     description: `${description} ${allowed[0]?.toUpperCase() ?? ""}${allowed.slice(1)}${off}.${unset}`,

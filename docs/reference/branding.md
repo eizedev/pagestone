@@ -10,7 +10,7 @@ links people see, and can put a logo on covers. They apply to the command line's
 messages, and to every PDF's metadata and covers. They also set the title of the [REST
 API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
 [MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
-links its docs. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can
+links its docs; under another name, the docs links and the support line are off unless set. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can
 rename and what stays fixed, and [decision 0005](../decisions/0005-messages-without-pagestone.md)
 that messages and schemas never name Pagestone.
 
@@ -32,7 +32,9 @@ the values it allows.
 | `branding.pdfProducer` | the producer in every PDF's metadata ([printing](../concepts/printing.md#metadata)) |
 | `branding.webhookUserAgent` | the `User-Agent` header of webhook requests ([webhooks](webhooks.md)) |
 
-Setting the name alone renames the producer and the `User-Agent` too. For the `User-Agent`, the name
+Setting the name alone renames the producer and the `User-Agent` too. It also switches off the
+docs links and the support line unless you set them, so a service under your name sends nobody to
+Pagestone's site or issue tracker. For the `User-Agent`, the name
 is decomposed to ASCII where Unicode defines it, so accents are dropped, and other characters
 outside ASCII are left out. A name with no ASCII character left gives the `User-Agent`
 `report-engine`. `icon` is checked like every setting, but nothing shows it yet.
@@ -80,15 +82,14 @@ when another setting breaks a rule.
 
 ## Removing the name completely
 
-The name alone renames the texts, but the links keep their defaults: the docs, the schemas and the
-support line still point to Pagestone's site and issue tracker. Set the name, and give your own
-links or none, in the configuration file:
+The name alone renames the texts and switches off the docs links and the support line. One link
+keeps its default: the `$id` of the schemas, which names Pagestone's site. Set the name, the
+schemas' base, and your own help where you have one, in the configuration file:
 
 ```json
 {
   "branding": {
     "name": "Acme Reports",
-    "docsUrl": null,
     "schemaBaseUrl": "https://reports.example/v1/schemas/",
     "support": "Help: reports-team@example.com"
   }
@@ -99,7 +100,6 @@ or in the variables:
 
 ```bash
 export PAGESTONE_BRANDING_NAME="Acme Reports"
-export PAGESTONE_BRANDING_DOCS_URL=none
 export PAGESTONE_BRANDING_SCHEMA_BASE_URL=https://reports.example/v1/schemas/
 export PAGESTONE_BRANDING_SUPPORT="Help: reports-team@example.com"
 ```
