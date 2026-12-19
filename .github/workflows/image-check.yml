@@ -83,6 +83,70 @@ jobs:
           ' || { echo "::error::The image lacks a licence file the container page names"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
+      - name: The sandbox helper is the image's one setuid file
+        # docker/Dockerfile: root-owned with mode 4755, and no other file keeps a setuid or setgid bit
+        run: |
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            helper=$(echo /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-sandbox)
+            found=$(find / -xdev -type f -perm /6000)
+            test "$found" = "$helper" || { echo "Files with a setuid or setgid bit: $found"; exit 1; }
+            test "$(stat -c "%u %a" "$helper")" = "0 4755" || { stat "$helper"; exit 1; }
+          ' || { echo "::error::The image has other setuid files, or its helper is not root's with 4755"; exit 1; }
+      - name: Without user namespaces, the setuid helper sandboxes the browser only at the level setuid
+        # A kernel without user namespaces, as compose.setuid.yaml is for, stood in for by a seccomp
+        # profile that refuses new user namespaces and allows the helper's other namespaces. The
+        # runner's kernel has seccomp, so the helper's renderers keep Chromium's filter here
+        # (setuid+seccomp); a kernel without it is measured, not tested (decision 0008).
+        run: |
+          node --input-type=module -e '
+            import { readFileSync, writeFileSync } from "node:fs";
+            const NEW_USER = 0x10000000;
+            const profile = JSON.parse(readFileSync("docker/seccomp.json", "utf8"));
+            const rules = [];
+            // Docker default without the entry docker/seccomp.json adds at its end
+            for (const rule of profile.syscalls.slice(0, -1)) {
+              if (rule.includes?.caps?.includes("CAP_SYS_ADMIN")) {
+                // CAP_SYS_ADMIN no longer allows clone, clone3 and unshare with every flag
+                const names = rule.names.filter((name) => !["clone", "clone3", "unshare"].includes(name));
+                rules.push({ ...rule, names });
+              } else if (rule.names.includes("clone") || rule.names.includes("clone3")) {
+                // the rules for a process without CAP_SYS_ADMIN apply to every process; clone
+                // refuses only a new user namespace, clone3 stays unavailable
+                const arches = rule.excludes?.arches;
+                const args = rule.args?.map((arg) => ({ ...arg, value: NEW_USER }));
+                rules.push({ ...rule, args, excludes: arches && { arches } });
+              } else {
+                rules.push(rule);
+              }
+            }
+            rules.push({ names: ["unshare"], action: "SCMP_ACT_ALLOW",
+              args: [{ index: 0, value: NEW_USER, op: "SCMP_CMP_MASKED_EQ" }] });
+            writeFileSync(process.argv[1], JSON.stringify({ ...profile, syscalls: rules }));
+          ' "$RUNNER_TEMP/no-userns.json"
+          cat > "$RUNNER_TEMP/no-userns.yaml" << EOF
+          services:
+            pagestone:
+              security_opt:
+                - seccomp=$RUNNER_TEMP/no-userns.json
+          EOF
+          mkdir -p "$RUNNER_TEMP/config" && echo '{}' > "$RUNNER_TEMP/config/config.json"
+          export PAGESTONE_CONFIG_DIR="$RUNNER_TEMP/config"
+          setuid=(--file docker/compose.yaml --file docker/compose.setuid.yaml --file "$RUNNER_TEMP/no-userns.yaml")
+          status=0
+          docker compose "${setuid[@]}" run --rm -T --env PAGESTONE_BROWSER_SANDBOX=full \
+            --entrypoint pagestone pagestone install-browser --check 2> "$RUNNER_TEMP/full.txt" || status=$?
+          cat "$RUNNER_TEMP/full.txt"
+          if [ "$status" != 4 ] || ! grep -q "(sandbox)" "$RUNNER_TEMP/full.txt"; then
+            echo "::error::At the level full, exit code $status, not 4 with sandbox"; exit 1
+          fi
+          docker compose "${setuid[@]}" run --rm -T --entrypoint pagestone pagestone \
+            install-browser --check | tee "$RUNNER_TEMP/setuid.txt"
+          grep -q "^Sandbox: setuid+seccomp " "$RUNNER_TEMP/setuid.txt" \
+            || { echo "::error::The browser did not sandbox itself with the setuid helper"; exit 1; }
+          docker compose "${setuid[@]}" run --rm -T --entrypoint pagestone pagestone \
+            render /reports/invoice.json > "$RUNNER_TEMP/setuid.pdf"
+          test "$(head -c 5 "$RUNNER_TEMP/setuid.pdf")" = "%PDF-" || { echo "::error::setuid.pdf is no PDF"; exit 1; }
       - name: The server becomes healthy and renders
         run: |
           docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
@@ -204,8 +268,9 @@ jobs:
             }
           ' "$RUNNER_TEMP/report-zh.pdf"
       - name: Without the seccomp profile the browser refuses to start
-        # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
-        # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
+        # Docker's default profile keeps Chromium out of new namespaces, and no-new-privileges keeps
+        # the setuid helper from gaining rights, so Chromium cannot sandbox itself and Pagestone
+        # exits with 4, the code `sandbox`: the profile is what lets it start
         run: |
           status=0
           docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \

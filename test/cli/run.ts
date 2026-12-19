@@ -32,6 +32,7 @@ export function pagestone(args: string[], options: RunOptions = {}): Promise<Res
     variable !== "PAGESTONE_CONFIG" &&
     !variable.startsWith("PAGESTONE_BRANDING_") &&
     !variable.startsWith("PAGESTONE_LIMITS_") &&
+    !variable.startsWith("PAGESTONE_BROWSER_") &&
     !variable.startsWith("PAGESTONE_AUTH_");
   const env: NodeJS.ProcessEnv = {
     ...Object.fromEntries(Object.entries(process.env).filter(own)),

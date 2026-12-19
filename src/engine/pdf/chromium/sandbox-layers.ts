@@ -33,6 +33,20 @@ export type SandboxLayers =
   | "windows"
   | "unknown";
 
+/** What each value of the layers means, in the words of printing.md#which-layers-run. */
+const LAYERS_TEXT: Readonly<Record<SandboxLayers, string>> = {
+  "namespaces+seccomp": "user namespaces and the seccomp-bpf filter of system calls",
+  namespaces: "user namespaces, without the seccomp-bpf filter of system calls",
+  "setuid+seccomp": "the setuid helper and the seccomp-bpf filter of system calls",
+  setuid: "the setuid helper, without the seccomp-bpf filter of system calls",
+  seatbelt: "the macOS sandbox, not read from the processes",
+  windows: "the Windows sandbox, not read from the processes",
+  unknown: "its layers could not be read",
+};
+
+/** The layers in words, such as "the setuid helper, without the seccomp-bpf filter ...". */
+export const describeLayers = (layers: SandboxLayers): string => LAYERS_TEXT[layers];
+
 /** How the layers are read; a test passes its own files. @internal */
 export interface ProcessReader {
   readonly platform: NodeJS.Platform;

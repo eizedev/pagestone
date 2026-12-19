@@ -70,8 +70,8 @@ export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
   ),
   sandbox: entry(
     "fault",
-    "The print browser did not start because the host does not let it set up its sandbox.",
-    "Allow unprivileged user namespaces on the host.",
+    "The print browser did not start: the host does not let it set up its sandbox, or the sandbox lacks a layer the setting `browser.sandbox` requires.",
+    "Allow unprivileged user namespaces and seccomp on the host. On a host whose kernel cannot give them, set `browser.sandbox` to `setuid` and give the setuid helper the rights it needs.",
     { see: "concepts/printing.md#the-sandbox" },
   ),
   unsafe: entry(

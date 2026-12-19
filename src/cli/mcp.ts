@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   checkRender,
+  chromiumOptionsOf,
   createChromiumEngine,
   packageVersion,
   renderOptionsOf,
@@ -80,7 +81,7 @@ function stdioService(
     if ("problem" in checked) return checked;
     try {
       const logo = await readLogo(branding, settings);
-      engine ??= createChromiumEngine();
+      engine ??= createChromiumEngine(chromiumOptionsOf(settings));
       let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
         ...renderOptionsOf(settings),

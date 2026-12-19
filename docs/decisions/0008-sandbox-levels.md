@@ -1,0 +1,61 @@
+---
+title: Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice
+description: Pagestone prints only with Chromium's whole sandbox by default; an operator's setting lets it print with Chromium's helper and without the syscall filter on hosts that cannot give more, with a warning, and an open server at that level needs a setting of its own.
+status: accepted
+date: 2026-12-19
+---
+
+# 0008 Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice
+
+Source: [#503](https://github.com/eizedev/pagestone/issues/503), and the pull request that builds it.
+It amends no record: none stated the sandbox rule before.
+
+## Context and Problem Statement
+
+Pagestone prints content from callers in Chromium. On Linux, Chromium's sandbox has two layers:
+namespaces of its own for each page, set up with user namespaces or its `setuid` helper, and the
+seccomp-bpf filter of system calls. Since #512, Pagestone reads which layers the running browser
+has. Some hosts cannot give both: a NAS appliance with Linux 4.4 has neither user namespaces nor
+seccomp. There Chromium starts only with its `setuid` helper, and then without the filter. The
+container image did not bring the helper, so such a host could not print at all. Pagestone is a
+general tool, run by operators on hosts they do not always choose. It should be secure by default,
+but not lock out an operator whose host cannot give the strongest setup.
+
+## Considered Options
+
+- Refuse every host without both layers.
+- Print with whatever sandbox Chromium sets up, and report the layers.
+- Run Chromium without its sandbox where it cannot set one up (`--no-sandbox`).
+- A sandbox level the operator sets: the whole sandbox by default, the `setuid` helper without the
+  filter only when the operator asks for it.
+
+## Decision Outcome
+
+Chosen option: a sandbox level the operator sets. Refusing every such host locks its operators
+out. Printing with whatever runs lowers the sandbox without anyone deciding it. Running without a
+sandbox leaves nothing between caller content and the host.
+
+- Chromium never prints without a sandbox. `--no-sandbox` and the other switches that turn it off
+  stay refused, at every level.
+- `browser.sandbox` is `full` by default: the browser fails to start with the code `sandbox` when
+  its layers are read to lack user namespaces or the filter. Layers that cannot be read are not
+  refused, and show as `unknown`.
+- `setuid` lets the browser print with its `setuid` helper and without the filter. The server warns
+  once the browser started, and `started`, `install-browser --check` and `--version` show the
+  level.
+- A server at `setuid` without sign-in beyond loopback does not start, unless the operator also
+  sets `server.allowUnauthenticatedSetuid`. With it, the server warns at its start and every hour.
+  Webhooks on an open server stay refused without such an exception.
+- The container image brings the helper from Playwright's full Chromium of the same build,
+  root-owned with mode 4755, and no other file keeps a `setuid` or `setgid` bit. Under the hardened
+  Compose file (`no-new-privileges`) it is inert, and on a host with user namespaces Chromium uses
+  those first.
+
+### Consequences
+
+- Good: a host without user namespaces and seccomp prints, and the operator chose the cost.
+- Good: the default stays the whole sandbox, and every lowered setting shows in the log.
+- Bad: at `setuid` on a kernel without seccomp, code that takes over a page can make every system
+  call the kernel offers.
+- Bad: the image build downloads the full Chromium for one file, and the image holds one `setuid`
+  file.

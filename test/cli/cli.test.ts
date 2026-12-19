@@ -52,18 +52,26 @@ suite("help and usage", () => {
     assert.match(result.stderr, /^pagestone: /);
   });
 
-  test("--version prints the package's version, then the print browser's build and state", async () => {
+  test("--version prints the package's version, the print browser's build and state, and the sandbox level", async () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
     const result = await pagestone(["--version"]);
-    const [version, browser] = result.stdout.toString().split("\n");
+    const [version, browser, level] = result.stdout.toString().split("\n");
     assert.equal(version, manifest.version);
     assert.match(
       browser ?? "",
       /^Print browser: Chrome Headless Shell [\d.]+ \(build \d+\), installed$/,
     );
+    assert.equal(level, "Sandbox level: full (browser.sandbox)");
     const env = { PLAYWRIGHT_BROWSERS_PATH: "/nonexistent/browsers" };
     const missing = (await pagestone(["--version"], { env })).stdout.toString();
-    assert.match(missing, /\(build \d+\), not installed\n$/);
+    assert.match(missing, /\(build \d+\), not installed\n/);
+    const setuid = { PAGESTONE_BROWSER_SANDBOX: "setuid" };
+    const lowered = (await pagestone(["--version"], { env: setuid })).stdout.toString();
+    assert.match(lowered, /^Sandbox level: setuid \(browser\.sandbox\)$/m);
+    // a wrong setting does not stop --version
+    const wrong = await pagestone(["--version"], { env: { PAGESTONE_BROWSER_SANDBOX: "none" } });
+    assert.equal(wrong.code, 0);
+    assert.match(wrong.stdout.toString(), /^Sandbox level: not read/m);
   });
 });
 

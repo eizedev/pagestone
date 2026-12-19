@@ -37,7 +37,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   another name, or set `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
-  that are on while `webhooks.allowedHosts` is empty ([running without sign-in](#running-without-sign-in)).
+  that are on while `webhooks.allowedHosts` is empty, and the sandbox level `setuid` without
+  `server.allowUnauthenticatedSetuid` ([running without sign-in](#running-without-sign-in)).
 - **An expired token** does not stop the start: the server logs a `token_expired` line at `warn`
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
@@ -92,8 +93,19 @@ server starts only when `server.allowUnauthenticated` is `true` (the variable
 start, and its `started` line says `auth` `none` ([events](operations.md#events)). With
 `webhooks.enabled` on, it also needs `webhooks.allowedHosts`. Without that list, anyone who
 reaches the server could have it send signed `POST` requests to any public `https` address. So the
-server does not start, and its message names both ways out: list the hosts, or set up sign-in. Set
-`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only
+server does not start, and its message names both ways out: list the hosts, or set up sign-in.
+
+With the [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`, the browser may print
+without its filter of system calls, and anyone who reaches such a server could hand it what to
+print. So the server does not start, and its message names three ways out: set up sign-in, listen
+on loopback, or set `server.allowUnauthenticatedSetuid` to `true`
+(`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). With that setting it starts, and writes an
+`open_setuid` line at `warn` at its start and every hour while it runs. The operator then accepts
+that every caller who reaches the server can run content in a browser with one layer of its
+sandbox missing, on a kernel that may have known bugs. Webhooks on such a server still need
+`webhooks.allowedHosts`, with no setting to skip it.
+
+Set `server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only
 trusted callers reach. Even on loopback, every program on the same machine can send the server
 requests and make it render. A web page open in a browser there cannot ([Host and Origin](#host-and-origin)).
 

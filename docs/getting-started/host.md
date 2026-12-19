@@ -1,0 +1,98 @@
+---
+title: What the host needs
+description: What a host needs for the sandbox of Pagestone's print browser in a container - user namespaces and seccomp, a one-line check, the seccomp profile of the Compose file - and how a host without user namespaces and seccomp prints with a lowered sandbox level.
+---
+
+# What the host needs
+
+Chromium always prints with its sandbox on ([printing](../concepts/printing.md#the-sandbox)). In
+a container, the whole sandbox needs **user namespaces** for unprivileged users, which most
+distributions allow, and **seccomp** in the kernel, for Chromium's filter of system calls and the
+Compose file's seccomp profile. Under Docker's default profile, Chromium cannot set up its sandbox.
+This line on the host prints a line for each; a missing line is a missing feature:
+
+```bash
+ls /proc/self/ns/user && grep Seccomp: /proc/self/status
+```
+
+On a kernel without them, such as Linux 4.4 on some NAS appliances, `docker compose up` stops:
+"seccomp is not enabled in your kernel". Such a host prints with fewer layers of the sandbox, as
+[below](#a-host-without-user-namespaces) says.
+
+Ubuntu 23.10 and later keep programs on the host out of user namespaces
+([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
+profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
+tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
+their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
+
+Check a host once, before the first report:
+
+```bash
+docker compose --file docker/compose.yaml run --rm --entrypoint pagestone pagestone install-browser --check
+```
+
+The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
+when the host does not let Chromium set up its whole sandbox. Pagestone never prints without the
+sandbox, so the fix is on the host, never a switch that turns the sandbox off.
+
+## The seccomp profile
+
+[`docker/seccomp.json`](https://github.com/eizedev/pagestone/blob/main/docker/seccomp.json) is
+Docker's default profile, as
+[moby/profiles](https://github.com/moby/profiles/blob/seccomp/v0.3.0/seccomp/default.json)
+publishes it in `seccomp/v0.3.0`, with one entry added at its end. That entry allows three system
+calls Docker's default allows only with a capability the container does not have:
+
+| System call | What Chromium's sandbox does with it |
+| --- | --- |
+| `clone`, with any flags | starts each renderer in new user, PID and network namespaces |
+| `unshare` | moves a process into new namespaces |
+| `chroot` | changes the root of a sandboxed process to an empty folder |
+
+These calls let any process in the container create namespaces, which opens more of the kernel to
+it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
+Docker's default profile.
+
+## A host without user namespaces { #a-host-without-user-namespaces }
+
+On a kernel without user namespaces, Chromium sandboxes its pages with its `setuid` helper
+`chrome-sandbox`, which the [container image](container.md#what-the-image-holds) brings next to the browser. The helper starts as root for a
+moment, moves each page into new PID and network namespaces with an empty root, and gives up root
+again. On a kernel without seccomp, the pages then run without Chromium's filter of system calls.
+Pagestone prints with these layers only when the operator sets the
+[sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`.
+
+[`docker/compose.setuid.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.setuid.yaml)
+sets it up over the Compose file. It needs tokens, as a server at this level does not start without
+sign-in beyond loopback: put `config.json` with the tokens
+([the server in the image](container.md#the-server-in-the-image)) into a folder and name it, relative to
+`docker/`, in `PAGESTONE_CONFIG_DIR`. Docker Compose 2.24 or later reads the file's `!reset`.
+
+```bash
+export PAGESTONE_REPORTS=../examples PAGESTONE_CONFIG_DIR=./pagestone
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml run --rm --entrypoint pagestone pagestone install-browser --check
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait
+```
+
+The check shows `Sandbox: setuid`, the level and a warning. The file changes four things:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `cap_add` | `SYS_ADMIN`, `SYS_CHROOT` | The helper needs them for the new namespaces and the empty root. Only a `setuid` program gains them, and the helper is the image's one `setuid` file. |
+| `security_opt` | none | `no-new-privileges` keeps the helper from gaining root's rights, and a kernel without seccomp cannot load a profile. |
+| `PAGESTONE_BROWSER_SANDBOX` | `setuid` | Pagestone prints with the helper's layers only when the operator says so. |
+| `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, `PAGESTONE_CONFIG` | `"false"`, the tokens' file | The server signs callers in. |
+
+What the operator accepts with it:
+
+- No filter of system calls: code that takes over a page can make every call the kernel offers,
+  and an old kernel has more known bugs. The namespaces still keep the page away from other
+  processes, the network and the files.
+- A container with `SYS_ADMIN` in its bounds. A process that gains root in the container gets a
+  capability that opens much of the kernel. That is why the image keeps no other `setuid` file and
+  never runs Pagestone as root.
+
+The messages of the failing variants say which setting is missing. With `no-new-privileges`:
+"The `setuid` sandbox is not running as root". Without `SYS_ADMIN`: "Failed to move to new
+namespace". Without `SYS_CHROOT`: `Cannot chroot into /proc/ directory`. Each is the code `sandbox`.
+On a host with user namespaces, Chromium uses them and not the helper, under either Compose file.
