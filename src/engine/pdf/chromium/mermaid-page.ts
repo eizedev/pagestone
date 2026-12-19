@@ -72,6 +72,10 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
   javaScriptEnabled: true,
   serviceWorkers: "block",
   acceptDownloads: false,
+  // a Gantt chart's dates are wall clock, and Mermaid reads them in the page's time zone, which
+  // Chromium takes from the machine. UTC has no summer time, so each hour shows as written.
+  // Measured: in Europe/Berlin, a chart over the night the clocks go forward skips 02:00.
+  timezoneId: "UTC",
 });
 
 /** What the page answers: the SVG as XML, or what went wrong. Untrusted, like the source. */
