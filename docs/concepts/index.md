@@ -24,7 +24,7 @@ that a job fits the memory an operator gives it.
 The same request gives the same PDF on every interface (REST, the command line and MCP), apart
 from the creation date in its [metadata](printing.md#metadata).
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
-whole picture.
+whole picture, and [Pagestone in a chain](chain.md) shows it as the last step after other tools.
 
 ## One render
 
