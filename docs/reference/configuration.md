@@ -52,6 +52,12 @@ Pagestone ignores `$schema`. The file is at most 1 MiB of UTF-8 text.
 underscore between its words and parts. So `limits.budget.totalImagePixels` is
 `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`.
 
+**A relative path** in the configuration file counts from the file's folder, so the file works
+whatever folder the server or the command starts in. In an environment variable, and in the options
+of the [command line](cli.md), it counts from the working folder. This holds for every setting that
+names a file or a folder: `jobs.dir`, `templates.dir`, `webhooks.keyFiles`, `branding.logo` and
+`branding.icon`.
+
 ## The limits of a render
 
 Every value is a whole number. A key that ends in `Bytes` or `bytes` counts bytes, one that ends
@@ -181,7 +187,7 @@ jobs the server holds at once.
 | --- | --- | --- | --- | --- | --- |
 | `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 3,600,000 (3600 s) | the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default | [why](../reference/rest-api.md#jobs) |
 | `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | the range stops at the longest timer Node.js keeps | [why](../reference/rest-api.md#jobs) |
-| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder at each start | the absolute path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder at each start | the path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
@@ -255,7 +261,7 @@ each setting, and `server.publicUrl` above.
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `webhooks.enabled` | `PAGESTONE_WEBHOOKS_ENABLED` | `false` | `true` or `false` | [why](../reference/webhooks.md#settings) |
-| `webhooks.keyFiles` | `PAGESTONE_WEBHOOKS_KEY_FILES` | none | absolute paths, in a variable separated as in `PATH` | [why](../reference/webhooks.md#settings) |
+| `webhooks.keyFiles` | `PAGESTONE_WEBHOOKS_KEY_FILES` | none | paths, in a variable separated as in `PATH` | [why](../reference/webhooks.md#settings) |
 | `webhooks.allowedHosts` | `PAGESTONE_WEBHOOKS_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/webhooks.md#settings) |
 
 <!-- End of the written table. -->
@@ -316,7 +322,7 @@ that cannot be used is a problem like a wrong value.
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
-| `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the absolute path of a folder | [why](../concepts/templates.md#your-own-templates) |
+| `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the path of a folder | [why](../concepts/templates.md#your-own-templates) |
 
 <!-- End of the written table. -->
 

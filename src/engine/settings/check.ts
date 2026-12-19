@@ -1,10 +1,12 @@
 // The check of what an operator set, before the server starts or the command line renders. Each
 // source (the configuration file, the environment) is checked on its own against SETTINGS, and
-// every problem of every source is collected, so one start lists all of them. resolveSettings
-// then lays the sources over the defaults in the order given: a later source wins. Nothing
+// every problem of every source is collected, so one start lists all of them. A relative path
+// counts from the folder of the configuration file that holds it, and from the working folder in
+// a variable (resolvedPaths). resolveSettings then lays the sources over the defaults in the order
+// given: a later source wins. Nothing
 // reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
 // told as an internal error.
-import { delimiter } from "node:path";
+import { delimiter, dirname, resolve } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -19,8 +21,8 @@ import {
 } from "./settings.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
-import type { LineSetting, NamesSetting } from "./kinds.ts";
-import { isFolder, isHost } from "./values.ts";
+import { pathSetting, type LineSetting, type NamesSetting } from "./kinds.ts";
+import { isHost, isPath } from "./values.ts";
 import { isPublicUrl } from "./webhooks.ts";
 
 /** One wrong setting: where it was set, and what is wrong with it. */
@@ -97,7 +99,7 @@ const TEXT_KINDS: Readonly<
   >
 > = {
   host: { ok: isHost, is: () => "an IP address or a host name" },
-  folder: { ok: isFolder, is: () => "the absolute path of a folder" },
+  folder: { ok: isPath, is: () => "the path of a folder" },
   choice: {
     ok: (value, setting) => (setting as ChoiceOf).values.includes(value),
     is: (setting) => `one of ${(setting as ChoiceOf).values.join(", ")}`,
@@ -206,16 +208,37 @@ function checkedNames(
   if (entries.length > setting.max) {
     return { wrong: `The list holds more than ${String(setting.max)} entries, the most it may.` };
   }
-  // isFolder takes any absolute path without a control character, a file's too
-  const fits = setting.of === "path" ? isFolder : isHost;
+  const fits = setting.of === "path" ? isPath : isHost;
   const index = entries.findIndex((entry) => typeof entry !== "string" || !fits(entry));
   if (index === -1) {
     // a host name in lower case, as an address's host is compared
     const each = (entry: string) => (setting.of === "host" ? entry.toLowerCase() : entry);
     return { value: Object.freeze((entries as string[]).map(each)) };
   }
-  const what = setting.of === "path" ? "an absolute path" : "a host name";
+  const what = setting.of === "path" ? "a path" : "a host name";
   return { wrong: `Entry ${String(index + 1)}, ${shown(entries[index])}, is not ${what}.` };
+}
+
+/**
+ * The checked `values` of one source with each path made absolute: a relative one counts from
+ * `base`, the configuration file's folder or the working folder. So the same file works from any
+ * folder the server or the command starts in, and nothing after the check depends on it.
+ */
+function resolvedPaths(
+  values: Record<string, SettingValue>,
+  base: string,
+): Record<string, SettingValue> {
+  const resolved = { ...values };
+  for (const [key, value] of Object.entries(values)) {
+    const setting = BY_KEY.get(key);
+    if (setting === undefined || !pathSetting(setting)) continue;
+    // a line switched off is null
+    if (typeof value === "string") resolved[key] = resolve(base, value);
+    else if (Array.isArray(value)) {
+      resolved[key] = Object.freeze((value as string[]).map((path) => resolve(base, path)));
+    }
+  }
+  return resolved;
 }
 
 /** The number of edits that turn `a` into `b`. */
@@ -264,7 +287,8 @@ function namesIn(prefix: string): string[] {
 }
 
 /**
- * The settings of a parsed configuration file, named `source` in problems. Its keys nest as the
+ * The settings of a parsed configuration file, at the path `source`, which problems name and a
+ * relative path in the file counts from (resolvedPaths). Its keys nest as the
  * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
  * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
  * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
@@ -298,7 +322,7 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
   };
   if (isPlainObject(object)) walk(object, "");
   else problems.push({ source, message: `${shown(object)} is not an object of settings.` });
-  return { values, problems };
+  return { values: resolvedPaths(values, dirname(resolve(source))), problems };
 }
 
 /**
@@ -306,7 +330,8 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
  * variable under the prefix of a group of settings (VARIABLE_PREFIXES) that names no setting is a
  * problem, so a typo does not leave a setting at its default unnoticed, and so is a variable of a
  * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. A yes or no is written
- * `true` or `false`, and `none` switches off a line of text that can be.
+ * `true` or `false`, and `none` switches off a line of text that can be. A relative path counts
+ * from the working folder (resolvedPaths).
  */
 export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const prefixes = Object.values(VARIABLE_PREFIXES);
@@ -331,7 +356,7 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
     if ("value" in result) values[setting.key] = result.value;
     else problems.push({ source: variable, message: result.wrong });
   }
-  return { values, problems };
+  return { values: resolvedPaths(values, process.cwd()), problems };
 }
 
 /** The settings from the layers over the defaults, a later layer winning, or every problem. */

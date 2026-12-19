@@ -1,7 +1,6 @@
-// What a host and a folder are as the values of a setting: the checks check.ts applies to
-// server.host and jobs.dir.
+// What a host and a path are as the values of a setting: the checks check.ts applies to
+// server.host and to the paths, such as jobs.dir.
 import { isIP } from "node:net";
-import { isAbsolute } from "node:path";
 
 /** The longest host name DNS allows. */
 const HOST_LENGTH = 253;
@@ -18,8 +17,15 @@ export function isHost(value: string): boolean {
 /** The longest path most file systems take (PATH_MAX on Linux). */
 const PATH_LENGTH = 4096;
 
-/** Whether `value` is the absolute path of a folder, without a control character. */
-export function isFolder(value: string): boolean {
-  // eslint-disable-next-line no-control-regex -- a control character is what is refused
-  return value.length <= PATH_LENGTH && isAbsolute(value) && !/[\u0000-\u001f\u007f]/.test(value);
+/**
+ * Whether `value` is a path, absolute or relative, without a control character. check.ts resolves
+ * a relative one (resolvedPath).
+ */
+export function isPath(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= PATH_LENGTH &&
+    // eslint-disable-next-line no-control-regex -- a control character is what is refused
+    !/[\u0000-\u001f\u007f]/.test(value)
+  );
 }
