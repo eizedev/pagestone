@@ -5,8 +5,8 @@ description: A complete render request that draws a line, a bar, a pie, a gauge 
 
 # Chart example
 
-This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set.
-It renders as written, such as with `pagestone render charts.json -o charts.pdf`. The
+This request draws a line, a bar, a pie, a gauge and a heatmap chart, each from its own data set. It
+renders as it stands, for example with `pagestone render charts.json -o charts.pdf`. The
 [charts](charts.md) page explains each field.
 
 ```json
