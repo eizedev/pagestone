@@ -4,7 +4,7 @@
 # uploads them (not for a pull request, whose findings code scanning shows to its readers). The step fails on critical
 # and high findings that have a fix: a new image would carry the fix. Used by image-check.yml for
 # every built image and by image-publish.yml for the pushed one; the job needs the permission
-# security-events: write.
+# security-events: write. It fails at once if $RUNNER_TEMP/config exists, the path the upload reads.
 name: Scan image
 description: Scan an image with Grype, upload the findings to code scanning, fail on fixable critical or high ones
 
@@ -25,6 +25,17 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Code scanning's own files are free
+      # The upload reads $RUNNER_TEMP/config as the configuration a CodeQL analysis would leave
+      # there, and fails on anything else at that path, such as a folder an earlier step made.
+      # Checked first for every scan, also where nothing is uploaded, so a pull request finds what
+      # would break the upload on main.
+      shell: bash
+      run: |
+        if [ -e "$RUNNER_TEMP/config" ]; then
+          echo "::error::$RUNNER_TEMP/config exists: the upload to code scanning would read it as its own file. Give the step that made it another name."
+          exit 1
+        fi
     - name: Install Grype
       # Updated by hand: Dependabot does not see a downloaded binary. Take a release that is at
       # least seven days old, like the cooldown in dependabot.yml, and its SHA-256 for both
@@ -61,17 +72,6 @@ runs:
           "$RUNNER_TEMP/grype.json"
         blocking=$(jq '[.matches[] | select(.vulnerability.severity == "Critical" or .vulnerability.severity == "High")] | length' "$RUNNER_TEMP/grype.json")
         echo "blocking=$blocking" >> "$GITHUB_OUTPUT"
-    - name: Code scanning's own files are free
-      # The upload reads $RUNNER_TEMP/config as the configuration a CodeQL analysis would leave
-      # there, and fails on anything else at that path, such as a folder an earlier step made.
-      # Checked for every scan, also where nothing is uploaded, so a pull request finds what would
-      # break the upload on main.
-      shell: bash
-      run: |
-        if [ -e "$RUNNER_TEMP/config" ]; then
-          echo "::error::$RUNNER_TEMP/config exists: the upload to code scanning would read it as its own file. Give the step that made it another name."
-          exit 1
-        fi
     - name: Findings to code scanning
       if: inputs.upload == 'true'
       uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

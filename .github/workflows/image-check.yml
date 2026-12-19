@@ -153,8 +153,10 @@ jobs:
               security_opt:
                 - seccomp=$RUNNER_TEMP/no-userns.json
           EOF
-          mkdir -p "$RUNNER_TEMP/config" && echo '{}' > "$RUNNER_TEMP/config/config.json"
-          export PAGESTONE_CONFIG_DIR="$RUNNER_TEMP/config"
+          # not $RUNNER_TEMP/config: code scanning's upload reads that path as its own file
+          # (.github/actions/scan-image)
+          mkdir -p "$RUNNER_TEMP/setuid-config" && echo '{}' > "$RUNNER_TEMP/setuid-config/config.json"
+          export PAGESTONE_CONFIG_DIR="$RUNNER_TEMP/setuid-config"
           setuid=(--file docker/compose.yaml --file docker/compose.setuid.yaml --file "$RUNNER_TEMP/no-userns.yaml")
           status=0
           docker compose "${setuid[@]}" run --rm -T --env PAGESTONE_BROWSER_SANDBOX=full \
