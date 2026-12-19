@@ -10,7 +10,7 @@ import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { columnWidth, widest, type PrintedTable } from "../table/print.ts";
 
 /**
- * A tabular figure of Inter in ems, its hyphen too: 6.14pt at 9.5pt in bold, measured in Chromium,
+ * A tabular figure of Inter in ems, its hyphen and minus sign too: 6.14pt at 9.5pt in bold, measured in Chromium,
  * and a little less in regular. A proportional "0" is 0.63 em, a hyphen 0.47 (#447).
  */
 const TABULAR_FIGURE_EM = 0.646;
@@ -23,8 +23,8 @@ const TABULAR_FIGURE_EM = 0.646;
  */
 function characters(text: string, bold: boolean, tabular: boolean): number {
   const weight = bold ? "bold" : "regular";
-  const figures = tabular ? (text.match(/[\p{Nd}-]/gu) ?? []).length : 0;
-  const rest = tabular ? text.replace(/[\p{Nd}-]/gu, "") : text;
+  const figures = tabular ? (text.match(/[\p{Nd}\-\u2212]/gu) ?? []).length : 0;
+  const rest = tabular ? text.replace(/[\p{Nd}\-\u2212]/gu, "") : text;
   return (textWidth(rest, 1, weight) + figures * TABULAR_FIGURE_EM) / textWidth("0", 1, "regular");
 }
 
