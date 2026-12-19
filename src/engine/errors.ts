@@ -17,7 +17,7 @@ import { PdfEngineError, type PdfEngineErrorCode } from "./pdf/pdf-engine.ts";
 import { TemplateError } from "./templates/limits.ts";
 import { TextLimitError } from "./text/limits.ts";
 import { RenderWarningsError, type RenderWarning } from "./warnings.ts";
-import { withCodeDocs, type Code } from "./codes/index.ts";
+import { CODES, sitePage, withCodeDocs, type Code } from "./codes/index.ts";
 
 /** An engine error as a caller sees it. */
 export interface EngineProblem {
@@ -70,9 +70,12 @@ const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
   "closed",
 ]);
 
-/** The docs page of each code whose fix is the operator's: the host must allow the browser. */
-const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
-  launch: "reference/cli/#libraries-on-linux",
+/**
+ * The docs page of each code whose fix is the operator's: the host must allow the browser. That of
+ * `launch` is the one its code's entry names, the system libraries the browser needs.
+ */
+const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string | undefined>>> = {
+  launch: CODES.launch.see === undefined ? undefined : sitePage(CODES.launch.see),
   sandbox: "concepts/printing/#the-sandbox",
   unsafe: "concepts/printing/#the-sandbox",
 };

@@ -75,17 +75,19 @@ test("any other failure to start stays launch", async () => {
 });
 
 test("a missing system library stays launch, is named, and links the list of libraries", async () => {
-  // the words of Linux's dynamic loader, as on Debian slim without the browser's libraries
-  const engine = engineWithLog(
-    "/home/me/.cache/pagestone/browsers/chromium_headless_shell-1/chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory",
-  );
-  const error = await engine.start().then(
-    () => assert.fail("the browser started"),
-    (reason: unknown) => reason,
-  );
-  await engine.close();
-  const problem = describeError(error);
-  assert.equal(problem?.code, "launch");
-  assert.match(problem.message, /\blibnspr4\.so\b/);
-  assert.match(problem.docs ?? "", /\/reference\/cli\/#libraries-on-linux$/);
+  for (const library of ["libnspr4.so", "libatk-1.0.so.0"]) {
+    // the words of Linux's dynamic loader, as on Debian slim without the browser's libraries
+    const engine = engineWithLog(
+      `/home/me/.cache/pagestone/browsers/chromium_headless_shell-1/chrome-headless-shell: error while loading shared libraries: ${library}: cannot open shared object file: No such file or directory`,
+    );
+    const error = await engine.start().then(
+      () => assert.fail("the browser started"),
+      (reason: unknown) => reason,
+    );
+    await engine.close();
+    const problem = describeError(error);
+    assert.equal(problem?.code, "launch");
+    assert.ok(problem.message.includes(` ${library} `), problem.message);
+    assert.match(problem.docs ?? "", /\/reference\/cli\/#libraries-on-linux$/);
+  }
 });
