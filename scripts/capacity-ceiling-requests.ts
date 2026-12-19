@@ -192,6 +192,27 @@ export function largeSvgRequest(mib: number): string {
   return JSON.stringify(reportOf([{ type: "svg", content: drawing, alt: "Drawing" }]));
 }
 
+/**
+ * A request of one SVG drawing of just under `mib` MiB, most of it a style sheet: a rule for each
+ * class, of which 1,000 rectangles use the first 1,000. The SVG check reads every rule, and per
+ * byte that takes it longer than the paths of largeSvgRequest.
+ */
+export function styledSvgRequest(mib: number): string {
+  const rects = Array.from(
+    { length: 1000 },
+    (_, index) => `<rect class="c${String(index)}" width="1" height="1"/>`,
+  ).join("");
+  const rules: string[] = [];
+  let size = rects.length;
+  while (size < mib * 0.99 * MIB) {
+    const rule = `.c${String(rules.length)}{fill:red}`;
+    rules.push(rule);
+    size += rule.length;
+  }
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>${rules.join("")}</style>${rects}</svg>`;
+  return JSON.stringify(reportOf([{ type: "svg", content: drawing, alt: "Drawing" }]));
+}
+
 /** A request of `count` small pictures of noise, 64 by 64 pixels each. */
 export function smallPicturesRequest(count: number): string {
   return JSON.stringify(

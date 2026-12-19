@@ -17,6 +17,7 @@ import {
   pivotRequest,
   requestOfSize,
   smallPicturesRequest,
+  styledSvgRequest,
   svgRequest,
   textRequest,
 } from "./capacity-ceiling-requests.ts";
@@ -219,7 +220,7 @@ const PICTURES: Record<string, Scenario> = {
 
 /**
  * SVG drawings of 49,000 elements each: the drawing cost and bytes of all of them. And one drawing
- * of 40,000 paths past the byte limit of one (#502).
+ * past the byte limit of one, of 40,000 paths or mostly a style sheet (#502).
  */
 const SVG: Record<string, Scenario> = {
   ...Object.fromEntries(
@@ -232,6 +233,12 @@ const SVG: Record<string, Scenario> = {
     [2, 4, 8, 10, 16].map((mib) => [
       `svg-${String(mib)}mib`,
       opened(() => largeSvgRequest(mib), { BLOCK_SVG_BYTES: GIB }),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [4, 8, 10, 16].map((mib) => [
+      `svg-css-${String(mib)}mib`,
+      opened(() => styledSvgRequest(mib), { BLOCK_SVG_BYTES: GIB }),
     ]),
   ),
 };
