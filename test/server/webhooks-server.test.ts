@@ -84,21 +84,27 @@ const withWebhooks = (env: NodeJS.ProcessEnv = {}) =>
 /** Beyond loopback, allowed without sign-in. */
 const OPEN = { PAGESTONE_SERVER_HOST: "0.0.0.0", PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true" };
 
-test("without sign-in beyond loopback, webhooks to any host do not start the server", async () => {
+/** Starts a server with webhooks on, signing with KEY, and `env` over that; its code and stderr. */
+async function refusedWith(env: NodeJS.ProcessEnv): Promise<[unknown, string]> {
   let stderr = "";
-  const code = await startServer({
+  const result = await startServer({
     env: {
       PAGESTONE_SERVER_PORT: await freePort(),
       PAGESTONE_WEBHOOKS_ENABLED: "true",
       PAGESTONE_WEBHOOKS_KEY_FILES: KEY,
       PAGESTONE_LOG_FORMAT: "text",
-      ...OPEN,
+      ...env,
     },
     stderr: { write: (text: string) => (stderr += text) },
     engine: fakeEngine(),
   });
   // a server that started anyway must not outlive the test
-  if (typeof code !== "number") await code.close();
+  if (typeof result !== "number") await result.close();
+  return [result, stderr];
+}
+
+test("without sign-in beyond loopback, webhooks to any host do not start the server", async () => {
+  const [code, stderr] = await refusedWith(OPEN);
   assert.equal(code, 2);
   assert.match(
     stderr,
@@ -111,8 +117,22 @@ test("without sign-in beyond loopback, webhooks to any host do not start the ser
   );
   assert.match(
     stderr,
-    /auth\.tokens or auth\.issuers \(https:\/\/pagestone\.dev\/reference\/tokens\/\)/,
+    /auth\.tokens or auth\.issuers \(https:\/\/pagestone\.dev\/reference\/tokens\/\)\./,
   );
+});
+
+test("a list of only separators is no list, and without docs links the ways out stay", async () => {
+  const [code, stderr] = await refusedWith({
+    ...OPEN,
+    PAGESTONE_WEBHOOKS_ALLOWED_HOSTS: " , ",
+    PAGESTONE_BRANDING_DOCS_URL: "none",
+  });
+  assert.equal(code, 2);
+  assert.match(
+    stderr,
+    /List the hosts that receive webhooks in webhooks\.allowedHosts, or set auth\.tokens or auth\.issuers\./,
+  );
+  assert.doesNotMatch(stderr, /https:/);
 });
 
 test("with a list of hosts, with sign-in or on loopback, webhooks start as before", async () => {

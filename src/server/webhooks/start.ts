@@ -1,7 +1,13 @@
 // The webhooks of a server that starts (#36): the keys it reads while webhooks are on, and its
 // deliveries. start.ts calls these; an unsigned webhook is never sent, so a server with webhooks
 // on and no usable key does not start. Nor does one that anyone may have send webhooks to any host.
-import { docsLink, type Branding, type Settings } from "../../engine/index.ts";
+import {
+  docsLink,
+  sitePage,
+  WEBHOOK_DOCS,
+  type Branding,
+  type Settings,
+} from "../../engine/index.ts";
 import type { JobWebhook } from "../jobs/store.ts";
 import type { Log } from "../log.ts";
 import type { SendMeans } from "./send.ts";
@@ -42,14 +48,14 @@ export function openWebhooksProblem(
   const { enabled, allowedHosts } = settings.webhooks;
   if (!open || !enabled || allowedHosts.length > 0) return undefined;
   const see = (page: string) => {
-    const link = docsLink(branding, page);
+    const link = docsLink(branding, sitePage(page));
     return link === undefined ? "" : ` (${link})`;
   };
   return (
     `webhooks are on without sign-in, and ${host} may be reached from other machines: anyone ` +
     "who reaches the server could have it send signed POST requests to any public https address. " +
-    `List the hosts that receive webhooks in webhooks.allowedHosts${see("reference/webhooks/#settings")}, ` +
-    `or set auth.tokens or auth.issuers${see("reference/tokens/")}.`
+    `List the hosts that receive webhooks in webhooks.allowedHosts${see(WEBHOOK_DOCS)}, ` +
+    `or set auth.tokens or auth.issuers${see("reference/tokens.md")}.`
   );
 }
 
