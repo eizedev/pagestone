@@ -127,15 +127,18 @@ export function axisTitle(
       };
 }
 
-/** The zigzag's height and the width of one of its strokes, in CSS pixels. */
-const TOOTH = { height: 6, width: 2.5 };
-
-/** The distance of the second zigzag from the first, so they stand apart as two parallel lines. */
-const GAP = 4;
-
-/** A zigzag of three strokes, from the foot at `x` up and down again. */
-const zigzag = (x: number, foot: number) =>
-  [0, 1, 2, 3].map((k) => [x + k * TOOTH.width, foot - (k % 2 === 0 ? 0 : TOOTH.height)]);
+/**
+ * The break mark at the label size `size`: two zigzags of four strokes, each stroke half a label
+ * wide and half as tall, one above the other a third of a label apart, so the mark reads as a
+ * cut through the base line at print size.
+ */
+function breakMark(x: number, foot: number, size: number): number[][][] {
+  const stroke = size / 2;
+  const apart = size / 3;
+  return [foot - apart / 2, foot + apart / 2].map((middle) =>
+    [0, 1, 2, 3, 4].map((k) => [x + k * stroke, middle + (k % 2 === 0 ? 1 : -1) * (stroke / 2)]),
+  );
+}
 
 /**
  * A small break mark at the foot of a value axis that does not start at 0, two zigzags across the
@@ -155,12 +158,11 @@ export function brokenFoot(ctx: Context, at: number): CustomSeriesOption {
     renderItem: (params) => {
       const plot = params.coordSys as unknown as { x: number; y: number; height: number };
       const foot = plot.y + plot.height;
-      const start = plot.x - TOOTH.width;
       return {
         type: "group",
-        children: [start, start + GAP].map((x) => ({
+        children: breakMark(plot.x, foot, theme.size.label).map((points) => ({
           type: "polyline" as const,
-          shape: { points: zigzag(x, foot) },
+          shape: { points },
           style,
         })),
       };

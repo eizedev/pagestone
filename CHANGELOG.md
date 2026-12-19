@@ -672,6 +672,13 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Pie slices of the same name each keep their legend entry and colour: two slices called Other
+  gave one entry, so a reader could not tell the second slice's colour
+  ([#569](https://github.com/eizedev/pagestone/issues/569)).
+- The break mark at the foot of a value axis that does not start at 0 is two zigzags one above the
+  other, as wide as two labels are high. At print size it read as a tiny glyph like `/W`. The
+  labels of a gauge's ends keep a gap from the arc; on a larger gauge they printed on the arc's
+  end ([#571](https://github.com/eizedev/pagestone/issues/571)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
   their size to the renderer, which checks the operator's limit and refuses a larger one with
