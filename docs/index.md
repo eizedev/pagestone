@@ -23,7 +23,7 @@ hide:
 
 <div class="cards" markdown>
 
-- [**Getting started**](getting-started/index.md)<br>Nothing to install yet: what the first release brings.
+- [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client, built from the repository until the first release.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render and the three interfaces.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
 - [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and none it makes on its own.

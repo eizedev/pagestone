@@ -138,6 +138,7 @@ export { echartsRenderer, type ChartRenderOptions } from "./charts/echarts/rende
 export type {
   BarChart,
   Category,
+  CategoryAxis,
   ChartSpec,
   ChartType,
   GaugeChart,
@@ -146,6 +147,7 @@ export type {
   PieChart,
   Series,
   Slice,
+  ValueAxis,
 } from "./charts/spec.ts";
 export type { ChartDesign } from "./charts/theme.ts";
 export {
