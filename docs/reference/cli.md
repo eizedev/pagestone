@@ -100,11 +100,12 @@ when an operator starts it. Rendering never downloads a browser: without one, it
 
 Each version of Pagestone prints with one build of the browser, the one its Playwright version
 names, and looks for no other. So a security fix of the browser reaches you with an update of
-Pagestone, not with the updates of the machine. After you update the npm package, run
-`pagestone install-browser` again. Until you do, a render fails with `launch`, and the REST server
-does not start. The build of the old version stays in the folder until you remove it. The
-[container image](../getting-started/container.md) carries its browser, so a new image needs no
-extra step.
+Pagestone, not with the updates of the machine. An update of the npm package may name a new build:
+run `pagestone install-browser` after each one, which downloads only what is missing. Until the
+new build is there, a render fails with `launch`, and the REST server stops right after it starts,
+with the reason in its log. The old build stays in the browsers' folder below until you delete it.
+The [container image](../getting-started/container.md) carries its browser, so a new image needs
+no extra step.
 
 ```bash
 pagestone install-browser --dry-run   # which files, from where, to where; downloads nothing
