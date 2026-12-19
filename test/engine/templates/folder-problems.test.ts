@@ -133,7 +133,7 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
   ],
   [
     "a prototype key in the manifest",
-    { q: quarterly({ "template.json": manifest({}).replace("{", `{"__proto__":"${SECRET}",`) }) },
+    { q: quarterly({ "template.json": `{"__proto__":"${SECRET}",${manifest({}).slice(1)}` }) },
     "q/template.json",
     /"__proto__" is no field/,
   ],
