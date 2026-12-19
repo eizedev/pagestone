@@ -1,6 +1,8 @@
 // How Pagestone starts Chromium, and the check that refuses a browser that runs without its sandbox
 // or with one of its own background services on. Pagestone stays offline (decision 0002), so
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
+// first: it chooses the folder of the browser before Playwright reads it
+import { missingMessage, printBrowser } from "./browsers-folder.ts";
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
@@ -103,7 +105,7 @@ const folders = new WeakMap<Browser, string>();
 
 /**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
- * fails, and so does this, with the command that installs it (src/cli/browser.ts). The browser
+ * fails, and so does this, with `browser-missing` when the build is not installed. The browser
  * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes, and
  * once more by closeChromium.
  */
@@ -164,10 +166,15 @@ export async function closeChromium(browser: Browser): Promise<void> {
 const NO_SANDBOX = /Chromium sandboxing failed!|No usable sandbox!/;
 
 /**
- * The error of a browser that did not start. A missing sandbox gets its own code: installing the
- * browser again does not help there, only the host can.
+ * The error of a browser that did not start. A browser that is not installed, and a missing
+ * sandbox, get their own codes: installing the browser helps only the first, and only the host
+ * can help the second.
  */
 function launchError(error: unknown): PdfEngineError {
+  const browser = printBrowser();
+  if (browser.state !== "installed") {
+    return new PdfEngineError("browser-missing", missingMessage(browser), { cause: error });
+  }
   if (error instanceof Error && NO_SANDBOX.test(error.message)) {
     return new PdfEngineError(
       "sandbox",
@@ -175,11 +182,9 @@ function launchError(error: unknown): PdfEngineError {
       { cause: error },
     );
   }
-  return new PdfEngineError(
-    "launch",
-    "Chromium did not start. If it is missing, install it once with `pagestone install-browser`; if its sandbox failed, the host must allow it.",
-    { cause: error },
-  );
+  return new PdfEngineError("launch", "Chromium is installed, but did not start.", {
+    cause: error,
+  });
 }
 
 /**

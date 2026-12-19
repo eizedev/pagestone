@@ -25,8 +25,12 @@ Both speak the protocol revisions from 2024-11-05 to 2025-11-25, negotiated at t
 `pagestone mcp --output <folder>` serves the tools on standard input and output until the client
 closes standard input. The folder must exist; each PDF goes into a new file there, named
 `report-<16 hex digits>.pdf`. `--config` names the [configuration](configuration.md) file, as for
-`render`. It needs the [print browser](cli.md#the-print-browser), installed once with
-`pagestone install-browser`: without it, every render fails with its problem in the tool result.
+`render`. It needs the [print browser](cli.md#the-print-browser): install it with
+`pagestone install-browser`, or give `--auto-install` (or set `browser.autoInstall`), and it
+installs the browser before it serves. That first start downloads more than 100 MB before the
+client gets an answer, which may pass a client's start timeout: run `pagestone install-browser` once
+instead. Without the browser, every render fails with `browser-missing` in the tool result.
+
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
 the client does not show. Prefer an absolute path for the folder. Settings go into `env` as

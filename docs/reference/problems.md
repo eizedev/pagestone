@@ -185,7 +185,8 @@ the command line, in Problem Details.
 
 | Code | Level | What happened | What to do |
 | --- | --- | --- | --- |
-| <span id="launch"></span>`launch` | fault | The print browser did not start, for example because it is not installed. | Install it with the command `install-browser`, and check that the host has what it needs. [more](../concepts/printing.md) |
+| <span id="browser-missing"></span>`browser-missing` | fault | The print browser this version needs is not installed: it is missing, or only an older build is there. | Install it once with the command `install-browser`, let the setting `browser.autoInstall` install it, or use the container image, which brings it. [more](cli.md#the-print-browser) |
+| <span id="launch"></span>`launch` | fault | The print browser is installed, but did not start. | Check that the host has what the browser needs, and run `install-browser --check`. [more](../concepts/printing.md) |
 | <span id="sandbox"></span>`sandbox` | fault | The print browser did not start because the host does not let it set up its sandbox. | Allow unprivileged user namespaces on the host. [more](../concepts/printing.md#the-sandbox) |
 | <span id="unsafe"></span>`unsafe` | fault | The print browser would run without its sandbox or with a background service on. | Remove the switch that turns the sandbox off. [more](../concepts/printing.md#the-sandbox) |
 | <span id="markup"></span>`markup` | critical | The document holds markup the print page refuses: a declarative shadow root, a frame, an object, an embed or SVG animation. | Leave out the markup, such as a declarative shadow root in a template. [more](../concepts/printing.md#the-print-page) |

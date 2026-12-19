@@ -26,8 +26,9 @@ npm ci
 node src/cli/bin.ts install-browser
 ```
 
-The second line is `pagestone install-browser` run from the checkout. It downloads Chromium once:
-the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
+The second line is `pagestone install-browser` run from the checkout. It downloads Chromium into
+Pagestone's own folder, such as `~/.cache/pagestone/browsers`, again when an update of Playwright
+names a new build: the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
 or later, Chromium's sandbox may need an AppArmor profile; that page says which.
 The webhook tests over TLS make their certificate with the `openssl` command; without it they are
 skipped locally, and CI runs them.

@@ -522,6 +522,18 @@
           "default": false
         }
       }
+    },
+    "browser": {
+      "type": "object",
+      "description": "Whether a missing print browser is installed without asking.",
+      "additionalProperties": false,
+      "properties": {
+        "autoInstall": {
+          "type": "boolean",
+          "description": "The setting browser.autoInstall; the environment variable PAGESTONE_BROWSER_AUTO_INSTALL wins over it.",
+          "default": false
+        }
+      }
     }
   }
 }

@@ -62,6 +62,7 @@ export interface BudgetProblem {
 
 /** The PDF engine's codes that are about the engine, not about the document it was given. */
 const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
+  "browser-missing",
   "launch",
   "sandbox",
   "unsafe",

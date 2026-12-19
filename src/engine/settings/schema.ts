@@ -27,6 +27,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
     "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
   render:
     "How every render answers what looks poor: from which level it fails instead of printing.",
+  browser: "Whether a missing print browser is installed without asking.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -238,6 +239,7 @@ export function configSchema(): object {
       docs: group("docs"),
       webhooks: group("webhooks"),
       render: group("render"),
+      browser: group("browser"),
     },
   };
 }

@@ -2,14 +2,9 @@
 // the reader to type. An operator can set another name (decision 0002); the command stays
 // `pagestone`. The name never comes from argv[1]: a shell alias, a wrapper script and the npm shim
 // on Windows give the real script's path there.
-import { BRANDING_LIMITS, UNPRINTABLE } from "../engine/index.ts";
+import { BRANDING_LIMITS, COMMAND, UNPRINTABLE } from "../engine/index.ts";
 
-/**
- * The command, on every installation. A hint that says what to type names it, not the display
- * name, which may be no command at all, such as "Acme Reports". It is also the display name
- * without a setting.
- */
-export const COMMAND = "pagestone";
+export { COMMAND } from "../engine/index.ts";
 
 /**
  * The display name: `PAGESTONE_CLI_NAME` without its control characters and cut to the length

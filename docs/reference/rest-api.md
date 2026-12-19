@@ -12,9 +12,11 @@ The REST server prints a render request to a PDF for an application. It takes th
 ## Starting the server
 
 The npm package `pagestone` holds the server as the command `pagestone-server`, beside the
-command line `pagestone`. The [container image](../getting-started/container.md) runs it. It
-needs the print browser, installed once with `pagestone install-browser`
-([the print browser](cli.md#the-print-browser)):
+command line `pagestone`. The [container image](../getting-started/container.md) runs it with its
+browser. From npm, it needs the print browser, which it never downloads during a request. Install
+it with `pagestone install-browser`, or set `PAGESTONE_BROWSER_AUTO_INSTALL=true`, and the server
+installs it at its start, before `/readyz` answers ready. Without either, a server without the
+browser stops, and its log line lists these ways ([the print browser](cli.md#the-print-browser)):
 
 ```bash
 npx pagestone install-browser
@@ -298,7 +300,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused. `POST /v1/jobs` answers 422 only for the schemas and the webhook; the other codes end the [job](#jobs) `failed` |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
-| 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
+| 503 | the print engine failed on its own: `browser-missing`, `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
 
 ## The time limit
 

@@ -130,8 +130,10 @@ test("under another name, a browser that does not start names the command to ins
   const args = ["render", "request.json", "--data", "services=services.csv"];
   const text = await pagestone(args, { cwd: work.dir, env });
   assert.equal(text.code, EXIT_CODES.engine, text.stderr);
-  assert.match(text.stderr, /^Acme Reports: .*`pagestone install-browser`/);
-  assert.ok(!named(text.stderr), text.stderr);
+  assert.match(text.stderr, /^Acme Reports: .*\(browser-missing\)$/m);
+  assert.match(text.stderr, /^- run "pagestone install-browser" once$/m);
+  // the hint names the folder the operator chose, here a temporary one with "pagestone" in its name
+  assert.ok(!named(text.stderr.replaceAll(work.dir, "<work>")), text.stderr);
   const json = problem((await pagestone([...args, "--json"], { cwd: work.dir, env })).stderr);
   assert.equal((json as { docs?: string }).docs, undefined);
 });
@@ -166,14 +168,17 @@ test("without settings, the help links the docs and the issue tracker, and the P
   assert.equal(pdf.getProducer(), "Pagestone");
 });
 
-test("a browser that does not start links the printing page under the docs base", async () => {
+test("a browser that is not installed links its code's entry under the docs base", async () => {
   const env = {
     PAGESTONE_BRANDING_DOCS_URL: "https://intranet.example/reports/",
     PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "no-browsers"),
   };
   const args = ["render", "request.json", "--data", "services=services.csv"];
   const text = await pagestone(args, { cwd: work.dir, env });
-  assert.match(text.stderr, /^See https:\/\/intranet\.example\/reports\/concepts\/printing\/$/m);
+  assert.match(
+    text.stderr,
+    /^See https:\/\/intranet\.example\/reports\/reference\/problems\/#browser-missing$/m,
+  );
 });
 
 test("PAGESTONE_CLI_NAME wins over the branding name in the command line", async () => {

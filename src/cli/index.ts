@@ -11,7 +11,7 @@ import { COMMAND, displayName } from "./name.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
 import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
-import { installBrowser } from "./browser.ts";
+import { ensureBrowser, installBrowser, versionLine } from "./browser.ts";
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
@@ -37,6 +37,11 @@ const COMMON = {
 /** The options of a command that reads the operator's settings. */
 const SETTINGS = { config: { type: "string" } } as const satisfies ParseArgsConfig["options"];
 
+/** The option of a command that prints: browser.autoInstall for this command (decision 0007). */
+const AUTO_INSTALL = {
+  "auto-install": { type: "boolean" },
+} as const satisfies ParseArgsConfig["options"];
+
 /** The options of a command that reads the request's data sets from files and has its warnings. */
 const DATA = {
   root: { type: "string" },
@@ -49,10 +54,11 @@ const OPTIONS = {
     ...COMMON,
     ...SETTINGS,
     ...DATA,
+    ...AUTO_INSTALL,
     output: { type: "string", short: "o" },
   },
   validate: { ...COMMON, ...SETTINGS, ...DATA },
-  mcp: { ...COMMON, ...SETTINGS, output: { type: "string", short: "o" } },
+  mcp: { ...COMMON, ...SETTINGS, ...AUTO_INSTALL, output: { type: "string", short: "o" } },
   "install-browser": {
     ...COMMON,
     "dry-run": { type: "boolean" },
@@ -88,7 +94,7 @@ function report(problem: Problem, json: boolean, name: string): string {
   for (const { code, message, path } of problem.warnings ?? []) {
     lines.push(`  ${path ?? "the report"}: ${message} (${code})`);
   }
-  if (problem.hint !== undefined) lines.push(problem.hint);
+  if (problem.hint !== undefined) lines.push(...problem.hint.split("\n"));
   if (problem.docs !== undefined) lines.push(`See ${problem.docs}`);
   return textLines(lines);
 }
@@ -193,9 +199,13 @@ async function run(
   }
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
-    const { output, config } = values as { output?: string; config?: string };
-    const settings = await settingsOf(config, io.env);
-    return serveMcp(output, io, { branding, settings });
+    const given = values as { output?: string; config?: string; "auto-install"?: boolean };
+    const settings = await settingsOf(given.config, io.env);
+    // over stdio nobody can be asked: without the setting, each render says what is missing
+    if (settings.browser.autoInstall || given["auto-install"] === true) {
+      await ensureBrowser(io, { name, autoInstall: true, canAsk: false });
+    }
+    return serveMcp(given.output, io, { branding, settings });
   }
   return runRequest(command, { values, positionals }, io, { name, branding });
 }
@@ -208,6 +218,7 @@ interface RequestValues {
   json?: boolean;
   config?: string;
   output?: string;
+  "auto-install"?: boolean;
 }
 
 /** Runs render or validate with the request its arguments name, or standard input. */
@@ -230,9 +241,13 @@ async function runRequest(
     },
   };
   const settings = await settingsOf(given.config, io.env);
-  return command === "validate"
-    ? validate(request, flags, io, { branding, settings })
-    : render(request, { ...flags, output: given.output }, io, { branding, settings });
+  if (command === "validate") return validate(request, flags, io, { branding, settings });
+  const autoInstall = settings.browser.autoInstall || given["auto-install"] === true;
+  return render(request, { ...flags, output: given.output, autoInstall }, io, {
+    branding,
+    settings,
+    name,
+  });
 }
 
 /**
@@ -253,7 +268,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     }
     branding = resolveBranding(settings);
     if (first === "--version") {
-      io.stdout.write(`${packageVersion()}\n`);
+      io.stdout.write(`${packageVersion()}\n${versionLine()}\n`);
       return EXIT_CODES.ok;
     }
     if (first === "-h" || first === "--help") {
