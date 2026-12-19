@@ -10,10 +10,11 @@ import type { MermaidRenderer, RenderMermaidOptions } from "../../diagram/render
 import { checkTimeout, endsWithin, GRACE_MS, untilAborted } from "../../job.ts";
 import { finished } from "../finished-engine.ts";
 import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
-import { closeChromium, startChromium, type Launch } from "./launch.ts";
+import { closeChromium, layersOf, startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
-import { sandboxLayers, type SandboxLayers } from "./sandbox-layers.ts";
+import type { SandboxLevel } from "./sandbox-level.ts";
+import type { SandboxLayers } from "./sandbox-layers.ts";
 import { StartFailures } from "./start-failures.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
@@ -37,6 +38,11 @@ export interface ChromiumEngineOptions {
    * BROWSER_START_TIMEOUT_MS, the setting limits.browserStartMs.
    */
   startTimeoutMs?: number;
+  /**
+   * The layers of its sandbox a browser must have, checked at each start; a browser with fewer
+   * fails to start with `sandbox`. Default `full`, the setting browser.sandbox (sandbox-level.ts).
+   */
+  sandbox?: SandboxLevel;
   /** How long a job's work may go on after its signal, GRACE_MS. Tests pass less. @internal */
   graceMs?: number;
   /** How long close() waits for its browsers, CLOSE_WAIT_MS. Tests pass less. @internal */
@@ -78,10 +84,8 @@ export type ChromiumEngine = PdfEngine &
      */
     stuck(): boolean;
     /**
-     * The layers of the sandbox the browser runs with, read from a blank page of its own
-     * (sandbox-layers.ts). It starts the browser if none runs, and counts as a job against
-     * jobsPerBrowser. It has the browser's start limit as its time limit, and then fails like a
-     * job that ran past its time.
+     * The layers of the sandbox the browser runs with, read and checked at its start
+     * (launch.ts). It starts the browser if none runs.
      */
     sandboxLayers(): Promise<SandboxLayers>;
   };
@@ -94,6 +98,7 @@ class Engine implements ChromiumEngine {
   readonly #closing = new Set<Promise<void>>();
   readonly #startFailures: StartFailures;
   readonly #startTimeoutMs: number;
+  readonly #sandbox: SandboxLevel;
   readonly #graceMs: number;
   readonly #closeWaitMs: number;
   /** The starts and jobs that ran past their time and have not ended. */
@@ -115,6 +120,7 @@ class Engine implements ChromiumEngine {
     this.#graceMs = checkedMs("graceMs", options.graceMs ?? GRACE_MS);
     this.#closeWaitMs = checkedMs("closeWaitMs", options.closeWaitMs ?? CLOSE_WAIT_MS);
     this.#launch = options.launch;
+    this.#sandbox = options.sandbox ?? "full";
     this.#startFailures = new StartFailures(options.now);
   }
 
@@ -139,8 +145,7 @@ class Engine implements ChromiumEngine {
   }
 
   async sandboxLayers(): Promise<SandboxLayers> {
-    const signal = AbortSignal.timeout(this.#startTimeoutMs);
-    return this.#job((browser) => sandboxLayers(browser), signal);
+    return layersOf(await this.#generation().browser);
   }
 
   /**
@@ -205,7 +210,7 @@ class Engine implements ChromiumEngine {
     if (this.#current !== undefined) return this.#current;
     // after a failed start, jobs fail with its error for a while instead of starting Chromium
     this.#startFailures.check();
-    const starting = startChromium(this.#launch, this.#startTimeoutMs);
+    const starting = startChromium(this.#launch, this.#startTimeoutMs, this.#sandbox);
     const generation: Generation = {
       browser: withinTime(starting, this.#startTimeoutMs, () => {
         this.#overdueUntil(starting);

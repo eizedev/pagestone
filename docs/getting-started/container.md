@@ -162,6 +162,9 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   the pinned shared design, and the server serves it under `/docs/`.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
+- **Chromium's `setuid` sandbox helper** next to the browser, root-owned with mode 4755: the
+  image's only file with a `setuid` or `setgid` bit, inert under the Compose file
+  ([a host without user namespaces](host.md#a-host-without-user-namespaces)).
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
@@ -191,7 +194,7 @@ image hardened. Keep these settings when you write your own:
 | `read_only` | `true` | Nothing in the image can change while it runs. |
 | `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory (not in `/dev/shm`, so the container needs no `shm_size`) and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
-| `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
+| `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described on [what the host needs](host.md#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
 | `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](#the-jobs-folder). |
@@ -257,44 +260,7 @@ backup. Remote storage such as S3 is not supported yet
 
 ## What the host needs
 
-Chromium always prints with its sandbox on ([printing](../concepts/printing.md#the-sandbox)). In
-a container, the sandbox needs:
+The print browser's sandbox needs user namespaces and seccomp from the host's kernel, and the
+Compose file's seccomp profile. [What the host needs](host.md) gives a one-line check of a host,
+explains the profile, and says how a host without user namespaces prints.
 
-- **User namespaces for unprivileged users.** The Linux kernel must allow them. Most distributions
-  do by default.
-- **The seccomp profile** of the Compose file. Under Docker's default profile, Chromium cannot
-  set up its sandbox.
-
-Ubuntu 23.10 and later keep programs on the host out of user namespaces
-([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
-profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
-tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
-their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
-
-Check a host once, before the first report:
-
-```bash
-docker compose --file docker/compose.yaml run --rm --entrypoint pagestone pagestone install-browser --check
-```
-
-The command starts the browser the way every print does. It exits with 4 and the code `sandbox`
-when the host does not let Chromium set up its sandbox. Pagestone never prints without the sandbox,
-so the fix is on the host, never a switch that turns the sandbox off.
-
-## The seccomp profile
-
-[`docker/seccomp.json`](https://github.com/eizedev/pagestone/blob/main/docker/seccomp.json) is
-Docker's default profile, as
-[moby/profiles](https://github.com/moby/profiles/blob/seccomp/v0.3.0/seccomp/default.json)
-publishes it in `seccomp/v0.3.0`, with one entry added at its end. That entry allows three system
-calls Docker's default allows only with a capability the container does not have:
-
-| System call | What Chromium's sandbox does with it |
-| --- | --- |
-| `clone`, with any flags | starts each renderer in new user, PID and network namespaces |
-| `unshare` | moves a process into new namespaces |
-| `chroot` | changes the root of a sandboxed process to an empty folder |
-
-These calls let any process in the container create namespaces, which opens more of the kernel to
-it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
-Docker's default profile.

@@ -13,6 +13,12 @@ export interface ServerSettings {
    */
   readonly allowUnauthenticated: boolean;
   /**
+   * Whether such a server may start while browser.sandbox is setuid: whoever reaches it can then
+   * have a browser print that may run without the seccomp-bpf filter of system calls. The server
+   * warns at its start and every hour (decision 0008).
+   */
+  readonly allowUnauthenticatedSetuid: boolean;
+  /**
    * The address callers reach the server at, such as https://reports.example.com behind a proxy:
    * the links in its answers, the status address in a webhook, the resource of its OpenID Connect
    * sign-in and a Host the server takes. It may end in a path, for a proxy that serves the
@@ -45,6 +51,7 @@ export const SERVER_DEFAULTS: ServerSettings = {
   port: 8080,
   host: "127.0.0.1",
   allowUnauthenticated: false,
+  allowUnauthenticatedSetuid: false,
   publicUrl: "",
   allowedHosts: [],
   startPage: "on",

@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import {
   BLOCK_LIMITS,
   checkRender,
+  chromiumOptionsOf,
   createChromiumEngine,
   DATA_LIMITS,
   failOnOf,
@@ -193,7 +194,7 @@ export async function render(
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });
-  const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const engine = createChromiumEngine(chromiumOptionsOf(settings));
   let pdf: Uint8Array;
   let warnings: readonly RenderWarning[] = [];
   try {
