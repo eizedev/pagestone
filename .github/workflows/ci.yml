@@ -39,8 +39,8 @@ jobs:
       # Updated by hand: Dependabot does not see a downloaded binary. Take a release that is at
       # least seven days old, like the cooldown in dependabot.yml, and its SHA-256 from the
       # release's checksums file.
-      VALE_VERSION: 3.30.0
-      VALE_SHA256: 7405d6da97dc2484650a96fefad003f844ff968def2d7a816e6953f001ab4819
+      VALE_VERSION: 3.32.0
+      VALE_SHA256: 2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

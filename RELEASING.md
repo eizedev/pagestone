@@ -176,7 +176,9 @@ Dockerfile's `apt-get upgrade` brings Debian's fixes:
   released. One check differs from a release: a critical or high finding does not stop the
   rebuild, since the published image has it too. The scan after the push reports it.
 - It pushes nothing while the image of the highest tag is not on GHCR, for example while a new
-  release waits for its approval. It runs the tag's files, its scanner included.
+  release waits for its approval. It runs the tag's files, its scanner included. Before the first
+  release tag it ends without a rebuild or a scan, and without an issue, so `IMAGE_RELEASE_ENABLED`
+  can be set in the one-time setup before the first release.
 - A failed rebuild or scan opens the issue "Image rebuild failed", or comments on the open one.
   Close it once a run passed; "Run workflow" on `image.yml` retries from main.
 
