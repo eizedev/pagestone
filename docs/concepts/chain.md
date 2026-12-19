@@ -36,8 +36,8 @@ data works.
 The lines read from the invoice become the items of a
 [line items](../reference/blocks.md#line-items) block, each with its quantity, unit price and VAT
 rate. The purchase order and the cost centre come from your own records. The block works out
-each line's amount, the net total, the VAT and the total itself, with decimals, so the amounts add
-up.
+each line's amount, the net total, the VAT and the total itself, in exact decimals rounded to the
+currency's digits, so the amounts add up.
 
 ```json
 {
