@@ -19,13 +19,15 @@ git clone https://github.com/eizedev/pagestone.git
 cd pagestone
 export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml build
-docker compose --file docker/compose.yaml up --detach --wait
+docker compose --file docker/compose.yaml up --detach --wait --wait-timeout 120
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
   render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy. The second sends
+The first command after `build` starts the server and waits until it is healthy, for up to 2
+minutes. A server that does not start keeps restarting rather than exiting, so without the time
+limit the command could wait for ever. The second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
@@ -88,7 +90,8 @@ docker run --rm --user 10001:10001 --read-only \
 Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
 code 2 and says why. With tokens, replace `--env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true` with
 `--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
-The volume `pagestone-jobs` holds the [jobs' folder](#the-jobs-folder).
+The volume `pagestone-jobs` holds the [jobs' folder](#the-jobs-folder). Unlike the Compose file,
+it has no restart policy: Docker does not combine one with `--rm`.
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
 started, and unhealthy while the browser has work that ran past its time limit or the server
@@ -99,10 +102,12 @@ token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, els
 port with that variable rather than in the configuration file, change the published port with it,
 and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
-Docker and Compose do not act on `unhealthy`. The Compose file's restart policy starts the server
-again once it exits, such as when the browser does not start or the container runs out of memory.
-A server that stops at its start, such as for a setting, starts again too, with growing pauses in
-between: `docker compose --file docker/compose.yaml logs pagestone` says why.
+Docker Engine and Compose do not restart a container because it is `unhealthy`. A server that is
+stuck stays unhealthy until you run `docker compose --file docker/compose.yaml restart pagestone`.
+The Compose file's restart policy starts the server again once it exits: when the browser does
+not start, or when its process is killed for lack of memory. A server that stops at its start
+because of a setting starts again too, with a growing pause each time.
+`docker compose --file docker/compose.yaml logs pagestone` shows why.
 
 While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
 request, `/readyz` included. A chart at the [limit of one chart](../concepts/limits.md#the-print-budget)

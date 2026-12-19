@@ -78,7 +78,7 @@ sign-in beyond loopback: put `config.json` with the tokens
 ```bash
 export PAGESTONE_REPORTS=../examples PAGESTONE_CONFIG_DIR=./pagestone
 docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml run --rm --entrypoint pagestone pagestone install-browser --check
-docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait
+docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach --wait --wait-timeout 120
 ```
 
 The check shows `Sandbox: setuid`, the level and a warning. The file changes four things:
