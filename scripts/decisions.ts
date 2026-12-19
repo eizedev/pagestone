@@ -77,7 +77,7 @@ export const QUOTE_WHEN =
 const LINE = /^([a-z_]+): (?:"([^"\\]*)"|([A-Za-z0-9](?:(?!: | #).)*))$/;
 const NOT_TEXT = /^(true|false|yes|no|on|off|null)$|:$/i;
 /** A line with a key and a plain value, not a quoted or block one: the line QUOTE_WHEN helps. */
-const PLAIN = /^[a-z_]+: [^"|>]/;
+const PLAIN = /^[a-z_]+: (?!"|[>|]\s*$)/;
 
 /** The front matter of a Markdown text as key/value strings, and the lines it cannot read. */
 function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"> {

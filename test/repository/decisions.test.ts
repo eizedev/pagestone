@@ -167,6 +167,7 @@ test("front matter that YAML would read differently is refused", () => {
   const lines: [string, boolean][] = [
     ["title: 'A decision'", true],
     ["description: >", false],
+    ["title: >faster", true],
     ["status: accepted # ok", true],
     ["title: A: B", true],
     ["title: A:", true],
