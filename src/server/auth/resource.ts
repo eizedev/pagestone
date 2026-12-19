@@ -61,7 +61,7 @@ export const METADATA_ROUTE: Route = {
         authorization_servers: issuers.slice(0, 1).map(({ issuer }) => issuer),
         // no scopes_supported: the scopes are the server's, mapped from a claim, not the issuer's
         bearer_methods_supported: ["header"],
-        resource_name: routes.branding.name,
+        resource_name: routes.settings.branding.name,
       });
     },
   },

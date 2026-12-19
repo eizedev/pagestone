@@ -1,13 +1,7 @@
 // The webhooks of a server that starts (#36): the keys it reads while webhooks are on, and its
 // deliveries. start.ts calls these; an unsigned webhook is never sent, so a server with webhooks
 // on and no usable key does not start. Nor does one that anyone may have send webhooks to any host.
-import {
-  docsLink,
-  sitePage,
-  WEBHOOK_DOCS,
-  type Branding,
-  type Settings,
-} from "../../engine/index.ts";
+import { docsLink, sitePage, WEBHOOK_DOCS, type Settings } from "../../engine/index.ts";
 import type { JobWebhook } from "../jobs/store.ts";
 import type { Log } from "../log.ts";
 import type { SendMeans } from "./send.ts";
@@ -42,13 +36,12 @@ export async function webhookKeysOf(
  */
 export function openWebhooksProblem(
   settings: Settings,
-  branding: Branding,
   { open, host }: { open: boolean; host: string },
 ): string | undefined {
   const { enabled, allowedHosts } = settings.webhooks;
   if (!open || !enabled || allowedHosts.length > 0) return undefined;
   const see = (page: string) => {
-    const link = docsLink(branding, sitePage(page));
+    const link = docsLink(settings.branding, sitePage(page));
     return link === undefined ? "" : ` (${link})`;
   };
   return (
@@ -62,14 +55,14 @@ export function openWebhooksProblem(
 /** The deliveries of a server with `keys`, undefined while webhooks are off. */
 export function webhooksOf(
   keys: readonly SigningKey[] | undefined,
-  using: { settings: Settings; branding: Branding; log: Log; means: SendMeans | undefined },
+  using: { settings: Settings; log: Log; means: SendMeans | undefined },
   onChange: (jobId: string, webhook: JobWebhook) => void,
 ): Webhooks | undefined {
   if (keys === undefined) return undefined;
-  const { settings, branding, log, means } = using;
+  const { settings, log, means } = using;
   return new Webhooks({
     keys,
-    userAgent: branding.webhookUserAgent,
+    userAgent: settings.branding.webhookUserAgent,
     publicUrl: settings.server.publicUrl,
     log,
     onChange,

@@ -92,10 +92,20 @@ All notable changes to Pagestone are listed here. The format follows
   before the server starts and when a command reads its settings, and each template renders once
   as a trial. A folder or a template that
   cannot be used, or one with a built-in template's name, is a `settings-invalid` problem that
-  names the template and the file. The server's `started` line names the operator's templates as
+  names the template and the file. A trial that fails on a field the template uses without having
+  it, such as an optional `title` printed without `{% if %}`, names the field. The server's
+  `started` line names the operator's templates as
   `templates`. Code that calls `renderPdf` or `checkRender` passes the templates as `catalogue`,
   and `readTemplateFolder` reads such a folder. The limits of a template's worker stay fixed
-  ([#237](https://github.com/eizedev/pagestone/issues/237)).
+  ([#237](https://github.com/eizedev/pagestone/issues/237),
+  [#539](https://github.com/eizedev/pagestone/issues/539),
+  [#540](https://github.com/eizedev/pagestone/pull/540)).
+- A relative path in the configuration file counts from the file's folder, so the same file works
+  whatever folder the server or the command starts in. In a variable it counts from the working
+  folder. This holds for every setting that names a file or a folder: `jobs.dir`,
+  `templates.dir`, `webhooks.keyFiles`, `branding.logo` and `branding.icon`
+  ([#538](https://github.com/eizedev/pagestone/issues/538),
+  [#540](https://github.com/eizedev/pagestone/pull/540)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
   The problem names the setting, the ceiling and why it is there, for example 2,400 for

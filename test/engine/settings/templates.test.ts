@@ -59,7 +59,7 @@ test("a template that cannot be used is a problem of the setting, naming the tem
   }
 });
 
-test("is read only once the other settings are right, and must be a folder's absolute path", async () => {
+test("is read only once the other settings are right, and must be a folder's path", async () => {
   const wrong = await loadSettings([
     settingsFromEnvironment({
       PAGESTONE_TEMPLATES_DIR: "/nonexistent/templates",
@@ -71,8 +71,8 @@ test("is read only once the other settings are right, and must be a folder's abs
     wrong.problems.map(({ source }) => source),
     ["PAGESTONE_LIMITS_BUDGET_PAGES"],
   );
-  const relative = settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: "templates" });
-  assert.match(relative.problems[0]?.message ?? "", /absolute path of a folder/);
+  const control = settingsFromEnvironment({ PAGESTONE_TEMPLATES_DIR: "tem\u0007plates" });
+  assert.match(control.problems[0]?.message ?? "", /is not the path of a folder/);
 });
 
 test("renderOptionsOf refuses settings whose folder was not read", () => {

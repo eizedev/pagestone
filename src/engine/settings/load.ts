@@ -2,6 +2,7 @@
 // variables, each checked on its own (check.ts). An environment variable wins over the file, so one
 // setting can be changed for one container without editing the file. The file is JSON; its schema
 // is config-1.json (schema.ts), published with the other schemas.
+import { dirname, resolve } from "node:path";
 import { NotRegularFileError, readAtMost } from "../util/read-file.ts";
 import { settingsFromEnvironment, settingsFromObject, type SettingsLayer } from "./check.ts";
 
@@ -40,7 +41,10 @@ async function readConfig(file: string): Promise<{ text: string } | { problem: s
   }
 }
 
-/** The settings of the configuration file `file`, parsed as JSON and checked. */
+/**
+ * The settings of the configuration file `file`, parsed as JSON and checked; a relative path in it
+ * counts from the file's folder, as `file` names it, without following a link.
+ */
 export async function settingsFromFile(file: string): Promise<SettingsLayer> {
   const read = await readConfig(file);
   if ("problem" in read) return { values: {}, problems: [{ source: file, message: read.problem }] };
@@ -50,7 +54,7 @@ export async function settingsFromFile(file: string): Promise<SettingsLayer> {
   } catch {
     return { values: {}, problems: [{ source: file, message: "The file is not valid JSON." }] };
   }
-  return settingsFromObject(parsed, file);
+  return settingsFromObject(parsed, file, dirname(resolve(file)));
 }
 
 /**
