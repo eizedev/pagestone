@@ -1,12 +1,14 @@
 // The webhooks on the REST server (#36): off by default, a server with them on and no usable key
-// does not start, the Webhook-Url header is checked before a job is created, the job's status shows
-// its webhook without the address, and the public keys are served where webhooks are on.
+// does not start, nor one without sign-in beyond loopback whose webhooks may reach any host. The
+// Webhook-Url header is checked before a job is created, the job's status shows its webhook
+// without the address, and the public keys are served where webhooks are on.
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { startServer } from "../../src/server/start.ts";
 import { endpointIdOf } from "../../src/server/webhooks/keys.ts";
 import { fakeEngine, freePort, invoice, problemOf, started, type Started } from "./helpers.ts";
@@ -78,6 +80,58 @@ test("with webhooks on and no usable key, the server does not start", async () =
 /** A server with webhooks on, signing with KEY, and `env` over that. */
 const withWebhooks = (env: NodeJS.ProcessEnv = {}) =>
   started({ PAGESTONE_WEBHOOKS_ENABLED: "true", PAGESTONE_WEBHOOKS_KEY_FILES: KEY, ...env });
+
+/** Beyond loopback, allowed without sign-in. */
+const OPEN = { PAGESTONE_SERVER_HOST: "0.0.0.0", PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true" };
+
+test("without sign-in beyond loopback, webhooks to any host do not start the server", async () => {
+  let stderr = "";
+  const code = await startServer({
+    env: {
+      PAGESTONE_SERVER_PORT: await freePort(),
+      PAGESTONE_WEBHOOKS_ENABLED: "true",
+      PAGESTONE_WEBHOOKS_KEY_FILES: KEY,
+      PAGESTONE_LOG_FORMAT: "text",
+      ...OPEN,
+    },
+    stderr: { write: (text: string) => (stderr += text) },
+    engine: fakeEngine(),
+  });
+  // a server that started anyway must not outlive the test
+  if (typeof code !== "number") await code.close();
+  assert.equal(code, 2);
+  assert.match(
+    stderr,
+    /The server does not start: webhooks are on without sign-in, and 0\.0\.0\.0/,
+  );
+  // both ways out, each with its page
+  assert.match(
+    stderr,
+    /webhooks\.allowedHosts \(https:\/\/pagestone\.dev\/reference\/webhooks\/#settings\)/,
+  );
+  assert.match(
+    stderr,
+    /auth\.tokens or auth\.issuers \(https:\/\/pagestone\.dev\/reference\/tokens\/\)/,
+  );
+});
+
+test("with a list of hosts, with sign-in or on loopback, webhooks start as before", async () => {
+  const config = join(dir, "tokens.json");
+  const sha256 = tokenHash(newToken()).toString("base64url");
+  writeFileSync(
+    config,
+    JSON.stringify({ auth: { tokens: [{ name: "app", sha256, scopes: ["render"] }] } }),
+  );
+  for (const env of [
+    { ...OPEN, PAGESTONE_WEBHOOKS_ALLOWED_HOSTS: "hooks.example.com" },
+    { PAGESTONE_SERVER_HOST: "0.0.0.0", PAGESTONE_CONFIG: config },
+    { PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true" },
+  ]) {
+    const running = await withWebhooks(env);
+    await running.server.close();
+    assert.match(running.stderr, /"webhooks":"on"/);
+  }
+});
 
 test("serves the public keys, open to every caller, and lists them", async () => {
   const running = await withWebhooks();
