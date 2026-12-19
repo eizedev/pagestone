@@ -82,13 +82,17 @@ test("a store without jobs.dir removes the folders of servers that were killed",
       ],
       { env: { ...process.env, TMPDIR: temp }, stdio: ["ignore", "pipe", "inherit"] },
     );
-    const [said] = (await once(child.stdout, "data")) as [Buffer];
+    const [said] = (await Promise.race([
+      once(child.stdout, "data"),
+      once(child, "exit").then(() => assert.fail("the process ended before it opened a store")),
+    ])) as [Buffer];
     const killed = said.toString().trim();
     child.kill("SIGKILL");
     await once(child, "exit");
     // the control: the killed server left its folder with the PDF
     assert.deepEqual(readdirSync(killed), ["AAAAAAAAAAAAAAAAAAAAAA.pdf"]);
-    // the folder of a server that runs, the parent of this test, stays
+    // the folder of a server that runs, the parent of this test, stays; this test's own process
+    // id would not do, as a folder with it that this process did not make is left behind
     const running = join(temp, `${folderStart("report-jobs")}${String(process.ppid)}-AbCdEf`);
     mkdirSync(running);
 

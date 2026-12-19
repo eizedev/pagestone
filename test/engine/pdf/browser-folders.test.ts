@@ -251,9 +251,8 @@ test("a folder that may be in use, or is not the engine's, stays", async () => {
   const before = readdirSync(temp);
   const dead = await endedProcess();
   const kept = [
-    // a process that runs, and this one
+    // a process that runs
     folderOf(process.ppid),
-    folderOf(process.pid),
     // a process of another host that shares the temporary folder
     folderOf(dead, "another.host"),
     // another program's folder
@@ -265,11 +264,16 @@ test("a folder that may be in use, or is not the engine's, stays", async () => {
   const target = join(temp, "target");
   mkdirSync(target);
   symlinkSync(target, `${folderOf(dead)}-link`);
-  const removed = folderOf(await endedProcess());
-  mkdirSync(join(removed, "profile"), { recursive: true });
+  const removed = [
+    folderOf(await endedProcess()),
+    // this process's id, but not made by it: as a restarted container's process 1 finds the folder
+    // of the one before it
+    folderOf(process.pid),
+  ];
+  for (const folder of removed) mkdirSync(join(folder, "profile"), { recursive: true });
 
   await removeLeftFolders("print-browser");
   const left = readdirSync(temp).filter((name) => !before.includes(name));
-  assert.ok(!left.includes(removed.slice(temp.length + 1)));
+  for (const folder of removed) assert.ok(!left.includes(folder.slice(temp.length + 1)), folder);
   assert.equal(left.length, kept.length + 3);
 });

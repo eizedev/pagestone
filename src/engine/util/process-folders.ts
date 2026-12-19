@@ -24,6 +24,12 @@ export type FolderKind = "print-browser" | "report-jobs";
 export const folderStart = (kind: FolderKind, host = hostname()): string =>
   `${kind}-${host.replace(/[^A-Za-z0-9.]/g, "_")}-`;
 
+/**
+ * The folders this process made. A folder named after this process's id that it did not make is
+ * left behind too: a restarted container's server is often process 1 again, on the same host.
+ */
+const made = new Set<string>();
+
 /** Whether the process `pid` runs: it may run as another user, which only denies the signal. */
 function runs(pid: number): boolean {
   try {
@@ -42,7 +48,8 @@ async function leftBehind(kind: FolderKind, parent: string, name: string): Promi
   const start = folderStart(kind);
   const pid = /^(\d+)-/.exec(name.slice(start.length))?.[1];
   if (!name.startsWith(start) || pid === undefined) return false;
-  if (Number(pid) === process.pid || runs(Number(pid))) return false;
+  if (made.has(join(parent, name))) return false;
+  if (Number(pid) !== process.pid && runs(Number(pid))) return false;
   const stats = await lstat(join(parent, name));
   return stats.isDirectory() && (process.getuid === undefined || stats.uid === process.getuid());
 }
@@ -59,11 +66,14 @@ export async function removeLeftFolders(kind: FolderKind): Promise<void> {
 }
 
 /** A fresh folder of `kind` for this process; mkdtemp makes it with mode 0700. */
-export function createProcessFolder(kind: FolderKind): Promise<string> {
-  return mkdtemp(join(tmpdir(), `${folderStart(kind)}${String(process.pid)}-`));
+export async function createProcessFolder(kind: FolderKind): Promise<string> {
+  const path = await mkdtemp(join(tmpdir(), `${folderStart(kind)}${String(process.pid)}-`));
+  made.add(path);
+  return path;
 }
 
 /** Removes a folder; a file another process still holds is tried again a few times. */
 export async function removeFolder(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true, maxRetries: 3 }).catch(() => undefined);
+  made.delete(path);
 }

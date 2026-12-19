@@ -12,7 +12,11 @@ import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "no
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import type { RenderRequest, RenderWarning } from "../../engine/index.ts";
-import { createProcessFolder, removeLeftFolders } from "../../engine/util/process-folders.ts";
+import {
+  createProcessFolder,
+  removeFolder,
+  removeLeftFolders,
+} from "../../engine/util/process-folders.ts";
 import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
@@ -246,7 +250,7 @@ export class FolderStore implements JobStore {
   async close(): Promise<void> {
     if (this.#own) {
       this.#records.clear();
-      await rm(this.dir, { recursive: true, force: true });
+      await removeFolder(this.dir);
     } else if (this.#claimed) {
       await this.#clear();
     }
