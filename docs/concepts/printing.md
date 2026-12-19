@@ -54,6 +54,12 @@ namespaces must be allowed in each of these places:
 test a host before the first report. Running Chromium without its sandbox is not an option
 ([decision 0008](../decisions/0008-sandbox-levels.md)).
 
+An installed browser that does not start for another reason fails with the code `launch`. On
+Linux, that is often a missing system library: the message names it, and its link goes to
+[the list of libraries](../reference/cli.md#libraries-on-linux). A start that takes longer than
+`limits.browserStartMs` fails with `launch` too
+([the time limit](index.md#the-time-limit-of-a-render)).
+
 Chromium gets only a short list of environment variables: those for its fonts, `SystemRoot` on
 Windows, and a temporary folder of its own.
 [`browser-environment.ts`](https://github.com/eizedev/pagestone/blob/main/src/engine/pdf/chromium/browser-environment.ts)

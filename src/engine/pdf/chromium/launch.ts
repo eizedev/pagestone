@@ -180,6 +180,35 @@ const NO_SANDBOX =
   /Chromium sandboxing failed!|No usable sandbox!|The setuid sandbox is not running as root|Failed to move to new namespace|Cannot chroot into \/proc\/ directory/;
 
 /**
+ * The library the dynamic loader of Linux did not find when it started Chromium, in the browser's
+ * log that Playwright passes on: "error while loading shared libraries: libnspr4.so: cannot open
+ * shared object file". The loader names only the first one it misses.
+ */
+const MISSING_LIBRARY =
+  /error while loading shared libraries: ([\w.+-]+): cannot open shared object file/;
+
+/** The page that lists the system libraries the browser needs on Linux. */
+const LIBRARIES_PAGE = "reference/cli/#libraries-on-linux";
+
+/**
+ * The error of an installed browser that did not start, with the library it misses and the page
+ * of the list where its log names one.
+ */
+function launchFailure(error: unknown): PdfEngineError {
+  const library = error instanceof Error ? MISSING_LIBRARY.exec(error.message)?.[1] : undefined;
+  if (library === undefined) {
+    return new PdfEngineError("launch", "Chromium is installed, but did not start.", {
+      cause: error,
+    });
+  }
+  return new PdfEngineError(
+    "launch",
+    `Chromium is installed, but did not start: the system library ${library} is missing, and perhaps others. Install the system libraries the print browser needs on Linux.`,
+    { cause: error, docsPage: LIBRARIES_PAGE },
+  );
+}
+
+/**
  * The error of a browser that did not start. A browser that is not installed, and a missing
  * sandbox, get their own codes: installing the browser helps only the first, and only the host
  * can help the second.
@@ -196,9 +225,7 @@ function launchError(error: unknown): PdfEngineError {
       { cause: error },
     );
   }
-  return new PdfEngineError("launch", "Chromium is installed, but did not start.", {
-    cause: error,
-  });
+  return launchFailure(error);
 }
 
 /**

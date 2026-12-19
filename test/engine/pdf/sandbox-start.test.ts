@@ -1,7 +1,7 @@
 // A host that does not let Chromium set up its sandbox: a browser that ends with one of Chromium's
 // sandbox failures fails with the code `sandbox`, whose answer links the sandbox section and gives
-// no install hint, and any other failure stays `launch`. The browser is a script that writes
-// Chromium's words, so the error comes from Playwright's own launch.
+// no install hint, and any other failure stays `launch`; a missing system library is named. The
+// browser is a script that writes Chromium's words, so the error comes from Playwright's own launch.
 // first, so Playwright looks in the folder Pagestone chooses (decision 0007)
 import "../../../src/engine/pdf/chromium/browsers-folder.ts";
 import assert from "node:assert/strict";
@@ -68,8 +68,32 @@ test("each failure of the setuid helper fails with sandbox too", async () => {
   }
 });
 
-test("any other failure to start stays launch", async () => {
+test("any other failure to start stays launch, and links the printing page", async () => {
   const engine = engineWithLog("[FATAL:gpu_init.cc(1)] Something else went wrong.");
-  await rejectsWith(engine.start(), "launch");
+  const error = await engine.start().then(
+    () => assert.fail("the browser started"),
+    (reason: unknown) => reason,
+  );
   await engine.close();
+  const problem = describeError(error);
+  assert.equal(problem?.code, "launch");
+  assert.match(problem.docs ?? "", /\/concepts\/printing\/$/);
+});
+
+test("a missing system library stays launch, is named, and links the list of libraries", async () => {
+  for (const library of ["libnspr4.so", "libatk-1.0.so.0"]) {
+    // the words of Linux's dynamic loader, as on Debian slim without the browser's libraries
+    const engine = engineWithLog(
+      `/home/me/.cache/pagestone/browsers/chromium_headless_shell-1/chrome-headless-shell: error while loading shared libraries: ${library}: cannot open shared object file: No such file or directory`,
+    );
+    const error = await engine.start().then(
+      () => assert.fail("the browser started"),
+      (reason: unknown) => reason,
+    );
+    await engine.close();
+    const problem = describeError(error);
+    assert.equal(problem?.code, "launch");
+    assert.ok(problem.message.includes(` ${library} `), problem.message);
+    assert.match(problem.docs ?? "", /\/reference\/cli\/#libraries-on-linux$/);
+  }
 });

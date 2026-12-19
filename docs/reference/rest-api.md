@@ -23,6 +23,8 @@ npx pagestone install-browser
 npx pagestone-server
 ```
 
+On Linux, the browser also needs some [system libraries](cli.md#libraries-on-linux).
+
 It takes no arguments but `--help`, which prints its usage, and `--version`, which prints its
 version, each without starting it. Any other argument stops it with exit code 2 and says so,
 rather than start a server that ignores the argument. The [configuration](configuration.md) sets
