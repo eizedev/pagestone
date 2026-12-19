@@ -148,14 +148,14 @@ Node.js itself, without a body. `HEAD` answers 405 on every route, so health pro
   [request schema](schemas.md) describes it, data sets inline in `content`.
 - **Multipart**, with `Content-Type: multipart/form-data`: the request as JSON in a part named
   `request`, and the content of each data set without `content` in a part named after it
-  ([data](../concepts/data.md)). A name may have only one part, and a data set named `request`
-  sends its content inline. A body has at most 51 parts, the request and one for each of the 50
-  data sets a request may have; the server counts them before it reads any. A part sent as text, without a file name, must be UTF-8 and hold no
-  replacement character (U+FFFD), or the answer is 400 `request-syntax`: the server cannot tell the
-  two apart. Send such data, and the request too if it must, as a file part, which the data's own
-  check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the
-  code `content` for a part whose name the request does not have, and for a data set without
-  content or part.
+  ([data](../concepts/data.md)). A name may have only one part, and a data set named `request` sends
+  its content inline. A body has at most one part more than the [data sets](schemas.md#limits) a
+  request may have, 51; the server counts them before it reads any. A part sent as text, without a
+  file name, must be UTF-8 and hold no replacement character (U+FFFD), or the answer is 400
+  `request-syntax`: the server cannot tell the two apart. Send such data, and the request too if it
+  must, as a file part, which the data's own check reads ([data](../concepts/data.md#errors)).
+  `/v1/render` answers 422 with the code `content` for a part whose name the request does not have,
+  and for a data set without content or part.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/render --output report.pdf

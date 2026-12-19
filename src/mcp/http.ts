@@ -19,6 +19,7 @@ export const ENVELOPE_BYTES = 64 * 1024;
 /**
  * Room for the levels and values of the JSON-RPC envelope around a request: the request sits in
  * params.arguments.request, three levels down, next to a few fields such as the method and _meta.
+ * A batch of calls, which MCP no longer has, would count as one document.
  */
 export const ENVELOPE: Envelope = { depth: 3, values: 32 };
 

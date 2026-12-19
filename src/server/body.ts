@@ -4,6 +4,7 @@
 // over the limit is refused unread; a body without one is counted as it arrives. Images stay
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
+import { MIMEType } from "node:util";
 import { parseRequest, SCHEMA_LIMITS, type RenderRequest } from "../engine/index.ts";
 import { HttpProblem } from "./problem.ts";
 
@@ -122,14 +123,29 @@ function formOf(contentType: string | undefined): Form {
 /** The most parts a multipart body may have: the request and one for each data set it may hold. */
 const MOST_PARTS = SCHEMA_LIMITS.dataSets + 1;
 
+/** The problem of a multipart body the server cannot read. */
+const unreadableForm = () =>
+  syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
+
+/**
+ * The boundary of the Content-Type `contentType`, read as a MIME type the way the form reader
+ * reads it, quoted parameters and all, so the parts counted are the parts it would build.
+ */
+function boundaryOf(contentType: string): string | undefined {
+  try {
+    return new MIMEType(contentType).params.get("boundary") ?? undefined;
+  } catch {
+    throw unreadableForm();
+  }
+}
+
 /**
  * The delimiters of the multipart body `bytes` with the Content-Type `contentType`, counted as
  * far as `most`: each line that starts with "--" and the boundary. Without a boundary none are
  * counted, and reading the body fails as it would.
  */
 function delimiters(bytes: Uint8Array, contentType: string, most: number): number {
-  const boundary = /;\s*boundary=(?:"([^"]+)"|([^;\s]+))/iu.exec(contentType);
-  const name = boundary?.[1] ?? boundary?.[2];
+  const name = boundaryOf(contentType);
   if (name === undefined) return 0;
   const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const line = Buffer.from(`\r\n--${name}`);
@@ -164,7 +180,7 @@ async function partsOf(
       body: bytes,
     }).formData();
   } catch {
-    throw syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
+    throw unreadableForm();
   }
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
