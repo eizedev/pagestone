@@ -14,9 +14,9 @@ Source: the pull request that builds it, on the print browser of an npm install.
 
 0006 makes `pagestone install-browser` the one way to install the print browser of an npm install.
 Each Pagestone release pins a Playwright version, and each Playwright version names its own build
-of Chrome Headless Shell. After `npm update`, the new build is missing, and the next render failed
-with the code `launch` and a message that did not tell a missing browser from an outdated one.
-Nothing said so before. The command also installed into Playwright's shared folder with
+of Chrome Headless Shell. After `npm update`, the new build was missing. Nothing said so until the
+next render failed with the code `launch`, and its message did not tell a missing browser from an
+outdated one. The command also installed into Playwright's shared folder with
 `--no-remove`, so the old builds stayed there for good, and Pagestone could not clean up without
 touching other tools' browsers.
 

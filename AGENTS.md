@@ -82,8 +82,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   launch with its sandbox and background-service check, the print page, the page that draws Mermaid
   diagrams and the shared browser ([printing](docs/concepts/printing.md),
   [diagrams](docs/concepts/diagrams.md)). It also holds the print browser's folder and its
-  install. `finish/` checks every finished PDF and sets its metadata, with pdf-lib; `finished-engine.ts` wraps each engine in it, so no PDF leaves without the
-  check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
+  install. `finish/` checks every finished PDF and sets its metadata, with pdf-lib;
+  `finished-engine.ts` wraps each engine in it, so no PDF leaves without the check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
   `src/engine/diagram/` holds the diagram block and its limits; `src/engine/svg/` the one check of
   every SVG, charts included, with its limits and drawing cost ([SVG check](docs/concepts/svg.md)).
 - `src/engine/templates/` - the template pipeline: the operator's templates by name (`catalogue.ts`)
