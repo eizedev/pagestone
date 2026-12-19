@@ -159,9 +159,10 @@ Sandbox level: full (browser.sandbox)
 [Which layers run](../concepts/printing.md#which-layers-run) explains each value. A line starting
 with `Warning:` follows when the level cannot vouch for the layers
 ([the sandbox level](../concepts/printing.md#the-sandbox-level)). At `full`, that is when they could
-not be read. At `setuid`, it is when the browser runs, or may run, without the seccomp-bpf filter. `render` and `mcp` write the same
-warning to standard error when the browser starts, once for each different warning. Only `--check`
-needs the settings to be right: after an install, a wrong setting gives the line
+not be read. At `setuid`, it is when the browser runs, or may run, without the seccomp-bpf filter.
+`render` and `mcp` write the same warning to standard error when the browser starts, once for each
+different warning. Only `--check` needs the settings to be right: after an install, a wrong setting
+gives the line
 `Sandbox: not checked, a setting is wrong (validate names it)`.
 `--check` first shows the build, the folder and whether the build is installed. If
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits

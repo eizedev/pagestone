@@ -46,6 +46,7 @@ function procOf(
   const all: Record<string, string | null | undefined> = {
     [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
     [`/proc/${String(BROWSER)}/uid_map`]: INITIAL_MAP,
+    "/proc/self/uid_map": INITIAL_MAP,
     [`/proc/${String(BROWSER)}/cmdline`]: `${PROGRAM}\0--headless\0--enable-automation\0`,
     [`/proc/${String(BROWSER)}/exe`]: PROGRAM,
     ...files,
@@ -57,7 +58,7 @@ function procOf(
   return {
     platform,
     read: file,
-    readLink: file,
+    readLink: async (path) => (await file(path)) ?? undefined,
     setuidRoot: (path) => Promise.resolve(helper && path === HELPER),
   };
 }
@@ -95,6 +96,7 @@ suite("a kernel without user namespaces", () => {
     const without = {
       [`/proc/${String(BROWSER)}/status`]: status(undefined, String(BROWSER)),
       [`/proc/${String(BROWSER)}/uid_map`]: undefined,
+      "/proc/self/uid_map": undefined,
       [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
     };
     assert.equal(await layersFrom(PROCESSES, procOf(without)), "setuid");
@@ -114,6 +116,23 @@ suite("a kernel without user namespaces", () => {
       [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`),
     });
     assert.equal(await layersFrom(PROCESSES, filtered), "setuid+seccomp");
+    // a renderer in the browser's PID namespace has no sandbox of the helper's
+    const samePids = procOf({
+      ...without,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, String(RENDERER)),
+    });
+    assert.equal(await layersFrom(PROCESSES, samePids), "unknown");
+  });
+});
+
+suite("a uid_map that is gone or cannot be read", () => {
+  test("processes that end during the reading are not taken for a kernel without them", async () => {
+    // their uid_map is gone, but Pagestone's own process still has one
+    const proc = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "unknown");
   });
 
   test("a uid_map that cannot be read is not one that does not exist", async () => {

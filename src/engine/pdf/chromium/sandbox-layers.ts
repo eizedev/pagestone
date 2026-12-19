@@ -9,10 +9,12 @@
 //   proxy: the namespace's link in /proc cannot be read, since Chromium makes a renderer
 //   non-dumpable. Two namespaces with the same map count as one, which ends in unknown.
 // - the setuid helper shows in a longer NSpid, a PID namespace in the browser's user namespace,
-//   with the helper root-owned and setuid next to the browser's program, where Chromium looks. A
-//   kernel without user namespaces has no uid_map at all (the file does not exist, which is not
-//   the same as a file that cannot be read): there the helper is the only sandbox Chromium can
-//   start with. Once the helper is read, the first layer is its, also where the filter cannot be
+//   with the helper root-owned and setuid next to the browser's program, where Chromium looks.
+// - a kernel without user namespaces has no uid_map for any process, Pagestone's own included.
+//   A file that does not exist is not one that cannot be read, which proves nothing. On such a
+//   kernel, the helper is the only sandbox Chromium can start with, so its PID namespace is enough,
+//   or, before Linux 4.1, which has no NSpid, nothing more.
+// - once the helper is read, the first layer is its: `setuid+unknown` where the filter cannot be
 //   told.
 // - Chromium's filter shows in a renderer filter the browser does not have: Seccomp: 2 where the
 //   browser has none, or more Seccomp_filters (Linux 5.9 and later). A container's seccomp
@@ -58,8 +60,8 @@ export interface ProcessReader {
   readonly platform: NodeJS.Platform;
   /** The text of a file under /proc: null when it does not exist, undefined when it cannot be read. */
   readonly read: (path: string) => Promise<string | null | undefined>;
-  /** The target of a link under /proc, or null or undefined when it cannot be read. */
-  readonly readLink: (path: string) => Promise<string | null | undefined>;
+  /** The target of a link under /proc, or undefined when it cannot be read. */
+  readonly readLink: (path: string) => Promise<string | undefined>;
   /** Whether the file at `path` is owned by root and setuid. */
   readonly setuidRoot: (path: string) => Promise<boolean>;
 }
@@ -145,46 +147,56 @@ function ownFilter(renderer: ProcessView, browser: ProcessView): boolean | undef
   return renderer.filters > browser.filters;
 }
 
+/** What is read once for every renderer of a browser. */
+interface Host {
+  /** Whether the setuid helper is next to the browser's program (hasHelper). */
+  readonly helper: boolean;
+  /** Whether Pagestone's own process has no uid_map, as on a kernel without user namespaces. */
+  readonly noOwnUidMap: boolean;
+}
+
 /**
- * A kernel without user namespaces has no uid_map for any process: where neither the browser's
- * nor the renderer's exists, the kernel has none.
+ * A kernel without user namespaces has no uid_map for any process. Pagestone's own is read too,
+ * so a browser and a renderer that both end during the reading are not taken for such a kernel.
  */
-const kernelWithoutUserNamespaces = (renderer: ProcessView, browser: ProcessView): boolean =>
-  renderer.uidMap === null && browser.uidMap === null;
+const kernelWithoutUserNamespaces = (renderer: ProcessView, browser: ProcessView, host: Host) =>
+  host.noOwnUidMap && renderer.uidMap === null && browser.uidMap === null;
 
 /** Whether the renderer has a user namespace of its own, or undefined when that cannot be told. */
-function ownUserNamespace(renderer: ProcessView, browser: ProcessView): boolean | undefined {
-  if (kernelWithoutUserNamespaces(renderer, browser)) return false;
+function ownUserNamespace(
+  renderer: ProcessView,
+  browser: ProcessView,
+  host: Host,
+): boolean | undefined {
+  if (kernelWithoutUserNamespaces(renderer, browser, host)) return false;
   if (typeof renderer.uidMap !== "string" || typeof browser.uidMap !== "string") return undefined;
   return renderer.uidMap !== browser.uidMap;
 }
 
 /**
- * Whether the renderer's namespaces are the setuid helper's. On a kernel without user namespaces,
- * the helper is the only way Chromium sets up its sandbox, and Chromium does not start without one
- * (launch.ts refuses every switch that turns it off): a renderer there runs under the helper. On
- * other kernels, the helper must be next to the browser and the renderer in a PID namespace of its
- * own in the browser's user namespace.
+ * Whether the renderer's namespaces are the setuid helper's: a PID namespace of its own in the
+ * browser's user namespace, with the helper next to the browser. On a kernel without user
+ * namespaces, the helper is the only way Chromium sets up its sandbox, and Chromium does not start
+ * without one (launch.ts refuses every switch that turns it off): there the PID namespace is
+ * enough, and before Linux 4.1, which shows no NSpid, nothing more is asked.
  */
-function underHelper(renderer: ProcessView, browser: ProcessView, helper: boolean): boolean {
-  if (kernelWithoutUserNamespaces(renderer, browser)) return true;
-  const ownPids =
-    renderer.pidDepth !== undefined &&
-    browser.pidDepth !== undefined &&
-    renderer.pidDepth > browser.pidDepth;
-  return helper && ownPids;
+function underHelper(renderer: ProcessView, browser: ProcessView, host: Host): boolean {
+  const depths = renderer.pidDepth !== undefined && browser.pidDepth !== undefined;
+  const ownPids = depths && (renderer.pidDepth ?? 0) > (browser.pidDepth ?? 0);
+  if (kernelWithoutUserNamespaces(renderer, browser, host)) return ownPids || !depths;
+  return host.helper && ownPids;
 }
 
 /** The layers of one renderer, read against the browser that started it. */
-function layersOf(renderer: ProcessView, browser: ProcessView, helper: boolean): SandboxLayers {
-  const userNamespace = ownUserNamespace(renderer, browser);
+function layersOf(renderer: ProcessView, browser: ProcessView, host: Host): SandboxLayers {
+  const userNamespace = ownUserNamespace(renderer, browser, host);
   if (userNamespace === undefined) return "unknown";
   const own = ownFilter(renderer, browser);
   if (userNamespace) {
     if (own === undefined) return "unknown";
     return own ? "namespaces+seccomp" : "namespaces";
   }
-  if (!underHelper(renderer, browser, helper)) return "unknown";
+  if (!underHelper(renderer, browser, host)) return "unknown";
   // the first layer is read as the helper's, whatever can be told of the filter
   if (own === undefined) return "setuid+unknown";
   return own ? "setuid+seccomp" : "setuid";
@@ -207,11 +219,14 @@ export async function layersFrom(
   if (browserPid === undefined || rendererPids.length === 0) return "unknown";
   const browser = await viewOf(browserPid, reader);
   if (browser === undefined) return "unknown";
-  const helper = await hasHelper(browserPid, reader);
+  const host: Host = {
+    helper: await hasHelper(browserPid, reader),
+    noOwnUidMap: (await reader.read("/proc/self/uid_map")) === null,
+  };
   const found = new Set<SandboxLayers>();
   for (const pid of rendererPids) {
     const renderer = await viewOf(pid, reader);
-    found.add(renderer === undefined ? "unknown" : layersOf(renderer, browser, helper));
+    found.add(renderer === undefined ? "unknown" : layersOf(renderer, browser, host));
   }
   const [only] = found;
   return found.size === 1 && only !== undefined ? only : "unknown";

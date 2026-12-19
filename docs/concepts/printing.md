@@ -83,17 +83,19 @@ files of that page's process in `/proc`, against the browser's own:
 | `unknown` | anything Pagestone cannot read or prove, see below |
 
 The page runs in the `setuid` helper's namespaces when it has a PID namespace of its own in the
-browser's user namespace, and the helper is next to the browser. On a kernel without user
-namespaces, which has no `uid_map` for any process, the helper is the only sandbox Chromium starts
-with, so a page there always runs in its namespaces. A `uid_map` that exists but cannot be read
-proves nothing.
+browser's user namespace, and the helper is next to the browser. A kernel without user namespaces
+has no `uid_map` for any process, Pagestone's own included. There the helper is the only sandbox
+Chromium starts with, so the page's PID namespace of its own is enough. A `uid_map` that exists but
+cannot be read proves nothing.
 
 A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the browser has none,
 or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
 profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
 filters, the filter cannot be told. With a user namespace, the value there is `unknown`; with the
 `setuid` helper, it is `setuid+unknown`. Pages whose processes disagree are `unknown` too, and
-so is a kernel before Linux 4.1 with user namespaces, which has no `NSpid`. Pagestone never reports more layers than it read.
+so is a kernel before Linux 4.1 with user namespaces, which has no `NSpid`.
+
+Pagestone never reports more layers than it read.
 
 `pagestone install-browser --check` shows the value, and so does the server's `ready` line
 ([events](../reference/operations.md#events)). Pagestone reads them at each start of the browser
