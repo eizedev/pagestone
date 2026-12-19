@@ -21,8 +21,10 @@ npx pagestone install-browser
 npx pagestone-server
 ```
 
-It takes no arguments. The [configuration](configuration.md) sets everything: the file
-`PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, which win.
+It takes no arguments but `--help`, which prints its usage, and `--version`, which prints its
+version, each without starting it. Any other argument stops it with exit code 2 and says so,
+rather than start a server that ignores the argument. The [configuration](configuration.md) sets
+everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, which win.
 
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
   ([checked before the start](configuration.md#checked-before-the-start)), as does a wrong
