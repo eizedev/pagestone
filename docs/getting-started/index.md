@@ -5,10 +5,10 @@ description: How to install Pagestone and print a first PDF, how it reports prob
 
 # Getting started
 
-Pagestone has no release yet, so it is built from the repository for now. The first release, 0.1.0,
-comes as the npm package `pagestone` and a container image, on Node.js 24.15 or later.
+Pagestone has no release yet, so for now you build it from the repository. The first release,
+0.1.0, will be the npm package `pagestone` and a container image, on Node.js 24.15 or later.
 
-Each way in ends with a first PDF:
+Each of these guides ends with a first PDF:
 
 - the [quick start](quick-start.md): the [command line](quick-start.md#command-line) for scripts
   and CI, the [REST service](quick-start.md#rest) for applications, and
@@ -16,10 +16,14 @@ Each way in ends with a first PDF:
 - the [container image](container.md), for operators, and an untested [Kubernetes](kubernetes.md)
   example
 
+[Pagestone in a chain](../concepts/chain.md) follows one document from another tool to your own
+PDF, with an AI client or a script.
+
 ## How Pagestone reports problems
 
-Pagestone prints where it can. What prints but looks poor, such as a chart that had to skip axis
-labels, comes as a warning beside the PDF. Only what cannot print as sent fails, with a code. The
+Pagestone prints whatever it can. When something prints but looks poor, such as a chart that had
+to skip axis labels, you get a warning with the PDF. A render fails, with a code, only when the
+request cannot print as sent. The
 [problems](../reference/problems.md) page lists every code with what to do, and
 `pagestone explain <code>` prints the same.
 
@@ -35,7 +39,7 @@ labels, comes as a warning beside the PDF. Only what cannot print as sent fails,
 
 ## What it takes on disk
 
-Measured with the package as it builds today, installed with `npm install --omit=dev` on macOS
+Measured on the package as it builds today, installed with `npm install --omit=dev` on macOS
 arm64. The sizes change with each release and differ a little on other systems.
 
 | Part | About |
@@ -45,6 +49,6 @@ arm64. The sizes change with each release and differ a little on other systems.
 | Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
 | the [container image](container.md), its files counted inside it | 529 MiB on amd64, 551 MiB on arm64 |
 
-Mermaid's browser build and ECharts' build come inside the package, so installing it pulls in
-neither Mermaid nor ECharts.
+The package carries its own builds of Mermaid and ECharts, so it does not install either as a
+dependency.
 The image's size is measured by CI's `image` job on Linux.

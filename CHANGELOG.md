@@ -8,6 +8,16 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
+  every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
+  `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and
+  what sign-in changes, route by route.
+- The operator's setting `render.namesInProblems` is off by default. With it on, a problem names
+  the columns and the data set it is about at the end of its message, such as
+  `Column "Umsatz", data set "sales".` Names only, never a value of the data. The names then also reach every
+  answer, a job's status and the command line's standard error, but not the server's own log
+  lines
+  ([#474](https://github.com/eizedev/pagestone/issues/474)).
 - Line and bar charts take a title per axis, `valueAxis.title` and `categoryAxis.title`, such as
   Downtime (min): the title names what an axis counts and its unit. The value axis's title stands
   level above it, the category axis's centred below its labels
@@ -226,6 +236,11 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+  It mounts the folder of report files that `PAGESTONE_REPORTS` names, requests with their data,
+  read-only as `/reports` ([#449](https://github.com/eizedev/pagestone/issues/449)).
+- A page, [Pagestone in a chain](https://pagestone.dev/concepts/chain/). It follows a supplier's
+  PDF through an AI client or an extraction tool to your own PDF, over MCP or REST. It has a diagram
+  and a request that renders as written ([#481](https://github.com/eizedev/pagestone/issues/481)).
 - A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
   from the command line, the REST service and an MCP client, and a quick start in the README
   ([#448](https://github.com/eizedev/pagestone/issues/448)).
@@ -505,6 +520,15 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The npm package ships its JavaScript modules without type declarations (`.d.ts`): no `types`
+  field names them, and the modules inside the package are no public interface
+  ([#476](https://github.com/eizedev/pagestone/issues/476)).
+- The `documentation` template no longer starts each section on a new page. The report's new
+  `newPagePerSection` does that in every template, and leaves no page empty after a section that
+  ends with a page break or a cover. A `pagebreak` block still ends a page anywhere ([#446](https://github.com/eizedev/pagestone/issues/446)).
+- In the built-in templates, the headings of a text block print below the section's title: `#`
+  and `##` in the size of a level 3 heading, deeper ones in the body's size. A table in a text
+  block looks like a table block, and a code block stands on `color.surface.subtle` ([#446](https://github.com/eizedev/pagestone/issues/446)).
 - The MCP tools name a job `jobId` everywhere: `start_job` and `get_job` return the job's status
   with `jobId` instead of `id`, and `cancel_job` returns `{ "jobId", "done" }`, as
   `render_report` and the job tools' argument already named it. Over stdio, the server's
@@ -536,6 +560,32 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
+  refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
+  their size to the renderer, which checks the operator's limit and refuses a larger one with
+  `block-too-large`. A cover's logo over about 384 KiB was refused before the schema as well
+  ([#486](https://github.com/eizedev/pagestone/issues/486)).
+- A request's nesting and number of values are counted on its text before it is parsed. A multipart
+  body's parts and their headers are counted before they are read, and its boundary has at most 70
+  characters. Some bodies held the server for seconds: megabytes of brackets, a million tiny parts
+  or header lines, or a boundary of thousands of characters. They are now refused at once with
+  `request-invalid` or `request-syntax`.
+- A cover in a later section no longer leaves an empty page after it: the space before the
+  section pushed the cover, a page high, over its page ([#446](https://github.com/eizedev/pagestone/issues/446)).
+- The server took Node.js's defaults for how long a caller may take to send a request, and held
+  any number of connections. A caller could hold connections open by sending slowly or opening
+  many. It now answers 408 to headers that take longer than `server.headersTimeoutMs` (15 s) and
+  to a request that takes longer than `server.requestTimeoutMs` (120 s). It holds at most
+  `server.maxConnections` (1024) connections, and the log says when it closes new ones
+  ([connections](https://pagestone.dev/reference/rest-api/#connections)).
+- A server without `jobs.dir` that was killed, such as by an out-of-memory kill, left its jobs'
+  folder with their PDFs in the system's temporary folder. The next server on the host now removes
+  the folders of servers that no longer run, as the browsers' folders already were. The folder is
+  named `report-jobs-<host>-<process id>-<random>`.
+- `POST /v1/jobs` refuses a new job past a limit of the jobs with 429 before it reads the body,
+  as `/v1/render` does. A job whose body is still being read counts as a waiting job, and the
+  server reads at most as many job bodies at once as it renders and lets wait. Before, many large
+  job requests at once were all read into memory before any limit applied.
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
   ([#466](https://github.com/eizedev/pagestone/issues/466)).

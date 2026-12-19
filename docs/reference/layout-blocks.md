@@ -70,7 +70,7 @@ A chart also needs room for what it shows:
 - a gauge its value between the arc's ends
 
 On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a
-bar chart a half, and a table of six columns no half.
+bar chart a half, and a table of six columns does not fit a half.
 
 ## Page break
 
@@ -78,7 +78,13 @@ bar chart a half, and a table of six columns no half.
 { "type": "pagebreak" }
 ```
 
-The next block starts on a new page. A page break has no fields besides `type`.
+The next block starts on a new page, even with half a page left: put one at the end of a chapter,
+and the next one starts the page. A page break has no fields besides `type`, and works in every
+template, in a section or between sections.
+
+To start every section on a new page, set the report's `newPagePerSection` to `true` instead of a
+page break per section ([report](schemas.md#the-report)). A section that ends with a page break or a
+cover gets no second one, so no page stays empty.
 
 ## Cover
 

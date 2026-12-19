@@ -46,7 +46,7 @@ It also answers 503 while the browser has work that ran past its time limit
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and once the
 server shuts down. A browser that does not start stops the server with exit code 1
 ([printing](../concepts/printing.md)).
-The server logs to standard error: a line when it starts, is ready and stops, one per request but
+The server logs to standard error: a line when it starts, is ready and stops, one per request except
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
@@ -67,12 +67,7 @@ needs a token, on loopback too, and `server.allowUnauthenticated` changes nothin
 
 **Without sign-in**, anyone who reaches the server can render with its time and memory. So it
 listens on loopback by default, and refuses to start on any other address unless
-`server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
-to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
-name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
-that signs callers in, or on a network only trusted callers reach. Even on loopback, every
-program on the same machine can send it requests and make it render; a web page open in a browser
-there cannot ([Host and Origin](#host-and-origin)).
+`server.allowUnauthenticated` is `true` ([running without sign-in](#running-without-sign-in)).
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
@@ -82,6 +77,51 @@ names it in the links it returns, in its [start page](mcp.md#the-start-page), in
 `Location` and in the redirects of `/mcp` and of the docs. Its host passes the
 [Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
 with `proxy_set_header Host $host`, not its own name for the server.
+
+### Running without sign-in { #running-without-sign-in }
+
+The server runs without sign-in when the configuration sets neither `auth.tokens` nor
+`auth.issuers`. On loopback, its default address, that needs no further setting. Loopback is
+`localhost`, an address from `127.0.0.1` to `127.255.255.255` written in full, `::1` and
+`::ffff:127.0.0.1`. Every other address or host name, `0.0.0.0` too, counts as beyond it. There the
+server starts only when `server.allowUnauthenticated` is `true` (the variable
+`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`). It then writes a `no_sign_in` line at `warn` at every
+start, and its `started` line says `auth` `none` ([events](operations.md#events)). Set
+`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only trusted callers reach. Even on loopback,
+every program on the same machine can send the server requests and make it render. A web page
+open in a browser there cannot ([Host and Origin](#host-and-origin)).
+
+Without sign-in, the server knows callers only by their address, and a job only by its id:
+
+- **A job's id is its only secret.** Whoever has it can read the job's status, fetch its PDF and
+  cancel it until it expires. The id is 128 random bits. Treat a job's address, its webhook message
+  and the log lines that name it as you treat the PDF.
+- **One caller can use up the limits of all.** `jobs.maxPerOwner` and `jobs.maxLinkedPerOwner`
+  count the jobs of all callers together, so the others get 429 until that caller's jobs end.
+- **Behind a proxy, all callers share one address.** The server tells callers apart only by their
+  address, for their turns in the wait list and for `notifications/cancelled` over MCP. Behind a
+  proxy, every request comes from the proxy's address ([capacity](operations.md#capacity)).
+- **The proxy sets the limits per caller.** The server has no rate limit and no list of allowed
+  networks. Behind a proxy, rate limits and network limits belong to the proxy.
+
+With sign-in, the owner of jobs and calls is a static token, by its name, or the issuer and subject
+of an OpenID Connect access token. The table shows what that changes:
+
+| | Without sign-in | With sign-in (tokens or OpenID Connect) |
+| --- | --- | --- |
+| Render and validate | Anyone who reaches the server | A token with the scope `render` |
+| A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
+| A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
+| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)); all callers share one turn | A token with `render` can; deliveries take turns per owner |
+| [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
+| `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
+| [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
+| [Open routes](#routes), where served: `/`, `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
+| [Host and Origin](#host-and-origin), on every route but `/healthz` and `/readyz` | Checked | Checked |
+| The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
+
+A line has `address` unless `log.address` is `off`. To stop running open, set `auth.tokens` or
+`auth.issuers` ([tokens](tokens.md)).
 
 ### Host and Origin
 
@@ -108,6 +148,36 @@ address, with no wildcard; an international name is written in its `xn--` form, 
 that means all addresses, such as `0.0.0.0`, lets nothing through. The probes are left out because
 a platform's health check names the server by an address no setting knows, such as the address of
 a Kubernetes pod.
+
+## Connections
+
+Three settings keep callers from holding the server's connections. A caller could otherwise send a
+request slowly, or open many connections, until the server runs out of sockets or memory.
+
+| Setting | Default | What it protects |
+| --- | --- | --- |
+| `server.headersTimeoutMs` | 15 s | A request's headers must arrive within it. A caller that sends them a byte at a time cannot hold a connection. |
+| `server.requestTimeoutMs` | 120 s | The whole request, body included, must arrive within it. At this default, the largest body `limits.requestBytes` allows, 64 MiB, needs about 4.5 Mbit/s. |
+| `server.maxConnections` | 1024 | The server holds at most this many connections at once. It closes a new one past them at once, without an answer. |
+
+A request past either time limit gets 408 without a body, from Node.js rather than the server's
+routes, and its connection closes. The server checks once a second, so the answer may come up to a
+second late. Neither limit can be turned off. The time limits end once the request has arrived:
+the render then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be
+longer than `server.requestTimeoutMs`, since the headers are part of the request; the server does
+not start with such settings.
+
+- Raise `server.requestTimeoutMs` when callers send large bodies over slow links, or when you raise
+  `limits.requestBytes`.
+- Raise `server.maxConnections` when many callers reach the server directly rather than through a
+  proxy. Each connection takes one of the open files the system allows the process.
+- The cap counts every connection: a proxy's idle ones and the health probes too. Leave room for
+  the probes where the platform restarts the server when they fail.
+
+When the server closes new connections because it holds `server.maxConnections`, its log says so at
+`warn` ([`connections_full`](operations.md#events)): at the first one, then once a minute while
+more come. An idle connection that a caller keeps alive for its next request closes after 5 s; a
+proxy in front should close its own idle connections to the server sooner.
 
 ## Routes
 
@@ -148,13 +218,15 @@ Node.js itself, without a body. `HEAD` answers 405 on every route, so health pro
   [request schema](schemas.md) describes it, data sets inline in `content`.
 - **Multipart**, with `Content-Type: multipart/form-data`: the request as JSON in a part named
   `request`, and the content of each data set without `content` in a part named after it
-  ([data](../concepts/data.md)). A name may have only one part, and a data set named `request`
-  sends its content inline. A part sent as text, without a file name, must be UTF-8 and hold no
-  replacement character (U+FFFD), or the answer is 400 `request-syntax`: the server cannot tell the
-  two apart. Send such data, and the request too if it must, as a file part, which the data's own
-  check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the
-  code `content` for a part whose name the request does not have, and for a data set without
-  content or part.
+  ([data](../concepts/data.md)). A name may have only one part, and a data set named `request` sends
+  its content inline. A body has at most one part more than the [data sets](schemas.md#limits) a
+  request may have, 51; the server counts them before it reads any. The boundary has at most 70
+  characters, as RFC 2046 allows, and the headers of a part at most 16 KiB. A part sent as text,
+  without a file name, must be UTF-8 and hold no replacement character (U+FFFD), or the answer is
+  400 `request-syntax`: the server cannot tell the two apart. Send such data, and the request too if
+  it must, as a file part, which the data's own check reads ([data](../concepts/data.md#errors)).
+  `/v1/render` answers 422 with the code `content` for a part whose name the request does not have,
+  and for a data set without content or part.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/render --output report.pdf
@@ -212,7 +284,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 | Status | When |
 | --- | --- |
-| 400 | the body or its part `request` is not JSON in UTF-8, or the multipart cannot be read, has no part `request`, has a name twice or a part sent as text that is not UTF-8: `request-syntax`. The same for a token in the address. |
+| 400 | the body or its part `request` is not JSON in UTF-8: `request-syntax`. The same for a multipart body that cannot be read, has no part `request` or more than 51 parts. It also applies to a boundary over 70 characters, part headers over 16 KiB, a name twice, or a text part that is not UTF-8. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
 | 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on every route but the health probes, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` ([Host and Origin](#host-and-origin)) |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |
@@ -226,8 +298,9 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 ## The time limit
 
-The server runs a few renders at once, and `/v1/validate` counts as one, as many as fit in its container
-([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
+The server runs as many renders at once as fit in its container
+([capacity](operations.md#capacity)), and a check of `/v1/validate` counts as one; the others wait
+for their turn. Callers take turns, so one
 caller who sends many requests holds up no one else. A request waits and renders within
 `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
@@ -289,8 +362,9 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Instead of asking again and again, a caller can have the
-server tell it when the job is done, with a [webhook](webhooks.md). Fetching it neither keeps nor removes it. `DELETE` cancels a job
+succeeded, and 409 before that. Fetching the PDF does not remove the job or keep it longer. Instead of asking
+again and again, a caller can have the server tell it when the job is done, with a
+[webhook](webhooks.md). `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
 shortly after. On a finished job it removes the job and its PDF.
 
@@ -307,14 +381,19 @@ The [jobs' settings](configuration.md#the-jobs-settings) set the rest:
   `jobs.maxStoredBytes`. The server creates the folder with mode 0700, and refuses to start on a
   folder that others may enter, since a listing would show the job ids. A `jobs.dir` belongs to one
   server: each removes the job files it finds there once it listens. Without `jobs.dir`, the server
-  makes a new folder under the system's temporary folder at each start and removes it when it stops.
-  A server that is killed leaves it behind, with the requests of the jobs that waited. In a
-  container, give `jobs.dir` a volume of its own
-  ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
+  makes a new folder under the system's temporary folder at each start,
+  `report-jobs-<host>-<process id>-<random>`, and removes it when it stops. A server that is killed
+  leaves it behind, with its PDFs and the requests of the jobs that waited. The next server without
+  `jobs.dir` on this host removes the folders of servers that no longer run when it starts.
+  Containers that share a temporary folder need distinct host names. In a container, give
+  `jobs.dir` a volume of its own ([the jobs' folder](../getting-started/container.md#the-jobs-folder)).
 - **Limits.** `jobs.maxQueued` jobs may wait, the stored PDFs may take `jobs.maxStoredBytes`
   together, and one caller may hold `jobs.maxPerOwner` jobs, apart from the
   [linked PDFs](mcp.md#the-pdf) of its MCP calls. A finished job counts until it expires or is
-  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`.
+  removed with `DELETE`. A new job past one of them gets 429 `server-busy` with `Retry-After`,
+  before its body is read. A new job whose body is still being read counts as a waiting job. The
+  server reads as many job bodies at once as it renders and lets wait: its slots and
+  `limits.concurrency.waitList` more. Past that, a new job gets 429 too.
   `jobs-store-full` means the jobs' storage took no more. A job fails with it when its PDF would
   pass `jobs.maxStoredBytes` or cannot be written to `jobs.dir`, such as on a full disk. A new job
   whose request cannot be written there is not created. The defaults and the measurement behind them are
@@ -329,8 +408,8 @@ which it finishes first ([the time limit of a render](../concepts/index.md#the-t
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
 exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
 issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
-per caller. Without sign-in, all callers are the same one, and the job's
-id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
+per caller. Without sign-in, the job's id is its only secret
+([running without sign-in](#running-without-sign-in)).
 
 ## The schemas
 
@@ -349,7 +428,7 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
   the schemas and the OpenAPI document's reference to them then resolve on the server, so a client
   generator needs no internet for them. Only `$schema` still names the JSON Schema 2020-12
   meta-schema, which validators carry built in.
-- **Open**: the schemas need no token, also with sign-in. Like the OpenAPI document, they hold only
+- **Open**: the schemas need no token, even with sign-in. Like the OpenAPI document, they hold only
   the shape every installation shares, and editors fetch a schema by its `$id` without a token.
 - **Caching**: each answer has an `ETag` and `Cache-Control: no-cache`, so a cache keeps it and asks
   again with `If-None-Match`, which answers 304 while it is current. A schema version can still gain
@@ -372,7 +451,7 @@ An installation from npm has no docs to serve.
   never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
   list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
   where the installation has no docs.
-- **Open**: the docs need no token, also with sign-in. Like the schemas, they hold nothing of the
+- **Open**: the docs need no token, even with sign-in. Like the schemas, they hold nothing of the
   installation.
 - **Links**: every docs link of the server and the command line, in errors, in the help and in the
   OpenAPI document, starts with the branding setting `docsUrl`. For links to the copy in the image,

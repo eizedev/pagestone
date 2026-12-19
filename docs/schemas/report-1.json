@@ -389,8 +389,7 @@
               },
               "content": {
                 "type": "string",
-                "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                "maxLength": 13981016,
+                "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                 "pattern": "^[A-Za-z0-9+/]*={0,2}$"
               },
               "alt": {
@@ -418,8 +417,7 @@
               "type": { "description": "The kind of block.", "const": "svg" },
               "content": {
                 "type": "string",
-                "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                "maxLength": 2097152
+                "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
               },
               "alt": {
                 "type": "string",
@@ -1052,6 +1050,10 @@
       "const": 1
     },
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "newPagePerSection": {
+      "type": "boolean",
+      "description": "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere."
+    },
     "sections": {
       "type": "array",
       "description": "The sections, in order: at least one, at most 500.",
@@ -1456,8 +1458,7 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                        "maxLength": 13981016,
+                        "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                         "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                       },
                       "alt": {
@@ -1485,8 +1486,7 @@
                       "type": { "description": "The kind of block.", "const": "svg" },
                       "content": {
                         "type": "string",
-                        "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                        "maxLength": 2097152
+                        "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
                       },
                       "alt": {
                         "type": "string",
@@ -1918,8 +1918,7 @@
                           },
                           "content": {
                             "type": "string",
-                            "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                            "maxLength": 13981016,
+                            "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                             "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                           },
                           "alt": {

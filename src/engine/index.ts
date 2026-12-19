@@ -23,7 +23,11 @@ export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends
 export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
+export { unreadableText, type Envelope } from "./schema/text-scan.ts";
+export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
 export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
+export type { ValidateOptions } from "./schema/data-checks.ts";
+export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
@@ -172,11 +176,9 @@ export {
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
+  validateOptionsOf,
   SETTINGS,
   settingsWith,
-  UNBOUNDED,
-  VARIABLE_PREFIXES,
-  variableOf,
   type DocsSettings,
   type IntegerSetting,
   type LogSettings,
@@ -185,6 +187,7 @@ export {
   type Settings,
   type SettingValues,
 } from "./settings/settings.ts";
+export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export type { JobSettings } from "./settings/jobs.ts";
 export type { WebhookSettings } from "./settings/webhooks.ts";

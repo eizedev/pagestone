@@ -234,6 +234,24 @@
           "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
           "enum": ["on", "off"],
           "default": "on"
+        },
+        "headersTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.headersTimeoutMs; the environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 15000
+        },
+        "requestTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.requestTimeoutMs; the environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 120000
+        },
+        "maxConnections": {
+          "type": "integer",
+          "description": "The setting server.maxConnections; the environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over it.",
+          "minimum": 1,
+          "default": 1024
         }
       }
     },
@@ -473,6 +491,11 @@
           "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
           "enum": ["critical", "warning"],
           "default": "critical"
+        },
+        "namesInProblems": {
+          "type": "boolean",
+          "description": "The setting render.namesInProblems; the environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over it.",
+          "default": false
         }
       }
     }

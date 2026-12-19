@@ -10,12 +10,12 @@ it on the server with [ECharts](https://echarts.apache.org/) and places the fini
 page. The print page runs no script, so nothing is drawn there. The SVG passes the chart's profile
 of the [SVG check](svg.md#a-charts-profile) on its way.
 
-A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides
-how it looks. ECharts options, formatter functions and template strings are not part of a chart,
-and a chart block with any field it does not know is refused. The report schema also says which
-[fields](#fields) each chart type needs and takes, so validation refuses a pie with `series` at
-that field, before any data is read. Whether a column is in the data set shows when the data is
-read, as `validate` and a render read it.
+A report names what the chart shows: a chart type, a data set and its columns. Pagestone decides how
+it looks. ECharts options, formatter functions and template strings are not part of a chart, and a
+chart block with any field it does not know is refused. The report schema also says which
+[fields](#fields) each chart type needs and takes, so validation refuses a pie with `series` at that
+field, before any data is read. Whether a column exists in the data set is checked when the data is
+read, by `validate` and by a render.
 
 A column of values holds numbers. A CSV column holds text, and so does a JSON number written as a
 string, such as `"10.5"`, until the data set's [`types`](data.md#types) give the column the type
@@ -118,13 +118,13 @@ slices crowd their labels away from the slices (`pie-many-slices`): a bar chart 
 ### Gauge
 
 The value of a data set of one row, on a scale from `min` to `max`, 0 to 100 by default. `min` is
-less than `max`. The arc spans two thirds of a circle, the value prints between its ends.
+less than `max`. The arc spans two thirds of a circle, and the value prints between its ends.
 
 ### Heatmap
 
 One row of the data set per cell, with its column, its row and its value. Columns and rows come in
 the order they first appear. A cell nobody gives prints in the page colour with an outline and a
-dash, so a reader tells it from the lowest value and from the page.
+dash, so a reader can tell it apart from the lowest value and from the page.
 
 The scale has about six steps with round bounds, and each cell takes the shade of its step. A
 value on a bound belongs to the step that starts there; the highest value belongs to the last
@@ -251,6 +251,7 @@ together, each chart's counted before it is drawn. Both are part of its
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error names the block's field and, for a value from the data, its row, counted from 1:
-`Row 3: The value must be a number from ...` at `/series/1/column`, never a label, a value or a
-column from the data. A value that is no number or a missing column is a
-[block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).
+`Row 3: The value must be a number from ...` at `/series/1/column`, never a label or a value from
+the data. It names the column only with the operator's setting `render.namesInProblems`
+([names in problems](../reference/problems.md#names-in-problems)). A value that is no number or a
+missing column is a [block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).

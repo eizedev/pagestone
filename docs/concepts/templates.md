@@ -28,7 +28,7 @@ can offer its own. Pagestone brings five, each with an example request on the
 | `report-landscape` | the same on landscape pages, for wide tables and pivots |
 | `sla` | a service level report: the labels of key figures in capitals, each section title over a line |
 | `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
-| `documentation` | each section numbered and on a new page |
+| `documentation` | each section's title numbered, as a chapter |
 
 ## The page
 
@@ -112,10 +112,10 @@ too. The colour goes on the page, not the body, so the margins take it as well:
 The request's design follows the default design in the stylesheet, so each of its tokens takes the
 place of the default one.
 
-A template whose page holds more than a portrait page can raise the block limits that depend on
-the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the columns of values of a
-pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
-for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
+A template whose page holds more than a portrait page can raise the block limits that depend on the
+page, in its `blockLimits`. There is one: `pivotValueColumns`, the columns of values of a pivot, a
+whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets for the
+renders wins over the template's ([limits](limits.md#setting-the-limits)).
 
 A template whose CSS prints each row of a table at least as high as the design's tokens make it
 names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The

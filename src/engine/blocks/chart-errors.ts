@@ -1,8 +1,10 @@
 // A chart block's errors in the author's words. The chart a block builds (charts/spec.ts) has parts
 // of its own, such as `/series/0/values/2`; an error at such a part is put at the block's field
-// that holds it, such as `/series/0/column`, with the data set's row, counted from 1. Neither a
-// value nor a column name goes into the message: both can be customer data.
+// that holds it, such as `/series/0/column`, with the data set's row, counted from 1. No value goes
+// into the message, and the column's name only with render.namesInProblems (problem-names.ts):
+// both can be customer data.
 import { ChartError } from "../charts/limits.ts";
+import { nameColumns } from "../problem-names.ts";
 import type { ChartBlock } from "../schema/types.ts";
 
 /**
@@ -84,6 +86,19 @@ function placeOf(path: string, block: ChartBlock, heatmap?: HeatmapRows): Place 
   return undefined;
 }
 
+/** The column the block's `field` names, such as `/series/0/column`, or undefined for another field. */
+function columnAt(block: ChartBlock, field: string): string | undefined {
+  const series = /^\/series\/(\d+)\/column$/.exec(field)?.[1];
+  if (series !== undefined) return block.series?.[Number(series)]?.column;
+  const { category, value, x, y } = block;
+  return new Map([
+    ["/category", category],
+    ["/value", value],
+    ["/x", x],
+    ["/y", y],
+  ]).get(field);
+}
+
 /** The block's field of the chart's part at `path`, as an error or a warning there is put; else `path`. */
 export const fieldOfPart = (path: string, block: ChartBlock): string =>
   placeOf(path, block)?.field ?? path;
@@ -101,6 +116,8 @@ export function inBlockWords<T>(block: ChartBlock, draw: () => T, heatmap?: Heat
     const place = placeOf(error.path, block, heatmap);
     if (place === undefined) throw error;
     error.path = place.field;
+    const column = columnAt(block, place.field);
+    if (column !== undefined) nameColumns(error, column);
     if (error.fault !== "" && place.what !== undefined) {
       const row = place.row === undefined ? "" : `Row ${String(place.row + 1)}: `;
       error.message = `${row}${place.what} ${error.fault}`;

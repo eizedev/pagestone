@@ -23,6 +23,11 @@ export function text<const D extends string, const N extends number>(description
   return { type: "string", description, maxLength } as const;
 }
 
+/** A true or false setting. */
+export function flag<const D extends string>(description: D) {
+  return { type: "boolean", description } as const;
+}
+
 /** The `schemaVersion` of a document: one number for each version of its schema. */
 export function schemaVersion<const V extends number>(version: V) {
   return {

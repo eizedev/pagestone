@@ -14,6 +14,7 @@ import { readDataSets } from "./data/sets.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
 import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
+import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
@@ -67,6 +68,11 @@ export interface RenderOptions {
    */
   readonly failOn?: FailOn;
   /**
+   * Whether a problem names the columns and the data set it is about, as the operator's setting
+   * render.namesInProblems makes it (problem-names.ts). Default false: both can be customer data.
+   */
+  readonly namesInProblems?: boolean;
+  /**
    * Gets the report's warnings once its blocks have rendered, before it prints: an empty list
    * when there are none. Not called when the render stops on them.
    */
@@ -90,6 +96,16 @@ function warningsOf(request: RenderRequest, options: CheckOptions) {
       return linked;
     },
   };
+}
+
+/** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */
+async function naming<T>(request: RenderRequest, options: CheckOptions, work: () => Promise<T>) {
+  try {
+    return await work();
+  } catch (error) {
+    if (options.namesInProblems === true) withNames(error, request);
+    throw error;
+  }
 }
 
 /** The block context of a request: its locale, its data sets read within the job, its limits. */
@@ -133,26 +149,28 @@ export async function renderPdf(
   const budget = printBudget(options.budget);
   // a wrong limit fails before any data is read
   checkBlockLimits(options.blockLimits);
-  return runJob(
-    async (job) => {
-      const date = new Date();
-      const warnings = warningsOf(request, options);
-      const context = await contextOf(request, options, job, warnings.warn);
-      const html = await renderDocument(request, context, {
-        job,
-        budget,
-        mermaid: options.mermaid,
-      });
-      options.onWarnings?.(warnings.settle());
-      const title = request.report.title;
-      return job.step("print", (signal) => {
-        const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
-        const print = { date, signal, maxPages: budget.pages, producer };
-        return options.engine.print(html, title === undefined ? print : { ...print, title });
-      });
-    },
-    { timeoutMs, signal: options.signal },
-  );
+  const work = () =>
+    runJob(
+      async (job) => {
+        const date = new Date();
+        const warnings = warningsOf(request, options);
+        const context = await contextOf(request, options, job, warnings.warn);
+        const html = await renderDocument(request, context, {
+          job,
+          budget,
+          mermaid: options.mermaid,
+        });
+        options.onWarnings?.(warnings.settle());
+        const title = request.report.title;
+        return job.step("print", (signal) => {
+          const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
+          const print = { date, signal, maxPages: budget.pages, producer };
+          return options.engine.print(html, title === undefined ? print : { ...print, title });
+        });
+      },
+      { timeoutMs, signal: options.signal },
+    );
+  return naming(request, options, work);
 }
 
 /**
@@ -168,13 +186,15 @@ export async function checkRender(
   const budget = printBudget(options.budget);
   // a wrong limit fails before any data is read
   checkBlockLimits(options.blockLimits);
-  return runJob(
-    async (job) => {
-      const warnings = warningsOf(request, options);
-      const context = await contextOf(request, options, job, warnings.warn);
-      await checkDocument(request, context, { job, budget });
-      return warnings.settle();
-    },
-    { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },
-  );
+  const work = () =>
+    runJob(
+      async (job) => {
+        const warnings = warningsOf(request, options);
+        const context = await contextOf(request, options, job, warnings.warn);
+        await checkDocument(request, context, { job, budget });
+        return warnings.settle();
+      },
+      { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },
+    );
+  return naming(request, options, work);
 }

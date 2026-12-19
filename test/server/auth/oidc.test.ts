@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../../src/engine/index.ts";
-import { callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
+import { authOf, callerOf, ownerOf } from "../../../src/server/auth/sign-in.ts";
 import { startServer } from "../../../src/server/index.ts";
 import { conformsTo, type Document } from "../contract-helpers.ts";
 import { freePort, invoice, problemOf, started, type Started } from "../helpers.ts";
@@ -191,6 +191,13 @@ suite("who an issuer's caller is", () => {
     assert.equal(callerOf("127.0.0.1", said), owner);
     assert.equal(callerOf("127.0.0.1", { caller: "reports" }), "token:reports");
     assert.equal(callerOf("127.0.0.1", {}), "127.0.0.1");
+  });
+
+  test("is named in the started line by the ways callers sign in", () => {
+    assert.equal(authOf({ tokens: null, issuers: null }), "none");
+    assert.equal(authOf({ tokens: [], issuers: null }), "tokens");
+    assert.equal(authOf({ tokens: null, issuers: [] }), "oidc");
+    assert.equal(authOf({ tokens: [], issuers: [] }), "tokens+oidc");
   });
 });
 

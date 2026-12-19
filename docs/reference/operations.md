@@ -8,8 +8,8 @@ description: Running the Pagestone REST server - how many renders it runs at onc
 The [REST server](rest-api.md) writes one line per event to standard error and keeps no log file.
 Standard output stays free: the [command line](cli.md) writes its PDF there. What happens to the
 lines is up to your container runtime or service manager: `docker logs`, `journald`, a log driver or
-a cluster's log agent. Whether the server is up and takes renders is for `/healthz` and `/readyz`,
-not the log ([routes](rest-api.md#routes)). There is no metrics endpoint: count events from the
+a cluster's log agent. To see whether the server is up and takes renders, ask `/healthz` and
+`/readyz`, not the log ([routes](rest-api.md#routes)). There is no metrics endpoint: count events from the
 lines below.
 
 The format is pivotkit's ([its operations page](https://pivotkit.eize.dev/reference/operations/)), so one
@@ -98,7 +98,8 @@ A caller is the name of the static [token](tokens.md) a request signed in with, 
 subject of its [access token](tokens.md#openid-connect), or its address on a server without
 sign-in. Behind a proxy without sign-in, every request comes from the proxy's address: raise
 `limits.concurrency.waitPerCaller` to `limits.concurrency.waitList` there. The server does not
-trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's.
+trust `X-Forwarded-For`, which any caller can set. Without sign-in, all jobs are one caller's
+([running without sign-in](rest-api.md#running-without-sign-in)).
 
 Callers take turns, so one script that sends many requests holds up no one else. A synchronous
 request past the wait list, or one that could not finish within `limits.jobTimeoutMs`, gets 429
@@ -163,7 +164,10 @@ hand, or add the label `capacity` to a pull request, to measure again. Run by ha
   larger when the image byte budget lets a render hold more pictures.
 - **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
-  request is not read, but every request the server reads holds its body while it arrives.
+  request is not read, but every request the server reads holds its body while it arrives. The
+  render routes, `/v1/jobs` and `/mcp` each read at most the slots and `limits.concurrency.waitList`
+  more bodies at once, so size memory for up to three times that many bodies of
+  `limits.requestBytes`.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
@@ -222,16 +226,18 @@ characters.
 
 | `event` | When |
 | --- | --- |
-| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`, `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
+| `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`. `auth` says how callers sign in: `none`, `tokens`, `oidc` or `tokens+oidc` ([tokens](tokens.md), [without sign-in](rest-api.md#running-without-sign-in)). Then `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
+| `no_sign_in` | At the start, at `warn`, at every `log.level` but `off`: the server has no sign-in and listens beyond loopback (`host`) ([running without sign-in](rest-api.md#running-without-sign-in)) |
 | `token_expired` | At the start, at `warn`: a configured token has expired (`token`, its name). It gets 401 until its entry is removed or renewed |
 | `issuer_loaded` | At `info`: the keys of an [issuer](tokens.md#the-issuers-keys) are read for the first time (`issuer`, `keys`, their number) |
 | `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |
 | `request` | A request that reached a route |
 | `job` | A [job](rest-api.md#jobs) finished: `jobId`, `state` (`succeeded`, `failed` or `cancelled`), `outcome` (`error` for a failed job), the problem's `code`, `path` and `step` on a failure, as a request's line has them, the `warnings`' codes, and `ms` from its creation to its end. When `jobs.dir` did not take its PDF, `error` holds the system's code, such as `ENOSPC` or `EACCES`. A failed job's line is `warn`, or `error` when its problem is a 5xx; the others are `info`. The request that created it has a line with the same `jobId`. A [linked PDF](mcp.md#the-pdf) writes none: its request's line has the `jobId` |
 | `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
+| `connections_full` | At `warn`: the server holds [`server.maxConnections`](rest-api.md#connections) connections and closed new ones without an answer (`dropped`, how many since the last such line). The first comes at once, then at most one a minute while more are closed |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
 | `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `launch` or `sandbox`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 

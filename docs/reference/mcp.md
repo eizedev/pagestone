@@ -29,8 +29,8 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`: without it, every render fails with its problem in the tool result.
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
-the client does not show, the folder is best given as an absolute path, and settings go into
-`env` as [`PAGESTONE_` variables](configuration.md):
+the client does not show. Prefer an absolute path for the folder. Settings go into `env` as
+[`PAGESTONE_` variables](configuration.md):
 
 ```json
 {
@@ -75,16 +75,18 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
   ([tokens](tokens.md)). Its renders take their turn in the same wait list as REST, count against
   the same [limits](rest-api.md#the-time-limit), and its jobs are the token's jobs on REST too.
 - **The body** may have [`limits.requestBytes`](../concepts/limits.md#the-size-of-a-request) and
-  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. The endpoint holds
+  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. A body nested deeper
+  or with more values than a request in its envelope can hold gets 422 `request-invalid` before
+  it is parsed ([schema limits](schemas.md#limits)). The endpoint holds
   as many requests at once as the server renders and lets wait, and one more; the next gets 429
   with `Retry-After`, unread.
 - **Host and Origin** are checked as on every route ([Host and Origin](rest-api.md#host-and-origin)),
-  so a web page cannot reach the tools, also not one whose name resolves to the server.
+  so a web page cannot reach the tools, not even one whose name resolves to the server.
 - **Cancelling.** A call whose client closes the connection stops its render, and its place comes
   free. So does `notifications/cancelled` for a call of the same caller from the same address.
   Without sessions, that names a caller only as well as its token does: clients that share a
-  token, or a server without sign-in, behind a proxy, can stop each other's calls. Give each
-  user a token of their own. A second call with the id of one that runs is stopped only by its
+  token can stop each other's calls. So can clients behind one proxy on a server
+  [without sign-in](rest-api.md#running-without-sign-in). Give each user a token of their own. A second call with the id of one that runs is stopped only by its
   connection.
 
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a

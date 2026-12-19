@@ -5,8 +5,8 @@ description: Every code Pagestone answers with, errors and warnings together - i
 
 # Problems
 
-Pagestone prints where it can, warns about what prints but looks poor, and fails only where it
-cannot print the request as sent. Every error and every warning has a code that stays the same on
+Pagestone prints whatever it can and warns when something prints but looks poor. It fails only
+where it cannot print the request as sent. Every error and every warning has a code that stays the same on
 every installation: match on the code, not on the message. This page lists every code. The command
 `pagestone explain <code>` prints the same entry, with an example where one helps.
 
@@ -40,7 +40,41 @@ says from which level a render fails: `critical`, the default, fails on errors o
 fails on any warning. A request's `failOn` and the command line's `--fail-on` may make it stricter,
 never looser: the strictest of the three counts. A render that fails on its warnings prints nothing
 and fails with `render-warnings`, which lists them in `warnings`: 422 over HTTP, exit code 1 on the
-command line. `validate` fails the same way, so a check before the render tells the same.
+command line. `validate` fails the same way, so a check before the render gives the same result.
+
+## Names in problems
+
+By default, a problem names no column and no data set, since both can be customer data. Its
+message says what is wrong, and its `path` points at the field of the request, such as
+`/report/sections/0/blocks/0/sort/0/column`.
+
+The operator's setting `render.namesInProblems`
+([configuration](configuration.md#the-renders-settings)) lets a message also name them at its end:
+
+```text
+Names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
+```
+
+It adds names only, never a value of the data. A name longer than 80 characters is cut, and a
+formatting character in it, such as a right-to-left override, is escaped. Every problem about a column or a
+data set names them: the request's own checks, such as `block-data-missing`, the errors of reading
+the data, such as `value` or `header`, and those of the blocks, such as `block-column-missing`,
+`block-view` or `chart-value`. A problem of a block that shows a data set names that data set,
+whatever the problem. Warnings name no column and no data set either way.
+
+With the setting on, the names reach everything that carries a problem's message:
+
+- the answers of the [REST API](rest-api.md#answers) and of the [MCP tools](mcp.md), so a model
+  and its client read them
+- a [job's](rest-api.md#jobs) status, until the job expires; until the server signs callers in,
+  whoever has the job's id can read it
+- the command line's standard error, and every log that keeps it, such as a CI or container log
+
+The server's own [log lines](operations.md#privacy) hold a problem's code and path, never its
+message, so they name nothing either way; at `debug`, only an unexpected error, which is no
+problem, adds its message. A name comes from the caller's request or data: a client, a model
+above all, reads it as data, never as an instruction. Turn the setting on only where everyone who reads these
+may see the names of your columns and data sets.
 
 ## Codes are interface
 

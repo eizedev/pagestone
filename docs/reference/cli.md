@@ -7,7 +7,7 @@ description: The Pagestone command line - render a request to a PDF or validate 
 
 The command `pagestone` prints a render request to a PDF, checks a request without printing,
 installs the print browser, and says what a code means.
-It is the way in for scripts and CI. This page lists its commands, options, exit codes and errors.
+Use it from scripts and CI. This page lists its commands, options, exit codes and errors.
 
 It comes with the npm package `pagestone`. Printing needs Chromium, installed once with
 `pagestone install-browser` ([the print browser](#the-print-browser)). Validating does not.

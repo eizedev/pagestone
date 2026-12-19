@@ -102,28 +102,45 @@ h3.ps-heading {
   line-height: var(--ps-font-line-height-heading);
 }
 
-/* a table prints in chunks of the same widths (table/table.ts); they read as one table */
-.ps-table {
+/*
+ * a table prints in chunks of the same widths (table/table.ts); they read as one table. A table in
+ * a text block's Markdown or HTML looks the same, and keeps the alignment of its columns (`align`)
+ */
+.ps-table,
+.ps-text table {
   margin-bottom: var(--ps-space-5);
 }
-.ps-table table {
+.ps-table table,
+.ps-text table {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
 }
 .ps-table th,
-.ps-table td {
+.ps-table td,
+.ps-text th,
+.ps-text td {
   padding: var(--ps-space-2) var(--ps-space-3);
   border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
-  text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
-.ps-table th {
+/* a text's table has no widths of its own columns (table/print.ts): they follow their content */
+.ps-text table {
+  table-layout: auto;
+}
+.ps-table th,
+.ps-table td,
+.ps-text th:not([align]) {
+  text-align: left;
+}
+.ps-table th,
+.ps-text th {
   font-weight: var(--ps-font-weight-bold);
   border-bottom-color: var(--ps-color-line-strong);
 }
-.ps-table tr {
+.ps-table tr,
+.ps-text tr {
   break-inside: avoid;
 }
 /*
@@ -239,6 +256,31 @@ h3.ps-heading {
 /* columns too narrow for a block, one below the other at the full width (columns.ts) */
 .ps-columns-stacked {
   row-gap: var(--ps-space-4);
+}
+
+/*
+ * A text block's Markdown or HTML. Its headings stay below a section's title, which has the size of
+ * h2, so a chapter's own headings never outrank it; its tables and code look like the blocks'.
+ */
+.ps-text :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--ps-font-weight-bold);
+  line-height: var(--ps-font-line-height-heading);
+  margin: var(--ps-space-5) 0 var(--ps-space-3);
+  break-after: avoid;
+}
+.ps-text :is(h1, h2) {
+  font-size: var(--ps-font-size-h3);
+}
+.ps-text :is(h3, h4, h5, h6) {
+  font-size: var(--ps-font-size-body);
+}
+.ps-text pre {
+  padding: var(--ps-space-3) var(--ps-space-4);
+  background: var(--ps-color-surface-subtle);
+  border-radius: var(--ps-border-radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
 }
 
 /* the next block starts on a new page */

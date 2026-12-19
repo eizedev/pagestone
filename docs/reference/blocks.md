@@ -333,8 +333,10 @@ Pagestone checks the file before it places it:
 - Its first bytes must be those of the type in `mediaType`. A file of another type is refused, so a
   page cannot pass as a picture. Pagestone reads only the file's header: a file broken after it
   prints as a broken picture, without an error.
-- It may be at most 10 MiB and 25 million pixels. Pagestone reads the size from the file's header,
-  before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
+- It may be at most 10 MiB and 25 million pixels, unless the operator or the template sets other
+  limits (`limits.block.imageBytes` and `limits.block.imagePixels`). A picture over about 24 MiB
+  also needs a larger `limits.block.outputBytes`, as the block's HTML holds it as base64.
+  Pagestone reads the size from the file's header, before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
@@ -371,7 +373,8 @@ names the reason. Its bytes and its drawing cost count against the report's
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD and the `metadata` block. So are Inkscape's own elements and
 attributes, such as its editor settings and path effects. A CDATA section becomes the text it
-holds. The drawing may be at most 2 MiB. Without a `viewBox`, it takes its size from
+holds. The drawing may be at most 2 MiB, unless the operator or the template sets another limit
+(`limits.block.svgBytes`). Without a `viewBox`, it takes its size from
 its `width` and `height`.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
@@ -544,7 +547,9 @@ prints like a [long table](#long-tables), its sums after the last line. Its cell
 
 A block that passed the schema can still fail when it is rendered. The error names the field of the
 block as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/columns/1/column`. It
-never repeats a value or a column name from the data, since both can be customer data.
+never repeats a value from the data, and by default no column name and no data set name, since all
+of them can be customer data. The operator's setting `render.namesInProblems` adds the names
+([names in problems](problems.md#names-in-problems)).
 
 Its code starts with `block-`; the [problems](problems.md#blocks-charts-text-and-diagrams) page
 lists each with what it means and what to do.
@@ -554,7 +559,8 @@ A block can also take the whole report over its print budget. The report then fa
 
 A `block-view` error names the first issue's place in the request, such as
 `/report/sections/0/blocks/2/view/filters/0`. It lists every issue with pivotkit's code and its
-place in the request in `issues`, without pivotkit's message, which names columns of the data. The
+place in the request in `issues`, without pivotkit's message, which names columns of the data;
+with `render.namesInProblems`, the message names the fields the issues are about. The
 [command line](cli.md#errors) prints each issue on a line of its own. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 

@@ -1,10 +1,12 @@
 // The rows a table block shows: its columns found in the data set, the rows sorted and limited.
 // Every name is looked up in the data set's list of columns, never as an object key, and an error
-// names the block's field, never the column name or a value from the data.
+// names the block's field, never a value from the data; the column's name only with the setting
+// render.namesInProblems (problem-names.ts).
 import type { Cell, Table } from "../../data/table.ts";
 import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { textOrder } from "../../locale/collate.ts";
 import type { TableBlock } from "../../schema/types.ts";
+import { nameColumns } from "../../problem-names.ts";
 import { BlockError } from "../limits.ts";
 
 /** The rows a table shows, in the order it shows them. */
@@ -16,7 +18,8 @@ export interface Selection {
 
 /**
  * The index of a named column of the data set, or a BlockError at `path`. Names match exactly; the
- * message says when only the case differs, and names no column: a column name can be customer data.
+ * message says when only the case differs. It names the column only with render.namesInProblems:
+ * a column name can be customer data.
  */
 export function columnIndex(table: Table, name: string, path: string): number {
   const index = table.columns.indexOf(name);
@@ -26,10 +29,13 @@ export function columnIndex(table: Table, name: string, path: string): number {
     const hint = otherCase
       ? "The data set has it in other capitals: names match exactly, case included."
       : "Names match exactly, case included.";
-    throw new BlockError(
-      "block-column-missing",
-      `Names a column the data set does not have. ${hint}`,
-      path,
+    throw nameColumns(
+      new BlockError(
+        "block-column-missing",
+        `Names a column the data set does not have. ${hint}`,
+        path,
+      ),
+      name,
     );
   }
   return index;

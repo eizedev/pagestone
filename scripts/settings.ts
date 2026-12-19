@@ -5,12 +5,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ceilingOf } from "../src/engine/settings/schema.ts";
-import {
-  SETTINGS,
-  UNBOUNDED,
-  type IntegerSetting,
-  type Setting,
-} from "../src/engine/settings/settings.ts";
+import { UNBOUNDED } from "../src/engine/settings/define.ts";
+import { SETTINGS, type IntegerSetting, type Setting } from "../src/engine/settings/settings.ts";
 
 export const PAGE = new URL("../docs/reference/configuration.md", import.meta.url);
 

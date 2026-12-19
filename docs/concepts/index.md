@@ -17,13 +17,15 @@ The pages of this section explain each one as it is built.
 The chosen template lays out the blocks with the design tokens and the bundled fonts. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
-Chromium prints the result to PDF, on a page that loads nothing and runs no script:
-[printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
-that a job fits the memory an operator gives it.
+Chromium prints the result to PDF on a page that loads nothing and runs no script
+([printing](printing.md)). Every SVG of a report passes the [SVG check](svg.md) first. The
+[limits](limits.md) bound what one report prints, so that a job fits the memory an operator gives
+it.
 
-The same request gives the same PDF on every interface: REST, the command line and MCP.
+The same request gives the same PDF on every interface (REST, the command line and MCP), apart
+from the creation date in its [metadata](printing.md#metadata).
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
-whole picture.
+whole picture, and [Pagestone in a chain](chain.md) shows it as the last step after other tools.
 
 ## One render
 
@@ -53,11 +55,10 @@ The browser itself stays and serves the next render. A job its caller cancels st
 A step that has not stopped 10 seconds after the time ran out is no longer waited for: the render
 fails then. A browser page left running that way counts as stuck. Its browser takes no new render
 and closes once its other renders ended, and the next render starts a fresh browser. Such work
-usually ends as its browser closes. The REST server's `/readyz` answers 503 while it does not:
-the process then holds work it cannot end, and a restart frees it.
-Starting the browser has a limit of its own, `limits.browserStartMs`, 30 seconds by default. A
-start that takes longer fails with `launch`, and a later render starts a fresh browser. `/readyz`
-answers 503 too while such a start goes on.
+usually ends when its browser closes. Until it does, the REST server's `/readyz` answers 503: the
+process holds work it cannot end, and a restart frees it. Starting the browser has a limit of its
+own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `launch`,
+and a later render starts a fresh browser. `/readyz` answers 503 too while such a start goes on.
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
 they run. Their own limits bound them. On a laptop, reading the data at the request's limit of

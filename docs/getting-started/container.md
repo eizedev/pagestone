@@ -17,23 +17,24 @@ says how each release will be. Until then, build it from the repository:
 ```bash
 git clone https://github.com/eizedev/pagestone.git
 cd pagestone
-export PAGESTONE_TEMPLATES=../examples
+export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml build
 docker compose --file docker/compose.yaml up --detach --wait
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-  render /templates/report.json > report.pdf
+  render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy, the second sends
+The first command after `build` starts the server and waits until it is healthy. The second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
-`PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
-`docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
-too. The files must be readable by the user 10001, such as with mode 0644. The container sees
-the folder, read-only, as `/templates`. Its root is read-only, so the command line sends the PDF
-to standard output, as above, rather than to a file with `--output`. The example above prints the
+`PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
+their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
+`build` and the host check too. The files must be readable by the user 10001, such as with mode
+0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there. The
+command line sends the PDF to standard output, as above, rather than to a file with `--output`,
+and jobs keep theirs in [the jobs' folder](#the-jobs-folder). The example above prints the
 repository's examples.
 
 ## The server in the image
@@ -41,7 +42,7 @@ repository's examples.
 The server listens on port 8080 of every address of the container (`PAGESTONE_SERVER_HOST` is
 `0.0.0.0` in the image). Without [tokens](../reference/tokens.md), it refuses to start there
 unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
-([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it, so the
+([running without sign-in](../reference/rest-api.md#running-without-sign-in) says what that opens). The Compose file sets it, so the
 example runs without a token, and publishes the port only on the host's loopback,
 `127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
 other containers on the same Compose network. Those call it by its service name,
@@ -57,7 +58,7 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 
 Put the entry it prints into a configuration file `config.json`
 ([the entries](../reference/tokens.md#the-entries)) in a folder of its own, readable by the user
-10001. Mount the folder read-only beside the templates, name the file in `PAGESTONE_CONFIG`, and
+10001. Mount the folder read-only beside the report files, name the file in `PAGESTONE_CONFIG`, and
 drop `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`:
 
 ```yaml
@@ -193,14 +194,14 @@ image hardened. Keep these settings when you write your own:
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
-| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
+| `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
 | `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](#the-jobs-folder). |
 
 What you set:
 
-- `PAGESTONE_TEMPLATES`, the folder above.
+- `PAGESTONE_REPORTS`, the folder above.
 - Before the server is published beyond the host: tokens in a mounted configuration file in place
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
@@ -214,8 +215,8 @@ docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
-  --volume "$PWD/examples:/templates:ro" \
-  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
+  --volume "$PWD/examples:/reports:ro" \
+  --entrypoint pagestone pagestone render /reports/report.json > report.pdf
 ```
 
 ## The jobs' folder
@@ -295,5 +296,5 @@ calls Docker's default allows only with a capability the container does not have
 | `chroot` | changes the root of a sandboxed process to an empty folder |
 
 These calls let any process in the container create namespaces, which opens more of the kernel to
-it than Docker's default does. That is the price of Chromium's own sandbox. Every other call stays
-as in Docker's default profile.
+it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
+Docker's default profile.
