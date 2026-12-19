@@ -22,7 +22,7 @@ export interface Measured {
   baseMib: number;
   peakMib: number;
   oomKills: number;
-  /** The container stopped: the kernel ended the server itself, not only a process of its browser. */
+  /** The container stopped: the kernel ended the server itself, not only its browser. */
   serverDied: boolean;
   throttledMs: number;
   /** The longest GET /healthz took while the scenario ran, asked every 100 ms. */

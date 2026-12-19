@@ -1,8 +1,10 @@
 // The ceiling measurement (#237): each setting of the print budget, the block limits, the request
-// size and the concurrency, and the fixed limits of data sets, text blocks and diagrams, grown in
-// steps from its default until the engine breaks, in the container limited as capacity.ts limits
-// it. A step past a fixed limit runs in the image of capacity-raised.ts. The synchronous renders
-// get a time limit of 30 minutes, so a step shows how long it takes rather than the timeout.
+// size and the concurrency, and the fixed limits of data sets, text blocks, diagrams and SVG,
+// grown in steps from its default until the engine breaks, in the container limited as
+// capacity.ts limits it. A step past a fixed limit runs in the image of capacity-raised.ts. The
+// steps of data, text, diagrams, printing and pictures get a time limit of 30 minutes, so they
+// show how long they take rather than the timeout; those of the request size, the wait list and
+// the slots keep 60 s.
 // capacity.ts runs these with `--set ceilings`.
 import { PRINT_BUDGET } from "../src/engine/budget.ts";
 import {

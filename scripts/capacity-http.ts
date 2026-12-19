@@ -112,7 +112,8 @@ export async function job(url: string, body: string): Promise<Seen> {
       problem?: { code?: string };
     };
     if (["succeeded", "failed", "cancelled"].includes(status.state)) {
-      return seen(status.state === "succeeded" ? 200 : 500, status.problem?.code ?? status.state);
+      if (status.state === "succeeded") return seen(200);
+      return seen(500, status.problem?.code ?? status.state);
     }
   }
 }

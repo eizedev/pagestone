@@ -16,8 +16,8 @@ function reportOf(blocks: readonly object[], data: readonly object[] = []): obje
 }
 
 /**
- * A request document of a little over `mib` MiB: one CSV data set larger than a data set may be,
- * so the server reads and parses the whole document and then refuses it with `too-large`.
+ * A request document of `mib` MiB and a few hundred bytes: one CSV data set larger than a data set
+ * may be, so the server reads and parses the whole document and then refuses it with `too-large`.
  */
 export function requestOfSize(mib: number): string {
   const table = { type: "table", data: "rows" };

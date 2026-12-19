@@ -1,9 +1,9 @@
 // An image for the ceiling measurement (scripts/capacity-ceilings.ts, #237) whose fixed limits are
 // raised: those of a data set and of a request's data sets, of a text block, of a diagram and of
-// one SVG, its size included. They are no settings yet, so only a changed build can show where the engine breaks past
-// them. The image is the measured one with the numbers in its built modules replaced; the build
-// fails when a number is not where it is expected, so a moved limit is never measured unraised.
-// It is for measuring only and never published.
+// one SVG, its size included. They are no settings yet, so only a changed build can show where
+// the engine breaks past them. The image is the measured one with the numbers in its built
+// modules replaced; the build fails when a number is not where it is expected exactly once, so a
+// moved limit is never measured unraised. It is for measuring only and never published.
 import { execFileSync } from "node:child_process";
 
 /** Each replacement: a module of dist/, the text in it and what takes its place. */
@@ -33,7 +33,7 @@ const fs = require("node:fs");
 for (const [file, from, to] of JSON.parse(process.env.RAISED)) {
   const path = "/opt/pagestone/dist/" + file;
   const text = fs.readFileSync(path, "utf8");
-  if (!text.includes(from)) throw new Error(file + " holds no " + from);
+  if (text.split(from).length !== 2) throw new Error(file + " holds " + from + " not exactly once");
   fs.writeFileSync(path, text.replace(from, to));
 }`;
 

@@ -153,7 +153,14 @@ const DEFAULTS: Record<string, Scenario> = {
   },
 };
 
-const SCENARIOS = options.set === "ceilings" ? CEILINGS : DEFAULTS;
+const SETS: Record<string, Record<string, Scenario>> = { defaults: DEFAULTS, ceilings: CEILINGS };
+/** The scenarios of `--set`; any other name than those of SETS fails before anything runs. */
+function scenariosOf(set: string): Record<string, Scenario> {
+  const scenarios = SETS[set];
+  if (scenarios === undefined) throw new Error(`--set is "defaults" or "ceilings", not ${set}`);
+  return scenarios;
+}
+const SCENARIOS = scenariosOf(options.set);
 const NONE: Scenario = { env: [], send: () => [] };
 
 /** The server's `started` line, from the container's standard error. */
@@ -215,7 +222,14 @@ async function measure(scenario: string): Promise<Measured> {
     const ms = Math.round(performance.now() - begun);
     const health = await probe;
     const line = startedLine(id);
-    const serverDied = docker("inspect", "--format", "{{.State.Running}}", id) !== "true";
+    // a stopped container's cgroup cannot be read any more: the kernel's verdict comes from Docker
+    const [running, oomKilled] = docker(
+      "inspect",
+      "--format",
+      "{{.State.Running}} {{.State.OOMKilled}}",
+      id,
+    ).split(" ");
+    const serverDied = running !== "true";
     return {
       scenario,
       slots: line.slots,
@@ -223,7 +237,9 @@ async function measure(scenario: string): Promise<Measured> {
       readyMs,
       baseMib,
       peakMib: Math.round(Number(cgroup(id, "memory.peak")) / MIB),
-      oomKills: field(cgroup(id, "memory.events"), "oom_kill"),
+      oomKills: serverDied
+        ? Number(oomKilled === "true")
+        : field(cgroup(id, "memory.events"), "oom_kill"),
       throttledMs: Math.round(field(cgroup(id, "cpu.stat"), "throttled_usec") / 1000),
       serverDied,
       ...health,
@@ -235,23 +251,44 @@ async function measure(scenario: string): Promise<Measured> {
   }
 }
 
+/** A scenario whose measurement failed before its results: one request with the reason. */
+const unmeasured = (scenario: string, error: unknown): Measured => ({
+  scenario,
+  slots: undefined,
+  slotsFrom: undefined,
+  readyMs: 0,
+  baseMib: 0,
+  peakMib: 0,
+  oomKills: 0,
+  throttledMs: 0,
+  serverDied: false,
+  healthMs: 0,
+  healthFailed: 0,
+  requests: [broken(error)],
+  ms: 0,
+});
+
 const results: Measured[] = [];
 mkdirSync(options.out, { recursive: true });
 if (options.set === "ceilings") buildRaisedImage(options.image, RAISED_IMAGE);
 const name = `${options.cpus}cpu-${options.memory}`;
+const summarise = () =>
+  summaryOf(
+    `${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
+    Object.keys(SCENARIOS),
+    results,
+  );
 for (let run = 0; run < Number(options.runs); run += 1) {
   for (const scenario of Object.keys(SCENARIOS)) {
-    results.push(await measure(scenario));
+    // a scenario that cannot even be measured, such as a server that never got ready, is noted
+    // as such, so the scenarios after it still run
+    results.push(await measure(scenario).catch((error: unknown) => unmeasured(scenario, error)));
     // written after each scenario, so a run that breaks off keeps what it measured
     writeFileSync(join(options.out, `${name}.json`), JSON.stringify(results, null, 2));
+    writeFileSync(join(options.out, `${name}.md`), summarise());
   }
 }
-const summary = summaryOf(
-  `${options.cpus} CPU, ${options.memory} memory, ${options.runs} runs`,
-  Object.keys(SCENARIOS),
-  results,
-);
-writeFileSync(join(options.out, `${name}.md`), summary);
+const summary = summarise();
 if (process.env.GITHUB_STEP_SUMMARY !== undefined)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
 process.stdout.write(summary);
