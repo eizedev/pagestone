@@ -130,6 +130,17 @@ function parseMessage(error: unknown, command: Command): string {
   return `${command} has no option ${unknown[1] ?? ""}.`;
 }
 
+/** What to type for a problem of the request whose fix is an option of the command line. */
+const OPTION_HINTS: Readonly<Partial<Record<string, string>>> = {
+  content: "Give a data set's file with --data <name>=<file>, for a name the request has.",
+};
+
+/** The problem with the option that fixes it as its hint, where it has none of its own. */
+function withOptionHint(problem: Problem): Problem {
+  const hint = OPTION_HINTS[problem.code];
+  return problem.hint !== undefined || hint === undefined ? problem : { ...problem, hint };
+}
+
 /** The arguments of a command, or a usage error that names the help. */
 function parse(command: Command, args: string[]) {
   try {
@@ -262,7 +273,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     const { exit, problem } = problemOf(error, branding);
     // read from the arguments themselves, also when parsing them failed; "--" ends the options
     const options = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
-    io.stderr.write(report(problem, options.includes("--json"), name));
+    io.stderr.write(report(withOptionHint(problem), options.includes("--json"), name));
     return exit;
   }
 }

@@ -504,7 +504,7 @@ All notable changes to Pagestone are listed here. The format follows
   ([#454](https://github.com/eizedev/pagestone/issues/454)):
   - Markup the print page refuses, such as a declarative shadow root, fails with the new code
     `markup` instead of `content`, which now means only a data set's content.
-  - On the command line, a `content` problem names `--data <name>=<file>`, and an unknown option
+  - On the command line, a `content` problem names `--data <name>=<file>` (not over MCP), and an unknown option
     gets a message of its own instead of Node's.
   - `pagestone explain` lists the codes that start with a name that is no code, such as
     `chart-labels`.
