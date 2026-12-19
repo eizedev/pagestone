@@ -1,10 +1,10 @@
 // The layers of its sandbox Chromium must have before Pagestone prints, as the operator's setting
 // browser.sandbox says (decision 0008). `full`, the default, refuses a browser that is read to lack
-// user namespaces or the seccomp-bpf filter of system calls: also one read to run with the setuid
-// helper. `setuid` lets Chromium print with its setuid helper on a host whose kernel offers
-// neither, without that filter, and is never the default. Neither level runs Chromium without a
-// sandbox: Chromium refuses to start without one, and launch.ts refuses every switch that turns it
-// off.
+// user namespaces or the seccomp-bpf filter of system calls. A browser that runs with the setuid
+// helper lacks user namespaces, so full refuses it too. `setuid` lets Chromium print with its
+// setuid helper on a host whose kernel offers neither, without that filter, and is never the
+// default. Neither level runs Chromium without a sandbox: Chromium refuses to start without one,
+// and launch.ts refuses every switch that turns it off.
 import { describeLayers, type SandboxLayers } from "./sandbox-layers.ts";
 
 /** The values of browser.sandbox, the default first. */
@@ -15,8 +15,8 @@ export type SandboxLevel = (typeof SANDBOX_LEVELS)[number];
 
 /**
  * The layers `full` refuses: those read to lack user namespaces or Chromium's filter. The setuid
- * helper is read to stand in for user namespaces, so it is refused also where the filter cannot be
- * told. Layers that cannot be read (`unknown`, such as user namespaces before Linux 5.9 under a
+ * helper replaces user namespaces, which full needs, so full refuses it whether or not the filter
+ * could be read. Layers that cannot be read (`unknown`, such as user namespaces before Linux 5.9 under a
  * container's seccomp profile) are not refused: Pagestone refuses what it has read, and reports
  * `unknown` where it read nothing.
  */

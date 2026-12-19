@@ -9,14 +9,16 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - Pagestone reports which layers of its sandbox Chromium runs with: on Linux, user namespaces or
-  the `setuid` helper, each with or without the seccomp-bpf filter of system calls. So a host
-  whose kernel has no seccomp-bpf no longer loses the filter without a word.
+  the `setuid` helper, each with or without the seccomp-bpf filter of system calls, also on a
+  kernel without user namespaces. So a host whose kernel has no seccomp-bpf no longer loses the
+  filter without a word.
   `install-browser --check` shows the layers on a line of its own, and the server's `ready` line
   names them as `sandbox`, such as `namespaces+seccomp`.
 - The setting `browser.sandbox` (`PAGESTONE_BROWSER_SANDBOX`) says which layers the print browser
   needs before Pagestone prints ([decision 0008](docs/decisions/0008-sandbox-levels.md)). `full`,
-  the default, refuses a browser read to lack user namespaces or the seccomp-bpf filter, with the
-  code `sandbox` and a message that names the setting. `setuid` prints with Chromium's `setuid`
+  the default, refuses a browser read to lack user namespaces or the seccomp-bpf filter, which
+  includes every browser read to run with the `setuid` helper, with the code `sandbox` and a
+  message that names the setting. `setuid` prints with Chromium's `setuid`
   helper and without the filter, on a host whose kernel offers neither, such as Linux 4.4 on some
   NAS appliances; the server then warns (`sandbox_reduced`), and `render` and `mcp` write a
   `Warning:` line. At `full`, layers that cannot be read warn too (`sandbox_unknown`). The

@@ -1,18 +1,12 @@
 // The layers of Chromium's sandbox, read from /proc as Linux kernels show them: a renderer with a
 // user namespace of its own and the seccomp-bpf filter, one the setuid helper started on a kernel
 // without user namespaces or without seccomp-bpf, and whatever cannot be read, which never counts
-// as more than it is. The files are given by the tests; the real browser's layers are read at the end.
-// first, so Playwright looks in the folder Pagestone chooses (decision 0007)
-import "../../../src/engine/pdf/chromium/browsers-folder.ts";
+// as more than it is. The files are given by the tests; sandbox-reading.test.ts reads a real
+// browser's.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { layersFrom, type ProcessReader } from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
-import type { Browser } from "playwright-core";
-import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
-import { waitFor } from "../../wait.ts";
-import { launchInto, rejectsWith, testEngine } from "./trap.ts";
 
-const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><p>Text.";
 const BROWSER = 100;
 const RENDERER = 200;
 const PROGRAM = "/opt/browsers/chrome-headless-shell-linux64/chrome-headless-shell";
@@ -41,12 +35,15 @@ function status(seccomp: string | undefined, nspid: string | undefined, filters?
 const INITIAL_MAP = "         0          0 4294967295\n";
 const OWN_MAP = "      1000       1000          1\n";
 
-/** A /proc of a browser and its renderers; a file left out, or given as null, cannot be read. */
+/**
+ * A /proc of a browser and its renderers. A file left out, or given as undefined, does not exist;
+ * one given as null exists but cannot be read.
+ */
 function procOf(
-  files: Record<string, string | null>,
+  files: Record<string, string | null | undefined>,
   { platform = "linux", helper = true }: { platform?: NodeJS.Platform; helper?: boolean } = {},
 ): ProcessReader {
-  const all: Record<string, string | null> = {
+  const all: Record<string, string | null | undefined> = {
     [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
     [`/proc/${String(BROWSER)}/uid_map`]: INITIAL_MAP,
     [`/proc/${String(BROWSER)}/cmdline`]: `${PROGRAM}\0--headless\0--enable-automation\0`,
@@ -54,7 +51,9 @@ function procOf(
     ...files,
   };
   const file = (path: string) =>
-    Promise.resolve((Object.hasOwn(all, path) && all[path]) || undefined);
+    Promise.resolve(
+      Object.hasOwn(all, path) && all[path] !== undefined ? all[path] || undefined : null,
+    );
   return {
     platform,
     read: file,
@@ -88,29 +87,46 @@ suite("the layers on Linux", () => {
     const without = procOf(renderer("0", `${String(RENDERER)}\t1`, INITIAL_MAP));
     assert.equal(await layersFrom(PROCESSES, without), "setuid");
   });
+});
 
-  test("a kernel without user namespaces shows no uid_map, and the helper's layer is read", async () => {
+suite("a kernel without user namespaces", () => {
+  test("shows no uid_map, and the helper's layer is read", async () => {
     // Linux 4.4 built without user namespaces and seccomp: no uid_map, no Seccomp field
-    const proc = procOf({
+    const without = {
       [`/proc/${String(BROWSER)}/status`]: status(undefined, String(BROWSER)),
-      [`/proc/${String(BROWSER)}/uid_map`]: null,
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
       [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
+    };
+    assert.equal(await layersFrom(PROCESSES, procOf(without)), "setuid");
+    // the helper is the only sandbox Chromium can start with there, also where it is not found
+    // next to the browser, or before Linux 4.1, which has no NSpid
+    assert.equal(await layersFrom(PROCESSES, procOf(without, { helper: false })), "setuid");
+    const noNSpid = procOf({
+      ...without,
+      [`/proc/${String(BROWSER)}/status`]: status(undefined, undefined),
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, undefined),
     });
-    assert.equal(await layersFrom(PROCESSES, proc), "setuid");
-    // without the helper next to the browser, the PID namespace proves nothing
-    const noHelper = procOf(
-      {
-        [`/proc/${String(BROWSER)}/uid_map`]: null,
-        [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
-      },
-      { helper: false },
-    );
-    assert.equal(await layersFrom(PROCESSES, noHelper), "unknown");
+    assert.equal(await layersFrom(PROCESSES, noNSpid), "setuid");
+    // a kernel with seccomp but without user namespaces gives the helper Chromium's filter
+    const filtered = procOf({
+      ...without,
+      [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
+      [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, filtered), "setuid+seccomp");
   });
 
-  test("a uid_map only one of the two processes shows is unknown", async () => {
-    const rendererOnly = procOf({
+  test("a uid_map that cannot be read is not one that does not exist", async () => {
+    // both exist but cannot be read: a user namespace of its own cannot be ruled out
+    const unreadable = procOf({
       [`/proc/${String(BROWSER)}/uid_map`]: null,
+      [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
+      [`/proc/${String(RENDERER)}/uid_map`]: null,
+    });
+    assert.equal(await layersFrom(PROCESSES, unreadable), "unknown");
+    // only one of the two processes has one
+    const rendererOnly = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
       ...renderer("0", `${String(RENDERER)}\t1`, OWN_MAP),
     });
     assert.equal(await layersFrom(PROCESSES, rendererOnly), "unknown");
@@ -228,116 +244,3 @@ test("macOS and Windows report their platform's sandbox, and other systems unkno
   assert.equal(await layersFrom(PROCESSES, procOf(full, { platform: "win32" })), "windows");
   assert.equal(await layersFrom(PROCESSES, procOf(full, { platform: "freebsd" })), "unknown");
 });
-
-test("the engine reads the layers of its running browser", async () => {
-  const engine = testEngine();
-  try {
-    const layers = await engine.sandboxLayers();
-    const expected: Partial<Record<NodeJS.Platform, string>> = {
-      darwin: "seatbelt",
-      win32: "windows",
-      // CI's runners and the container allow user namespaces, and their kernels have seccomp-bpf
-      linux: "namespaces+seccomp",
-    };
-    assert.equal(layers, expected[process.platform] ?? "unknown");
-  } finally {
-    await engine.close();
-  }
-});
-
-test("a reading that hangs ends the start at its limit, and the engine is stuck until it ends", async () => {
-  const held = Promise.withResolvers<undefined>();
-  const launched: Browser[] = [];
-  const real = launchInto(undefined, launched);
-  // the browser starts, but the reading's context opens only once the test lets it
-  const launch: Launch = async (profile, options) => {
-    const context = await real(profile, options);
-    const browser = launched.at(-1);
-    if (browser !== undefined) {
-      const newContext = browser.newContext.bind(browser);
-      browser.newContext = async (contextOptions) => {
-        await held.promise;
-        return newContext(contextOptions);
-      };
-    }
-    return context;
-  };
-  // room for a start on a loaded runner
-  const engine = testEngine({ launch, startTimeoutMs: 10_000, graceMs: 100 });
-  try {
-    await rejectsWith(engine.start(), "launch");
-    assert.equal(engine.stuck(), true);
-    held.resolve(undefined);
-    await waitFor("not stuck once the reading ended", () => !engine.stuck());
-  } finally {
-    await engine.close();
-  }
-});
-
-/**
- * A launcher into `launched` whose browsers tell the engine of no renderer, so the reading of their
- * layers is unknown.
- */
-function launchWithoutRenderers(launched: Browser[]): Launch {
-  const real = launchInto(undefined, launched);
-  // Chromium names no renderer, so the reading is unknown
-  return async (profile, options) => {
-    const context = await real(profile, options);
-    const browser = launched.at(-1);
-    if (browser !== undefined) {
-      const open = browser.newBrowserCDPSession.bind(browser);
-      browser.newBrowserCDPSession = async () => {
-        const session = await open();
-        const send = session.send.bind(session);
-        session.send = ((method: string, params?: object) =>
-          method === "SystemInfo.getProcessInfo"
-            ? Promise.resolve({ processInfo: [] })
-            : send(method as never, params as never)) as typeof session.send;
-        return session;
-      };
-    }
-    return context;
-  };
-}
-
-test(
-  "layers that cannot be read reach onSandboxWarning once for each warning, for a caller without a ready line",
-  // other systems report their own sandbox, which needs no warning
-  { skip: process.platform !== "linux" && "the reading is Linux's" },
-  async () => {
-    const launched: Browser[] = [];
-    const launch = launchWithoutRenderers(launched);
-    const warnings: string[] = [];
-    // one job per browser: the second job starts a fresh browser, whose same warning is not repeated
-    const engine = testEngine({
-      launch,
-      jobsPerBrowser: 1,
-      onSandboxWarning: (warning) => warnings.push(warning),
-    });
-    // a callback that throws, as a write to a closed pipe does, leaves the print alone
-    const throwing = testEngine({
-      launch,
-      onSandboxWarning: () => {
-        throw new Error("EPIPE");
-      },
-    });
-    try {
-      await engine.print(DOCUMENT);
-      await engine.print(DOCUMENT);
-      assert.equal(launched.length, 2);
-      assert.equal(await engine.sandboxLayers(), "unknown");
-      assert.equal(warnings.length, 1);
-      assert.match(
-        warnings[0] ?? "",
-        /could not be read, so the sandbox level full could not check them/,
-      );
-      assert.equal(
-        Buffer.from((await throwing.print(DOCUMENT)).subarray(0, 5)).toString(),
-        "%PDF-",
-      );
-    } finally {
-      await engine.close();
-      await throwing.close();
-    }
-  },
-);
