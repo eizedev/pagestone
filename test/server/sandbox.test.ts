@@ -46,25 +46,31 @@ test("with the filter, or at full, the server warns of nothing", async () => {
   }
 });
 
-test("an open server at setuid does not start, and names the three ways out", async () => {
+test("an open server at setuid does not start, names the three ways out and links the host page", async () => {
+  // a host of 253 characters: the text has a fixed length, so the log's limit never cuts it
+  const host = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
   let stderr = "";
   const code = await startServer({
-    env: OPEN,
+    env: { ...OPEN, PAGESTONE_SERVER_HOST: host },
     stderr: { write: (text: string) => (stderr += text) },
     engine: fakeEngine(),
   });
   assert.equal(code, 2);
-  assert.match(
-    stderr,
-    /browser\.sandbox is setuid without sign-in, and 0\.0\.0\.0 may be reached from other machines: its browser may lack the seccomp-bpf filter\./,
+  const [line] = stderr
+    .trim()
+    .split("\n")
+    .map((text) => JSON.parse(text) as Record<string, string>);
+  assert.equal(
+    line?.msg,
+    "The server does not start: browser.sandbox is setuid without sign-in, and it listens beyond " +
+      "loopback (server.host): its browser may lack the seccomp-bpf filter. Set auth.tokens or " +
+      "auth.issuers; listen on 127.0.0.1 without server.publicUrl and server.allowedHosts, where no " +
+      "proxy or other machine reaches it; or set server.allowUnauthenticatedSetuid to true.",
   );
-  assert.match(stderr, /auth\.tokens/);
-  // the loopback way out says when it holds, so it is not wrong in a container
-  assert.match(
-    stderr,
-    /listen on 127\.0\.0\.1 without server\.publicUrl and server\.allowedHosts, where every caller runs in the same machine or container; or set server\.allowUnauthenticatedSetuid to true \(\S+getting-started\/host\/#a-host-without-user-namespaces\)\."/,
+  assert.equal(
+    line.docs,
+    "https://pagestone.dev/getting-started/host/#a-host-without-user-namespaces",
   );
-  assert.match(stderr, /server\.allowUnauthenticatedSetuid/);
 });
 
 /** What a server at setuid without sign-in on loopback writes to standard error, and its exit. */
@@ -80,6 +86,8 @@ async function onLoopback(env: Record<string, string>) {
 
 test("on loopback, a public address or another host it takes counts as reached from other machines", async () => {
   const proxied = await onLoopback({ PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com" });
+  const ipv6 = await onLoopback({ PAGESTONE_SERVER_PUBLIC_URL: "http://[2001:db8::1]:3000" });
+  assert.equal(ipv6.code, 2);
   assert.equal(proxied.code, 2);
   assert.match(
     proxied.stderr,
@@ -104,6 +112,17 @@ test("on loopback, a public address on loopback opens nothing, and the setting s
     linesOf(local).find(({ event }) => event === "open_setuid"),
     undefined,
   );
+  // URL writes an IPv6 address in brackets; loopback still
+  const local6 = await started({
+    ...JSON_LOG,
+    PAGESTONE_BROWSER_SANDBOX: "setuid",
+    PAGESTONE_SERVER_PUBLIC_URL: "http://[::1]:3000",
+  });
+  await local6.server.close();
+  assert.equal(
+    linesOf(local6).find(({ event }) => event === "open_setuid"),
+    undefined,
+  );
   const proxied = await started({
     ...JSON_LOG,
     PAGESTONE_BROWSER_SANDBOX: "setuid",
@@ -125,6 +144,7 @@ test("with server.allowUnauthenticatedSetuid it starts and warns at every level 
   const warning = linesOf(open).find(({ event }) => event === "open_setuid");
   assert.equal(warning?.level, "warn");
   assert.equal(warning.host, "0.0.0.0");
+  assert.match(String(warning.msg), /and it listens beyond loopback \(server\.host\), as/);
 });
 
 test("the setting alone opens nothing: on loopback, or at full, it says nothing", async () => {

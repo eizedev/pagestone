@@ -25,7 +25,8 @@ export function isLoopback(host: string): boolean {
  */
 function reachedThrough(settings: Settings): string | undefined {
   const { publicUrl, allowedHosts } = settings.server;
-  if (publicUrl !== "" && !isLoopback(new URL(publicUrl).hostname)) {
+  // URL writes an IPv6 address in brackets
+  if (publicUrl !== "" && !isLoopback(new URL(publicUrl).hostname.replace(/^\[(.*)\]$/, "$1"))) {
     return "server.publicUrl names an address beyond loopback";
   }
   const beyond = allowedHosts.find((name) => !isLoopback(name));
@@ -40,7 +41,7 @@ export function openServer(
   settings: Settings,
   branding: Branding,
   signedIn: boolean,
-): { open: boolean; reach?: string; problem?: string } {
+): { open: boolean; reach?: string; problem?: string; docs?: string } {
   const { host, allowUnauthenticated } = settings.server;
   const open = !signedIn && !isLoopback(host);
   if (open && !allowUnauthenticated) {
@@ -51,10 +52,14 @@ export function openServer(
   }
   // a lowered sandbox counts a proxy or a container in front of a loopback server too (decision 0008)
   const through = signedIn || open ? undefined : reachedThrough(settings);
-  const reach = open ? `${host} may be reached from other machines` : through;
-  const problem =
-    openWebhooksProblem(settings, branding, { open, host }) ??
-    openSandboxProblem(settings, branding, { reach });
+  const reach = open ? "it listens beyond loopback (server.host)" : through;
   const result = reach === undefined ? { open } : { open, reach };
-  return problem === undefined ? result : { ...result, problem };
+  const webhooks = openWebhooksProblem(settings, branding, { open, host });
+  if (webhooks !== undefined) return { ...result, problem: webhooks };
+  const sandbox = openSandboxProblem(settings, branding, { reach });
+  if (sandbox === undefined) return result;
+  const { message, docs } = sandbox;
+  return docs === undefined
+    ? { ...result, problem: message }
+    : { ...result, problem: message, docs };
 }

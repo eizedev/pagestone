@@ -24,28 +24,24 @@ const openSetuid = (settings: Settings, reach: string | undefined): reach is str
 
 /**
  * Why the server does not start with its browser's sandbox lowered on a server without sign-in that
- * other machines may reach (`reach`), or undefined: also undefined with
- * server.allowUnauthenticatedSetuid. It names the three ways out; the loopback one holds only where
- * every caller runs where the server does, which in a container is the container itself.
+ * other machines may reach (`reach`), with the link to the host page as `docs`, or undefined: also
+ * undefined with server.allowUnauthenticatedSetuid. It names the three ways out; the loopback one
+ * holds only where no proxy or other machine reaches the server, which in a container is the
+ * container itself. Its text has a fixed length, so log.ts's limit of 500 characters never cuts it,
+ * and the link has a field of its own.
  */
 export function openSandboxProblem(
   settings: Settings,
   branding: Branding,
   { reach }: { reach: string | undefined },
-): string | undefined {
+): { message: string; docs: string | undefined } | undefined {
   if (!openSetuid(settings, reach) || settings.server.allowUnauthenticatedSetuid) return undefined;
-  const see = (page: string) => {
-    const link = docsLink(branding, sitePage(page));
-    return link === undefined ? "" : ` (${link})`;
-  };
-  // short enough for a log line (log.ts cuts a text at 500 characters), so one link: the host page
-  // links the rest
-  return (
+  const message =
     `browser.sandbox is setuid without sign-in, and ${reach}: its browser may lack the ` +
     "seccomp-bpf filter. Set auth.tokens or auth.issuers; listen on 127.0.0.1 without " +
-    "server.publicUrl and server.allowedHosts, where every caller runs in the same machine or " +
-    `container; or set server.allowUnauthenticatedSetuid to true${see(HOST_DOCS)}.`
-  );
+    "server.publicUrl and server.allowedHosts, where no proxy or other machine reaches it; or set " +
+    "server.allowUnauthenticatedSetuid to true.";
+  return { message, docs: docsLink(branding, sitePage(HOST_DOCS)) };
 }
 
 /**

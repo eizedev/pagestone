@@ -101,8 +101,10 @@ without its filter of system calls, and anyone who reaches such a server could h
 print. At this level, a server on loopback counts as reached from other machines too when
 `server.publicUrl` or `server.allowedHosts` names a host beyond loopback: a proxy or another
 container that forwards callers to it needs one. So the server does not start, and its message
-names three ways out. Set up sign-in. Listen on loopback without those two settings, which helps
-only where every caller runs on the same machine, and in a container in the same container. Or set
+names three ways out. Set up sign-in. Listen on loopback without those two settings, where no proxy
+or other machine reaches the server; in a container, only the container itself reaches it. A proxy
+on the same machine that sends a loopback `Host` needs neither setting, so Pagestone cannot see
+it: then this way out is wrong, and sign-in is the right one. Or set
 `server.allowUnauthenticatedSetuid` to `true` (`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). With that setting it starts, and writes an
 `open_setuid` line at `warn` at its start and every hour while it runs. The operator then accepts
 that every caller who reaches the server can run content in a browser with one layer of its

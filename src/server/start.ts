@@ -161,8 +161,8 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
   // written at every level but off: an operator who sees nothing else must see why
-  const refuse = (msg: string, code?: string): typeof SETTINGS_EXIT_CODE => {
-    log.write("error", "error", `The server does not start: ${msg}`, { code }, true);
+  const refuse = (msg: string, code?: string, docs?: string): typeof SETTINGS_EXIT_CODE => {
+    log.write("error", "error", `The server does not start: ${msg}`, { code, docs }, true);
     return SETTINGS_EXIT_CODE;
   };
   const branded = await brandingOf(options.env, settings);
@@ -172,8 +172,9 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return refuse(signIn.problem, "settings-invalid");
   const { host } = settings.server;
   // without sign-in, beyond loopback: refused, or allowed with a warning (open.ts)
-  const { open, reach, problem } = openServer(settings, branded.branding, signIn !== undefined);
-  if (problem !== undefined) return refuse(problem);
+  const opened = openServer(settings, branded.branding, signIn !== undefined);
+  const { open, reach, problem } = opened;
+  if (problem !== undefined) return refuse(problem, undefined, opened.docs);
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
     log.write(
       "warn",
