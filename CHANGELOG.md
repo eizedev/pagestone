@@ -550,6 +550,10 @@ All notable changes to Pagestone are listed here. The format follows
   folder with their PDFs in the system's temporary folder. The next server on the host now removes
   the folders of servers that no longer run, as the browsers' folders already were. The folder is
   named `report-jobs-<host>-<process id>-<random>`.
+- `POST /v1/jobs` refuses a new job past a limit of the jobs with 429 before it reads the body,
+  as `/v1/render` does. A job whose body is still being read counts as a waiting job, and the
+  server reads at most as many job bodies at once as it renders and lets wait. Before, many large
+  job requests at once were all read into memory before any limit applied.
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
   ([#466](https://github.com/eizedev/pagestone/issues/466)).
