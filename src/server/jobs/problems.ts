@@ -1,6 +1,7 @@
 // What the jobs answer when they cannot do what a caller asked (jobs.ts): a job that does not
-// exist, one that was cancelled, and stored PDFs without room.
-import { HttpProblem, type Problem } from "../problem.ts";
+// exist, one that was cancelled, and stored PDFs without room or a PDF jobs.dir did not take.
+import { HttpProblem, systemErrorOf, type Problem } from "../problem.ts";
+import type { JobChange } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
 export class JobCancelled extends Error {
@@ -27,11 +28,29 @@ export function storeFull(): Problem {
   }).problem;
 }
 
-/** Why a finished job has no PDF when jobs.dir took no file, such as on a full disk. */
-export function pdfNotWritten(): Problem {
-  return new HttpProblem(503, {
+/**
+ * The answer to a new job whose request jobs.dir did not take, such as on a full disk: the job was
+ * never created. It carries the system's error code for the request's log line.
+ */
+export function requestNotKept(error: unknown): HttpProblem {
+  const fields = {
+    code: "jobs-store-full",
+    detail: "The job was not created: its request could not be kept in jobs.dir.",
+    hint: "Send the request again later, or ask the operator to check jobs.dir.",
+  } as const;
+  return new HttpProblem(503, fields, {}, systemErrorOf(error));
+}
+
+/**
+ * How a job ends whose PDF jobs.dir did not take, such as on a full disk: failed with
+ * jobs-store-full, and with the system's error code for the operator's log.
+ */
+export function pdfNotKept(error: unknown): JobChange {
+  const problem = new HttpProblem(503, {
     code: "jobs-store-full",
     detail: "The PDF was not kept: it could not be written to jobs.dir.",
     hint: "Send the request again later, or ask the operator to check jobs.dir.",
   }).problem;
+  const systemError = systemErrorOf(error);
+  return { state: "failed", problem, ...(systemError === undefined ? {} : { systemError }) };
 }

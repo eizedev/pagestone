@@ -14,7 +14,14 @@ import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
 import { busy, HttpProblem, problemOfError } from "../problem.ts";
-import { JobCancelled, notFound, pdfNotWritten, REMOVE_HINT, storeFull } from "./problems.ts";
+import {
+  JobCancelled,
+  notFound,
+  pdfNotKept,
+  REMOVE_HINT,
+  requestNotKept,
+  storeFull,
+} from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
 import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
@@ -119,14 +126,10 @@ export class Jobs {
     await this.#store.put(record);
     try {
       await this.#store.putRequest(record.id, sent);
-    } catch {
+    } catch (error) {
       // a job whose request was not kept was never created, such as on a full disk
       await this.#store.remove(record.id).catch(() => undefined);
-      throw new HttpProblem(503, {
-        code: "jobs-store-full",
-        detail: "The job was not created: its request could not be kept in jobs.dir.",
-        hint: "Send the request again later, or ask the operator to check jobs.dir.",
-      });
+      throw requestNotKept(error);
     }
     const controller = new AbortController();
     this.#running.set(record.id, controller);
@@ -252,7 +255,7 @@ export class Jobs {
       const ttlMs = Math.min(DOWNLOAD_KEY_MS, this.#settings.ttlMs);
       const record = await this.#keep(id, await work(), ttlMs);
       if (record.problem !== undefined)
-        throw new HttpProblem(record.problem.status, record.problem);
+        throw new HttpProblem(record.problem.status, record.problem, {}, record.systemError);
       return record;
     } catch (error) {
       // the failure is the caller's answer, also when the removal fails as well
@@ -277,9 +280,9 @@ export class Jobs {
     }
     try {
       await this.#store.putResult(id, pdf);
-    } catch {
-      // a folder that takes no more files, such as on a full disk; the job's removal clears a part
-      return this.#finish(id, { state: "failed", problem: pdfNotWritten() }, ttlMs);
+    } catch (error) {
+      // a folder that takes no more files, such as on a full disk
+      return this.#finish(id, pdfNotKept(error), ttlMs);
     }
     const bytes = pdf.byteLength;
     return this.#finish(

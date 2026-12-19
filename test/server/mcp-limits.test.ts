@@ -3,7 +3,7 @@
 // caller's jobs before it starts, a call its client cancels stops its render and frees the place,
 // and a download link opens the PDF without a token until its job is removed.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import { after, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { call, httpClient } from "../mcp/client.ts";
-import { FAKE_PDF, invoice, started } from "./helpers.ts";
+import { FAKE_PDF, invoice, linesOf, started } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 import { waitFor } from "../wait.ts";
 
@@ -154,6 +154,36 @@ test("leaves no job when the stored PDFs have no room for a render's PDF", async
     await running.server.close();
   }
 });
+
+test(
+  "a render whose PDF jobs.dir does not take answers jobs-store-full, and its line names why",
+  // root writes into a folder without write permission, so the folder could not refuse it
+  { skip: process.platform === "win32" || process.getuid?.() === 0 },
+  async () => {
+    const parent = mkdtempSync(join(tmpdir(), "pagestone-test-"));
+    const dir = join(parent, "jobs");
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    try {
+      // a folder that takes no more files, as a full disk would
+      chmodSync(dir, 0o500);
+      const refused = await call(client, "render_report", { request: invoice() });
+      assert.equal(refused.data?.["code"], "jobs-store-full", refused.text);
+      assert.doesNotMatch(refused.text, /EACCES/);
+      const line = await waitFor("the tool call's line", () =>
+        linesOf(running).find((entry) => entry.tool === "render_report"),
+      );
+      assert.equal(line["error"], "EACCES");
+      assert.equal(running.stderr.includes(parent), false, "no line names the folder");
+    } finally {
+      // writable again first, so that the stop can remove what the server wrote there
+      chmodSync(dir, 0o700);
+      await client.close();
+      await running.server.close();
+      rmSync(parent, { recursive: true, force: true });
+    }
+  },
+);
 
 test("answers subscriptions/listen with an error instead of a stream that stays open", async () => {
   const running = await started();

@@ -48,13 +48,33 @@ export class HttpProblem extends Error {
   readonly problem: Problem;
   /** Headers the answer needs, such as `Allow` for 405. */
   readonly headers: Readonly<Record<string, string>>;
+  /**
+   * The system's error code behind it, such as ENOSPC, for the request's log line only: never
+   * part of the answer.
+   */
+  readonly systemError: string | undefined;
 
-  constructor(status: number, fields: Fields, headers: Readonly<Record<string, string>> = {}) {
+  constructor(
+    status: number,
+    fields: Fields,
+    headers: Readonly<Record<string, string>> = {},
+    systemError?: string,
+  ) {
     super(fields.detail);
     this.name = "HttpProblem";
     this.problem = problemOf(status, fields);
     this.headers = headers;
+    this.systemError = systemError;
   }
+}
+
+/**
+ * The system's error code of a failed file operation, such as ENOSPC: a fixed name of Node.js's
+ * that holds no path, unlike its message.
+ */
+export function systemErrorOf(error: unknown): string | undefined {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return typeof code === "string" && /^E[A-Z0-9]{1,15}$/.test(code) ? code : undefined;
 }
 
 /**
