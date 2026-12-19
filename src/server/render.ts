@@ -12,7 +12,6 @@ import {
   JobTimeoutError,
   renderOptionsOf,
   renderPdf,
-  type Branding,
   type Picture,
   type ChromiumEngine,
   type RenderWarning,
@@ -23,11 +22,10 @@ import { busy } from "./problem.ts";
 import { retryAfter, type RenderTimes } from "./render-times.ts";
 import { WaitListFull, type Slots } from "./slots.ts";
 
-/** What every render of a server shares: its engine, its settings, its branding, its places. */
+/** What every render of a server shares: its engine, its settings with the branding, its places. */
 export interface Renderer {
   readonly engine: ChromiumEngine;
   readonly settings: Settings;
-  readonly branding: Branding;
   /** The operator's logo for covers without their own, read at the start. */
   readonly logo?: Picture | undefined;
   readonly slots: Slots;
@@ -97,9 +95,9 @@ export function check(
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<readonly RenderWarning[]> {
-  const { settings, branding, logo } = renderer;
+  const { settings, logo } = renderer;
   // the logo as a render has it, so a cover counts it against the budget here too
-  const options = { ...renderOptionsOf(settings), contents, branding, ...(logo && { logo }) };
+  const options = { ...renderOptionsOf(settings), contents, ...(logo && { logo }) };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left, ...(stopRender && { signal }) }),
   );
@@ -143,13 +141,13 @@ async function inPlace<T>(
 }
 
 /**
- * The PDF of a checked request with the server's settings, branding and logo, rendered at once
+ * The PDF of a checked request with the server's settings and logo, rendered at once
  * within `timeoutMs`, with its warnings. `signal` stops it, as the time limit does: a job its
  * caller cancels.
  */
 export async function renderNow(
   { request, contents }: Sent,
-  { engine, settings, branding, logo, times }: Renderer,
+  { engine, settings, logo, times }: Renderer,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Rendered> {
@@ -162,7 +160,6 @@ export async function renderNow(
       engine,
       mermaid: engine,
       contents,
-      branding,
       onWarnings: (found) => {
         warnings = found;
       },

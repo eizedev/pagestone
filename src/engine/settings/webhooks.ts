@@ -6,7 +6,10 @@
 export interface WebhookSettings {
   /** Whether a caller may give a job a webhook address. */
   readonly enabled: boolean;
-  /** The files of the Ed25519 private keys, absolute: the first signs, every other one too. */
+  /**
+   * The files of the Ed25519 private keys, made absolute by the check: the first signs, every other
+   * one too.
+   */
   readonly keyFiles: readonly string[];
   /** The host names a webhook may reach; empty for any public one. */
   readonly allowedHosts: readonly string[];

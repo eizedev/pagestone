@@ -76,10 +76,10 @@ function allowed(setting: Setting): string {
     case "choice":
       return setting.values.map((value) => `\`${value}\``).join(", ");
     case "folder":
-      return "the absolute path of a folder";
+      return "the path of a folder";
     case "names":
       return setting.of === "path"
-        ? "absolute paths, in a variable separated as in `PATH`"
+        ? "paths, in a variable separated as in `PATH`"
         : "host names, in a variable separated by commas";
     case "url":
       return "an `http:` or `https:` address without a query";

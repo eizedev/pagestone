@@ -9,6 +9,7 @@ import {
   BLOCK_LIMITS,
   CHART_LIMITS,
   DATA_LIMITS,
+  DEFAULT_BRANDING,
   DIAGRAM_LIMITS,
   JOB_LIMITS,
   PRINT_BUDGET,
@@ -92,8 +93,15 @@ suite("what renderPdf gets", () => {
       failOn: "critical",
       namesInProblems: false,
       locale: {},
+      branding: DEFAULT_BRANDING,
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
+  });
+
+  test("carries the operator's branding, so no interface passes it beside the settings", () => {
+    const set = settingsOf(settingsFromEnvironment({ PAGESTONE_BRANDING_NAME: "Acme Reports" }));
+    assert.equal(renderOptionsOf(set).branding, set.branding);
+    assert.equal(renderOptionsOf(set).branding?.pdfProducer, "Acme Reports");
   });
 
   test("has a field for every setting outside a group, so none is left behind", () => {
@@ -184,7 +192,7 @@ suite("the server's settings", () => {
 });
 
 suite("the jobs' settings", () => {
-  test("take an absolute folder and the limits, and refuse a folder that is not one", () => {
+  test("take a folder and the limits, and refuse a folder that is not one", () => {
     const dir = isAbsolute("/srv/jobs") ? "/srv/jobs" : "C:\\jobs";
     const env = settingsFromEnvironment({
       PAGESTONE_JOBS_DIR: dir,
@@ -198,10 +206,10 @@ suite("the jobs' settings", () => {
     assert.equal(jobs.maxPerOwner, 3);
     assert.equal(jobs.timeoutMs, 300_000);
     assert.equal(settingsOf(settingsFromObject({}, "c")).jobs.dir, "");
-    const wrong = settingsFromObject({ jobs: { dir: "jobs" } }, "c");
+    const wrong = settingsFromObject({ jobs: { dir: "" } }, "c");
     assert.deepEqual(
       wrong.problems.map(({ message }) => message),
-      ['"jobs" is not the absolute path of a folder.'],
+      ['"" is not the path of a folder.'],
     );
     const control = settingsFromEnvironment({ PAGESTONE_JOBS_DIR: `${dir}\u0007x` });
     assert.equal(control.problems.length, 1);

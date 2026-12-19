@@ -7,6 +7,7 @@ import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { UNBOUNDED } from "./define.ts";
+import { pathSetting } from "./kinds.ts";
 import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
@@ -148,7 +149,7 @@ function namesLeaf(setting: Extract<Setting, { kind: "names" }>, description: st
     type: "array",
     description: `${description} The variable separates them ${path ? "as PATH does" : "by commas"}.`,
     maxItems: setting.max,
-    items: { type: "string", description: path ? "An absolute path." : "A host name." },
+    items: { type: "string", description: path ? "A path." : "A host name." },
     default: [],
   };
 }
@@ -190,7 +191,7 @@ function leaf(setting: Setting): Node {
     case "folder":
       return {
         type: "string",
-        description: `${description} The absolute path of a folder; without it, ${setting.unset}.`,
+        description: `${description} The path of a folder; without it, ${setting.unset}.`,
       };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
@@ -224,12 +225,21 @@ function textLeaf(setting: Extract<Setting, { kind: "line" }>, description: stri
   };
 }
 
+/** What the schema adds to a setting that names a file or a folder, as check.ts resolves it. */
+const RELATIVE = "A relative path counts from the folder of this file.";
+
+/** One setting as a property, with what a relative path means where it names a file or a folder. */
+function property(setting: Setting): Node {
+  const node = leaf(setting);
+  return pathSetting(setting) ? { ...node, description: `${node.description} ${RELATIVE}` } : node;
+}
+
 /** The object of the group `key`, its groups and settings nested as their keys are. */
 function group(key: string): Node {
   const properties: Record<string, Node> = {};
   for (const setting of SETTINGS.filter((each) => each.key.startsWith(`${key}.`))) {
     const [name = "", ...rest] = setting.key.slice(key.length + 1).split(".");
-    if (rest.length === 0) properties[name] = leaf(setting);
+    if (rest.length === 0) properties[name] = property(setting);
     else properties[name] ??= group(`${key}.${name}`);
   }
   return {
