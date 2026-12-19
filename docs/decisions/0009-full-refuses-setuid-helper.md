@@ -1,6 +1,6 @@
 ---
 title: The sandbox level full refuses the `setuid` helper whatever its filter
-description: At the sandbox level full, Pagestone refuses a browser read to run with Chromium's `setuid` helper, with the filter, without it, and where the filter cannot be told, because the helper means the browser lacks user namespaces.
+description: At the sandbox level full, Pagestone refuses a browser read to run with Chromium's `setuid` helper whatever its filter, because the helper means the browser lacks user namespaces.
 status: accepted
 date: 2026-12-19
 ---
@@ -17,8 +17,8 @@ filter, and that layers which cannot be read are not refused. Since
 [#521](https://github.com/eizedev/pagestone/pull/521), Pagestone reads a value in between:
 `setuid+unknown`, the `setuid` helper with a filter Pagestone cannot tell as Chromium's own
 ([which layers run](../concepts/printing.md#which-layers-run)). 0008's wording refuses it, since
-the helper means the browser lacks user namespaces. A reader of 0008 cannot see that, and could
-take `setuid+unknown` for layers that cannot be read.
+the helper means the browser lacks user namespaces. A reader of 0008 cannot see that. The value's
+filter is not proven, but its layers are read, so it is not among the layers that cannot be read.
 
 ## Considered Options
 
@@ -31,8 +31,8 @@ Chosen option: say it. A rule that holds only for readers who know the code does
 
 - A browser read to run with the `setuid` helper lacks user namespaces, so `full` refuses it
   whatever its filter: the layer values `setuid`, `setuid+seccomp` and `setuid+unknown`.
-- Only `unknown`, where the layers cannot be read at all, prints at `full`, with the warning 0008
-  names.
+- Layers that cannot be read at all (`unknown`) are still not refused at `full`: they print with
+  the warning 0008 names.
 
 ### Consequences
 
