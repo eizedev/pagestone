@@ -22,7 +22,7 @@ import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
-import { settingsOf } from "./settings.ts";
+import { settingsFrom, settingsOf } from "./settings.ts";
 import {
   DEFAULT_BRANDING,
   FAIL_ON,
@@ -206,9 +206,10 @@ async function commandSettings(
   env: NodeJS.ProcessEnv,
   shown: Shown,
 ): Promise<Settings> {
-  const settings = await settingsOf(file, env);
-  Object.assign(shown, shownOf(env, settings.branding));
-  return settings;
+  const layers = await readSettings(env, file);
+  // the file's branding counts for the problems of its settings too, a wrong value at its default
+  Object.assign(shown, shownOf(env, settingsSkippingProblems(layers).branding));
+  return settingsFrom(layers);
 }
 
 /** Runs one command with the request it names. */

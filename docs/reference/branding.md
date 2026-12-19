@@ -47,7 +47,8 @@ way and refuses the same files with the code `branding-invalid`:
 - a file that is larger or has more pixels than an [image](blocks.md#image) may have
 
 The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
-for a file they cannot read, and with exit code 2 for the others. The limits are the ones the renders use: the
+for a file they cannot read, and with exit code 2 for the others. The MCP server over standard input starts, and
+each of its tools answers with the problem. The limits are the ones the renders use: the
 defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
 ([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
@@ -55,7 +56,7 @@ more: one image, with its pixels and its bytes.
 
 ## Values
 
-- An empty variable counts as not set.
+- An empty variable, or one of only spaces, counts as not set.
 - A name is one line of at most 64 characters, and so is the producer. The support line and the
   `User-Agent` hold at most 200 characters, an address or the path of the icon or the logo at most
   2,000.
@@ -72,7 +73,8 @@ command that reads the settings stops with `settings-invalid` and exit code 2
 ([checked before the start](configuration.md#checked-before-the-start)). The problem names the
 variable or the file's key, and the rule, but not the value. Before it reads `--config`, the
 command line shows its help and its early errors with the branding of `PAGESTONE_CONFIG` and the
-variables, and with the default in place of a wrong value. In text output, the
+variables, and with the default in place of a wrong value. Once it reads `--config`, the valid
+values of that file count too, also for the problems of its settings. In text output, the
 [display name](cli.md#the-display-name) stands in front of every message: a valid name still counts
 when another setting breaks a rule.
 

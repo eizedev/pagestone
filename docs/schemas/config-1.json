@@ -734,7 +734,7 @@
         },
         "icon": {
           "type": ["string", "null"],
-          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file; \"none\" or null for none.",
+          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file, not read yet; \"none\" or null for none.",
           "maxLength": 2000
         },
         "logo": {

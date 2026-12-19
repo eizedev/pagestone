@@ -232,6 +232,13 @@ test("the branding of the configuration file applies, PAGESTONE_CONFIG's before 
   const args = ["validate", "missing.json", "--config", config("Flag Reports", "flag.json")];
   const run = await pagestone(args, { cwd: work.dir, env });
   assert.match(run.stderr, /^Flag Reports: /m);
+  // also when a setting of that file is wrong: its valid name stands in front of the problem
+  const wrong = join(work.dir, "wrong.json");
+  writeFileSync(wrong, JSON.stringify({ branding: { name: "Flag Reports", docsUrl: "x" } }));
+  const refused = await pagestone(["validate", "missing.json", "--config", wrong], {
+    cwd: work.dir,
+  });
+  assert.match(refused.stderr, /^Flag Reports: .*\(settings-invalid\)$/m);
 });
 
 test("the operator's logo stands on a cover that sends none", async () => {

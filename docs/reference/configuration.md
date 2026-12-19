@@ -208,7 +208,8 @@ what the settings do are on [operations and logs](operations.md).
 
 Whether the REST server serves the docs that come with the container image under `/docs/`. `auto`
 serves them while the [branding](#the-branding) keeps the name Pagestone, and not once
-`branding.name` gives another name, since the pages name Pagestone throughout. The
+`branding.name` gives another name than exactly `Pagestone`, since the pages name Pagestone
+throughout. The
 [REST API](rest-api.md#the-docs) describes the route.
 
 <!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->
@@ -233,7 +234,7 @@ the icon, the logo or the support line; in the file, `null` does too.
 | `branding.name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
 | `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user | [why](../reference/branding.md#the-settings) |
-| `branding.icon` | `PAGESTONE_BRANDING_ICON` | none | the path of a PNG file; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.icon` | `PAGESTONE_BRANDING_ICON` | none | the path of a PNG file, not read yet; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG or JPEG file; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
 | `branding.pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
