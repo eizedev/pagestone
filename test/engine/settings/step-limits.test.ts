@@ -190,6 +190,44 @@ test("a setting reaches the render: the limits of each diagram, which the render
   );
 });
 
+test("renderPdf hands the diagram settings to the renderer that draws a diagram", async () => {
+  const given: Partial<DiagramLimits>[] = [];
+  const stop = new Error("drawn");
+  // the renderer stops the render once it has the limits, so no browser prints
+  const mermaid: MermaidRenderer = {
+    renderMermaid(_source, limits) {
+      given.push(limits);
+      return Promise.reject(stop);
+    },
+  };
+  const diagram = { type: "diagram", format: "mermaid", content: "flowchart LR\n  A --> B" };
+  const settings = settingsOf(settingsFromEnvironment({ PAGESTONE_LIMITS_DIAGRAM_EDGES: "7" }));
+  await assert.rejects(
+    renderPdf(request([diagram]), {
+      ...renderOptionsOf(settings),
+      engine: {} as PdfEngine,
+      mermaid,
+    }),
+    (error) => error === stop || (error instanceof Error && error.cause === stop),
+  );
+  assert.equal(given[0]?.edges, 7);
+});
+
+test("a raised data limit lets through what the default refuses", async () => {
+  // 201 columns, over the default of 200; a data set no block shows is read all the same
+  const columns = Array.from({ length: 201 }, (_, i) => `c${String(i)}`);
+  const wide = {
+    name: "wide",
+    format: "csv",
+    content: `${columns.join(",")}\n${columns.join(",")}\n`,
+  };
+  await assert.rejects(
+    checkUnder({}, request([TABLE], [wide])),
+    (error) => error instanceof DataError && error.code === "too-many-columns",
+  );
+  await checkUnder({ PAGESTONE_LIMITS_DATA_COLUMNS: "201" }, request([TABLE], [wide]));
+});
+
 test("a limit the engine is given in code that is no whole number of at least 1 fails before any data is read", async () => {
   const checked = request([TABLE]);
   const wrong: [CheckOptions, RegExp][] = [

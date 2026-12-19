@@ -7,7 +7,9 @@
 // Where one thing held the thread and /healthz on 1 CPU passed the 5 s first, as for the edges of
 // a diagram and the values of a chart, the ceiling stops below that, and its reason says so. A
 // few tops follow from something else and say so. The measurements and the reasoning:
-// https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196. A higher ceiling needs
+// https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196, and for the columns of
+// a data set, the nesting of a text block and the series, labels and values of a chart,
+// https://github.com/eizedev/pagestone/issues/237#issuecomment-7871762662. A higher ceiling needs
 // a new measurement; ceilings that follow the container's memory are #494.
 import type { BlockLimits } from "../blocks/limits.ts";
 import type { PrintBudget } from "../budget.ts";

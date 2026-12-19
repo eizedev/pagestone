@@ -120,9 +120,12 @@ The [capacity measurement](../reference/operations.md#capacity) drew flowcharts 
 - More edges cost little memory, but the SVG check of a large diagram holds the server's thread.
   On 1 CPU, a flowchart of 500 edges took 4.2 seconds and held the thread up to 1.2 seconds. One of
   2,000 edges took 11 seconds, past the default time, and held it 3.1 seconds.
-- The SVG check refuses an image larger than 50,000 pixels on a side. A chain of steps of more than
-  about 700 edges is taller than that and fails with `diagram-content`, whatever
-  `limits.diagram.edges` allows.
+- The SVG check refuses an image larger than 50,000 pixels on a side, and bounds its elements and
+  drawing cost ([SVG check](svg.md#bounds)). A chain of 500 edges passed it, and one of 1,000 did
+  not: its image was taller than that. Such a diagram fails with `diagram-content`, whatever
+  `limits.diagram.edges` allows. The ceiling of 2,000 edges was measured with the SVG check's
+  bounds lifted, so it bounds the time a diagram holds the thread. A diagram that wide or tall
+  can still fail the check first.
 
 An operator who raises the edges may need to raise the time and the source too, each up to its
 [ceiling](../reference/configuration.md#ceilings).

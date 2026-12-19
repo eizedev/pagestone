@@ -2,7 +2,7 @@
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
 // these limits are checked before ECharts sees anything. These are the defaults; the operator sets
 // them (limits.chart.*, settings/settings.ts), never a caller, and docs/concepts/charts.md says
-// what raising them costs. The range of a value is fixed.
+// what raising them costs. The range a value may have (check.ts) is no setting.
 import { tokenPath } from "../tokens/drawing.ts";
 
 /** The limits one chart is checked against. */

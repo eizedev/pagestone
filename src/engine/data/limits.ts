@@ -32,18 +32,19 @@ export const DATA_LIMITS: DataLimits = Object.freeze({
 export function dataLimitsWith<T extends { readonly [K in keyof T]: number }>(
   defaults: T,
   given: Partial<T> = {},
+  option: string,
 ): T {
   try {
-    return limitsWith(defaults, given);
+    return limitsWith(defaults, given, { option });
   } catch (error) {
-    if (error instanceof RangeError) throw dataError("option", `The limit ${error.message}.`);
+    if (error instanceof RangeError) throw dataError("option", `The option ${error.message}.`);
     throw error;
   }
 }
 
 /** The default limits with the given ones in their place; each must be a whole number of at least 1. */
 export function limitsOf(given: Partial<DataLimits> = {}): DataLimits {
-  return dataLimitsWith(DATA_LIMITS, given);
+  return dataLimitsWith(DATA_LIMITS, given, "limits");
 }
 
 /** Refuses input over the byte limit, before it is decoded. */

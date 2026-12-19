@@ -154,7 +154,7 @@ suite("limits", () => {
     assert.equal(createCsvReader({ cells: 4 }).read("a,b\n1,2\n3,4\n").rows.length, 2);
   });
 
-  test("a limit that is no positive whole number is refused", () => {
+  test("a limit that is no whole number of at least 1 is refused", () => {
     for (const rows of [0, -1, 1.5, Number.NaN]) {
       refuses(() => createCsvReader({ rows }).read("a\n"), "option");
     }

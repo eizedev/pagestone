@@ -103,10 +103,10 @@ function draw(option: EChartsOption, width: number, height: number): string {
  */
 function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
   try {
-    return limitsWith(CHART_LIMITS, replace);
+    return limitsWith(CHART_LIMITS, replace, { option: "limits" });
   } catch (error) {
     if (error instanceof RangeError)
-      throw new ChartError("chart-option", `The limit ${error.message}.`);
+      throw new ChartError("chart-option", `The option ${error.message}.`);
     throw error;
   }
 }

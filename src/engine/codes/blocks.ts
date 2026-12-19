@@ -174,7 +174,7 @@ export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
   "diagram-content": entry(
     "critical",
     "A diagram's SVG holds something a report does not take, such as a link, or is larger than the SVG check takes, such as more than 50,000 pixels on a side.",
-    "Leave out links and clicks from the diagram. A diagram that large, such as a chain of more than about 700 steps, is split in two; no setting raises the SVG check.",
+    "Leave out links and clicks from the diagram. A diagram that large, such as a chain of 1,000 steps, is split in two; no setting raises the SVG check.",
     { see: "concepts/diagrams.md#what-a-diagram-can-and-cannot-do" },
   ),
   "diagram-aborted": entry(

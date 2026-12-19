@@ -237,7 +237,8 @@ drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
 out a chart in one step that no timeout can stop, so the limits are checked before it starts. The
 limits of each chart are the operator's
-[settings](../reference/configuration.md#the-limits-of-a-render); the range of a value is fixed.
+[settings](../reference/configuration.md#the-limits-of-a-render). The two rows of a value's range
+are fixed: no setting changes them.
 
 | Limit | Setting | Default | Code | Why |
 | --- | --- | --- | --- | --- |

@@ -47,7 +47,8 @@ export const REQUEST_BYTES = 2 * REQUEST_DATA_LIMITS.bytes;
 type Readers = Record<DataSet["format"], ReturnType<typeof createCsvReader>>;
 
 /** The default totals with the given ones in their place; each must be a whole number of at least 1. */
-const totalOf = (given?: Partial<RequestDataLimits>) => dataLimitsWith(REQUEST_DATA_LIMITS, given);
+const totalOf = (given?: Partial<RequestDataLimits>) =>
+  dataLimitsWith(REQUEST_DATA_LIMITS, given, "total");
 
 export interface DataSetOptions {
   /**

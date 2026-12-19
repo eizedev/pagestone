@@ -179,7 +179,9 @@ the call.
 An operator may raise each limit up to its
 [ceiling](../reference/configuration.md#ceilings). At 8 million cells, the ceiling of
 `limits.data.cells` and `limits.data.totalCells`, a data set took about 850 MiB in the larger
-container and held the thread about 3.3 seconds. In 1 GiB it ended the server in one of three runs:
+container and held the thread about 3.3 seconds. On 1 CPU, at 0.4 to 0.6 seconds for each million
+cells, that is about 3 to 5 seconds, close to the image's health check of 5 seconds. That was not
+measured at this size. In 1 GiB it ended the server in one of three runs:
 reading data that large ends Node.js itself, not only the job. Inline data sets also count against
 the size of a request ([limits](limits.md#the-size-of-a-request)), which `limits.requestBytes`
 sets apart.

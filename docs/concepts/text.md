@@ -103,5 +103,6 @@ The [capacity measurement](../reference/operations.md#capacity) on 1 CPU:
   5,000 about 1.5 seconds and 20,000 about 25 seconds, while the server answered nothing else.
 
 An operator may raise each limit up to its [ceiling](../reference/configuration.md#ceilings). A
-block of more source also needs the print budget's `totalTextBytes` and `totalTextElements` for
-what it prints.
+block of more source also needs `limits.text.outputBytes` raised with it, since its HTML is at least
+as large; that ceiling follows the source's and was not measured on its own. It also needs the
+print budget's `totalTextBytes` and `totalTextElements` for what it prints.
