@@ -2,9 +2,11 @@
 // report's print budget, the operator's logo, and the diagrams and charts drawn before the blocks.
 import type { BudgetCounter } from "../budget.ts";
 import type { ChartPlacement } from "./chart.ts";
+import type { BlockRoom } from "./room.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
 import type { DiagramBlock, Picture } from "../schema/types.ts";
+import type { Warn } from "../warnings.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
 export interface BlockContext {
@@ -37,6 +39,16 @@ export interface BlockContext {
    * takes the default design and an id that is unique only on a page of one chart.
    */
   readonly charts?: ChartPlacement;
+  /**
+   * The width the block prints in (templates/page-room.ts): the page's, or its column's in a
+   * columns block. Without it, the text width of an A4 page with the default margins.
+   */
+  readonly room?: BlockRoom;
+  /**
+   * What takes the block's warnings, each with its path into the block: what prints, but looks
+   * poor (warnings.ts). Without it, a block warns nobody.
+   */
+  readonly warn?: Warn;
 }
 
 /** The data set a block names in its `data` field, or a BlockError at that field. */

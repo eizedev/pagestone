@@ -13,9 +13,9 @@ The settings are the operator's. A request cannot change them. They are the limi
 [tokens](tokens.md) the server signs callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
-The [command line](cli.md) and the REST server read the same configuration, and the MCP server
-will too, so the same request gives the same PDF on every interface. The command line ignores the
-server's settings and those of its log, but checks them like every other.
+The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
+read the same configuration, so the same request gives the same PDF on every interface. The
+command line ignores the server's settings and those of its log, but checks them like every other.
 
 ## Where the settings come from
 
@@ -100,8 +100,9 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 ## The server's settings
 
-How the REST server listens. Without sign-in, it refuses to start on an address beyond loopback
-unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#where-it-listens)).
+How the REST server listens, how long it waits for a request and how many connections it holds.
+Without sign-in, it refuses to start on an address beyond loopback unless
+`server.allowUnauthenticated` is `true` ([running without sign-in](rest-api.md#running-without-sign-in)).
 
 <!-- The server's table below is written by npm run settings. Do not edit it by hand. -->
 
@@ -109,9 +110,13 @@ unless `server.allowUnauthenticated` is `true` ([where it listens](rest-api.md#w
 | --- | --- | --- | --- | --- |
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
-| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#running-without-sign-in) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
+| `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
+| `server.headersTimeoutMs` | `PAGESTONE_SERVER_HEADERS_TIMEOUT_MS` | 15000 | 1 or more | [why](../reference/rest-api.md#connections) |
+| `server.requestTimeoutMs` | `PAGESTONE_SERVER_REQUEST_TIMEOUT_MS` | 120000 | 1 or more | [why](../reference/rest-api.md#connections) |
+| `server.maxConnections` | `PAGESTONE_SERVER_MAX_CONNECTIONS` | 1024 | 1 or more | [why](../reference/rest-api.md#connections) |
 
 <!-- End of the written table. -->
 
@@ -178,6 +183,29 @@ each setting, and `server.publicUrl` above.
 | `webhooks.enabled` | `PAGESTONE_WEBHOOKS_ENABLED` | `false` | `true` or `false` | [why](../reference/webhooks.md#settings) |
 | `webhooks.keyFiles` | `PAGESTONE_WEBHOOKS_KEY_FILES` | none | absolute paths, in a variable separated as in `PATH` | [why](../reference/webhooks.md#settings) |
 | `webhooks.allowedHosts` | `PAGESTONE_WEBHOOKS_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/webhooks.md#settings) |
+
+<!-- End of the written table. -->
+
+## The render's settings
+
+`render.failOn` says from which level every render fails instead of printing: `critical`, the
+default, prints with warnings; `warning` fails on any warning. A request's `failOn` and the
+command line's `--fail-on` can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
+
+`render.namesInProblems` lets a problem name the columns and the data set it is about, such as
+`Column "Umsatz", data set "sales".` at the end of its message. It adds names only, never a value of the
+data. With it on, the names reach every answer, a job's status, and the command line's standard
+error and every log that keeps it. The server's own log lines hold no problem's message, so they
+stay free of names. Leave the setting off when the names of your columns and data sets are
+customer data that answers, job statuses and command line logs may not hold
+([names in problems](problems.md#names-in-problems)).
+
+<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `render.failOn` | `PAGESTONE_RENDER_FAIL_ON` | `critical` | `critical`, `warning` | [why](../reference/problems.md#failing-on-warnings) |
+| `render.namesInProblems` | `PAGESTONE_RENDER_NAMES_IN_PROBLEMS` | `false` | `true` or `false` | [why](../reference/problems.md#names-in-problems) |
 
 <!-- End of the written table. -->
 

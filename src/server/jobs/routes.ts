@@ -4,6 +4,7 @@
 import type { ServerResponse } from "node:http";
 import { pipeline } from "node:stream";
 import { COMMON_HEADERS, json } from "../answer.ts";
+import { publicPathOf } from "../auth/resource.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
 import { webhookOf } from "../webhooks/target.ts";
@@ -25,6 +26,7 @@ export function statusOf(record: JobRecord): object {
       }),
     ),
     ...(record.bytes === undefined ? {} : { result: { bytes: record.bytes } }),
+    ...(record.warnings === undefined ? {} : { warnings: record.warnings }),
     ...(record.problem === undefined ? {} : { problem: record.problem }),
     ...(record.webhook === undefined ? {} : { webhook: webhookStatusOf(record.webhook) }),
   };
@@ -45,12 +47,16 @@ function answerStatus(response: ServerResponse, status: number, record: JobRecor
 }
 
 const create: Handler = async (message, response, routes: Routes, { said }) => {
-  // a wrong webhook is refused before the body is read
+  // a wrong webhook, and a job past a limit, are refused before the body is read
   const webhook = webhookOf(message, routes.settings.webhooks);
-  const sent = await readSent(message, routes.settings.requestBytes);
-  const record = await routes.jobs.create(routes.ownerOf(said), sent, webhook);
+  const owner = routes.ownerOf(said);
+  const received = await routes.jobs.admit(owner);
+  const record = await readSent(message, routes.settings)
+    .then((sent) => routes.jobs.create(owner, sent, webhook))
+    .finally(received);
   said.jobId = record.id;
-  answerStatus(response, 202, record, { location: `/v1/jobs/${record.id}` });
+  const path = publicPathOf(routes.settings.server);
+  answerStatus(response, 202, record, { location: `${path}/v1/jobs/${record.id}` });
 };
 
 const status: Handler = async (_message, response, routes, { id, said }) => {

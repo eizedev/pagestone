@@ -5,7 +5,6 @@ import { after, before, suite, test } from "node:test";
 import {
   BlockError,
   checkRender,
-  createChromiumEngine,
   DataError,
   describeError,
   JobTimeoutError,
@@ -17,6 +16,7 @@ import {
   type PdfEngine,
   type RenderRequest,
 } from "../../src/engine/index.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 /** A request with a table of the data set `services`, which has no content of its own. */
 function request(table: object = {}): RenderRequest {
@@ -46,7 +46,7 @@ const CSV = new TextEncoder().encode("service,uptime\nMail,99.95\nWeb,99.99\n");
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();
@@ -80,6 +80,7 @@ suite("renderPdf", () => {
         message: (error as Error).message,
         path: "/data/0",
         cause: "input",
+        docs: "https://pagestone.dev/reference/problems/#content",
       });
       return true;
     });
@@ -143,6 +144,7 @@ suite("a block's error in the request", () => {
         message: (error as Error).message,
         path: "/report/sections/0/blocks/1/content",
         cause: "input",
+        docs: "https://pagestone.dev/reference/problems/#text-nesting-too-deep",
       });
       return true;
     });
@@ -166,16 +168,19 @@ suite("describeError", () => {
       code: "template-unknown",
       message: "x",
       cause: "input",
+      docs: "https://pagestone.dev/reference/problems/#template-unknown",
     });
     assert.equal(describeError(new DataError("syntax", "x"))?.path, undefined);
   });
 
-  test("a render past its time limit is the request's problem, with the step in its message", () => {
+  test("a render past its time limit is the request's problem, with its step", () => {
     const timeout = new JobTimeoutError("print", 60_000);
     assert.deepEqual(describeError(timeout), {
       code: "job-timeout",
       message: timeout.message,
       cause: "input",
+      step: "print",
+      docs: "https://pagestone.dev/reference/problems/#job-timeout",
     });
     assert.match(timeout.message, /printing/);
     assert.equal(describeError(new PdfEngineError("timeout", "x"))?.cause, "input");

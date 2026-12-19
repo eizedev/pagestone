@@ -1,0 +1,58 @@
+// An image for the ceiling measurement (scripts/capacity-ceilings.ts, #237) whose fixed limits are
+// raised: those of a data set and of a request's data sets, of a text block, of a diagram and of
+// one SVG, its size included. They are no settings yet, so only a changed build can show where
+// the engine breaks past them. The image is the measured one with the numbers in its built
+// modules replaced; the build fails when a number is not where it is expected exactly once, so a
+// moved limit is never measured unraised. It is for measuring only and never published.
+import { execFileSync } from "node:child_process";
+
+/** Each replacement: a module of dist/, the text in it and what takes its place. */
+const RAISED: readonly (readonly [string, string, string])[] = [
+  ["engine/data/limits.js", "bytes: 10 * 1024 * 1024,", "bytes: 1024 * 1024 * 1024,"],
+  ["engine/data/limits.js", "rows: 100_000,", "rows: 100_000_000,"],
+  ["engine/data/limits.js", "cells: 1_000_000,", "cells: 100_000_000,"],
+  ["engine/data/sets.js", "bytes: 32 * 1024 * 1024,", "bytes: 1024 * 1024 * 1024,"],
+  ["engine/data/sets.js", "cells: 2_000_000,", "cells: 100_000_000,"],
+  ["engine/text/limits.js", "sourceBytes: 256 * 1024,", "sourceBytes: 64 * 1024 * 1024,"],
+  ["engine/text/limits.js", "outputBytes: 1024 * 1024,", "outputBytes: 256 * 1024 * 1024,"],
+  ["engine/diagram/limits.js", "sourceBytes: 50 * 1024,", "sourceBytes: 16 * 1024 * 1024,"],
+  ["engine/diagram/limits.js", "edges: 500,", "edges: 100_000,"],
+  ["engine/diagram/limits.js", "outputBytes: 2 * 1024 * 1024,", "outputBytes: 256 * 1024 * 1024,"],
+  ["engine/diagram/limits.js", "timeMs: 10_000,", "timeMs: 1_800_000,"],
+  ["engine/svg/limits.js", "elements: 50_000,", "elements: 10_000_000,"],
+  ["engine/svg/limits.js", "allAttributes: 100_000,", "allAttributes: 100_000_000,"],
+  ["engine/svg/limits.js", "cost: 50_000,", "cost: 100_000_000,"],
+  // a flowchart of more than about 700 edges is taller than an SVG may be
+  ["engine/svg/limits.js", "size: 50_000,", "size: 10_000_000,"],
+  ["engine/svg/limits.js", "area: 100_000_000,", "area: 1_000_000_000_000,"],
+];
+
+/** Runs inside the image's build: applies RAISED, given as JSON in RAISED, or fails. */
+const PATCH = `
+const fs = require("node:fs");
+for (const [file, from, to] of JSON.parse(process.env.RAISED)) {
+  const path = "/opt/pagestone/dist/" + file;
+  const text = fs.readFileSync(path, "utf8");
+  if (text.split(from).length !== 2) throw new Error(file + " holds " + from + " not exactly once");
+  fs.writeFileSync(path, text.replace(from, to));
+}`;
+
+/** Builds the image `tag` from `base` with the limits of RAISED. */
+export function buildRaisedImage(base: string, tag: string): void {
+  const dockerfile = [
+    `FROM ${base}`,
+    "ARG RAISED",
+    "ARG PATCH",
+    "USER root",
+    'RUN RAISED="$RAISED" node -e "$PATCH"',
+    "USER pagestone:pagestone",
+  ].join("\n");
+  execFileSync(
+    "docker",
+    [
+      ...["build", "--tag", tag, "--build-arg", `RAISED=${JSON.stringify(RAISED)}`],
+      ...["--build-arg", `PATCH=${PATCH}`, "-"],
+    ],
+    { input: dockerfile, stdio: ["pipe", "inherit", "inherit"] },
+  );
+}

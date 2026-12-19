@@ -20,3 +20,4 @@ trixie
 Grype
 Syft
 Authentik
+Tesseract

@@ -38,7 +38,7 @@ Pagestone understands these types:
 
 | `$type` | `$value` |
 | --- | --- |
-| `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha` |
+| `color` | an sRGB colour: `colorSpace` `srgb`, three `components` from 0 to 1, an optional `alpha`, which [charts](charts.md#design) and [diagrams](diagrams.md#the-design) refuse below 1 |
 | `dimension` | a `value` and a `unit`: `px`, `rem`, `pt` or `mm`, at most 14400 `pt` (5080 `mm`) either way, the largest PDF page side ([limits](../reference/schemas.md#limits)) |
 | `fontFamily` | a font name, or a list of names from first choice to fallback |
 | `fontWeight` | a number from 1 to 1000 |
@@ -64,8 +64,8 @@ groups:
 
 | Group | Holds |
 | --- | --- |
-| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warn`, `bad`) and the chart series: eight in the default design, and a design may add more |
-| `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `code`, ...), weights and line heights |
+| `color` | the accent, text, surfaces, lines, status colours (`ok`, `warn`, `bad`), the chart series (eight in the default design, and a design may add more) and `chart.negative` for the values of a heatmap below 0 |
+| `font` | the families, a size for each role (`body`, `h1` to `h3`, `small`, `chart`, `code`, ...), weights and line heights |
 | `space` | one scale for every gap, padding and margin, from `1` (smallest) to `6` |
 | `border` | line widths and the corner radius |
 | `page` | the sheet's width and height, and its margins |
@@ -76,9 +76,14 @@ lists every token with its value. Token names are public interface: a release ma
 renaming or removing one is a break ([versioning](../versioning.md#what-is-public-interface)).
 
 Text in the default design has a contrast of at least 4.5:1 against its background, and status
-colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart
-colours are lighter, so that neighbouring series stand apart: a chart outlines them in
-`color.line.strong` ([charts](charts.md#design)).
+colours and strong lines at least 3:1, as WCAG 2.2 asks. A test checks each pair. Some chart colours
+are lighter, so that neighbouring series stand apart: a chart outlines their bars, slices, points
+and lines in `color.line.strong` ([charts](charts.md#design)). In a design of your own, these
+contrasts are up to you: Pagestone checks only the default design's. On a dark page, for example,
+give `color.line.strong` and `color.chart.negative` 3:1 against `color.surface.page`.
+
+The built-in templates paint the whole sheet in `color.surface.page`: the margins, with the header
+and the page number in them, as well as the content.
 
 ## What a design must keep
 
@@ -98,6 +103,11 @@ Lengths compare across units: 72 `pt` or 25.4 `mm` to the inch, 96 `px`, and a `
 The margins are checked against the page as the design sets it, upright: a landscape template turns
 it. A token the default design does not have, such as a design's own `border.color` or
 `brand.offset`, is free.
+
+The smallest text has a floor that warns instead of failing. When a design sets `font.size.small`
+or `font.size.chart` below 7 pt, the report still prints, with the warning
+[`text-too-small`](../reference/problems.md#text-too-small) at that token. The default design's
+7.5 pt is above the floor.
 
 ## In a template
 

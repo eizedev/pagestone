@@ -3,6 +3,7 @@
 import { addDecimal, decimalOfNumber, type Decimal } from "../../decimal/decimal.ts";
 import type { Cell, Table } from "../../data/table.ts";
 import type { TableBlock } from "../../schema/types.ts";
+import { nameColumns } from "../../problem-names.ts";
 import { BlockError } from "../limits.ts";
 import { noNumber } from "../values.ts";
 import { columnIndex, type Selection } from "./rows.ts";
@@ -16,12 +17,20 @@ export function totals(block: TableBlock, table: Table, shown: Selection): Sums 
   for (const [i, name] of (block.total?.columns ?? []).entries()) {
     const path = `/total/columns/${String(i)}`;
     const position = shown.columns.indexOf(columnIndex(table, name, path));
-    if (position < 0) {
-      throw new BlockError("block-column-missing", "Names a column the table does not show.", path);
+    try {
+      if (position < 0) {
+        throw new BlockError(
+          "block-column-missing",
+          "Names a column the table does not show.",
+          path,
+        );
+      }
+      // a column named twice is added up once
+      if (!sums.has(position))
+        sums.set(position, sum(table, shown.rows, shown.columns[position] ?? -1, path));
+    } catch (error) {
+      throw nameColumns(error, name);
     }
-    // a column named twice is added up once
-    if (!sums.has(position))
-      sums.set(position, sum(table, shown.rows, shown.columns[position] ?? -1, path));
   }
   return sums;
 }

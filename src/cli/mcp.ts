@@ -10,21 +10,23 @@ import { Readable, Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
+  checkRender,
   createChromiumEngine,
   packageVersion,
   renderOptionsOf,
   renderPdf,
   type Branding,
   type ChromiumEngine,
+  type RenderWarning,
   type Settings,
 } from "../engine/index.ts";
 import {
   checkRequest,
-  validated,
   ENVELOPE_BYTES,
   mcpServerOf,
   type McpService,
   type ToolProblem,
+  type Validity,
 } from "../mcp/index.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
@@ -49,6 +51,23 @@ async function outputFolder(output: string | undefined): Promise<string> {
   return folder;
 }
 
+/** A request checked as `pagestone validate` checks it: the data and the blocks too, without the browser. */
+async function checkNow(
+  request: unknown,
+  signal: AbortSignal,
+  { branding, settings }: { branding: Branding; settings: Settings },
+): Promise<{ value: Validity } | { problem: ToolProblem }> {
+  const checked = checkRequest(request, settings);
+  if ("problem" in checked) return checked;
+  try {
+    const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
+    const warnings = await checkRender(checked.value, options);
+    return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
+  } catch (error) {
+    return { problem: toolProblem(error, branding) };
+  }
+}
+
 /** The tools' service over stdio: checks, and renders into `folder`, one render at a time. */
 function stdioService(
   folder: string,
@@ -57,13 +76,17 @@ function stdioService(
   let engine: ChromiumEngine | undefined;
   let turn: Promise<unknown> = Promise.resolve();
   const renderNow = async (request: unknown, signal: AbortSignal) => {
-    const checked = checkRequest(request, settings.requestBytes);
+    const checked = checkRequest(request, settings);
     if ("problem" in checked) return checked;
     try {
       const logo = await readLogo(branding, settings);
       engine ??= createChromiumEngine();
+      let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
         ...renderOptionsOf(settings),
+        onWarnings: (found) => {
+          warnings = found;
+        },
         engine,
         mermaid: engine,
         contents: new Map(),
@@ -75,13 +98,14 @@ function stdioService(
       const name = `report-${randomBytes(8).toString("hex")}.pdf`;
       const path = join(folder, name);
       await writeFile(path, pdf, { flag: "wx" });
-      return { value: { uri: pathToFileURL(path).href, name, bytes: pdf.byteLength } };
+      const stored = { uri: pathToFileURL(path).href, name, bytes: pdf.byteLength };
+      return { value: warnings.length === 0 ? stored : { ...stored, warnings } };
     } catch (error) {
       return { problem: toolProblem(error, branding) };
     }
   };
   const service: McpService = {
-    validate: (request) => validated(request, settings.requestBytes),
+    validate: (request, signal) => checkNow(request, signal, { branding, settings }),
     render: (request, signal) => {
       const rendered = turn.then(() => renderNow(request, signal));
       turn = rendered.catch(() => undefined);

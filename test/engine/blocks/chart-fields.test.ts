@@ -31,6 +31,8 @@ const VALUES: Record<ChartField, unknown> = {
   donut: true,
   share: true,
   labels: true,
+  valueAxis: { title: "Opened", min: 0 },
+  categoryAxis: { title: "Quarter" },
 };
 
 /** A chart of the type with the fields it needs but `without`, and `change` on top. */

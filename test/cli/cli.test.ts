@@ -41,6 +41,9 @@ suite("help and usage", () => {
       assert.equal(result.code, EXIT_CODES.usage, args.join(" "));
       assert.equal(problem(result.stderr).code, "usage");
     }
+    // in words of our own, not Node's long message with its open quote
+    const option = problem((await pagestone(["render", "--bogus", "--json"])).stderr);
+    assert.equal(option.message, "render has no option --bogus.");
   });
 
   test('a request file named "--json" after "--" does not switch errors to JSON', async () => {
@@ -137,6 +140,8 @@ suite("validate reads the data", () => {
     const without = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir });
     assert.equal(without.code, EXIT_CODES.input, without.stderr);
     assert.equal(problem(without.stderr).code, "content");
+    // the hint names the option that gives a data set its file
+    assert.match(problem(without.stderr).hint ?? "", /--data <name>=<file>/);
     // a chart of a column the data set does not have passes the schemas, and fails its render
     const chart = {
       type: "chart",

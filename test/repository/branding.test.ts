@@ -9,7 +9,8 @@
 // The command line names the command once, `pagestone`, in src/cli/name.ts: the command its hints
 // tell the reader to type, and the display name without a setting. The server's log names its
 // program once, `pagestone-server`, in src/server/log.ts: the `service` of every line, which a
-// collector matches on, as fixed as the command (docs/reference/operations.md).
+// collector matches on, and the command its help names, as fixed as the command
+// (docs/reference/operations.md).
 //
 // Known limit: a name built at run time (`"Page" + "stone"`) passes.
 import assert from "node:assert/strict";

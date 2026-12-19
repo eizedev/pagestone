@@ -5,6 +5,8 @@
 // page's alt text differs from the image's title.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { chain } from "./doc-images/chain.ts";
+import { chainNarrow } from "./doc-images/chain-narrow.ts";
 import { flow } from "./doc-images/flow.ts";
 import { flowNarrow } from "./doc-images/flow-narrow.ts";
 import { pageWide } from "./doc-images/page.ts";
@@ -32,6 +34,8 @@ export const IMAGES: readonly DocImage[] = [
   pageNarrow,
   pipeline,
   pipelineNarrow,
+  chain,
+  chainNarrow,
 ];
 
 /** Where the images land, so the README and the docs site can both reach them. */

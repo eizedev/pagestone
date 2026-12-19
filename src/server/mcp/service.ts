@@ -3,21 +3,21 @@
 // A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
 // finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
 // own, as a user's client has no token.
-import { JobTimeoutError } from "../../engine/index.ts";
+import { JobTimeoutError, type RenderWarning, type Settings } from "../../engine/index.ts";
 import {
   checkRequest,
-  validated,
   type JobStatus,
   type McpJobs,
   type McpService,
   type Outcome,
   type StoredPdf,
   type ToolProblem,
+  type Validity,
 } from "../../mcp/index.ts";
 import type { JobRecord } from "../jobs/store.ts";
 import { statusOf } from "../jobs/routes.ts";
 import { HttpProblem, problemOfError } from "../problem.ts";
-import { render } from "../render.ts";
+import { check, render } from "../render.ts";
 import type { Routes } from "../routes.ts";
 
 /** Who calls, and where the links of their PDFs point. */
@@ -30,10 +30,12 @@ export interface McpCaller {
   readonly origin: string;
   /** Aborts when the caller goes away or cancels the call. */
   readonly signal: AbortSignal;
-  /** Notes a failed call's problem code for the request's log line. */
-  readonly failed: (code: string) => void;
+  /** Notes a failed call's problem, and the error it came from, for the request's log line. */
+  readonly failed: (problem: ToolProblem, error: unknown) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
   readonly reached: (jobId: string) => void;
+  /** Notes the report's warnings, for the log line's codes. */
+  readonly warned: (warnings: readonly RenderWarning[]) => void;
 }
 
 /** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
@@ -61,7 +63,8 @@ async function outcome<T>(
     return { value: await work() };
   } catch (error) {
     const problem = toolProblem(error, routes);
-    at.failed(problem.code);
+    at.failed(problem, error);
+    if (problem.warnings !== undefined) at.warned(problem.warnings);
     return { problem };
   }
 }
@@ -71,7 +74,9 @@ async function outcome<T>(
  * key, so the user's client opens it without the token (jobs/downloads.ts).
  */
 function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus {
-  const status = statusOf(record) as Omit<JobStatus, "result">;
+  // REST's `id`, as `jobId`: the name every tool gives a job, in results and inputs alike
+  const { id, ...rest } = statusOf(record) as Omit<JobStatus, "jobId" | "result"> & { id: string };
+  const status = { jobId: id, ...rest };
   if (record.bytes === undefined) return status;
   const { key, until } = routes.jobs.downloads.issue(record.id, record.expiresAt);
   const result = {
@@ -84,8 +89,8 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
 }
 
 /** A checked request as the render takes it, or the problem REST would answer with. */
-function sentOf(request: unknown, limit: number) {
-  const checked = checkRequest(request, limit);
+function sentOf(request: unknown, settings: Settings) {
+  const checked = checkRequest(request, settings);
   if ("problem" in checked) {
     const { code } = checked.problem;
     throw new HttpProblem(code === "request-too-large" ? 413 : 422, checked.problem);
@@ -104,7 +109,7 @@ async function renderKept(
   signal: AbortSignal,
 ): Promise<StoredPdf> {
   const gone = AbortSignal.any([signal, at.signal]);
-  const sent = sentOf(request, routes.settings.requestBytes);
+  const sent = sentOf(request, routes.settings);
   const record = await routes.jobs.keep(at.owner, () =>
     render(sent, routes, gone, at.caller, { stopRender: true }),
   );
@@ -115,13 +120,28 @@ async function renderKept(
     throw gone.reason;
   }
   // a kept job always has its PDF (Jobs.keep)
-  const { result } = jobStatus(record, at.origin, routes);
-  return { ...(result as StoredPdf), jobId: record.id };
+  const { result, warnings } = jobStatus(record, at.origin, routes);
+  if (warnings !== undefined) at.warned(warnings);
+  return { ...(result as StoredPdf), jobId: record.id, ...(warnings && { warnings }) };
+}
+
+/** Checks `request` for `at` as POST /v1/validate does, in a turn and a place as a render. */
+async function checked(
+  routes: Routes,
+  at: McpCaller,
+  request: unknown,
+  signal: AbortSignal,
+): Promise<Validity> {
+  const sent = sentOf(request, routes.settings);
+  const stop = AbortSignal.any([signal, at.signal]);
+  // a check its client cancels stops, as a render does (decision on #40)
+  const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
+  at.warned(warnings);
+  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
 }
 
 /** The job tools of `at`: REST's jobs, each answered with its status. */
 function jobsOf(routes: Routes, at: McpCaller): McpJobs {
-  const limit = routes.settings.requestBytes;
   const job = (work: () => Promise<JobRecord>) =>
     outcome(
       async () => {
@@ -133,14 +153,14 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
       at,
     );
   return {
-    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, limit))),
+    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings))),
     get: (id) => job(() => routes.jobs.get(at.owner, id)),
     cancel: (id) =>
       outcome(
         async () => {
           const done = await routes.jobs.cancel(at.owner, id);
           at.reached(id);
-          return { id, done };
+          return { jobId: id, done };
         },
         routes,
         at,
@@ -151,11 +171,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
 /** The tools' service for one caller of the server of `routes`. */
 export function httpService(routes: Routes, at: McpCaller): McpService {
   return {
-    validate: async (request) => {
-      const checked = await validated(request, routes.settings.requestBytes);
-      if ("problem" in checked) at.failed(checked.problem.code);
-      return checked;
-    },
+    validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
     render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
     jobs: jobsOf(routes, at),
   };

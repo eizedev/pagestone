@@ -6,6 +6,7 @@
 // the wall clock of the request's time zone, so the data is encoded in that zone.
 import { encode, type Encoded, type Limits } from "pivotkit-core";
 import type { Cell, Table, WallTime } from "../../data/table.ts";
+import { nameColumns } from "../../problem-names.ts";
 import { BlockError } from "../limits.ts";
 
 type PivotType = "string" | "number" | "boolean" | "date";
@@ -46,13 +47,18 @@ function valueOf(cell: Cell, type: PivotType | null): unknown {
  * names differ only in case: pivotkit matches names without case and would read them as one.
  */
 export function encodeTable(table: Table, timeZone: string, limits: Partial<Limits>): Encoded {
-  const keys = new Set(table.columns.map((name) => name.toLowerCase()));
-  if (keys.size < table.columns.length) {
-    throw new BlockError(
-      "block-column-case",
-      "The data set has column names that differ only in case, which a pivot reads as one.",
-      "/data",
-    );
+  const keys = new Map<string, string>();
+  for (const name of table.columns) {
+    const earlier = keys.get(name.toLowerCase());
+    if (earlier !== undefined) {
+      const error = new BlockError(
+        "block-column-case",
+        "The data set has column names that differ only in case, which a pivot reads as one.",
+        "/data",
+      );
+      throw nameColumns(error, earlier, name);
+    }
+    keys.set(name.toLowerCase(), name);
   }
   const types = table.columns.map((_, index) => typeOf(table, index));
   const data = types.map((type, index) =>

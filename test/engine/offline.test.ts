@@ -10,14 +10,10 @@ import assert from "node:assert/strict";
 import dns from "node:dns";
 import net from "node:net";
 import { mock, test } from "node:test";
-import {
-  createChromiumEngine,
-  renderPdf,
-  validateRequest,
-  type RenderRequest,
-} from "../../src/engine/index.ts";
+import { renderPdf, validateRequest, type RenderRequest } from "../../src/engine/index.ts";
 import { jsonBlocks } from "./docs-pages.ts";
 import { examples } from "./templates/examples.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 /** A request with one block of each type: the examples of the blocks pages, with their data set. */
 async function everyBlock(): Promise<RenderRequest> {
@@ -69,7 +65,7 @@ async function offline(run: () => Promise<void>): Promise<number> {
 test("every block type and each template's example render without a connection from the main thread", async () => {
   const requests = [await everyBlock(), ...examples().values()];
   const tried = await offline(async () => {
-    const engine = createChromiumEngine();
+    const engine = testEngine();
     try {
       for (const request of requests) {
         const checked = validateRequest(request);

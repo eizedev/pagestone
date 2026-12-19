@@ -4,24 +4,19 @@
 // waiting requests take no memory (#315). Nothing outlives the process: the server empties the
 // folder at its start and its stop, as the jobs of another process are gone anyway, and their
 // owners could not be checked. Without jobs.dir each process makes a folder of its own, so two
-// servers on one machine never empty each other's. The store knows no owners and no limits:
-// jobs.ts checks both.
+// servers on one machine never empty each other's, and removes the folders of servers that were
+// killed (engine/util/process-folders.ts). The store knows no owners and no limits: jobs.ts checks
+// both.
 import { createReadStream } from "node:fs";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
-import type { RenderRequest } from "../../engine/index.ts";
+import type { RenderRequest, RenderWarning } from "../../engine/index.ts";
+import {
+  createProcessFolder,
+  removeFolder,
+  removeLeftFolders,
+} from "../../engine/util/process-folders.ts";
 import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
@@ -61,8 +56,15 @@ export interface JobRecord {
   readonly expiresAt?: number;
   /** The bytes of the PDF of a job that succeeded. */
   readonly bytes?: number;
+  /** The warnings of the report of a job that succeeded, when it has any. */
+  readonly warnings?: readonly RenderWarning[];
   /** Why a job failed: the problem /v1/render would have answered with. */
   readonly problem?: Problem;
+  /**
+   * The system's error code, such as ENOSPC or EACCES, of a job whose PDF jobs.dir did not take:
+   * for the operator's log only, never for its caller.
+   */
+  readonly systemError?: string;
   /**
    * A PDF of the MCP tool render_report, kept for its download link only: counted against
    * jobs.maxLinkedPerOwner, not jobs.maxPerOwner, and kept for the link's hour.
@@ -79,9 +81,17 @@ export interface StoredResult {
 }
 
 /** What keeps jobs and their PDFs. Every method may be slow, as a store may be remote. */
+/** What a job's record may change after it was created: never its id, owner or creation time. */
+export type JobChange = Partial<Omit<JobRecord, "id" | "owner" | "createdAt">>;
+
 export interface JobStore {
   /** Adds a job, or replaces the one with its id. */
   put(record: JobRecord): Promise<void>;
+  /**
+   * Changes the job `id` by `change` in one step, so two changes never undo each other and none
+   * brings back a job removed meanwhile; undefined when there is no such job.
+   */
+  update(id: string, change: JobChange): Promise<JobRecord | undefined>;
   get(id: string): Promise<JobRecord | undefined>;
   /** Every job, for the limits and the removal of expired ones. */
   all(): Promise<readonly JobRecord[]>;
@@ -136,8 +146,9 @@ export class FolderStore implements JobStore {
    */
   static async open(dir?: string): Promise<FolderStore> {
     if (dir === undefined) {
-      // mkdtemp makes the folder with mode 0700
-      return new FolderStore(await mkdtemp(join(tmpdir(), "report-jobs-")), true);
+      // the folders of servers that were killed hold their PDFs and waiting requests
+      await removeLeftFolders("report-jobs");
+      return new FolderStore(await createProcessFolder("report-jobs"), true);
     }
     const made = await mkdir(dir, { recursive: true, mode: 0o700 });
     // the mode a umask may have narrowed or widened, on the folder it made only
@@ -163,11 +174,20 @@ export class FolderStore implements JobStore {
     return join(this.dir, `${id}.${kind}`);
   }
 
-  /** Writes `bytes` to the file of `id`, renamed into place once whole, readable by the server's user only. */
+  /**
+   * Writes `bytes` to the file of `id`, renamed into place once whole, readable by the server's
+   * user only. A write that fails removes what it wrote at once, as on a full disk that part holds
+   * room that no limit counts.
+   */
   async #write(id: string, kind: "pdf" | "request", bytes: Uint8Array | readonly Uint8Array[]) {
     const part = `${this.#file(id, kind)}.part`;
-    await writeFile(part, bytes, { mode: 0o600 });
-    await rename(part, this.#file(id, kind));
+    try {
+      await writeFile(part, bytes, { mode: 0o600 });
+      await rename(part, this.#file(id, kind));
+    } catch (error) {
+      await rm(part, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   putRequest(id: string, sent: Sent): Promise<void> {
@@ -192,6 +212,14 @@ export class FolderStore implements JobStore {
 
   get(id: string): Promise<JobRecord | undefined> {
     return Promise.resolve(this.#records.get(id));
+  }
+
+  update(id: string, change: JobChange): Promise<JobRecord | undefined> {
+    const record = this.#records.get(id);
+    if (record === undefined) return Promise.resolve(undefined);
+    const updated = { ...record, ...change, id };
+    this.#records.set(id, updated);
+    return Promise.resolve(updated);
   }
 
   all(): Promise<readonly JobRecord[]> {
@@ -222,7 +250,7 @@ export class FolderStore implements JobStore {
   async close(): Promise<void> {
     if (this.#own) {
       this.#records.clear();
-      await rm(this.dir, { recursive: true, force: true });
+      await removeFolder(this.dir);
     } else if (this.#claimed) {
       await this.#clear();
     }

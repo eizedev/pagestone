@@ -31,9 +31,9 @@ Every feature is checked against these three roles.
   a command line, and an MCP server for AI clients. Small reports come back in the answer; large ones
   run as a job and are fetched once they are done.
 
-What holds it together: the same request gives the same PDF on every interface, and nothing a
-caller sends can run code, read files or reach the network. The one exception is a job's webhook
-address, once the operator switches webhooks on.
+What holds it together: the same request gives the same PDF on every interface, apart from the
+creation date in its metadata, and nothing a caller sends can run code, read files or reach the
+network. The one exception is a job's webhook address, once the operator switches webhooks on.
 
 ## Principles
 
@@ -76,7 +76,15 @@ Every decision is measured against these.
    domain of the engine. Each name is checked against a fixed list, and leaving it out keeps the
    default look. Anything beyond that, such as a logo as a watermark, is made with an own template
    ([#214](https://github.com/eizedev/pagestone/issues/214)).
-9. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
+9. **Print where possible, say what looks poor, fail only on real problems.** A report that can
+   print, prints. What prints but looks poor or differs from the request, such as axis labels a
+   chart had to skip, is a warning beside the PDF. Only what cannot print as sent, or what a limit
+   stops, fails. Every answer has one of four levels: ok, warning, critical or fault, and every
+   problem a code. An operator who wants no surprises sets the strict threshold, and the render
+   fails on warnings too. This serves a person at the command line, who reads the warnings; an
+   unattended run, which checks the exit code and the codes; and an AI client, which tells the user.
+   The [problems](docs/reference/problems.md) page lists every code.
+10. **Maintainable.** Each thing is defined once and reused. Every change has tests that fail without
    it and docs that describe how it works now. Parts are swappable where Pagestone uses them (the
    PDF engine, the data readers, the charts, sign-in), each with one built-in implementation.
 

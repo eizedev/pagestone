@@ -90,7 +90,8 @@ export function renderTable(block: TableBlock, context: BlockContext): Html {
   const shown = selectRows(block, table, context.locale);
   if (shown.rows.length > limits.tableRows) {
     const message = `Shows more than ${String(limits.tableRows)} rows, the most a table prints. Set a limit or send fewer rows.`;
-    throw new BlockError("block-too-large", message, "/limit");
+    // the limit is the field to change where the block sets one; without it, the block is
+    throw new BlockError("block-too-large", message, block.limit === undefined ? "" : "/limit");
   }
   const columns = columnsOf(block, table, shown, context);
   return printTable(

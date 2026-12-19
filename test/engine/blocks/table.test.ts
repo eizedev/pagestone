@@ -240,7 +240,8 @@ suite("long tables", () => {
 
   test("more rows than a table prints fail, unless the row limit keeps them within", () => {
     const limits = { tableRows: 10 };
-    fails(() => render({}, long(11), { limits }), "block-too-large", "/limit");
+    fails(() => render({}, long(11), { limits }), "block-too-large", "");
+    fails(() => render({ limit: 20 }, long(11), { limits }), "block-too-large", "/limit");
     assert.equal(rows(render({ limit: 10 }, long(11), { limits })).length, 10);
   });
 

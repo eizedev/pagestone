@@ -4,20 +4,25 @@ import assert from "node:assert/strict";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
 import { Jobs, type JobsOptions } from "../../src/server/jobs/jobs.ts";
+import { folderStart } from "../../src/engine/util/process-folders.ts";
 import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
 import { startServer } from "../../src/server/index.ts";
 import { fakeEngine, freePort, invoice, rendererOf, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 import { create, holdPrints, until, type Status } from "./jobs-helpers.ts";
 
 test("the PDFs are readable by the server's user only, and an operator's folder keeps its other files", async () => {
@@ -55,6 +60,56 @@ test("a store without jobs.dir makes a folder of its own and removes it at the s
   assert.ok(!existsSync(store.dir));
 });
 
+test("a store without jobs.dir removes the folders of servers that were killed", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "pagestone-jobs-left-"));
+  const saved = process.env.TMPDIR;
+  // os.tmpdir() reads TMPDIR on every call
+  process.env.TMPDIR = temp;
+  try {
+    // a process that opens a store, leaves a PDF in its folder, says the folder and is killed
+    const storeModule = new URL("../../src/server/jobs/store.ts", import.meta.url).href;
+    const child = spawn(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { FolderStore } = await import(${JSON.stringify(storeModule)});
+        const { writeFileSync } = await import("node:fs");
+        const store = await FolderStore.open();
+        writeFileSync(store.dir + "/AAAAAAAAAAAAAAAAAAAAAA.pdf", "a PDF");
+        console.log(store.dir);
+        setInterval(() => {}, 1000);`,
+      ],
+      { env: { ...process.env, TMPDIR: temp }, stdio: ["ignore", "pipe", "inherit"] },
+    );
+    const [said] = (await Promise.race([
+      once(child.stdout, "data"),
+      once(child, "exit").then(() => assert.fail("the process ended before it opened a store")),
+    ])) as [Buffer];
+    const killed = said.toString().trim();
+    child.kill("SIGKILL");
+    await once(child, "exit");
+    // the control: the killed server left its folder with the PDF
+    assert.deepEqual(readdirSync(killed), ["AAAAAAAAAAAAAAAAAAAAAA.pdf"]);
+    // the folder of a server that runs, the parent of this test, stays; this test's own process
+    // id would not do, as a folder with it that this process did not make is left behind
+    const running = join(temp, `${folderStart("report-jobs")}${String(process.ppid)}-AbCdEf`);
+    mkdirSync(running);
+
+    const store = await FolderStore.open();
+    try {
+      assert.ok(!existsSync(killed));
+      assert.ok(existsSync(running));
+    } finally {
+      await store.close();
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
 test("a stop cancels the jobs that wait or run", async () => {
   const running = await started();
   const held = holdPrints(running.engine);
@@ -66,7 +121,7 @@ test("a stop cancels the jobs that wait or run", async () => {
 
 /** Jobs of their own, with a store in a new folder, for what the routes cannot show yet. */
 async function ownJobs(
-  told: Pick<JobsOptions, "onFinished" | "onRemoved"> = {},
+  told: Pick<JobsOptions, "onFinished" | "onRemoved" | "now"> = {},
   values: Record<string, number> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
@@ -113,9 +168,7 @@ test("each finished job is told once, where its webhook starts", async () => {
   const { jobs, close } = await ownJobs({ onFinished: (record) => told.push(record) });
   try {
     const record = await jobs.create("alice", sent());
-    for (let tries = 0; told.length === 0 && tries < 200; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await waitFor("the job finished", () => told.length > 0);
     assert.deepEqual(
       told.map(({ id, state }) => [id, state]),
       [[record.id, "succeeded"]],
@@ -128,21 +181,29 @@ test("each finished job is told once, where its webhook starts", async () => {
 test("a job removed or expired is told, so its webhook stops with it", async () => {
   const finished: string[] = [];
   const removed: string[] = [];
-  const told = {
-    onFinished: (record: JobRecord) => finished.push(record.id),
-    onRemoved: (id: string) => removed.push(id),
-  };
-  const { jobs, close } = await ownJobs(told, { "jobs.ttlMs": 200 });
+  const bothFinished = Promise.withResolvers<undefined>();
+  // the jobs' clock moves only where the test says, so no job expires while the other renders
+  let now = Date.now();
+  const { jobs, close } = await ownJobs(
+    {
+      onFinished: (record) => {
+        finished.push(record.id);
+        if (finished.length === 2) bothFinished.resolve(undefined);
+      },
+      onRemoved: (id) => removed.push(id),
+      now: () => now,
+    },
+    { "jobs.ttlMs": 200 },
+  );
   try {
     const deleted = await jobs.create("alice", sent());
     const expiring = await jobs.create("alice", sent());
-    for (let tries = 0; finished.length < 2 && tries < 200; tries += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
+    await bothFinished.promise;
     await jobs.cancel("alice", deleted.id);
     assert.deepEqual(removed, [deleted.id]);
-    await new Promise((resolve) => setTimeout(resolve, 250));
-    await jobs.sweep();
+    now += 200;
+    // two sweeps at once, as the sweeper's timer and a new job's own sweep can meet
+    await Promise.all([jobs.sweep(), jobs.sweep()]);
     assert.deepEqual(removed, [deleted.id, expiring.id]);
   } finally {
     await close();
@@ -166,6 +227,20 @@ test("a jobs.dir the server cannot use stops the start with exit code 1", async 
     assert.deepEqual([line.level, line.event], ["error", "error"]);
     assert.match(line.msg, /^The server cannot use the folder of jobs\.dir: E[A-Z]+\.$/);
   } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a PDF that fails to reach its place leaves no part of it behind", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+  const store = await FolderStore.open(dir);
+  try {
+    // a folder where the PDF belongs: the part is written whole, but cannot be renamed into place
+    mkdirSync(join(dir, "AAAAAAAAAAAAAAAAAAAAAA.pdf"));
+    await assert.rejects(store.putResult("AAAAAAAAAAAAAAAAAAAAAA", new Uint8Array(1024)));
+    assert.deepEqual(readdirSync(dir), ["AAAAAAAAAAAAAAAAAAAAAA.pdf"]);
+  } finally {
+    await store.close();
     rmSync(dir, { recursive: true, force: true });
   }
 });

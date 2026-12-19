@@ -95,6 +95,7 @@ export function problem(stderr: string): {
   code: string;
   message?: string;
   path?: string;
+  hint?: string;
   errors?: { path: string }[];
 } {
   const lines = stderr.trim().split("\n");

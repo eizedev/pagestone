@@ -9,10 +9,12 @@
   margin-top: var(--ps-space-6);
 }
 
+/* a section's title stays with its first block, as a heading block does (blocks.css) */
 .ps-section-title {
   font-size: var(--ps-font-size-h2);
   line-height: var(--ps-font-line-height-heading);
   margin: 0 0 var(--ps-space-4);
+  break-after: avoid;
 }
 
 /*
@@ -23,4 +25,10 @@
 .ps-report-title:has(+ .ps-section > .ps-section-title:first-child + .ps-cover),
 .ps-section-title:first-child:has(+ .ps-cover) {
   display: none;
+}
+
+/* nor does the space between sections: the cover fills its page, and would overflow it */
+.ps-section:has(> .ps-cover:first-child),
+.ps-section:has(> .ps-section-title:first-child + .ps-cover) {
+  margin-top: 0;
 }

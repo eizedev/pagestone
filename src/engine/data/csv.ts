@@ -3,6 +3,7 @@
 // column's type.
 import { csvRows, type CsvRow } from "./csv-scan.ts";
 import { decode } from "./decode.ts";
+import { inColumns } from "../problem-names.ts";
 import { dataError } from "./errors.ts";
 import { checkRows, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf, type ReadOptions, type Reading } from "./options.ts";
@@ -87,22 +88,38 @@ function read(input: Uint8Array | string, options: CsvOptions, limits: DataLimit
   const lines = csvRows(decode(input, limits), delimiter, limits);
   const first = lines.next();
   if (first.done === true) return { columns: [], rows: [] };
-  const columns = header ? headerNames(first.value) : generatedNames(first.value.fields.length);
+  const columns = header
+    ? inColumns(first.value.fields, () => headerNames(first.value))
+    : generatedNames(first.value.fields.length);
   const types = columns.map((name) => reading.typeOf(name));
+  const rows = inColumns(columns, () =>
+    readRows(header ? lines : withFirst(first.value, lines), types, reading, limits),
+  );
+  return { columns, rows };
+}
+
+/** The rows after the header, each as wide as the first, typed where the column is declared. */
+function readRows(
+  lines: Iterable<CsvRow>,
+  types: readonly (ColumnType | undefined)[],
+  reading: Reading,
+  limits: DataLimits,
+): Cell[][] {
+  const columns = types.length;
   const rows: Cell[][] = [];
-  for (const line of header ? lines : withFirst(first.value, lines)) {
+  for (const line of lines) {
     const place = { row: rows.length + 1, line: line.line };
-    checkRows(place.row, columns.length, limits);
-    if (line.fields.length !== columns.length) {
+    checkRows(place.row, columns, limits);
+    if (line.fields.length !== columns) {
       throw dataError(
         "shape",
-        `The row has ${String(line.fields.length)} values; the first row has ${String(columns.length)}.`,
+        `The row has ${String(line.fields.length)} values; the first row has ${String(columns)}.`,
         place,
       );
     }
     rows.push(rowCells(line.fields, types, reading, place));
   }
-  return { columns, rows };
+  return rows;
 }
 
 /** A CSV reader with the operator's limits. */

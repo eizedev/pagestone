@@ -2,6 +2,7 @@
 // chart is untrusted, and ECharts lays it out in one synchronous call that no timeout can stop:
 // these limits are checked before ECharts sees anything. They are not server settings
 // yet (#237); these are the values every render uses.
+import { tokenPath } from "../tokens/drawing.ts";
 
 /** The limits one chart is checked against. */
 export interface ChartLimits {
@@ -64,11 +65,6 @@ export type ChartErrorCode =
   | "chart-value"
   /** A title, label, category or series name over `labelLength`. */
   | "chart-label-too-long"
-  /**
-   * Two different categories, heatmap rows or columns, or series names that print as the same
-   * label once shortened to their room.
-   */
-  | "chart-labels-ambiguous"
   /** More series than `series`. */
   | "chart-too-many-series"
   /** More categories or slices than `categories`. */
@@ -86,15 +82,33 @@ export type ChartErrorCode =
  * A chart Pagestone refuses to draw. The message names the field and the limit, never a label or a
  * value: both can be customer data, and messages reach logs and answers. A chart block's error
  * carries the block's place in the report in `path`, which renderDocument puts in front; a chart
- * drawn on its own has "".
+ * drawn on its own has "", or the part of the chart that failed, such as `/series/0/values/2`.
  */
 export class ChartError extends Error {
   readonly code: ChartErrorCode;
   path = "";
+  /**
+   * For an error in one part of the chart, what is wrong with it, without naming the part: the
+   * chart block puts the field and the row in front (blocks/chart-errors.ts). "" otherwise.
+   */
+  fault = "";
 
   constructor(code: ChartErrorCode, message: string) {
     super(message);
     this.name = "ChartError";
     this.code = code;
+  }
+}
+
+/**
+ * A design token a chart cannot use (chart-design). Its path is the token's place in the request,
+ * such as `/tokens/tokens/color/chart/1`, or `/tokens` for the design as a whole: a token is no
+ * place in the report, so no block's place goes in front.
+ */
+export class ChartDesignError extends ChartError {
+  constructor(message: string, token?: string) {
+    super("chart-design", message);
+    this.name = "ChartDesignError";
+    this.path = tokenPath(token);
   }
 }

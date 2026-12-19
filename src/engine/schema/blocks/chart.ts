@@ -4,16 +4,13 @@
 // data set is checked when the block renders (blocks/chart.ts), as a table's columns are.
 import { CHART_LIMITS } from "../../charts/limits.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
-import { blockType, object, text } from "../build.ts";
+import { blockType, flag, object, text } from "../build.ts";
 import { dataSetName } from "../data.ts";
 import { columnName, dateFormat, numberFormat } from "./values.ts";
 
 // a title or a word the chart prints: the chart's own label limit
 const words = <const D extends string>(description: D) =>
   ({ ...text(description, CHART_LIMITS.labelLength), minLength: 1 }) as const;
-
-const flag = <const D extends string>(description: D) =>
-  ({ type: "boolean", description }) as const;
 
 const series = object(
   "A column of values: one line or one set of bars.",
@@ -23,6 +20,22 @@ const series = object(
   },
   ["column"],
 );
+
+const axisTitle = words(
+  "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+);
+
+const valueAxis = object(
+  "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
+  {
+    title: axisTitle,
+    min: { type: "number", description: "Where the axis starts. Bars and areas: 0 or less." },
+    max: { type: "number", description: "Where the axis ends. Bars and areas: 0 or more." },
+  },
+  [],
+);
+
+const categoryAxis = object("Line and bar: the category axis.", { title: axisTitle }, []);
 
 /** The fields of a chart block that only some chart types take. */
 export type ChartField =
@@ -39,12 +52,17 @@ export type ChartField =
   | "horizontal"
   | "donut"
   | "share"
-  | "labels";
+  | "labels"
+  | "valueAxis"
+  | "categoryAxis";
 
 /** The fields each chart type needs, then the ones it may have besides; it takes no other. */
 export const CHART_FIELDS = {
-  line: { needs: ["category", "series"], may: ["area", "labels"] },
-  bar: { needs: ["category", "series"], may: ["stacked", "horizontal", "labels"] },
+  line: { needs: ["category", "series"], may: ["area", "labels", "valueAxis", "categoryAxis"] },
+  bar: {
+    needs: ["category", "series"],
+    may: ["stacked", "horizontal", "labels", "valueAxis", "categoryAxis"],
+  },
   pie: { needs: ["category", "value"], may: ["donut", "share"] },
   gauge: { needs: ["value"], may: ["min", "max", "label"] },
   heatmap: { needs: ["x", "y", "value"], may: ["labels"] },
@@ -134,6 +152,8 @@ const block = object(
     donut: flag("Pie: a ring with a hole in the middle. Default false."),
     share: flag("Pie: print each slice's share of the whole after its value. Default false."),
     labels: flag("Line, bar and heatmap: print each value. Default false."),
+    valueAxis,
+    categoryAxis,
     number: numberFormat,
     date: dateFormat,
   },

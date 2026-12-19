@@ -14,6 +14,7 @@ Commands:
   render [request]    Print a render request to a PDF.
   validate [request]  Check a render request and its data as render does, without printing.
   install-browser     Install the print browser once, or check it.
+  explain <code>      Say what an error's or a warning's code means and what to do.
   token new           Make an API token for the REST server.
   mcp                 Serve the MCP tools over standard input and output.
 
@@ -29,6 +30,9 @@ const REQUEST = `The request is a JSON file, or standard input when it is "-" or
 
 const JSON_OPTION = `  --json              Write an error as one JSON object to standard error.`;
 
+const JSON_WARNINGS_OPTION = `  --json              Write an error, or the warnings, as one JSON object to standard
+                      error.`;
+
 const CONFIG_OPTION = `  --config <file>     The configuration file with the operator's settings. Default: the
                       file PAGESTONE_CONFIG names, if any. A variable such as
                       PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
@@ -37,7 +41,9 @@ const DATA_OPTIONS = `  --data <name>=<file>
                       The content of the data set <name> that the request names
                       without content. Once per data set.
   --root <folder>     The folder every --data file must lie in. Default: the request
-                      file's folder; for standard input, the current folder.`;
+                      file's folder; for standard input, the current folder.
+  --fail-on <level>   warning: fail on any warning, with no PDF. critical: print with
+                      warnings. Only stricter than the operator's render.failOn.`;
 
 const RENDER = `Usage: {name} render [request] [options]
 
@@ -48,21 +54,42 @@ Options:
                       to standard output, unless that is a terminal.
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
-${JSON_OPTION}
-  -h, --help          Show this help.`;
+${JSON_WARNINGS_OPTION}
+  -h, --help          Show this help.
+
+Examples:
+  {command} render report.json -o report.pdf
+  {command} render report.json --fail-on warning --json -o report.pdf`;
 
 const VALIDATE = `Usage: {name} validate [request] [options]
 
 Checks a render request against the schemas and lists every error. Then reads its data
 sets and renders its blocks as render does, charts included, and stops at the first error.
-It prints nothing. Diagrams, which it does not draw or measure, and the template are left
-to render. ${REQUEST}
+It prints nothing, but lists the warnings. Diagrams, which it does not draw or measure,
+and the template are left to render. ${REQUEST}
 
 Options:
 ${DATA_OPTIONS}
 ${CONFIG_OPTION}
-${JSON_OPTION}
-  -h, --help          Show this help.`;
+${JSON_WARNINGS_OPTION}
+  -h, --help          Show this help.
+
+Examples:
+  {command} validate report.json
+  {command} validate report.json --fail-on warning --data sales=sales.csv`;
+
+const EXPLAIN = `Usage: {name} explain <code> [options]
+
+Says what the code of an error or a warning means: its level, what happened, what to do,
+an example where one helps, and the docs page with more. A name that is no code gets the
+nearest codes.
+
+Options:
+  --json              Write the entry, or an error, as one JSON object.
+  -h, --help          Show this help.
+
+Example:
+  {command} explain chart-labels-skipped`;
 
 const INSTALL_BROWSER = `Usage: {name} install-browser [options]
 
@@ -108,12 +135,14 @@ ${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
-export type HelpTopic = "overview" | "render" | "validate" | "install-browser" | "token" | "mcp";
+export type HelpTopic =
+  "overview" | "render" | "validate" | "explain" | "install-browser" | "token" | "mcp";
 
 const TEXTS: Readonly<Record<HelpTopic, string>> = {
   overview: OVERVIEW,
   render: RENDER,
   validate: VALIDATE,
+  explain: EXPLAIN,
   "install-browser": INSTALL_BROWSER,
   token: TOKEN,
   mcp: MCP,

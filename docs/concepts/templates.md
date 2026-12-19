@@ -26,9 +26,9 @@ can offer its own. Pagestone brings five, each with an example request on the
 | --- | --- |
 | `report` | the report's title, then each section with its title and its blocks |
 | `report-landscape` | the same on landscape pages, for wide tables and pivots |
-| `sla` | a service level report: key figures as cards, each section title over a line |
+| `sla` | a service level report: the labels of key figures in capitals, each section title over a line |
 | `invoice` | an invoice or a letter: a quiet title, the total of the lines set off |
-| `documentation` | each section numbered and on a new page |
+| `documentation` | each section's title numbered, as a chapter |
 
 ## The page
 
@@ -97,23 +97,25 @@ from the disk.
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
-`font-size: var(--ps-font-size-body)`. The page size and margins come from them too:
+`font-size: var(--ps-font-size-body)`. The page size, its margins and its colour come from them
+too. The colour goes on the page, not the body, so the margins take it as well:
 
 ```css
 @page {
   size: var(--ps-page-width) var(--ps-page-height);
   margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
     var(--ps-page-margin-inside);
+  background: var(--ps-color-surface-page);
 }
 ```
 
 The request's design follows the default design in the stylesheet, so each of its tokens takes the
 place of the default one.
 
-A template whose page holds more than a portrait page can raise the block limits that depend on
-the page, in its `blockLimits`. Today that is one: `pivotValueColumns`, the columns of values of a
-pivot, a whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets
-for the renders wins over the template's ([limits](limits.md#setting-the-limits)).
+A template whose page holds more than a portrait page can raise the block limits that depend on the
+page, in its `blockLimits`. There is one: `pivotValueColumns`, the columns of values of a pivot, a
+whole number of at least 1. `report-landscape` sets it to 18. A limit the operator sets for the
+renders wins over the template's ([limits](limits.md#setting-the-limits)).
 
 A template whose CSS prints each row of a table at least as high as the design's tokens make it
 names its `page`: `portrait` for the design's page, `landscape` for the design's page turned. The
@@ -133,17 +135,28 @@ the subsets of the body font its text uses in its image, so its labels print as 
 measured. That adds about 85 KB of HTML per diagram for Latin text, and about 210 KB when its text
 also uses Latin Extended.
 
-Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are
-Greek, Cyrillic or Hebrew letters. They print in DejaVu Sans, regular and bold, which the default
-design names after Inter and after JetBrains Mono. In code they break the column grid: DejaVu Sans
-is not a monospace font. Its [licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE)
-allows commercial use, changes and redistribution. A document gets the symbol font, about 950 KB
-of HTML, only when it prints a character Inter has no glyph for. That character may be in the
-report's text or in the template's files, written as itself or as a reference such as `&rarr;` or
-`\2192` in CSS. A design that names its own font families can name `DejaVu Sans` after them to
-keep it. A character none of these fonts has, such as `ⓘ` or `⏱`, prints in a font of the machine.
-So does a symbol in a diagram or an SVG drawing: an image carries only the body font
+Arrows, check marks, shapes and maths operators such as `≥` are not in these subsets, nor are the
+letters of other scripts. They print in DejaVu Sans, regular and bold, which the default design
+names after Inter and after JetBrains Mono. It has Greek, Cyrillic, Armenian, Georgian and Hebrew
+letters, about 165 Arabic characters, and about 1,900 symbols such as arrows and shapes. In code,
+these characters break the column grid: DejaVu Sans is not a monospace font. Its
+[licence](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE) allows commercial use,
+changes and redistribution. A document gets the symbol font, about 950 KB of HTML, only when it
+prints a character Inter has no glyph for. That character may be in the report's text or in the
+template's files, written as itself or as a reference such as `&rarr;` or `\2192` in CSS. A design
+that names its own font families can name `DejaVu Sans` after them to keep it. A symbol in a diagram
+or an SVG drawing prints in a font of the machine: an image carries only the body font
 ([SVG](svg.md#fonts)).
+
+No bundled font has Chinese, Japanese, Korean, Thai or Devanagari letters. DejaVu Sans has only a
+few emoji, and lacks some symbols such as `ⓘ` or `⏱`. Such a character prints in a font of the
+machine where it has one. The [container image](../getting-started/container.md) brings no other
+font. There it falls back to DejaVu Sans, which has no glyph for it, so it prints as a missing-glyph
+sign. The image check renders a Chinese title and finds only Inter and DejaVu Sans in the PDF. So a
+report in these scripts prints differently from machine to machine. A render or a check of such a
+report warns with [`text-glyph-missing`](../reference/problems.md#text-glyph-missing), which says
+how many such characters it prints, never which. Fonts of an organisation's own are for the operator
+to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request cannot bring font files.
 
 ## Limits
 
@@ -173,15 +186,9 @@ checked release. A template from a caller needs a separate process;
 
 ## Errors
 
-A render that fails ends with one of the codes above, or:
-
-| Code | What it means |
-| --- | --- |
-| `template-unknown` | the request names a template the operator does not offer |
-| `template-contract` | the template requires a field the render does not have |
-| `template-syntax` | the template is no valid Liquid, or names a filter that does not exist |
-| `template-render` | rendering failed, for example on a variable or a partial that does not exist |
-| `template-crash` | the worker ended without a result |
+A render that fails ends with one of the codes above, or another code of the
+[templates](../reference/problems.md#templates) section of the problems page, which says what each
+means and what to do.
 
 The message is Pagestone's own text with the template file, line and column. It holds no value from
 the data and no path of the machine.
