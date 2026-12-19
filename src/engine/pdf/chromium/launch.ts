@@ -187,11 +187,25 @@ const NO_SANDBOX =
 const MISSING_LIBRARY =
   /error while loading shared libraries: ([\w.+-]+): cannot open shared object file/;
 
-/** Why an installed browser did not start, as far as its log tells. */
-function launchMessage(error: unknown): string {
+/** The page that lists the system libraries the browser needs on Linux. */
+const LIBRARIES_PAGE = "reference/cli/#libraries-on-linux";
+
+/**
+ * The error of an installed browser that did not start, with the library it misses and the page
+ * of the list where its log names one.
+ */
+function launchFailure(error: unknown): PdfEngineError {
   const library = error instanceof Error ? MISSING_LIBRARY.exec(error.message)?.[1] : undefined;
-  if (library === undefined) return "Chromium is installed, but did not start.";
-  return `Chromium is installed, but did not start: the system library ${library} is missing, and perhaps others. Install the system libraries the print browser needs on Linux.`;
+  if (library === undefined) {
+    return new PdfEngineError("launch", "Chromium is installed, but did not start.", {
+      cause: error,
+    });
+  }
+  return new PdfEngineError(
+    "launch",
+    `Chromium is installed, but did not start: the system library ${library} is missing, and perhaps others. Install the system libraries the print browser needs on Linux.`,
+    { cause: error, docsPage: LIBRARIES_PAGE },
+  );
 }
 
 /**
@@ -211,7 +225,7 @@ function launchError(error: unknown): PdfEngineError {
       { cause: error },
     );
   }
-  return new PdfEngineError("launch", launchMessage(error), { cause: error });
+  return launchFailure(error);
 }
 
 /**

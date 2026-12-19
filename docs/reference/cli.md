@@ -186,9 +186,8 @@ sudo apt-get install --no-install-recommends libasound2t64 libatk-bridge2.0-0t64
 
 - On Debian 12 and Ubuntu 22.04, drop the `t64` from the six names that end in it, such as
   `libasound2`. Playwright's list for Ubuntu 22.04 also names `libwayland-client0`.
-- `libgbm1` brings Mesa's graphics drivers with it, with LLVM about 190 MiB on Debian 13. The
-  browser does not use them; the [container image](../getting-started/container.md) installs
-  `libgbm1` without them.
+- `libgbm1` pulls in Mesa and LLVM, about 190 MiB on Debian 13. The browser does not use them;
+  the [container image](../getting-started/container.md) installs `libgbm1` without them.
 - Other distributions name the same libraries in their own way.
 
 If the message names no library, the browser did not start for another reason

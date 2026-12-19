@@ -68,10 +68,16 @@ test("each failure of the setuid helper fails with sandbox too", async () => {
   }
 });
 
-test("any other failure to start stays launch", async () => {
+test("any other failure to start stays launch, and links the printing page", async () => {
   const engine = engineWithLog("[FATAL:gpu_init.cc(1)] Something else went wrong.");
-  await rejectsWith(engine.start(), "launch");
+  const error = await engine.start().then(
+    () => assert.fail("the browser started"),
+    (reason: unknown) => reason,
+  );
   await engine.close();
+  const problem = describeError(error);
+  assert.equal(problem?.code, "launch");
+  assert.match(problem.docs ?? "", /\/concepts\/printing\/$/);
 });
 
 test("a missing system library stays launch, is named, and links the list of libraries", async () => {

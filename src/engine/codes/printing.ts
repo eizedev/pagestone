@@ -67,7 +67,6 @@ export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
     "fault",
     "The print browser is installed, but did not start.",
     "Check that the host has what the browser needs, such as its system libraries on Linux, and run `install-browser --check`.",
-    { see: "reference/cli.md#libraries-on-linux" },
   ),
   sandbox: entry(
     "fault",
