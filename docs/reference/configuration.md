@@ -194,7 +194,8 @@ serves them while the [branding](branding.md) keeps the name Pagestone, and not 
 
 Whether a caller may give a [job](rest-api.md#jobs) a webhook, the keys that sign it, and the hosts
 it may reach. Webhooks are off by default. With `webhooks.enabled` on and no key in
-`webhooks.keyFiles`, the server does not start. The [webhooks](webhooks.md#settings) page explains
+`webhooks.keyFiles`, the server does not start. Without sign-in beyond loopback, it also needs
+a host in `webhooks.allowedHosts`. The [webhooks](webhooks.md#settings) page explains
 each setting, and `server.publicUrl` above.
 
 <!-- The webhooks' table below is written by npm run settings. Do not edit it by hand. -->
