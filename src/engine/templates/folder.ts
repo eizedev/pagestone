@@ -258,15 +258,20 @@ const TRIAL: Readonly<Record<TemplateField, unknown>> = {
 };
 
 /**
+ * The sections of the bare trial: a section prints with a title or with blocks, so one has a title
+ * and no block, the other a block and no title.
+ */
+const BARE_SECTIONS = [{ title: "Trial", blocks: [] }, { blocks: [""] }];
+
+/**
  * The data of a trial render with the fields of a contract: TRIAL, or when `bare`, without what a
- * report may leave out. A render passes no optional field it does not offer, and a section may
- * have no title.
+ * report may leave out. A render passes no optional field it does not offer.
  */
 function trialData(fields: Template["fields"], bare: boolean): Record<string, unknown> {
   const data: Record<string, unknown> = {};
   for (const [field, need] of Object.entries(fields) as [TemplateField, string][]) {
     if (bare && need === "optional") continue;
-    data[field] = bare && field === "sections" ? [{ blocks: [""] }] : TRIAL[field];
+    data[field] = bare && field === "sections" ? BARE_SECTIONS : TRIAL[field];
   }
   return data;
 }

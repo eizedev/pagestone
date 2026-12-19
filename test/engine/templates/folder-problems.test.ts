@@ -93,6 +93,14 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /trial render failed: The template failed while rendering/,
   ],
   [
+    "a section's first block printed without an if",
+    {
+      q: quarterly({ "quarterly.liquid": "{% for s in sections %}{{ s.blocks[0] }}{% endfor %}" }),
+    },
+    "q/quarterly.liquid",
+    /trial render failed: The template failed while rendering/,
+  ],
+  [
     "a variable that does not exist",
     { q: quarterly({ "quarterly.liquid": "{{ nothere }}" }) },
     "q/quarterly.liquid",

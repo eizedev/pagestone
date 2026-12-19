@@ -105,13 +105,14 @@ the folder:
   bytes together: what the worker [parses](../concepts/templates.md#limits) for one render.
 - Everything is read once: when the server starts, and when a command of the command line reads its
   settings. A change counts from the next start. A render reads no file.
-- Each template then renders twice as a trial. The first time it gets the shortest report that
-  prints: the title `Trial` and one section that holds one empty block. The second time it gets that
-  report without its title, the section's title and the template's optional fields. So Liquid that
-  does not parse, or a variable or a partial that does not exist, stops the start rather than the
-  first report. The problem names the file, line and column, not the variable. A template must
-  print such a short report too: guard a second section with `{% if sections.size > 1 %}`. What
-  only longer content reaches shows when that report renders.
+- Each template then renders twice as a trial. The first time it gets a short report: the title
+  `Trial` and one section that holds one empty block. The second time it gets no title and none of
+  the template's optional fields, and two sections: one with a title and no block, one with a block
+  and no title. So Liquid that does not parse, or a variable or a partial that does not exist,
+  stops the start rather than the first report. The problem names the file, line and column, not
+  the variable; most often it is an optional value printed without `{% if %}`. A template must print
+  such short reports too: guard a second section with `{% if sections.size > 1 %}`. What only
+  longer content reaches shows when that report renders.
 
 A folder or a template that cannot be used is a wrong setting: the server does not start, and
 `render`, `validate` and `mcp` stop with [`settings-invalid`](cli.md#errors). The
