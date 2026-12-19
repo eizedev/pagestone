@@ -81,6 +81,18 @@ const CASES: [string, TemplateFiles, string, RegExp][] = [
     /trial render failed: The template is no valid Liquid/,
   ],
   [
+    "an optional title printed without an if",
+    { q: quarterly({ "quarterly.liquid": "{{ title }}" }) },
+    "q/quarterly.liquid",
+    /trial render failed: The template failed while rendering/,
+  ],
+  [
+    "a section's title printed without an if",
+    { q: quarterly({ "quarterly.liquid": "{% for s in sections %}{{ s.title }}{% endfor %}" }) },
+    "q/quarterly.liquid",
+    /trial render failed: The template failed while rendering/,
+  ],
+  [
     "a variable that does not exist",
     { q: quarterly({ "quarterly.liquid": "{{ nothere }}" }) },
     "q/quarterly.liquid",

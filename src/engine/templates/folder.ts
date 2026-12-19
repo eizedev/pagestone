@@ -247,8 +247,8 @@ async function templateIn(root: string, name: string, builtin: Catalogue): Promi
 }
 
 /**
- * What a trial render gives each field: a title and one section with an empty block, so the
- * template's loops and its `if` on the title run, and nothing of a report.
+ * What a trial render gives each field: the shortest report that prints, a title and one section
+ * that holds one empty block, so the template's loops and its `if` on the title run.
  */
 const TRIAL: Readonly<Record<TemplateField, unknown>> = {
   title: "Trial",
@@ -258,21 +258,35 @@ const TRIAL: Readonly<Record<TemplateField, unknown>> = {
 };
 
 /**
- * Renders the template once in its worker, within its limits, with the fields of TRIAL its
- * contract names: a Liquid error, a partial or a variable that does not exist stops the start, not
- * the first report. A path only real content takes is still left to the render.
+ * The data of a trial render with the fields of a contract: TRIAL, or when `bare`, without what a
+ * report may leave out. A render passes no optional field it does not offer, and a section may
+ * have no title.
+ */
+function trialData(fields: Template["fields"], bare: boolean): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const [field, need] of Object.entries(fields) as [TemplateField, string][]) {
+    if (bare && need === "optional") continue;
+    data[field] = bare && field === "sections" ? [{ blocks: [""] }] : TRIAL[field];
+  }
+  return data;
+}
+
+/**
+ * Renders the template in its worker, within its limits, with TRIAL and once more bare: a Liquid
+ * error, a partial or a variable that does not exist stops the start, not the first report. A path
+ * only longer content takes, such as a second section, is left to the render.
  */
 async function tried(template: Template, name: string): Promise<void> {
-  const data = Object.fromEntries(
-    Object.keys(template.fields).map((field) => [field, TRIAL[field as TemplateField]]),
-  );
-  const { files, entry } = template;
-  try {
-    await runTemplate({ files, entry, data, limits: TEMPLATE_LIMITS });
-  } catch (error) {
-    if (!(error instanceof TemplateError)) throw error;
-    const at = shownAt(name, error.position?.file ?? entry);
-    throw new TemplateFolderError(at, `A trial render failed: ${error.message}`);
+  const { files, entry, fields } = template;
+  for (const bare of [false, true]) {
+    try {
+      await runTemplate({ files, entry, data: trialData(fields, bare), limits: TEMPLATE_LIMITS });
+    } catch (error) {
+      // anything else is a programmer error of the job, such as limits that cannot hold
+      if (!(error instanceof TemplateError)) throw error;
+      const at = shownAt(name, error.position?.file ?? entry);
+      throw new TemplateFolderError(at, `A trial render failed: ${error.message}`);
+    }
   }
 }
 
