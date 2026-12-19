@@ -30,8 +30,8 @@ export interface McpCaller {
   readonly origin: string;
   /** Aborts when the caller goes away or cancels the call. */
   readonly signal: AbortSignal;
-  /** Notes a failed call's problem for the request's log line. */
-  readonly failed: (problem: ToolProblem) => void;
+  /** Notes a failed call's problem, and the error it came from, for the request's log line. */
+  readonly failed: (problem: ToolProblem, error: unknown) => void;
   /** Notes the job a call created or reached, once it is the caller's, for the log line. */
   readonly reached: (jobId: string) => void;
   /** Notes the report's warnings, for the log line's codes. */
@@ -63,7 +63,7 @@ async function outcome<T>(
     return { value: await work() };
   } catch (error) {
     const problem = toolProblem(error, routes);
-    at.failed(problem);
+    at.failed(problem, error);
     if (problem.warnings !== undefined) at.warned(problem.warnings);
     return { problem };
   }
@@ -74,7 +74,9 @@ async function outcome<T>(
  * key, so the user's client opens it without the token (jobs/downloads.ts).
  */
 function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus {
-  const status = statusOf(record) as Omit<JobStatus, "result">;
+  // REST's `id`, as `jobId`: the name every tool gives a job, in results and inputs alike
+  const { id, ...rest } = statusOf(record) as Omit<JobStatus, "jobId" | "result"> & { id: string };
+  const status = { jobId: id, ...rest };
   if (record.bytes === undefined) return status;
   const { key, until } = routes.jobs.downloads.issue(record.id, record.expiresAt);
   const result = {
@@ -159,7 +161,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
         async () => {
           const done = await routes.jobs.cancel(at.owner, id);
           at.reached(id);
-          return { id, done };
+          return { jobId: id, done };
         },
         routes,
         at,

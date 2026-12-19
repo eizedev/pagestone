@@ -102,6 +102,11 @@ for (const era of Object.keys(ERAS) as Era[]) {
       const { tools } = await client().listTools();
       const names = tools.map((tool) => tool.name).sort();
       assert.deepEqual(names, ["get_schema", "render_report", "validate_report"]);
+      // the model reads why, so it does not call one of them
+      assert.match(
+        client().getInstructions() ?? "",
+        /no job tools \(start_job, get_job, cancel_job\)/,
+      );
     });
 
     test("checks a request and names every error without its values", async () => {

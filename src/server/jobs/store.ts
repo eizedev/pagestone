@@ -66,6 +66,11 @@ export interface JobRecord {
   /** Why a job failed: the problem /v1/render would have answered with. */
   readonly problem?: Problem;
   /**
+   * The system's error code, such as ENOSPC or EACCES, of a job whose PDF jobs.dir did not take:
+   * for the operator's log only, never for its caller.
+   */
+  readonly systemError?: string;
+  /**
    * A PDF of the MCP tool render_report, kept for its download link only: counted against
    * jobs.maxLinkedPerOwner, not jobs.maxPerOwner, and kept for the link's hour.
    */
@@ -173,11 +178,20 @@ export class FolderStore implements JobStore {
     return join(this.dir, `${id}.${kind}`);
   }
 
-  /** Writes `bytes` to the file of `id`, renamed into place once whole, readable by the server's user only. */
+  /**
+   * Writes `bytes` to the file of `id`, renamed into place once whole, readable by the server's
+   * user only. A write that fails removes what it wrote at once, as on a full disk that part holds
+   * room that no limit counts.
+   */
   async #write(id: string, kind: "pdf" | "request", bytes: Uint8Array | readonly Uint8Array[]) {
     const part = `${this.#file(id, kind)}.part`;
-    await writeFile(part, bytes, { mode: 0o600 });
-    await rename(part, this.#file(id, kind));
+    try {
+      await writeFile(part, bytes, { mode: 0o600 });
+      await rename(part, this.#file(id, kind));
+    } catch (error) {
+      await rm(part, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   putRequest(id: string, sent: Sent): Promise<void> {

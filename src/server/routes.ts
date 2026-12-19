@@ -379,7 +379,7 @@ export async function handle(
     const headers: Record<string, string> =
       error instanceof HttpProblem ? { ...error.headers } : {};
     const problem = problemOfError(error, routes.branding);
-    noteProblem(said, problem);
+    noteProblem(said, problem, error);
     said.warnings = warningCodes(problem.warnings);
     // a target that is no path reached no route and named none
     if (said.route === undefined) said.reason ??= "bad_request";

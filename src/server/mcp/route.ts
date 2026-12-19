@@ -211,8 +211,8 @@ const post: Handler = async (message, response, routes, { said }) => {
     caller: routes.callerOf(address, said),
     origin,
     signal: gone.signal,
-    failed: (problem) => {
-      noteProblem(said, problem);
+    failed: (problem, error) => {
+      noteProblem(said, problem, error);
     },
     reached: (jobId) => {
       said.jobId = jobId;
