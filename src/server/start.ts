@@ -169,7 +169,8 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
-  // without sign-in, beyond loopback: refused, or allowed with a warning (rest-api.md#running-without-sign-in)
+  // without sign-in, beyond loopback: refused, or allowed with a warning
+  // (rest-api.md#running-without-sign-in)
   const open = signIn === undefined && !isLoopback(host);
   if (open && !allowUnauthenticated) {
     return refuse(

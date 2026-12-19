@@ -47,7 +47,9 @@ example runs without a token, and publishes the port only on the host's loopback
 `127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
 other containers on the same Compose network. Those call it by its service name,
 `http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
-([Host and Origin](../reference/rest-api.md#host-and-origin)).
+([Host and Origin](../reference/rest-api.md#host-and-origin)). With
+[webhooks](../reference/webhooks.md#settings) on, such a server also needs the receivers' hosts in
+`PAGESTONE_WEBHOOKS_ALLOWED_HOSTS`, or tokens, or it does not start.
 
 Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
 

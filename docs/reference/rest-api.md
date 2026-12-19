@@ -34,8 +34,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
   `pagestone-auth` makes Kubernetes set such variables in every pod of its namespace: give it
   another name, or set `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
-  ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, webhooks that
-  may reach any host stop it too ([running without sign-in](#running-without-sign-in)).
+  ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
+  that are on while `webhooks.allowedHosts` is empty ([running without sign-in](#running-without-sign-in)).
 - **An expired token** does not stop the start: the server logs a `token_expired` line at `warn`
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
@@ -92,8 +92,8 @@ start, and its `started` line says `auth` `none` ([events](operations.md#events)
 reaches the server could have it send signed `POST` requests to any public `https` address. So the
 server does not start, and its message names both ways out: list the hosts, or set up sign-in. Set
 `server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only
-trusted callers reach. Even on loopback, every program on the same machine can send the server requests and make it render. A web page
-open in a browser there cannot ([Host and Origin](#host-and-origin)).
+trusted callers reach. Even on loopback, every program on the same machine can send the server
+requests and make it render. A web page open in a browser there cannot ([Host and Origin](#host-and-origin)).
 
 Without sign-in, the server knows callers only by their address, and a job only by its id:
 

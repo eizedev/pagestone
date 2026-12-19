@@ -163,14 +163,14 @@ The [configuration](configuration.md#the-webhooks-settings) lists the keys and t
   receiver keeps verifying with the old key until it has fetched the new one from
   `/v1/webhook-keys`. Then remove the old key. The server reads its keys when it starts, so each
   change takes a restart.
-- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names (up to 256), written as an
-  address holds them: an international name in its `xn--` form. Without it, a webhook may reach any host with a public
-  address. So any caller may have the server send up to 5 signed messages per job to any public
-  `https:` address and port, and learn from the job's `reason` whether a port answered.
-- **Without sign-in**: a server [without sign-in](rest-api.md#running-without-sign-in) that
-  listens beyond loopback does not start with webhooks on and no `webhooks.allowedHosts`. List the
+- **`webhooks.allowedHosts`**: if set, a webhook may reach only these host names, up to 256.
+  Write an international name in its `xn--` form, as an address holds it. Without the list, a
+  webhook may reach any host with a public address. So any caller may have the server send up to 5
+  signed messages per job to any public `https:` address and port, and learn from the job's
+  `reason` whether a port answered. A server [without sign-in](rest-api.md#running-without-sign-in)
+  that listens beyond loopback therefore does not start with webhooks on and no list: list the
   hosts, or set up [sign-in](tokens.md). Behind a proxy on the same machine, the server listens on
-  loopback and cannot tell whether the proxy signs callers in: if it does not, list the hosts too.
+  loopback and cannot tell whether the proxy signs callers in. If it does not, list the hosts too.
 - **`server.publicUrl`**: the address callers reach the server at, such as
   `https://reports.example.com`, with a path if a proxy serves it under one. Behind a proxy, only
   the operator knows it, so the server never builds it from a request's `Host` header.
