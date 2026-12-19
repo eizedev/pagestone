@@ -547,6 +547,10 @@ All notable changes to Pagestone are listed here. The format follows
 - A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
   page colour left the margins white, with the header and the page number on white
   ([#445](https://github.com/eizedev/pagestone/issues/445)).
+- The MCP tool `get_schema` returns the part of every block type of the report schema, `cover`,
+  `columns` and `pagebreak` too, and its hint lists all of them. The part of `columns` carries the
+  definitions of the content blocks it refers to, so it resolves on its own
+  ([#451](https://github.com/eizedev/pagestone/issues/451)).
 - Docs: `POST /v1/jobs` checks only the schemas when it creates a job. Data and block errors show
   as the failed job's `problem`, not as 422
   ([#452](https://github.com/eizedev/pagestone/issues/452)).
