@@ -3,7 +3,8 @@
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
+import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
+import { createBrowserFolder } from "./browser-folders.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 /**
@@ -110,7 +111,7 @@ export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
   timeoutMs = BROWSER_START_TIMEOUT_MS,
 ): Promise<Browser> {
-  await removeLeftFolders();
+  await removeLeftFolders("print-browser");
   const folder = await createBrowserFolder();
   let context: BrowserContext;
   try {

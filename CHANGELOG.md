@@ -226,6 +226,8 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+  It mounts the folder of report files that `PAGESTONE_REPORTS` names, requests with their data,
+  read-only as `/reports` ([#449](https://github.com/eizedev/pagestone/issues/449)).
 - A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
   from the command line, the REST service and an MCP client, and a quick start in the README
   ([#448](https://github.com/eizedev/pagestone/issues/448)).
@@ -544,6 +546,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 - A cover in a later section no longer leaves an empty page after it: the space before the
   section pushed the cover, a page high, over its page ([#446](https://github.com/eizedev/pagestone/issues/446)).
+- A server without `jobs.dir` that was killed, such as by an out-of-memory kill, left its jobs'
+  folder with their PDFs in the system's temporary folder. The next server on the host now removes
+  the folders of servers that no longer run, as the browsers' folders already were. The folder is
+  named `report-jobs-<host>-<process id>-<random>`.
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
   ([#466](https://github.com/eizedev/pagestone/issues/466)).
