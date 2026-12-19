@@ -160,10 +160,15 @@ suite("a page of its own without newPagePerSection", () => {
       report: {
         schemaVersion: 1,
         newPagePerSection: true,
-        sections: [{ blocks: [] }, { title: "One", blocks: [text("First.")] }],
+        sections: [
+          { blocks: [] },
+          { title: "One", blocks: [text("First.")] },
+          { title: "Two", blocks: [text("Second.")] },
+          { blocks: [] },
+        ],
       },
     };
-    assert.equal((await printedPages(request)).length, 1);
+    assert.equal((await printedPages(request)).length, 2);
   });
 });
 

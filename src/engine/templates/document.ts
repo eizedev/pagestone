@@ -191,19 +191,21 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   };
 }
 
+/** Whether a section prints anything: a section without a title or a block does not. */
+const prints = (section: Report["sections"][number]) =>
+  section.title !== undefined || section.blocks.length > 0;
+
 /**
  * Whether the section at `index` ends with a page break that the report's `newPagePerSection` asks
  * for: a page break block at its end, so the next section's title starts the page in any template.
- * The last section needs none, nor one that prints nothing, and a section that ends with a page
- * break or a cover, which stands on its own page, has one already: a second would print an empty
- * page.
+ * Only a section that prints, with one that prints after it, needs one; and a section that ends
+ * with a page break or a cover, which stands on its own page, has one already: a second would
+ * print an empty page.
  */
 function breaksAfter(report: Report, index: number): boolean {
-  if (report.newPagePerSection !== true || index === report.sections.length - 1) return false;
   const section = report.sections[index];
-  // a section without a title or a block prints nothing, so it ends no page
-  if (section === undefined || (section.title === undefined && section.blocks.length === 0))
-    return false;
+  if (report.newPagePerSection !== true || section === undefined || !prints(section)) return false;
+  if (!report.sections.slice(index + 1).some(prints)) return false;
   const last = section.blocks.at(-1)?.type;
   return last !== "pagebreak" && last !== "cover";
 }

@@ -125,6 +125,10 @@ h3.ps-heading {
   vertical-align: top;
   overflow-wrap: anywhere;
 }
+/* a text's table has no widths of its own columns (table/print.ts): they follow their content */
+.ps-text table {
+  table-layout: auto;
+}
 .ps-table th,
 .ps-table td,
 .ps-text th:not([align]) {
