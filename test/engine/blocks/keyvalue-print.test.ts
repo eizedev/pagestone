@@ -16,13 +16,24 @@ const BODY_PT = 9.5;
 
 const VALUE = "INV-2026-0417";
 
-/** From the start of the value's first run to the end of its last, in points. */
+/**
+ * From the start of the value's first run to the end of its last, in points. Only the runs on the
+ * value's line count: Chromium on Linux splits words into runs, and a run of the page counter
+ * ("1") is part of the value too.
+ */
 async function printedWidth(pdf: Uint8Array): Promise<number> {
   const page = await (
     await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise
   ).getPage(1);
-  const runs = (await page.getTextContent()).items.flatMap((item) =>
-    "str" in item && item.str.trim() !== "" && VALUE.includes(item.str.trim()) ? [item] : [],
+  const texts = (await page.getTextContent()).items.flatMap((item) =>
+    "str" in item ? [item] : [],
+  );
+  const lineOf = (run: (typeof texts)[number]) => Math.round(run.transform[5] as number);
+  const first = texts.find((run) => run.str.includes("INV"));
+  assert.ok(first, "the value is printed");
+  const runs = texts.filter(
+    (run) =>
+      lineOf(run) === lineOf(first) && run.str.trim() !== "" && VALUE.includes(run.str.trim()),
   );
   const start = Math.min(...runs.map((run) => run.transform[4] as number));
   const end = Math.max(...runs.map((run) => (run.transform[4] as number) + run.width));
@@ -40,6 +51,6 @@ test("a key-value value prints at its font's proportional widths, hyphens withou
   const printed = await printedWidth(await renderPdf(request, { engine }));
   const expected = textWidth(VALUE, BODY_PT, "regular");
   // kerning, which the metrics leave out, moves a word by a fraction of a point; tabular figures
-  // made this value about 7.5 points wider
+  // made this value 7.5 points wider, measured at 9.5 pt
   assert.ok(Math.abs(printed - expected) < 1.5, `${String(printed)} pt, ${String(expected)} pt`);
 });
