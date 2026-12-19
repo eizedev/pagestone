@@ -42,6 +42,35 @@ never looser: the strictest of the three counts. A render that fails on its warn
 and fails with `render-warnings`, which lists them in `warnings`: 422 over HTTP, exit code 1 on the
 command line. `validate` fails the same way, so a check before the render tells the same.
 
+## Names in problems
+
+By default, a problem names no column and no data set, since both can be customer data. Its
+message says what is wrong, and its `path` points at the field of the request, such as
+`/report/sections/0/blocks/0/sort/0/column`.
+
+The operator's setting `render.namesInProblems` ([configuration](configuration.md#the-renders-settings))
+lets a message also name them at its end:
+
+```text
+Names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
+```
+
+It adds names only, never a value of the data. A name longer than 80 characters is cut. Every
+problem about a column or a data set names them: the request's own checks, such as
+`block-data-missing`, the errors of reading the data, such as `value` or `header`, and those of the
+blocks, such as `block-column-missing`, `block-view` or `chart-value`.
+
+With the setting on, the names reach everything that carries a problem's message:
+
+- the answers of the [REST API](rest-api.md#answers) and of the [MCP tools](mcp.md), so a model
+  and its client read them
+- a [job's](rest-api.md#jobs) status, and its record in `jobs.dir` until the job expires
+- the command line's standard error, and every log that keeps it, such as a CI or container log
+
+The server's own [log lines](operations.md#privacy) hold a problem's code and path, never its
+message, so they name nothing either way. Turn the setting on only where everyone who reads these
+may see the names of your columns and data sets.
+
 ## Codes are interface
 
 A new code is a minor change. A renamed or removed code is a breaking change

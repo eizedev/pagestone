@@ -1,6 +1,7 @@
 // The errors of the data readers. A message says in plain words what was refused and where, by row,
-// line and column number and by counts. It never holds a value or a column name from the data: both
-// can be customer data, and messages reach logs and answers.
+// line and column number and by counts. It never holds a value from the data, and a column name or
+// the data set's name only with render.namesInProblems, which renderPdf adds (problem-names.ts):
+// both can be customer data, and messages reach logs and answers.
 
 /** What a data reader refused. Each code becomes a Problem Details type in the REST API later. */
 export type DataErrorCode =

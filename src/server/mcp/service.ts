@@ -3,7 +3,7 @@
 // A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
 // finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
 // own, as a user's client has no token.
-import { JobTimeoutError, type RenderWarning } from "../../engine/index.ts";
+import { JobTimeoutError, type RenderWarning, type Settings } from "../../engine/index.ts";
 import {
   checkRequest,
   type JobStatus,
@@ -89,8 +89,8 @@ function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus
 }
 
 /** A checked request as the render takes it, or the problem REST would answer with. */
-function sentOf(request: unknown, limit: number) {
-  const checked = checkRequest(request, limit);
+function sentOf(request: unknown, settings: Settings) {
+  const checked = checkRequest(request, settings);
   if ("problem" in checked) {
     const { code } = checked.problem;
     throw new HttpProblem(code === "request-too-large" ? 413 : 422, checked.problem);
@@ -109,7 +109,7 @@ async function renderKept(
   signal: AbortSignal,
 ): Promise<StoredPdf> {
   const gone = AbortSignal.any([signal, at.signal]);
-  const sent = sentOf(request, routes.settings.requestBytes);
+  const sent = sentOf(request, routes.settings);
   const record = await routes.jobs.keep(at.owner, () =>
     render(sent, routes, gone, at.caller, { stopRender: true }),
   );
@@ -132,7 +132,7 @@ async function checked(
   request: unknown,
   signal: AbortSignal,
 ): Promise<Validity> {
-  const sent = sentOf(request, routes.settings.requestBytes);
+  const sent = sentOf(request, routes.settings);
   const stop = AbortSignal.any([signal, at.signal]);
   // a check its client cancels stops, as a render does (decision on #40)
   const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
@@ -142,7 +142,6 @@ async function checked(
 
 /** The job tools of `at`: REST's jobs, each answered with its status. */
 function jobsOf(routes: Routes, at: McpCaller): McpJobs {
-  const limit = routes.settings.requestBytes;
   const job = (work: () => Promise<JobRecord>) =>
     outcome(
       async () => {
@@ -154,7 +153,7 @@ function jobsOf(routes: Routes, at: McpCaller): McpJobs {
       at,
     );
   return {
-    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, limit))),
+    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings))),
     get: (id) => job(() => routes.jobs.get(at.owner, id)),
     cancel: (id) =>
       outcome(

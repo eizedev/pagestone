@@ -57,7 +57,7 @@ async function checkNow(
   signal: AbortSignal,
   { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<{ value: Validity } | { problem: ToolProblem }> {
-  const checked = checkRequest(request, settings.requestBytes);
+  const checked = checkRequest(request, settings);
   if ("problem" in checked) return checked;
   try {
     const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
@@ -76,7 +76,7 @@ function stdioService(
   let engine: ChromiumEngine | undefined;
   let turn: Promise<unknown> = Promise.resolve();
   const renderNow = async (request: unknown, signal: AbortSignal) => {
-    const checked = checkRequest(request, settings.requestBytes);
+    const checked = checkRequest(request, settings);
     if ("problem" in checked) return checked;
     try {
       const logo = await readLogo(branding, settings);

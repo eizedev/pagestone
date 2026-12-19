@@ -5,6 +5,7 @@
 // the view asks for. Every issue of the severity "error" fails the block. A warning, such as an item
 // that matches only by case, prints: pivotkit uses the view as it is.
 import { normalize, type Encoded, type Issue, type Limits, type View } from "pivotkit-core";
+import { nameColumns } from "../../problem-names.ts";
 import { BlockError } from "../limits.ts";
 
 /** An issue of a view: pivotkit's code and where it is in the block, as a JSON Pointer. */
@@ -72,6 +73,13 @@ export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
 export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {
   const { view, issues } = normalize(input, data, { limits });
   const errors = errorsOf(issues);
-  if (errors.length > 0) throw new PivotViewError(errors);
+  if (errors.length > 0) throw nameColumns(new PivotViewError(errors), ...fieldsOf(issues));
   return view;
+}
+
+/** The fields the error issues name, which only render.namesInProblems lets a message show. */
+function fieldsOf(issues: readonly Issue[]): string[] {
+  return issues
+    .filter((issue) => issue.severity !== "warning")
+    .flatMap(({ params }) => (typeof params?.field === "string" ? [params.field] : []));
 }

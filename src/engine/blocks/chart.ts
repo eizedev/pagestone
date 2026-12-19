@@ -1,8 +1,8 @@
 // A chart block as HTML: the columns of a data set turned into the plain chart charts/spec.ts
 // describes, drawn by ECharts on the server and placed inline. Each row of the data is one
 // category, in the order of the data; nothing is summed, a pivot does that. Every name is looked
-// up in the data set's list of columns, and an error names the block's field, never a value or a
-// column name from the data.
+// up in the data set's list of columns, and an error names the block's field, never a value from
+// the data; the column's name only with render.namesInProblems (problem-names.ts).
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
 import { CHART_LIMITS, CHART_SIZE_PT, ChartError } from "../charts/limits.ts";
@@ -16,6 +16,7 @@ import { dataOf, type BlockContext } from "./context.ts";
 import { fieldOfPart, inBlockWords, type HeatmapRows } from "./chart-errors.ts";
 import { BlockError } from "./limits.ts";
 import { DEFAULT_ROOM } from "./room.ts";
+import { nameColumns } from "../problem-names.ts";
 import { columnIndex } from "./table/rows.ts";
 import { dateFormatOf, formatOf, noNumber } from "./values.ts";
 import { warnMoved } from "../warnings.ts";
@@ -141,7 +142,11 @@ function column<T>(
   read: (cell: Cell, path: string, row: number) => T,
 ) {
   const index = columnIndex(table, name, path);
-  return table.rows.map((row, i) => read(row[index] ?? null, path, i));
+  try {
+    return table.rows.map((row, i) => read(row[index] ?? null, path, i));
+  } catch (error) {
+    throw nameColumns(error, name);
+  }
 }
 
 /** The key of a category, so a date and the same text stay two categories. */

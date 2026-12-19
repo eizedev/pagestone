@@ -4,7 +4,7 @@
 // every schema in the set it was given and never fetches one (decision 0002).
 import { Validator } from "@cfworker/json-schema";
 import { checkTokens } from "../tokens/check.ts";
-import { dataErrors } from "./data-checks.ts";
+import { dataErrors, type ValidateOptions } from "./data-checks.ts";
 import { localeErrors } from "./locale-checks.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
@@ -220,7 +220,11 @@ interface Beyond {
 }
 
 /** The checks beyond the schema of a document, in the order their errors are reported. */
-function checksBeyond(file: SchemaFile, tokensAt: string | undefined): Beyond[] {
+function checksBeyond(
+  file: SchemaFile,
+  tokensAt: string | undefined,
+  options: ValidateOptions,
+): Beyond[] {
   const checks: Beyond[] = [];
   if (tokensAt !== undefined) {
     const at = `${tokensAt}/tokens`;
@@ -233,13 +237,18 @@ function checksBeyond(file: SchemaFile, tokensAt: string | undefined): Beyond[] 
   if (file === REQUEST_FILE) {
     checks.push(
       { at: "/locale", run: (document) => localeErrors(document as RenderRequest) },
-      { at: "", run: (document) => dataErrors(document as RenderRequest) },
+      { at: "", run: (document) => dataErrors(document as RenderRequest, options) },
     );
   }
   return checks;
 }
 
-function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Validation<T> {
+function check<T>(
+  file: SchemaFile,
+  document: unknown,
+  tokensAt?: string,
+  options: ValidateOptions = {},
+): Validation<T> {
   const refused = unreadable(document, file);
   if (refused !== undefined) return { valid: false, errors: [refused] };
   let output;
@@ -254,7 +263,7 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
     throw error;
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
-  for (const { at, run } of checksBeyond(file, tokensAt)) {
+  for (const { at, run } of checksBeyond(file, tokensAt, options)) {
     // an error in the part a check needs, inside it or around it, holds it back; a check of the
     // whole document ("") waits for no error at all
     const blocked = errors.some(
@@ -282,6 +291,9 @@ export function validateTokens(document: unknown): Validation<TokenDocument> {
  * data set's inline content has no length limit here: the data limits bound it when it is read
  * (data/sets.ts). Check only a request whose size is already bounded (REQUEST_BYTES).
  */
-export function validateRequest(document: unknown): Validation<RenderRequest> {
-  return check(REQUEST_FILE, document, "/tokens");
+export function validateRequest(
+  document: unknown,
+  options: ValidateOptions = {},
+): Validation<RenderRequest> {
+  return check(REQUEST_FILE, document, "/tokens", options);
 }

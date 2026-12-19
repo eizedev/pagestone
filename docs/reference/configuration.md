@@ -13,8 +13,8 @@ The settings are the operator's. A request cannot change them. They are the limi
 [tokens](tokens.md) the server signs callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
-The [command line](cli.md) and the REST server read the same configuration, and the MCP server
-will too, so the same request gives the same PDF on every interface. The command line ignores the
+The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
+read the same configuration, so the same request gives the same PDF on every interface. The command line ignores the
 server's settings and those of its log, but checks them like every other.
 
 ## Where the settings come from
@@ -188,11 +188,19 @@ From which level every render fails instead of printing: `critical`, the default
 warnings; `warning` fails on any warning. A request's `failOn` and the command line's `--fail-on`
 can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
 
+`render.namesInProblems` lets a problem name the columns and the data set it is about, such as
+`Column "Umsatz", data set "sales".` at the end of its message. Names only, never a value of the
+data. With it on, the names reach every answer, a job's status and its record on disk, and the
+command line's standard error with every log that keeps it. Leave it off where the names of
+columns and data sets are customer data that these may not hold
+([names in problems](problems.md#names-in-problems)).
+
 <!-- The render's table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `render.failOn` | `PAGESTONE_RENDER_FAIL_ON` | `critical` | `critical`, `warning` | [why](../reference/problems.md#failing-on-warnings) |
+| `render.namesInProblems` | `PAGESTONE_RENDER_NAMES_IN_PROBLEMS` | `false` | `true` or `false` | [why](../reference/problems.md#names-in-problems) |
 
 <!-- End of the written table. -->
 

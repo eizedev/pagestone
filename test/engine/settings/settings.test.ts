@@ -127,6 +127,7 @@ suite("what renderPdf gets", () => {
       budget: PRINT_BUDGET,
       blockLimits: {},
       failOn: "critical",
+      namesInProblems: false,
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });

@@ -5,6 +5,7 @@
 import { decode } from "./decode.ts";
 import { NESTED, precheckJson, SHAPE } from "./json-scan.ts";
 import { countLineBreaks } from "./lines.ts";
+import { inColumns } from "../problem-names.ts";
 import { dataError, type DataErrorPlace } from "./errors.ts";
 import { checkColumns, checkRows, limitsOf, type DataLimits } from "./limits.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -57,12 +58,19 @@ function fromValue(value: unknown, reading: Reading, limits: DataLimits): Table 
   const columns = columnNames(rows, limits);
   checkRows(rows.length, columns.length, limits);
   const types = columns.map((name) => reading.typeOf(name));
-  const table = rows.map((row, index) =>
-    columns.map((name, column) => {
-      const record = row as Record<string, unknown>;
-      const place = { row: index + 1, column: column + 1 };
-      return cell(Object.hasOwn(record, name) ? record[name] : null, types[column], reading, place);
-    }),
+  const table = inColumns(columns, () =>
+    rows.map((row, index) =>
+      columns.map((name, column) => {
+        const record = row as Record<string, unknown>;
+        const place = { row: index + 1, column: column + 1 };
+        return cell(
+          Object.hasOwn(record, name) ? record[name] : null,
+          types[column],
+          reading,
+          place,
+        );
+      }),
+    ),
   );
   return { columns, rows: table };
 }

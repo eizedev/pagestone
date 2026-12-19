@@ -154,8 +154,11 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
-`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the message nor the error holds a value or a column
-name from the data, since both can be customer data and messages reach logs.
+`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the
+message nor the error holds a value from the data. By default, they hold no column name and no
+data set name either: all of them can be customer data, and messages reach logs. The operator's setting
+`render.namesInProblems` adds the names, never a value
+([names in problems](../reference/problems.md#names-in-problems)).
 
 The [problems](../reference/problems.md#data) page lists every code with what it means and what
 to do.

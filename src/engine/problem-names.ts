@@ -1,0 +1,133 @@
+// The names a problem is about: the columns and the data set. By default no message holds either,
+// since both can be customer data and messages reach logs, job statuses and model answers
+// (test/engine/error-privacy.test.ts). The operator's setting render.namesInProblems lets the
+// messages name them (decision on #454); renderPdf and checkRender then add them in one place,
+// withNames. Names only, never a value of the data.
+//
+// Where an error is raised, the code that knows a column's name records it here with nameColumns.
+// The names stay in a WeakMap beside the error, never on it: whatever prints an error object, such
+// as a crash report, shows no name with the setting off. The data set comes from the request
+// itself: the `data` of the block the error's path points into, or the data set at `/data/<n>`.
+import { BlockError } from "./blocks/limits.ts";
+import { ReportTooLargeError } from "./budget.ts";
+import { ChartDesignError, ChartError } from "./charts/limits.ts";
+import { DataError } from "./data/errors.ts";
+import type { RenderRequest } from "./schema/types.ts";
+import { TextLimitError } from "./text/limits.ts";
+import { isPlainObject } from "./util/plain-object.ts";
+
+/** What an error recorded beside it: the columns it is about, and a data set the request does not name. */
+interface Names {
+  readonly columns: readonly string[];
+  readonly dataSet?: string;
+}
+
+const NAMES = new WeakMap<object, Names>();
+
+/** The most characters of a name in a message: a column name in a CSV header can be of any length. */
+const MAX_NAME = 80;
+
+/** Records that `error` is about these columns; gives the error back, so a caller can throw it. */
+export function nameColumns<T>(error: T, ...columns: readonly string[]): T {
+  if (typeof error !== "object" || error === null) return error;
+  const known = NAMES.get(error);
+  const named = columns.filter((column) => column.trim() !== "");
+  NAMES.set(error, { ...known, columns: [...(known?.columns ?? []), ...named] });
+  return error;
+}
+
+/** Records that `error` is about a data set the request names nowhere, such as an upload's. */
+export function nameDataSet<T extends object>(error: T, dataSet: string): T {
+  NAMES.set(error, { columns: NAMES.get(error)?.columns ?? [], dataSet });
+  return error;
+}
+
+/**
+ * The result of `work`, a reader's step over `columns`, the names it found: a DataError it raises
+ * records the column its place numbers.
+ */
+export function inColumns<T>(columns: readonly string[], work: () => T): T {
+  try {
+    return work();
+  } catch (error) {
+    const at = error instanceof DataError ? error.place.column : undefined;
+    const name = at === undefined ? undefined : columns[at - 1];
+    throw name === undefined ? error : nameColumns(error, name);
+  }
+}
+
+/** Gives `to`, an error raised again in place of `from`, the names `from` recorded. */
+export function carryNames(from: unknown, to: object): void {
+  const names = typeof from === "object" && from !== null ? NAMES.get(from) : undefined;
+  if (names !== undefined) NAMES.set(to, names);
+}
+
+/** The steps of a JSON Pointer, unescaped (RFC 6901). */
+const stepsOf = (pointer: string): string[] =>
+  pointer
+    .split("/")
+    .slice(1)
+    .map((step) => step.replaceAll("~1", "/").replaceAll("~0", "~"));
+
+/** The `data` of the innermost block on the way along `pointer` from `root`, if one has it. */
+function blockDataSet(root: unknown, pointer: string): string | undefined {
+  let found: string | undefined;
+  let node = root;
+  for (const step of stepsOf(pointer)) {
+    if (!(Array.isArray(node) || isPlainObject(node)) || !Object.hasOwn(node, step)) break;
+    node = (node as Record<string, unknown>)[step];
+    if (isPlainObject(node) && typeof node.type === "string" && typeof node.data === "string") {
+      found = node.data;
+    }
+  }
+  return found;
+}
+
+/** The data set an error's path points into, from the request: a data set's or a block's. */
+function dataSetOf(error: unknown, request: RenderRequest): string | undefined {
+  if (error instanceof DataError) {
+    const index = /^\/data\/(\d+)(?:\/|$)/.exec(error.path)?.[1];
+    return index === undefined ? undefined : request.data?.[Number(index)]?.name;
+  }
+  const inReport =
+    error instanceof BlockError ||
+    (error instanceof ChartError && !(error instanceof ChartDesignError)) ||
+    error instanceof TextLimitError ||
+    error instanceof ReportTooLargeError;
+  return inReport ? blockDataSet(request.report, error.path) : undefined;
+}
+
+/**
+ * A name as a message quotes it: cut at MAX_NAME UTF-16 units, in JSON quotes. JSON.stringify
+ * escapes a half of a pair the cut leaves, and every control character.
+ */
+function quoted(name: string): string {
+  return JSON.stringify(name.length > MAX_NAME ? `${name.slice(0, MAX_NAME)}...` : name);
+}
+
+/** "Column "Umsatz", data set "sales"." for the names that are known, or "" for none. */
+export function namesText(columns: readonly string[], dataSet: string | undefined): string {
+  const unique = [...new Set(columns)].map(quoted);
+  const parts = [
+    ...(unique.length === 0
+      ? []
+      : [`${unique.length > 1 ? "Columns" : "Column"} ${unique.join(", ")}`]),
+    ...(dataSet === undefined ? [] : [`data set ${quoted(dataSet)}`]),
+  ];
+  if (parts.length === 0) return "";
+  const text = parts.join(", ");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+}
+
+/**
+ * Puts the names `error` is about at the end of its message, with the setting
+ * render.namesInProblems on: the columns its raiser recorded and the data set its path points
+ * into in `request`. An error of another kind, or one without names, stays as it is.
+ */
+export function withNames(error: unknown, request: RenderRequest): void {
+  if (!(error instanceof Error)) return;
+  const recorded = NAMES.get(error);
+  const text = namesText(recorded?.columns ?? [], recorded?.dataSet ?? dataSetOf(error, request));
+  NAMES.delete(error);
+  if (text !== "") error.message = `${error.message} ${text}`;
+}

@@ -43,13 +43,14 @@ export interface Io {
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
-/** The request, parsed as JSON and checked against the schemas. */
-async function readRequest(request: string, io: Io, limit: number): Promise<RenderRequest> {
+/** The request, parsed as JSON and checked against the schemas, as the settings say. */
+async function readRequest(request: string, io: Io, settings: Settings): Promise<RenderRequest> {
+  const limit = settings.requestBytes;
   const bytes =
     request === "-"
       ? await readLimited(io.stdin, limit, shownAs(request))
       : await readGivenFile(request, limit);
-  const parsed = parseRequest(bytes);
+  const parsed = parseRequest(bytes, { namesInProblems: settings.render.namesInProblems });
   if ("request" in parsed) return parsed.request;
   throw new CliError(
     EXIT_CODES.input,
@@ -146,7 +147,7 @@ export async function validate(
   { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
-  const parsed = await readRequest(request, io, settings.requestBytes);
+  const parsed = await readRequest(request, io, settings);
   const contents = await readData(files, await rootOf(request, flags));
   const options = { ...optionsOf(settings, flags), contents, branding };
   const warnings = await checkRender(parsed, options);
@@ -183,7 +184,7 @@ export async function render(
   const files = dataFiles(flags);
   // the operator's file first: a wrong one stops every render, whatever the request
   const logo = await readLogo(branding, settings);
-  const parsed = await readRequest(request, io, settings.requestBytes);
+  const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
