@@ -2,9 +2,13 @@
 // folder in the file, and from the working folder in a variable, so the same file works from any
 // folder the server or the command starts in.
 import assert from "node:assert/strict";
-import { delimiter, join, resolve } from "node:path";
+import { delimiter, join, resolve, win32 } from "node:path";
 import { test } from "node:test";
-import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
+import {
+  resolvedPaths,
+  settingsFromEnvironment,
+  settingsFromObject,
+} from "../../../src/engine/settings/check.ts";
 import { pathSetting } from "../../../src/engine/settings/kinds.ts";
 import { SETTINGS } from "../../../src/engine/settings/settings.ts";
 import { settingsOf } from "./helpers.ts";
@@ -67,4 +71,26 @@ test("names every setting that holds a path, and no other", () => {
     "templates.dir",
     "webhooks.keyFiles",
   ]);
+});
+
+test("Windows paths: absolute ones stay, relative ones count from the base, as Windows reads them", () => {
+  const values = {
+    "jobs.dir": "C:\\jobs",
+    "templates.dir": "templates",
+    "branding.logo": "\\logo.png",
+    "branding.icon": "D:icon.png",
+    "webhooks.keyFiles": ["C:a.pem", "keys\\b.pem"],
+  };
+  const resolved = resolvedPaths(values, "D:\\operator", win32);
+  assert.equal(resolved["jobs.dir"], "C:\\jobs");
+  assert.equal(resolved["templates.dir"], "D:\\operator\\templates");
+  // rooted without a drive: the base's drive
+  assert.equal(resolved["branding.logo"], "D:\\logo.png");
+  // drive-relative on the base's drive: from the base
+  assert.equal(resolved["branding.icon"], "D:\\operator\\icon.png");
+  const [other, nested] = resolved["webhooks.keyFiles"] as string[];
+  // drive-relative on another drive: from that drive's working folder, never from the base
+  assert.ok(other?.startsWith("C:\\"), other);
+  assert.ok(!other?.startsWith("D:\\operator"), other);
+  assert.equal(nested, "D:\\operator\\keys\\b.pem");
 });

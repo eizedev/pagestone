@@ -5,7 +5,7 @@
 // a variable (resolvedPaths). resolveSettings then lays the sources over the defaults in the order
 // given: a later source wins. Nothing reaches renderPdf that it would refuse later with a
 // RangeError, which a caller could only be told as an internal error.
-import { delimiter, resolve } from "node:path";
+import path, { delimiter } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -221,20 +221,23 @@ function checkedNames(
 /**
  * The checked `values` of one source with each path made absolute: a relative one counts from
  * `base`, the configuration file's folder or the working folder. So the same file works from any
- * folder the server or the command starts in, and nothing after the check depends on it.
+ * folder the server or the command starts in, and nothing after the check depends on it. `paths`
+ * is the platform's path module; a test gives path.win32 to check Windows paths on any system.
+ * @internal exported for that test
  */
-function resolvedPaths(
+export function resolvedPaths(
   values: Record<string, SettingValue>,
   base: string,
+  paths: Pick<typeof path, "resolve"> = path,
 ): Record<string, SettingValue> {
   const resolved = { ...values };
   for (const [key, value] of Object.entries(values)) {
     const setting = BY_KEY.get(key);
     if (setting === undefined || !pathSetting(setting)) continue;
     // a line switched off is null
-    if (typeof value === "string") resolved[key] = resolve(base, value);
+    if (typeof value === "string") resolved[key] = paths.resolve(base, value);
     else if (Array.isArray(value)) {
-      resolved[key] = Object.freeze((value as string[]).map((path) => resolve(base, path)));
+      resolved[key] = Object.freeze((value as string[]).map((each) => paths.resolve(base, each)));
     }
   }
   return resolved;

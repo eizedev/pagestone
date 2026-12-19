@@ -57,7 +57,9 @@ whatever folder the server or the command starts in. A link to the file is not f
 file that Kubernetes mounts from a ConfigMap through a link counts from the folder of the link.
 In an environment variable, a relative path counts from the working folder. This holds for every
 setting whose Allowed column on this page names a path, such as `templates.dir`. The length limit
-of a path applies to the value as written.
+of a path applies to the value as written. On Windows, a drive with no backslash after it, such as
+`C:reports`, counts from that drive's working folder, as Windows reads it; write `C:\reports`, or
+leave the drive out.
 
 ## The limits of a render
 
