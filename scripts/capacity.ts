@@ -160,7 +160,8 @@ const SETS: Record<string, Record<string, Scenario>> = { defaults: DEFAULTS, cei
 function only(scenarios: Record<string, Scenario>, names: string): Record<string, Scenario> {
   if (names === "") return scenarios;
   return Object.fromEntries(
-    names.split(",").map((name) => {
+    names.split(",").map((given) => {
+      const name = given.trim();
       const scenario = scenarios[name];
       if (scenario === undefined) throw new Error(`the set has no scenario ${name}`);
       return [name, scenario];

@@ -46,6 +46,12 @@ function failures(runs: Measured[]): string {
   return failed > 0 ? `, ${String(failed)} unanswered` : "";
 }
 
+/** The memory peaks of the runs whose server lived, or "-" when none did. */
+function peaks(runs: Measured[]): string {
+  const lived = runs.filter((run) => !run.serverDied);
+  return lived.length > 0 ? spread(lived.map((run) => run.peakMib)) : "-";
+}
+
 /** How many of `runs` ended with the server itself gone, as text after the kills, or nothing. */
 function died(runs: Measured[]): string {
   const count = runs.filter((run) => run.serverDied).length;
@@ -68,7 +74,8 @@ function summaryLine(scenario: string, runs: Measured[]): string {
     String(runs[0]?.slots),
     spread(runs.map((run) => run.readyMs)),
     spread(runs.map((run) => run.baseMib)),
-    spread(runs.map((run) => run.peakMib)),
+    // a killed server's cgroup could not be read: its peak is unknown, not 0
+    peaks(runs),
     statuses.join(", "),
     ok.length > 0 ? spread(ok.map((seen) => seen.totalMs)) : "-",
     spread(runs.map((run) => run.ms)),

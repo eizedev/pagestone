@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: capacity-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}-${{ inputs.set }}
+  group: capacity-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}-${{ inputs.set }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:
