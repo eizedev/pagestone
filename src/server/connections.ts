@@ -3,7 +3,7 @@
 // sending a request slowly, or by opening many, until the server's sockets and memory ran out.
 // The time limits count until the request has arrived; the render after it has its own limit,
 // limits.jobTimeoutMs.
-import type { Server, ServerOptions } from "node:http";
+import { createServer, type RequestListener, type Server, type ServerOptions } from "node:http";
 import type { ServerSettings } from "../engine/index.ts";
 import type { Log } from "./log.ts";
 
@@ -23,7 +23,7 @@ const CHECK_EVERY_MS = 1000;
 const DROP_LINE_EVERY_MS = 60_000;
 
 /** The options of the HTTP server from the server's settings. */
-export const httpOptionsOf = (settings: ServerSettings): ServerOptions => ({
+const httpOptionsOf = (settings: ServerSettings): ServerOptions => ({
   headersTimeout: settings.headersTimeoutMs,
   requestTimeout: settings.requestTimeoutMs,
   keepAliveTimeout: KEEP_ALIVE_MS,
@@ -48,7 +48,7 @@ export function connectionsProblem(settings: ServerSettings): string | undefined
  * it at once, without an answer. The log says so at `warn`, at most once a minute, with how many
  * it closed since its last line, so a flood of them does not flood the log.
  */
-export function capConnections(server: Server, settings: ServerSettings, log: Log): void {
+function capConnections(server: Server, settings: ServerSettings, log: Log): void {
   server.maxConnections = settings.maxConnections;
   let dropped = 0;
   let quietUntil = 0;
@@ -65,4 +65,15 @@ export function capConnections(server: Server, settings: ServerSettings, log: Lo
     dropped = 0;
     quietUntil = now + DROP_LINE_EVERY_MS;
   });
+}
+
+/** The HTTP server of `listener`, with the time limits and the cap on connections of `settings`. */
+export function createHttpServer(
+  settings: ServerSettings,
+  log: Log,
+  listener: RequestListener,
+): Server {
+  const server = createServer(httpOptionsOf(settings), listener);
+  capConnections(server, settings, log);
+  return server;
 }

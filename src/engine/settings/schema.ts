@@ -5,7 +5,8 @@
 import { ISSUER_LIMITS } from "../auth/issuers.ts";
 import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
-import { SETTINGS, UNBOUNDED, type IntegerSetting, type Setting } from "./settings.ts";
+import { UNBOUNDED } from "./define.ts";
+import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
 

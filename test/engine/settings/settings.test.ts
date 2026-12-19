@@ -22,10 +22,9 @@ import {
   renderOptionsOf,
   settingsWith,
   SETTINGS,
-  UNBOUNDED,
-  variableOf,
   type IntegerSetting,
 } from "../../../src/engine/settings/settings.ts";
+import { UNBOUNDED, variableOf } from "../../../src/engine/settings/define.ts";
 import { ceilingOf } from "../../../src/engine/settings/schema.ts";
 import { settingsOf } from "./helpers.ts";
 
@@ -164,7 +163,7 @@ test("an empty list of tokens is sign-in without a token, not the default", () =
 });
 
 suite("the server's settings", () => {
-  test("listen on loopback at port 8080 without sign-in by default", () => {
+  test("listen on loopback at port 8080 without sign-in, and limit requests and connections, by default", () => {
     assert.deepEqual(settingsWith().server, {
       port: 8080,
       host: "127.0.0.1",
@@ -172,6 +171,9 @@ suite("the server's settings", () => {
       publicUrl: "",
       allowedHosts: [],
       startPage: "on",
+      headersTimeoutMs: 15_000,
+      requestTimeoutMs: 120_000,
+      maxConnections: 1024,
     });
     assert.equal(settingsWith().auth.tokens, null);
   });

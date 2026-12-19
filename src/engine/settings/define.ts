@@ -1,0 +1,107 @@
+// How a setting is defined: the environment variable made from its key, the bounds of a number,
+// and one maker per kind of setting. The table of every setting is settings.ts.
+import { MAX_TIMEOUT_MS } from "../job.ts";
+import type { ChoiceSetting, IntegerSetting, NamesSetting, Setting } from "./kinds.ts";
+import { WEBHOOK_DOCS } from "./webhooks.ts";
+
+/**
+ * The start of the variable of every setting of each group: the `PAGESTONE_` prefix, which
+ * decision 0002 keeps on every installation, and the group.
+ */
+export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
+  limits: "PAGESTONE_LIMITS_",
+  server: "PAGESTONE_SERVER_",
+  jobs: "PAGESTONE_JOBS_",
+  log: "PAGESTONE_LOG_",
+  docs: "PAGESTONE_DOCS_",
+  webhooks: "PAGESTONE_WEBHOOKS_",
+  render: "PAGESTONE_RENDER_",
+});
+
+/**
+ * The start of a variable of a group set only in the file: such a variable is a problem that
+ * says so, rather than a setting that is quietly not read.
+ */
+export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
+
+/** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
+export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
+
+/** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
+export function variableOf(key: string): string {
+  const [group = "", ...parts] = key.split(".");
+  const prefix = Object.hasOwn(VARIABLE_PREFIXES, group) ? VARIABLE_PREFIXES[group] : undefined;
+  if (prefix === undefined || parts.length === 0) throw new RangeError(`${key} is in no group`);
+  const rest = parts.join(".");
+  return (
+    prefix +
+    rest
+      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+      .replaceAll(".", "_")
+      .toUpperCase()
+  );
+}
+
+/** The top of a setting's range where the engine refuses a larger value, and why. */
+interface Bound {
+  readonly max: number;
+  readonly reason: string;
+}
+
+/** A whole-number setting `key`, at least `min`, explained at `docs`. */
+export const setting = (
+  key: string,
+  value: number,
+  min: number,
+  docs: string,
+  bound?: Bound,
+): IntegerSetting =>
+  Object.freeze({
+    kind: "integer",
+    key,
+    variable: variableOf(key),
+    default: value,
+    min,
+    max: bound?.max ?? UNBOUNDED,
+    maxReason: bound?.reason ?? null,
+    docs,
+  });
+
+/** The longest timer Node.js keeps (job.ts): checkTimeout refuses a longer one. */
+export const TIMEOUT_BOUND: Bound = {
+  max: MAX_TIMEOUT_MS,
+  reason: "the longest timer Node.js keeps",
+};
+
+/** The highest TCP port. */
+export const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
+
+/** A setting `key` that is one of `values`, explained at `docs`. */
+export const choice = (
+  key: string,
+  values: readonly string[],
+  value: string,
+  docs: string,
+): ChoiceSetting =>
+  Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
+
+/** The list `auth.<kind>` of the sign-in, set only in the file. */
+export const list = (kind: "tokens" | "issuers", docs: string): Setting =>
+  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
+
+/** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
+export const names = (
+  key: string,
+  of: NamesSetting["of"],
+  max: number,
+  docs = WEBHOOK_DOCS,
+): NamesSetting =>
+  Object.freeze({
+    kind: "names",
+    key,
+    variable: variableOf(key),
+    default: Object.freeze([]),
+    of,
+    max,
+    docs,
+  });

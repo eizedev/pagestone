@@ -23,20 +23,15 @@ import {
   type LogSettings,
 } from "./log.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
-import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import { JOB_LIMITS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import { FAIL_ON } from "../warnings.ts";
 import { RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
-import type {
-  ChoiceSetting,
-  IntegerSetting,
-  NamesSetting,
-  Setting,
-  SettingValue,
-} from "./kinds.ts";
+import { choice, list, names, PORT_BOUND, setting, TIMEOUT_BOUND, variableOf } from "./define.ts";
+import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -109,92 +104,8 @@ export interface DocsSettings {
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
-/**
- * The start of the variable of every setting of each group: the `PAGESTONE_` prefix, which
- * decision 0002 keeps on every installation, and the group.
- */
-export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
-  limits: "PAGESTONE_LIMITS_",
-  server: "PAGESTONE_SERVER_",
-  jobs: "PAGESTONE_JOBS_",
-  log: "PAGESTONE_LOG_",
-  docs: "PAGESTONE_DOCS_",
-  webhooks: "PAGESTONE_WEBHOOKS_",
-  render: "PAGESTONE_RENDER_",
-});
-
-/**
- * The start of a variable of a group set only in the file: such a variable is a problem that
- * says so, rather than a setting that is quietly not read.
- */
-export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
-
-/** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
-export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
-
-/** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
-export function variableOf(key: string): string {
-  const [group = "", ...parts] = key.split(".");
-  const prefix = Object.hasOwn(VARIABLE_PREFIXES, group) ? VARIABLE_PREFIXES[group] : undefined;
-  if (prefix === undefined || parts.length === 0) throw new RangeError(`${key} is in no group`);
-  const rest = parts.join(".");
-  return (
-    prefix +
-    rest
-      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-      .replaceAll(".", "_")
-      .toUpperCase()
-  );
-}
-
-/** The top of a setting's range where the engine refuses a larger value, and why. */
-interface Bound {
-  readonly max: number;
-  readonly reason: string;
-}
-
-const setting = (
-  key: string,
-  value: number,
-  min: number,
-  docs: string,
-  bound?: Bound,
-): IntegerSetting =>
-  Object.freeze({
-    kind: "integer",
-    key,
-    variable: variableOf(key),
-    default: value,
-    min,
-    max: bound?.max ?? UNBOUNDED,
-    maxReason: bound?.reason ?? null,
-    docs,
-  });
-
-/** The longest timer Node.js keeps (job.ts): checkTimeout refuses a longer one. */
-const TIMEOUT_BOUND: Bound = {
-  max: MAX_TIMEOUT_MS,
-  reason: "the longest timer Node.js keeps",
-};
-
-/** The highest TCP port. */
-const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
-
-/** A setting `key` that is one of `values`, explained at `docs`. */
-const choice = (
-  key: string,
-  values: readonly string[],
-  value: string,
-  docs: string,
-): ChoiceSetting =>
-  Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
-
-/** The list `auth.<kind>` of the sign-in, set only in the file. */
-const list = (kind: "tokens" | "issuers", docs: string): Setting =>
-  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
@@ -202,23 +113,6 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imagePixels: "reference/blocks.md#image",
   svgBytes: "reference/blocks.md#svg-drawing",
 };
-
-/** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
-const names = (
-  key: string,
-  of: NamesSetting["of"],
-  max: number,
-  docs = WEBHOOK_DOCS,
-): NamesSetting =>
-  Object.freeze({
-    kind: "names",
-    key,
-    variable: variableOf(key),
-    default: Object.freeze([]),
-    of,
-    max,
-    docs,
-  });
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
 
@@ -295,19 +189,8 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     SERVER_DEFAULTS.startPage,
     "reference/mcp.md#the-start-page",
   ),
-  setting(
-    "server.headersTimeoutMs",
-    SERVER_DEFAULTS.headersTimeoutMs,
-    1,
-    CONNECTIONS_DOCS,
-    TIMEOUT_BOUND,
-  ),
-  setting(
-    "server.requestTimeoutMs",
-    SERVER_DEFAULTS.requestTimeoutMs,
-    1,
-    CONNECTIONS_DOCS,
-    TIMEOUT_BOUND,
+  ...(["headersTimeoutMs", "requestTimeoutMs"] as const).map((name) =>
+    setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS, TIMEOUT_BOUND),
   ),
   setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
