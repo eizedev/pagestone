@@ -22,10 +22,9 @@ import {
   renderOptionsOf,
   settingsWith,
   SETTINGS,
-  UNBOUNDED,
-  variableOf,
   type IntegerSetting,
 } from "../../../src/engine/settings/settings.ts";
+import { UNBOUNDED, variableOf } from "../../../src/engine/settings/define.ts";
 import { ceilingOf } from "../../../src/engine/settings/schema.ts";
 import { settingsOf } from "./helpers.ts";
 
@@ -164,19 +163,22 @@ test("an empty list of tokens is sign-in without a token, not the default", () =
   assert.deepEqual(auth.tokens, []);
 });
 
-suite("the server's settings", () => {
-  test("listen on loopback at port 8080 without sign-in by default", () => {
-    assert.deepEqual(settingsWith().server, {
-      port: 8080,
-      host: "127.0.0.1",
-      allowUnauthenticated: false,
-      publicUrl: "",
-      allowedHosts: [],
-      startPage: "on",
-    });
-    assert.equal(settingsWith().auth.tokens, null);
+test("the server listens on loopback at port 8080 without sign-in, and limits requests and connections, by default", () => {
+  assert.deepEqual(settingsWith().server, {
+    port: 8080,
+    host: "127.0.0.1",
+    allowUnauthenticated: false,
+    publicUrl: "",
+    allowedHosts: [],
+    startPage: "on",
+    headersTimeoutMs: 15_000,
+    requestTimeoutMs: 120_000,
+    maxConnections: 1024,
   });
+  assert.equal(settingsWith().auth.tokens, null);
+});
 
+suite("the server's settings", () => {
   test("take a port, a host and true or false, from a variable or the file", () => {
     const env = settingsFromEnvironment({
       PAGESTONE_SERVER_PORT: "9000",
