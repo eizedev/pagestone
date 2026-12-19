@@ -114,8 +114,8 @@ away from other processes, the network and the file system. At this level:
 
 - When the layers lack the filter or cannot be read, the server warns once the browser started
   (`sandbox_reduced` on the [events](../reference/operations.md#events)). `install-browser --check`
-  adds a `Warning:` line, and `render` and `mcp` write one to standard error at the first start
-  of the browser.
+  adds a `Warning:` line, and `render` and `mcp` write it to standard error when the browser
+  starts, once for each different warning.
 - The `started` line, `install-browser --check` and `--version` show the level.
 - A server without sign-in that other machines may reach does not start, unless the operator also
   sets `server.allowUnauthenticatedSetuid`

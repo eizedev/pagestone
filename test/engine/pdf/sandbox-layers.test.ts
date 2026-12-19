@@ -12,6 +12,7 @@ import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
 import { waitFor } from "../../wait.ts";
 import { launchInto, rejectsWith, testEngine } from "./trap.ts";
 
+const DOCUMENT = "<!doctype html><html lang=en><title>Report</title><p>Text.";
 const BROWSER = 100;
 const RENDERER = 200;
 const PROGRAM = "/opt/browsers/chrome-headless-shell-linux64/chrome-headless-shell";
@@ -234,44 +235,70 @@ test("a reading that hangs ends the start at its limit, and the engine is stuck 
   }
 });
 
+/**
+ * A launcher into `launched` whose browsers tell the engine of no renderer, so the reading of their
+ * layers is unknown.
+ */
+function launchWithoutRenderers(launched: Browser[]): Launch {
+  const real = launchInto(undefined, launched);
+  // Chromium names no renderer, so the reading is unknown
+  return async (profile, options) => {
+    const context = await real(profile, options);
+    const browser = launched.at(-1);
+    if (browser !== undefined) {
+      const open = browser.newBrowserCDPSession.bind(browser);
+      browser.newBrowserCDPSession = async () => {
+        const session = await open();
+        const send = session.send.bind(session);
+        session.send = ((method: string, params?: object) =>
+          method === "SystemInfo.getProcessInfo"
+            ? Promise.resolve({ processInfo: [] })
+            : send(method as never, params as never)) as typeof session.send;
+        return session;
+      };
+    }
+    return context;
+  };
+}
+
 test(
-  "layers that cannot be read reach onSandboxWarning once, for a caller without a ready line",
+  "layers that cannot be read reach onSandboxWarning once for each warning, for a caller without a ready line",
   // other systems report their own sandbox, which needs no warning
   { skip: process.platform !== "linux" && "the reading is Linux's" },
   async () => {
     const launched: Browser[] = [];
-    const real = launchInto(undefined, launched);
-    // Chromium names no renderer, so the reading is unknown
-    const launch: Launch = async (profile, options) => {
-      const context = await real(profile, options);
-      const browser = launched.at(-1);
-      if (browser !== undefined) {
-        const open = browser.newBrowserCDPSession.bind(browser);
-        browser.newBrowserCDPSession = async () => {
-          const session = await open();
-          const send = session.send.bind(session);
-          session.send = ((method: string, params?: object) =>
-            method === "SystemInfo.getProcessInfo"
-              ? Promise.resolve({ processInfo: [] })
-              : send(method as never, params as never)) as typeof session.send;
-          return session;
-        };
-      }
-      return context;
-    };
+    const launch = launchWithoutRenderers(launched);
     const warnings: string[] = [];
-    const engine = testEngine({ launch, onSandboxWarning: (warning) => warnings.push(warning) });
+    // one job per browser: the second job starts a fresh browser, whose same warning is not repeated
+    const engine = testEngine({
+      launch,
+      jobsPerBrowser: 1,
+      onSandboxWarning: (warning) => warnings.push(warning),
+    });
+    // a callback that throws, as a write to a closed pipe does, leaves the print alone
+    const throwing = testEngine({
+      launch,
+      onSandboxWarning: () => {
+        throw new Error("EPIPE");
+      },
+    });
     try {
-      await engine.start();
+      await engine.print(DOCUMENT);
+      await engine.print(DOCUMENT);
+      assert.equal(launched.length, 2);
       assert.equal(await engine.sandboxLayers(), "unknown");
-      await engine.start();
       assert.equal(warnings.length, 1);
       assert.match(
         warnings[0] ?? "",
         /could not be read, so the sandbox level full could not check them/,
       );
+      assert.equal(
+        Buffer.from((await throwing.print(DOCUMENT)).subarray(0, 5)).toString(),
+        "%PDF-",
+      );
     } finally {
       await engine.close();
+      await throwing.close();
     }
   },
 );

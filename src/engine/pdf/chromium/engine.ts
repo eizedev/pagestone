@@ -44,8 +44,8 @@ export interface ChromiumEngineOptions {
    */
   sandbox?: SandboxLevel;
   /**
-   * Called once, at the first browser start whose layers the level cannot vouch for, with the
-   * warning (sandboxWarning): for the CLI, which has no ready line to put it on.
+   * Called with the warning (sandboxWarning) at a browser start whose layers the level cannot vouch
+   * for, once for each different warning: for the CLI, which has no ready line to put it on.
    */
   onSandboxWarning?: (warning: string) => void;
   /** How long a job's work may go on after its signal, GRACE_MS. Tests pass less. @internal */
@@ -104,7 +104,8 @@ class Engine implements ChromiumEngine {
   readonly #startFailures: StartFailures;
   readonly #startTimeoutMs: number;
   readonly #sandbox: SandboxLevel;
-  #onSandboxWarning: ((warning: string) => void) | undefined;
+  readonly #onSandboxWarning: ((warning: string) => void) | undefined;
+  readonly #warned = new Set<string>();
   readonly #graceMs: number;
   readonly #closeWaitMs: number;
   /** The starts and jobs that ran past their time and have not ended. */
@@ -211,13 +212,20 @@ class Engine implements ChromiumEngine {
     work.then(settled, settled);
   }
 
-  /** Hands the first warning of a started browser's layers to onSandboxWarning, and only that one. */
-  #warnOnce(browser: Browser): void {
+  /**
+   * Hands a started browser's warning to onSandboxWarning, once for each different warning: a fresh
+   * browser with other layers is heard of too. A callback that throws, such as a write to a closed
+   * pipe, does not touch the browser.
+   */
+  #warn(browser: Browser): void {
     const warning = sandboxWarning(layersOf(browser), this.#sandbox);
-    if (warning === undefined || this.#onSandboxWarning === undefined) return;
-    const warn = this.#onSandboxWarning;
-    this.#onSandboxWarning = undefined;
-    warn(warning);
+    if (warning === undefined || this.#warned.has(warning)) return;
+    this.#warned.add(warning);
+    try {
+      this.#onSandboxWarning?.(warning);
+    } catch {
+      // the warning is lost, the print goes on
+    }
   }
 
   /** The browser new jobs go to; it starts one if there is none. Two first jobs share one. */
@@ -243,10 +251,10 @@ class Engine implements ChromiumEngine {
       // already has left #all
       (browser) => {
         this.#startFailures.started();
-        this.#warnOnce(browser);
         browser.on("disconnected", () => {
           if (this.#all.has(generation)) void this.#end(generation);
         });
+        this.#warn(browser);
       },
       // a browser that did not start is tried again by a later job (start-failures.ts)
       (error: unknown) => {

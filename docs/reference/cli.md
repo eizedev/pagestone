@@ -160,7 +160,7 @@ Sandbox level: full (browser.sandbox)
 with `Warning:` follows when the level cannot vouch for the layers: at `full` when they could not
 be read, at `setuid` when the browser runs without the seccomp-bpf filter
 ([the sandbox level](../concepts/printing.md#the-sandbox-level)). `render` and `mcp` write the same
-warning to standard error at the first start of the browser. Only `--check` needs the settings to
+warning to standard error when the browser starts, once for each different warning. Only `--check` needs the settings to
 be right: after an install, a wrong setting gives the line
 `Sandbox: not checked, a setting is wrong (validate names it)`.
 `--check` first shows the build, the folder and whether the build is installed. If

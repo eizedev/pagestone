@@ -129,6 +129,14 @@ test("Playwright's full Chromium, the helper's source, is the headless shell's b
   const revision = (name: string) => browsers.find((browser) => browser.name === name)?.revision;
   assert.ok(revision("chromium-headless-shell"));
   assert.equal(revision("chromium"), revision("chromium-headless-shell"));
+  // the helper's SHA-256 in docker/Dockerfile holds for one build: a new one needs new values,
+  // which the image check prints ("Helper on ...")
+  const pinned = /pinned here for build (\d+) on each/.exec(read("docker/Dockerfile"))?.[1];
+  assert.equal(
+    pinned,
+    revision("chromium"),
+    "Playwright's Chromium is another build: pin its helper's SHA-256 in docker/Dockerfile",
+  );
 });
 
 test("the image brings the setuid helper of the same build, root's with 4755, and no other setuid file", () => {
