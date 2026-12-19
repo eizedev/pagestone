@@ -14,7 +14,6 @@ import {
   installWays,
   missingMessage,
   printBrowser,
-  SANDBOX_LAYERS_TEXT,
   type PrintBrowser,
   type SandboxLayers,
 } from "../engine/index.ts";
@@ -49,6 +48,17 @@ async function startBrowser(): Promise<string> {
     await engine.close();
   }
 }
+
+/** What each value of the sandbox's layers means (printing.md#which-layers-run). */
+const SANDBOX_LAYERS_TEXT: Record<SandboxLayers, string> = {
+  "namespaces+seccomp": "user namespaces and the seccomp-bpf filter of system calls",
+  namespaces: "user namespaces, without the seccomp-bpf filter of system calls",
+  "setuid+seccomp": "the setuid helper and the seccomp-bpf filter of system calls",
+  setuid: "the setuid helper, without the seccomp-bpf filter of system calls",
+  seatbelt: "the macOS sandbox, not read from the processes",
+  windows: "the Windows sandbox, not read from the processes",
+  unknown: "its layers could not be read",
+};
 
 /** The line on the layers of the browser's sandbox, after --check and an install. */
 function sandboxLine(layers: SandboxLayers): string {

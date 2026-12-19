@@ -1,13 +1,21 @@
-// Which layers of its sandbox the running Chromium has. Chromium on Linux sandboxes a renderer in
-// two layers: first namespaces, set up with unprivileged user namespaces or, where the kernel has
-// none, with its setuid helper `chrome-sandbox`; then the seccomp-bpf filter of system calls. A
-// kernel without seccomp-bpf leaves out the second layer, and Chromium says so only with --v=1.
-// So the layers are read from a renderer's process in /proc, compared with the browser's: its own
-// user namespace shows in a different uid_map; the setuid helper in a longer NSpid, a PID namespace
-// in the browser's user namespace, with the helper root-owned and setuid next to the browser, where
-// Chromium looks for it; the filter in Seccomp: 2. What cannot be read is reported as unknown, never
-// as more than it is. On macOS and Windows, Chromium's sandbox is the platform's own, and Pagestone reads no layers.
-import { readFile, stat } from "node:fs/promises";
+// Which layers of its sandbox the running Chromium has. On Linux, Chromium sandboxes a renderer in
+// two layers. The first gives it namespaces of its own: with unprivileged user namespaces, or,
+// where the kernel has none, with its setuid helper `chrome-sandbox`. The second is the seccomp-bpf
+// filter of system calls. A kernel without seccomp-bpf leaves the second layer out, and Chromium
+// says so only with --v=1.
+//
+// So the layers are read from a renderer's files in /proc, compared with the browser's:
+// - a user namespace of its own shows in a uid_map that differs from the browser's. This is a
+//   proxy: the namespace's link in /proc cannot be read, since Chromium makes a renderer
+//   non-dumpable. Two namespaces with the same map count as one, which ends in unknown.
+// - the setuid helper shows in a longer NSpid, a PID namespace in the browser's user namespace,
+//   with the helper root-owned and setuid next to the browser's program, where Chromium looks.
+// - Chromium's filter shows in a renderer filter the browser does not have: Seccomp: 2 where the
+//   browser has none, or more Seccomp_filters (Linux 5.9 and later). A container's seccomp
+//   profile filters the browser too, so without Seccomp_filters the filter is not proven.
+// What cannot be read or proven is unknown, never more than it is. On macOS and Windows,
+// Chromium's sandbox is the platform's own, and no layers are read.
+import { readFile, readlink, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { Browser } from "playwright-core";
 
@@ -25,22 +33,13 @@ export type SandboxLayers =
   | "windows"
   | "unknown";
 
-/** What each value means, in the words `install-browser` shows. */
-export const SANDBOX_LAYERS_TEXT: Record<SandboxLayers, string> = {
-  "namespaces+seccomp": "user namespaces and the seccomp-bpf filter of system calls",
-  namespaces: "user namespaces, without the seccomp-bpf filter of system calls",
-  "setuid+seccomp": "the setuid helper and the seccomp-bpf filter of system calls",
-  setuid: "the setuid helper, without the seccomp-bpf filter of system calls",
-  seatbelt: "the macOS sandbox, not read from the processes",
-  windows: "the Windows sandbox, not read from the processes",
-  unknown: "its layers could not be read",
-};
-
 /** How the layers are read; a test passes its own files. @internal */
 export interface ProcessReader {
   readonly platform: NodeJS.Platform;
   /** The text of a file under /proc, or undefined when it cannot be read. */
   readonly read: (path: string) => Promise<string | undefined>;
+  /** The target of a link under /proc, or undefined when it cannot be read. */
+  readonly readLink: (path: string) => Promise<string | undefined>;
   /** Whether the file at `path` is owned by root and setuid. */
   readonly setuidRoot: (path: string) => Promise<boolean>;
 }
@@ -50,6 +49,7 @@ const SETUID = 0o4000;
 const SYSTEM: ProcessReader = {
   platform: process.platform,
   read: (path) => readFile(path, "utf8").catch(() => undefined),
+  readLink: (path) => readlink(path).catch(() => undefined),
   setuidRoot: (path) =>
     stat(path).then(
       (file) => file.uid === 0 && (file.mode & SETUID) !== 0,
@@ -61,6 +61,8 @@ const SYSTEM: ProcessReader = {
 interface ProcessView {
   /** The `Seccomp:` field of its status: 2 is a filter; absent on a kernel without seccomp. */
   readonly seccomp: string | undefined;
+  /** How many filters it has, from `Seccomp_filters:`; absent before Linux 5.9. */
+  readonly filters: number | undefined;
   /** How many PID namespaces it is in, from `NSpid:`; absent before Linux 4.1. */
   readonly pidDepth: number | undefined;
   /** Its uid_map, which differs from the browser's when it has a user namespace of its own. */
@@ -81,8 +83,10 @@ async function viewOf(pid: number, reader: ProcessReader): Promise<ProcessView |
   ]);
   if (status === undefined || uidMap === undefined) return undefined;
   const nspid = field(status, "NSpid");
+  const filters = field(status, "Seccomp_filters");
   return {
     seccomp: field(status, "Seccomp"),
+    filters: filters === undefined ? undefined : Number(filters),
     pidDepth: nspid === undefined ? undefined : nspid.split(/\s+/).length,
     // the same map in other white space is the same map
     uidMap: uidMap.trim().split(/\s+/).join(" "),
@@ -91,18 +95,32 @@ async function viewOf(pid: number, reader: ProcessReader): Promise<ProcessView |
 
 /**
  * Whether the setuid helper is where Chromium looks for it: `chrome-sandbox` next to the program
- * the browser runs, read from its command line.
+ * the browser runs, its /proc link or else the first word of its command line.
  */
 async function hasHelper(browserPid: number, reader: ProcessReader): Promise<boolean> {
   const cmdline = await reader.read(`/proc/${String(browserPid)}/cmdline`);
-  const program = cmdline?.split("\0", 1)[0] ?? "";
+  const program =
+    (await reader.readLink(`/proc/${String(browserPid)}/exe`)) ?? cmdline?.split("\0", 1)[0] ?? "";
   if (!program.startsWith("/")) return false;
   return reader.setuidRoot(join(dirname(program), "chrome-sandbox"));
 }
 
+/**
+ * Whether the renderer has a filter of Chromium's own, beyond any the browser has from outside,
+ * such as a container's seccomp profile; undefined when that cannot be told.
+ */
+function ownFilter(renderer: ProcessView, browser: ProcessView): boolean | undefined {
+  if (renderer.seccomp !== "2") return false;
+  if (browser.seccomp !== "2") return true;
+  if (renderer.filters === undefined || browser.filters === undefined) return undefined;
+  return renderer.filters > browser.filters;
+}
+
 /** The layers of one renderer, read against the browser that started it. */
 function layersOf(renderer: ProcessView, browser: ProcessView, helper: boolean): SandboxLayers {
-  const filter = renderer.seccomp === "2" ? "+seccomp" : "";
+  const own = ownFilter(renderer, browser);
+  if (own === undefined) return "unknown";
+  const filter = own ? "+seccomp" : "";
   if (renderer.uidMap !== browser.uidMap) return `namespaces${filter}`;
   // the setuid helper gives the renderer a PID namespace in the browser's user namespace
   const ownPids =

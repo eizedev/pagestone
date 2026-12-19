@@ -20,12 +20,13 @@ const PROCESSES = [
 ];
 
 /** A status file with the fields that count, as a kernel writes it, or without the absent ones. */
-function status(seccomp: string | undefined, nspid: string | undefined): string {
+function status(seccomp: string | undefined, nspid: string | undefined, filters?: number): string {
   return [
     "Name:\tchrome-headless",
     "Uid:\t1000\t1000\t1000\t1000",
     nspid === undefined ? undefined : `NSpid:\t${nspid}`,
     seccomp === undefined ? undefined : `Seccomp:\t${seccomp}`,
+    filters === undefined ? undefined : `Seccomp_filters:\t${String(filters)}`,
     "Cpus_allowed:\tff",
     "",
   ]
@@ -36,20 +37,24 @@ function status(seccomp: string | undefined, nspid: string | undefined): string 
 const INITIAL_MAP = "         0          0 4294967295\n";
 const OWN_MAP = "      1000       1000          1\n";
 
-/** A /proc of a browser and its renderers; a file left out cannot be read. */
+/** A /proc of a browser and its renderers; a file left out, or given as null, cannot be read. */
 function procOf(
-  files: Record<string, string>,
+  files: Record<string, string | null>,
   { platform = "linux", helper = true }: { platform?: NodeJS.Platform; helper?: boolean } = {},
 ): ProcessReader {
-  const all: Record<string, string> = {
+  const all: Record<string, string | null> = {
     [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
     [`/proc/${String(BROWSER)}/uid_map`]: INITIAL_MAP,
     [`/proc/${String(BROWSER)}/cmdline`]: `${PROGRAM}\0--headless\0--enable-automation\0`,
+    [`/proc/${String(BROWSER)}/exe`]: PROGRAM,
     ...files,
   };
+  const file = (path: string) =>
+    Promise.resolve((Object.hasOwn(all, path) && all[path]) || undefined);
   return {
     platform,
-    read: (path) => Promise.resolve(Object.hasOwn(all, path) ? all[path] : undefined),
+    read: file,
+    readLink: file,
     setuidRoot: (path) => Promise.resolve(helper && path === HELPER),
   };
 }
@@ -81,18 +86,51 @@ suite("the layers on Linux", () => {
   });
 });
 
+suite("a filter the browser has from outside, such as a container's seccomp profile", () => {
+  const browserFilters = (filters?: number) => ({
+    [`/proc/${String(BROWSER)}/status`]: status("2", String(BROWSER), filters),
+  });
+
+  test("counts Chromium's filter only when the renderer has more filters", async () => {
+    const more = procOf({
+      ...browserFilters(1),
+      ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
+      [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`, 2),
+    });
+    assert.equal(await layersFrom(PROCESSES, more), "namespaces+seccomp");
+    const same = procOf({
+      ...browserFilters(1),
+      ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
+      [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`, 1),
+    });
+    assert.equal(await layersFrom(PROCESSES, same), "namespaces");
+  });
+
+  test("is unknown before Linux 5.9, which shows no count of filters", async () => {
+    const proc = procOf({
+      ...browserFilters(),
+      ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "unknown");
+  });
+});
+
 suite("what stays unknown on Linux", () => {
   test("a PID namespace without the setuid helper next to the browser is unknown", async () => {
     const proc = procOf(renderer("2", `${String(RENDERER)}\t1`, INITIAL_MAP), { helper: false });
     assert.equal(await layersFrom(PROCESSES, proc), "unknown");
   });
 
-  test("a browser started by a relative path finds no helper, and is unknown", async () => {
-    const proc = procOf({
-      ...renderer("0", `${String(RENDERER)}\t1`, INITIAL_MAP),
-      [`/proc/${String(BROWSER)}/cmdline`]: "chrome-sandbox\0",
-    });
-    assert.equal(await layersFrom(PROCESSES, proc), "unknown");
+  test("the helper is found from the program's link, else from the command line", async () => {
+    const relative = { [`/proc/${String(BROWSER)}/cmdline`]: "chrome-headless-shell\0" };
+    const setuid = renderer("0", `${String(RENDERER)}\t1`, INITIAL_MAP);
+    // a program started by a relative path, or through a link, is found by /proc/<pid>/exe
+    assert.equal(await layersFrom(PROCESSES, procOf({ ...setuid, ...relative })), "setuid");
+    const unreadable = { [`/proc/${String(BROWSER)}/exe`]: null };
+    // without the link, the command line names the program, when it is a whole path
+    assert.equal(await layersFrom(PROCESSES, procOf({ ...setuid, ...unreadable })), "setuid");
+    const neither = procOf({ ...setuid, ...relative, ...unreadable });
+    assert.equal(await layersFrom(PROCESSES, neither), "unknown");
   });
 
   test("without NSpid, before Linux 4.1, the setuid helper cannot be told apart", async () => {

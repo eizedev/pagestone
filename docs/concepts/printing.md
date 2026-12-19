@@ -31,15 +31,16 @@ Chromium always runs with its sandbox on. Pagestone reads the command line of th
 and refuses to work if it finds a switch that turns the sandbox off, in whole or in part. On Linux,
 Chromium itself refuses to start when it cannot set up its sandbox.
 
-On Linux, the sandbox needs unprivileged user namespaces. The other way Chromium knows is its
-`setuid` helper, `chrome-sandbox`, which the headless shell does not bring. Where it can create
-neither, Chromium does not start ("No usable sandbox!", which Playwright reports as "Chromium
-sandboxing failed!"), and the engine fails with the code `sandbox`. The host must allow user
-namespaces in each of these places:
+On Linux, Chromium sets up its sandbox in one of two ways: with unprivileged user namespaces, or
+with its `setuid` helper `chrome-sandbox`. Pagestone needs the first. The headless shell brings no
+helper, and Chromium uses one only where an administrator has put it next to the browser, owned by
+root with the `setuid` bit. Where Chromium can use neither, it does not start ("No usable
+sandbox!", which Playwright reports as "Chromium sandboxing failed!"), and the engine fails with
+the code `sandbox`. The host must allow user namespaces in each of these places:
 
 - **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
-  NAS appliances, runs the print browser only where an administrator has installed the `setuid`
-  helper, and then with fewer layers ([which layers run](#which-layers-run)).
+  NAS appliances, runs the print browser only with the `setuid` helper, and then with the layers
+  that kernel has ([which layers run](#which-layers-run)).
 - **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
   so Chromium does not start in a container with that profile, even on a recent kernel. Give the
   container a profile that allows it; a profile that switches seccomp off is not needed. The
@@ -52,36 +53,41 @@ namespaces in each of these places:
 `pagestone install-browser --check` starts the browser once with its sandbox, so an operator can
 test a host before the first report. Running Chromium without its sandbox is not an option.
 
-### Which layers run { #which-layers-run }
-
-On Linux, Chromium's sandbox has two layers. The first gives each page its own namespaces, so it
-sees no other process and no network. Chromium sets them up with user namespaces, or with the
-`setuid` helper where the kernel has none. The second layer is the seccomp-bpf filter, which
-limits the system calls a page may make. A kernel without seccomp-bpf leaves the second layer
-out, and Chromium says so only in its verbose log.
-
-So Pagestone reads which layers the running browser has. It opens a blank page and reads that
-page's process in `/proc`, against the browser's own process:
-
-| Value | What the page's process shows |
-| --- | --- |
-| `namespaces+seccomp` | a user namespace of its own (its `uid_map` differs from the browser's) and the filter (`Seccomp: 2`) |
-| `namespaces` | a user namespace of its own, without the filter |
-| `setuid+seccomp` | a PID namespace of its own in the browser's user namespace, with the `setuid` helper next to the browser, owned by root, and the filter |
-| `setuid` | the same, without the filter |
-| `seatbelt` | on macOS: the system's sandbox, which Pagestone does not read from the processes |
-| `windows` | on Windows: the system's sandbox, which Pagestone does not read from the processes |
-| `unknown` | anything else: files that cannot be read, a kernel before Linux 4.1 without `NSpid`, or pages that disagree |
-
-`pagestone install-browser --check` shows the value, and so does the server's `ready` line
-([events](../reference/operations.md#events)). Pagestone prints with each of these values today.
-
 Chromium gets only a short list of environment variables: those for its fonts, `SystemRoot` on
 Windows, and a temporary folder of its own.
 [`browser-environment.ts`](https://github.com/eizedev/pagestone/blob/main/src/engine/pdf/chromium/browser-environment.ts)
 lists them with the reason for each. So configuration and secrets passed by environment stay with
 Pagestone, and no variable that names a library, a hook, a sandbox helper or a proxy reaches
 Chromium, such as `CHROME_DEVEL_SANDBOX` or `LD_PRELOAD`.
+
+### Which layers run { #which-layers-run }
+
+On Linux, Chromium's sandbox has two layers. The first gives each page namespaces of its own, so
+it sees no other process. User namespaces or the `setuid` helper set them up. The second layer is
+the seccomp-bpf filter, which limits the system calls a page may make. A kernel without
+seccomp-bpf leaves the second layer out, and Chromium says so only in its verbose log.
+
+So Pagestone reads which layers the running browser has. It opens a blank page and reads the
+files of that page's process in `/proc`, against the browser's own:
+
+| Value | What the page's process shows |
+| --- | --- |
+| `namespaces+seccomp` | a user namespace of its own (its `uid_map` differs from the browser's) and a filter of Chromium's own |
+| `namespaces` | a user namespace of its own, without a filter of Chromium's own |
+| `setuid+seccomp` | a PID namespace of its own in the browser's user namespace, the `setuid` helper next to the browser, and a filter of Chromium's own |
+| `setuid` | the same, without a filter of Chromium's own |
+| `seatbelt` | on macOS: the system's sandbox, which Pagestone does not read from the processes |
+| `windows` | on Windows: the system's sandbox, which Pagestone does not read from the processes |
+| `unknown` | anything Pagestone cannot read or prove, see below |
+
+A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the browser has none,
+or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
+profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
+filters, the value there is `unknown`. So is a kernel before Linux 4.1, which has no `NSpid`, and
+pages whose processes disagree. Pagestone never reports more layers than it read.
+
+`pagestone install-browser --check` shows the value, and so does the server's `ready` line
+([events](../reference/operations.md#events)). No value stops Pagestone from printing.
 
 ## The print page
 

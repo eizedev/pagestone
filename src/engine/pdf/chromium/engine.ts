@@ -79,7 +79,9 @@ export type ChromiumEngine = PdfEngine &
     stuck(): boolean;
     /**
      * The layers of the sandbox the browser runs with, read from a blank page of its own
-     * (sandbox-layers.ts). It starts the browser if none runs, and counts as a job.
+     * (sandbox-layers.ts). It starts the browser if none runs, and counts as a job against
+     * jobsPerBrowser. It has the browser's start limit as its time limit, and then fails like a
+     * job that ran past its time.
      */
     sandboxLayers(): Promise<SandboxLayers>;
   };
@@ -137,7 +139,8 @@ class Engine implements ChromiumEngine {
   }
 
   async sandboxLayers(): Promise<SandboxLayers> {
-    return this.#job((browser) => sandboxLayers(browser));
+    const signal = AbortSignal.timeout(this.#startTimeoutMs);
+    return this.#job((browser) => sandboxLayers(browser), signal);
   }
 
   /**
