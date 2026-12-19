@@ -308,7 +308,8 @@ All notable changes to Pagestone are listed here. The format follows
   SBOM attestations and a keyless cosign signature. The latest release is rebuilt every week when
   Debian has new packages for it: each rebuild is tagged `<version>-r<n>`, and `<major>.<minor>`
   and `latest` move to it; `<version>` stays the released image. `tini` is the image's first
-  process, and CI scans every image for vulnerabilities
+  process, and CI scans every image for vulnerabilities. The published image is scanned again
+  every week, also in a week without a rebuild
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 - The values all charts of a report draw count against the new budget setting `chartValues`, 10,000
   by default, each chart's after its own limits and before ECharts draws it. Drawing a chart and
