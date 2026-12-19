@@ -29,7 +29,7 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`: without it, every render fails with its problem in the tool result.
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
-the client does not show. Give the folder as an absolute path. Settings go into `env` as
+the client does not show. Prefer an absolute path for the folder. Settings go into `env` as
 [`PAGESTONE_` variables](configuration.md):
 
 ```json

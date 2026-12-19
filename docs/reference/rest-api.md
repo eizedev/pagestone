@@ -322,7 +322,7 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Fetching the PDF neither keeps nor removes the job. Instead of asking
+succeeded, and 409 before that. Fetching the PDF does not remove the job or keep it longer. Instead of asking
 again and again, a caller can have the server tell it when the job is done, with a
 [webhook](webhooks.md). `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
