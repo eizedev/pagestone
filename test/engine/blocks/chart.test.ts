@@ -34,6 +34,9 @@ suite("charts of categories from columns of a data set", () => {
       [bar(), { stacked: true }],
       [bar(), { horizontal: true }],
       [pie, { donut: true }],
+      [bar(), { valueAxis: { title: "Tickets" } }],
+      [line, { valueAxis: { max: 1000 } }],
+      [line, { categoryAxis: { title: "Quarter" } }],
     ];
     for (const [block, option] of options) {
       assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
@@ -152,6 +155,9 @@ suite("the fields of each chart type", () => {
     fails(() => render(bar({ donut: true })), "block-value", "/donut");
     fails(() => render(bar({ area: true })), "block-value", "/area");
     fails(() => render(bar({ value: "opened" })), "block-value", "/value");
+    const pie: ChartBlock = { ...bar(), chart: "pie", value: "opened", valueAxis: {} };
+    delete pie.series;
+    fails(() => render(pie), "block-value", "/valueAxis");
   });
 });
 

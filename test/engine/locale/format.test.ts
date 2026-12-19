@@ -49,12 +49,13 @@ suite("numbers", () => {
     assert.equal(numberFormat(british)(-0), "0");
   });
 
-  test("more fraction digits where an axis's steps need them, never fewer", () => {
+  test("exactly the fraction digits an axis's steps need, never fewer than the format's", () => {
     const axis = (format: NumberFormatSpec | undefined, value: number) =>
       numberFormat(british, format, { fractionDigits: 4 })(value);
-    // up to three by default: up to four, and still none for a whole number
+    // up to three by default: four on every label, a whole number too (#291)
     assert.equal(axis(undefined, 0.0005), "0.0005");
-    assert.equal(axis(undefined, 2), "2");
+    assert.equal(axis(undefined, 2), "2.0000");
+    assert.equal(numberFormat(british, undefined, { fractionDigits: 1 })(0.25), "0.3");
     // a fixed number of digits, also a currency's own, stays fixed at four
     assert.equal(axis({ digits: 2 }, 0.001), "0.0010");
     assert.equal(axis({ style: "currency", currency: "JPY" }, 0.001), "JP¥0.0010");
