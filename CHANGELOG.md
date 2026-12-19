@@ -507,6 +507,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The `documentation` template no longer starts each section on a new page. The report's new
+  `newPagePerSection` does that in every template, and leaves no page empty after a section that
+  ends with a page break or a cover. A `pagebreak` block still ends a page anywhere ([#446](https://github.com/eizedev/pagestone/issues/446)).
+- In the built-in templates, the headings of a text block print below the section's title: `#`
+  and `##` in the size of a level 3 heading, deeper ones in the body's size. A table in a text
+  block looks like a table block, and a code block stands on `color.surface.subtle` ([#446](https://github.com/eizedev/pagestone/issues/446)).
 - The MCP tools name a job `jobId` everywhere: `start_job` and `get_job` return the job's status
   with `jobId` instead of `id`, and `cancel_job` returns `{ "jobId", "done" }`, as
   `render_report` and the job tools' argument already named it. Over stdio, the server's
@@ -538,6 +544,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A cover in a later section no longer leaves an empty page after it: the space before the
+  section pushed the cover, a page high, over its page ([#446](https://github.com/eizedev/pagestone/issues/446)).
 - The server took Node.js's defaults for how long a caller may take to send a request, and held
   any number of connections. A caller could hold connections open by sending slowly or opening
   many. It now answers 408 to headers that take longer than `server.headersTimeoutMs` (15 s) and
