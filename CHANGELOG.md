@@ -27,6 +27,10 @@ All notable changes to Pagestone are listed here. The format follows
   The problem names the setting, the ceiling and why it is there, for example 2,400 for
   `limits.budget.pages`. The configuration page shows each ceiling with its reason, and
   says how to ask for a higher one ([#237](https://github.com/eizedev/pagestone/issues/237)).
+- `limits.block.imageBytes` can be raised to 24 MiB and `limits.block.svgBytes` to 10 MiB, their
+  measured ceilings. A picture over 16 MiB also needs a larger `limits.budget.totalImageBytes`, and
+  a drawing over 4 MiB a larger `limits.budget.totalSvgBytes`
+  ([#502](https://github.com/eizedev/pagestone/issues/502)).
 - A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
   every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
   `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and

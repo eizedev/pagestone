@@ -105,7 +105,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.block.outputBytes": measured(
     32 * MIB,
-    "the largest block the other ceilings allow, a picture of 10 MiB, makes 13.4 MiB of HTML",
+    "the largest block the other ceilings allow, a picture of 24 MiB, makes 32 MiB of HTML",
   ),
   "limits.block.pivotValueColumns": measured(
     100,
@@ -120,16 +120,16 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     "a pivot of 50,000 cells took 1238 MiB, and one of 100,000 took 95 % of the memory",
   ),
   "limits.block.imageBytes": measured(
-    10 * MIB,
-    "one picture of 9.9 MiB took 702 MiB; larger ones were not measured",
+    24 * MIB,
+    "one picture of 23.8 MiB took 1241 MiB, and its HTML fills limits.block.outputBytes; one of 31.7 MiB took 1545 MiB",
   ),
   "limits.block.imagePixels": measured(
     100_000_000,
     "one picture of 100 million pixels took 1590 MiB",
   ),
-  "limits.block.svgBytes": bound(
-    2 * MIB,
-    "its default, as no larger drawing was measured; 2 drawings of 1.3 MiB took 727 MiB",
+  "limits.block.svgBytes": measured(
+    10 * MIB,
+    "limits.budget.totalSvgBytes stops at 10 MiB; one drawing of 9.8 MiB took 1032 MiB, and one of 15.8 MiB 1229 MiB",
   ),
   "limits.concurrency.slots": measured(
     4,

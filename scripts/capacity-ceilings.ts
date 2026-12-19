@@ -204,9 +204,10 @@ const PICTURES: Record<string, Scenario> = {
     ]),
   ),
   "image-10mib": opened(() => noisyPictureRequest(1860)),
-  // one picture past the byte limit of one, of noise at about 3 bytes per pixel (#502)
+  // one picture past the byte limit of one, of noise at about 3 bytes per pixel (#502). Past
+  // 32 MiB, the template's HTML limit refuses it before printing.
   ...Object.fromEntries(
-    [16, 24, 32, 64].map((mib) => [
+    [16, 24, 32].map((mib) => [
       `image-${String(mib)}mib`,
       opened(() => noisyPictureRequest(Math.floor(Math.sqrt((mib * 0.99 * MIB) / 3))), {
         BLOCK_IMAGE_BYTES: GIB,
