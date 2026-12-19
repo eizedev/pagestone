@@ -12,7 +12,7 @@ import { testEngine } from "../pdf/trap.ts";
 const engine = testEngine({});
 after(() => engine.close());
 
-/** The sizes of body text and of a key figure's value in the default design, in points. */
+/** The sizes of body text and of a key figure's value in points (tokens/default.ts). */
 const BODY_PT = 9.5;
 const KPI_PT = 17;
 
@@ -49,7 +49,7 @@ test("a key-value value prints at its font's proportional widths, hyphens withou
   const value = "INV-2026-0417";
   const printed = await printedWidth({ type: "keyvalue", items: [{ label: "Ref", value }] }, value);
   const expected = textWidth(value, BODY_PT, "regular");
-  // tabular figures made it 7.5 points wider
+  // in tabular figures, it printed 7.5 points wider
   assert.ok(
     Math.abs(printed - expected) < KERNING_PT,
     `${String(printed)} pt, ${String(expected)} pt`,
@@ -60,7 +60,7 @@ test("a negative key figure prints at its font's proportional widths, its sign w
   const block: Block = { type: "kpi", label: "Change", value: -1234.5 };
   const printed = await printedWidth(block, "-1,234.5");
   const expected = textWidth("-1,234.5", KPI_PT, "bold");
-  // tabular figures made it 4.7 points wider
+  // in tabular figures, it printed 4.7 points wider
   assert.ok(
     Math.abs(printed - expected) < KERNING_PT,
     `${String(printed)} pt, ${String(expected)} pt`,
