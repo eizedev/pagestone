@@ -32,9 +32,10 @@ export const LIMITS = Object.freeze({
   /** Blocks in one section. A large table is one block, so this is room, not a page count. */
   blocks: 1000,
   /**
-   * Columns a table shows or adds up, or a data set declares types for: as many as a data set may
+   * Columns a table names or adds up, or a data set declares types for: as many as a data set may
    * have by default (limits.data.columns). A data set the operator lets have more still has a
-   * table show at most these: a page holds far fewer.
+   * table name at most these, since a page holds far fewer; a table that names none shows every
+   * column, as many as the print budget prints.
    */
   columns: 200,
   /**

@@ -210,8 +210,9 @@ clearly in it, so a line chart does not rely on colour alone:
   The legend shows each series with its colour and shape. Over 60 points a line shows no points,
   and lines of one colour differ in their dash.
 - After the last colour, the colours start again. A line of the second round is dashed, of the
-  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
-  share colour and shape, in a design with six chart colours or more.
+  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold by
+  default share colour and shape, in a design with six chart colours or more. A chart of more
+  series, which `limits.chart.series` may allow, can repeat them.
 - Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
   before it, unless the design adds `color.chart.9` and up.
 
@@ -237,8 +238,8 @@ drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
 out a chart in one step that no timeout can stop, so the limits are checked before it starts. The
 limits of each chart are the operator's
-[settings](../reference/configuration.md#the-limits-of-a-render). The two rows of a value's range
-are fixed: no setting changes them.
+[settings](../reference/configuration.md#the-limits-of-a-render). The last two rows of the table, the
+range a value may have, are fixed: no setting changes them.
 
 | Limit | Setting | Default | Code | Why |
 | --- | --- | --- | --- | --- |

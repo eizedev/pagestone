@@ -188,6 +188,13 @@ test("a setting reaches the render: the limits of each diagram, which the render
     }),
     (error) => error instanceof DiagramError && error.code === "diagram-source-too-large",
   );
+  // a raised limit lets through what the default refuses: a source of 52 KiB, over 50 KiB
+  const long = { report: report(`flowchart LR\n  A --> B\n%% ${"x".repeat(52 * 1024)}\n`) };
+  await assert.rejects(
+    renderDocument(long, context, { mermaid }),
+    (error) => error instanceof DiagramError && error.code === "diagram-source-too-large",
+  );
+  await renderDocument(long, context, { mermaid, diagramLimits: { sourceBytes: 64 * 1024 } });
 });
 
 test("renderPdf hands the diagram settings to the renderer that draws a diagram", async () => {

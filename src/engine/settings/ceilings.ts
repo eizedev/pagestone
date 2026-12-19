@@ -186,7 +186,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
   ),
   "limits.diagram.sourceBytes": measured(
     64 * 1024,
-    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source",
+    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured",
   ),
   "limits.diagram.edges": measured(
     2_000,

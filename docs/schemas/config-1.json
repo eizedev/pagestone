@@ -280,7 +280,7 @@
           "properties": {
             "sourceBytes": {
               "type": "integer",
-              "description": "The setting limits.diagram.sourceBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source.",
+              "description": "The setting limits.diagram.sourceBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured.",
               "minimum": 1,
               "maximum": 65536,
               "default": 51200

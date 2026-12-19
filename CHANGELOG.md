@@ -56,14 +56,20 @@ All notable changes to Pagestone are listed here. The format follows
   `limits.chart.*`. Each has its default, its environment variable and a measured ceiling, such as
   `limits.chart.series` (`PAGESTONE_LIMITS_CHART_SERIES`), 24 by default and up to 1,000. The pages
   of data, text, diagrams and charts say what raising each costs in memory and time, as the
-  capacity measurement found it. The command line holds `--data` files to the data set settings
-  too, and its hint names the setting of the file limit that was met. The schemas state the
-  ceilings where they state these limits, such as the source of a text block and the series of a
-  chart. So a caller who checks a request with the published schema no longer meets the defaults
-  there: the renderer checks the setting. The problems page and `pagestone explain` name, for each
-  error at one of these limits, the setting to raise. The code that calls `renderPdf` passes them
-  as `dataLimits`,
-  `requestDataLimits`, `textLimits`, `diagramLimits` and `chartLimits`
+  capacity measurement found it. The problems page and `pagestone explain` name, for each error at
+  one of these limits, the setting to raise
+  ([#237](https://github.com/eizedev/pagestone/issues/237)).
+- The command line holds `--data` files to `limits.data.bytes` and `limits.data.totalBytes`, and
+  the hint of `file-too-large` names the setting of the limit that was met
+  ([#237](https://github.com/eizedev/pagestone/issues/237)).
+- The schemas state the ceilings where they state these limits, such as the source of a text block
+  and the series of a chart. So a caller who checks a request with the published schema no longer
+  meets the defaults there: the renderer checks the setting
+  ([#237](https://github.com/eizedev/pagestone/issues/237)).
+- Code that calls `renderPdf` passes these limits as `dataLimits`, `requestDataLimits`,
+  `textLimits`, `diagramLimits` and `chartLimits`. A wrong limit given in code fails with an error
+  that names the option and the limit, such as `dataLimits.rows must be a whole number of at least
+  1`; `readDataSets` and `renderChart` word theirs the same way
   ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
