@@ -8,9 +8,8 @@ date: 2026-12-19
 # 0008 Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice
 
 Source: [#503](https://github.com/eizedev/pagestone/issues/503), and
-[#515](https://github.com/eizedev/pagestone/pull/515), which builds it.
-[#524](https://github.com/eizedev/pagestone/issues/524) spells out what `full` refuses.
-It amends no record: none stated the sandbox rule before.
+[#515](https://github.com/eizedev/pagestone/pull/515), which builds it. Amended by
+[0009](0009-full-refuses-setuid-helper.md). It amends no record: none stated the sandbox rule before.
 
 ## Context and Problem Statement
 
@@ -40,12 +39,8 @@ sandbox leaves nothing between caller content and the host.
 - Chromium never prints without a sandbox. `--no-sandbox` and the other switches that turn it off
   stay refused, at every level.
 - `browser.sandbox` is `full` by default: the browser fails to start with the code `sandbox` when
-  its layers are read to lack user namespaces or the filter. A browser read to run with the
-  `setuid` helper lacks user namespaces, so `full` refuses it whatever its filter. That covers
-  the layer values `setuid`, `setuid+seccomp` and `setuid+unknown`, where Pagestone cannot tell
-  whether a filter is Chromium's own ([which layers run](../concepts/printing.md#which-layers-run)).
-  Layers that cannot be read at all are not refused, and show as `unknown`, with a warning that
-  `full` could not check them.
+  its layers are read to lack user namespaces or the filter. Layers that cannot be read are not
+  refused, and show as `unknown`, with a warning that `full` could not check them.
 - `setuid` lets the browser print with its `setuid` helper and without the filter. It refuses no
   layers, so it also admits user namespaces without the filter (`namespaces`). The server, `render`
   and `mcp` warn once the browser started, and `started`, `install-browser --check` and
