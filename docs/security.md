@@ -51,7 +51,7 @@ the start of its title.
 | Input counts against limits before it is used: the request body, data, text, pictures, SVG and pages ([limits](concepts/limits.md)). | `src/server/body.ts`, `src/engine/schema/limits.ts`, `src/engine/budget.ts` | `test/server/bodies.test.ts`: `a body over limits.requestBytes is request-too-large`; `test/engine/text-bytes-budget.test.ts` |
 | REST and MCP take no file paths. The command line reads only the files it is given, under its root folder, without following a link out of it. | `src/cli/files.ts` | `test/cli/files.test.ts`: `refuses a path with`, `refuses an absolute path outside the root` |
 | Every finished PDF is checked before it leaves: no JavaScript, forms, attachments or launch actions, and links only to `https`, `mailto` and in-document targets. | `src/engine/pdf/finished-engine.ts`, `src/engine/pdf/finish/check.ts` | `test/engine/pdf/factories.test.ts`: `every engine factory`; `test/engine/pdf/finish.test.ts`: `the check refuses` |
-| A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `name no user, host or path` |
+| A PDF names no browser, user, host or path of the machine that printed it. | `src/engine/pdf/finish/metadata.ts` | `test/engine/pdf/finished-print.test.ts`: `the engine's PDFs name no user, host or path` |
 | An error holds no value of the request: no data, text, column or data set name. | `src/engine/errors.ts` | `test/engine/error-privacy.test.ts`: `the error holds no value of the request` |
 
 ## The server
@@ -60,11 +60,11 @@ the start of its title.
 | --- | --- | --- |
 | Without sign-in, the server listens only on loopback unless the operator sets `server.allowUnauthenticated` ([running without sign-in](reference/rest-api.md#running-without-sign-in)). | `src/server/open.ts` | `test/server/server.test.ts`: `refuses an address beyond loopback without sign-in` |
 | At `browser.sandbox` `setuid`, a server without sign-in that other machines can reach does not start unless the operator sets `server.allowUnauthenticatedSetuid`. | `src/server/sandbox.ts` | `test/server/sandbox.test.ts`: `an open server at setuid does not start` |
-| With sign-in, every route with a scope needs a token that has it, on loopback too ([routes](reference/rest-api.md#routes)). Tokens are kept as hashes and never logged. | `src/server/auth/sign-in.ts`, `src/engine/auth/tokens.ts` | `test/server/auth.test.ts`: `never the token or its hash` |
+| With sign-in, every route with a scope needs a token that has it, on loopback too ([routes](reference/rest-api.md#routes)). Tokens are kept as hashes and never logged. | `src/server/auth/sign-in.ts`, `src/engine/auth/tokens.ts` | `test/server/auth.test.ts`: `names the token of each request by its name` |
 | An OpenID Connect issuer is reached only over `https`, or plain `http` to loopback with `auth.allowInsecureIssuers`. | `src/server/auth/discovery.ts` | `test/server/auth/oidc.test.ts`: `refuses an issuer on plain http` |
 | Every route except the health probes refuses a foreign `Host` and any `Origin`, before sign-in and before the body is read. | `src/server/guard.ts`, `src/mcp/http.ts` | `test/server/guard.test.ts`: `a foreign Host is refused on every route`, `an Origin is refused` |
 | With sign-in, a job belongs to the token that created it; another token gets 404. A job and its PDF are gone after `jobs.ttlMs`. | `src/server/jobs/store.ts`, `src/server/jobs/jobs.ts` | `test/server/auth.test.ts`: `belong to the token that created them`; `test/server/jobs.test.ts`: `a job past its time to live answers 404` |
-| Parallel renders, the wait list and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `gets 429 at once`; `test/server/jobs-limits.test.ts` |
+| Parallel renders, the wait list and each caller's jobs are bounded; past a bound the answer is 429 at once. | `src/server/slots.ts`, `src/server/jobs/admission.ts` | `test/server/concurrency.test.ts`: `past limits.concurrency.waitList gets 429 at once`; `test/server/jobs-limits.test.ts` |
 | The request log holds nothing a caller sent, even at debug. | `src/server/log.ts`, `src/server/requests.ts` | `test/server/request-log.test.ts`: `nothing a caller sent reaches the log` |
 | Webhooks are off by default. On, they go only to `https` and never reach loopback, private, link-local or metadata addresses, checked again on the connected socket. | `src/server/webhooks/target.ts`, `src/server/webhooks/address.ts` | `test/server/webhooks-server.test.ts`: `without webhooks, a job that names one gets 422`; `test/server/webhook-send.test.ts`: `the socket's address is checked once more` |
 | A server without sign-in beyond loopback, with webhooks on, starts only with `webhooks.allowedHosts`. | `src/server/webhooks/start.ts` | `test/server/webhooks-server.test.ts`: `without sign-in beyond loopback, webhooks to any host do not start the server` |
@@ -74,7 +74,7 @@ the start of its title.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| No telemetry, update check or error reporting. A default render makes no connection ([network requests](network-requests.md)). | the absence of such code; `src/engine/pdf/chromium/launch.ts` for Chromium | `test/engine/offline.test.ts`: `render without a connection from the main thread`; the image's check without a network in `.github/workflows/image-check.yml` |
+| No telemetry, update check or error reporting. A default render makes no connection ([network requests](network-requests.md)). | the absence of such code; `src/engine/pdf/chromium/launch.ts` for Chromium | `test/engine/offline.test.ts`: `every block type and each template's example render without a connection`; the image's check without a network in `.github/workflows/image-check.yml` |
 | The print browser is downloaded only with consent: a yes in a terminal, `browser.autoInstall` or `pagestone install-browser`, never during a request ([decision 0007](decisions/0007-browser-consent.md)). | `src/cli/browser.ts`, `src/engine/pdf/chromium/install.ts` | `test/cli/ensure-browser.test.ts`: `without a terminal or the setting it downloads nothing` |
 
 ## The container image
@@ -82,7 +82,7 @@ the start of its title.
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
 | The image runs as its own user, not as root. | `docker/Dockerfile` | `test/repository/container.test.ts`: `the image runs as its own user, not as root` |
-| The only `setuid` file is Chromium's sandbox helper of the same build. | `docker/Dockerfile` | `test/repository/container.test.ts`: `no other setuid file` |
+| The only `setuid` file is Chromium's sandbox helper of the same build. | `docker/Dockerfile` | `test/repository/container.test.ts`: `the image brings the setuid helper of the same build` |
 | The Compose file runs it with a read-only root, no capabilities, `no-new-privileges`, the seccomp profile and limits on memory and processes. | `docker/compose.yaml`, `docker/seccomp.json` | `test/repository/container.test.ts`: `the Compose file runs the image hardened, with the seccomp profile` |
 
 The hardening of the last row comes from the Compose file, or the same flags on `docker run`, not
