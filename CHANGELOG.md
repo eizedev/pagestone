@@ -544,6 +544,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A request's nesting and number of values are counted on its text before it is parsed. A multipart
+  body's parts and their headers are counted before they are read, and its boundary has at most 70
+  characters. Some bodies held the server for seconds: megabytes of brackets, a million tiny parts
+  or header lines, or a boundary of thousands of characters. They are now refused at once with
+  `request-invalid` or `request-syntax`.
 - A cover in a later section no longer leaves an empty page after it: the space before the
   section pushed the cover, a page high, over its page ([#446](https://github.com/eizedev/pagestone/issues/446)).
 - The server took Node.js's defaults for how long a caller may take to send a request, and held

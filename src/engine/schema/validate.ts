@@ -126,7 +126,11 @@ function unreadableValue(value: unknown, depth: number, bound: number): SchemaEr
     : undefined;
 }
 
-const UNREADABLE = {
+/** Why a document cannot be checked at all, one error for each reason. */
+type Unreadable = "depth" | "unicode" | "number" | "size" | "values" | "name" | "errors";
+
+/** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
+export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
   depth: {
     path: "",
     schemaPath: "",
@@ -176,7 +180,7 @@ const UNREADABLE = {
     message: "The document has too many errors to list.",
     hint: "Check one part of it, such as one section, to see its errors.",
   },
-} as const;
+};
 
 /** The token checks beyond the schema, for the tree at `at` in the document. */
 function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {

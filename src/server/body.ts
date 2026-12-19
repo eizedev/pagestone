@@ -5,6 +5,7 @@
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
 import { parseRequest, type RenderRequest } from "../engine/index.ts";
+import { boundaryOf, checkParts, unreadableForm } from "./multipart.ts";
 import { HttpProblem } from "./problem.ts";
 
 /** A render request as a body brings it, with the content of its data sets sent as parts. */
@@ -119,20 +120,28 @@ function formOf(contentType: string | undefined): Form {
   });
 }
 
-/** The parts of a multipart body, by name; a name given twice is refused. */
+/**
+ * The parts of a multipart body, by name; a name given twice is refused. Their number and the
+ * size of their headers are checked first (multipart.ts).
+ */
 async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
 ): Promise<Map<string, Uint8Array>> {
+  const boundary = boundaryOf(contentType);
+  checkParts(bytes, boundary);
   let form: FormData;
   try {
     form = await new Request("http://localhost/", {
       method: "POST",
-      headers: { "content-type": contentType },
+      // the boundary counted, quoted, and nothing else of the caller's header
+      headers: {
+        "content-type": `multipart/form-data; boundary="${boundary.replace(/["\\]/gu, "\\$&")}"`,
+      },
       body: bytes,
     }).formData();
   } catch {
-    throw syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
+    throw unreadableForm();
   }
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
