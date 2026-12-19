@@ -20,17 +20,17 @@ import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, type ExitCode } from "./problems.ts";
 
 /**
- * The size of the download, measured from the download server's answers for build 1259 (Chrome
- * Headless Shell 160, Playwright 1.66): about 108 MB on macOS arm64, 115 MB on macOS x64, 132 MB
- * on Windows and 138 MB on Linux, with FFmpeg 1 to 2 MB more. Measure again when the build changes:
- * a test fails until SIZE_MEASURED_FOR names the new one.
+ * The size of the download, measured from the download server's answers for build 1260 (Chrome
+ * Headless Shell 161, Playwright 1.66.1): about 108 MB on macOS arm64, 115 MB on macOS x64, 138 MB
+ * on Linux and 146 MB on Windows, with FFmpeg 1 to 2 MB more. Measure again when the build
+ * changes: a test fails until SIZE_MEASURED_FOR names the new one.
  */
-const DOWNLOAD_SIZE = "about 110 to 140 MB";
+const DOWNLOAD_SIZE = "about 110 to 150 MB";
 /**
  * The build DOWNLOAD_SIZE was measured for.
  * @internal exported for its test
  */
-export const SIZE_MEASURED_FOR = "1259";
+export const SIZE_MEASURED_FOR = "1260";
 
 /** Starts the browser once through the engine, as a print would, and closes it. */
 async function startBrowser(): Promise<void> {

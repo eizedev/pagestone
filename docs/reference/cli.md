@@ -113,7 +113,7 @@ npm package brings none, and Pagestone downloads it only with consent
   lists the ways to install it:
 
 ```text
-pagestone: The print browser Chrome Headless Shell 160.0.8195.19 (build 1259) is not installed. Only an older build (1255) is there, from an earlier version. (browser-missing)
+pagestone: The print browser Chrome Headless Shell 161.0.8219.4 (build 1260) is not installed. Only an older build (1259) is there, from an earlier version. (browser-missing)
 It looks for it in /home/me/.cache/pagestone/browsers. Install it in one of these ways:
 - give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking
 - run "pagestone install-browser" once
