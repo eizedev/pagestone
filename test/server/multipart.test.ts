@@ -7,10 +7,10 @@ import { invoice, problemOf, started, type Started } from "./helpers.ts";
 
 const REQUEST = JSON.stringify(invoice());
 
-/** A part named `name` holding `content`, without its delimiter. */
 /** A boundary as clients make one; the form reader fails on some bodies with a short one. */
 const BOUNDARY = "pagestone-test-0123456789";
 
+/** A part named `name` holding `content`, without its delimiter. */
 const part = (name: string, content = "x") =>
   `content-disposition: form-data; name="${name}"\r\n\r\n${content}`;
 
@@ -86,6 +86,15 @@ suite("the boundary and the headers", () => {
   });
 
   test("refuses a part whose headers take more than 16 KiB, which take long to read", async () => {
+    // headers that end within 16 KiB after the delimiter are read: a file name of 16,000 characters
+    const name = "n".repeat(16_000);
+    const long = `content-disposition: form-data; name="request"; filename="${name}"\r\n\r\n${REQUEST}`;
+    const read = await fetch(new URL("/v1/render", running.server.url), {
+      method: "POST",
+      headers: { "content-type": `multipart/form-data; boundary=${BOUNDARY}` },
+      body: form([long]),
+    });
+    assert.equal(read.status, 200);
     // a million header lines took the form reader seconds
     const lines = "a: b\r\n".repeat(5000);
     assert.deepEqual(await post(running, form([`${lines}${part("request", REQUEST)}`])), [

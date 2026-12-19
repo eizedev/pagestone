@@ -27,7 +27,9 @@ const NONE: Envelope = { depth: 0, values: 0 };
  * Why the JSON text `text` holds a document that nests deeper than LIMITS.depth or holds more than
  * LIMITS.values values, as validation would find after parsing it, or undefined. Each bracket that
  * opens is a value, and so is the value after each comma, so either count is at most the values
- * of the document. Text that is no JSON passes as far as it can be counted; JSON.parse refuses it.
+ * of the document. A key an object names twice counts twice here, though JSON.parse keeps one: such
+ * a document can be refused here that validation would take. Text that is no JSON passes as far as
+ * it can be counted; JSON.parse refuses it.
  */
 export function unreadableText(text: string, envelope: Envelope = NONE): SchemaError | undefined {
   const depthLimit = LIMITS.depth + envelope.depth;
