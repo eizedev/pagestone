@@ -9,7 +9,7 @@ date: 2026-12-19
 
 Amends [0006](0006-install-browser.md), the offline part of [0002](0002-neutral-and-offline.md),
 and [0005](0005-messages-without-pagestone.md) for the browser folder's name.
-Source: the pull request that builds it, on the print browser of an npm install.
+Source: [#498](https://github.com/eizedev/pagestone/pull/498), which builds it.
 
 ## Context and Problem Statement
 

@@ -19,7 +19,8 @@ All notable changes to Pagestone are listed here. The format follows
   an installed browser that did not start. Pagestone keeps its browsers in a folder of its own
   and removes the builds there that no installed version uses; a browser in Playwright's shared
   folder is not used any more. `install-browser --check` shows the build, the folder and the
-  state, and `pagestone --version` the build and whether it is installed.
+  state, and `pagestone --version` the build and whether it is installed
+  ([#498](https://github.com/eizedev/pagestone/pull/498)).
 
 - A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
   every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
