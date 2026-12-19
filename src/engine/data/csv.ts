@@ -70,7 +70,8 @@ function splitters(row: readonly unknown[] | undefined, delimiter: string): Map<
 
 /**
  * The first other delimiter that splits both rows into as many values, so a column whose name only
- * happens to hold one, such as "Notes | remarks", is not taken for a delimiter.
+ * happens to hold one, such as "Notes | remarks", is not taken for a delimiter. A column whose
+ * values all hold it the same number of times, such as "a | b", still is: its warning is a guess.
  */
 function splitsAlike(first: readonly unknown[], next: readonly unknown[], delimiter: string) {
   const below = splitters(next, delimiter);
