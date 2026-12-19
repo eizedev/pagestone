@@ -112,6 +112,10 @@ export function gatedEngine(engine: ChromiumEngine): { engine: ChromiumEngine; o
     },
     close: () => engine.close(),
     stuck: () => engine.stuck(),
+    sandboxLayers: async () => {
+      await gate;
+      return engine.sandboxLayers();
+    },
   };
   return {
     engine: gated,

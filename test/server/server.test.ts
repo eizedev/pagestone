@@ -267,6 +267,22 @@ suite("the browser", () => {
   });
 });
 
+test("names the layers of the browser's sandbox on the ready line, and unknown when they cannot be read", async () => {
+  const reduced = fakeEngine();
+  reduced.sandboxLayers = () => Promise.resolve("setuid");
+  const failing = fakeEngine();
+  failing.sandboxLayers = () => Promise.reject(new Error("no renderer"));
+  for (const [engine, sandbox] of [
+    [reduced, "setuid"],
+    [failing, "unknown"],
+  ] as const) {
+    const running = await started({ PAGESTONE_LOG_FORMAT: "json" }, engine);
+    await running.server.close();
+    const ready = linesOf(running).find(({ msg }) => String(msg).startsWith("ready:"));
+    assert.equal(ready?.sandbox, sandbox);
+  }
+});
+
 test("does not start with a logo file it cannot read, exit code 2", async () => {
   const [code, stderr] = await refused({ PAGESTONE_BRANDING_LOGO: "/nonexistent/logo.png" });
   assert.equal(code, 2);

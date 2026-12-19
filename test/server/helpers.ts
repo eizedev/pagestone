@@ -42,6 +42,7 @@ export function fakeEngine(): FakeEngine {
     },
     renderMermaid: () => Promise.reject(new Error("no diagrams here")),
     stuck: () => false,
+    sandboxLayers: () => Promise.resolve("namespaces+seccomp"),
   };
   return engine;
 }
