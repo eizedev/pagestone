@@ -161,7 +161,10 @@ hand, or add the label `capacity` to a pull request, to measure again.
   larger when the image byte budget lets a render hold more pictures.
 - **The wait list** stays short. A synchronous request that waits holds its body in memory, up to
   `limits.requestBytes`, and a caller past the list learns at once when to come back. A refused
-  request is not read, but every request the server reads holds its body while it arrives.
+  request is not read, but every request the server reads holds its body while it arrives. The
+  render routes, `/v1/jobs` and `/mcp` each read at most the slots and `limits.concurrency.waitList`
+  more bodies at once, so size memory for up to three times that many bodies of
+  `limits.requestBytes`.
 - **`jobs.timeoutMs`**, 5 min: memory bounds a report before time does. A report five times the
   budget's defaults renders in 5 s but needs about 1.5 GiB.
 - **`jobs.maxQueued`**, 20, and **`jobs.maxPerOwner`**, 10: ten jobs at the budget's defaults
