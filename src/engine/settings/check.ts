@@ -288,12 +288,11 @@ function namesIn(prefix: string): string[] {
 /**
  * The settings of a parsed configuration file, named `source` in problems. A relative path in it
  * counts from `base`, the file's folder, or the working folder without one (resolvedPaths). Its
- * keys nest as the
- * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
- * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
- * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
- * setting's range, a host or a word a string, a yes or no a JSON boolean, a line of text a string or,
- * where `none` switches it off, null. Reading and parsing the file is load.ts's.
+ * keys nest as the setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name
+ * per level, as its schema (schema.ts) describes it: a name with a dot is refused, so a file has
+ * one shape. A `$schema` at the top is for editors and is left alone. Each value must be a JSON
+ * number in its setting's range, a host or a word a string, a yes or no a JSON boolean, a line of
+ * text a string or, where `none` switches it off, null. Reading and parsing the file is load.ts's.
  */
 export function settingsFromObject(
   object: unknown,
