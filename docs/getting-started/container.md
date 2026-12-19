@@ -32,9 +32,10 @@ it a request from the host, and the last prints with the command line instead.
 `PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
 their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
 `build` and the host check too. The files must be readable by the user 10001, such as with mode
-0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there: the
-command line sends the PDF to standard output, as above, rather than to a file with `--output`.
-The example above prints the repository's examples.
+0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there. The
+command line sends the PDF to standard output, as above, rather than to a file with `--output`,
+and jobs keep theirs in [the jobs' folder](#the-jobs-folder). The example above prints the
+repository's examples.
 
 ## The server in the image
 
@@ -57,7 +58,7 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
 
 Put the entry it prints into a configuration file `config.json`
 ([the entries](../reference/tokens.md#the-entries)) in a folder of its own, readable by the user
-10001. Mount the folder read-only beside the templates, name the file in `PAGESTONE_CONFIG`, and
+10001. Mount the folder read-only beside the report files, name the file in `PAGESTONE_CONFIG`, and
 drop `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`:
 
 ```yaml
