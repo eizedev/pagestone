@@ -190,7 +190,14 @@ test("the command line page lists the system libraries the image installs for th
     );
   assert.ok(image, "the Dockerfile's list of the browser's libraries");
   const page = read("docs/reference/cli.md");
-  const section = /\{ #libraries-on-linux \}[\s\S]*?```bash\n([\s\S]*?)```/.exec(page);
-  assert.ok(section, "the list on docs/reference/cli.md#libraries-on-linux");
-  assert.deepEqual(libraries(section[1] ?? ""), libraries(`${image[1] ?? ""} ${image[2] ?? ""}`));
+  const section = /\{ #libraries-on-linux \}([\s\S]*?)\n## /.exec(page)?.[1] ?? "";
+  // Debian 13 and Ubuntu 24.04 first, then Debian 12 and Ubuntu 22.04
+  const [current, older] = [...section.matchAll(/```bash\n([\s\S]*?)```/g)].map((block) =>
+    libraries(block[1] ?? ""),
+  );
+  assert.ok(current && older, "the two lists on docs/reference/cli.md#libraries-on-linux");
+  assert.deepEqual(current, libraries(`${image[1] ?? ""} ${image[2] ?? ""}`));
+  // the older releases name the same packages without the suffix of the 64-bit time_t transition
+  assert.ok(current.some((name) => name.endsWith("t64")));
+  assert.deepEqual(older, current.map((name) => name.replace(/t64$/, "")).sort());
 });

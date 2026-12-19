@@ -184,10 +184,18 @@ sudo apt-get install --no-install-recommends libasound2t64 libatk-bridge2.0-0t64
   libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
 ```
 
-- On Debian 12 and Ubuntu 22.04, drop the `t64` from the six names that end in it, such as
-  `libasound2`. Playwright's list for Ubuntu 22.04 also names `libwayland-client0`.
-- `libgbm1` pulls in Mesa and LLVM, about 190 MiB on Debian 13. The browser does not use them;
-  the [container image](../getting-started/container.md) installs `libgbm1` without them.
+On Debian 12 and Ubuntu 22.04, the same packages have names without `t64`:
+
+```bash
+sudo apt-get install --no-install-recommends libasound2 libatk-bridge2.0-0 libatk1.0-0 \
+  libatspi2.0-0 libcairo2 libcups2 libdbus-1-3 libdrm2 libexpat1 libfontconfig1 \
+  libfreetype6 libgbm1 libglib2.0-0 libnspr4 libnss3 libpango-1.0-0 libwayland-server0 \
+  libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
+```
+
+- Playwright's list for Ubuntu 22.04 also names `libwayland-client0`.
+- `libgbm1` pulls in Mesa and LLVM, which the browser does not use. The
+  [container image](../getting-started/container.md) installs `libgbm1` without them.
 - Other distributions name the same libraries in their own way.
 
 If the message names no library, the browser did not start for another reason

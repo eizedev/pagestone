@@ -118,8 +118,9 @@ RUN sh scripts/docs-assets.sh \
   fi
 
 FROM base
-# The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
-# fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
+# The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, with
+# libexpat1 and libwayland-server0, which the headless shell links too, and libfontconfig1, whose
+# configuration brings DejaVu as the one fallback font. Playwright's own
 # `install-deps` would add a virtual display and fonts in many scripts, which Pagestone does not
 # use: a report brings its fonts. The command line page lists the same packages for an npm install
 # (docs/reference/cli.md#libraries-on-linux); test/repository/container.test.ts keeps them equal.
