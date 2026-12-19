@@ -56,6 +56,7 @@ A report is a list of sections, each with a list of blocks.
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
 | `title` | no | the report's title |
+| `newPagePerSection` | no | `true` starts each section after the first on a new page, in every template. Default `false`. A [page break](layout-blocks.md#page-break) ends a page anywhere |
 | `sections` | yes | the sections, in order, at least one |
 | `sections[].title` | no | the section's title |
 | `sections[].blocks` | yes | the blocks of the section, in order |

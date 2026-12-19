@@ -31,9 +31,9 @@ Every feature is checked against these three roles.
   a command line, and an MCP server for AI clients. Small reports come back in the answer; large ones
   run as a job and are fetched once they are done.
 
-What holds it together: the same request gives the same PDF on every interface, and nothing a
-caller sends can run code, read files or reach the network. The one exception is a job's webhook
-address, once the operator switches webhooks on.
+What holds it together: the same request gives the same PDF on every interface, apart from the
+creation date in its metadata, and nothing a caller sends can run code, read files or reach the
+network. The one exception is a job's webhook address, once the operator switches webhooks on.
 
 ## Principles
 

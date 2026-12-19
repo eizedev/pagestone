@@ -44,7 +44,7 @@ const PAGES: Readonly<Record<string, number>> = {
   "report-landscape": 1,
   sla: 3,
   invoice: 1,
-  documentation: 4,
+  documentation: 2,
 };
 
 /** The longest title the header prints whole, ellipsis included (`truncate` in builtin/document.liquid). */

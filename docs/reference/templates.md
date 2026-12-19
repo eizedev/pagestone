@@ -69,13 +69,12 @@ ZUGFeRD or XRechnung require; those may come later
 
 ## `documentation`
 
-Documentation in chapters. Each section starts on a new page, and its title carries its number.
-The headings in a section's text are not numbered.
+Documentation in chapters. Each section's title carries its number; the headings in a section's
+text are not numbered. With the report's [`newPagePerSection`](schemas.md#the-report), each chapter
+starts on a new page.
 
 [![Page 1 of the printed example](../assets/templates/documentation-1.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/documentation-1.png)
 [![Page 2 of the printed example](../assets/templates/documentation-2.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/documentation-2.png)
-[![Page 3 of the printed example](../assets/templates/documentation-3.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/documentation-3.png)
-[![Page 4 of the printed example](../assets/templates/documentation-4.png){ .page-preview width="200" height="283" loading="lazy" }](../assets/templates/documentation-4.png)
 
 ```json
 --8<-- "examples/documentation.json"
