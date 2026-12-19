@@ -38,7 +38,8 @@ everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, 
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
   that are on while `webhooks.allowedHosts` is empty, and the sandbox level `setuid` without
-  `server.allowUnauthenticatedSetuid` ([running without sign-in](#running-without-sign-in)).
+  `server.allowUnauthenticatedSetuid`, also on loopback behind a proxy
+  ([running without sign-in](#running-without-sign-in)).
 - **An expired token** does not stop the start: the server logs a `token_expired` line at `warn`
   per expired entry ([tokens](tokens.md#expiry-rotation-and-removal)).
 - **A port in use**, or a [`jobs.dir`](#jobs) it cannot use, stops the start with exit code 1.
@@ -97,9 +98,12 @@ server does not start, and its message names both ways out: list the hosts, or s
 
 With the [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`, the browser may print
 without its filter of system calls, and anyone who reaches such a server could hand it what to
-print. So the server does not start, and its message names three ways out: set up sign-in, listen
-on loopback, or set `server.allowUnauthenticatedSetuid` to `true`
-(`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). With that setting it starts, and writes an
+print. At this level, a server on loopback counts as reached from other machines too when
+`server.publicUrl` or `server.allowedHosts` names a host beyond loopback: a proxy or another
+container that forwards callers to it needs one. So the server does not start, and its message
+names three ways out. Set up sign-in. Listen on loopback without those two settings, which helps
+only where every caller runs on the same machine, and in a container in the same container. Or set
+`server.allowUnauthenticatedSetuid` to `true` (`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). With that setting it starts, and writes an
 `open_setuid` line at `warn` at its start and every hour while it runs. The operator then accepts
 that every caller who reaches the server can run content in a browser with one layer of its
 sandbox missing, on a kernel that may have known bugs. Webhooks on such a server still need

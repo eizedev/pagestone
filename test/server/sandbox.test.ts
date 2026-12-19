@@ -54,10 +54,65 @@ test("an open server at setuid does not start, and names the three ways out", as
     engine: fakeEngine(),
   });
   assert.equal(code, 2);
-  assert.match(stderr, /browser\.sandbox is setuid without sign-in/);
+  assert.match(
+    stderr,
+    /browser\.sandbox is setuid without sign-in, and 0\.0\.0\.0 may be reached from other machines: its browser may lack the seccomp-bpf filter\./,
+  );
   assert.match(stderr, /auth\.tokens/);
-  assert.match(stderr, /listen on 127\.0\.0\.1/);
+  // the loopback way out says when it holds, so it is not wrong in a container
+  assert.match(
+    stderr,
+    /listen on 127\.0\.0\.1 without server\.publicUrl and server\.allowedHosts, where every caller runs in the same machine or container; or set server\.allowUnauthenticatedSetuid to true \(\S+getting-started\/host\/#a-host-without-user-namespaces\)\."/,
+  );
   assert.match(stderr, /server\.allowUnauthenticatedSetuid/);
+});
+
+/** What a server at setuid without sign-in on loopback writes to standard error, and its exit. */
+async function onLoopback(env: Record<string, string>) {
+  let stderr = "";
+  const code = await startServer({
+    env: { PAGESTONE_BROWSER_SANDBOX: "setuid", ...env },
+    stderr: { write: (text: string) => (stderr += text) },
+    engine: fakeEngine(),
+  });
+  return { code, stderr };
+}
+
+test("on loopback, a public address or another host it takes counts as reached from other machines", async () => {
+  const proxied = await onLoopback({ PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com" });
+  assert.equal(proxied.code, 2);
+  assert.match(
+    proxied.stderr,
+    /and server\.publicUrl names an address beyond loopback: its browser/,
+  );
+  const service = await onLoopback({ PAGESTONE_SERVER_ALLOWED_HOSTS: "localhost,pagestone" });
+  assert.equal(service.code, 2);
+  assert.match(
+    service.stderr,
+    /and server\.allowedHosts names a host beyond loopback: its browser/,
+  );
+});
+
+test("on loopback, a public address on loopback opens nothing, and the setting starts a proxied one with its warning", async () => {
+  const local = await started({
+    ...JSON_LOG,
+    PAGESTONE_BROWSER_SANDBOX: "setuid",
+    PAGESTONE_SERVER_PUBLIC_URL: "http://localhost:3000",
+  });
+  await local.server.close();
+  assert.equal(
+    linesOf(local).find(({ event }) => event === "open_setuid"),
+    undefined,
+  );
+  const proxied = await started({
+    ...JSON_LOG,
+    PAGESTONE_BROWSER_SANDBOX: "setuid",
+    PAGESTONE_SERVER_PUBLIC_URL: "https://reports.example.com",
+    PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID: "true",
+  });
+  await proxied.server.close();
+  const warning = linesOf(proxied).find(({ event }) => event === "open_setuid");
+  assert.match(String(warning?.msg), /and server\.publicUrl names an address beyond loopback, as/);
 });
 
 test("with server.allowUnauthenticatedSetuid it starts and warns at every level but off", async () => {

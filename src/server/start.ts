@@ -172,7 +172,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return refuse(signIn.problem, "settings-invalid");
   const { host } = settings.server;
   // without sign-in, beyond loopback: refused, or allowed with a warning (open.ts)
-  const { open, problem } = openServer(settings, branded.branding, signIn !== undefined);
+  const { open, reach, problem } = openServer(settings, branded.branding, signIn !== undefined);
   if (problem !== undefined) return refuse(problem);
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
     log.write(
@@ -199,7 +199,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   }
   const { webhookMeans } = options;
   const docs = await docsOf(options, settings);
-  const openSetuid = openSandboxWarning(settings, { open, host });
+  const openSetuid = openSandboxWarning(settings, reach);
   return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, openSetuid, ...docs };
 }
 

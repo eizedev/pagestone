@@ -237,7 +237,7 @@ characters.
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
 | `no_sign_in` | At the start, at `warn`, at every `log.level` but `off`: the server has no sign-in and listens beyond loopback (`host`) ([running without sign-in](rest-api.md#running-without-sign-in)) |
-| `open_setuid` | At the start and every hour after it, at `warn`, at every `log.level` but `off`: the server has no sign-in, listens beyond loopback (`host`) and runs at the sandbox level `setuid`, as `server.allowUnauthenticatedSetuid` allows ([running without sign-in](rest-api.md#running-without-sign-in)) |
+| `open_setuid` | At the start and every hour after it, at `warn`, at every `log.level` but `off`. The server has no sign-in, other machines may reach it (`host`, or its `server.publicUrl` or `server.allowedHosts`), and it runs at the sandbox level `setuid`, as `server.allowUnauthenticatedSetuid` allows ([running without sign-in](rest-api.md#running-without-sign-in)) |
 | `token_expired` | At the start, at `warn`: a configured token has expired (`token`, its name). It gets 401 until its entry is removed or renewed |
 | `issuer_loaded` | At `info`: the keys of an [issuer](tokens.md#the-issuers-keys) are read for the first time (`issuer`, `keys`, their number) |
 | `issuer_unavailable` | At `warn`, at every `log.level` but `off`: the keys of an issuer could not be read (`issuer`, `error`, which says why). Its tokens get 503 until a later read succeeds, every 30 seconds, or keep the keys read before |

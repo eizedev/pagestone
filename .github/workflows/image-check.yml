@@ -94,6 +94,25 @@ jobs:
             test "$found" = "$helper" || { echo "Files with a setuid or setgid bit: $found"; exit 1; }
             test "$(stat -c "%u %a" "$helper")" = "0 4755" || { stat "$helper"; exit 1; }
           ' || { echo "::error::The image has other setuid files, or its helper is not root's with 4755"; exit 1; }
+      - name: No file in the image holds file capabilities
+        # With compose.setuid.yaml, SYS_ADMIN is in the container's bounds, so a file capability could
+        # hand it to whatever runs that file, as a setuid bit could. The image has no getcap, so the
+        # check reads the capability attribute from the file system's export. A file given one on
+        # the runner and copied into a container first shows that the export carries it.
+        run: |
+          probe="$RUNNER_TEMP/capability-probe"
+          cp /usr/bin/true "$probe"
+          sudo setcap cap_net_raw+ep "$probe"
+          container=$(docker create --pull never --network none pagestone)
+          docker cp "$probe" "$container":/tmp/capability-probe
+          docker export "$container" | python3 -I -c '
+          import sys, tarfile
+          with tarfile.open(fileobj=sys.stdin.buffer, mode="r|") as archive:
+              found = [m.name for m in archive if "SCHILY.xattr.security.capability" in m.pax_headers]
+          if found != ["tmp/capability-probe"]:
+              sys.exit(f"Files with file capabilities, besides the probe: {found}")
+          ' || { docker rm "$container" >/dev/null; echo "::error::A file in the image holds file capabilities, or the export does not show them"; exit 1; }
+          docker rm "$container" >/dev/null
       - name: Without user namespaces, the setuid helper sandboxes the browser only at the level setuid
         # A kernel without user namespaces, as compose.setuid.yaml is for, stood in for by a seccomp
         # profile that refuses new user namespaces and allows the helper's other namespaces. The

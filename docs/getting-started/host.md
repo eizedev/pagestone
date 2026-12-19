@@ -95,6 +95,9 @@ What the operator accepts with it:
 - No filter of system calls: code that takes over a page can make every call the kernel offers,
   and an old kernel has more known bugs. The namespaces still keep the page away from other
   processes, the network and the files.
+- Without sign-in, every caller who reaches the server. It does not start that way unless
+  `server.allowUnauthenticatedSetuid` allows it
+  ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
 - A container with `SYS_ADMIN` in its bounds. A process that gains root in the container gets a
   capability that opens much of the kernel. That is why the image keeps no other `setuid` file and
   never runs Pagestone as root.

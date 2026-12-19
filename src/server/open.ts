@@ -1,7 +1,8 @@
 // A server open to anyone: one without sign-in that listens beyond loopback. It starts only when the
 // operator allows it with server.allowUnauthenticated, and then warns (rest-api.md#running-without-
 // sign-in). What may not run on such a server even then is checked here too: webhooks that may
-// reach any host (webhooks/start.ts) and a lowered sandbox (sandbox.ts).
+// reach any host (webhooks/start.ts) and a lowered sandbox (sandbox.ts), which also counts a server
+// on loopback as reached from other machines when its settings name an address beyond it.
 import { isIP } from "node:net";
 import type { Branding, Settings } from "../engine/index.ts";
 import { openSandboxProblem } from "./sandbox.ts";
@@ -18,6 +19,20 @@ export function isLoopback(host: string): boolean {
 }
 
 /**
+ * What makes a server without sign-in reached from other machines though it listens on loopback:
+ * server.publicUrl or server.allowedHosts naming a host beyond loopback, as a proxy in front of
+ * it, or another container that reaches it, needs. Undefined when they name none.
+ */
+function reachedThrough(settings: Settings): string | undefined {
+  const { publicUrl, allowedHosts } = settings.server;
+  if (publicUrl !== "" && !isLoopback(new URL(publicUrl).hostname)) {
+    return "server.publicUrl names an address beyond loopback";
+  }
+  const beyond = allowedHosts.find((name) => !isLoopback(name));
+  return beyond === undefined ? undefined : "server.allowedHosts names a host beyond loopback";
+}
+
+/**
  * Whether the server is open to anyone, and why it does not start if it may not be: open without
  * server.allowUnauthenticated, or open with webhooks or a sandbox that may not run open.
  */
@@ -25,7 +40,7 @@ export function openServer(
   settings: Settings,
   branding: Branding,
   signedIn: boolean,
-): { open: boolean; problem?: string } {
+): { open: boolean; reach?: string; problem?: string } {
   const { host, allowUnauthenticated } = settings.server;
   const open = !signedIn && !isLoopback(host);
   if (open && !allowUnauthenticated) {
@@ -34,8 +49,12 @@ export function openServer(
       "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.";
     return { open, problem };
   }
+  // a lowered sandbox counts a proxy or a container in front of a loopback server too (decision 0008)
+  const through = signedIn || open ? undefined : reachedThrough(settings);
+  const reach = open ? `${host} may be reached from other machines` : through;
   const problem =
     openWebhooksProblem(settings, branding, { open, host }) ??
-    openSandboxProblem(settings, branding, { open, host });
-  return problem === undefined ? { open } : { open, problem };
+    openSandboxProblem(settings, branding, { reach });
+  const result = reach === undefined ? { open } : { open, reach };
+  return problem === undefined ? result : { ...result, problem };
 }

@@ -44,11 +44,14 @@ sandbox leaves nothing between caller content and the host.
 - `setuid` lets the browser print with its `setuid` helper and without the filter. The server warns
   once the browser started, and `started`, `install-browser --check` and `--version` show the
   level.
-- A server at `setuid` without sign-in beyond loopback does not start, unless the operator also
-  sets `server.allowUnauthenticatedSetuid`. With it, the server warns at its start and every hour.
+- A server at `setuid` without sign-in that other machines may reach does not start, unless the
+  operator also sets `server.allowUnauthenticatedSetuid`. Other machines may reach it when it
+  listens beyond loopback, or when `server.publicUrl` or `server.allowedHosts` names a host beyond
+  it, as a proxy or another container in front of it needs. With it, the server warns at its start and every hour.
   Webhooks on an open server stay refused without such an exception.
 - The container image brings the helper from Playwright's full Chromium of the same build,
-  root-owned with mode 4755, and no other file keeps a `setuid` or `setgid` bit. Under the hardened
+  root-owned with mode 4755. No other file keeps a `setuid` or `setgid` bit, nor any file a
+  file capability; the image check verifies both. Under the hardened
   Compose file (`no-new-privileges`) it is inert, and on a host with user namespaces Chromium uses
   those first.
 

@@ -20,8 +20,9 @@ All notable changes to Pagestone are listed here. The format follows
   helper and without the filter, on a host whose kernel offers neither, such as Linux 4.4 on some
   NAS appliances; the server then warns (`sandbox_reduced`). The `started` line,
   `install-browser --check` and `--version` show the level, and `install-browser` reads the
-  settings, also with `--config`. A server at `setuid` without sign-in beyond loopback does not
-  start, unless `server.allowUnauthenticatedSetuid` allows it, which it repeats in its log every
+  settings, also with `--config`. A server at `setuid` without sign-in that other machines may
+  reach, beyond loopback or through a `server.publicUrl` or `server.allowedHosts` beyond it, does
+  not start, unless `server.allowUnauthenticatedSetuid` allows it, which it repeats in its log every
   hour (`open_setuid`). The container image brings the helper, root-owned with mode 4755, as its
   only file with a `setuid` or `setgid` bit, and `docker/compose.setuid.yaml` runs it on such a
   host. The helper's failures in a container (under `no-new-privileges`, without `SYS_ADMIN` or

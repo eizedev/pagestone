@@ -114,7 +114,7 @@ away from other processes, the network and the file system. At this level:
   [events](../reference/operations.md#events)), and `install-browser --check` with a `Warning:`
   line, when the layers lack the filter or cannot be read.
 - The `started` line, `install-browser --check` and `--version` show the level.
-- A server without sign-in that listens beyond loopback does not start, unless the operator also
+- A server without sign-in that other machines may reach does not start, unless the operator also
   sets `server.allowUnauthenticatedSetuid`
   ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
 - The helper needs root's rights for a moment: the container needs the capabilities `SYS_ADMIN`

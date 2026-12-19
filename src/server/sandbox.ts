@@ -1,6 +1,7 @@
 // The print browser's sandbox level on a server (decision 0008). A server whose browser may print
-// without the seccomp-bpf filter (browser.sandbox setuid) does not start without sign-in beyond
-// loopback, unless the operator also sets server.allowUnauthenticatedSetuid: anyone who reaches
+// without the seccomp-bpf filter (browser.sandbox setuid) does not start without sign-in when other
+// machines may reach it (open.ts: beyond loopback, or through server.publicUrl or
+// server.allowedHosts), unless the operator also sets server.allowUnauthenticatedSetuid: anyone who reaches
 // such a server could hand that browser what to print. With that setting it starts, and warns at
 // its start and again every hour, so the choice stays in the log. Webhooks on such a server stay
 // refused (webhooks/start.ts). Once the browser started, a server at the level setuid warns of a
@@ -11,34 +12,39 @@ import type { Log } from "./log.ts";
 /** How often a server open to anyone with a lowered sandbox repeats its warning: every hour. */
 const OPEN_SETUID_REMINDER_MS = 3_600_000;
 
-/** Where an open server and the setting that allows it with a lowered sandbox are explained. */
-const OPEN_DOCS = "reference/rest-api.md#running-without-sign-in";
-
-/** Whether the browser may print without its filter on a server open to anyone (`open`). */
-const openSetuid = (settings: Settings, open: boolean) =>
-  open && settings.browser.sandbox === "setuid";
+/** Where the level setuid and what it costs are explained. */
+const HOST_DOCS = "getting-started/host.md#a-host-without-user-namespaces";
 
 /**
- * Why the server does not start with its browser's sandbox lowered on a server open to anyone, or
- * undefined: one without sign-in that listens beyond loopback (`open`, on `host`), and without
- * server.allowUnauthenticatedSetuid. It names the three ways out.
+ * Whether the browser may print without its filter on a server without sign-in that other
+ * machines may reach: `reach` says why they may (open.ts), undefined when they may not.
+ */
+const openSetuid = (settings: Settings, reach: string | undefined) =>
+  reach !== undefined && settings.browser.sandbox === "setuid";
+
+/**
+ * Why the server does not start with its browser's sandbox lowered on a server without sign-in that
+ * other machines may reach (`reach`), or undefined: also undefined with
+ * server.allowUnauthenticatedSetuid. It names the three ways out; the loopback one holds only where
+ * every caller runs where the server does, which in a container is the container itself.
  */
 export function openSandboxProblem(
   settings: Settings,
   branding: Branding,
-  { open, host }: { open: boolean; host: string },
+  { reach }: { reach: string | undefined },
 ): string | undefined {
-  if (!openSetuid(settings, open) || settings.server.allowUnauthenticatedSetuid) return undefined;
+  if (!openSetuid(settings, reach) || settings.server.allowUnauthenticatedSetuid) return undefined;
   const see = (page: string) => {
     const link = docsLink(branding, sitePage(page));
     return link === undefined ? "" : ` (${link})`;
   };
+  // short enough for a log line (log.ts cuts a text at 500 characters), so one link: the host page
+  // links the rest
   return (
-    `browser.sandbox is setuid without sign-in, and ${host} may be reached from other machines: ` +
-    "anyone who reaches the server could have a browser print that may run without the " +
-    `seccomp-bpf filter of system calls. Set auth.tokens or auth.issuers${see("reference/tokens.md")}, ` +
-    "listen on 127.0.0.1, or accept it with server.allowUnauthenticatedSetuid set to true" +
-    `${see(OPEN_DOCS)}.`
+    `browser.sandbox is setuid without sign-in, and ${reach}: its browser may lack the ` +
+    "seccomp-bpf filter. Set auth.tokens or auth.issuers; listen on 127.0.0.1 without " +
+    "server.publicUrl and server.allowedHosts, where every caller runs in the same machine or " +
+    `container; or set server.allowUnauthenticatedSetuid to true${see(HOST_DOCS)}.`
   );
 }
 
@@ -48,11 +54,11 @@ export function openSandboxProblem(
  */
 export function openSandboxWarning(
   settings: Settings,
-  { open, host }: { open: boolean; host: string },
+  reach: string | undefined,
 ): string | undefined {
-  if (!openSetuid(settings, open)) return undefined;
+  if (reach === undefined || !openSetuid(settings, reach)) return undefined;
   return (
-    `The server runs without sign-in on ${host} with browser.sandbox setuid, as ` +
+    `The server runs without sign-in with browser.sandbox setuid, and ${reach}, as ` +
     "server.allowUnauthenticatedSetuid allows: whoever reaches it can have a browser print that " +
     "may run without the seccomp-bpf filter of system calls."
   );
