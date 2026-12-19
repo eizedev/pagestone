@@ -99,7 +99,7 @@ Without sign-in, the server knows callers only by their address, and a job only 
 - **One caller can use up the limits of all.** `jobs.maxPerOwner` and `jobs.maxLinkedPerOwner`
   count the jobs of all callers together, so the others get 429 until that caller's jobs end.
 - **Behind a proxy, all callers share one address.** The server tells callers apart only by their
-  address, for their turns in the wait list and for MCP's `notifications/cancelled`. Behind a
+  address, for their turns in the wait list and for `notifications/cancelled` over MCP. Behind a
   proxy, every request comes from the proxy's address ([capacity](operations.md#capacity)).
 - **The proxy sets the limits per caller.** The server has no rate limit and no list of allowed
   networks. Behind a proxy, rate limits and network limits belong to the proxy.
