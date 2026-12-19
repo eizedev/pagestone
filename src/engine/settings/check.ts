@@ -77,7 +77,7 @@ function outOfRange(setting: IntegerSetting, value: number, given: unknown): str
     if (setting.max === UNBOUNDED) return `${shown(given)} is too large to be held exactly.`;
     const over = `${shown(given)} is more than ${String(setting.max)}`;
     return setting.measured
-      ? `${over}, the ceiling of ${setting.key}, ${MEASURED_IN}: ${String(setting.maxReason)}. A higher ceiling needs a new measurement; the configuration reference says how.`
+      ? `${over}, the ceiling of ${setting.key}, ${MEASURED_IN}: ${String(setting.maxReason)}. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.`
       : `${over}, the most it can be: ${String(setting.maxReason)}.`;
   }
   return `${shown(given)} is not ${range(setting)}.`;

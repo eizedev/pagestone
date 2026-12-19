@@ -94,8 +94,8 @@ There are two layers:
   slowest drawings measured took about 0.7 seconds per MiB, some at a cost of only 1,600. So the
   bytes of these drawings add up, each counted before its check: every SVG block, and the SVG
   Mermaid draws for every diagram, which runs through the same check. 4 MiB are two drawings at the
-  [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. An operator who
-  raises that limit past 4 MiB raises this one with it. The counts of images and diagrams bound how
+  [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. One drawing
+  stays under this budget: its limit is at its ceiling of 2 MiB. The counts of images and diagrams bound how
   many drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
   bytes count once.
 - **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
@@ -200,7 +200,8 @@ blocks. An operator who raises the pages may need to raise the text bytes too. T
 added up: a report near several of them at once may take more than the slot, and has not been
 measured. A container has not confirmed these numbers.
 
-An operator with more memory raises the limits, for example on a separate instance for large
+An operator with more memory may raise the limits up to their
+[ceilings](../reference/configuration.md#ceilings), for example on a separate instance for large
 reports.
 
 ## A report over its budget

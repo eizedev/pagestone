@@ -70,7 +70,7 @@ test("a whole number above what a setting can hold says so, with why", () => {
   assert.deepEqual(linesOf(layer), [
     'PAGESTONE_JOBS_MAX_QUEUED: "99999999999999999999" is too large to be held exactly.',
     'PAGESTONE_JOBS_TTL_MS: "2147483648" is more than 2147483647, the most it can be: the longest timer Node.js keeps.',
-    'PAGESTONE_LIMITS_REQUEST_BYTES: "268435457" is more than 268435456, the ceiling of limits.requestBytes, measured in a container of 2 CPUs and 2 GiB: a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server. A higher ceiling needs a new measurement; the configuration reference says how.',
+    'PAGESTONE_LIMITS_REQUEST_BYTES: "268435457" is more than 268435456, the ceiling of limits.requestBytes, measured in a container of 2 CPUs and 2 GiB: a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.',
   ]);
 });
 

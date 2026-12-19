@@ -95,7 +95,7 @@ export function settingsTable(group: keyof typeof STARTS): string {
     `[why](../${setting.docs})`,
   ];
   const head = ["Key", "Environment variable", "Default", "Allowed"];
-  const columns = ceilings ? [...head, "Ceiling", "Reason"] : [...head, "Reason"];
+  const columns = ceilings ? [...head, "Why the ceiling", "Reason"] : [...head, "Reason"];
   return [columns, columns.map(() => "---"), ...settings.map(cells)]
     .map((row) => `| ${row.join(" | ")} |`)
     .join("\n");

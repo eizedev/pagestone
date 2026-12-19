@@ -133,7 +133,7 @@
           "properties": {
             "tableRows": {
               "type": "integer",
-              "description": "The setting limits.block.tableRows; the environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a table of one column prints a cell per row, so the ceiling of limits.budget.printedCells.",
+              "description": "The setting limits.block.tableRows; the environment variable PAGESTONE_LIMITS_BLOCK_TABLE_ROWS wins over it.",
               "minimum": 1,
               "maximum": 60000,
               "default": 20000
@@ -154,7 +154,7 @@
             },
             "pivotRows": {
               "type": "integer",
-              "description": "The setting limits.block.pivotRows; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a pivot row prints at least one cell, so the ceiling of limits.block.pivotCells.",
+              "description": "The setting limits.block.pivotRows; the environment variable PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS wins over it.",
               "minimum": 1,
               "maximum": 50000,
               "default": 20000
@@ -286,7 +286,7 @@
       "properties": {
         "timeoutMs": {
           "type": "integer",
-          "description": "The setting jobs.timeoutMs; the environment variable PAGESTONE_JOBS_TIMEOUT_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and a job's PDF is kept 1 hour.",
+          "description": "The setting jobs.timeoutMs; the environment variable PAGESTONE_JOBS_TIMEOUT_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default.",
           "minimum": 1,
           "maximum": 3600000,
           "default": 300000

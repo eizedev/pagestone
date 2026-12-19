@@ -143,7 +143,7 @@ every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) an
 | Ten renders at once from ten callers: served, refused, all done | 5, 5, 6.2 s | 6, 4, 4.5 s |
 | Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
-| One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
+| One job five times as large, with the budget raised to 100,000 cells, past its ceiling | killed out of memory | 4.8 s, 1726 MiB |
 | One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
 | 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory | 29.8 s, 1525 MiB, 1.3 s |
 

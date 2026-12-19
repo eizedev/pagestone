@@ -334,8 +334,9 @@ Pagestone checks the file before it places it:
   page cannot pass as a picture. Pagestone reads only the file's header: a file broken after it
   prints as a broken picture, without an error.
 - It may be at most 10 MiB and 25 million pixels, unless the operator or the template sets other
-  limits (`limits.block.imageBytes` and `limits.block.imagePixels`, each up to its
-  [ceiling](configuration.md#ceilings)).
+  limits (`limits.block.imageBytes` and `limits.block.imagePixels`). The pixels can be raised up to
+  their [ceiling](configuration.md#ceilings); the bytes are at their ceiling already and can only be
+  lowered.
   Pagestone reads the size from the file's header, before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
@@ -374,7 +375,8 @@ What drawing programs add beside the drawing is removed first: the XML declarati
 DOCTYPE that only names the SVG DTD and the `metadata` block. So are Inkscape's own elements and
 attributes, such as its editor settings and path effects. A CDATA section becomes the text it
 holds. The drawing may be at most 2 MiB, unless the operator or the template sets another limit
-(`limits.block.svgBytes`, up to its [ceiling](configuration.md#ceilings)). Without a `viewBox`, it takes its size from
+(`limits.block.svgBytes`). That limit is at its [ceiling](configuration.md#ceilings) already, so it
+can only be lowered. Without a `viewBox`, it takes its size from
 its `width` and `height`.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs

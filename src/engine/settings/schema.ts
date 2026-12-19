@@ -122,7 +122,7 @@ const ISSUER_ENTRY = {
  * bound of the runtime where none is measured, or none.
  */
 export function ceilingOf({ maxReason, measured }: IntegerSetting): string {
-  if (maxReason === null) return "none";
+  if (maxReason === null) return "no ceiling";
   return measured ? maxReason : `the range stops at ${maxReason}`;
 }
 

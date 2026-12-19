@@ -28,6 +28,11 @@ type CeilingKey =
 /** Where the ceilings were measured, as the check and the schema say it before a reason. */
 export const MEASURED_IN = "measured in a container of 2 CPUs and 2 GiB";
 
+/** The measured tops that others follow. */
+const PRINTED_CELLS = 60_000;
+const PIVOT_CELLS = 50_000;
+const WAIT_LIST = 16;
+
 const measured = (max: number, reason: string): Bound =>
   Object.freeze({ max, reason, measured: true });
 
@@ -50,7 +55,7 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     "the browser started in 1.7 s, and a longer wait only delays the error",
   ),
   "limits.budget.printedCells": measured(
-    60_000,
+    PRINTED_CELLS,
     "60,000 cells took 1405 MiB, and 100,000 killed Chromium in 1 of 3 runs",
   ),
   "limits.budget.totalTextElements": measured(
@@ -94,9 +99,9 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     10 * MIB,
     "8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium",
   ),
-  "limits.block.tableRows": measured(
-    60_000,
-    "a table of one column prints a cell per row, so the ceiling of limits.budget.printedCells",
+  "limits.block.tableRows": bound(
+    PRINTED_CELLS,
+    "the ceiling of limits.budget.printedCells, since a table of one column prints a cell per row",
   ),
   "limits.block.outputBytes": measured(
     32 * MIB,
@@ -106,12 +111,12 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     100,
     "100 columns cost what the same cells do, so the pivot's cells bound the memory",
   ),
-  "limits.block.pivotRows": measured(
-    50_000,
-    "a pivot row prints at least one cell, so the ceiling of limits.block.pivotCells",
+  "limits.block.pivotRows": bound(
+    PIVOT_CELLS,
+    "the ceiling of limits.block.pivotCells, since a pivot row prints at least one cell",
   ),
   "limits.block.pivotCells": measured(
-    50_000,
+    PIVOT_CELLS,
     "a pivot of 50,000 cells took 1238 MiB, and one of 100,000 took 95 % of the memory",
   ),
   "limits.block.imageBytes": measured(
@@ -131,15 +136,15 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     "4 slots took 1889 MiB, and 5 killed Chromium in 2 of 3 runs",
   ),
   "limits.concurrency.waitList": measured(
-    16,
+    WAIT_LIST,
     "18 requests of 64 MiB at once took 1709 MiB; in 1 GiB, 10 killed the server",
   ),
   "limits.concurrency.waitPerCaller": bound(
-    16,
+    WAIT_LIST,
     "the ceiling of limits.concurrency.waitList, which binds first",
   ),
   "jobs.timeoutMs": measured(
     60 * MINUTE_MS,
-    "the slowest render measured took 234 s, and a job's PDF is kept 1 hour",
+    "the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default",
   ),
 });
