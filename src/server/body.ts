@@ -123,12 +123,20 @@ function formOf(contentType: string | undefined): Form {
 /** The most parts a multipart body may have: the request and one for each data set it may hold. */
 const MOST_PARTS = SCHEMA_LIMITS.dataSets + 1;
 
+/**
+ * The longest boundary, as RFC 2046 allows it. Finding a delimiter in the body costs up to its
+ * length at every byte, in the count and in the form reader: a boundary of thousands of characters
+ * held the thread for seconds. Clients use far less, curl 46 characters.
+ */
+const LONGEST_BOUNDARY = 70;
+
 /** The problem of a multipart body the server cannot read. */
 const unreadableForm = () =>
   syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
 
 /**
- * The boundary of the Content-Type `contentType`, read as a MIME type, quoted parameters and all.
+ * The boundary of the Content-Type `contentType`, read as a MIME type, quoted parameters and all,
+ * at most LONGEST_BOUNDARY characters.
  * The form reader then gets it alone in a Content-Type of the server's own (partsOf), so it reads
  * the same boundary whatever else the caller's header holds.
  */
@@ -139,7 +147,9 @@ function boundaryOf(contentType: string): string {
   } catch {
     throw unreadableForm();
   }
-  if (boundary === null || boundary === "") throw unreadableForm();
+  if (boundary === null || boundary === "" || boundary.length > LONGEST_BOUNDARY) {
+    throw unreadableForm();
+  }
   return boundary;
 }
 

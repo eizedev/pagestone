@@ -539,8 +539,9 @@ All notable changes to Pagestone are listed here. The format follows
 ### Fixed
 
 - A request's nesting and number of values are counted on its text before it is parsed, and a
-  multipart body's parts before they are read. A body of megabytes of brackets, or of a million
-  tiny parts, held the server for seconds; it is now refused at once with `request-invalid` or
+  multipart body's parts before they are read, by a boundary of at most 70 characters. A body of
+  megabytes of brackets, of a million tiny parts or with a boundary of thousands of characters
+  held the server for seconds; it is now refused at once with `request-invalid` or
   `request-syntax`.
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced

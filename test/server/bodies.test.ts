@@ -82,6 +82,21 @@ function postParts(server: Started["server"], parts: [string, string | Blob][]):
   return fetch(new URL("/v1/render", server.url), { method: "POST", body: form });
 }
 
+/** Posts `body` as it is with the Content-Type `contentType`; the problem's status, code and detail. */
+async function postRaw(
+  server: Started["server"],
+  contentType: string,
+  body: string,
+): Promise<[number, string, string]> {
+  const response = await fetch(new URL("/v1/render", server.url), {
+    method: "POST",
+    headers: { "content-type": contentType },
+    body,
+  });
+  const { detail } = (await response.clone().json()) as { detail: string };
+  return [...(await problemOf(response)), detail];
+}
+
 suite("multipart", () => {
   let running: Started;
   before(async () => {
@@ -151,27 +166,30 @@ suite("the number of parts", () => {
       { length: 60 },
       (_, i) => `--B\r\ncontent-disposition: form-data; name="d${String(i)}"\r\n\r\nx\r\n`,
     );
-    const post = (contentType: string) =>
-      fetch(new URL("/v1/render", running.server.url), {
-        method: "POST",
-        headers: { "content-type": contentType },
-        body: `${parts.join("")}--B--\r\n`,
-      });
+    const body = `${parts.join("")}--B--\r\n`;
+    const unread = [400, "request-syntax", "The multipart body cannot be read."];
     // a quoted value that holds "; boundary=A" is no parameter: the boundary is B, and counted
-    const quoted = await post('multipart/form-data; foo="; boundary=A"; boundary=B');
-    const body = (await quoted.clone().json()) as { detail: string };
-    assert.deepEqual(await problemOf(quoted), [400, "request-syntax"]);
-    assert.equal(body.detail, "The multipart body has more than 51 parts.");
+    assert.deepEqual(
+      await postRaw(running.server, 'multipart/form-data; foo="; boundary=A"; boundary=B', body),
+      [400, "request-syntax", "The multipart body has more than 51 parts."],
+    );
     // the boundary is "B,x", which no line of this body has: no part is read at all
     for (const contentType of [
       "multipart/form-data; boundary=B,x",
       "multipart/form-data; boundary=B, x",
     ]) {
-      const comma = await post(contentType);
-      const detail = ((await comma.clone().json()) as { detail: string }).detail;
-      assert.deepEqual(await problemOf(comma), [400, "request-syntax"]);
-      assert.equal(detail, "The multipart body cannot be read.");
+      assert.deepEqual(await postRaw(running.server, contentType, body), unread);
     }
+  });
+
+  test("refuses a boundary longer than RFC 2046 allows, which takes long to find", async () => {
+    const boundary = "a".repeat(71);
+    const part = `content-disposition: form-data; name="request"\r\n\r\n${SERVICES}`;
+    const body = `--${boundary}\r\n${part}\r\n--${boundary}--\r\n`;
+    assert.deepEqual(
+      await postRaw(running.server, `multipart/form-data; boundary=${boundary}`, body),
+      [400, "request-syntax", "The multipart body cannot be read."],
+    );
   });
 });
 
