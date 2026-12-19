@@ -5,7 +5,7 @@ description: Build and run the Pagestone container image - the REST server with 
 
 # Container image
 
-The container image holds everything Pagestone needs to print: Node.js 24 on Debian 13 (trixie)
+The container image holds everything Pagestone needs to print: Node.js 26 on Debian 13 (trixie)
 slim, the npm package `pagestone` with the dependencies of its lock file, and the print browser,
 Chrome Headless Shell. It downloads nothing when it runs. It runs the
 [REST server](../reference/rest-api.md), `pagestone-server`; the

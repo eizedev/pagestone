@@ -56,7 +56,8 @@ updates:
       # supports a newer one
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # the Node.js types match .node-version, so the code uses no API that Node.js lacks; they are
-      # raised together with it (test/repository/node-version.test.ts)
+      # the Node.js types match .node-version, so the code uses no API newer than it (the unit tests
+      # on the older lines in engines catch an API those lack); they are raised together with it
+      # (test/repository/node-version.test.ts)
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]

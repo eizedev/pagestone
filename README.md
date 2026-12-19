@@ -50,8 +50,8 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
   render /reports/report.json > report.pdf
 ```
 
-With Node.js 24.15 or later, install the npm package from the same checkout instead. From 0.1.0
-on, `npm install --global pagestone` replaces the build steps.
+With Node.js 24 from 24.15, or Node.js 26 or later, install the npm package from the same checkout
+instead. From 0.1.0 on, `npm install --global pagestone` replaces the build steps.
 
 ```bash
 npm ci
