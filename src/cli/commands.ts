@@ -30,7 +30,7 @@ import {
   writeStream,
   type Root,
 } from "./files.ts";
-import { ensureBrowser } from "./browser.ts";
+import { canAsk, ensureBrowser } from "./browser.ts";
 import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
 
@@ -192,9 +192,7 @@ export async function render(
   const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
-  // a request from standard input has used it up, so only a request from a file leaves room to ask
-  const canAsk = request !== "-" && io.stdin.isTTY === true && io.stderr.isTTY === true;
-  await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk });
+  await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });
   const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   let pdf: Uint8Array;
   let warnings: readonly RenderWarning[] = [];

@@ -132,7 +132,8 @@ test("under another name, a browser that does not start names the command to ins
   assert.equal(text.code, EXIT_CODES.engine, text.stderr);
   assert.match(text.stderr, /^Acme Reports: .*\(browser-missing\)$/m);
   assert.match(text.stderr, /^- run "pagestone install-browser" once$/m);
-  assert.ok(!named(text.stderr), text.stderr);
+  // the hint names the folder the operator chose, here a temporary one with "pagestone" in its name
+  assert.ok(!named(text.stderr.replaceAll(work.dir, "<work>")), text.stderr);
   const json = problem((await pagestone([...args, "--json"], { cwd: work.dir, env })).stderr);
   assert.equal((json as { docs?: string }).docs, undefined);
 });

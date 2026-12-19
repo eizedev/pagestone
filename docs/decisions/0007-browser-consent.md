@@ -51,8 +51,8 @@ Chrome is a build Pagestone has not tested, and its version changes beneath it.
   use the image or `install-browser` with a mirror.
 
 This replaces two statements: "An npm install downloads no browser" in 0002's "Offline" list, and
-0006's "fetches Chromium once, when an operator runs it". An npm install still downloads nothing,
-and a later download needs consent. Everything else in 0002 and 0006 stays.
+0006's "fetches Chromium once, when an operator runs it". `npm install` itself still downloads
+nothing, and any later download needs consent. Everything else in 0002 and 0006 stays.
 
 ### Consequences
 

@@ -9,6 +9,7 @@ import {
   missingMessage,
   PdfEngineError,
   printBrowser,
+  type ChromiumEngine,
   type PrintBrowser,
   type Settings,
 } from "../engine/index.ts";
@@ -31,7 +32,8 @@ function missingError(browser: PrintBrowser): PdfEngineError {
   const ways = installWays(
     "set browser.autoInstall to true (PAGESTONE_BROWSER_AUTO_INSTALL=true), and the server installs it at its start",
   );
-  const message = `${missingMessage(browser)} Install it in one of these ways: ${ways.join("; ")}.`;
+  const looked = `The server looked for it in ${browser.folder.path}.`;
+  const message = `${missingMessage(browser)} ${looked} Install it in one of these ways: ${ways.join("; ")}.`;
   return new PdfEngineError("browser-missing", message);
 }
 
@@ -69,4 +71,52 @@ export async function prepareBrowser(
 export function installProblem(error: unknown): { message: string; code: string } | undefined {
   if (!(error instanceof BrowserInstallError)) return undefined;
   return { message: `${error.message} ${error.hint}`, code: error.code };
+}
+
+/** Waits for `gate`, or rejects with the job's reason once its signal aborts. */
+function waitFor(gate: Promise<unknown>, signal: AbortSignal | undefined): Promise<void> {
+  if (signal === undefined) return gate.then(() => undefined);
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      reject(signal.reason as Error);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    void gate.then(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    });
+  });
+}
+
+/**
+ * The engine behind a gate that opens once the print browser is prepared. A request that comes
+ * while the server installs the browser waits there, within its job's time limit, rather than
+ * start the engine early: a start that fails for want of the browser is remembered by the engine
+ * for up to a minute, and would make the start after the install fail too.
+ */
+export function gatedEngine(engine: ChromiumEngine): { engine: ChromiumEngine; open: () => void } {
+  const { promise: gate, resolve } = Promise.withResolvers<undefined>();
+  const gated: ChromiumEngine = {
+    start: async () => {
+      await gate;
+      return engine.start();
+    },
+    print: async (html, job) => {
+      await waitFor(gate, job?.signal);
+      return engine.print(html, job);
+    },
+    renderMermaid: async (source, limits, options) => {
+      await waitFor(gate, options?.signal);
+      return engine.renderMermaid(source, limits, options);
+    },
+    close: () => engine.close(),
+    stuck: () => engine.stuck(),
+  };
+  return {
+    engine: gated,
+    open: () => {
+      resolve(undefined);
+    },
+  };
 }

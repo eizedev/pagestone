@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { test } from "node:test";
-import { ensureBrowser, type BrowserSteps } from "../../src/cli/browser.ts";
+import { canAsk, ensureBrowser, type BrowserSteps } from "../../src/cli/browser.ts";
 import type { Io } from "../../src/cli/commands.ts";
 import { CliError, EXIT_CODES } from "../../src/cli/problems.ts";
 import { BrowserInstallError, type PrintBrowser } from "../../src/engine/index.ts";
@@ -105,7 +105,19 @@ test("in a terminal, no or the end of input installs nothing and names the ways"
     assert.equal(failed.problem.code, "browser-missing");
     assert.equal(failed.exit, EXIT_CODES.engine);
     assert.deepEqual(done.installs, [], JSON.stringify(typed));
+    // the end of input brings no line of its own, so the error must not follow on the question's
+    assert.ok(terminal.written().endsWith("[Y/n] " + (typed === "" ? "\n" : "")), typed);
   }
+});
+
+test("a render asks only in a terminal, with its request from a file, and not in CI", () => {
+  const ask = (tty: boolean, request: string, env: NodeJS.ProcessEnv = {}) =>
+    canAsk({ ...io(undefined, tty).streams, env }, request);
+  assert.equal(ask(true, "request.json"), true);
+  assert.equal(ask(false, "request.json"), false);
+  assert.equal(ask(true, "-"), false, "standard input holds the request");
+  assert.equal(ask(true, "request.json", { CI: "true" }), false);
+  assert.equal(ask(true, "request.json", { CI: "" }), true);
 });
 
 test("without a terminal or the setting it downloads nothing, asks nothing, and lists every way", async () => {
@@ -118,12 +130,15 @@ test("without a terminal or the setting it downloads nothing, asks nothing, and 
   assert.equal(failed.problem.code, "browser-missing");
   assert.match(failed.problem.message, /is not installed\. Only an older build \(1250\) is there/);
   const hint = (failed.problem.hint ?? "").split("\n");
-  assert.equal(hint[0], "Install it in one of these ways:");
-  assert.equal(hint[1], '- run "pagestone install-browser" once');
+  assert.equal(
+    hint[0],
+    "It looks for it in /home/me/.cache/pagestone/browsers. Install it in one of these ways:",
+  );
   assert.match(
-    hint[2] ?? "",
+    hint[1] ?? "",
     /--auto-install.*browser\.autoInstall.*PAGESTONE_BROWSER_AUTO_INSTALL=true/,
   );
+  assert.equal(hint[2], '- run "pagestone install-browser" once');
   assert.match(hint[3] ?? "", /container image/);
   assert.deepEqual(done, { plans: 0, installs: [] });
   assert.equal(pipe.written(), "");

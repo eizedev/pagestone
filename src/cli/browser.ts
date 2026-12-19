@@ -55,7 +55,10 @@ function missingError(browser: PrintBrowser): CliError {
   return new CliError(EXIT_CODES.engine, {
     code: "browser-missing",
     message: missingMessage(browser),
-    hint: ["Install it in one of these ways:", ...ways.map((way) => `- ${way}`)].join("\n"),
+    hint: [
+      `It looks for it in ${browser.folder.path}. Install it in one of these ways:`,
+      ...ways.map((way) => `- ${way}`),
+    ].join("\n"),
   });
 }
 
@@ -129,6 +132,15 @@ export interface BrowserSteps {
 const STEPS: BrowserSteps = { printBrowser, installPlan, installPrintBrowser };
 
 /** How ensureBrowser may install. */
+/**
+ * Whether a render may ask before it installs: in a terminal, with the request from a file, since
+ * a request from standard input has used it up. A CI runner with a terminal has nobody to answer.
+ */
+export function canAsk(io: Io, request: string): boolean {
+  const terminal = io.stdin.isTTY === true && io.stderr.isTTY === true;
+  return request !== "-" && terminal && (io.env.CI ?? "") === "";
+}
+
 export interface EnsureOptions {
   /** The display name. */
   readonly name: string;
@@ -148,7 +160,11 @@ async function answeredYes(io: Io): Promise<boolean> {
     text += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
     if (text.includes("\n")) break;
   }
-  if (!text.includes("\n")) return false;
+  // the answer's own line ends the question's; without one, the next message needs a line of its own
+  if (!text.includes("\n")) {
+    io.stderr.write("\n");
+    return false;
+  }
   return ["", "y", "yes"].includes((text.split("\n", 1)[0] ?? "").trim().toLowerCase());
 }
 
@@ -169,7 +185,7 @@ export async function ensureBrowser(
   try {
     if (options.autoInstall) {
       io.stderr.write(
-        `${options.name}: installing the print browser ${build} into ${browser.folder.path}, as browser.autoInstall says.\n`,
+        `${options.name}: installing the print browser ${build} into ${browser.folder.path}, without asking (browser.autoInstall or --auto-install).\n`,
       );
       await steps.installPrintBrowser(io.env);
       return;

@@ -23,6 +23,11 @@ async function serverWith(env: NodeJS.ProcessEnv, install: () => Promise<readonl
     calls.push("start");
     return Promise.resolve();
   };
+  const print = engine.print;
+  engine.print = (html, job) => {
+    calls.push("print");
+    return print(html, job);
+  };
   const browserSteps: BrowserSteps = {
     printBrowser: () => MISSING,
     installPrintBrowser: () => {
@@ -45,6 +50,16 @@ async function serverWith(env: NodeJS.ProcessEnv, install: () => Promise<readonl
       .map((line) => JSON.parse(line) as Record<string, unknown>);
   return { server, calls, lines };
 }
+
+/** A request with one heading, which the fake engine prints. */
+const REQUEST = {
+  schemaVersion: 1,
+  report: {
+    schemaVersion: 1,
+    title: "T",
+    sections: [{ blocks: [{ type: "heading", text: "T" }] }],
+  },
+};
 
 const readyz = async (url: string) => (await fetch(`${url}/readyz`)).status;
 
@@ -71,13 +86,21 @@ test("with browser.autoInstall, the server installs before it is ready, and logs
   const env = { PAGESTONE_BROWSER_AUTO_INSTALL: "true" };
   const { server, calls, lines } = await serverWith(env, () => installing);
   try {
-    // the install runs: the server listens, but is not ready, and a request installs nothing more
+    // the install runs: the server listens, but is not ready, and a render waits for the install
+    // rather than start the engine, which would remember a failed start (browser.ts)
     assert.equal(await readyz(server.url), 503);
-    await fetch(`${server.url}/v1/render`, { method: "POST", body: "{}" });
+    const render = fetch(`${server.url}/v1/render`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(REQUEST),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 200));
     assert.deepEqual(calls, ["install"]);
     finish(["1250"]);
     await server.ready;
-    assert.deepEqual(calls, ["install", "start"]);
+    assert.equal((await render).status, 200);
+    assert.deepEqual(calls.slice(0, 1), ["install"]);
+    assert.deepEqual(calls.slice(1).sort(), ["print", "start"]);
     assert.equal(await readyz(server.url), 200);
     const events = lines().map((line) => line.event);
     assert.ok(events.indexOf("browser_install") < events.indexOf("browser_installed"));

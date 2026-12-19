@@ -46,7 +46,7 @@ arm64. The sizes change with each release and differ a little on other systems.
 | --- | --- |
 | the npm package, packed | 2.2 MiB |
 | the package installed with its dependencies | 99 MiB, in 53 packages |
-| Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
+| Chromium's headless shell, installed in its folder ([the print browser](../reference/cli.md#the-print-browser)) | 206 MiB on disk |
 | the [container image](container.md), its files counted inside it | 529 MiB on amd64, 551 MiB on arm64 |
 
 The package carries its own builds of Mermaid and ECharts, so it does not install either as a

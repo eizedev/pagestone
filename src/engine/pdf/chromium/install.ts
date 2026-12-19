@@ -57,6 +57,16 @@ const printable = (text: string) =>
     .join("\n");
 
 /**
+ * The installer's environment: the caller's, without Pagestone's own variables, which may hold
+ * the operator's secrets and which the installer needs none of, and with Pagestone's folder.
+ * @internal exported for its tests
+ */
+export function installerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const given = Object.entries(env).filter(([name]) => !name.startsWith("PAGESTONE_"));
+  return { ...Object.fromEntries(given), PLAYWRIGHT_BROWSERS_PATH: browsersFolder().path };
+}
+
+/**
  * Runs `playwright-core install <args> chromium-headless-shell` with `env` and the folder of this
  * process. Its output is kept for the message; with `pass`, its standard output also goes on there
  * line by line, without the lines of a stack trace, so the progress and the size of each download
@@ -68,7 +78,7 @@ function runInstaller(
   pass?: NodeJS.WritableStream,
 ): Promise<InstallerRun> {
   const child = spawn(process.execPath, [installer(), "install", ...args, BROWSER], {
-    env: { ...env, PLAYWRIGHT_BROWSERS_PATH: browsersFolder().path },
+    env: installerEnv(env),
     stdio: ["ignore", "pipe", "pipe"],
   });
   // decoded as a stream, so a character split across two chunks stays whole
@@ -94,16 +104,19 @@ function runInstaller(
   child.stderr.on("data", (text: string) => {
     if (stderr.length < KEPT_BYTES) stderr += text;
   });
-  // a stop of Pagestone stops the download too
+  // a stop of Pagestone stops the download too, also a SIGINT sent to Pagestone alone
   const stop = () => child.kill();
   process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
   return new Promise((done) => {
     child.on("error", (error: NodeJS.ErrnoException) => {
       process.off("SIGTERM", stop);
+      process.off("SIGINT", stop);
       done({ code: null, signal: null, stdout, stderr: `Error: ${error.code ?? error.message}` });
     });
     child.on("close", (code, signal) => {
       process.off("SIGTERM", stop);
+      process.off("SIGINT", stop);
       if (line !== "") show(line);
       done({ code, signal, stdout, stderr });
     });
@@ -130,7 +143,7 @@ export class BrowserInstallError extends Error {
         ? `Playwright's installer was stopped by ${run.signal}. Run the command again.`
         : said === undefined
           ? network
-          : `Playwright said: ${said} ${network}`;
+          : `Playwright said: ${said.replace(/[.!]?$/, ".")} ${network}`;
   }
 }
 
@@ -190,8 +203,8 @@ export async function installPrintBrowser(
  */
 export function installWays(autoInstall: string): string[] {
   return [
-    `run "${COMMAND} install-browser" once`,
     autoInstall,
+    `run "${COMMAND} install-browser" once`,
     "use the container image, which brings its browser",
     // printing on a server of its own (#492) joins here once it exists
   ];

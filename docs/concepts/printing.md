@@ -168,7 +168,7 @@ bold text to whole pixels, and that text would break where the engine measured t
   seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails with
   `launch` after that.
 - When Chromium does not start, the jobs of the next second fail at once with the same error,
-  `launch` or [`sandbox`](#the-sandbox), without starting it again. The wait doubles with each
+  `browser-missing`, `launch` or [`sandbox`](#the-sandbox), without starting it again. The wait doubles with each
   failure in a row, up to a minute, so a host that was fixed, such as one where the browser was
   installed, prints again within a minute. A browser the start check refused stays refused: jobs
   fail with `unsafe` until the process restarts.

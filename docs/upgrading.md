@@ -16,11 +16,17 @@ says so here too: MCP clients must reconnect to see it.
 ## After an npm update
 
 A Pagestone release may print with a newer build of the print browser. After `npm update`, the
-first `render` in a terminal asks whether to download it; a script, `pagestone mcp` and the server
-download nothing unless `browser.autoInstall` is set, and fail with `browser-missing` until it is
-installed ([the print browser](reference/cli.md#the-print-browser)). Pagestone removes the older
-builds in its own folder once the new one is installed. The container image brings the matching
-build with each release.
+first `render` in a terminal asks whether to download it. Scripts, the renders of `pagestone mcp`
+and the server download nothing unless `browser.autoInstall` is set; they fail with
+`browser-missing` until the build is installed
+([the print browser](reference/cli.md#the-print-browser)). Pagestone removes the older builds in
+its own folder once the new one is installed. The container image brings the matching build with
+each release.
+
+A browser that `pagestone install-browser` put into Playwright's shared folder before Pagestone had
+a folder of its own is not used or removed any more. If no other tool needs it, remove its
+`chromium_headless_shell-*` folder from `~/.cache/ms-playwright` (Linux),
+`~/Library/Caches/ms-playwright` (macOS) or `%LOCALAPPDATA%\ms-playwright` (Windows): about 200 MiB.
 
 ## Releases
 

@@ -3,8 +3,9 @@
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
 // set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
 // token that has expired too. It listens first, so /healthz answers at once, then starts the
-// browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
-// without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
+// browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that
+// passed its check. A browser that does not start ends the server. With webhooks on, it does not
+// start without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them
 // (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts.
@@ -44,7 +45,7 @@ import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
 import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
-import { BROWSER_STEPS, prepareBrowser, type BrowserSteps } from "./browser.ts";
+import { BROWSER_STEPS, gatedEngine, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { stopper } from "./stop.ts";
@@ -303,8 +304,13 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const bundled = bundledVersions();
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
-  const engine =
-    options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  // the server installs only the browser of its own Chromium engine; an engine given from
+  // outside, such as a test's, brings its own
+  const steps = options.browserSteps ?? (options.engine === undefined ? BROWSER_STEPS : undefined);
+  const own = options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  // requests wait behind the gate until the browser is prepared (browser.ts)
+  const gate = steps === undefined ? undefined : gatedEngine(own);
+  const engine = gate?.engine ?? own;
   const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
@@ -336,10 +342,9 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   config.signIn?.issuers?.start();
   const url = urlOf(server);
   log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
-  // the server installs only the browser of its own Chromium engine; an engine given from
-  // outside, such as a test's, brings its own
-  const steps = options.browserSteps ?? (options.engine === undefined ? BROWSER_STEPS : undefined);
-  const prepare = steps && (() => prepareBrowser({ settings, log, env: options.env }, steps));
+  const prepare =
+    steps &&
+    (() => prepareBrowser({ settings, log, env: options.env }, steps).finally(() => gate?.open()));
   return { url, ...startBrowser(routes, ready, stop, prepare) };
 }
 
