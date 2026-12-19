@@ -35,6 +35,25 @@ A page of the PDF, and where each part comes from: the content is made of [block
   <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
 </picture>
 
+## Quick start
+
+Pagestone has no release yet, so build it from the repository; it needs Node.js 24.15 or later.
+From 0.1.0 on, `npm install --global pagestone` replaces the build.
+
+```bash
+git clone https://github.com/eizedev/pagestone.git
+cd pagestone
+npm ci
+npm run build
+npm install --global "$(npm pack --silent)"
+pagestone install-browser
+pagestone render examples/report.json -o report.pdf
+```
+
+The [quick start](docs/getting-started/quick-start.md) does the same from the REST
+service and an MCP client, and the [container image](docs/getting-started/container.md) runs it
+without Node.js.
+
 ## Status
 
 Pagestone is in early development. Nothing is released yet; 0.1.0 is the first release. The

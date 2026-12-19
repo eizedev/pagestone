@@ -55,8 +55,8 @@ export const BLOCK_CODES = inArea("blocks", "reference/blocks.md#errors", {
   ),
   "chart-value": entry(
     "critical",
-    "A chart value that is no finite number, is too large or too small to draw, or cannot be laid out.",
-    "Fix the value in the data set, or show it in a table.",
+    "A chart value that is no finite number, is too large or too small to draw, or cannot be laid out. Or a min or max cannot hold the chart, such as a min above 0 on bars.",
+    "Fix the value in the data set, or show it in a table. For an end, fix min or max in the block.",
     { see: "concepts/charts.md#limits" },
   ),
   "chart-label-too-long": entry(

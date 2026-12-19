@@ -247,7 +247,8 @@ function cartesian(block: ChartBlock, table: Table): ChartSpec {
     name: label ?? name,
     values: column(table, name, `/series/${String(i)}/column`, value),
   }));
-  const shown = { categories, series, ...titleOf(block) };
+  const axes = defined({ valueAxis: block.valueAxis, categoryAxis: block.categoryAxis });
+  const shown = { categories, series, ...titleOf(block), ...axes };
   return block.chart === "line"
     ? { type: "line", ...shown, ...defined({ area: block.area, labels: block.labels }) }
     : {

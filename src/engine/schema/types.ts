@@ -156,6 +156,8 @@ export interface ChartBlock {
   donut?: boolean;
   share?: boolean;
   labels?: boolean;
+  valueAxis?: { title?: string; min?: number; max?: number };
+  categoryAxis?: { title?: string };
   number?: NumberFormatSpec;
   date?: DateFormatSpec;
 }

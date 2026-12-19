@@ -132,9 +132,10 @@ export interface NumberFormatOptions {
    */
   readonly signed?: boolean;
   /**
-   * Show up to this many fraction digits where the format shows fewer, as a chart's value axis
-   * needs for steps such as 0.0005 (#282); a format of a fixed number of digits, such as a
-   * currency's, then shows exactly this many. A format with compact notation keeps its own.
+   * Show exactly this many fraction digits, or the more the format always shows, such as a
+   * currency's two: a chart's value axis needs them for steps such as 0.0005 (#282), and shows each
+   * of its labels with the same digits, 99.90 % beside 100.00 % (#291). A format with compact
+   * notation keeps its own.
    */
   readonly fractionDigits?: number;
 }
@@ -147,13 +148,8 @@ function withDigits(
 ): Intl.NumberFormatOptions {
   if (digits === undefined || intl.notation === "compact") return intl;
   const shown = new Intl.NumberFormat(locale.numbers, intl).resolvedOptions();
-  const most = Math.min(Math.max(digits, shown.maximumFractionDigits ?? 0), MAX_DIGITS);
-  const fixed = shown.minimumFractionDigits === shown.maximumFractionDigits;
-  return {
-    ...intl,
-    minimumFractionDigits: fixed ? most : shown.minimumFractionDigits,
-    maximumFractionDigits: most,
-  };
+  const exact = Math.min(Math.max(digits, shown.minimumFractionDigits ?? 0), MAX_DIGITS);
+  return { ...intl, minimumFractionDigits: exact, maximumFractionDigits: exact };
 }
 
 /**
