@@ -1,7 +1,7 @@
 // Text is laid out at the widths of its font (#447): Chromium starts with font hinting off, so on
 // Linux, as on macOS, a line of text is as wide as fonts/metrics.ts measures it. With hinting,
-// Chromium on Linux rounds each glyph to whole pixels, so text took more room than the widths that
-// size table columns and charts, and broke where they said it fits.
+// Chromium on Linux rounded the glyphs of bold text to whole pixels, so it took more room than the
+// widths that size table columns and charts, and broke where they said it fits.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { DEFAULT_ROOM } from "../../../src/engine/blocks/room.ts";

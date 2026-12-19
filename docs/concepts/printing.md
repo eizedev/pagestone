@@ -74,6 +74,10 @@ too, makes the page print in quirks mode.
 A meta refresh never gets as far as the request block or the navigation check: the markup check
 refuses it first. Those two layers stay as the defence behind it.
 
+Chromium starts with font hinting off (`--font-render-hinting=none`), so text takes the widths of
+its font on every system. With hinting, Chromium on Linux rounded the letters of bold text to whole
+pixels, and a table column measured for its text broke that text on Linux but not on macOS.
+
 The tests in `test/engine/pdf/` attack each layer: file reads, internal addresses, cloud metadata,
 external fonts, scripts and a meta refresh. None of them reaches the network or the file system.
 
