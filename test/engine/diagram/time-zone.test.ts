@@ -49,7 +49,7 @@ suite("a Gantt chart shows its hours as written, whatever the machine's time zon
     test(zone, () =>
       inMachineZone(zone, async (browser) => {
         // first, that the test reads what it means to: a page without the drawing page's settings
-        // runs in the machine's zone. The drawing page runs in UTC, so today is UTC's date too
+        // runs in the machine's zone, and the drawing page in UTC
         const plain = await zoneOfPage(async (work) => {
           const context = await browser.newContext();
           try {
