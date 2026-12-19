@@ -88,8 +88,8 @@ jobs:
         run: actionlint
 
   # The checks of the code, one job each so a red check names itself. The Node.js version comes
-  # from .node-version, like everywhere else; the unit tests run once more on each older line that
-  # engines in package.json allows (test/repository/node-version.test.ts).
+  # from .node-version, like everywhere else; the tests (npm test) run once more on each older
+  # line that engines in package.json allows (test/repository/node-version.test.ts).
   npm:
     needs: gate
     runs-on: ubuntu-latest
