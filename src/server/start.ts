@@ -173,16 +173,6 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
         "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
-  if (signIn === undefined && !isLoopback(host)) {
-    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
-    log.write(
-      "warn",
-      "no_sign_in",
-      `The server runs without sign-in on ${host}: whoever reaches it can render, and every caller counts as the same one.`,
-      { host },
-      true,
-    );
-  }
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
     log.write(
       "warn",
@@ -196,6 +186,16 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   if (connections !== undefined) return refuse(connections, "settings-invalid");
   const webhookKeys = await webhookKeysOf(settings);
   if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
+  if (signIn === undefined && !isLoopback(host)) {
+    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
+    log.write(
+      "warn",
+      "no_sign_in",
+      `The server runs without sign-in on ${host}: whoever reaches it can render, and it tells callers apart only by their address.`,
+      { host },
+      true,
+    );
+  }
   const { webhookMeans } = options;
   const docs = await docsOf(options, settings);
   return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };

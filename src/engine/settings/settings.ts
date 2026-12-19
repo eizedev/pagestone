@@ -178,7 +178,11 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.host,
     docs: SERVER_DOCS,
   }),
-  flag("server.allowUnauthenticated", SERVER_DEFAULTS.allowUnauthenticated, SERVER_DOCS),
+  flag(
+    "server.allowUnauthenticated",
+    SERVER_DEFAULTS.allowUnauthenticated,
+    "reference/rest-api.md#running-without-sign-in",
+  ),
   Object.freeze({
     kind: "url",
     key: "server.publicUrl",
