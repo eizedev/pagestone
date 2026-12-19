@@ -19,7 +19,7 @@ import {
 } from "./settings.ts";
 import { MEASURED_IN } from "./ceilings.ts";
 import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
-import type { NamesSetting } from "./kinds.ts";
+import type { LineSetting, NamesSetting } from "./kinds.ts";
 import { isFolder, isHost } from "./values.ts";
 import { isPublicUrl } from "./webhooks.ts";
 
@@ -152,7 +152,24 @@ function checked(
       return checkedNames(setting, given, fromText);
     case "url":
       return checkedUrl(given);
+    case "line":
+      return checkedLine(setting, given, fromText);
   }
+}
+
+/**
+ * The value of a setting of one line under its own rule, or the problem, which quotes nothing of
+ * the value: an address may hold a user. `none`, and in a file also null, switch off a setting
+ * that can be.
+ */
+function checkedLine(
+  setting: LineSetting,
+  given: unknown,
+  fromText: boolean,
+): { value: SettingValue } | { wrong: string } {
+  if (setting.off && (given === "none" || (!fromText && given === null))) return { value: null };
+  if (typeof given === "string") return setting.check(given);
+  return { wrong: `The value is not text${setting.off ? " or null" : ""}.` };
 }
 
 /** The value of a whole-number setting, or the problem. */
@@ -260,8 +277,8 @@ function namesIn(prefix: string): string[] {
  * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
  * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
  * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
- * setting's range, a host or a word a string, a yes or no a JSON boolean. Reading and parsing the file is
- * load.ts's.
+ * setting's range, a host or a word a string, a yes or no a JSON boolean, a line of text a string or,
+ * where `none` switches it off, null. Reading and parsing the file is load.ts's.
  */
 export function settingsFromObject(object: unknown, source: string): SettingsLayer {
   const values: Record<string, SettingValue> = {};
@@ -294,11 +311,11 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
 }
 
 /**
- * The settings in the PAGESTONE_ variables of `env`. An empty variable counts as not set, as the
- * branding variables do. A variable under the prefix of a group of settings (VARIABLE_PREFIXES)
- * that names no setting is a problem, so a typo does not leave a setting at its default unnoticed,
- * and so is a variable of a group set only in the file (FILE_ONLY_PREFIXES), such as the API
- * tokens. A yes or no is written `true` or `false`.
+ * The settings in the PAGESTONE_ variables of `env`. An empty variable counts as not set. A
+ * variable under the prefix of a group of settings (VARIABLE_PREFIXES) that names no setting is a
+ * problem, so a typo does not leave a setting at its default unnoticed, and so is a variable of a
+ * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. A yes or no is written
+ * `true` or `false`, and `none` switches off a line of text that can be.
  */
 export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const prefixes = Object.values(VARIABLE_PREFIXES);
@@ -332,14 +349,19 @@ export function resolveSettings(
 ): { settings: Settings } | { problems: readonly SettingsProblem[] } {
   const problems = layers.flatMap((layer) => layer.problems);
   if (problems.length > 0) return { problems };
-  return {
-    settings: settingsWith(
-      layers.reduce<Record<string, SettingValue>>(
-        (all, layer) => ({ ...all, ...layer.values }),
-        {},
-      ),
-    ),
-  };
+  return { settings: settingsSkippingProblems(layers) };
+}
+
+/**
+ * The settings from the values of the layers that passed their check, a later layer winning,
+ * whatever problems the layers have: a wrong value keeps its default. Only for what is shown
+ * before a command reads its settings, such as the command line's name in its help; whatever
+ * renders or serves takes resolveSettings, which refuses every problem.
+ */
+export function settingsSkippingProblems(layers: readonly SettingsLayer[]): Settings {
+  return settingsWith(
+    layers.reduce<Record<string, SettingValue>>((all, layer) => ({ ...all, ...layer.values }), {}),
+  );
 }
 
 /** How many settings are wrong, as the first line of a report says it: "2 settings are wrong." */

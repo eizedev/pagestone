@@ -24,6 +24,10 @@ export const STARTS = {
     "<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->",
   browser:
     "<!-- The print browser's table below is written by npm run settings. Do not edit it by hand. -->",
+  branding:
+    "<!-- The branding's table below is written by npm run settings. Do not edit it by hand. -->",
+  locale:
+    "<!-- The locale's table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -53,6 +57,8 @@ function shownDefault(setting: Setting): string {
   if (setting.kind === "folder") return "a new folder under the system's temporary folder";
   if (setting.kind === "names") return "none";
   if (setting.kind === "url") return "the Host a request names";
+  if (setting.kind === "line")
+    return setting.default === null ? setting.unset : `\`${setting.default}\``;
   return `\`${String(setting.default)}\``;
 }
 
@@ -75,6 +81,8 @@ function allowed(setting: Setting): string {
         : "host names, in a variable separated by commas";
     case "url":
       return "an `http:` or `https:` address without a query";
+    case "line":
+      return setting.off ? `${setting.allowed}; \`none\` for none` : setting.allowed;
     case "tokens":
       // the tokens have no table: their page describes the list
       return "a list of tokens";

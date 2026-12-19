@@ -97,7 +97,9 @@ export function check(
   caller: string,
   { stopRender = false }: { stopRender?: boolean } = {},
 ): Promise<readonly RenderWarning[]> {
-  const options = { ...renderOptionsOf(renderer.settings), contents, branding: renderer.branding };
+  const { settings, branding, logo } = renderer;
+  // the logo as a render has it, so a cover counts it against the budget here too
+  const options = { ...renderOptionsOf(settings), contents, branding, ...(logo && { logo }) };
   return inPlace(renderer, signal, caller, (left) =>
     checkRender(request, { ...options, timeoutMs: left, ...(stopRender && { signal }) }),
   );

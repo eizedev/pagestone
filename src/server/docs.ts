@@ -101,10 +101,11 @@ export async function readDocsSite(dir: string): Promise<DocsSite | undefined> {
 
 /**
  * Whether the operator wants the docs served: `auto` serves them while the name is Pagestone's,
- * since the pages name it throughout, and not once `branding.name` is set (decision on #38).
+ * since the pages name it throughout, and not under another name `branding.name` gives (decision
+ * on #38).
  */
-export function docsWanted(settings: DocsSettings, nameSet: boolean): boolean {
-  return settings.serve === "on" || (settings.serve === "auto" && !nameSet);
+export function docsWanted(settings: DocsSettings, renamed: boolean): boolean {
+  return settings.serve === "on" || (settings.serve === "auto" && !renamed);
 }
 
 /** The path of a file under DOCS_PATH, or undefined for one a caller wrote that cannot be one. */

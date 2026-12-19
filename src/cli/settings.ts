@@ -1,7 +1,13 @@
 // The operator's settings as the command line reads them: the configuration file of --config or
 // PAGESTONE_CONFIG, then the PAGESTONE_ variables, the same sources and order as the server's
 // (src/engine/settings/). A wrong setting is wrong usage, as for the server, with every problem.
-import { readSettings, resolveSettings, wrongCount, type Settings } from "../engine/index.ts";
+import {
+  readSettings,
+  resolveSettings,
+  wrongCount,
+  type Settings,
+  type SettingsLayer,
+} from "../engine/index.ts";
 import { CliError, EXIT_CODES } from "./problems.ts";
 
 /** The settings to render with, or a CliError `settings-invalid` that lists every wrong one. */
@@ -9,7 +15,12 @@ export async function settingsOf(
   file: string | undefined,
   env: NodeJS.ProcessEnv,
 ): Promise<Settings> {
-  const resolved = resolveSettings(await readSettings(env, file));
+  return settingsFrom(await readSettings(env, file));
+}
+
+/** The settings of the sources `layers`, or the CliError `settings-invalid`, as settingsOf says. */
+export function settingsFrom(layers: readonly SettingsLayer[]): Settings {
+  const resolved = resolveSettings(layers);
   if ("settings" in resolved) return resolved.settings;
   const { problems } = resolved;
   throw new CliError(EXIT_CODES.usage, {

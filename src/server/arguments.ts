@@ -3,11 +3,10 @@
 // --version, and refuses any other argument, so that a mistyped option does not start a server
 // that ignores it. docs/reference/rest-api.md#starting-the-server says the same for readers.
 import {
-  brandingFromEnvironment,
-  DEFAULT_BRANDING,
   docsLink,
   packageVersion,
-  resolveBranding,
+  readSettings,
+  settingsSkippingProblems,
   type Branding,
 } from "../engine/index.ts";
 import { SERVICE } from "./log.ts";
@@ -35,24 +34,26 @@ interface ArgumentsIo {
   readonly stderr: { write(text: string): unknown };
 }
 
-/** The operator's branding, or the defaults where a branding variable is wrong: the start says so. */
-function brandingOf(env: NodeJS.ProcessEnv): Branding {
-  try {
-    return resolveBranding(brandingFromEnvironment(env));
-  } catch {
-    return DEFAULT_BRANDING;
-  }
+/**
+ * The operator's branding from the configuration file and the variables, a wrong value at its
+ * default: the start names every wrong one.
+ */
+async function brandingOf(env: NodeJS.ProcessEnv): Promise<Branding> {
+  return settingsSkippingProblems(await readSettings(env)).branding;
 }
 
 /**
  * Answers the command's arguments: the exit code once it wrote the help, the version or why an
  * argument is wrong, or undefined when there are none and the server starts.
  */
-export function answerArguments(args: readonly string[], io: ArgumentsIo): number | undefined {
+export async function answerArguments(
+  args: readonly string[],
+  io: ArgumentsIo,
+): Promise<number | undefined> {
   const [first] = args;
   if (first === undefined) return undefined;
   if (args.length === 1 && (first === "-h" || first === "--help")) {
-    const docs = docsLink(brandingOf(io.env), "reference/rest-api/");
+    const docs = docsLink(await brandingOf(io.env), "reference/rest-api/");
     io.stdout.write(`${HELP}${docs === undefined ? "" : `\n\nDocs: ${docs}`}\n`);
     return 0;
   }

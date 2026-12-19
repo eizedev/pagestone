@@ -63,7 +63,8 @@ suite("the table", () => {
       variableOf("server.allowUnauthenticated"),
       "PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED",
     );
-    assert.throws(() => variableOf("branding.docsUrl"), RangeError);
+    assert.equal(variableOf("branding.docsUrl"), "PAGESTONE_BRANDING_DOCS_URL");
+    assert.throws(() => variableOf("auth.tokens"), RangeError);
     assert.equal(
       variableOf("limits.budget.totalImagePixels"),
       "PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS",
@@ -90,6 +91,7 @@ suite("what renderPdf gets", () => {
       chartLimits: CHART_LIMITS,
       failOn: "critical",
       namesInProblems: false,
+      locale: {},
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });

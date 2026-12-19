@@ -1,8 +1,8 @@
 // The command line `pagestone`: `render` prints a render request to a PDF, `validate` checks one,
 // `install-browser` installs the print browser once, `explain` prints what a code means, `token
 // new` makes an API token for the REST server, and `mcp` serves the MCP tools over standard input
-// and output. The operator's branding comes from the PAGESTONE_BRANDING_ variables
-// (docs/reference/branding.md): its name, links and support line.
+// and output. The operator's branding comes from the settings (docs/reference/branding.md): its
+// name, links and support line.
 // It uses the engine and mcp, and imports nothing from server (eslint.config.js checks it). bin.ts
 // runs it; this module does nothing on import, so tests and the package check can load it.
 import { parseArgs, type ParseArgsConfig } from "node:util";
@@ -22,14 +22,16 @@ import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
-import { settingsOf } from "./settings.ts";
+import { settingsFrom, settingsOf } from "./settings.ts";
 import {
-  brandingFromEnvironment,
   DEFAULT_BRANDING,
   FAIL_ON,
   packageVersion,
-  resolveBranding,
+  readSettings,
+  renamed,
+  settingsSkippingProblems,
   type Branding,
+  type Settings,
   type FailOn,
   type RenderWarning,
 } from "../engine/index.ts";
@@ -180,19 +182,39 @@ async function versionLevelLine(env: NodeJS.ProcessEnv): Promise<string> {
   }
 }
 
-/** The display name and the branding a command shows. */
+/**
+ * The display name and the branding a command shows. Until the command reads its settings, they
+ * come from PAGESTONE_CONFIG and the variables, a wrong value at its default; then from its
+ * settings.
+ */
 interface Shown {
-  readonly name: string;
-  readonly branding: Branding;
+  name: string;
+  branding: Branding;
+}
+
+/** What `branding` shows: its name, unless PAGESTONE_CLI_NAME names the command line itself. */
+function shownOf(env: NodeJS.ProcessEnv, branding: Branding): Shown {
+  return { name: displayName(env, renamed(branding) ? branding.name : undefined), branding };
+}
+
+/**
+ * The settings of a command, from --config `file` or PAGESTONE_CONFIG, whose branding `shown`
+ * then shows.
+ */
+async function commandSettings(
+  file: string | undefined,
+  env: NodeJS.ProcessEnv,
+  shown: Shown,
+): Promise<Settings> {
+  const layers = await readSettings(env, file);
+  // the file's branding counts for the problems of its settings too, a wrong value at its default
+  Object.assign(shown, shownOf(env, settingsSkippingProblems(layers).branding));
+  return settingsFrom(layers);
 }
 
 /** Runs one command with the request it names. */
-async function run(
-  command: Command,
-  args: string[],
-  io: Io,
-  { name, branding }: Shown,
-): Promise<ExitCode> {
+async function run(command: Command, args: string[], io: Io, shown: Shown): Promise<ExitCode> {
+  const { name, branding } = shown;
   const { values, positionals } = parse(command, args);
   if (values.help === true) {
     io.stdout.write(helpText(command, name));
@@ -225,14 +247,14 @@ async function run(
   if (command === "mcp") {
     if (positionals.length > 0) throw usageError("mcp takes no file.", usage);
     const given = values as { output?: string; config?: string; "auto-install"?: boolean };
-    const settings = await settingsOf(given.config, io.env);
+    const settings = await commandSettings(given.config, io.env, shown);
     // over stdio nobody can be asked: without the setting, each render says what is missing
     if (settings.browser.autoInstall || given["auto-install"] === true) {
-      await ensureBrowser(io, { name, autoInstall: true, canAsk: false });
+      await ensureBrowser(io, { name: shown.name, autoInstall: true, canAsk: false });
     }
-    return serveMcp(given.output, io, { branding, settings });
+    return serveMcp(given.output, io, { branding: settings.branding, settings });
   }
-  return runRequest(command, { values, positionals }, io, { name, branding });
+  return runRequest(command, { values, positionals }, io, shown);
 }
 
 /** The options of render and validate, as parsed. */
@@ -251,7 +273,7 @@ async function runRequest(
   command: "render" | "validate",
   parsed: { values: object; positionals: string[] },
   io: Io,
-  { name, branding }: Shown,
+  shown: Shown,
 ): Promise<ExitCode> {
   const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
   if (parsed.positionals.length > 1) throw usageError("Give one request.", usage);
@@ -262,10 +284,11 @@ async function runRequest(
     data: given.data,
     failOn: failOnFlag(given["fail-on"], usage),
     onWarnings: (warnings) => {
-      io.stderr.write(warningsText(warnings, given.json === true, name));
+      io.stderr.write(warningsText(warnings, given.json === true, shown.name));
     },
   };
-  const settings = await settingsOf(given.config, io.env);
+  const settings = await commandSettings(given.config, io.env, shown);
+  const { branding, name } = shown;
   if (command === "validate") return validate(request, flags, io, { branding, settings });
   const autoInstall = settings.browser.autoInstall || given["auto-install"] === true;
   return render(request, { ...flags, output: given.output, autoInstall }, io, {
@@ -281,17 +304,15 @@ async function runRequest(
  * shows a stack trace.
  */
 export async function runCli(args: string[], io: Io): Promise<ExitCode> {
-  // until the branding is read, a problem with it is reported under these
-  let name = displayName(io.env);
-  let branding = DEFAULT_BRANDING;
+  // until the settings are read, a problem is reported under these
+  const shown: Shown = { name: displayName(io.env), branding: DEFAULT_BRANDING };
   const [first, ...rest] = args;
   try {
-    const settings = brandingFromEnvironment(io.env);
-    // the name first, so an error about another branding variable is reported under it
-    if (settings.name !== undefined) {
-      name = displayName(io.env, resolveBranding({ name: settings.name }).name);
-    }
-    branding = resolveBranding(settings);
+    Object.assign(
+      shown,
+      shownOf(io.env, settingsSkippingProblems(await readSettings(io.env)).branding),
+    );
+    const { name, branding } = shown;
     if (first === "--version") {
       io.stdout.write(`${packageVersion()}\n${versionLine()}\n${await versionLevelLine(io.env)}\n`);
       return EXIT_CODES.ok;
@@ -308,12 +329,12 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     if (!isCommand(first)) {
       throw usageError(`"${first}" is not a command.`, `Run "${COMMAND} --help" for the commands.`);
     }
-    return await run(first, rest, io, { name, branding });
+    return await run(first, rest, io, shown);
   } catch (error) {
-    const { exit, problem } = problemOf(error, branding);
+    const { exit, problem } = problemOf(error, shown.branding);
     // read from the arguments themselves, also when parsing them failed; "--" ends the options
     const options = args.includes("--") ? args.slice(0, args.indexOf("--")) : args;
-    io.stderr.write(report(withOptionHint(problem), options.includes("--json"), name));
+    io.stderr.write(report(withOptionHint(problem), options.includes("--json"), shown.name));
     return exit;
   }
 }

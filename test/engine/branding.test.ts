@@ -1,11 +1,10 @@
 // The branding settings: their defaults, the producer and User-Agent that follow the name, the
-// values that are refused, the environment variables and the docs links built on the base.
+// values that are refused and the docs links built on the base. Their settings and variables:
+// test/engine/settings/branding.test.ts.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
-  BRANDING_VARIABLES,
   BrandingError,
-  brandingFromEnvironment,
   DEFAULT_BRANDING,
   DEFAULT_SCHEMA_BASE,
   docsLink,
@@ -71,31 +70,6 @@ suite("resolveBranding", () => {
     }
   });
 });
-
-suite("brandingFromEnvironment", () => {
-  test("reads each PAGESTONE_BRANDING_ variable; empty is not set, none switches off", () => {
-    const env = {
-      [BRANDING_VARIABLES.name]: " Acme ",
-      [BRANDING_VARIABLES.docsUrl]: "none",
-      [BRANDING_VARIABLES.support]: "",
-      [BRANDING_VARIABLES.pdfProducer]: "none",
-      [BRANDING_VARIABLES.logo]: " /srv/acme/logo.png ",
-    };
-    const settings = brandingFromEnvironment(env);
-    assert.equal(settings.logo, "/srv/acme/logo.png");
-    assert.equal(brandingFromEnvironment({ [BRANDING_VARIABLES.logo]: "none" }).logo, null);
-    assert.equal(settings.name, "Acme");
-    assert.equal(settings.docsUrl, null);
-    assert.equal(settings.support, undefined);
-    // `none` only switches off what can be off: a producer named none is a name
-    assert.equal(settings.pdfProducer, "none");
-    assert.deepEqual(brandingFromEnvironment({}), noSettings());
-  });
-});
-
-/** The settings of an environment without any branding variable: none set. */
-const noSettings = () =>
-  Object.fromEntries(Object.keys(BRANDING_VARIABLES).map((setting) => [setting, undefined]));
 
 test("a docs link is built on the base, also one below a path", () => {
   const own = resolveBranding({ docsUrl: "https://intranet.example/manuals/reports/" });

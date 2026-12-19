@@ -16,7 +16,7 @@ import { readDataSets, REQUEST_DATA_LIMITS, type RequestDataLimits } from "./dat
 import { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
 import { JOB_LIMITS, runJob, type Job } from "./job.ts";
-import { resolveLocale } from "./locale/resolve.ts";
+import { resolveLocale, type LocaleSettings } from "./locale/resolve.ts";
 import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
@@ -63,6 +63,11 @@ export interface RenderOptions {
   readonly diagramLimits?: Partial<DiagramLimits>;
   /** Limits of each chart in place of CHART_LIMITS: the settings limits.chart.*. */
   readonly chartLimits?: Partial<ChartLimits>;
+  /**
+   * The operator's locale defaults, the settings locale.*: each aspect the request leaves open
+   * takes them before `en-US` and UTC (resolveLocale).
+   */
+  readonly locale?: LocaleSettings;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
    * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
@@ -158,8 +163,7 @@ async function contextOf(
   limits: StepLimits,
   { job, warn }: { job: Job; warn: (warning: RenderWarning) => void },
 ) {
-  // the operator's locale settings are not a server setting yet (#237)
-  const locale = resolveLocale(request.locale);
+  const locale = resolveLocale(request.locale, options.locale);
   const data = await job.step("data", () =>
     readDataSets(request.data, {
       timeZone: locale.timeZone,

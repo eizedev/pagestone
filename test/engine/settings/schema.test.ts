@@ -48,6 +48,13 @@ function expectedOf(setting: (typeof SETTINGS)[number]): object {
         },
         default: [],
       };
+    case "line":
+      return {
+        type: setting.off ? ["string", "null"] : "string",
+        ...(setting.off ? {} : { minLength: 1 }),
+        maxLength: setting.maxLength,
+        ...(setting.default === null ? {} : { default: setting.default }),
+      };
     default:
       return { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
   }
@@ -71,6 +78,21 @@ test("refuses what the check refuses: an unknown name, a dotted name, a fraction
     { "limits.budget.pages": 1 },
     { limits: { budget: { pages: 1.5 } } },
     { limits: { budget: { pages: -1 } } },
+  ]) {
+    assert.equal(valid(document), false, JSON.stringify(document));
+    assert.notDeepEqual(settingsFromObject(document, "config.json").problems, []);
+  }
+});
+
+test("takes a null where the check switches a branding setting off, and nowhere else", () => {
+  const off = { branding: { docsUrl: null, icon: null, logo: null, support: null } };
+  assert.ok(valid(off));
+  assert.deepEqual(settingsFromObject(off, "config.json").problems, []);
+  for (const document of [
+    { branding: { name: null } },
+    { branding: { name: "x".repeat(65) } },
+    { locale: { tag: null } },
+    { locale: { timezone: "UTC" } },
   ]) {
     assert.equal(valid(document), false, JSON.stringify(document));
     assert.notDeepEqual(settingsFromObject(document, "config.json").problems, []);

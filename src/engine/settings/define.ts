@@ -14,8 +14,10 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   jobs: "PAGESTONE_JOBS_",
   log: "PAGESTONE_LOG_",
   docs: "PAGESTONE_DOCS_",
+  branding: "PAGESTONE_BRANDING_",
   webhooks: "PAGESTONE_WEBHOOKS_",
   render: "PAGESTONE_RENDER_",
+  locale: "PAGESTONE_LOCALE_",
   browser: "PAGESTONE_BROWSER_",
 });
 

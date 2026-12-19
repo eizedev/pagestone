@@ -31,11 +31,12 @@ rather than start a server that ignores the argument. The [configuration](config
 everything: the file `PAGESTONE_CONFIG` names, then the `PAGESTONE_` variables, which win.
 
 - **A wrong setting** stops the start with exit code 2, after it lists every wrong setting
-  ([checked before the start](configuration.md#checked-before-the-start)), as does a wrong
-  [branding](branding.md) variable or a logo file it cannot use. Every variable that starts with
-  `PAGESTONE_SERVER_` or `PAGESTONE_JOBS_` must be a setting, and no variable may start with
-  `PAGESTONE_AUTH_`. On Kubernetes, a Service named `pagestone-server`, `pagestone-jobs` or
-  `pagestone-auth` makes Kubernetes set such variables in every pod of its namespace: give it
+  ([checked before the start](configuration.md#checked-before-the-start)), the
+  [branding](branding.md) and the locale among them, as does a logo file it cannot use. Every
+  variable under the prefix of a group of settings, such as `PAGESTONE_SERVER_` or
+  `PAGESTONE_BRANDING_`, must be a setting, and no variable may start with `PAGESTONE_AUTH_`. On
+  Kubernetes, a Service named after a group, such as `pagestone-server`, `pagestone-branding` or
+  `pagestone-auth`, makes Kubernetes set such variables in every pod of its namespace: give it
   another name, or set `enableServiceLinks: false`.
 - **An address beyond loopback without sign-in** stops the start with exit code 2 too
   ([where it listens](#where-it-listens)). With `server.allowUnauthenticated` set, so do webhooks
@@ -479,9 +480,9 @@ An installation from npm has no docs to serve.
 
 - **When**: the setting `docs.serve` ([configuration](configuration.md#the-docs-settings)) is
   `auto` by default, which serves the docs while the [branding](branding.md) keeps the name
-  Pagestone. Once `branding.name` is set, they are off: the pages name Pagestone throughout, and an
-  operator who removed the name gets no page that shows it again. `on` serves them anyway, `off`
-  never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
+  Pagestone. Once `branding.name` gives another name, they are off: the pages name Pagestone
+  throughout, and an operator who removed the name gets no page that shows it again. `on` serves
+  them anyway, `off` never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
   list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
   where the installation has no docs.
 - **Open**: the docs need no token, even with sign-in. Like the schemas, they hold nothing of the

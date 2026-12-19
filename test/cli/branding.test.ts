@@ -186,26 +186,59 @@ test("PAGESTONE_CLI_NAME wins over the branding name in the command line", async
   assert.match((await pagestone(["--help"], { env })).stdout.toString(), /^Usage: acme /);
 });
 
-test("a branding variable that cannot be used is wrong usage that names the variable", async () => {
+test("a branding value that cannot be used is a wrong setting that names its variable", async () => {
   const env = { PAGESTONE_BRANDING_DOCS_URL: "docs.example" };
-  const result = await pagestone(["--help", "--json"], { env });
+  const result = await pagestone(["validate", "missing.json", "--json"], { cwd: work.dir, env });
   assert.equal(result.code, EXIT_CODES.usage);
-  const found = problem(result.stderr) as { code: string; hint?: string };
-  assert.equal(found.code, "branding-invalid");
-  assert.match(found.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
+  const found = problem(result.stderr) as { code: string; settings?: { source: string }[] };
+  assert.equal(found.code, "settings-invalid");
+  assert.deepEqual(
+    found.settings?.map(({ source }) => source),
+    ["PAGESTONE_BRANDING_DOCS_URL"],
+  );
 });
 
-test("a branding variable that cannot be used is reported under a valid branding name", async () => {
+test("a wrong branding value is reported under a valid branding name, and the help shows the defaults for it", async () => {
   const env = {
     PAGESTONE_BRANDING_NAME: "Acme Reports",
     PAGESTONE_BRANDING_DOCS_URL: "docs.example",
   };
-  const result = await pagestone(["--help"], { env });
+  const result = await pagestone(["validate", "missing.json"], { cwd: work.dir, env });
   assert.equal(result.code, EXIT_CODES.usage);
-  assert.match(result.stderr, /^Acme Reports: .*\(branding-invalid\)$/m);
+  assert.match(result.stderr, /^Acme Reports: .*\(settings-invalid\)$/m);
   // an invalid name itself falls back to the command
-  const bad = await pagestone(["--help"], { env: { PAGESTONE_BRANDING_NAME: "a\u0007b" } });
-  assert.match(bad.stderr, /^pagestone: .*\(branding-invalid\)$/m);
+  const bad = await pagestone(["validate", "missing.json"], {
+    cwd: work.dir,
+    env: { PAGESTONE_BRANDING_NAME: "a\u0007b" },
+  });
+  assert.match(bad.stderr, /^pagestone: .*\(settings-invalid\)$/m);
+  // the help does not read the settings: it shows the valid name and the default docs link
+  const help = await pagestone(["--help"], { env });
+  assert.equal(help.code, EXIT_CODES.ok, help.stderr);
+  assert.match(help.stdout.toString(), /^Usage: Acme Reports /);
+  assert.match(help.stdout.toString(), /https:\/\/pagestone\.dev\//);
+});
+
+test("the branding of the configuration file applies, PAGESTONE_CONFIG's before --config is read and --config's after", async () => {
+  const config = (name: string, file: string) => {
+    writeFileSync(join(work.dir, file), JSON.stringify({ branding: { name, docsUrl: null } }));
+    return join(work.dir, file);
+  };
+  const env = { PAGESTONE_CONFIG: config("Env Reports", "env-config.json") };
+  const help = await pagestone(["--help"], { env });
+  assert.match(help.stdout.toString(), /^Usage: Env Reports /);
+  assert.doesNotMatch(help.stdout.toString(), /pagestone\.dev/);
+  // a command that reads --config reports under that file's name
+  const args = ["validate", "missing.json", "--config", config("Flag Reports", "flag.json")];
+  const run = await pagestone(args, { cwd: work.dir, env });
+  assert.match(run.stderr, /^Flag Reports: /m);
+  // also when a setting of that file is wrong: its valid name stands in front of the problem
+  const wrong = join(work.dir, "wrong.json");
+  writeFileSync(wrong, JSON.stringify({ branding: { name: "Flag Reports", docsUrl: "x" } }));
+  const refused = await pagestone(["validate", "missing.json", "--config", wrong], {
+    cwd: work.dir,
+  });
+  assert.match(refused.stderr, /^Flag Reports: .*\(settings-invalid\)$/m);
 });
 
 test("the operator's logo stands on a cover that sends none", async () => {
@@ -250,6 +283,13 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
   const refused = problem(tooLarge.stderr) as { code: string; message: string };
   assert.equal(refused.code, "branding-invalid");
   assert.match(refused.message, /more than 10485760 bytes/);
+});
+
+test("validate reads the logo as render does and refuses the same file", async () => {
+  const env = { PAGESTONE_BRANDING_LOGO: join(work.dir, "logo.svg") };
+  const result = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir, env });
+  assert.equal(result.code, EXIT_CODES.usage, result.stderr);
+  assert.equal((problem(result.stderr) as { code: string }).code, "branding-invalid");
 });
 
 test("the command line and the server read the same logo file to the same result", async () => {

@@ -17,7 +17,7 @@ test("sets a limit; an empty variable counts as not set; spaces around are dropp
 
 test("leaves the other PAGESTONE_ variables to their own readers", () => {
   const layer = settingsFromEnvironment({
-    PAGESTONE_BRANDING_NAME: "Reports",
+    PAGESTONE_CONFIG: "config.json",
     PAGESTONE_CLI_NAME: "reports",
     PAGESTONE_LIMITSX: "1",
   });

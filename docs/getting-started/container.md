@@ -108,8 +108,8 @@ three checks in a row fail, 15 s apart, so one slow answer changes nothing. Less
 measured; raise `--health-timeout` only if checks fail there repeatedly.
 
 The server serves these docs under `/docs/`, built from the same commit as the image:
-`http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
-set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
+`http://127.0.0.1:8080/docs/` with the Compose file. They stop once the branding gives another
+name, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
 
 `docker stop` sends `SIGTERM`: the server finishes the renders it has
 ([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
@@ -210,8 +210,8 @@ What you set:
 - Before the server is published beyond the host: tokens in a mounted configuration file in place
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
-- The [branding](../reference/branding.md), with an `environment:` entry per variable, such as
-  `PAGESTONE_BRANDING_NAME: Acme Reports`.
+- The [branding](../reference/branding.md), in the configuration file or with an `environment:`
+  entry per variable, such as `PAGESTONE_BRANDING_NAME: Acme Reports`.
 
 Without Compose, `docker run` takes the same settings, with the image built above:
 
