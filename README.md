@@ -50,8 +50,8 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
   render /reports/report.json > report.pdf
 ```
 
-With Node.js 24.15 or later, install the npm package from the same checkout instead. From 0.1.0
-on, `npm install --global pagestone` replaces the build steps.
+With Node.js 24 from 24.15, or Node.js 26 or later, install the npm package from the same checkout
+instead. From 0.1.0 on, `npm install --global pagestone` replaces the build steps.
 
 ```bash
 npm ci
@@ -63,7 +63,8 @@ pagestone render examples/report.json -o report.pdf
 The npm package brings no print browser. When it is missing, also after an update, `render` asks
 in a terminal whether to download it, then goes on. Scripts and servers download nothing unless you
 set `PAGESTONE_BROWSER_AUTO_INSTALL=true` or run `pagestone install-browser`
-([the print browser](docs/reference/cli.md#the-print-browser)). The
+([the print browser](docs/reference/cli.md#the-print-browser)). On Linux, the browser also needs
+[system libraries](docs/reference/cli.md#libraries-on-linux). The
 [quick start](docs/getting-started/quick-start.md) prints the same report through the REST service
 and an MCP client.
 

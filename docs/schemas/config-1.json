@@ -241,6 +241,11 @@
           "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
           "default": false
         },
+        "allowUnauthenticatedSetuid": {
+          "type": "boolean",
+          "description": "The setting server.allowUnauthenticatedSetuid; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID wins over it.",
+          "default": false
+        },
         "publicUrl": {
           "type": "string",
           "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
@@ -532,6 +537,12 @@
           "type": "boolean",
           "description": "The setting browser.autoInstall; the environment variable PAGESTONE_BROWSER_AUTO_INSTALL wins over it.",
           "default": false
+        },
+        "sandbox": {
+          "type": "string",
+          "description": "The setting browser.sandbox; the environment variable PAGESTONE_BROWSER_SANDBOX wins over it.",
+          "enum": ["full", "setuid"],
+          "default": "full"
         }
       }
     }

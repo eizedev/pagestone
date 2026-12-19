@@ -8,10 +8,17 @@
 import { parseArgs, type ParseArgsConfig } from "node:util";
 import { helpText } from "./help.ts";
 import { COMMAND, displayName } from "./name.ts";
-import { EXIT_CODES, problemOf, usageError, type ExitCode, type Problem } from "./problems.ts";
+import {
+  CliError,
+  EXIT_CODES,
+  problemOf,
+  usageError,
+  type ExitCode,
+  type Problem,
+} from "./problems.ts";
 import { explainText } from "./explain.ts";
 import { jsonLine, textLines } from "./output.ts";
-import { ensureBrowser, installBrowser, versionLine } from "./browser.ts";
+import { ensureBrowser, installBrowser, levelLine, versionLine } from "./browser.ts";
 import { render, validate, type DataFlags, type Io } from "./commands.ts";
 import { serveMcp } from "./mcp.ts";
 import { tokenNew, type TokenOptions } from "./token.ts";
@@ -61,6 +68,7 @@ const OPTIONS = {
   mcp: { ...COMMON, ...SETTINGS, ...AUTO_INSTALL, output: { type: "string", short: "o" } },
   "install-browser": {
     ...COMMON,
+    ...SETTINGS,
     "dry-run": { type: "boolean" },
     check: { type: "boolean" },
   },
@@ -159,6 +167,19 @@ function parse(command: Command, args: string[]) {
   }
 }
 
+/**
+ * The line of --version on the sandbox level, from PAGESTONE_CONFIG and the variables. A wrong
+ * setting does not stop --version: the line says so, and a command that prints names the problem.
+ */
+async function versionLevelLine(env: NodeJS.ProcessEnv): Promise<string> {
+  try {
+    return levelLine((await settingsOf(undefined, env)).browser.sandbox);
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    return "Sandbox level: not read, a setting is wrong (validate names it)";
+  }
+}
+
 /** The display name and the branding a command shows. */
 interface Shown {
   readonly name: string;
@@ -180,11 +201,15 @@ async function run(
   const usage = `Run "${COMMAND} ${command} --help" for the usage.`;
   if (command === "install-browser") {
     if (positionals.length > 0) throw usageError("install-browser takes no file.", usage);
-    const { check, "dry-run": dryRun } = values as { check?: boolean; "dry-run"?: boolean };
+    const given = values as { check?: boolean; "dry-run"?: boolean; config?: string };
+    const { check, "dry-run": dryRun } = given;
     if (check === true && dryRun === true) {
       throw usageError("Give --check or --dry-run, not both.", usage);
     }
-    return installBrowser({ check: check === true, dryRun: dryRun === true }, io, name);
+    // the start limit and the sandbox level the browser starts with, as a render's; read only
+    // where the browser starts, so a wrong setting blocks no plan and no install
+    const flags = { check: check === true, dryRun: dryRun === true };
+    return installBrowser(flags, io, { name, settingsOf: () => settingsOf(given.config, io.env) });
   }
   if (command === "token") {
     if (positionals.length !== 1 || positionals[0] !== "new") {
@@ -268,7 +293,7 @@ export async function runCli(args: string[], io: Io): Promise<ExitCode> {
     }
     branding = resolveBranding(settings);
     if (first === "--version") {
-      io.stdout.write(`${packageVersion()}\n${versionLine()}\n`);
+      io.stdout.write(`${packageVersion()}\n${versionLine()}\n${await versionLevelLine(io.env)}\n`);
       return EXIT_CODES.ok;
     }
     if (first === "-h" || first === "--help") {

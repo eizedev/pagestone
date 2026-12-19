@@ -7,9 +7,10 @@
 // #35): one provider that is down does not take the whole server out, and a server whose static
 // tokens still sign in stays ready. The answer counts the issuers not loaded, without naming them:
 // /readyz is open, and the issuers' addresses are the operator's. The start of the browser, which
-// makes a listening server ready, is here too, and the ready line names the layers of its sandbox.
+// makes a listening server ready, is here too: the ready line names the layers of its sandbox,
+// and at the level setuid a warning says when they lack the syscall filter (decision 0008).
 
-import { describeError, type SandboxLayers } from "../engine/index.ts";
+import { describeError, sandboxWarning, type SandboxLayers } from "../engine/index.ts";
 import { installProblem } from "./browser.ts";
 import type { Routes } from "./routes.ts";
 
@@ -57,7 +58,7 @@ export function notReadyBecause(state: Readonly<ReadyState>): string | undefined
  * asked for while it starts ends that start, with no failure to report.
  */
 export function startBrowser(
-  { engine, log, branding }: Routes,
+  { engine, log, branding, settings }: Routes,
   ready: ReadyState,
   stop: () => Promise<void>,
   prepare: () => Promise<void> = () => Promise.resolve(),
@@ -73,21 +74,31 @@ export function startBrowser(
     // a stop asked for during an install starts no browser
     if (stopping) return undefined;
     await engine.start();
-    // the layers are reported, not judged: a browser whose layers cannot be read still serves
+    // the start checked the layers against browser.sandbox (launch.ts); a reading that fails
+    // after it is reported, not judged
     return engine.sandboxLayers().catch((): SandboxLayers => "unknown");
   });
   const settled = started.then(
     (sandbox) => {
       // a browser that started while the server stops makes it ready no more
-      if (stopping) return;
+      if (stopping || sandbox === undefined) return;
       ready.browserStarted = true;
       log.write("info", "info", "ready: the browser started and passed its check", { sandbox });
+      const level = settings.browser.sandbox;
+      const warning = sandboxWarning(sandbox, level);
+      // at every level but off, like the line of a server without sign-in: at full, layers it
+      // could not check; at setuid, layers without the filter
+      if (warning !== undefined) {
+        const event = level === "full" ? "sandbox_unknown" : "sandbox_reduced";
+        log.write("warn", event, warning, { sandbox, sandboxLevel: level }, true);
+      }
     },
     async (error: unknown) => {
       if (stopping) return;
       const problem = installProblem(error) ?? describeError(error, branding);
       const msg = problem?.message ?? "The browser did not start.";
-      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
+      const docs = problem !== undefined && "docs" in problem ? problem.docs : undefined;
+      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code, docs }, true);
       // the reason the browser did not start, even if the stop fails as well
       await stop().catch(() => undefined);
       throw new Error(msg, { cause: error });

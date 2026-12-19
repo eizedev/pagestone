@@ -52,15 +52,15 @@ a larger one is refused before it is read.
 | `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
-| `--config <file>` | `render`, `validate`, `mcp` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `--config <file>` | `render`, `validate`, `mcp`, `install-browser` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
-| `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox. |
+| `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox and the level `browser.sandbox` sets. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
 | `--json` | all | Writes an error, or the warnings, as one JSON object to standard error; `token new` and `explain` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
-| `--version` | none | Shows the version, and on a second line the print browser's build and whether it is installed. Given without a command. |
+| `--version` | none | Shows the version, on a second line the print browser's build and whether it is installed, and on a third the sandbox level `browser.sandbox` sets. Given without a command. |
 
 Without `--output`, `render` refuses to write a PDF to standard output when that is a terminal:
 give `--output`, or send standard output to a file. It writes the PDF only once it is printed and
@@ -148,14 +148,59 @@ it. Pagestone reads the same variable when it prints. The folder's name stays `p
 any [branding](branding.md), as the command does.
 
 At the end, and with `--check`, the command starts the browser once the way every print does, with
-its sandbox, and shows the layers of that sandbox on a last line, such as
-`Sandbox: namespaces+seccomp (user namespaces and the seccomp-bpf filter of system calls)`.
-[Which layers run](../concepts/printing.md#which-layers-run) explains each value.
+its sandbox and the operator's settings (`--config`, `PAGESTONE_CONFIG` and the variables). It
+shows the layers of that sandbox and the level of `browser.sandbox`:
+
+```text
+Sandbox: namespaces+seccomp (user namespaces and the seccomp-bpf filter of system calls)
+Sandbox level: full (browser.sandbox)
+```
+
+[Which layers run](../concepts/printing.md#which-layers-run) explains each value. A line starting
+with `Warning:` follows when the level cannot vouch for the layers
+([the sandbox level](../concepts/printing.md#the-sandbox-level)). At `full`, that is when they could
+not be read. At `setuid`, it is when the browser runs, or may run, without the seccomp-bpf filter.
+`render` and `mcp` write the same warning to standard error when the browser starts, once for each
+different warning. Only `--check` needs the settings to be right: after an install, a wrong setting
+gives the line
+`Sandbox: not checked, a setting is wrong (validate names it)`.
 `--check` first shows the build, the folder and whether the build is installed. If
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
-with 4: with the code `sandbox` when the host does not let the browser set up its sandbox
-([printing](../concepts/printing.md#the-sandbox)), and with `launch` for any other reason. A failed
-download exits with 4 and the code `browser-install`.
+with 4 and the code `sandbox` when the host does not let the browser set up its sandbox, or the
+sandbox lacks a layer the level requires ([printing](../concepts/printing.md#the-sandbox)). For
+any other reason the code is `launch`, such as a missing system library
+([below](#libraries-on-linux)). A failed download exits with 4 and the code `browser-install`.
+
+### System libraries on Linux { #libraries-on-linux }
+
+On Linux, the print browser needs system libraries that a small system may lack, such as a Debian
+slim container. Without them it does not start: the code is `launch`, and the message names the
+first missing library, such as `libnspr4.so`. The system names only one at a time, so install the
+whole list. On Debian 13 and Ubuntu 24.04, these packages install them:
+
+```bash
+sudo apt-get install --no-install-recommends libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 \
+  libatspi2.0-0t64 libcairo2 libcups2t64 libdbus-1-3 libdrm2 libexpat1 libfontconfig1 \
+  libfreetype6 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libwayland-server0 \
+  libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
+```
+
+On Debian 12 and Ubuntu 22.04, the same packages have names without `t64`:
+
+```bash
+sudo apt-get install --no-install-recommends libasound2 libatk-bridge2.0-0 libatk1.0-0 \
+  libatspi2.0-0 libcairo2 libcups2 libdbus-1-3 libdrm2 libexpat1 libfontconfig1 \
+  libfreetype6 libgbm1 libglib2.0-0 libnspr4 libnss3 libpango-1.0-0 libwayland-server0 \
+  libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
+```
+
+- Playwright's list for Ubuntu 22.04 also names `libwayland-client0`.
+- `libgbm1` pulls in Mesa and LLVM, which the browser does not use. The
+  [container image](../getting-started/container.md) installs `libgbm1` without them.
+- Other distributions name the same libraries in their own way.
+
+If the message names no library, the browser did not start for another reason
+([`launch`](problems.md#launch)).
 
 ## Errors
 

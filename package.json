@@ -19,7 +19,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=24.15.0"
+    "node": ">=24.15.0 <25 || >=26.0.0"
   },
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -45,7 +45,7 @@
     "@cantoo/pdf-lib": "2.11.1",
     "@cfworker/json-schema": "4.1.8",
     "@fontsource/dejavu-sans": "5.3.1",
-    "@fontsource/inter": "5.3.1",
+    "@fontsource/inter": "5.3.2",
     "@fontsource/jetbrains-mono": "5.3.1",
     "@modelcontextprotocol/server": "2.5.0",
     "dompurify": "3.5.1",
@@ -63,9 +63,9 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
     "@types/jsdom": "30.0.0",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "echarts": "6.1.0",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "jscpd": "5.4.3",
     "json-schema-to-ts": "3.1.1",
     "knip": "6.55.0",

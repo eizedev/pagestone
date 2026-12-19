@@ -1,16 +1,17 @@
 // The layers of Chromium's sandbox, read from /proc as Linux kernels show them: a renderer with a
 // user namespace of its own and the seccomp-bpf filter, one the setuid helper started on a kernel
 // without user namespaces or without seccomp-bpf, and whatever cannot be read, which never counts
-// as more than it is. The files are given by the tests; the real browser's layers are read at the end.
-// first, so Playwright looks in the folder Pagestone chooses (decision 0007)
-import "../../../src/engine/pdf/chromium/browsers-folder.ts";
+// as more than it is. The files are given by the tests; sandbox-reading.test.ts reads a real
+// browser's.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { layersFrom, type ProcessReader } from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
-import type { Browser } from "playwright-core";
-import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
-import { waitFor } from "../../wait.ts";
-import { launchInto, testEngine } from "./trap.ts";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  layersFrom,
+  SYSTEM,
+  type ProcessReader,
+} from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
 
 const BROWSER = 100;
 const RENDERER = 200;
@@ -40,24 +41,30 @@ function status(seccomp: string | undefined, nspid: string | undefined, filters?
 const INITIAL_MAP = "         0          0 4294967295\n";
 const OWN_MAP = "      1000       1000          1\n";
 
-/** A /proc of a browser and its renderers; a file left out, or given as null, cannot be read. */
+/**
+ * A /proc of a browser and its renderers. A file left out, or given as undefined, does not exist;
+ * one given as null exists but cannot be read.
+ */
 function procOf(
-  files: Record<string, string | null>,
+  files: Record<string, string | null | undefined>,
   { platform = "linux", helper = true }: { platform?: NodeJS.Platform; helper?: boolean } = {},
 ): ProcessReader {
-  const all: Record<string, string | null> = {
+  const all: Record<string, string | null | undefined> = {
     [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
     [`/proc/${String(BROWSER)}/uid_map`]: INITIAL_MAP,
+    "/proc/self/uid_map": INITIAL_MAP,
     [`/proc/${String(BROWSER)}/cmdline`]: `${PROGRAM}\0--headless\0--enable-automation\0`,
     [`/proc/${String(BROWSER)}/exe`]: PROGRAM,
     ...files,
   };
   const file = (path: string) =>
-    Promise.resolve((Object.hasOwn(all, path) && all[path]) || undefined);
+    Promise.resolve(
+      Object.hasOwn(all, path) && all[path] !== undefined ? all[path] || undefined : null,
+    );
   return {
     platform,
     read: file,
-    readLink: file,
+    readLink: async (path) => (await file(path)) ?? undefined,
     setuidRoot: (path) => Promise.resolve(helper && path === HELPER),
   };
 }
@@ -89,6 +96,79 @@ suite("the layers on Linux", () => {
   });
 });
 
+suite("a kernel without user namespaces", () => {
+  test("shows no uid_map, and the helper's layer is read", async () => {
+    // Linux 4.4 built without user namespaces and seccomp: no uid_map, no Seccomp field
+    const without = {
+      [`/proc/${String(BROWSER)}/status`]: status(undefined, String(BROWSER)),
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
+      "/proc/self/uid_map": undefined,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
+    };
+    assert.equal(await layersFrom(PROCESSES, procOf(without)), "setuid");
+    // the helper is the only sandbox Chromium can start with there, also where it is not found
+    // next to the browser, or before Linux 4.1, which has no NSpid
+    assert.equal(await layersFrom(PROCESSES, procOf(without, { helper: false })), "setuid");
+    const noNSpid = procOf({
+      ...without,
+      [`/proc/${String(BROWSER)}/status`]: status(undefined, undefined),
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, undefined),
+    });
+    assert.equal(await layersFrom(PROCESSES, noNSpid), "setuid");
+    // a kernel with seccomp but without user namespaces gives the helper Chromium's filter
+    const filtered = procOf({
+      ...without,
+      [`/proc/${String(BROWSER)}/status`]: status("0", String(BROWSER)),
+      [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, filtered), "setuid+seccomp");
+    // a renderer in the browser's PID namespace has no sandbox of the helper's
+    const samePids = procOf({
+      ...without,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, String(RENDERER)),
+    });
+    assert.equal(await layersFrom(PROCESSES, samePids), "unknown");
+  });
+});
+
+suite("a uid_map that is gone or cannot be read", () => {
+  test("processes that end during the reading are not taken for a kernel without them", async () => {
+    // their uid_map is gone, but Pagestone's own process still has one
+    const proc = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "unknown");
+  });
+
+  test("a uid_map that cannot be read is not one that does not exist", async () => {
+    // both exist but cannot be read: a user namespace of its own cannot be ruled out
+    const unreadable = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: null,
+      [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
+      [`/proc/${String(RENDERER)}/uid_map`]: null,
+    });
+    assert.equal(await layersFrom(PROCESSES, unreadable), "unknown");
+    // only one of the two processes has one
+    const rendererOnly = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: undefined,
+      ...renderer("0", `${String(RENDERER)}\t1`, OWN_MAP),
+    });
+    assert.equal(await layersFrom(PROCESSES, rendererOnly), "unknown");
+    const browserOnly = procOf({
+      [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, browserOnly), "unknown");
+  });
+});
+
+test("the system's reader tells a file that does not exist from one that cannot be read", async () => {
+  // a missing uid_map means a kernel without user namespaces; any other failure proves nothing
+  assert.equal(await SYSTEM.read(join(tmpdir(), `pagestone-none-${String(Math.random())}`)), null);
+  // a folder cannot be read as a file (EISDIR)
+  assert.equal(await SYSTEM.read(tmpdir()), undefined);
+});
+
 suite("a filter the browser has from outside, such as a container's seccomp profile", () => {
   const browserFilters = (filters?: number) => ({
     [`/proc/${String(BROWSER)}/status`]: status("2", String(BROWSER), filters),
@@ -109,7 +189,15 @@ suite("a filter the browser has from outside, such as a container's seccomp prof
     assert.equal(await layersFrom(PROCESSES, same), "namespaces");
   });
 
-  test("is unknown before Linux 5.9, which shows no count of filters", async () => {
+  test("leaves the helper's layer read before Linux 5.9, which shows no count of filters", async () => {
+    const proc = procOf({
+      ...browserFilters(),
+      ...renderer("2", `${String(RENDERER)}\t1`, INITIAL_MAP),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "setuid+unknown");
+  });
+
+  test("is unknown before Linux 5.9 for user namespaces", async () => {
     const proc = procOf({
       ...browserFilters(),
       ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
@@ -187,50 +275,4 @@ test("macOS and Windows report their platform's sandbox, and other systems unkno
   assert.equal(await layersFrom(PROCESSES, procOf(full, { platform: "darwin" })), "seatbelt");
   assert.equal(await layersFrom(PROCESSES, procOf(full, { platform: "win32" })), "windows");
   assert.equal(await layersFrom(PROCESSES, procOf(full, { platform: "freebsd" })), "unknown");
-});
-
-test("the engine reads the layers of its running browser", async () => {
-  const engine = testEngine();
-  try {
-    const layers = await engine.sandboxLayers();
-    const expected: Partial<Record<NodeJS.Platform, string>> = {
-      darwin: "seatbelt",
-      win32: "windows",
-      // CI's runners and the container allow user namespaces, and their kernels have seccomp-bpf
-      linux: "namespaces+seccomp",
-    };
-    assert.equal(layers, expected[process.platform] ?? "unknown");
-  } finally {
-    await engine.close();
-  }
-});
-
-test("a reading that hangs ends at the start limit, and the engine is stuck until it ends", async () => {
-  const held = Promise.withResolvers<undefined>();
-  const launched: Browser[] = [];
-  const real = launchInto(undefined, launched);
-  // the browser starts, but the reading's context opens only once the test lets it
-  const launch: Launch = async (profile, options) => {
-    const context = await real(profile, options);
-    const browser = launched.at(-1);
-    if (browser !== undefined) {
-      const newContext = browser.newContext.bind(browser);
-      browser.newContext = async (contextOptions) => {
-        await held.promise;
-        return newContext(contextOptions);
-      };
-    }
-    return context;
-  };
-  // room for a start on a loaded runner; the reading then waits the same time
-  const engine = testEngine({ launch, startTimeoutMs: 10_000, graceMs: 100 });
-  try {
-    await engine.start();
-    await assert.rejects(engine.sandboxLayers(), { name: "TimeoutError" });
-    assert.equal(engine.stuck(), true);
-    held.resolve(undefined);
-    await waitFor("not stuck once the reading ended", () => !engine.stuck());
-  } finally {
-    await engine.close();
-  }
 });

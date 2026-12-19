@@ -32,26 +32,33 @@ and refuses to work if it finds a switch that turns the sandbox off, in whole or
 Chromium itself refuses to start when it cannot set up its sandbox.
 
 On Linux, Chromium needs one of two ways to set up its sandbox: unprivileged user namespaces, or
-its `setuid` helper `chrome-sandbox`. Where it can use neither, it does not start ("No usable
-sandbox!", which Playwright reports as "Chromium sandboxing failed!"), and the engine fails with
-the code `sandbox`. The headless shell brings no helper, so a host normally gives Chromium user
-namespaces. They must be allowed in each of these places:
+its `setuid` helper `chrome-sandbox`. It uses user namespaces where it can, and the helper only
+where it cannot. Where it can use neither, it does not start ("No usable sandbox!", which
+Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code
+`sandbox`. The headless shell of an npm install brings no helper; the
+[container image](../getting-started/host.md#a-host-without-user-namespaces) does. User
+namespaces must be allowed in each of these places:
 
 - **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
-  NAS appliances, needs the `setuid` helper. An administrator puts it next to the browser, owned
-  by root with the `setuid` bit. The browser then runs with the layers that kernel has
-  ([which layers run](#which-layers-run)).
+  NAS appliances, needs the `setuid` helper and the [sandbox level](#the-sandbox-level) `setuid`.
 - **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
   so Chromium does not start in a container with that profile, even on a recent kernel. Give the
   container a profile that allows it; a profile that switches seccomp off is not needed. The
-  [container image](../getting-started/container.md#what-the-host-needs) brings one.
+  [container image](../getting-started/host.md) brings one.
 - **AppArmor** on Ubuntu 23.10 and later keeps programs out of user namespaces unless a profile lets
   them in. Give the headless shell such a profile, as
   [Chromium's AppArmor notes](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
   describe.
 
 `pagestone install-browser --check` starts the browser once with its sandbox, so an operator can
-test a host before the first report. Running Chromium without its sandbox is not an option.
+test a host before the first report. Running Chromium without its sandbox is not an option
+([decision 0008](../decisions/0008-sandbox-levels.md)).
+
+An installed browser that does not start for another reason fails with the code `launch`. On
+Linux, that is often a missing system library: the message names it, and its link goes to
+[the list of libraries](../reference/cli.md#libraries-on-linux). A start that takes longer than
+`limits.browserStartMs` fails with `launch` too
+([the time limit](index.md#the-time-limit-of-a-render)).
 
 Chromium gets only a short list of environment variables: those for its fonts, `SystemRoot` on
 Windows, and a temporary folder of its own.
@@ -74,20 +81,68 @@ files of that page's process in `/proc`, against the browser's own:
 | --- | --- |
 | `namespaces+seccomp` | a user namespace of its own (its `uid_map` differs from the browser's) and a filter of Chromium's own |
 | `namespaces` | a user namespace of its own, without a filter of Chromium's own |
-| `setuid+seccomp` | a PID namespace of its own in the browser's user namespace, the `setuid` helper next to the browser, and a filter of Chromium's own |
+| `setuid+seccomp` | the `setuid` helper's namespaces, see below, and a filter of Chromium's own |
 | `setuid` | the same, without a filter of Chromium's own |
+| `setuid+unknown` | the same, where Pagestone cannot tell whether a filter is Chromium's own, see below |
 | `seatbelt` | on macOS: the system's sandbox, which Pagestone does not read from the processes |
 | `windows` | on Windows: the system's sandbox, which Pagestone does not read from the processes |
 | `unknown` | anything Pagestone cannot read or prove, see below |
 
+The page runs in the `setuid` helper's namespaces when it has a PID namespace of its own in the
+browser's user namespace, and the helper is next to the browser. A kernel without user namespaces
+has no `uid_map` for any process, Pagestone's own included. There the helper is the only sandbox
+Chromium starts with, so the page's PID namespace of its own is enough. A `uid_map` that exists but
+cannot be read proves nothing.
+
 A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the browser has none,
 or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
 profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
-filters, the value there is `unknown`. So is a kernel before Linux 4.1, which has no `NSpid`, and
-pages whose processes disagree. Pagestone never reports more layers than it read.
+filters, the filter cannot be told. With a user namespace, the value there is `unknown`; with the
+`setuid` helper, it is `setuid+unknown`. These are `unknown` too:
+
+- pages whose processes disagree
+- a kernel before Linux 4.1 with user namespaces, which has no `NSpid`, so the helper's PID
+  namespace cannot be seen
+- a page whose `uid_map` equals the browser's while the helper is not proven, as where the browser
+  itself runs in a user namespace that keeps its user's id
+
+Pagestone never reports more layers than it read.
 
 `pagestone install-browser --check` shows the value, and so does the server's `ready` line
-([events](../reference/operations.md#events)). No value stops Pagestone from printing.
+([events](../reference/operations.md#events)). Pagestone reads them at each start of the browser
+and checks them against the sandbox level.
+
+### The sandbox level { #the-sandbox-level }
+
+The setting `browser.sandbox` (`PAGESTONE_BROWSER_SANDBOX`) says which layers the browser must have
+before Pagestone prints:
+
+| Level | Prints with | Refuses |
+| --- | --- | --- |
+| `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces` and every value of the `setuid` helper: the browser fails to start with the code `sandbox`, and the message names the setting |
+| `setuid` | every value, also the `setuid` helper without the seccomp-bpf filter | nothing: Chromium itself refuses to start without a sandbox |
+
+`full` refuses only layers it has read. Where they cannot be read (`unknown`), it prints, and warns
+that it could not check them: `sandbox_unknown` on the [events](../reference/operations.md#events),
+and a `Warning:` line in `install-browser --check`, `render` and `mcp`.
+
+Set `setuid` only on a host whose kernel cannot give Chromium user namespaces, or has no
+seccomp-bpf, such as Linux 4.4 on some NAS appliances. It costs the second layer. Without the
+filter, code that takes over a page can make every system call the kernel offers, and a kernel
+bug in any of them can lead out of the sandbox. The namespaces of the helper still keep the page
+away from other processes, the network and the file system. At this level:
+
+- When the layers lack the filter or cannot be read, the server warns once the browser started
+  (`sandbox_reduced` on the [events](../reference/operations.md#events)). `install-browser --check`
+  adds a `Warning:` line, and `render` and `mcp` write it to standard error when the browser
+  starts, once for each different warning.
+- The `started` line, `install-browser --check` and `--version` show the level.
+- A server without sign-in that other machines may reach does not start, unless the operator also
+  sets `server.allowUnauthenticatedSetuid`
+  ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
+- The helper needs root's rights for a moment: the container needs the capabilities `SYS_ADMIN`
+  and `SYS_CHROOT` and no `no-new-privileges`
+  ([a host without user namespaces](../getting-started/host.md#a-host-without-user-namespaces)).
 
 ## The print page
 

@@ -1,5 +1,5 @@
 # Runs the container image hardened: the REST server, or the command line in its place.
-# docs/getting-started/container.md explains each setting and what the host needs. From the
+# docs/getting-started/container.md explains each setting, docs/getting-started/host.md what the host needs. From the
 # repository root:
 #
 #   export PAGESTONE_REPORTS=../examples

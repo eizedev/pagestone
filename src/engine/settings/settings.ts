@@ -29,7 +29,9 @@ import type { RenderOptions } from "../render.ts";
 import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
 import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
-import { BROWSER_DEFAULTS, BROWSER_DOCS, type BrowserSettings } from "./browser.ts";
+import { BROWSER_DEFAULTS, BROWSER_DOCS, SANDBOX_DOCS, type BrowserSettings } from "./browser.ts";
+import { SANDBOX_LEVELS } from "../pdf/chromium/sandbox-level.ts";
+import type { ChromiumEngineOptions } from "../pdf/chromium/engine.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 import {
@@ -87,7 +89,10 @@ export interface Settings {
   readonly webhooks: WebhookSettings;
   /** How every render answers what it prints (#330). */
   readonly render: RenderSettings;
-  /** Whether a missing print browser is installed without asking (decision 0007). */
+  /**
+   * Whether a missing print browser is installed without asking (decision 0007), and the layers of
+   * its sandbox it needs (decision 0008).
+   */
   readonly browser: BrowserSettings;
 }
 
@@ -197,6 +202,11 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     SERVER_DEFAULTS.allowUnauthenticated,
     "reference/rest-api.md#running-without-sign-in",
   ),
+  flag(
+    "server.allowUnauthenticatedSetuid",
+    SERVER_DEFAULTS.allowUnauthenticatedSetuid,
+    "reference/rest-api.md#running-without-sign-in",
+  ),
   Object.freeze({
     kind: "url",
     key: "server.publicUrl",
@@ -235,6 +245,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
   flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
+  choice("browser.sandbox", SANDBOX_LEVELS, BROWSER_DEFAULTS.sandbox, SANDBOX_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
   names("webhooks.keyFiles", "path", MAX_KEY_FILES),
   names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
@@ -297,6 +308,18 @@ export function settingsWith(values: SettingValues = {}): Settings {
 /** The options of validateRequest that the settings fill: whether a problem names names. */
 export function validateOptionsOf(settings: Settings): ValidateOptions {
   return { namesInProblems: settings.render.namesInProblems };
+}
+
+/**
+ * The options of createChromiumEngine that the settings fill: its start limit and its sandbox, and
+ * where a caller without a ready line hears of a sandbox its level cannot vouch for.
+ */
+export function chromiumOptionsOf(
+  settings: Settings,
+  onSandboxWarning?: (warning: string) => void,
+): Pick<ChromiumEngineOptions, "startTimeoutMs" | "sandbox" | "onSandboxWarning"> {
+  const options = { startTimeoutMs: settings.browserStartMs, sandbox: settings.browser.sandbox };
+  return onSandboxWarning === undefined ? options : { ...options, onSandboxWarning };
 }
 
 /** The options of renderPdf that the settings fill. */

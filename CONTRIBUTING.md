@@ -17,9 +17,11 @@ Thanks for helping.
 
 ## Set up
 
-You need Node.js in the major version that [`.node-version`](.node-version) names, or later, and at
-least the release that `engines` in [`package.json`](package.json) names. CI takes the newest release
-of that major version, so a Node.js patch reaches CI without a commit. Then, in the repository:
+You need a Node.js release that `engines` in [`package.json`](package.json) allows: the major
+version that [`.node-version`](.node-version) names or later, or an older long-term support line
+from the release `engines` names. `.npmrc` makes `npm ci` refuse any other. CI takes the newest
+release of the `.node-version` major (setup-node's `check-latest`, not the runner's cached one), so
+a Node.js patch reaches CI without a commit. Then, in the repository:
 
 ```bash
 npm ci
@@ -163,10 +165,11 @@ differs from the image's title. The script needs no network.
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
-- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
-  on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
-  and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
-  build, with the AppArmor profile its sandbox needs on the runner.
+- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`, on
+  the Node.js version of `.node-version`. `test` runs once more on each older line that `engines`
+  allows, Node.js 24, so the code uses no API that line lacks. `test` includes the checks of the
+  [images](#images) and the [decision records](#record-a-decision). It installs Chromium first,
+  cached per Chromium build, with the AppArmor profile its sandbox needs on the runner.
 - `golden`: the golden tests, in the same Chromium as `test`. Each example request in
   [`examples/`](examples/) is printed and every page compared with its reference image; a failed
   page is uploaded with its diff. `npm test` leaves them out, `npm run golden` runs them. When a

@@ -9,10 +9,31 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - Pagestone reports which layers of its sandbox Chromium runs with: on Linux, user namespaces or
-  the `setuid` helper, each with or without the seccomp-bpf filter of system calls. So a host
-  whose kernel has no seccomp-bpf no longer loses the filter without a word.
+  the `setuid` helper, each with or without the seccomp-bpf filter of system calls, also on a
+  kernel without user namespaces. So a host whose kernel has no seccomp-bpf no longer loses the
+  filter without a word.
   `install-browser --check` shows the layers on a line of its own, and the server's `ready` line
-  names them as `sandbox`, such as `namespaces+seccomp`. What Pagestone prints with is unchanged.
+  names them as `sandbox`, such as `namespaces+seccomp`.
+- The setting `browser.sandbox` (`PAGESTONE_BROWSER_SANDBOX`) says which layers the print browser
+  needs before Pagestone prints ([decision 0008](docs/decisions/0008-sandbox-levels.md)). `full`,
+  the default, refuses a browser read to lack user namespaces or the seccomp-bpf filter, which
+  includes every browser read to run with the `setuid` helper, with the code `sandbox` and a
+  message that names the setting. `setuid` prints with Chromium's `setuid`
+  helper and without the filter, on a host whose kernel offers neither, such as Linux 4.4 on some
+  NAS appliances; the server then warns (`sandbox_reduced`), and `render` and `mcp` write a
+  `Warning:` line. At `full`, layers that cannot be read warn too (`sandbox_unknown`). The
+  `started` line, `install-browser --check` and `--version` show the level, and `install-browser
+  --check` reads the settings, also with `--config`. A server at `setuid` without sign-in that
+  other machines may reach, beyond loopback or through a `server.publicUrl` or
+  `server.allowedHosts` beyond it, does not start, unless `server.allowUnauthenticatedSetuid`
+  allows it. It then repeats that in its log every hour (`open_setuid`). On loopback it warns that
+  a proxy on its machine is not detected (`setuid_without_sign_in`). The container image brings the
+  helper, checked against a pinned SHA-256 and root-owned with mode 4755. It is the image's only
+  file with a `setuid` or `setgid` bit, no file has a file capability, and
+  `docker/compose.setuid.yaml` runs it on such a host. The helper's failures in a container (under `no-new-privileges`, without `SYS_ADMIN` or
+  `SYS_CHROOT`) now give the code `sandbox` rather than `launch`, and the server's `error` line
+  links the code's entry as `docs`. The command line's `mcp` now takes `limits.browserStartMs` too
+  ([#503](https://github.com/eizedev/pagestone/issues/503), [#521](https://github.com/eizedev/pagestone/pull/521)).
 - The print browser of an npm install downloads only with consent
   ([decision 0007](docs/decisions/0007-browser-consent.md)). When the build a version needs is
   missing, also after an update, `render` asks in a terminal, naming the size and the download
@@ -26,6 +47,10 @@ All notable changes to Pagestone are listed here. The format follows
   folder is not used any more. `install-browser --check` shows the build, the folder and the
   state, and `pagestone --version` the build and whether it is installed
   ([#498](https://github.com/eizedev/pagestone/pull/498)).
+- When the print browser does not start on Linux for a missing system library, the message of
+  `launch` names the library, and its link goes to the list of packages the browser needs on
+  Debian and Ubuntu, on the command line page
+  ([#522](https://github.com/eizedev/pagestone/pull/522)).
 
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
@@ -254,7 +279,7 @@ All notable changes to Pagestone are listed here. The format follows
   [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
   default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - The [container image](https://pagestone.dev/getting-started/container/), built from the
-  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  repository with `docker/compose.yaml`. It holds Node.js 26 on Debian 13 slim, the package and
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
   seccomp profile that lets Chromium's sandbox create namespaces. CI builds and checks it on amd64
   and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)). It runs the REST server,
@@ -501,8 +526,12 @@ All notable changes to Pagestone are listed here. The format follows
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
   nesting; a block over one fails with the limit's code at the block's `content` in the request
   ([#13](https://github.com/eizedev/pagestone/issues/13), [#112](https://github.com/eizedev/pagestone/issues/112)).
-- Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
-  install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
+- Pagestone runs on Node.js 24 from 24.15, the lowest release of Node.js 24 that `jsdom` supports,
+  or Node.js 26 or later. npm warns when it installs Pagestone on another release. The container
+  image and CI run Node.js 26, the current long-term support line; CI runs the unit tests on Node.js
+  24 too. Node.js 24 stays supported while Node.js supports it, until April 2028
+  ([#13](https://github.com/eizedev/pagestone/issues/13),
+  [#517](https://github.com/eizedev/pagestone/pull/517)).
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).

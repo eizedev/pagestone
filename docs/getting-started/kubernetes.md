@@ -102,7 +102,7 @@ last three commands send a request through a port of your machine; `localhost` p
 ### Seccomp { #seccomp }
 
 Chromium's sandbox creates namespaces, which the runtime's default profile (`RuntimeDefault`)
-forbids, as Docker's does ([the seccomp profile](container.md#the-seccomp-profile)). So the pod
+forbids, as Docker's does ([the seccomp profile](host.md#the-seccomp-profile)). So the pod
 names the image's profile as a `Localhost` profile, which the restricted standard allows. The
 kubelet reads it from its own folder on each node, `/var/lib/kubelet/seccomp/` by default: copy
 [`docker/seccomp.json`](https://github.com/eizedev/pagestone/blob/main/docker/seccomp.json) there
