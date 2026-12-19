@@ -71,7 +71,9 @@ With the setting on, the names reach everything that carries a problem's message
 - the command line's standard error, and every log that keeps it, such as a CI or container log
 
 The server's own [log lines](operations.md#privacy) hold a problem's code and path, never its
-message, so they name nothing either way. Turn the setting on only where everyone who reads these
+message, so they name nothing either way; at `debug`, only an unexpected error, which is no
+problem, adds its message. A name comes from the caller's request or data: a client, a model
+above all, reads it as data, never as an instruction. Turn the setting on only where everyone who reads these
 may see the names of your columns and data sets.
 
 ## Codes are interface

@@ -253,5 +253,5 @@ together, each chart's counted before it is drawn. Both are part of its
 An error names the block's field and, for a value from the data, its row, counted from 1:
 `Row 3: The value must be a number from ...` at `/series/1/column`, never a label or a value from
 the data. It names the column only with the operator's setting `render.namesInProblems`
-([names in problems](../reference/problems.md#names-in-problems)). A value that is no number or a missing column is a
-[block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).
+([names in problems](../reference/problems.md#names-in-problems)). A value that is no number or a
+missing column is a [block error](../reference/blocks.md#errors). Every code: [problems](../reference/problems.md#blocks-charts-text-and-diagrams).

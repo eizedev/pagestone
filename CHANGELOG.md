@@ -9,8 +9,8 @@ All notable changes to Pagestone are listed here. The format follows
 ### Added
 
 - The operator's setting `render.namesInProblems` is off by default. With it on, a problem names
-  the columns and the data set it is about at the end of its message, such as `Column "Umsatz",
-  data set "sales".` Names only, never a value of the data. The names then also reach every
+  the columns and the data set it is about at the end of its message, such as
+  `Column "Umsatz", data set "sales".` Names only, never a value of the data. The names then also reach every
   answer, a job's status and the command line's standard error, but not the server's own log
   lines
   ([#474](https://github.com/eizedev/pagestone/issues/474)).

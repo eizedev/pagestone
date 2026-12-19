@@ -218,6 +218,14 @@ test("over stdio, render.namesInProblems names the column and the data set of a 
       report: { ...request.report, sections: [{ blocks: [{ type: "table", data: "Nm4wQe" }] }] },
     };
     const invalid = await call(session.client, "validate_report", { request: unknown });
+    const off = await stdioClient(["--output", work.dir], "modern");
+    try {
+      const unnamed = await call(off.client, "validate_report", { request });
+      assert.equal(unnamed.data?.["code"], "block-column-missing", unnamed.text);
+      assert.ok(!JSON.stringify(unnamed).includes("Nm4wQe"), unnamed.text);
+    } finally {
+      await off.close();
+    }
     const errors = invalid.data?.["errors"] as { message: string }[] | undefined;
     assert.ok(errors?.[0]?.message.endsWith(' Data set "Nm4wQe".'), JSON.stringify(invalid.data));
   } finally {

@@ -185,14 +185,14 @@ each setting, and `server.publicUrl` above.
 ## The render's settings
 
 `render.failOn` says from which level every render fails instead of printing: `critical`, the
-default, prints with warnings; `warning` fails on any warning. A request's `failOn` and the command line's `--fail-on`
-can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
+default, prints with warnings; `warning` fails on any warning. A request's `failOn` and the
+command line's `--fail-on` can only make it stricter. The [problems](problems.md#failing-on-warnings) page explains it.
 
 `render.namesInProblems` lets a problem name the columns and the data set it is about, such as
 `Column "Umsatz", data set "sales".` at the end of its message. Names only, never a value of the
 data. With it on, the names reach every answer, a job's status, and the command line's standard
-error with every log that keeps it. The server's own log lines never hold a problem's message, so
-they stay free of names. Leave the setting off when the names of your columns and data sets are
+error and every log that keeps it. The server's own log lines hold no problem's message, so they
+stay free of names. Leave the setting off when the names of your columns and data sets are
 customer data that answers, job statuses and command line logs may not hold
 ([names in problems](problems.md#names-in-problems)).
 
