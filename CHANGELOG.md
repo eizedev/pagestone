@@ -540,6 +540,12 @@ All notable changes to Pagestone are listed here. The format follows
   hinting on, it rounded bold letters to whole pixels, so bold text, such as table headers and
   totals, took more room than the engine measured and broke inside words
   ([#447](https://github.com/eizedev/pagestone/issues/447)).
+- Table and pivot headers print in proportional figures, so a hyphen in `2026-01` or
+  `api-gateway` no longer prints spaced. A pivot measures its columns by the width its text
+  prints at, with the columns of one value equally wide, and every table counts the cells'
+  padding when it shares out the width. A landscape pivot now fits twelve month headers and
+  eighteen columns of four-digit values on one line each
+  ([#447](https://github.com/eizedev/pagestone/issues/447)).
 - `pagestone-server --help` prints its usage and `--version` its version instead of starting the
   server. Any other argument stops it with exit code 2 and a hint, rather than being ignored
   ([#450](https://github.com/eizedev/pagestone/issues/450)).
