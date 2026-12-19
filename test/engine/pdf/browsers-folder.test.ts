@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -21,6 +21,7 @@ after(() => {
 });
 
 const SRC = fileURLToPath(new URL("../../../src/", import.meta.url));
+const TEST = fileURLToPath(new URL("../../", import.meta.url));
 const FOLDER_MODULE = fileURLToPath(
   new URL("../../../src/engine/pdf/chromium/browsers-folder.ts", import.meta.url),
 );
@@ -77,17 +78,18 @@ test("Playwright looks in Pagestone's own folder once the engine is loaded", () 
   assert.match(shown, /[/\\]pagestone[/\\]browsers[/\\]chromium-\d+[/\\]/);
 });
 
-test("every module that loads playwright-core chooses the folder first", () => {
-  const files = readdirSync(SRC, { recursive: true, withFileTypes: true })
+test("every module that loads playwright-core chooses the folder first, the tests' too", () => {
+  const files = [SRC, TEST]
+    .flatMap((root) => readdirSync(root, { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile() && entry.name.endsWith(".ts"))
     .map((entry) => join(entry.parentPath, entry.name));
   // a value import, not `import type`: only those load the package
   const loading = /^import (?!type )[^;]*from "playwright-core";/m;
   const users = files.filter((file) => loading.test(readFileSync(file, "utf8")));
-  assert.ok(users.length >= 2, users.join(", "));
+  assert.ok(users.length >= 4, users.join(", "));
   for (const file of users) {
     const imports = readFileSync(file, "utf8").match(/^import [^;]*;/gm) ?? [];
-    assert.match(imports[0] ?? "", /"\.\/browsers-folder\.ts"/, relative(SRC, file));
+    assert.match(imports[0] ?? "", /"(?:\.{1,2}\/)+(?:[\w-]+\/)*browsers-folder\.ts";$/, file);
   }
 });
 

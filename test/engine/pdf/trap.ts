@@ -6,6 +6,8 @@
 // The trap listens on 127.0.0.1. Chromium reaches it in two ways: directly, for an address on the
 // loopback interface, and as its proxy, for every other address. So a request to a cloud metadata
 // address or to a font host lands here too, and nothing leaves the machine even when a layer fails.
+// first, so Playwright looks in the folder Pagestone chooses (decision 0007)
+import "../../../src/engine/pdf/chromium/browsers-folder.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
