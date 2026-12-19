@@ -34,6 +34,7 @@ const LONG = { JOB_TIMEOUT_MS: 1_800_000 };
 /** The budget's counts raised far past any step, so only the measured one can bind. */
 const OPEN = {
   ...LONG,
+  REQUEST_BYTES: GIB,
   BUDGET_PAGES: 10_000_000,
   BUDGET_PRINTED_CELLS: 100_000_000,
   BUDGET_TOTAL_TEXT_ELEMENTS: 100_000_000,
@@ -78,13 +79,14 @@ const opened = (build: () => string, values: Record<string, number> = {}) =>
 const REQUEST: Record<string, Scenario> = {
   "request-64m": scenario(() => requestOfSize(63)),
   ...Object.fromEntries(
-    [128, 256, 512].map((mib) => [
+    [128, 192, 256, 512].map((mib) => [
       `request-${String(mib)}m`,
       scenario(() => requestOfSize(mib - 1), { REQUEST_BYTES: GIB }),
     ]),
   ),
   // a slot or two and the wait list of 4: the rest is refused before its body is read
   "wait-4x64m": scenario(() => requestOfSize(63), {}, undefined, 6),
+  "wait-8x64m": scenario(() => requestOfSize(63), { CONCURRENCY_WAIT_LIST: 8 }, undefined, 10),
   "wait-16x64m": scenario(() => requestOfSize(63), { CONCURRENCY_WAIT_LIST: 16 }, undefined, 18),
 };
 
@@ -92,7 +94,7 @@ const REQUEST: Record<string, Scenario> = {
 const DATA: Record<string, Scenario> = {
   "data-1m-csv": scenario(() => dataRequest(1_000_000, "csv"), LONG),
   ...Object.fromEntries(
-    [4, 8, 16, 32].map((m) => [
+    [4, 8, 12, 16, 32].map((m) => [
       `data-${String(m)}m-csv`,
       raised(() => dataRequest(m * 1_000_000, "csv")),
     ]),
@@ -109,7 +111,7 @@ const DATA: Record<string, Scenario> = {
 /** Text: bytes of long paragraphs, elements of short ones, and one block past its limit. */
 const TEXT: Record<string, Scenario> = {
   ...Object.fromEntries(
-    [2, 8, 16, 32].map((mib) => [
+    [2, 4, 8, 16].map((mib) => [
       `text-prose-${String(mib)}m`,
       opened(() => textRequest(mib * 4, 240 * KIB, "prose")),
     ]),
@@ -121,7 +123,7 @@ const TEXT: Record<string, Scenario> = {
     ]),
   ),
   ...Object.fromEntries(
-    [20, 80, 160, 320].map((k) => [
+    [20, 40, 80, 160, 320].map((k) => [
       `text-short-${String(k)}k`,
       opened(() => textRequest(k / 10, 117 * KIB, "short")),
     ]),
@@ -131,7 +133,7 @@ const TEXT: Record<string, Scenario> = {
 /** Diagrams: how many, and how large one is. */
 const DIAGRAMS: Record<string, Scenario> = {
   ...Object.fromEntries(
-    [20, 50, 100, 200].map((count) => [
+    [20, 50, 100, 150, 200].map((count) => [
       `diagrams-${String(count)}`,
       opened(() => diagramRequest(count, 50)),
     ]),
@@ -148,12 +150,13 @@ const DIAGRAMS: Record<string, Scenario> = {
 /** Printed cells and pages, of a table and of a pivot, and a pivot's columns. */
 const PRINT: Record<string, Scenario> = {
   ...Object.fromEntries(
-    [2, 3, 7.5, 10].map((times) => [
+    [2, 3, 5, 7.5].map((times) => [
       `cells-${String((times * PRINT_BUDGET.printedCells) / 1000)}k`,
       opened(() => JSON.stringify(budgetRequest(times))),
     ]),
   ),
   "pivot-20k": opened(() => pivotRequest(1500, 12)),
+  "pivot-50k": opened(() => pivotRequest(3750, 12)),
   "pivot-100k": opened(() => pivotRequest(7500, 12)),
   "pivot-wide-100": opened(() => pivotRequest(198, 100)),
 };
@@ -169,6 +172,7 @@ const PICTURES: Record<string, Scenario> = {
   ...Object.fromEntries(
     [
       [50, 7072],
+      [75, 8661],
       [100, 10_000],
     ].map(([mega = 0, side = 0]) => [
       `image-${String(mega)}mpx`,
@@ -183,7 +187,7 @@ const PICTURES: Record<string, Scenario> = {
 
 /** SVG drawings of 49,000 elements each: the drawing cost and bytes of all of them. */
 const SVG: Record<string, Scenario> = Object.fromEntries(
-  [2, 8, 32, 128].map((count) => [
+  [2, 4, 8, 16, 32].map((count) => [
     `svg-${String(count)}x49k`,
     count === 2 ? scenario(() => svgRequest(2, 49_000)) : opened(() => svgRequest(count, 49_000)),
   ]),
@@ -191,7 +195,7 @@ const SVG: Record<string, Scenario> = Object.fromEntries(
 
 /** Slots set above what the container's memory gives, each with a render of the defaults. */
 const SLOTS: Record<string, Scenario> = Object.fromEntries(
-  [2, 3, 4, 6].map((slots) => [
+  [2, 3, 4, 5, 6].map((slots) => [
     `slots-${String(slots)}`,
     scenario(() => JSON.stringify(budgetRequest()), { CONCURRENCY_SLOTS: slots }, undefined, slots),
   ]),

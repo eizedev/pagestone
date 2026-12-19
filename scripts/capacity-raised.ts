@@ -1,6 +1,6 @@
 // An image for the ceiling measurement (scripts/capacity-ceilings.ts, #237) whose fixed limits are
 // raised: those of a data set and of a request's data sets, of a text block, of a diagram and of
-// one SVG. They are no settings yet, so only a changed build can show where the engine breaks past
+// one SVG, its size included. They are no settings yet, so only a changed build can show where the engine breaks past
 // them. The image is the measured one with the numbers in its built modules replaced; the build
 // fails when a number is not where it is expected, so a moved limit is never measured unraised.
 // It is for measuring only and never published.
@@ -22,6 +22,9 @@ const RAISED: readonly (readonly [string, string, string])[] = [
   ["engine/svg/limits.js", "elements: 50_000,", "elements: 10_000_000,"],
   ["engine/svg/limits.js", "allAttributes: 100_000,", "allAttributes: 100_000_000,"],
   ["engine/svg/limits.js", "cost: 50_000,", "cost: 100_000_000,"],
+  // a flowchart of more than about 700 edges is taller than an SVG may be
+  ["engine/svg/limits.js", "size: 50_000,", "size: 10_000_000,"],
+  ["engine/svg/limits.js", "area: 100_000_000,", "area: 1_000_000_000_000,"],
 ];
 
 /** Runs inside the image's build: applies RAISED, given as JSON in RAISED, or fails. */

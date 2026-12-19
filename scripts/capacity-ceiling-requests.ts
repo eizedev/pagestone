@@ -28,18 +28,25 @@ export function requestOfSize(mib: number): string {
 /** CSV is text until a column is declared: the pivots sum `requests`. */
 const NUMBER = [{ column: "requests", type: "number" }];
 
-/** The columns of the data sets: four the pivot reads, six it does not. */
-const COLUMNS = ["region", "month", "service", "requests", "a", "b", "c", "d", "e", "f"];
+/**
+ * The columns of the data sets: four the pivot reads and 36 it does not, as in an export of which
+ * a report uses a few columns. 40 columns keep 32 million cells under the million rows a pivot
+ * reads (pivotkit-core's `rows` limit).
+ */
+const COLUMNS = [
+  ...["region", "month", "service", "requests"],
+  ...Array.from({ length: 36 }, (_, column) => `c${String(column)}`),
+];
 
-/** One row of the data sets, about 64 bytes as CSV. */
+/** One row of the data sets, about 6 bytes per cell as CSV. */
 function rowOf(row: number): (string | number)[] {
   const month = `2026-${String((row % 12) + 1).padStart(2, "0")}`;
-  const values = [101, 211, 307, 401, 503, 601, 701].map((prime) => (row * prime) % 100_000);
+  const values = Array.from({ length: 37 }, (_, column) => (row * (column * 2 + 101)) % 100_000);
   return [`Region ${String(row % 7)}`, month, `Service ${String(row % 97)}`, ...values];
 }
 
 /**
- * A request of `sets` data sets of `cells` cells each, ten columns, in CSV or JSON, each summed up
+ * A request of `sets` data sets of `cells` cells each, 40 columns, in CSV or JSON, each summed up
  * by a pivot of 7 regions by 12 months: the pivot prints 104 cells, so the data's reading costs
  * and not its printing.
  */
