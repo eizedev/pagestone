@@ -53,10 +53,11 @@ underscore between its words and parts. So `limits.budget.totalImagePixels` is
 `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`.
 
 **A relative path** in the configuration file counts from the file's folder, so the file works
-whatever folder the server or the command starts in. In an environment variable, and in the options
-of the [command line](cli.md), it counts from the working folder. This holds for every setting that
-names a file or a folder: `jobs.dir`, `templates.dir`, `webhooks.keyFiles`, `branding.logo` and
-`branding.icon`.
+whatever folder the server or the command starts in. A link to the file is not followed. So a
+file that Kubernetes mounts from a ConfigMap through a link counts from the folder of the link.
+In an environment variable, a relative path counts from the working folder. This holds for every
+setting whose Allowed column on this page names a path, such as `templates.dir`. The length limit
+of a path applies to the value as written.
 
 ## The limits of a render
 

@@ -192,8 +192,8 @@ export function readLogo(settings: Settings): Promise<Picture | undefined> {
 
 /**
  * Prints the request and writes the PDF, only once it is finished and checked, with the producer
- * and logo of the settings' branding, then says its warnings. A missing print browser is installed first only with
- * consent (browser.ts).
+ * and logo of the settings' branding, then says its warnings. A missing print browser is
+ * installed first only with consent (browser.ts).
  */
 export async function render(
   request: string,

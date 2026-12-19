@@ -2,7 +2,8 @@
 // frozen before the first render, and the output counted while it streams. The worker answers with
 // the HTML or a code, a position and the name of a variable that was missing, never with a message
 // or stack of LiquidJS, which can hold the source and a path. The host keeps that name only when
-// it is a field of the contracts (host.ts). worker.ts starts it; host.ts runs the worker and ends it at the limits.
+// it is a field of the contracts. worker.ts starts it; host.ts runs the worker and ends it at the
+// limits.
 import { parentPort, workerData } from "node:worker_threads";
 import { Liquid } from "liquidjs";
 import { TEMPLATE_FILTERS } from "./filters.ts";

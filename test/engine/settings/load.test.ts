@@ -83,3 +83,9 @@ test(
     assert.deepEqual(linesOf(layer), [`${fifo}: The file is not a regular file.`]);
   },
 );
+
+test("a relative path in the file counts from the file's folder, not the working folder", async () => {
+  const path = file("paths.json", JSON.stringify({ templates: { dir: "templates" } }));
+  const [layer] = await readSettings({}, path);
+  assert.equal(layer?.values["templates.dir"], join(dir, "templates"));
+});

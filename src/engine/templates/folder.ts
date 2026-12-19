@@ -312,9 +312,10 @@ async function tried(template: Template, name: string): Promise<void> {
 }
 
 /**
- * The built-in templates and the operator's from the folder `dir`, an absolute path; only the
- * built-in ones for "". Throws a TemplateFolderError for the first problem: a folder that cannot
- * be used, a template that is not well-formed or over a limit, or one with a built-in one's name.
+ * The built-in templates and the operator's from the folder `dir`, absolute or from the working
+ * folder; only the built-in ones for "". Throws a TemplateFolderError for the first problem: a
+ * folder that cannot be used, a template that is not well-formed or over a limit, or one with a
+ * built-in one's name.
  */
 export async function readTemplateFolder(dir: string): Promise<Catalogue> {
   const builtin = builtinTemplates();

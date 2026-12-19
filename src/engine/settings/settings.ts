@@ -123,7 +123,7 @@ const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
 
 /** The operator's own templates (docs/concepts/templates.md#your-own-templates). */
 export interface TemplateSettings {
-  /** The folder of the operator's templates, absolute; empty for none. */
+  /** The folder of the operator's templates, made absolute by the check; empty for none. */
   readonly dir: string;
   /**
    * The built-in templates and those of `dir`, once loadSettings (templates.ts) has read them;
@@ -282,8 +282,9 @@ export function chromiumOptionsOf(
 }
 
 /**
- * The options of renderPdf that the settings fill, the branding among them. Throws a TypeError for settings whose
- * templates.dir loadSettings has not read: a render would quietly offer only the built-in templates.
+ * The options of renderPdf that the settings fill, the branding among them. Throws a TypeError
+ * for settings whose templates.dir loadSettings has not read: a render would quietly offer only
+ * the built-in templates.
  */
 export function renderOptionsOf(
   settings: Settings,

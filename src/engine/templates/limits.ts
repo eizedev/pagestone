@@ -101,8 +101,9 @@ export function positionText(position: TemplatePosition | undefined): string {
 /**
  * A template render that failed. The message is Pagestone's own text with the code's meaning and,
  * where known, the template file and position. It holds no value from the data, no text of
- * LiquidJS and no path of the machine; a missing field's name is kept apart, as `field`. A crash of the worker keeps the worker's error as `cause`,
- * for the operator's log; it never goes into an answer.
+ * LiquidJS and no path of the machine; a missing field's name is kept apart, as `field`. A crash
+ * of the worker keeps the worker's error as `cause`, for the operator's log; it never goes into an
+ * answer.
  */
 export class TemplateError extends Error {
   readonly code: TemplateErrorCode;

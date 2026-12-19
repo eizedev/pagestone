@@ -3,10 +3,9 @@
 // every problem of every source is collected, so one start lists all of them. A relative path
 // counts from the folder of the configuration file that holds it, and from the working folder in
 // a variable (resolvedPaths). resolveSettings then lays the sources over the defaults in the order
-// given: a later source wins. Nothing
-// reaches renderPdf that it would refuse later with a RangeError, which a caller could only be
-// told as an internal error.
-import { delimiter, dirname, resolve } from "node:path";
+// given: a later source wins. Nothing reaches renderPdf that it would refuse later with a
+// RangeError, which a caller could only be told as an internal error.
+import { delimiter, resolve } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
@@ -287,15 +286,20 @@ function namesIn(prefix: string): string[] {
 }
 
 /**
- * The settings of a parsed configuration file, at the path `source`, which problems name and a
- * relative path in the file counts from (resolvedPaths). Its keys nest as the
+ * The settings of a parsed configuration file, named `source` in problems. A relative path in it
+ * counts from `base`, the file's folder, or the working folder without one (resolvedPaths). Its
+ * keys nest as the
  * setting's key does (`{ "limits": { "budget": { "pages": 200 } } }`), one name per level, as its
  * schema (schema.ts) describes it: a name with a dot is refused, so a file has one shape. A
  * `$schema` at the top is for editors and is left alone. Each value must be a JSON number in its
  * setting's range, a host or a word a string, a yes or no a JSON boolean, a line of text a string or,
  * where `none` switches it off, null. Reading and parsing the file is load.ts's.
  */
-export function settingsFromObject(object: unknown, source: string): SettingsLayer {
+export function settingsFromObject(
+  object: unknown,
+  source: string,
+  base: string = process.cwd(),
+): SettingsLayer {
   const values: Record<string, SettingValue> = {};
   const problems: SettingsProblem[] = [];
   const walk = (node: Record<string, unknown>, prefix: string) => {
@@ -322,7 +326,7 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
   };
   if (isPlainObject(object)) walk(object, "");
   else problems.push({ source, message: `${shown(object)} is not an object of settings.` });
-  return { values: resolvedPaths(values, dirname(resolve(source))), problems };
+  return { values: resolvedPaths(values, base), problems };
 }
 
 /**

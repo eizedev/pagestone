@@ -20,7 +20,8 @@ test("a relative path in the file counts from the file's folder", () => {
       webhooks: { keyFiles: ["keys/a.pem", "/srv/keys/b.pem"] },
       branding: { logo: "logo.png", icon: "./icon.png" },
     },
-    join(FOLDER, "pagestone.json"),
+    "pagestone.json",
+    FOLDER,
   );
   assert.deepEqual(file.problems, []);
   const settings = settingsOf(file);
@@ -50,10 +51,10 @@ test("a relative path in a variable counts from the working folder", () => {
 });
 
 test("a variable wins over the file with its own folder, and a logo switched off stays off", () => {
-  const file = settingsFromObject({ branding: { logo: "logo.png" } }, join(FOLDER, "c.json"));
+  const file = settingsFromObject({ branding: { logo: "logo.png" } }, "c.json", FOLDER);
   const env = settingsFromEnvironment({ PAGESTONE_BRANDING_LOGO: "other.png" });
   assert.equal(settingsOf(file, env).branding.logo, resolve("other.png"));
-  const off = settingsFromObject({ branding: { logo: null } }, join(FOLDER, "c.json"));
+  const off = settingsFromObject({ branding: { logo: null } }, "c.json", FOLDER);
   assert.equal(settingsOf(off).branding.logo, null);
 });
 
