@@ -39,7 +39,9 @@ function quotedField(text: string, cursor: Cursor, delimiter: string): string {
   for (;;) {
     const close = text.indexOf(QUOTE, from);
     if (close === -1) {
-      throw dataError("syntax", "A quote that opens a value is never closed.", { line: openLine });
+      throw dataError("data-syntax", "A quote that opens a value is never closed.", {
+        line: openLine,
+      });
     }
     cursor.line += countLineBreaks(text, from, close);
     value += text.slice(from, close);
@@ -51,7 +53,7 @@ function quotedField(text: string, cursor: Cursor, delimiter: string): string {
     cursor.at = close + 1;
     const next = text[cursor.at];
     if (next !== undefined && next !== delimiter && !isBreak(next)) {
-      throw dataError("syntax", "Text follows the closing quote of a value.", {
+      throw dataError("data-syntax", "Text follows the closing quote of a value.", {
         line: cursor.line,
       });
     }
@@ -66,7 +68,7 @@ function plainField(text: string, cursor: Cursor, delimiter: string): string {
   const value = text.slice(cursor.at, end);
   if (value.includes(QUOTE)) {
     throw dataError(
-      "syntax",
+      "data-syntax",
       "A value without quotes holds a quote; enclose it in quotes and double the quote.",
       {
         line: cursor.line,

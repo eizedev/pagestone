@@ -123,7 +123,7 @@ for (const era of Object.keys(ERAS) as Era[]) {
     test("names no option of the command line for a data set without content", async () => {
       const empty = { ...REQUEST, data: [{ name: "services", format: "json" }] };
       const result = await call(client(), "render_report", { request: empty });
-      assert.equal(result.data?.["code"], "content");
+      assert.equal(result.data?.["code"], "data-content");
       assert.doesNotMatch(JSON.stringify(result), /--data/);
     });
   });

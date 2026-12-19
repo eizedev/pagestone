@@ -44,7 +44,7 @@ suite("a failed step", () => {
     const failed = inIsolatedPage(browser, {}, "printing", () => {
       throw new StepFailed(new Error("Protocol error (Page.printToPDF): Printing failed"));
     });
-    await rejectsWith(failed, "crash");
+    await rejectsWith(failed, "print-crash");
   });
 
   test("is a navigation when the page left", async () => {
@@ -52,6 +52,6 @@ suite("a failed step", () => {
       await plain.goto("data:text/html,away");
       throw new StepFailed(new Error("failed"));
     });
-    await rejectsWith(failed, "navigation");
+    await rejectsWith(failed, "print-navigation");
   });
 });

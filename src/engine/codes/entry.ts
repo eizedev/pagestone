@@ -7,7 +7,7 @@
  * How bad a code is; a render without any is `ok`. `warning`: the PDF prints, but something looks
  * poor or differs from the request. `critical`: no PDF, because of the request or its data, or a
  * limit stops it: exit code 1 or 2 or 3, or a 4xx answer. `fault`: no PDF, because Pagestone itself failed
- * or the host does not let it work: exit code 4 or 5, or a 5xx answer.
+ * or the host does not let it work: exit code 4 or 5, or a 5xx answer. Each entry names its own.
  */
 export type CodeLevel = "warning" | "critical" | "fault";
 
@@ -37,26 +37,53 @@ export interface CodeEntry {
   readonly example?: string;
   /** The docs page that explains more, relative to docs/, such as `concepts/printing.md#the-sandbox`. */
   readonly see?: string;
+  /** The command line's exit code for it; none where the command line never ends with it. */
+  readonly exit?: number;
+  /** The HTTP status of the REST server's answer with it; none where no answer carries it. */
+  readonly status?: number;
 }
+
+/** How a program answers with a code: the command line's exit code and the HTTP status. */
+export type CodeAnswer = Pick<CodeEntry, "exit" | "status">;
 
 /** The fields of an entry its area does not give. */
 type Given = Omit<CodeEntry, "area">;
 
-/** An entry of `level`, with an example or a page to see where one helps. */
+/** An entry of `level`, with an example, a page to see or its own answer where one is needed. */
 export const entry = (
   level: CodeLevel,
   meaning: string,
   action: string,
-  more: Pick<CodeEntry, "example" | "see"> = {},
+  more: Pick<CodeEntry, "example" | "see" | "exit" | "status"> = {},
 ): Given => ({ level, meaning, action, ...more });
 
-/** The entries of one area, each with its area and `see` unless it names a page of its own. */
+/**
+ * The answer of the engine's codes, by whose problem it is: a request that cannot be rendered as
+ * sent exits with 1 and answers 422, a print engine that failed on its own exits with 4 and
+ * answers 503 (errors.ts gives each code its cause, and a test checks it against the level).
+ */
+export const ENGINE_ANSWERS: Readonly<Partial<Record<CodeLevel, CodeAnswer>>> = {
+  critical: { exit: 1, status: 422 },
+  fault: { exit: 4, status: 503 },
+};
+
+/** Whether an entry names its own answer. */
+const owns = (given: Given) => given.exit !== undefined || given.status !== undefined;
+
+/**
+ * The entries of one area, each with its area and `see` unless it names a page of its own, and
+ * the answer `answers` gives its level unless it names an exit code or a status of its own.
+ */
 export function inArea<T extends Record<string, Given>>(
   area: CodeArea,
   see: string,
   entries: T,
+  answers: Readonly<Partial<Record<CodeLevel, CodeAnswer>>> = {},
 ): { readonly [K in keyof T]: CodeEntry } {
   return Object.fromEntries(
-    Object.entries(entries).map(([code, given]) => [code, Object.freeze({ see, ...given, area })]),
+    Object.entries(entries).map(([code, given]) => [
+      code,
+      Object.freeze({ see, ...(owns(given) ? {} : answers[given.level]), ...given, area }),
+    ]),
   ) as { readonly [K in keyof T]: CodeEntry };
 }

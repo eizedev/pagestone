@@ -22,7 +22,7 @@ function refuse(type: ColumnType, place: DataErrorPlace): never {
     datetime: "a date and time such as 2026-12-31T23:59:00, with an optional offset",
   };
   throw dataError(
-    "value",
+    "data-value",
     `The column is declared as ${type}; a value is not ${forms[type]}.`,
     place,
   );
@@ -40,7 +40,7 @@ export function exactNumber(value: number, notZero: boolean, place: DataErrorPla
     (value === 0 && notZero)
   ) {
     throw dataError(
-      "value",
+      "data-value",
       "A number is too large or too small to keep exact; send it as text.",
       place,
     );

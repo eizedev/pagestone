@@ -66,7 +66,7 @@ suite("warnings", () => {
     assert.equal(critical.code, EXIT_CODES.ok);
     const wrong = await pagestone(["validate", "--fail-on", "error"], { stdin: ZERO_PIE });
     assert.equal(wrong.code, EXIT_CODES.usage);
-    assert.match(wrong.stderr, /--fail-on takes critical or warning\. \(usage\)/);
+    assert.match(wrong.stderr, /--fail-on takes critical or warning\. \(usage-error\)/);
   });
 
   test("the operator's render.failOn cannot be loosened by --fail-on critical", async () => {
@@ -121,6 +121,20 @@ suite("explain", () => {
     assert.equal(entry["code"], "pie-all-zero");
     assert.equal(entry["level"], "warning");
     assert.equal(entry["docs"], ENTRY);
+  });
+
+  test("names the exit code and the HTTP status an error leads to", async () => {
+    const text = await pagestone(["explain", "data-value"]);
+    assert.equal(text.stdout.toString().split("\n")[1], "Exit code 1, HTTP status 422.");
+    const json = await pagestone(["explain", "browser-sandbox", "--json"]);
+    const entry = JSON.parse(json.stdout.toString()) as Record<string, unknown>;
+    assert.deepEqual([entry["exit"], entry["status"]], [4, 503]);
+    // a code only the REST server answers with has no exit code, and one of the command line no status
+    const rest = await pagestone(["explain", "request-media-type"]);
+    assert.equal(rest.stdout.toString().split("\n")[1], "HTTP status 415.");
+    const cli = await pagestone(["explain", "usage-error", "--json"]);
+    const own = JSON.parse(cli.stdout.toString()) as Record<string, unknown>;
+    assert.deepEqual([own["exit"], own["status"]], [2, undefined]);
   });
 
   test("a name that is no code fails with code-unknown and the nearest codes", async () => {

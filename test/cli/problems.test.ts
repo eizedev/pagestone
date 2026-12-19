@@ -9,7 +9,9 @@ import { displayName } from "../../src/cli/name.ts";
 import { EXIT_CODES, problemOf } from "../../src/cli/problems.ts";
 import {
   BrandingError,
+  CODES,
   PdfEngineError,
+  type PdfEngineErrorCode,
   ReportTooLargeError,
   resolveBranding,
   TemplateError,
@@ -37,7 +39,7 @@ suite("problemOf", () => {
         docs: "https://pagestone.dev/reference/problems/#template-unknown",
       },
     });
-    assert.equal(problemOf(new PdfEngineError("launch", "x")).exit, EXIT_CODES.engine);
+    assert.equal(problemOf(new PdfEngineError("browser-launch", "x")).exit, EXIT_CODES.engine);
   });
 
   test("a report over its print budget is the input's problem, with the setting, limit and count", () => {
@@ -51,7 +53,7 @@ suite("problemOf", () => {
     const error = Object.assign(new Error("EACCES: open '/home/user/secret'"), { code: "EACCES" });
     const { exit, problem } = problemOf(error);
     assert.equal(exit, EXIT_CODES.internal);
-    assert.equal(problem.code, "internal");
+    assert.equal(problem.code, "internal-error");
     assert.doesNotMatch(JSON.stringify(problem), /secret|EACCES|at /);
   });
 
@@ -62,14 +64,14 @@ suite("problemOf", () => {
     });
     const internal = problemOf(new Error("x"), own).problem;
     assert.match(internal.hint ?? "", /\(--version\)\. Ask the reports team\.$/);
-    const launch = problemOf(new PdfEngineError("launch", "x"), own).problem;
-    assert.equal(launch.docs, "https://docs.example/concepts/printing/");
-    const sandbox = problemOf(new PdfEngineError("sandbox", "x"), own);
+    const launch = new PdfEngineError("browser-launch", "x");
+    assert.equal(problemOf(launch, own).problem.docs, "https://docs.example/concepts/printing/");
+    const sandbox = problemOf(new PdfEngineError("browser-sandbox", "x"), own);
     assert.equal(sandbox.exit, EXIT_CODES.engine);
     assert.equal(sandbox.problem.docs, "https://docs.example/concepts/printing/#the-sandbox");
     const none = resolveBranding({ support: null, docsUrl: null });
     assert.match(problemOf(new Error("x"), none).problem.hint ?? "", /\(--version\)\.$/);
-    assert.equal(problemOf(new PdfEngineError("launch", "x"), none).problem.docs, undefined);
+    assert.equal(problemOf(launch, none).problem.docs, undefined);
   });
 
   test("a branding setting that cannot be used is wrong usage that names its variable", () => {
@@ -77,6 +79,16 @@ suite("problemOf", () => {
     assert.equal(exit, EXIT_CODES.usage);
     assert.equal(problem.code, "branding-invalid");
     assert.match(problem.hint ?? "", /PAGESTONE_BRANDING_DOCS_URL/);
+  });
+});
+
+suite("the exit code of a code", () => {
+  test("each print engine's code exits as its entry says: 1 for the document, 4 for the engine", () => {
+    for (const [code, entry] of Object.entries(CODES).filter(([, e]) => e.area === "printing")) {
+      const { exit } = problemOf(new PdfEngineError(code as PdfEngineErrorCode, "x"));
+      assert.equal(exit, entry.exit, code);
+      assert.equal(exit, entry.level === "fault" ? EXIT_CODES.engine : EXIT_CODES.input, code);
+    }
   });
 });
 
@@ -102,5 +114,5 @@ test("render refuses to write a PDF to a terminal", async () => {
   const code = await runCli(["render", "--json"], io);
   assert.equal(code, EXIT_CODES.usage);
   assert.equal(stdout.text(), "");
-  assert.equal((JSON.parse(stderr.text()) as { code: string }).code, "usage");
+  assert.equal((JSON.parse(stderr.text()) as { code: string }).code, "usage-error");
 });

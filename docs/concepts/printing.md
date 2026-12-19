@@ -35,7 +35,7 @@ On Linux, Chromium needs one of two ways to set up its sandbox: unprivileged use
 its `setuid` helper `chrome-sandbox`. It uses user namespaces where it can, and the helper only
 where it cannot. Where it can use neither, it does not start ("No usable sandbox!", which
 Playwright reports as "Chromium sandboxing failed!"), and the engine fails with the code
-`sandbox`. The headless shell of an npm install brings no helper; the
+`browser-sandbox`. The headless shell of an npm install brings no helper; the
 [container image](../getting-started/host.md#a-host-without-user-namespaces) does. User
 namespaces must be allowed in each of these places:
 
@@ -54,10 +54,10 @@ namespaces must be allowed in each of these places:
 test a host before the first report. Running Chromium without its sandbox is not an option
 ([decision 0008](../decisions/0008-sandbox-levels.md)).
 
-An installed browser that does not start for another reason fails with the code `launch`. On
+An installed browser that does not start for another reason fails with the code `browser-launch`. On
 Linux, that is often a missing system library: the message names it, and its link goes to
 [the list of libraries](../reference/cli.md#libraries-on-linux). A start that takes longer than
-`limits.browserStartMs` fails with `launch` too
+`limits.browserStartMs` fails with `browser-launch` too
 ([the time limit](index.md#the-time-limit-of-a-render)).
 
 Chromium gets only a short list of environment variables: those for its fonts, `SystemRoot` on
@@ -119,7 +119,7 @@ before Pagestone prints:
 
 | Level | Prints with | Refuses |
 | --- | --- | --- |
-| `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces` and every value of the `setuid` helper: the browser fails to start with the code `sandbox`, and the message names the setting |
+| `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces` and every value of the `setuid` helper: the browser fails to start with the code `browser-sandbox`, and the message names the setting |
 | `setuid` | every value, also the `setuid` helper without the seccomp-bpf filter | nothing: Chromium itself refuses to start without a sandbox |
 
 `full` refuses only layers it has read. Where they cannot be read (`unknown`), it prints, and warns
@@ -156,8 +156,8 @@ catches something the others miss:
 | Every request but `data:` is aborted | images, fonts, style sheets and frames from any address, and the request of a meta refresh |
 | A content security policy | everything from anywhere but `data:`, before a request starts; a second policy in the document loosens nothing |
 | A meta refresh fails the job | a document that would replace itself with another page, or with a blank one |
-| A declarative shadow root, a frame, an object or an embed fails the job with `markup` | a document inside the document, whose links the link check below would not see |
-| SVG animation fails the job with `markup` | an animation that sets a link's target after the link check |
+| A declarative shadow root, a frame, an object or an embed fails the job with `print-markup` | a document inside the document, whose links the link check below would not see |
+| SVG animation fails the job with `print-markup` | an animation that sets a link's target after the link check |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
 | Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images. A `mailto` link may carry only the fields `subject`, `body`, `cc` and `bcc` | links to `javascript:`, `file:` and other targets, and mail links with other fields, such as an attachment; the link text stays |
 
@@ -176,7 +176,7 @@ external fonts, scripts and a meta refresh. None of them reaches the network or 
 Every PDF is checked before it leaves Pagestone, whichever interface asked for it. A future Chromium
 may write things into a PDF that the print page cannot see. The check reads every object of the PDF,
 including objects inside compressed object streams and objects nothing refers to. The job fails with
-the error `refused` when the PDF holds:
+the error `pdf-refused` when the PDF holds:
 
 - JavaScript, an open action or an automatic action, on the document, a page or a link
 - an attachment, a file specification or a portfolio
@@ -187,7 +187,7 @@ the error `refused` when the PDF holds:
 - a `mailto` link with a field other than `subject`, `body`, `cc` and `bcc`, such as an attachment
 - a base address for links, or a name tree other than the named places of the document
 
-A PDF the check cannot read fails the job with the error `unreadable`: a malformed or encrypted
+A PDF the check cannot read fails the job with the error `pdf-unreadable`: a malformed or encrypted
 PDF, or one with an object of a later generation. So does a PDF with an object or cross-reference
 stream in a filter other than `FlateDecode`, or with an object stream whose table of objects does
 not match its content. A PDF over one of these limits fails the same way:
@@ -259,15 +259,15 @@ bold text to whole pixels, and that text would break where the engine measured t
   gets a fresh browser context, which is closed when the job ends, even when it fails.
 - When a render runs out of [time](index.md#the-time-limit-of-a-render), its context closes at once,
   even in the middle of printing. Loading a document into the print page has a limit of its own, 30
-  seconds, and fails with `timeout`. Starting Chromium may take 30 seconds too, and fails with
-  `launch` after that.
+  seconds, and fails with `print-timeout`. Starting Chromium may take 30 seconds too, and fails with
+  `browser-launch` after that.
 - When Chromium does not start, the jobs of the next second fail at once with the same error,
-  `browser-missing`, `launch` or [`sandbox`](#the-sandbox), without starting it again. The wait doubles with each
+  `browser-missing`, `browser-launch` or [`browser-sandbox`](#the-sandbox), without starting it again. The wait doubles with each
   failure in a row, up to a minute, so a host that was fixed, such as one where the browser was
   installed, prints again within a minute. A browser the start check refused stays refused: jobs
-  fail with `unsafe` until the process restarts.
+  fail with `browser-unsafe` until the process restarts.
 - After 100 jobs, a fresh browser takes over, and the old one closes when its last job ends.
-- When the page or the browser crashes, or Chromium fails to print, the job fails with `crash`. A
+- When the page or the browser crashes, or Chromium fails to print, the job fails with `print-crash`. A
   crashed page costs only its job, and the shared browser prints on; after a crashed browser, the
   next job gets a fresh one.
 - Each browser keeps its profile and its own temporary files in a folder of its own in the system's

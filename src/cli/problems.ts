@@ -6,7 +6,7 @@
 import {
   BRANDING_VARIABLES,
   BrandingError,
-  BrandingFileError,
+  codeEntry,
   DEFAULT_BRANDING,
   describeError,
   withCodeDocs,
@@ -61,30 +61,38 @@ export interface Problem {
   readonly warnings?: readonly RenderWarning[];
 }
 
-/** A failure of the command line itself, with its exit code. */
+const EXITS: ReadonlySet<number> = new Set(Object.values(EXIT_CODES));
+
+/**
+ * The exit code of `code`, as its entry in the catalogue of codes names it: the one place a code's
+ * exit code is set (docs/versioning.md keeps it). A code without one is a bug here: internal.
+ */
+function exitOf(code: Code): ExitCode {
+  const exit = codeEntry(code)?.exit;
+  return exit !== undefined && EXITS.has(exit) ? (exit as ExitCode) : EXIT_CODES.internal;
+}
+
+/** A failure of the command line itself, with its code's exit code. */
 export class CliError extends Error {
   readonly exit: ExitCode;
   readonly problem: Problem;
 
-  constructor(exit: ExitCode, problem: Problem) {
+  constructor(problem: Problem) {
     super(problem.message);
     this.name = "CliError";
-    this.exit = exit;
+    this.exit = exitOf(problem.code);
     this.problem = problem;
   }
 }
 
 /** A usage error, with the hint to read the help. */
 export function usageError(message: string, hint: string): CliError {
-  return new CliError(EXIT_CODES.usage, { code: "usage", message, hint });
+  return new CliError({ code: "usage-error", message, hint });
 }
 
 /** A file that cannot be read, written or is refused. */
 export function fileError(code: Code, message: string, hint?: string): CliError {
-  return new CliError(
-    EXIT_CODES.file,
-    hint === undefined ? { code, message } : { code, message, hint },
-  );
+  return new CliError(hint === undefined ? { code, message } : { code, message, hint });
 }
 
 /**
@@ -107,20 +115,18 @@ function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; pro
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];
     const hint = `Correct branding.${error.setting} (${variable}), or leave it unset for the default.`;
-    // a file the setting names that cannot be read is a file problem, as any other file's
-    const exit = error instanceof BrandingFileError ? EXIT_CODES.file : EXIT_CODES.usage;
-    return { exit, problem: { code: error.code, message: error.message, hint } };
+    return {
+      exit: exitOf(error.code),
+      problem: { code: error.code, message: error.message, hint },
+    };
   }
-  const described = describeError(error, branding);
-  if (described !== undefined) {
-    const { cause, ...problem } = described;
-    return { exit: cause === "engine" ? EXIT_CODES.engine : EXIT_CODES.input, problem };
-  }
+  const problem = describeError(error, branding);
+  if (problem !== undefined) return { exit: exitOf(problem.code), problem };
   const kind = error instanceof Error ? error.name : typeof error;
   return {
     exit: EXIT_CODES.internal,
     problem: {
-      code: "internal",
+      code: "internal-error",
       message: `An unexpected error (${kind}) stopped the command.`,
       hint: [
         "This is a bug. Report it with the command you ran and the version (--version).",

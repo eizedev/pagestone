@@ -39,7 +39,7 @@ sandbox leaves nothing between caller content and the host.
 
 - Chromium never prints without a sandbox. `--no-sandbox` and the other switches that turn it off
   stay refused, at every level.
-- `browser.sandbox` is `full` by default: the browser fails to start with the code `sandbox` when
+- `browser.sandbox` is `full` by default: the browser fails to start with the code `browser-sandbox` when
   its layers are read to lack user namespaces or the filter. Layers that cannot be read are not
   refused, and show as `unknown`, with a warning that `full` could not check them.
 - `setuid` lets the browser print with its `setuid` helper and without the filter. It refuses no

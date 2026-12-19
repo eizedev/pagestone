@@ -295,7 +295,7 @@ jobs:
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, and no-new-privileges keeps
         # the setuid helper from gaining rights, so Chromium cannot sandbox itself and Pagestone
-        # exits with 4, the code `sandbox`: the profile is what lets it start
+        # exits with 4, the code `browser-sandbox`: the profile is what lets it start
         run: |
           status=0
           docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \

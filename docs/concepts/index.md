@@ -57,7 +57,7 @@ fails then. A browser page left running that way counts as stuck. Its browser ta
 and closes once its other renders ended, and the next render starts a fresh browser. Such work
 usually ends when its browser closes. Until it does, the REST server's `/readyz` answers 503: the
 process holds work it cannot end, and a restart frees it. Starting the browser has a limit of its
-own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `launch`,
+own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `browser-launch`,
 and a later render starts a fresh browser. `/readyz` answers 503 too while such a start goes on.
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while

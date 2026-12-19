@@ -98,17 +98,17 @@ suite("currency", () => {
   });
 
   test("never taken from the locale: a currency format without a code is refused", () => {
-    refuses(() => numberFormat(swiss, { style: "currency" }), "currency");
+    refuses(() => numberFormat(swiss, { style: "currency" }), "currency-invalid");
   });
 
   test("only an ISO 4217 code the locale data knows, in capitals", () => {
-    refuses(() => numberFormat(swiss, { style: "currency", currency: "XYZ" }), "currency");
-    refuses(() => numberFormat(swiss, { style: "currency", currency: "chf" }), "currency");
-    refuses(() => numberFormat(swiss, { style: "currency", currency: "EURO" }), "currency");
+    refuses(() => numberFormat(swiss, { style: "currency", currency: "XYZ" }), "currency-invalid");
+    refuses(() => numberFormat(swiss, { style: "currency", currency: "chf" }), "currency-invalid");
+    refuses(() => numberFormat(swiss, { style: "currency", currency: "EURO" }), "currency-invalid");
   });
 
   test("a code without the currency style is refused, not ignored", () => {
-    refuses(() => numberFormat(swiss, { currency: "CHF" }), "format");
+    refuses(() => numberFormat(swiss, { currency: "CHF" }), "format-invalid");
   });
 });
 
@@ -125,15 +125,27 @@ suite("refused formats", () => {
   ];
   for (const text of formats) {
     test(text, () => {
-      refuses(() => numberFormat(british, JSON.parse(text) as NumberFormatSpec), "format");
+      refuses(() => numberFormat(british, JSON.parse(text) as NumberFormatSpec), "format-invalid");
     });
   }
 
   test("date formats", () => {
-    refuses(() => wallTimeFormat(british, JSON.parse('{ "show": "week" }') as object), "format");
-    refuses(() => wallTimeFormat(british, JSON.parse('{ "style": "full" }') as object), "format");
-    refuses(() => instantFormat(british, JSON.parse('{ "seconds": 1 }') as object), "format");
-    refuses(() => wallTimeFormat(british, JSON.parse('{ "styles": "long" }') as object), "format");
+    refuses(
+      () => wallTimeFormat(british, JSON.parse('{ "show": "week" }') as object),
+      "format-invalid",
+    );
+    refuses(
+      () => wallTimeFormat(british, JSON.parse('{ "style": "full" }') as object),
+      "format-invalid",
+    );
+    refuses(
+      () => instantFormat(british, JSON.parse('{ "seconds": 1 }') as object),
+      "format-invalid",
+    );
+    refuses(
+      () => wallTimeFormat(british, JSON.parse('{ "styles": "long" }') as object),
+      "format-invalid",
+    );
   });
 });
 
