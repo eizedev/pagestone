@@ -54,13 +54,15 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
 # the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
 # commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
-# names no address of its own, so nothing names pagestone.dev as its home: site_url is only the path
-# /docs/, which llms.txt needs, so the links of llms.txt and the pages' Markdown files are relative
-# and hold under a path prefix of a proxy too. The pages carry no link preview tags
-# (overrides/main.html), their canonical links are taken out, and the sitemap and robots.txt, which
-# need the site's address and mean nothing under /docs/, are left out.
+# names no address of its own, so nothing names pagestone.dev as its home. llms.txt needs a site_url,
+# and Zensical takes only a full address, so the build gets the placeholder http://docs.invalid/docs/,
+# a name reserved never to resolve. Afterwards each link to it in llms.txt and the pages' Markdown
+# files becomes relative to its file, so the links hold under a path prefix of a proxy too. The pages
+# carry no link preview tags (overrides/main.html adds them only for an https:// site_url), their
+# canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
+# mean nothing under /docs/, are left out.
 FROM base AS docs
-ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
+ARG BRAND_COMMIT=3d07cfc4efe22b31d04cbabe02fd52b446bd349e
 WORKDIR /src
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends python3 python3-venv \
@@ -80,11 +82,18 @@ COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN sh scripts/docs-assets.sh \
-  && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
-    -e '/^edit_uri = /d' zensical.toml \
+  && sed -i -e 's|^site_url = .*|site_url = "http://docs.invalid/docs/"|' -e '/^repo_url = /d' \
+    -e '/^repo_name = /d' -e '/^edit_uri = /d' zensical.toml \
   && /tmp/zensical/bin/zensical build --strict --clean \
   && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
-  && rm site/sitemap.xml site/robots.txt
+  && rm site/sitemap.xml site/robots.txt \
+  && find site \( -name '*.md' -o -name 'llms*.txt' \) | while read -r file; do \
+    up=$(dirname "$file" | sed -e 's|^site||' -e 's|/[^/]*|../|g'); \
+    sed -i "s|http://docs.invalid/docs/|$up|g" "$file"; \
+  done \
+  && if grep -rlE 'docs\.invalid|\]\(<>\)' site; then \
+    echo 'the placeholder site_url or an empty link is left in these files' >&2; exit 1; \
+  fi
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
