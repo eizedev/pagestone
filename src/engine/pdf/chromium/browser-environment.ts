@@ -7,8 +7,8 @@
 
 /**
  * The variables Chromium takes from the environment of Node.js, each where it is set. Measured: the
- * headless shell starts and prints with none of them on macOS, and the golden tests print the same
- * pages with this list on Linux. Locale and time zone variables stay out: Pagestone resolves a
+ * headless shell starts and prints with none of them on macOS, and the golden tests pass with this
+ * list on Linux. Locale and time zone variables stay out: Pagestone resolves a
  * report's locale and time zone itself, never from the machine (docs/concepts/locale.md).
  */
 const INHERITED = [

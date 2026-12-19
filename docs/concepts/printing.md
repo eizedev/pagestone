@@ -54,8 +54,8 @@ Chromium gets only a short list of environment variables: those for its fonts, `
 Windows, and a temporary folder of its own.
 [`browser-environment.ts`](https://github.com/eizedev/pagestone/blob/main/src/engine/pdf/chromium/browser-environment.ts)
 lists them with the reason for each. So configuration and secrets passed by environment stay with
-Pagestone, and a variable such as `CHROME_DEVEL_SANDBOX` or `LD_PRELOAD` does not change how
-Chromium starts or what it loads.
+Pagestone, and no variable that names a library, a hook, a sandbox helper or a proxy reaches
+Chromium, such as `CHROME_DEVEL_SANDBOX` or `LD_PRELOAD`.
 
 ## The print page
 
