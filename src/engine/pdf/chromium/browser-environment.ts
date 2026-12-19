@@ -9,7 +9,9 @@
  * The variables Chromium takes from the environment of Node.js, each where it is set. Measured: the
  * headless shell starts and prints with none of them on macOS, and the golden tests pass with this
  * list on Linux. Locale and time zone variables stay out: Pagestone resolves a
- * report's locale and time zone itself, never from the machine (docs/concepts/locale.md).
+ * report's locale and time zone itself, never from the machine (docs/concepts/locale.md). Chromium
+ * still reads the system's zone; the drawing page, the one page that runs script, sets its own
+ * (mermaid-page.ts).
  */
 const INHERITED = [
   // fontconfig finds its cache and the user's fonts and font configuration from the home folder,

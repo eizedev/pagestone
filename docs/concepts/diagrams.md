@@ -39,10 +39,12 @@ A diagram takes the report's design, and its source has limits:
 - An image or a style from an address fails the block. Nothing is fetched. So does a backslash in
   a style, which could spell an address.
 - The same source gives the same image. Ids are counted, and where Mermaid draws at random, such as
-  the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart draws no line at
-  today's date unless it asks for one with `todayMarker`, which then changes from day to day. A
-  task whose start or end Mermaid cannot work out from its dates or other tasks starts or ends
-  today, and changes too.
+  the ids of a git diagram's commits, it draws from a fixed seed. A Gantt chart's dates are wall
+  clock: they are drawn in UTC, whatever the machine's time zone, so a chart over a change to summer
+  time shows each hour as written. A Gantt chart draws no line at today's date unless it asks for
+  one with `todayMarker`, which then changes from day to day. A task whose start or end Mermaid
+  cannot work out from its dates or other tasks starts or ends today, and changes too. Today is the
+  date in UTC.
 
 ## The design
 
