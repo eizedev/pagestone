@@ -71,17 +71,25 @@ function distance(a: string, b: string): number {
   return row[b.length] ?? 0;
 }
 
-/** The codes nearest to `given`, at most `most`, nearest first, within a third of its length. */
+/** The fewest characters of a name that count as the start of a code, so "c" lists no codes. */
+const SHORTEST_PREFIX = 3;
+
+/**
+ * The codes nearest to `given`, at most `most`: first those that start with it, such as
+ * `chart-labels-skipped` for `chart-labels`, then the rest by the edits from it, within a third of
+ * its length.
+ */
 export function nearestCodes(given: string, most = 3): Code[] {
+  const codes = Object.keys(CODES) as Code[];
+  const starting =
+    given.length < SHORTEST_PREFIX ? [] : codes.filter((code) => code.startsWith(given));
   const within = Math.max(2, Math.ceil(given.length / 3));
-  return (
-    (Object.keys(CODES) as Code[])
-      // a length that differs by more than `within` needs more edits: no distance to measure
-      .filter((code) => Math.abs(code.length - given.length) <= within)
-      .map((code) => ({ code, edits: distance(given, code) }))
-      .filter(({ edits }) => edits <= within)
-      .sort((a, b) => a.edits - b.edits || (a.code < b.code ? -1 : 1))
-      .slice(0, most)
-      .map(({ code }) => code)
-  );
+  const near = codes
+    // a length that differs by more than `within` needs more edits: no distance to measure
+    .filter((code) => Math.abs(code.length - given.length) <= within)
+    .map((code) => ({ code, edits: distance(given, code) }))
+    .filter(({ edits }) => edits <= within)
+    .sort((a, b) => a.edits - b.edits || (a.code < b.code ? -1 : 1))
+    .map(({ code }) => code);
+  return [...new Set([...starting.sort(), ...near])].slice(0, most);
 }

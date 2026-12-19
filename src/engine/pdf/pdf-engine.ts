@@ -14,7 +14,7 @@ export type PdfEngineErrorCode =
   /** The document tried to leave the print page, for example with a meta refresh. */
   | "navigation"
   /** The document holds markup the print page refuses, such as a declarative shadow root. */
-  | "content"
+  | "markup"
   /** The document took longer than its limit to load in the print page. */
   | "timeout"
   /** The page or the browser crashed during the job, or the print failed. */
