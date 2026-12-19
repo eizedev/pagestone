@@ -154,7 +154,9 @@ it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
 
 The workflow also renders pictures at and past the image budgets; the limits page has those numbers
 ([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
-hand, or add the label `capacity` to a pull request, to measure again.
+hand, or add the label `capacity` to a pull request, to measure again. Run by hand with the set
+`ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours
+([#237](https://github.com/eizedev/pagestone/issues/237)).
 
 ### The defaults and their reasons
 

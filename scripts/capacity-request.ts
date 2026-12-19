@@ -32,12 +32,12 @@ export function budgetRequest(times = 1): object {
 }
 
 /**
- * A render request of `charts` heatmaps, each at the limit of one chart: a square of
- * `CHART_LIMITS.values` cells with labels asked for, which print only where every one fits. One
- * fills `PRINT_BUDGET.chartValues`; more need it raised.
+ * A render request of `charts` heatmaps, each a square of `values` cells, by default the limit of
+ * one chart, with labels asked for, which print only where every one fits. One at the limit fills
+ * `PRINT_BUDGET.chartValues`; more need it raised.
  */
-export function chartRequest(charts = 1): object {
-  const side = Math.floor(Math.sqrt(CHART_LIMITS.values));
+export function chartRequest(charts = 1, values = CHART_LIMITS.values): object {
+  const side = Math.floor(Math.sqrt(values));
   const lines = ["x,y,value"];
   for (let cell = 0; cell < side * side; cell += 1) {
     lines.push(

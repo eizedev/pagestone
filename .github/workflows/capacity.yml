@@ -1,7 +1,8 @@
 # The capacity measurement (#33, #277, #299, #181): the REST server in its container image, limited
 # by cgroups to 1 CPU / 1 GiB and to 2 CPUs / 2 GiB, with one render at the print budget's defaults,
 # ten requests at once, charts at their limit with the health answer timed meanwhile, and pictures
-# at the image budgets (scripts/capacity.ts). The results are in the job summary and an artifact of
+# at the image budgets (scripts/capacity.ts). The set "ceilings" grows each limit in steps until
+# the engine breaks instead (scripts/capacity-ceilings.ts, #237); it takes a few hours. The results are in the job summary and an artifact of
 # the run; docs/reference/operations.md#capacity has those the defaults were taken from. It never
 # runs by itself and is no part of CI's required check "done": start it by hand (workflow_dispatch),
 # or on a pull request by adding the label "capacity". A later push starts no run; remove the label
@@ -12,8 +13,16 @@ on:
   workflow_dispatch:
     inputs:
       runs:
-        description: How often each scenario runs
+        description: How often each scenario runs (ceilings, 3 runs, take about 2 to 3 hours)
         default: "3"
+      set:
+        description: The scenarios, those of the defaults or the ceilings of the limits (#237)
+        type: choice
+        options: [defaults, ceilings]
+        default: defaults
+      only:
+        description: Only these scenarios of the set, comma-separated (empty for all)
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -21,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: capacity-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
+  group: capacity-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}-${{ inputs.set }}-${{ inputs.only }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +44,8 @@ jobs:
           - { cpus: "2", memory: 2g }
     # cgroup v2 on a kernel that has memory.peak
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # the ceilings render reports far past the defaults, some of them for minutes
+    timeout-minutes: ${{ inputs.set == 'ceilings' && 330 || 60 }}
     name: measure (${{ matrix.size.cpus }} CPU, ${{ matrix.size.memory }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,9 +70,11 @@ jobs:
           RUNS: ${{ inputs.runs || '3' }}
           CPUS: ${{ matrix.size.cpus }}
           MEMORY: ${{ matrix.size.memory }}
-        run: node scripts/capacity.ts --cpus "$CPUS" --memory "$MEMORY" --runs "$RUNS" --out "$RUNNER_TEMP/capacity"
+          SET: ${{ inputs.set || 'defaults' }}
+          ONLY: ${{ inputs.only }}
+        run: node scripts/capacity.ts --cpus "$CPUS" --memory "$MEMORY" --runs "$RUNS" --set "$SET" --only "$ONLY" --out "$RUNNER_TEMP/capacity"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: capacity-${{ matrix.size.cpus }}cpu-${{ matrix.size.memory }}
+          name: capacity-${{ inputs.set || 'defaults' }}-${{ matrix.size.cpus }}cpu-${{ matrix.size.memory }}
           path: ${{ runner.temp }}/capacity
