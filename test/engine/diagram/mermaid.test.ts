@@ -1,57 +1,20 @@
 // Mermaid diagrams drawn in Chromium: the image a block becomes, hostile diagram text, the limits
-// and the errors. Every browser sends its traffic to the trap, so a request that got through would
-// show there, and nothing leaves the machine.
+// and the errors, drawn through the trap (drawing.ts). Every kind of diagram: kinds.test.ts.
 import assert from "node:assert/strict";
-import { after, before, suite, test } from "node:test";
+import { suite, test } from "node:test";
 import {
   createChromiumEngine,
   DiagramError,
   PdfEngineError,
   renderDiagramBlock,
-  type ChromiumEngine,
-  type DiagramBlock,
-  type DiagramBlockOptions,
   type DiagramErrorCode,
   type MermaidRenderer,
 } from "../../../src/engine/index.ts";
-import { launchInto, startTrap, testEngine, trappedBrowser, type Trap } from "../pdf/trap.ts";
+import { launchInto, trappedBrowser } from "../pdf/trap.ts";
+import { drawing, mermaid, PATH, svgOf } from "./drawing.ts";
 
-let trap: Trap;
-let engine: ChromiumEngine;
-
-before(async () => {
-  trap = await startTrap();
-  engine = testEngine({ launch: launchInto(trap) });
-});
-after(async () => {
-  await engine.close();
-  await trap.close();
-});
-
-const mermaid = (content: string): DiagramBlock => ({
-  type: "diagram",
-  format: "mermaid",
-  content,
-});
-const PATH = "/sections/0/blocks/2";
-
-/** The block's image, checked to reach nothing on the way. */
-async function draw(content: string, options: DiagramBlockOptions = {}): Promise<string> {
-  const before = { requests: trap.requests.length, connections: trap.connections() };
-  try {
-    return await renderDiagramBlock(engine, mermaid(content), { path: PATH, ...options });
-  } finally {
-    assert.deepEqual(trap.requests.slice(before.requests), []);
-    assert.equal(trap.connections(), before.connections);
-  }
-}
-
-/** The SVG inside an image a block became. */
-function svgOf(image: string): string {
-  const data = /^<img src="data:image\/svg\+xml;base64,([^"]+)" alt="[^"]*">$/.exec(image)?.[1];
-  assert.ok(data, "an <img> with a data: SVG");
-  return Buffer.from(data, "base64").toString("utf8");
-}
+const diagrams = drawing();
+const draw = diagrams.draw;
 
 /** Whether `promise` rejects with a DiagramError of `code` at the block's path. */
 async function failsWith(promise: Promise<unknown>, code: DiagramErrorCode): Promise<DiagramError> {
@@ -75,31 +38,14 @@ suite("a diagram becomes an image", () => {
     assert.match(svg, /font-size:\s*12\.6\d*px/);
   });
 
-  test("the common kinds of diagram draw without HTML", async () => {
-    const kinds = [
-      "sequenceDiagram\n  Alice->>Bob: Hello",
-      "classDiagram\n  class Order\n  Order : +total()",
-      "stateDiagram-v2\n  [*] --> Open\n  Open --> Closed",
-      "erDiagram\n  CUSTOMER ||--o{ ORDER : places",
-      "gantt\n  dateFormat YYYY-MM-DD\n  section A\n  Task :a1, 2026-01-01, 3d",
-      'pie\n  "Up" : 99\n  "Down" : 1',
-      "mindmap\n  root\n    A\n    B",
-      "timeline\n  2025 : Start\n  2026 : Release",
-    ];
-    for (const kind of kinds) assert.match(svgOf(await draw(kind)), /^<svg /);
-  });
-
-  test("the same diagram gives the same image", async () => {
-    const source = "flowchart TD\n  A --> B\n  B --> C";
-    assert.equal(await draw(source), await draw(source));
-  });
-
   test("the image shows in the print page, where JavaScript is off", async () => {
     const image = await draw("flowchart LR\n  A --> B");
-    const pdf = await engine.print(`<!doctype html><html lang=en><title>T</title>${image}`);
+    const pdf = await diagrams.engine.print(
+      `<!doctype html><html lang=en><title>T</title>${image}`,
+    );
     assert.equal(Buffer.from(pdf.subarray(0, 5)).toString("latin1"), "%PDF-");
     // the same document in a page that, like the print page, runs no script of its own
-    const browser = await trappedBrowser(trap);
+    const browser = await trappedBrowser(diagrams.trap);
     try {
       const page = await browser.newPage({ javaScriptEnabled: false });
       await page.setContent(image);
@@ -188,7 +134,7 @@ suite("hostile diagram text", () => {
   }
 
   test("an external image or style in the diagram fails the block and reaches nothing", async () => {
-    const outside = `${trap.origin}/x.png`;
+    const outside = `${diagrams.trap.origin}/x.png`;
     for (const source of [
       `flowchart TD\n  A@{ img: "${outside}", label: "x" } --> B`,
       `flowchart TD\n  A --> B\n  style A fill:url(${outside})`,
@@ -280,7 +226,7 @@ suite("errors", () => {
   });
 
   test("a closed engine draws nothing", async () => {
-    const closed = createChromiumEngine({ launch: launchInto(trap) });
+    const closed = createChromiumEngine({ launch: launchInto(diagrams.trap) });
     await closed.close();
     await assert.rejects(renderDiagramBlock(closed, mermaid("flowchart TD\n  A --> B")), {
       name: "PdfEngineError",
