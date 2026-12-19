@@ -218,6 +218,9 @@ All notable changes to Pagestone are listed here. The format follows
   The Compose file keeps the PDFs of jobs and the requests that wait in the volume `jobs`, mounted
   as `jobs.dir` at the image's `/var/lib/pagestone/jobs`, rather than in the memory of `/tmp`
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
+- A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
+  from the command line, the REST service and an MCP client, and a quick start in the README
+  ([#448](https://github.com/eizedev/pagestone/issues/448)).
 - An example manifest for [Kubernetes](https://pagestone.dev/getting-started/kubernetes/),
   `docker/kubernetes.example.yaml`, with a page that explains it. It runs the REST server under the
   restricted Pod Security Standard, with the image's seccomp profile and probes. `/tmp` and the
@@ -509,6 +512,14 @@ All notable changes to Pagestone are listed here. The format follows
   padding when it shares out the width. A landscape pivot now fits twelve month headers and
   eighteen columns of four-digit values on one line each
   ([#447](https://github.com/eizedev/pagestone/issues/447)).
+- The same diagram gives the same image. Class, requirement, git and architecture diagrams drew
+  differently on each render, and the ids of a git diagram's commits, which print as labels,
+  changed each time. A Gantt chart draws its line at today's date only where it asks for one with
+  `todayMarker`. Journey diagrams draw instead of failing with `diagram-content`
+  ([#438](https://github.com/eizedev/pagestone/issues/438)).
+- A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
+  page colour left the margins white, with the header and the page number on white
+  ([#445](https://github.com/eizedev/pagestone/issues/445)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead

@@ -2,16 +2,11 @@
 // own, and sequence diagrams print their text in the body size, as flowcharts do.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { after, before, suite, test } from "node:test";
+import { suite, test } from "node:test";
 import { DIAGRAM_LIMITS } from "../../../src/engine/diagram/limits.ts";
 import { diagramTheme } from "../../../src/engine/diagram/theme.ts";
-import {
-  createChromiumEngine,
-  renderDiagramBlock,
-  type ChromiumEngine,
-} from "../../../src/engine/index.ts";
 import { mermaidConfig } from "../../../src/engine/pdf/chromium/mermaid-config.ts";
-import { launchInto, startTrap, type Trap } from "../pdf/trap.ts";
+import { drawing, svgOf as svgInImage } from "./drawing.ts";
 
 /** A font family setting in Mermaid's config type, with the key of the section that holds it. */
 interface FontFamilySetting {
@@ -69,28 +64,10 @@ suite("the font family settings", () => {
 });
 
 suite("a drawn diagram", () => {
-  let trap: Trap;
-  let engine: ChromiumEngine;
-  before(async () => {
-    trap = await startTrap();
-    engine = createChromiumEngine({ launch: launchInto(trap) });
-  });
-  after(async () => {
-    await engine.close();
-    await trap.close();
-  });
+  const { draw } = drawing();
 
   /** The SVG a Mermaid source becomes. */
-  async function svgOf(content: string): Promise<string> {
-    const image = await renderDiagramBlock(
-      engine,
-      { type: "diagram", format: "mermaid", content },
-      { path: "/sections/0/blocks/0" },
-    );
-    const data = /base64,([^"]+)"/.exec(image)?.[1];
-    assert.ok(data, "an <img> with a data: SVG");
-    return Buffer.from(data, "base64").toString("utf8");
-  }
+  const svgOf = async (content: string): Promise<string> => svgInImage(await draw(content));
 
   test("prints in the design's font, also when its directive names another", async () => {
     const c4 = 'C4Context\n  Person(a, "Customer")\n  System(b, "Shop")\n  Rel(a, b, "Uses")';
