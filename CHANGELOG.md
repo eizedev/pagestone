@@ -536,6 +536,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A server without `jobs.dir` that was killed, such as by an out-of-memory kill, left its jobs'
+  folder with their PDFs in the system's temporary folder. The next server on the host now removes
+  the folders of servers that no longer run, as the browsers' folders already were. The folder is
+  named `report-jobs-<host>-<process id>-<random>`.
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
   ([#466](https://github.com/eizedev/pagestone/issues/466)).

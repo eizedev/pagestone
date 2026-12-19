@@ -23,10 +23,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { after, before, test } from "node:test";
 import type { Browser } from "playwright-core";
 import {
-  folderStart,
+  folderStart as startOf,
   removeLeftFolders,
-} from "../../../src/engine/pdf/chromium/browser-folders.ts";
+} from "../../../src/engine/util/process-folders.ts";
 import { launchInto, rejectsWith, startTrap, testEngine, type Trap } from "./trap.ts";
+
+/** The start of the names of a host's browser folders. */
+const folderStart = (host?: string) => startOf("print-browser", host);
 
 // before any browser starts: os.tmpdir() reads TMPDIR on every call
 const temp = mkdtempSync(join(tmpdir(), "pagestone-browser-folders-"));
@@ -265,7 +268,7 @@ test("a folder that may be in use, or is not the engine's, stays", async () => {
   const removed = folderOf(await endedProcess());
   mkdirSync(join(removed, "profile"), { recursive: true });
 
-  await removeLeftFolders();
+  await removeLeftFolders("print-browser");
   const left = readdirSync(temp).filter((name) => !before.includes(name));
   assert.ok(!left.includes(removed.slice(temp.length + 1)));
   assert.equal(left.length, kept.length + 3);

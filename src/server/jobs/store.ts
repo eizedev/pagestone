@@ -4,24 +4,15 @@
 // waiting requests take no memory (#315). Nothing outlives the process: the server empties the
 // folder at its start and its stop, as the jobs of another process are gone anyway, and their
 // owners could not be checked. Without jobs.dir each process makes a folder of its own, so two
-// servers on one machine never empty each other's. The store knows no owners and no limits:
-// jobs.ts checks both.
+// servers on one machine never empty each other's, and removes the folders of servers that were
+// killed (engine/util/process-folders.ts). The store knows no owners and no limits: jobs.ts checks
+// both.
 import { createReadStream } from "node:fs";
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import type { RenderRequest, RenderWarning } from "../../engine/index.ts";
+import { createProcessFolder, removeLeftFolders } from "../../engine/util/process-folders.ts";
 import type { Sent } from "../body.ts";
 import type { Problem } from "../problem.ts";
 
@@ -151,8 +142,9 @@ export class FolderStore implements JobStore {
    */
   static async open(dir?: string): Promise<FolderStore> {
     if (dir === undefined) {
-      // mkdtemp makes the folder with mode 0700
-      return new FolderStore(await mkdtemp(join(tmpdir(), "report-jobs-")), true);
+      // the folders of servers that were killed hold their PDFs and waiting requests
+      await removeLeftFolders("report-jobs");
+      return new FolderStore(await createProcessFolder("report-jobs"), true);
     }
     const made = await mkdir(dir, { recursive: true, mode: 0o700 });
     // the mode a umask may have narrowed or widened, on the folder it made only
