@@ -42,6 +42,13 @@ export type BrandingSetting = keyof Branding;
 /** The most characters of a setting: a name is one short line, a link or a file path longer. */
 export const BRANDING_LIMITS = Object.freeze({ name: 64, line: 200, address: 2000 });
 
+/**
+ * The command, on every installation (decision 0002). A hint that says what to type names it, not
+ * the display name, which may be no command at all, such as "Acme Reports". The command line also
+ * uses it as its display name without a setting.
+ */
+export const COMMAND = "pagestone";
+
 /** The name without a setting, which the producer and the User-Agent follow. */
 const DEFAULT_NAME = "Pagestone";
 

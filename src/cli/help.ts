@@ -20,7 +20,7 @@ Commands:
 
 Options:
   -h, --help          Show this help, or a command's with "{command} <command> --help".
-  --version           Show the version.
+  --version           Show the version and whether the print browser is installed.
 
 Exit codes: 0 done, 1 the request cannot be rendered as sent, 2 wrong usage or a wrong
 setting, 3 a file cannot be read or written, 4 the print browser cannot be installed or
@@ -37,6 +37,9 @@ const CONFIG_OPTION = `  --config <file>     The configuration file with the ope
                       file PAGESTONE_CONFIG names, if any. A variable such as
                       PAGESTONE_LIMITS_BUDGET_PAGES wins over the file.`;
 
+const AUTO_INSTALL_OPTION = `  --auto-install      Install a missing print browser without asking, as the setting
+                      browser.autoInstall does.`;
+
 const DATA_OPTIONS = `  --data <name>=<file>
                       The content of the data set <name> that the request names
                       without content. Once per data set.
@@ -49,10 +52,14 @@ const RENDER = `Usage: {name} render [request] [options]
 
 Prints a render request to a PDF. ${REQUEST}
 
+Without the print browser, it asks in a terminal whether to install it, and elsewhere
+says how to install it; with --auto-install or browser.autoInstall, it installs it.
+
 Options:
   -o, --output <file> Write the PDF to this file. Without it, or with "-", the PDF goes
                       to standard output, unless that is a terminal.
 ${DATA_OPTIONS}
+${AUTO_INSTALL_OPTION}
 ${CONFIG_OPTION}
 ${JSON_WARNINGS_OPTION}
   -h, --help          Show this help.
@@ -95,13 +102,16 @@ const INSTALL_BROWSER = `Usage: {name} install-browser [options]
 
 Installs the print browser once: Chrome Headless Shell of the Playwright version {name}
 uses. It first lists the files, from where and to where; files installed already are not
-downloaded again. It shows the size of each download as it starts, and at the end starts
-the browser once with its sandbox. Nothing else in {name} downloads anything.
+downloaded again. It shows the size of each download as it starts, removes the builds
+no installed version uses any more, and at the end starts the browser once with its
+sandbox. Without this command, only a yes in the terminal or browser.autoInstall
+installs it.
 
 Options:
   --dry-run           Only list the files, from where and to where; download nothing.
-  --check             Download nothing: start the installed browser once and say whether
-                      it starts with its sandbox.
+  --check             Download nothing: show the build, its folder and whether it is
+                      installed, then start it once and say whether it starts with its
+                      sandbox.
 ${JSON_OPTION}
   -h, --help          Show this help.`;
 
@@ -131,6 +141,9 @@ The server runs until the client closes standard input.
 Options:
   -o, --output <folder>
                       The folder the PDFs go into. It must exist. Required.
+  --auto-install      Install a missing print browser before serving, as the setting
+                      browser.autoInstall does. Without either, a render without it
+                      fails and says how to install it.
 ${CONFIG_OPTION}
 ${JSON_OPTION}
   -h, --help          Show this help.`;

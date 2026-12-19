@@ -229,6 +229,8 @@ characters.
 | `event` | When |
 | --- | --- |
 | `info` with `msg` `started` | The server listens: `url`, `logLevel`, `logFormat` (the format `auto` chose), `logAddress`. `auth` says how callers sign in: `none`, `tokens`, `oidc` or `tokens+oidc` ([tokens](tokens.md), [without sign-in](rest-api.md#running-without-sign-in)). Then `docs`: `served`, `off` or `none` ([the docs](rest-api.md#the-docs)), `webhooks`: `on` or `off` ([webhooks](webhooks.md)), its [capacity](#capacity): `slots`, `slotsFrom` and `waitList`, and `echarts` and `mermaid`: the versions of the two libraries the package carries in `dist/vendor/`, which `npm ls` and `npm audit` do not see |
+| `browser_install` | At the start, at `info`, at every `log.level` but `off`: the print browser is missing or outdated and the server installs it, as `browser.autoInstall` says (`build`, `folder`) ([the print browser](cli.md#the-print-browser)) |
+| `browser_installed` | At `info`, at every `log.level` but `off`: the install finished (`build`, and `removed`: the older builds removed from Pagestone's own folder, comma-separated). The browser starts next. Renders that came during the install wait for it, within their time limit |
 | `info` with `msg` `ready: ...` | The browser started and passed its check: `/readyz` now answers ready; with issuers but no static token, once an issuer's keys are read too |
 | `info` with `msg` `not ready: ...` | A stop began: `/readyz` now answers 503, and the server finishes the requests it has |
 | `info` with `msg` `stopped` | The server stopped after the running requests ended (`ms`): after `SIGTERM` or `SIGINT`, or after an `error` line that says why it stops |
@@ -241,7 +243,7 @@ characters.
 | `webhook` | An attempt to deliver a job's [webhook](webhooks.md#deliveries): `jobId`, `host`, `attempt`, `state` (`delivered`, `pending` when it will be tried again, or `failed`), `outcome`, the receiver's `status` where it answered, and `reason` and `code` where it did not deliver. `info` when delivered, `warn` otherwise. The line names the webhook's host and nothing else of its address |
 | `connections_full` | At `warn`: the server holds [`server.maxConnections`](rest-api.md#connections) connections and closed new ones without an answer (`dropped`, how many since the last such line). The first comes at once, then at most one a minute while more are closed |
 | `refused` | A request that reached no route: a target that is no path or holds a token in its address (`warn`), or, at `debug` only, a path or method nobody serves |
-| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `launch` or `sandbox`. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
+| `error` | The server does not start or stops, with `code` where the error has one, such as `settings-invalid`, `branding-invalid`, `browser-missing`, `browser-install`, `launch` or `sandbox`. A `browser-missing` line names the folder the server looked in and lists the ways to install the browser. Or an unexpected error of a request, also one that broke its answer off: its class as `error`, and its message as `detail` only at `debug` |
 
 The health probes `/healthz` and `/readyz` write no line.
 

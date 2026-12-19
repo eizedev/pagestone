@@ -16,6 +16,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   docs: "PAGESTONE_DOCS_",
   webhooks: "PAGESTONE_WEBHOOKS_",
   render: "PAGESTONE_RENDER_",
+  browser: "PAGESTONE_BROWSER_",
 });
 
 /**

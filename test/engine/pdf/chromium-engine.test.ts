@@ -1,5 +1,7 @@
 // The Chromium engine's life: one shared browser, a fresh one after a number of jobs, the check
 // that refuses a browser without its sandbox or with a background service on, and close.
+// first, so Playwright looks in the folder Pagestone chooses (decision 0007)
+import "../../../src/engine/pdf/chromium/browsers-folder.ts";
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

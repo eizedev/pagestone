@@ -30,14 +30,15 @@ import {
   writeStream,
   type Root,
 } from "./files.ts";
+import { canAsk, ensureBrowser } from "./browser.ts";
 import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
 
 /** The streams and environment a command works with: the process's, or a test's. */
 export interface Io {
-  readonly stdin: AsyncIterable<Uint8Array | string>;
+  readonly stdin: AsyncIterable<Uint8Array | string> & { readonly isTTY?: boolean };
   readonly stdout: NodeJS.WritableStream & { readonly isTTY?: boolean };
-  readonly stderr: NodeJS.WritableStream;
+  readonly stderr: NodeJS.WritableStream & { readonly isTTY?: boolean };
   readonly env: NodeJS.ProcessEnv;
 }
 
@@ -93,6 +94,8 @@ function optionsOf(settings: Settings, flags: DataFlags) {
 
 export interface RenderFlags extends DataFlags {
   readonly output: string | undefined;
+  /** browser.autoInstall or --auto-install: install a missing print browser without asking. */
+  readonly autoInstall: boolean;
 }
 
 /** The data set name and the file of each --data, each name once. */
@@ -167,13 +170,14 @@ export function readLogo(branding: Branding, settings: Settings): Promise<Pictur
 
 /**
  * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
- * producer and logo, then says its warnings.
+ * producer and logo, then says its warnings. A missing print browser is installed first only with
+ * consent (browser.ts).
  */
 export async function render(
   request: string,
   flags: RenderFlags,
   io: Io,
-  { branding, settings }: { branding: Branding; settings: Settings },
+  { branding, settings, name }: { branding: Branding; settings: Settings; name: string },
 ): Promise<ExitCode> {
   const output = flags.output === "-" ? undefined : flags.output;
   if (output === undefined && io.stdout.isTTY === true) {
@@ -188,6 +192,7 @@ export async function render(
   const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
+  await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });
   const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   let pdf: Uint8Array;
   let warnings: readonly RenderWarning[] = [];

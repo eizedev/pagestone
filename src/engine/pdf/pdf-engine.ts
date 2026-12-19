@@ -5,7 +5,9 @@
 
 /** What went wrong in a PDF engine. */
 export type PdfEngineErrorCode =
-  /** The browser did not start, for example because it is not installed. */
+  /** The browser this version needs is not installed: missing, or only an older build is there. */
+  | "browser-missing"
+  /** The browser is installed, but did not start. */
   | "launch"
   /** The browser did not start because the host does not let it set up its sandbox. */
   | "sandbox"

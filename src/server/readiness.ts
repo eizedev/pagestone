@@ -10,6 +10,7 @@
 // makes a listening server ready, is here too.
 
 import { describeError } from "../engine/index.ts";
+import { installProblem } from "./browser.ts";
 import type { Routes } from "./routes.ts";
 
 /** What readiness depends on, as the server keeps it. */
@@ -51,13 +52,15 @@ export function notReadyBecause(state: Readonly<ReadyState>): string | undefined
 }
 
 /**
- * The browser's start on a listening server: ready once it passed its check, or the server stopped
- * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
+ * The browser's start on a listening server, after `prepare` made sure it is installed
+ * (browser.ts): ready once it passed its check, or the server stopped and the reason why. A stop
+ * asked for while it starts ends that start, with no failure to report.
  */
 export function startBrowser(
   { engine, log, branding }: Routes,
   ready: ReadyState,
   stop: () => Promise<void>,
+  prepare: () => Promise<void> = () => Promise.resolve(),
 ): { ready: Promise<void>; close: () => Promise<void> } {
   let stopping = false;
   const close = () => {
@@ -66,7 +69,11 @@ export function startBrowser(
     ready.stopping = true;
     return stop();
   };
-  const started = engine.start().then(
+  const started = prepare().then(async () => {
+    // a stop asked for during an install starts no browser
+    if (!stopping) await engine.start();
+  });
+  const settled = started.then(
     () => {
       // a browser that started while the server stops makes it ready no more
       if (stopping) return;
@@ -75,7 +82,7 @@ export function startBrowser(
     },
     async (error: unknown) => {
       if (stopping) return;
-      const problem = describeError(error, branding);
+      const problem = installProblem(error) ?? describeError(error, branding);
       const msg = problem?.message ?? "The browser did not start.";
       log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
       // the reason the browser did not start, even if the stop fails as well
@@ -83,5 +90,5 @@ export function startBrowser(
       throw new Error(msg, { cause: error });
     },
   );
-  return { ready: started, close };
+  return { ready: settled, close };
 }

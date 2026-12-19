@@ -3,6 +3,8 @@
 // docs/concepts/printing.md lists them with what each stops, and AGENTS.md ("Rendering rules")
 // holds the rule. Each function below names the layer it builds; the request block, the navigation
 // watch and the clean-up are in isolated-page.ts, shared with the page that draws diagrams.
+// first: it chooses the folder of the browser before Playwright reads it
+import "./browsers-folder.ts";
 import { errors, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
 import { MAILTO_FIELDS } from "../mailto.ts";
 import { PdfEngineError } from "../pdf-engine.ts";

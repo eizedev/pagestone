@@ -81,9 +81,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 - `src/engine/pdf/` - the `PdfEngine` interface and its Chromium implementation in `chromium/`: the
   launch with its sandbox and background-service check, the print page, the page that draws Mermaid
   diagrams and the shared browser ([printing](docs/concepts/printing.md),
-  [diagrams](docs/concepts/diagrams.md)). `finish/` checks every finished PDF and sets its
-  metadata, with pdf-lib; `finished-engine.ts` wraps each engine in it, so no PDF leaves without the
-  check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
+  [diagrams](docs/concepts/diagrams.md)). It also holds the print browser's folder and its
+  install. `finish/` checks every finished PDF and sets its metadata, with pdf-lib;
+  `finished-engine.ts` wraps each engine in it, so no PDF leaves without the check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
   `src/engine/diagram/` holds the diagram block and its limits; `src/engine/svg/` the one check of
   every SVG, charts included, with its limits and drawing cost ([SVG check](docs/concepts/svg.md)).
 - `src/engine/templates/` - the template pipeline: the operator's templates by name (`catalogue.ts`)
@@ -92,9 +92,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   ([templates](docs/concepts/templates.md)). `src/engine/fonts/` names the bundled font files once
   (`faces.ts`): the templates embed them, and the chart metrics are measured from them.
 - `src/cli/` - the command line: `bin.ts` is the program behind `bin.pagestone`, `index.ts` parses
-  the arguments, `files.ts` reads files only under the root folder, and `browser.ts` installs the
-  print browser, the one download, only when asked
-  ([command line](docs/reference/cli.md)). `src/engine/render.ts` is the path from a validated
+  the arguments, `files.ts` reads files only under the root folder, and `browser.ts` asks for the
+  print browser, the one download, and installs it only with consent
+  ([decision 0007](docs/decisions/0007-browser-consent.md)). `src/engine/render.ts` is the path from a validated
   request to a PDF that every interface takes, and `src/engine/errors.ts` what its errors tell.
 - `src/engine/schema/` - the JSON Schemas, built in TypeScript, with the validation that returns
   every error with its path and a hint. `npm run schemas` writes them into `docs/schemas/`, where

@@ -52,10 +52,18 @@ suite("help and usage", () => {
     assert.match(result.stderr, /^pagestone: /);
   });
 
-  test("--version prints the package's version", async () => {
+  test("--version prints the package's version, then the print browser's build and state", async () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
     const result = await pagestone(["--version"]);
-    assert.equal(result.stdout.toString(), `${manifest.version}\n`);
+    const [version, browser] = result.stdout.toString().split("\n");
+    assert.equal(version, manifest.version);
+    assert.match(
+      browser ?? "",
+      /^Print browser: Chrome Headless Shell [\d.]+ \(build \d+\), installed$/,
+    );
+    const env = { PLAYWRIGHT_BROWSERS_PATH: "/nonexistent/browsers" };
+    const missing = (await pagestone(["--version"], { env })).stdout.toString();
+    assert.match(missing, /\(build \d+\), not installed\n$/);
   });
 });
 

@@ -71,6 +71,16 @@ export function scratch(): { dir: string; remove: () => void } {
 }
 
 /** A valid request with one table that shows the data set `services`, given without content. */
+// every host variable Playwright reads points at a closed port, and no proxy is inherited
+export const CLOSED = {
+  PLAYWRIGHT_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  PLAYWRIGHT_CHROMIUM_DOWNLOAD_HOST: "http://127.0.0.1:9",
+  HTTPS_PROXY: "",
+  HTTP_PROXY: "",
+  https_proxy: "",
+  http_proxy: "",
+};
+
 export const REQUEST = {
   schemaVersion: 1,
   report: {
@@ -105,12 +115,14 @@ export function problem(stderr: string): {
 
 /**
  * Whether `text` names Pagestone apart from what stays on every installation (decision 0002): the
- * command to type, `pagestone` followed by one of its commands or `--help`, and the names of the
- * PAGESTONE_ variables. A leaked site address such as pagestone.dev still counts.
+ * command to type, `pagestone` followed by one of its commands or `--help`, the names of the
+ * PAGESTONE_ variables, and the print browser's own folder, named after the command (decision
+ * 0007). A leaked site address such as pagestone.dev still counts.
  */
 export const namesPagestone = (text: string) =>
   /pagestone/i.test(
     text
       .replace(/\bpagestone(?= (?:render|validate|install-browser|--help|<command>)(?![\w-]))/g, "")
+      .replace(/[/\\]pagestone[/\\]browsers\b/g, "")
       .replace(/\bPAGESTONE_[A-Z_]+\b/g, ""),
   );
