@@ -190,7 +190,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     "reference/mcp.md#the-start-page",
   ),
   ...(["headersTimeoutMs", "requestTimeoutMs"] as const).map((name) =>
-    setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS, TIMEOUT_BOUND),
+    setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS),
   ),
   setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),

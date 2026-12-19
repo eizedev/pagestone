@@ -239,14 +239,12 @@
           "type": "integer",
           "description": "The setting server.headersTimeoutMs; the environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over it.",
           "minimum": 1,
-          "maximum": 2147483647,
           "default": 15000
         },
         "requestTimeoutMs": {
           "type": "integer",
           "description": "The setting server.requestTimeoutMs; the environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over it.",
           "minimum": 1,
-          "maximum": 2147483647,
           "default": 120000
         },
         "maxConnections": {

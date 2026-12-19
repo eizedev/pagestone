@@ -45,17 +45,14 @@ export function connectionsProblem(settings: ServerSettings): string | undefined
 
 /**
  * Caps the connections `server` holds at `settings.maxConnections`: Node closes a connection past
- * it at once, without an answer. The log says so at `warn`, at most once a minute, with how many
- * it closed since its last line, so a flood of them does not flood the log.
+ * it at once, without an answer. The log says so at `warn` at the first one, then once a minute
+ * while more come, with how many it closed since its last line, so a flood does not flood the log.
  */
 function capConnections(server: Server, settings: ServerSettings, log: Log): void {
   server.maxConnections = settings.maxConnections;
   let dropped = 0;
-  let quietUntil = 0;
-  server.on("drop", () => {
-    dropped += 1;
-    const now = Date.now();
-    if (now < quietUntil) return;
+  let quiet: NodeJS.Timeout | undefined;
+  const write = () => {
     log.write(
       "warn",
       "connections_full",
@@ -63,7 +60,17 @@ function capConnections(server: Server, settings: ServerSettings, log: Log): voi
       { dropped },
     );
     dropped = 0;
-    quietUntil = now + DROP_LINE_EVERY_MS;
+  };
+  const summarize = () => {
+    quiet = undefined;
+    if (dropped > 0) write();
+  };
+  server.on("drop", () => {
+    dropped += 1;
+    if (quiet !== undefined) return;
+    write();
+    // a timer that keeps nothing alive: a stopping server writes no last line
+    quiet = setTimeout(summarize, DROP_LINE_EVERY_MS).unref();
   });
 }
 

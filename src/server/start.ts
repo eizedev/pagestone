@@ -7,8 +7,9 @@
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them
-// (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts. From the moment its settings are read, everything it says goes through its
-// log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
+// (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts.
+// From the moment its settings are read, everything it says goes through its log (log.ts): the
+// problems of a wrong setting come first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import { isIP } from "node:net";
 import {

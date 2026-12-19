@@ -120,8 +120,9 @@ request slowly, or open many connections, until the server runs out of sockets o
 | `server.requestTimeoutMs` | 120 s | The whole request, body included, must arrive within it. At this default, the largest body `limits.requestBytes` allows, 64 MiB, needs about 4.5 Mbit/s. |
 | `server.maxConnections` | 1024 | The server holds at most this many connections at once. It closes a new one past them at once, without an answer. |
 
-A request past either time limit gets 408 and its connection closes; the server checks once a second, so
-it may take up to a second longer. The time limits end once the request has arrived: the render
+A request past either time limit gets 408 without a body, from Node.js rather than the server's
+routes, and its connection closes. The server checks once a second, so the answer may come up to a
+second late. Neither limit can be turned off. The time limits end once the request has arrived: the render
 then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be longer than
 `server.requestTimeoutMs`, since the headers are part of the request; the server does not start
 with such settings.
@@ -130,9 +131,12 @@ with such settings.
   `limits.requestBytes`.
 - Raise `server.maxConnections` when many callers reach the server directly rather than through a
   proxy. Each connection takes one of the open files the system allows the process.
+- The cap counts every connection: a proxy's idle ones and the health probes too. Leave room for
+  the probes where the platform restarts the server when they fail.
 
 When the server closes new connections because it holds `server.maxConnections`, its log says so at
-`warn` ([`connections_full`](operations.md#events)), at most once a minute. An idle connection
+`warn` ([`connections_full`](operations.md#events)): at the first one, then once a minute while
+more come. An idle connection
 that a caller keeps alive for its next request closes after 5 s; a proxy in front should close its
 own idle connections to the server sooner.
 

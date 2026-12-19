@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { connect, type Socket } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
-import { fakeEngine, freePort, linesOf, started } from "./helpers.ts";
+import { FAKE_PDF, fakeEngine, freePort, invoice, linesOf, postJson, started } from "./helpers.ts";
 import { waitFor } from "../wait.ts";
 
 /** A raw connection to `url`, and everything the server sends on it until it closes. */
@@ -58,6 +58,28 @@ test("a caller who sends its headers or its body too slowly gets 408", async () 
     ] as const) {
       assert.match(await within(answer, 5000, what), /^HTTP\/1\.1 408 /, what);
     }
+  } finally {
+    await running.server.close();
+  }
+});
+
+test("a render slower than server.requestTimeoutMs still answers, as the limit ends with the request", async () => {
+  const engine = fakeEngine();
+  // past the limit and the server's check once a second
+  engine.print = () =>
+    new Promise((resolve) =>
+      setTimeout(() => {
+        resolve(FAKE_PDF);
+      }, 1500),
+    );
+  const running = await started(
+    { PAGESTONE_SERVER_HEADERS_TIMEOUT_MS: "200", PAGESTONE_SERVER_REQUEST_TIMEOUT_MS: "300" },
+    engine,
+  );
+  try {
+    const response = await postJson(running.server, "/v1/render", invoice());
+    assert.equal(response.status, 200);
+    assert.deepEqual(new Uint8Array(await response.arrayBuffer()), FAKE_PDF);
   } finally {
     await running.server.close();
   }
