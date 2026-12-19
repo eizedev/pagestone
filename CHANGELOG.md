@@ -254,7 +254,7 @@ All notable changes to Pagestone are listed here. The format follows
   [configuration](https://pagestone.dev/reference/configuration/) lists every setting with its
   default and reason ([#30](https://github.com/eizedev/pagestone/issues/30)).
 - The [container image](https://pagestone.dev/getting-started/container/), built from the
-  repository with `docker/compose.yaml`. It holds Node.js 24 on Debian 13 slim, the package and
+  repository with `docker/compose.yaml`. It holds Node.js 26 on Debian 13 slim, the package and
   Chrome Headless Shell. It runs as a user of its own, with a read-only root, no capabilities and a
   seccomp profile that lets Chromium's sandbox create namespaces. CI builds and checks it on amd64
   and arm64 ([#37](https://github.com/eizedev/pagestone/issues/37)). It runs the REST server,
@@ -501,8 +501,12 @@ All notable changes to Pagestone are listed here. The format follows
   `https`, `mailto` or a place in the document. Limits on source size, HTML size, table cells and
   nesting; a block over one fails with the limit's code at the block's `content` in the request
   ([#13](https://github.com/eizedev/pagestone/issues/13), [#112](https://github.com/eizedev/pagestone/issues/112)).
-- Pagestone needs Node.js 24.15 or later, the lowest release of Node.js 24 that `jsdom` supports. An
-  install on an older release stops with an error ([#13](https://github.com/eizedev/pagestone/issues/13)).
+- Pagestone runs on Node.js 24 from 24.15, the lowest release of Node.js 24 that `jsdom` supports,
+  or Node.js 26 or later. npm warns when it installs Pagestone on another release. The container
+  image and CI run Node.js 26, the current long-term support line; CI runs the unit tests on Node.js
+  24 too. Node.js 24 stays supported while Node.js supports it, until April 2028
+  ([#13](https://github.com/eizedev/pagestone/issues/13),
+  [#517](https://github.com/eizedev/pagestone/pull/517)).
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).

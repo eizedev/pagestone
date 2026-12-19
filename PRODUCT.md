@@ -123,9 +123,9 @@ The plan lives in the [milestones](https://github.com/eizedev/pagestone/mileston
 - **Versions.** Pagestone follows [Semantic Versioning](https://semver.org/) from its first
   release, 0.1.0. Before 1.0.0 a minor release can break things, and every break is marked
   **Breaking** in the changelog. [Versioning](docs/versioning.md) says what the public interface is.
-- It runs on Node.js 24.15 or later, and as a container image that brings everything it needs. An
-  npm install downloads no browser. Pagestone fetches Chromium only with consent: a yes in the
-  terminal, the operator's setting, or `pagestone install-browser`
+- It runs on Node.js 24 from 24.15, or Node.js 26 or later, and as a container image that brings
+  everything it needs. An npm install downloads no browser. Pagestone fetches Chromium only with
+  consent: a yes in the terminal, the operator's setting, or `pagestone install-browser`
   ([command line](docs/reference/cli.md#the-print-browser)). Sites without internet access use the
   image.
 - This page changes through an issue first. The maintainer decides.

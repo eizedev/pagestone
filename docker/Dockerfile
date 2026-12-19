@@ -14,7 +14,7 @@
 # without root on a read-only root, so nothing can install with them, and scanners recognise the
 # packages from dpkg's records; Chromium's libraries change with its versions, which a distroless
 # image would have to copy by hand (docs/getting-started/container.md).
-FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS base
+FROM node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 # where the build installs the print browser and Pagestone finds it when it prints
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pagestone/browsers
 
