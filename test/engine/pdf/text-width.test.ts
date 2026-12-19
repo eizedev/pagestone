@@ -21,7 +21,10 @@ const BODY_PT = 9.5;
 test("a word prints as wide as its font's widths say", async () => {
   const request: RenderRequest = {
     schemaVersion: 1,
-    report: { schemaVersion: 1, sections: [{ blocks: [{ type: "text", content: WORD }] }] },
+    report: {
+      schemaVersion: 1,
+      sections: [{ blocks: [{ type: "text", format: "markdown", content: WORD }] }],
+    },
   };
   const pdf = await renderPdf(request, { engine });
   const page = await (
