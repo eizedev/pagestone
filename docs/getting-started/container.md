@@ -17,24 +17,24 @@ says how each release will be. Until then, build it from the repository:
 ```bash
 git clone https://github.com/eizedev/pagestone.git
 cd pagestone
-export PAGESTONE_TEMPLATES=../examples
+export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml build
 docker compose --file docker/compose.yaml up --detach --wait
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-  render /templates/report.json > report.pdf
+  render /reports/report.json > report.pdf
 ```
 
 The first command after `build` starts the server and waits until it is healthy, the second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
-`PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
-`docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
-too. The files must be readable by the user 10001, such as with mode 0644. The container sees
-the folder, read-only, as `/templates`. Its root is read-only, so the command line sends the PDF
-to standard output, as above, rather than to a file with `--output`. The example above prints the
-repository's examples.
+`PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
+their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
+`build` and the host check too. The files must be readable by the user 10001, such as with mode
+0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there: the
+command line sends the PDF to standard output, as above, rather than to a file with `--output`.
+The example above prints the repository's examples.
 
 ## The server in the image
 
@@ -193,14 +193,14 @@ image hardened. Keep these settings when you write your own:
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
 | `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
-| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The requests and data files; the [jobs' folder](#the-jobs-folder). |
+| `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
 | `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](#the-jobs-folder). |
 
 What you set:
 
-- `PAGESTONE_TEMPLATES`, the folder above.
+- `PAGESTONE_REPORTS`, the folder above.
 - Before the server is published beyond the host: tokens in a mounted configuration file in place
   of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
@@ -214,8 +214,8 @@ docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
-  --volume "$PWD/examples:/templates:ro" \
-  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
+  --volume "$PWD/examples:/reports:ro" \
+  --entrypoint pagestone pagestone render /reports/report.json > report.pdf
 ```
 
 ## The jobs' folder
