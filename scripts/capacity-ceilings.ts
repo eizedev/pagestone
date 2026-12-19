@@ -1,8 +1,9 @@
 // The ceiling measurement (#237): each setting of the print budget, the block limits, the request
 // size and the concurrency, and the fixed limits of data sets, text blocks, diagrams and SVG,
 // grown in steps from its default until the engine breaks, in the container limited as
-// capacity.ts limits it. A step past a fixed limit, or with a setting past its ceiling, runs in
-// the image of capacity-raised.ts, since the server refuses to start with the latter. The
+// capacity.ts limits it. A step with a setting past its ceiling runs in an image with the
+// ceilings lifted, and one past a fixed limit in an image with those raised too (both in
+// capacity-raised.ts). The
 // steps of data, text, diagrams, printing and pictures get a time limit of 30 minutes, so they
 // show how long they take rather than the timeout; those of the request size, the wait list and
 // the slots keep 60 s.

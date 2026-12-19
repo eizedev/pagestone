@@ -18,7 +18,7 @@ import { CHART_LIMITS } from "../src/engine/charts/limits.ts";
 import { CEILINGS } from "./capacity-ceilings.ts";
 import { broken, job as sendJob, type Scenario, send } from "./capacity-http.ts";
 import { bytesRequest, pixelsRequest } from "./capacity-images.ts";
-import { buildRaisedImage, imageFor, RAISED_IMAGE } from "./capacity-raised.ts";
+import { buildRaisedImage, imageFor, isRaisedImage } from "./capacity-raised.ts";
 import { budgetRequest, chartRequest } from "./capacity-request.ts";
 import { type Measured, type Seen, summaryOf } from "./capacity-summary.ts";
 
@@ -178,8 +178,8 @@ function scenariosOf(set: string): Record<string, Scenario> {
 const SCENARIOS = only(scenariosOf(options.set), options.only);
 
 /**
- * The image a scenario runs in: its own, the raised one where the server would refuse its
- * settings (a limit past its ceiling), or the one given with --image.
+ * The image a scenario runs in: its own, the one with the ceilings lifted where the server would
+ * refuse its settings (a limit past its ceiling), or the one given with --image.
  */
 const imageOf = ({ env, image }: Scenario) => image ?? imageFor(env) ?? options.image;
 const NONE: Scenario = { env: [], send: () => [] };
@@ -293,8 +293,8 @@ const unmeasured = (scenario: string, error: unknown): Measured => ({
 
 const results: Measured[] = [];
 mkdirSync(options.out, { recursive: true });
-if (Object.values(SCENARIOS).some((scenario) => imageOf(scenario) === RAISED_IMAGE)) {
-  buildRaisedImage(options.image, RAISED_IMAGE);
+for (const image of new Set(Object.values(SCENARIOS).map(imageOf))) {
+  if (isRaisedImage(image)) buildRaisedImage(options.image, image);
 }
 const name = `${options.cpus}cpu-${options.memory}`;
 const summarise = () =>

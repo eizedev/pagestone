@@ -97,8 +97,9 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 Each limit, and the time of a job, has a ceiling: the most it may be. Above it, the server does
 not start and the command line does not render, and the problem names the ceiling and its reason.
-A ceiling protects the server. A report between the default and the ceiling may be slow, but it
-still ends with a clear error such as `job-timeout` or `report-too-large`.
+A ceiling protects the server. In a container like the one measured, a report between the default
+and the ceiling may be slow, but it still ends with a clear error such as `job-timeout` or
+`report-too-large`.
 
 Each ceiling was measured in a container of 2 CPUs and 2 GiB of memory. It is the largest step
 that passed in all three runs, with the peak under 90 % of the memory and the health check
@@ -151,7 +152,7 @@ jobs the server holds at once.
 | --- | --- | --- | --- | --- | --- |
 | `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 3,600,000 (3600 s) | the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default | [why](../reference/rest-api.md#jobs) |
 | `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | the range stops at the longest timer Node.js keeps | [why](../reference/rest-api.md#jobs) |
-| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder |  | [why](../reference/rest-api.md#jobs) |
+| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |

@@ -91,7 +91,7 @@ export function settingsTable(group: keyof typeof STARTS): string {
     `\`${setting.variable ?? "none"}\``,
     shownDefault(setting),
     allowed(setting),
-    ...(ceilings ? [setting.kind === "integer" ? ceilingOf(setting) : ""] : []),
+    ...(ceilings ? [setting.kind === "integer" ? ceilingOf(setting) : "no ceiling"] : []),
     `[why](../${setting.docs})`,
   ];
   const head = ["Key", "Environment variable", "Default", "Allowed"];
