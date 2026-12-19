@@ -163,48 +163,28 @@ differs from the image's title. The script needs no network.
 
 ### What CI runs
 
-[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. Each job
+says in its comment what it checks. What you need to know:
 
-- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`, on
-  the Node.js version of `.node-version`. `test` runs once more on each older line that `engines`
-  allows, Node.js 24, so the code uses no API that line lacks. `test` includes the checks of the
-  [images](#images) and the [decision records](#record-a-decision). It installs Chromium first,
-  cached per Chromium build, with the AppArmor profile its sandbox needs on the runner.
-- `golden`: the golden tests, in the same Chromium as `test`. Each example request in
-  [`examples/`](examples/) is printed and every page compared with its reference image; a failed
-  page is uploaded with its diff. `npm test` leaves them out, `npm run golden` runs them. When a
-  change moves a page on purpose, update the references as
+- `lint`, `types`, `test`, `growth` and Vale run the commands above. `test` runs once more on each
+  older line that `engines` allows, Node.js 24, so the code uses no API that line lacks.
+- `golden` prints each example request in [`examples/`](examples/) and compares every page with its
+  reference image. `npm test` leaves these tests out; `npm run golden` runs them. A failed page is
+  uploaded with its diff. When a change moves a page on purpose, update the references as
   [`test/golden/README.md`](test/golden/README.md) says.
-- `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
-  it and installs it in a clean folder, as a release does. Its log lists every file the package
-  would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.
-  It also fails when the installed commands do not run, or the installed engine cannot render a
-  small report's HTML with its bundled fonts. Its header names what else it checks.
-- `image`: builds the [container image](docs/getting-started/container.md) on amd64 and arm64, runs
-  it under `docker/compose.yaml` and scans it, as `image-check.yml` says. It needs Docker: CI only.
-- `audit`: `npm audit` fails on a known vulnerability of high severity or worse, and
-  `npm audit signatures` on a package without a valid registry signature. A new advisory fails
-  every pull request, also one that touches no package: update the package in a pull request of
-  its own first. If no fixed version exists, open an issue that links the advisory; a maintainer
-  decides there how the check handles it.
-- `actionlint` on the workflows in `.github/workflows/`, with their shell scripts. The release
-  workflow runs only on a release tag, so this is its one check before a release. Run `actionlint`
-  locally after a change to a workflow.
-- Vale, with the command above. The Vale release is pinned in the workflow and updated by hand, as
-  its comment says: Dependabot does not see it.
-- The docs site, built strictly as it is published ([docs site](#docs-site)), and a check that no
-  page title repeats the site name.
-- `whole-change`: the description answers the template's whole-change check
-  ([pull request](#pull-request)), read by [`scripts/whole-change.ts`](scripts/whole-change.ts). Its
-  own workflow, [`whole-change.yml`](.github/workflows/whole-change.yml), runs it again when the
-  description is edited.
-- `done`, the one check a merge requires. It passes only when every other job passed.
-
-A pull request from Dependabot runs CI only when a maintainer adds the label `run-ci` after reading
-the update; `whole-change.yml` does not run for it on its own. Check that the head commit is the
-one you read, and add `run-ci` after any other label: a later label starts a run without it. Each
-new commit Dependabot pushes needs the label again: remove it and add it. Until then `done` fails,
-so no update is merged before its checks ran on what was read.
+- `package` builds, packs and installs the npm package in a clean folder, as a release does
+  ([`scripts/stage-package.ts`](scripts/stage-package.ts)). Its log lists every file the package
+  would hold.
+- `image` builds and checks the [container image](docs/getting-started/container.md). It needs
+  Docker, so it runs in CI only.
+- `audit` fails on a known vulnerability of high severity or worse, and on a package without a
+  valid registry signature. A new advisory fails every pull request, also one that touches no
+  package: update the package in a pull request of its own first. If no fixed version exists, open
+  an issue that links the advisory; a maintainer decides there how the check handles it.
+- `actionlint` checks the workflows. Run `actionlint` locally after a change to a workflow.
+- `docs` builds the site strictly, as it is published ([docs site](#docs-site)).
+- `whole-change` reads the description's whole-change check ([pull request](#pull-request)).
+- `done` is the one check a merge requires. It passes only when every other job passed.
 
 ## Tests
 
@@ -276,8 +256,5 @@ When and how a record becomes `accepted` or `superseded` is in
 [0001](docs/decisions/0001-record-decisions.md). A superseded record names its successor's file
 name, such as `superseded_by: 0003-a-new-decision.md`.
 
-Front matter values stay on one line. Put a value in double quotes when it:
-
-- starts with something other than an ASCII letter or a digit
-- holds `: ` or ` #`, or ends with `:`
-- is one of `true`, `false`, `yes`, `no`, `on`, `off` or `null`
+Front matter values stay on one line. `npm run decisions` reports a value that YAML would read
+differently, and says when to put it in double quotes.

@@ -63,10 +63,16 @@ export interface DecisionRecord {
 }
 
 /**
+ * When a value needs double quotes, in the words of the message for a line this script cannot read:
+ * YAML would read such a value differently. LINE and NOT_TEXT below are the same rule as patterns.
+ */
+const QUOTE_WHEN =
+  'put a value in double quotes when it starts with something other than an ASCII letter or a digit, holds ": " or " #", ends with ":", or is true, false, yes, no, on, off or null';
+
+/**
  * One front matter line: a key, then a value on the same line, plain or in double quotes. A plain
- * value starts with a letter or a digit, holds no ": " or " #" and does not end with ":", and is
- * none of YAML's words for true, false or null: YAML would read any of those differently, so such a
- * value goes into double quotes. A quoted value holds no backslash or quote, which YAML escapes.
+ * value is one QUOTE_WHEN leaves plain (NOT_TEXT holds its words and the ending ":"). A quoted
+ * value holds no backslash or quote, which YAML escapes.
  */
 const LINE = /^([a-z_]+): (?:"([^"\\]*)"|([A-Za-z0-9](?:(?!: | #).)*))$/;
 const NOT_TEXT = /^(true|false|yes|no|on|off|null|~)$|:$/i;
@@ -81,7 +87,7 @@ function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"
     const key = match?.[1];
     if (key === undefined || NOT_TEXT.test(match?.[3] ?? "")) {
       unreadable.push(
-        `the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`,
+        `the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "; ${QUOTE_WHEN}`,
       );
     } else if (Object.hasOwn(fields, key)) {
       unreadable.push(`the front matter sets ${key} twice`);

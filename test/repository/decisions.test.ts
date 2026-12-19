@@ -161,7 +161,7 @@ test("a bad file name, date, heading or a missing source link is refused", () =>
 
 test("front matter that YAML would read differently is refused", () => {
   const unreadable = (line: string) =>
-    `0001-a.md: the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`;
+    `0001-a.md: the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "; put a value in double quotes when it starts with something other than an ASCII letter or a digit, holds ": " or " #", ends with ":", or is true, false, yes, no, on, off or null`;
   const lines = [
     "title: 'A decision'",
     "description: >",
