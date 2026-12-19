@@ -5,9 +5,9 @@ description: Install Pagestone and print a first PDF three ways - with the comma
 
 # Quick start
 
-Three short paths to a first PDF, one for each way in: the command line for scripts and CI, the
-REST service for applications, and MCP for AI clients. Each needs the package and the print browser
-once ([install](#install)). The [container image](container.md) is the fourth way, for operators.
+There are three short paths to a first PDF: the command line for scripts and CI, the REST service
+for applications, and MCP for AI clients. Each needs the package and the print browser, installed
+once ([install](#install)). Operators can use the [container image](container.md) instead.
 
 ## Install { #install }
 
@@ -23,16 +23,16 @@ npm install --global "$(npm pack --silent)"
 pagestone install-browser
 ```
 
-Where npm may not write to its global folder, give it one of your own first, such as with
+If npm may not write to its global folder, give it one of your own first, for example with
 `npm config set prefix ~/.local` and `~/.local/bin` on your `PATH`.
 
 From the first release, 0.1.0, `npm install --global pagestone` installs it without the build. The
 commands below use the examples in the repository's `examples/` folder, so run them in its folder.
 
 `pagestone install-browser` downloads Chromium's headless shell, the browser that prints, and starts
-it once with its sandbox ([the print browser](../reference/cli.md#the-print-browser)). It is the one
-command that downloads anything. When it exits with 4 and the code `sandbox`, the host does not let
-the browser set up its sandbox, as Ubuntu 23.10 and later do by default
+it once with its sandbox ([the print browser](../reference/cli.md#the-print-browser)). No other
+command downloads anything. If it exits with 4 and the code `sandbox`, the host does not let the
+browser set up its sandbox. Ubuntu 23.10 and later block it by default
 ([printing](../concepts/printing.md#the-sandbox)).
 
 ## Command line { #command-line }
@@ -41,15 +41,15 @@ the browser set up its sandbox, as Ubuntu 23.10 and later do by default
 pagestone render examples/report.json -o report.pdf
 ```
 
-`report.pdf` is the example report. A render that prints with warnings still writes the PDF, and
-lists each warning on standard error with its code and what to do
+`report.pdf` is the example report. A render with warnings still writes the PDF and lists each
+warning on standard error with its code and what to do
 ([how Pagestone reports problems](index.md#how-pagestone-reports-problems)). Check a request
 without printing with `pagestone validate examples/report.json`. The
 [command line](../reference/cli.md) page has every command, option and exit code.
 
 ## REST service { #rest }
 
-Start the server in one terminal, and send it the example from another:
+Start the server in one terminal and send it the example from another:
 
 ```bash
 pagestone-server
