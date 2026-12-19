@@ -53,13 +53,8 @@ underscore between its words and parts. So `limits.budget.totalImagePixels` is
 
 Every value is a whole number. A key that ends in `Bytes` counts bytes, one that ends in `Ms`
 milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
-the last column links.
-
-No ceiling is measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)). Until one
-is, a setting allows every whole number the engine accepts, up to the largest a number holds
-exactly, so a value far above the default may run the server out of memory. A measured ceiling
-will be the point past which the engine would fail rather than slow down; below it, a render may
-be slow but is meant to end with a clear error.
+the last column links; the column before it says why the range stops at its
+[ceiling](#ceilings).
 
 Leave a block limit unset to keep a template's own value. The template `report-landscape` allows
 18 columns of values in a pivot; setting `limits.block.pivotValueColumns`, even to its default of
@@ -67,36 +62,62 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 
 <!-- The table below is written by npm run settings. Do not edit it by hand. -->
 
-| Key | Environment variable | Default | Allowed | Ceiling | Reason |
+| Key | Environment variable | Default | Allowed | Why the ceiling | Reason |
 | --- | --- | --- | --- | --- | --- |
-| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-size-of-a-request) |
-| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 2,147,483,647 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest timer Node.js keeps | [why](../concepts/index.md#the-time-limit-of-a-render) |
-| `limits.browserStartMs` | `PAGESTONE_LIMITS_BROWSER_START_MS` | 30,000 (30 s) | 1 to 2,147,483,647 | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)); the range stops at the longest timer Node.js keeps | [why](../concepts/index.md#the-time-limit-of-a-render) |
-| `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.pages` | `PAGESTONE_LIMITS_BUDGET_PAGES` | 100 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.images` | `PAGESTONE_LIMITS_BUDGET_IMAGES` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalImagePixels` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS` | 50,000,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalImageBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES` | 16,777,216 (16 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.diagrams` | `PAGESTONE_LIMITS_BUDGET_DIAGRAMS` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.charts` | `PAGESTONE_LIMITS_BUDGET_CHARTS` | 20 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.chartValues` | `PAGESTONE_LIMITS_BUDGET_CHART_VALUES` | 10,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.drawingCost` | `PAGESTONE_LIMITS_BUDGET_DRAWING_COST` | 100,000 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.budget.totalSvgBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES` | 4,194,304 (4 MiB) | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-print-budget) |
-| `limits.block.tableRows` | `PAGESTONE_LIMITS_BLOCK_TABLE_ROWS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.outputBytes` | `PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES` | 33,554,432 (32 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotValueColumns` | `PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS` | 12 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotRows` | `PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.pivotCells` | `PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS` | 20,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../concepts/limits.md#the-limits-of-each-block) |
-| `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
-| `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#image) |
-| `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/blocks.md#svg-drawing) |
-| `limits.concurrency.slots` | `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` | 0 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
-| `limits.concurrency.waitList` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST` | 4 | 0 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
-| `limits.concurrency.waitPerCaller` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER` | 2 | 1 or more | not measured yet ([#237](https://github.com/eizedev/pagestone/issues/237)) | [why](../reference/operations.md#capacity) |
+| `limits.requestBytes` | `PAGESTONE_LIMITS_REQUEST_BYTES` | 67,108,864 (64 MiB) | 1 to 268,435,456 (256 MiB) | a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server | [why](../concepts/limits.md#the-size-of-a-request) |
+| `limits.jobTimeoutMs` | `PAGESTONE_LIMITS_JOB_TIMEOUT_MS` | 60,000 (60 s) | 1 to 600,000 (600 s) | the slowest render measured took 234 s, and 10 minutes leave room for it twice | [why](../concepts/index.md#the-time-limit-of-a-render) |
+| `limits.browserStartMs` | `PAGESTONE_LIMITS_BROWSER_START_MS` | 30,000 (30 s) | 1 to 300,000 (300 s) | the browser started in 1.7 s, and a longer wait only delays the error | [why](../concepts/index.md#the-time-limit-of-a-render) |
+| `limits.budget.printedCells` | `PAGESTONE_LIMITS_BUDGET_PRINTED_CELLS` | 20,000 | 0 to 60,000 | 60,000 cells took 1405 MiB, and 100,000 killed Chromium in 1 of 3 runs | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalTextElements` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_ELEMENTS` | 20,000 | 0 to 80,000 | 74,600 short lines took 1634 MiB, and 144,900 took 99 % of the memory | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalTextBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES` | 2,097,152 (2 MiB) | 0 to 8,388,608 (8 MiB) | 7.5 MiB of prose took 1364 MiB, and 15 MiB killed Chromium | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.pages` | `PAGESTONE_LIMITS_BUDGET_PAGES` | 100 | 0 to 2,400 | 2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.images` | `PAGESTONE_LIMITS_BUDGET_IMAGES` | 20 | 0 to 1,000 | 990 pictures took 860 MiB, and a section holds at most 1,000 blocks | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalImagePixels` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS` | 50,000,000 | 0 to 100,000,000 | the most measured, 4 pictures of 25 million pixels, grew the memory by about 420 MiB | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalImageBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_BYTES` | 16,777,216 (16 MiB) | 0 to 33,554,432 (32 MiB) | 32 MiB of pictures took 1085 MiB; more were not measured | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.diagrams` | `PAGESTONE_LIMITS_BUDGET_DIAGRAMS` | 20 | 0 to 200 | 200 diagrams took 1555 MiB and 234 s; more were not measured | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.charts` | `PAGESTONE_LIMITS_BUDGET_CHARTS` | 20 | 0 to 200 | 200 charts of 1,000 values took 1504 MiB; the values bound the memory, not the count | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.chartValues` | `PAGESTONE_LIMITS_BUDGET_CHART_VALUES` | 10,000 | 0 to 200,000 | 20 charts of 10,000 values each took 1525 MiB | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.drawingCost` | `PAGESTONE_LIMITS_BUDGET_DRAWING_COST` | 100,000 | 0 to 400,000 | 8 drawings of a cost of about 49,000 each took 1507 MiB, and 16 killed Chromium | [why](../concepts/limits.md#the-print-budget) |
+| `limits.budget.totalSvgBytes` | `PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES` | 4,194,304 (4 MiB) | 0 to 10,485,760 (10 MiB) | 8 drawings of 10.5 MiB together took 1507 MiB, and 16 of 21 MiB killed Chromium | [why](../concepts/limits.md#the-print-budget) |
+| `limits.block.tableRows` | `PAGESTONE_LIMITS_BLOCK_TABLE_ROWS` | 20,000 | 1 to 60,000 | the range stops at the ceiling of limits.budget.printedCells, since a table of one column prints a cell per row | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.outputBytes` | `PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES` | 33,554,432 (32 MiB) | 1 to 33,554,432 (32 MiB) | the largest block the other ceilings allow, a picture of 10 MiB, makes 13.4 MiB of HTML | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotValueColumns` | `PAGESTONE_LIMITS_BLOCK_PIVOT_VALUE_COLUMNS` | 12 | 1 to 100 | 100 columns cost what the same cells do, so the pivot's cells bound the memory | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotRows` | `PAGESTONE_LIMITS_BLOCK_PIVOT_ROWS` | 20,000 | 1 to 50,000 | the range stops at the ceiling of limits.block.pivotCells, since a pivot row prints at least one cell | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.pivotCells` | `PAGESTONE_LIMITS_BLOCK_PIVOT_CELLS` | 20,000 | 1 to 50,000 | a pivot of 50,000 cells took 1238 MiB, and one of 100,000 took 95 % of the memory | [why](../concepts/limits.md#the-limits-of-each-block) |
+| `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 to 10,485,760 (10 MiB) | one picture of 9.9 MiB took 702 MiB; larger ones were not measured | [why](../reference/blocks.md#image) |
+| `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 to 100,000,000 | one picture of 100 million pixels took 1590 MiB | [why](../reference/blocks.md#image) |
+| `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 to 2,097,152 (2 MiB) | the range stops at its default, as no larger drawing was measured; 2 drawings of 1.3 MiB took 727 MiB | [why](../reference/blocks.md#svg-drawing) |
+| `limits.concurrency.slots` | `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` | 0 | 0 to 4 | 4 slots took 1889 MiB, and 5 killed Chromium in 2 of 3 runs | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitList` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST` | 4 | 0 to 16 | 18 requests of 64 MiB at once took 1709 MiB; in 1 GiB, 10 killed the server | [why](../reference/operations.md#capacity) |
+| `limits.concurrency.waitPerCaller` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER` | 2 | 1 to 16 | the range stops at the ceiling of limits.concurrency.waitList, which binds first | [why](../reference/operations.md#capacity) |
 
 <!-- End of the written table. -->
+
+### Ceilings
+
+Each limit, and the time of a job, has a ceiling: the most it may be. Above it, the server does
+not start and the command line does not render, and the problem names the ceiling and its reason.
+A ceiling protects the server. In a container like the one measured, a report between the default
+and the ceiling may be slow, but it still ends with a clear error such as `job-timeout` or
+`report-too-large`.
+
+Each ceiling was measured in a container of 2 CPUs and 2 GiB of memory. It is the largest step
+that passed in all three runs, with the peak under 90 % of the memory and the health check
+answering within its 5 s. The slots are the one exception: at their ceiling of 4 they took 92 % of
+the memory. A few ceilings follow from another one, and say so in the table. The
+[measurements](https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196) also give
+the values that fit 1 GiB, which are lower for many limits. A container with less memory needs
+lower limits than the ceilings.
+
+Each step stressed one limit alone, so the ceilings do not add up. Several limits near their
+ceilings at once can take more memory than any step measured. The number of slots the server works
+out by itself counts a render at the defaults, larger only for raised image bytes
+([capacity](operations.md#capacity)). It can exceed the ceiling of `limits.concurrency.slots`. A
+template's own block limits are not held to the ceilings.
+
+If you need a higher ceiling and can say why, open a pull request with a measurement from the
+capacity workflow's `ceilings` set. Ceilings that grow with the container's memory are
+[#494](https://github.com/eizedev/pagestone/issues/494).
 
 ## The server's settings
 
@@ -127,15 +148,15 @@ jobs the server holds at once.
 
 <!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->
 
-| Key | Environment variable | Default | Allowed | Reason |
-| --- | --- | --- | --- | --- |
-| `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
-| `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | [why](../reference/rest-api.md#jobs) |
-| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | [why](../reference/rest-api.md#jobs) |
-| `jobs.maxLinkedPerOwner` | `PAGESTONE_JOBS_MAX_LINKED_PER_OWNER` | 5 | 1 or more | [why](../reference/mcp.md#the-pdf) |
+| Key | Environment variable | Default | Allowed | Why the ceiling | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 3,600,000 (3600 s) | the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default | [why](../reference/rest-api.md#jobs) |
+| `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | the range stops at the longest timer Node.js keeps | [why](../reference/rest-api.md#jobs) |
+| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.maxLinkedPerOwner` | `PAGESTONE_JOBS_MAX_LINKED_PER_OWNER` | 5 | 1 or more | no ceiling | [why](../reference/mcp.md#the-pdf) |
 
 <!-- End of the written table. -->
 
@@ -248,7 +269,7 @@ as its [log](operations.md#settings) writes them.
 ```text
 The server does not start: 2 settings are wrong.
 config.json, limits.budget.page: There is no such setting. Did you mean pages?
-PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.
+PAGESTONE_LIMITS_BUDGET_PAGES: "5000" is more than 2400, the ceiling of limits.budget.pages, measured in a container of 2 CPUs and 2 GiB: 2,406 pages of short lines took 1634 MiB; cells, elements and bytes bound the memory more than pages. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.
 ```
 
 The command line reports the same problems as the error

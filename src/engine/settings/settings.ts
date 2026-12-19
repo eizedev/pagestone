@@ -7,8 +7,8 @@
 // key files and hosts (#36) are lists of plain names, which a variable separates. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
-// the engine's own tables, so a default is defined once. What a ceiling is, and that none is
-// measured yet (#237): the page.
+// the engine's own tables, so a default is defined once. The measured ceilings of the limits are
+// ceilings.ts's.
 import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
@@ -42,6 +42,7 @@ import {
   TIMEOUT_BOUND,
   variableOf,
 } from "./define.ts";
+import { CEILINGS } from "./ceilings.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -134,20 +135,26 @@ const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & 
  * counts; a block limit needs at least 1 (docs/concepts/limits.md, "Setting the limits").
  */
 export const SETTINGS: readonly Setting[] = Object.freeze([
-  setting(`${GROUP}.requestBytes`, REQUEST_BYTES, 1, "concepts/limits.md#the-size-of-a-request"),
+  setting(
+    `${GROUP}.requestBytes`,
+    REQUEST_BYTES,
+    1,
+    "concepts/limits.md#the-size-of-a-request",
+    CEILINGS["limits.requestBytes"],
+  ),
   setting(
     `${GROUP}.jobTimeoutMs`,
     JOB_LIMITS.timeoutMs,
     1,
     "concepts/index.md#the-time-limit-of-a-render",
-    TIMEOUT_BOUND,
+    CEILINGS["limits.jobTimeoutMs"],
   ),
   setting(
     `${GROUP}.browserStartMs`,
     BROWSER_START_TIMEOUT_MS,
     1,
     "concepts/index.md#the-time-limit-of-a-render",
-    TIMEOUT_BOUND,
+    CEILINGS["limits.browserStartMs"],
   ),
   ...keysOf(PRINT_BUDGET).map((name) =>
     setting(
@@ -155,6 +162,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       PRINT_BUDGET[name],
       0,
       "concepts/limits.md#the-print-budget",
+      CEILINGS[`${GROUP}.budget.${name}`],
     ),
   ),
   ...keysOf(BLOCK_LIMITS).map((name) =>
@@ -163,15 +171,18 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       BLOCK_LIMITS[name],
       1,
       BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
+      CEILINGS[`${GROUP}.block.${name}`],
     ),
   ),
-  setting(`${GROUP}.concurrency.slots`, CONCURRENCY_DEFAULTS.slots, 0, CONCURRENCY_DOCS),
-  setting(`${GROUP}.concurrency.waitList`, CONCURRENCY_DEFAULTS.waitList, 0, CONCURRENCY_DOCS),
-  setting(
-    `${GROUP}.concurrency.waitPerCaller`,
-    CONCURRENCY_DEFAULTS.waitPerCaller,
-    1,
-    CONCURRENCY_DOCS,
+  ...keysOf(CONCURRENCY_DEFAULTS).map((name) =>
+    setting(
+      `${GROUP}.concurrency.${name}`,
+      CONCURRENCY_DEFAULTS[name],
+      // 0 slots for as many as fit in the container, a wait list of 0 for none; a caller may wait once
+      name === "waitPerCaller" ? 1 : 0,
+      CONCURRENCY_DOCS,
+      CEILINGS[`${GROUP}.concurrency.${name}`],
+    ),
   ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
   Object.freeze({
@@ -204,7 +215,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS),
   ),
   setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),
-  setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
+  setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, CEILINGS["jobs.timeoutMs"]),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({
     kind: "folder",

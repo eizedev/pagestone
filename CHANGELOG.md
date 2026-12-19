@@ -22,6 +22,11 @@ All notable changes to Pagestone are listed here. The format follows
   state, and `pagestone --version` the build and whether it is installed
   ([#498](https://github.com/eizedev/pagestone/pull/498)).
 
+- Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
+  A value above its ceiling stops the server from starting and the command line from rendering.
+  The problem names the setting, the ceiling and why it is there, for example 2,400 for
+  `limits.budget.pages`. The configuration page shows each ceiling with its reason, and
+  says how to ask for a higher one ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
   every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
   `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and

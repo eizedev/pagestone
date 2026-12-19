@@ -28,7 +28,7 @@ test("does not start on a wrong setting: every problem of every source, then exi
     [
       "The server does not start: 2 settings are wrong.",
       "the configuration file, limits.budget.page: There is no such setting. Did you mean pages?",
-      'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
+      'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number from 0 to 2400.',
       "",
     ].join("\n"),
   );
@@ -76,8 +76,8 @@ test("writes the problems as JSON lines where standard error is no terminal, or 
           "error",
           "error",
           "settings-invalid",
-          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
-          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
+          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number from 0 to 2400.',
+          'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number from 0 to 2400.',
         ],
       ],
       JSON.stringify(env),
