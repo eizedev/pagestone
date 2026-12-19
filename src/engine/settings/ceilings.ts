@@ -196,7 +196,10 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     SVG_BYTES,
     "the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing",
   ),
-  "limits.diagram.timeMs": measured(30_000, "a flowchart of 2,000 edges took 11.1 s on 1 CPU"),
+  "limits.diagram.timeMs": measured(
+    30_000,
+    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end",
+  ),
   "limits.chart.labelLength": measured(
     4_000,
     "1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured",

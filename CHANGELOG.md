@@ -69,7 +69,9 @@ All notable changes to Pagestone are listed here. The format follows
 - Code that calls `renderPdf` passes these limits as `dataLimits`, `requestDataLimits`,
   `textLimits`, `diagramLimits` and `chartLimits`. A wrong limit given in code fails with an error
   that names the option and the limit, such as `dataLimits.rows must be a whole number of at least
-  1`; `readDataSets` and `renderChart` word theirs the same way
+  1`; `readDataSets` and `renderChart` word theirs the same way. The message of
+  `report-too-large` names the full key of the budget setting, such as
+  `limits.budget.printedCells`
   ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.

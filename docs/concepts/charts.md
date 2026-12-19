@@ -31,7 +31,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `data` | all, required | the name of a data set of the request |
 | `title` | all | a title above the chart; a report usually prints a heading block instead |
 | `category` | line, bar, pie: required | the column of the categories or slices, text or dates |
-| `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
+| `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 by default (`limits.chart.series`, [limits](#limits)) |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
 | `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾. Both warn: `gauge-above-max`, `gauge-below-min` |

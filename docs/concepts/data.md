@@ -171,8 +171,8 @@ of 40 columns and summed them up with a pivot, in containers of 1 CPU and 1 GiB 
 The defaults of rows and columns suit a printed report: 100,000 rows are about 2,000 pages of a
 plain table. A table's list of `columns` names at most 200, and a data set declares `types` for at
 most 200 ([schemas](../reference/schemas.md#limits)): with more columns, a CSV column past them
-stays text. A table without a list shows every column, as many as the print budget prints. A caller sends prepared data, not raw data to
-summarise ([PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles),
+stays text. A table without a list shows every column, as many as the print budget prints. A
+caller sends prepared data, not raw data to summarise ([PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles),
 principle 5). An export that holds far more columns than the report uses is best cut down before
 the call.
 

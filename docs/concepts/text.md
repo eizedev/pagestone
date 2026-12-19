@@ -100,7 +100,7 @@ The [capacity measurement](../reference/operations.md#capacity) on 1 CPU:
 - Each MiB of Markdown held the thread about 0.4 seconds. A block of 1 MiB, four times the default,
   took 1.5 seconds and about 420 MiB; one of 4 MiB took 5.4 seconds and about 920 MiB.
 - The time of sanitising grows with the square of the nesting. 1,000 levels took about 0.2 seconds,
-  5,000 about 1.5 seconds and 20,000 about 25 seconds, while the server answered nothing else.
+  5,000 about 1.5 seconds and 20,000 about 27 seconds, while the server answered nothing else.
 
 An operator may raise each limit up to its [ceiling](../reference/configuration.md#ceilings). A
 block of more source also needs `limits.text.outputBytes` raised with it, since its HTML is at least

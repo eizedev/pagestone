@@ -253,7 +253,7 @@ The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) sa
 A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
 such as a large log, costs no memory. The command line holds a request file to the same bound
 ([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
-([data](data.md#limits)). At the defaults, twice that leaves room for the report, which for a
+by default, the setting `limits.data.totalBytes` ([data](data.md#limits)). At the defaults, twice that leaves room for the report, which for a
 hundred pages is well under 1 MiB. The two are settings of their own: raising the size of a request
 does not raise `limits.data.totalBytes`. Raising that does not raise the size of a request, which
 inline data sets also count against, so an operator raises both for larger inline data.
@@ -275,6 +275,7 @@ Code that calls the engine's `renderPdf` passes the limits in its options, witho
 `cells`, the settings `limits.data.totalBytes` and `totalCells`. A wrong value or an unknown name
 fails the render with a `RangeError` before any data is read. It names the option and the limit,
 such as `dataLimits.rows`; the budget and the block limits name the limit alone.
+
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 

@@ -301,7 +301,7 @@
             },
             "timeMs": {
               "type": "integer",
-              "description": "The setting limits.diagram.timeMs; the environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges took 11.1 s on 1 CPU.",
+              "description": "The setting limits.diagram.timeMs; the environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
               "minimum": 1,
               "maximum": 30000,
               "default": 10000
