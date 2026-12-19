@@ -375,7 +375,7 @@ What drawing programs add beside the drawing is removed first: the XML declarati
 DOCTYPE that only names the SVG DTD and the `metadata` block. So are Inkscape's own elements and
 attributes, such as its editor settings and path effects. A CDATA section becomes the text it
 holds. The drawing may be at most 2 MiB, unless the operator or the template sets another limit
-(`limits.block.svgBytes`), up to its [ceiling](configuration.md#ceilings) of 10 MiB. A drawing
+(`limits.block.svgBytes`), up to its [ceiling](configuration.md#ceilings) of 8 MiB. A drawing
 over 4 MiB also needs a larger SVG budget of the report (`limits.budget.totalSvgBytes`). Without a
 `viewBox`, it takes its size from its `width` and `height`.
 

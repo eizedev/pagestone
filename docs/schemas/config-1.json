@@ -182,9 +182,9 @@
             },
             "svgBytes": {
               "type": "integer",
-              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a drawing of 9.9 MiB, mostly a style sheet, took 1305 MiB and delayed /healthz 4.0 s; one of 15.8 MiB, past 5 s.",
+              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s.",
               "minimum": 1,
-              "maximum": 10485760,
+              "maximum": 8388608,
               "default": 2097152
             }
           }

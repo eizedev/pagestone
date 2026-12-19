@@ -128,8 +128,8 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     "one picture of 100 million pixels took 1590 MiB",
   ),
   "limits.block.svgBytes": measured(
-    10 * MIB,
-    "a drawing of 9.9 MiB, mostly a style sheet, took 1305 MiB and delayed /healthz 4.0 s; one of 15.8 MiB, past 5 s",
+    8 * MIB,
+    "a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s",
   ),
   "limits.concurrency.slots": measured(
     4,
