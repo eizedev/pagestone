@@ -115,7 +115,7 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
   `/etc/hosts`. A lookup holds one of the threads the server's file access uses until the resolver
   answers, also past the attempt's time limit. Further attempts wait their turn within their own
   5 s to connect; an attempt still waiting then is tried again like any other timeout.
-  These 2 of the 4 threads Node.js has by default (`UV_THREADPOOL_SIZE`) leave the rest free.
+  Node.js has 4 such threads by default (`UV_THREADPOOL_SIZE`), so the lookups leave 2 free.
 - A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
   `jobs.ttlMs`, drops the attempts still to come; one already under way ends on its own. With a
   `jobs.ttlMs` under about 16 minutes, the job can expire before its last attempt.
