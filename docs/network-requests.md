@@ -57,7 +57,7 @@ A render with the default settings makes no connection, whatever the template, c
   policy allows only the server's own origin, and the image's check opens them in its browser
   without a network ([REST API](reference/rest-api.md#the-docs)).
 
-Two tests hold this:
+Two tests check this:
 
 - A test validates and renders a request with every block type, a diagram included, and the
   example of each built-in template with the real print browser. While it runs, every fetch,

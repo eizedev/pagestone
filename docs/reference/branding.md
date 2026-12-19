@@ -6,10 +6,10 @@ description: The branding settings of Pagestone - the name, the docs and schema 
 # Branding
 
 An operator can run Pagestone under their own name. The branding settings replace the name and the
-links people see, and can put a logo on covers. Today that is the command line's help and messages,
-and every PDF's metadata and its covers. It is also the title of the [REST
-API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the [MCP server](mcp.md)
-and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
+links people see, and can put a logo on covers. They apply to the command line's help and
+messages, and to every PDF's metadata and covers. They also set the title of the [REST
+API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
+[MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
 links its docs. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can
 rename and what stays fixed, and [decision 0005](../decisions/0005-messages-without-pagestone.md)
 that messages and schemas never name Pagestone.

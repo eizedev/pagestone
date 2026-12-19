@@ -5,7 +5,7 @@ image, with its reference in [`references/`](references/). A line that moves by 
 digit or a changed colour fails. The edges of glyphs that anti-aliasing smooths do not count.
 `npm test` leaves these tests out, so the local checks stay fast; `npm run golden` runs them.
 
-The references are drawn on Linux, as CI runs. macOS draws the edges of glyphs differently, so the
+The references are drawn on Linux, where CI runs. macOS draws the edges of glyphs differently, so the
 comparison fails there. When a change moves a page on purpose, such as a change to a template, a
 token, a font or Chromium:
 
