@@ -174,6 +174,45 @@ export function svgRequest(count: number, elements: number): string {
   return JSON.stringify(reportOf(blocks));
 }
 
+/**
+ * A request of one SVG drawing of just under `mib` MiB: 40,000 paths, stroked as their group
+ * says, under the limits of elements and attributes of one SVG, each with as many relative line
+ * segments as the size needs. A path counts one element of drawing cost up to 500 numbers, so the
+ * drawing's cost stays at 40,000 while its bytes grow, and only the byte limit can bind.
+ */
+export function largeSvgRequest(mib: number): string {
+  const paths = 40_000;
+  const path = (index: number, segments: number) =>
+    `<path d="M${String(index % 1000)} ${String(index % 997)}${"l1 1".repeat(segments)}"/>`;
+  const segments = Math.floor(((mib * 0.99 * MIB) / paths - path(999, 0).length) / 4);
+  const drawing =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><g fill="none" stroke="black">' +
+    Array.from({ length: paths }, (_, index) => path(index, segments)).join("") +
+    "</g></svg>";
+  return JSON.stringify(reportOf([{ type: "svg", content: drawing, alt: "Drawing" }]));
+}
+
+/**
+ * A request of one SVG drawing of just under `mib` MiB, most of it a style sheet: a rule for each
+ * class, of which 1,000 rectangles use the first 1,000. The SVG check reads every rule, and per
+ * byte that takes it longer than the paths of largeSvgRequest.
+ */
+export function styledSvgRequest(mib: number): string {
+  const rects = Array.from(
+    { length: 1000 },
+    (_, index) => `<rect class="c${String(index)}" width="1" height="1"/>`,
+  ).join("");
+  const rules: string[] = [];
+  let size = rects.length;
+  while (size < mib * 0.99 * MIB) {
+    const rule = `.c${String(rules.length)}{fill:red}`;
+    rules.push(rule);
+    size += rule.length;
+  }
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>${rules.join("")}</style>${rects}</svg>`;
+  return JSON.stringify(reportOf([{ type: "svg", content: drawing, alt: "Drawing" }]));
+}
+
 /** A request of `count` small pictures of noise, 64 by 64 pixels each. */
 export function smallPicturesRequest(count: number): string {
   return JSON.stringify(

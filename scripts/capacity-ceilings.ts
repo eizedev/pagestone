@@ -12,10 +12,12 @@ import {
   dataRequest,
   diagramRequest,
   largePictureRequest,
+  largeSvgRequest,
   noisyPictureRequest,
   pivotRequest,
   requestOfSize,
   smallPicturesRequest,
+  styledSvgRequest,
   svgRequest,
   textRequest,
 } from "./capacity-ceiling-requests.ts";
@@ -24,6 +26,7 @@ import { RAISED_IMAGE } from "./capacity-raised.ts";
 import { budgetRequest, chartRequest } from "./capacity-request.ts";
 
 const GIB = 1024 * 1024 * 1024;
+const MIB = 1024 * 1024;
 const KIB = 1024;
 
 /** The settings `values` as the container's environment, by the end of each variable's name. */
@@ -202,15 +205,43 @@ const PICTURES: Record<string, Scenario> = {
     ]),
   ),
   "image-10mib": opened(() => noisyPictureRequest(1860)),
+  // one picture past the byte limit of one, of noise at about 3 bytes per pixel (#502). Past
+  // 32 MiB, the template's HTML limit refuses it before printing.
+  ...Object.fromEntries(
+    [16, 24, 32].map((mib) => [
+      `image-${String(mib)}mib`,
+      opened(() => noisyPictureRequest(Math.floor(Math.sqrt((mib * 0.99 * MIB) / 3))), {
+        BLOCK_IMAGE_BYTES: GIB,
+        BUDGET_TOTAL_IMAGE_BYTES: GIB,
+      }),
+    ]),
+  ),
 };
 
-/** SVG drawings of 49,000 elements each: the drawing cost and bytes of all of them. */
-const SVG: Record<string, Scenario> = Object.fromEntries(
-  [2, 4, 8, 16, 32].map((count) => [
-    `svg-${String(count)}x49k`,
-    count === 2 ? scenario(() => svgRequest(2, 49_000)) : opened(() => svgRequest(count, 49_000)),
-  ]),
-);
+/**
+ * SVG drawings of 49,000 elements each: the drawing cost and bytes of all of them. And one drawing
+ * past the byte limit of one, of 40,000 paths or mostly a style sheet (#502).
+ */
+const SVG: Record<string, Scenario> = {
+  ...Object.fromEntries(
+    [2, 4, 8, 16, 32].map((count) => [
+      `svg-${String(count)}x49k`,
+      count === 2 ? scenario(() => svgRequest(2, 49_000)) : opened(() => svgRequest(count, 49_000)),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [2, 4, 8, 10, 16].map((mib) => [
+      `svg-${String(mib)}mib`,
+      opened(() => largeSvgRequest(mib), { BLOCK_SVG_BYTES: GIB }),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [4, 8, 10, 16].map((mib) => [
+      `svg-css-${String(mib)}mib`,
+      opened(() => styledSvgRequest(mib), { BLOCK_SVG_BYTES: GIB }),
+    ]),
+  ),
+};
 
 /** Slots set above what the container's memory gives, each with a render of the defaults. */
 const SLOTS: Record<string, Scenario> = Object.fromEntries(

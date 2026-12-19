@@ -15,7 +15,7 @@ export interface BlockLimits {
    * what a table prints, and an operator may set them apart.
    */
   readonly tableRows: number;
-  /** The most UTF-8 bytes of HTML one block may make: an image of `imageBytes` makes 13.4 MiB. */
+  /** The most UTF-8 bytes of HTML one block may make: an image at the default `imageBytes` makes 13.4 MiB. */
   readonly outputBytes: number;
   /**
    * The most columns of values one pivot prints for the items of its column fields, beside its row

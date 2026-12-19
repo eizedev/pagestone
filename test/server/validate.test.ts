@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { BLOCK_LIMITS } from "../../src/engine/index.ts";
+import { CEILINGS } from "../../src/engine/settings/ceilings.ts";
 import { PNG } from "../engine/blocks/helpers.ts";
 import { postJson, problemOf, started, type Started } from "./helpers.ts";
 
@@ -60,21 +61,16 @@ test("the operator's limit, not the schema, decides the size of a picture and a 
       await running.server.close();
     }
   };
-  // their ceilings are their defaults, so an operator can only lower them
-  const half = { image: BLOCK_LIMITS.imageBytes / 2, svg: BLOCK_LIMITS.svgBytes / 2 };
-  const lowered = {
-    PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(half.image),
-    PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(half.svg),
+  // raised to their ceilings, a picture and a drawing over the default pass
+  const raised = {
+    PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(CEILINGS["limits.block.imageBytes"].max),
+    PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(CEILINGS["limits.block.svgBytes"].max),
   };
-  for (const block of blocks(half)) {
-    const passed = await validate({}, block);
-    assert.deepEqual([passed.status, await passed.json()], [200, { valid: true }], block.type);
-    // with the lowered settings, the renderer refuses it with its own code
-    assert.deepEqual(await problemOf(await validate(lowered, block)), [422, "block-too-large"]);
-  }
-  // over the default, the renderer refuses it too, not the schema with its maxLength
   const over = { image: BLOCK_LIMITS.imageBytes, svg: BLOCK_LIMITS.svgBytes };
   for (const block of blocks(over)) {
+    const passed = await validate(raised, block);
+    assert.deepEqual([passed.status, await passed.json()], [200, { valid: true }], block.type);
+    // without the settings, the renderer refuses it with its own code, not the schema's maxLength
     assert.deepEqual(await problemOf(await validate({}, block)), [422, "block-too-large"]);
   }
 });

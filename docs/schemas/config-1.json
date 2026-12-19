@@ -140,7 +140,7 @@
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 10 MiB, makes 13.4 MiB of HTML.",
+              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 23 MiB, makes 30.7 MiB of HTML.",
               "minimum": 1,
               "maximum": 33554432,
               "default": 33554432
@@ -168,9 +168,9 @@
             },
             "imageBytes": {
               "type": "integer",
-              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 9.9 MiB took 702 MiB; larger ones were not measured.",
+              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 23.8 MiB took 1241 MiB; its HTML, 4/3 of it, must fit limits.block.outputBytes.",
               "minimum": 1,
-              "maximum": 10485760,
+              "maximum": 24117248,
               "default": 10485760
             },
             "imagePixels": {
@@ -182,9 +182,9 @@
             },
             "svgBytes": {
               "type": "integer",
-              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its range stops at its default, as no larger drawing was measured; 2 drawings of 1.3 MiB took 727 MiB.",
+              "description": "The setting limits.block.svgBytes; the environment variable PAGESTONE_LIMITS_BLOCK_SVG_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s.",
               "minimum": 1,
-              "maximum": 2097152,
+              "maximum": 8388608,
               "default": 2097152
             }
           }
