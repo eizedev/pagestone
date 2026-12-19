@@ -28,6 +28,9 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   render:
     "How every render answers what looks poor: from which level it fails instead of printing.",
   browser: "Whether a missing print browser is installed without asking.",
+  branding: "The name, links and texts people see in place of the defaults.",
+  locale:
+    "The operator's locale defaults for every render. A request's own locale settings come first.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -135,7 +138,7 @@ function ceilingNote(setting: IntegerSetting): string {
     : ` Its range stops at ${setting.maxReason}.`;
 }
 
-type Node = { type: string; description: string; [key: string]: unknown };
+type Node = { type: string | string[]; description: string; [key: string]: unknown };
 
 /** A list setting as a property, empty by default. */
 function namesLeaf(setting: Extract<Setting, { kind: "names" }>, description: string): Node {
@@ -198,7 +201,24 @@ function leaf(setting: Setting): Node {
         description: `${description} The http or https address callers reach the server at, without a query; empty for the Host a request names.`,
         default: "",
       };
+    case "line":
+      return textLeaf(setting, description);
   }
+}
+
+/** A setting of one line of text as a property, also `none` or null where that switches it off. */
+function textLeaf(setting: Extract<Setting, { kind: "line" }>, description: string): Node {
+  const allowed = setting.allowed.replaceAll("`", "");
+  const off = setting.off ? '; "none" or null for none' : "";
+  const unset =
+    setting.default === null && setting.unset !== "none" ? ` Without it: ${setting.unset}.` : "";
+  return {
+    type: setting.off ? ["string", "null"] : "string",
+    description: `${description} ${allowed[0]?.toUpperCase() ?? ""}${allowed.slice(1)}${off}.${unset}`,
+    ...(setting.off ? {} : { minLength: 1 }),
+    maxLength: setting.maxLength,
+    ...(setting.default === null ? {} : { default: setting.default }),
+  };
 }
 
 /** The object of the group `key`, its groups and settings nested as their keys are. */
@@ -240,6 +260,8 @@ export function configSchema(): object {
       webhooks: group("webhooks"),
       render: group("render"),
       browser: group("browser"),
+      branding: group("branding"),
+      locale: group("locale"),
     },
   };
 }

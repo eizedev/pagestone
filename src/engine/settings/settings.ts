@@ -4,11 +4,12 @@
 // sign-in) are a number, a host and a yes or no; its log's settings and whether it serves its
 // docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
 // lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
-// key files and hosts (#36) are lists of plain names, which a variable separates. The check of
+// key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
+// the operator's locale defaults are lines of text, each under the rule of its own. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
-// their measured ceilings ceilings.ts's.
+// their measured ceilings ceilings.ts's; the branding is branding.ts's, the locale locale.ts's.
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
 import { CONNECTIONS_DOCS, SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
@@ -44,6 +45,10 @@ import {
 import { CEILINGS } from "./ceilings.ts";
 import { LIMIT_SETTINGS, renderLimitsOf, type RenderLimits } from "./limits.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
+import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
+import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
+import type { Branding } from "../branding.ts";
+import type { LocaleSettings } from "../locale/resolve.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -68,6 +73,10 @@ export interface Settings extends RenderLimits {
   readonly log: LogSettings;
   /** Whether the REST server serves the docs of the container image (#38). */
   readonly docs: DocsSettings;
+  /** The name, links and texts people see in place of Pagestone's (decision 0002). */
+  readonly branding: Branding;
+  /** The operator's locale defaults: only the fields that were set. A request's come first. */
+  readonly locale: LocaleSettings;
   /** How the REST server signs callers in. */
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
@@ -95,8 +104,8 @@ interface AuthSettings {
 }
 
 /**
- * The values of `docs.serve`: `auto` serves the docs while the operator keeps the name Pagestone,
- * since the pages name it throughout, and not once `branding.name` is set (decision on #38).
+ * The values of `docs.serve`: `auto` serves the docs while the branding keeps the name Pagestone,
+ * since the pages name it throughout, and not under another name (decision on #38).
  */
 const DOCS_SERVE = Object.freeze(["auto", "on", "off"] as const);
 
@@ -174,8 +183,10 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
+  ...BRANDING_SETTINGS,
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
+  ...LOCALE_SETTINGS,
   flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
   choice("browser.sandbox", SANDBOX_LEVELS, BROWSER_DEFAULTS.sandbox, SANDBOX_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
@@ -197,7 +208,7 @@ const DEFAULTS: SettingValues = Object.freeze(
 
 /**
  * The settings as the server uses them: the checked values, the defaults in place of the rest,
- * except the block limits, which hold only what was set. It checks nothing: give it only values
+ * except the block limits and the locale, which hold only what was set. It checks nothing: give it only values
  * that resolveSettings (check.ts) has checked.
  */
 export function settingsWith(values: SettingValues = {}): Settings {
@@ -211,6 +222,8 @@ export function settingsWith(values: SettingValues = {}): Settings {
     jobs: group("jobs", JOB_DEFAULTS),
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
+    branding: brandingOf(all),
+    locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     render: group("render", RENDER_DEFAULTS),
     browser: group("browser", BROWSER_DEFAULTS),
@@ -254,11 +267,13 @@ export function renderOptionsOf(
   | "chartLimits"
   | "failOn"
   | "namesInProblems"
+  | "locale"
 > {
   return {
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
     namesInProblems: settings.render.namesInProblems,
+    locale: settings.locale,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

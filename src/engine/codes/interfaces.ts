@@ -136,9 +136,9 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   ),
   "branding-invalid": entry(
     "critical",
-    "A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used.",
-    "Correct the variable, or leave it unset for the default.",
-    { see: "reference/branding.md" },
+    "The logo file the setting `branding.logo` names cannot be read, is no PNG or JPEG, or is over the limits of an image.",
+    "Correct `branding.logo`, or leave it unset for no logo.",
+    { see: "reference/branding.md#the-settings" },
   ),
   "settings-invalid": entry(
     "critical",

@@ -27,9 +27,10 @@ request:
 "locale": { "tag": "de-CH", "language": "en-GB", "timeZone": "Europe/Zurich" }
 ```
 
-The operator sets defaults for the same fields. They are not settings of the server yet
-([#237](https://github.com/eizedev/pagestone/issues/237)); until then, code that uses the engine
-passes them, as [the example below](#use-it-from-code) shows.
+The operator sets defaults for the same fields in the [configuration](../reference/configuration.md#the-locale):
+`locale.tag`, `locale.language`, `locale.numbers`, `locale.dates` and `locale.timeZone`, or their
+variables, such as `PAGESTONE_LOCALE_TAG=de-CH`. They apply to every render on the command line,
+the REST server and the MCP server.
 
 ## Resolution order
 
@@ -64,7 +65,9 @@ use is an error with a code, never skipped. So is a field the settings do not ha
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
 Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint.
 A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
-([problems](../reference/problems.md#the-request)):
+([problems](../reference/problems.md#the-request)). The operator's values follow the same rules,
+and a wrong one is a [wrong setting](../reference/configuration.md#checked-before-the-start): the
+server does not start, and the command line renders nothing.
 
 - A tag is a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag without an extension
   (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), of a language with locale data; `xx` and
@@ -142,7 +145,8 @@ time zone, with summer time where the zone has it. With the time zone `Europe/Zu
 ## Use it from code
 
 Tables, KPIs and charts take their formatters from one module of the engine. `resolveLocale` takes
-the request's settings (`request.locale`) and the operator's and returns the four aspects. A format
+the request's settings (`request.locale`) and the operator's (`locale` of the render's options,
+from the settings `locale.*`) and returns the four aspects. A format
 is plain data, checked when the formatter is made; the formatter is a function from a value to
 text. Code inside the engine imports them from `src/engine/index.ts`. The text holds no-break
 spaces where the locale puts them, such as after `CHF`.

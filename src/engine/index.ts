@@ -4,10 +4,8 @@
 // the operator's branding: the name, links and texts people see in place of Pagestone's
 export {
   BRANDING_LIMITS,
-  BRANDING_VARIABLES,
   BrandingError,
   BrandingFileError,
-  brandingFromEnvironment,
   COMMAND,
   DEFAULT_BRANDING,
   docsLink,
@@ -208,12 +206,14 @@ export {
   type SettingValues,
 } from "./settings/settings.ts";
 export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
+export { BRANDING_VARIABLES } from "./settings/branding.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export type { JobSettings } from "./settings/jobs.ts";
 export { WEBHOOK_DOCS, type WebhookSettings } from "./settings/webhooks.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,
+  settingsSkippingProblems,
   wrongCount,
   settingsFromObject,
   type SettingsLayer,

@@ -1,8 +1,8 @@
 // The operator's branding: the name, links and texts that people see in place of Pagestone's
-// (decision 0002). It is one typed object for every interface. The command line reads it from the
-// PAGESTONE_BRANDING_ variables (brandingFromEnvironment); the server's settings will give the same
-// ones (#237). This file is the one place for the defaults: no other text of the engine or an
-// interface names Pagestone or links its docs, and test/repository/branding.test.ts checks it.
+// (decision 0002). It is one typed object for every interface, made from the operator's settings
+// branding.* (settings/branding.ts). This file is the one place for the defaults and for the rule
+// of each value: no other text of the engine or an interface names Pagestone or links its docs, and
+// test/repository/branding.test.ts checks it.
 import { BASE_ADDRESS_RULE, baseAddress } from "./util/base-address.ts";
 import { UNPRINTABLE } from "./util/printable.ts";
 
@@ -39,6 +39,9 @@ export type Branding = {
 
 export type BrandingSetting = keyof Branding;
 
+/** The settings an operator can switch off: no docs links, no icon, no logo, no support line. */
+export const SWITCHABLE = Object.freeze(["docsUrl", "icon", "logo", "support"] as const);
+
 /** The most characters of a setting: a name is one short line, a link or a file path longer. */
 export const BRANDING_LIMITS = Object.freeze({ name: 64, line: 200, address: 2000 });
 
@@ -62,18 +65,6 @@ export const DEFAULT_BRANDING: Branding = Object.freeze({
   support: "Questions and bugs: https://github.com/eizedev/pagestone/issues",
   pdfProducer: DEFAULT_NAME,
   webhookUserAgent: DEFAULT_NAME,
-});
-
-/** The environment variable of each setting. The value `none` switches a setting off where it can be. */
-export const BRANDING_VARIABLES: Readonly<Record<BrandingSetting, string>> = Object.freeze({
-  name: "PAGESTONE_BRANDING_NAME",
-  docsUrl: "PAGESTONE_BRANDING_DOCS_URL",
-  schemaBaseUrl: "PAGESTONE_BRANDING_SCHEMA_BASE_URL",
-  icon: "PAGESTONE_BRANDING_ICON",
-  logo: "PAGESTONE_BRANDING_LOGO",
-  support: "PAGESTONE_BRANDING_SUPPORT",
-  pdfProducer: "PAGESTONE_BRANDING_PDF_PRODUCER",
-  webhookUserAgent: "PAGESTONE_BRANDING_WEBHOOK_USER_AGENT",
 });
 
 /** A setting the operator gave that cannot be used. The message names the setting, not its value. */
@@ -135,67 +126,58 @@ function asciiOf(name: string): string {
   return ascii === "" ? "report-engine" : ascii;
 }
 
+/** The rule of each setting: the value as it is used, or a BrandingError. */
+const RULES: Readonly<Record<BrandingSetting, (value: string) => string>> = {
+  name: (value) => line("name", value, BRANDING_LIMITS.name),
+  docsUrl: (value) => base("docsUrl", value),
+  schemaBaseUrl: (value) => base("schemaBaseUrl", value),
+  icon: (value) => line("icon", value, BRANDING_LIMITS.address),
+  logo: (value) => line("logo", value, BRANDING_LIMITS.address),
+  support: (value) => line("support", value, BRANDING_LIMITS.line),
+  pdfProducer: (value) => line("pdfProducer", value, BRANDING_LIMITS.name),
+  webhookUserAgent: (value) => {
+    if (!/^[\x20-\x7e]*$/.test(value)) {
+      throw new BrandingError("webhookUserAgent", "must be visible ASCII, as a header value is.");
+    }
+    return line("webhookUserAgent", value, BRANDING_LIMITS.line);
+  },
+};
+
 /**
- * The branding of `settings`, every default filled in. The producer and the User-Agent follow the
- * name unless they are set, so setting the name alone renames every text. Throws a BrandingError
- * for a value that cannot be used: empty, with a control character, too long, or an address that
- * is not absolute or does not end with `/`.
+ * The value of one setting as it is used, trimmed, an address in its normal form. Throws a
+ * BrandingError for a value that cannot be used: empty, with a control character, too long, an
+ * address that is not absolute or does not end with `/`, or a User-Agent outside visible ASCII.
  */
-export function resolveBranding(settings: BrandingSettings = {}): Branding {
-  const { docsUrl, icon, logo, support, webhookUserAgent: agent } = settings;
-  const name =
-    settings.name === undefined
-      ? DEFAULT_BRANDING.name
-      : line("name", settings.name, BRANDING_LIMITS.name);
-  if (agent !== undefined && !/^[\x20-\x7e]*$/.test(agent)) {
-    throw new BrandingError("webhookUserAgent", "must be visible ASCII, as a header value is.");
-  }
-  return Object.freeze({
-    name,
-    docsUrl:
-      docsUrl === undefined
-        ? DEFAULT_BRANDING.docsUrl
-        : docsUrl === null
-          ? null
-          : base("docsUrl", docsUrl),
-    schemaBaseUrl: base("schemaBaseUrl", settings.schemaBaseUrl ?? DEFAULT_BRANDING.schemaBaseUrl),
-    icon: icon == null ? null : line("icon", icon, BRANDING_LIMITS.address),
-    logo: logo == null ? null : line("logo", logo, BRANDING_LIMITS.address),
-    support:
-      support === undefined
-        ? DEFAULT_BRANDING.support
-        : support === null
-          ? null
-          : line("support", support, BRANDING_LIMITS.line),
-    pdfProducer: line("pdfProducer", settings.pdfProducer ?? name, BRANDING_LIMITS.name),
-    webhookUserAgent: line("webhookUserAgent", agent ?? asciiOf(name), BRANDING_LIMITS.line),
-  });
+export function checkBrandingValue(setting: BrandingSetting, value: string): string {
+  return RULES[setting](value);
 }
 
 /**
- * The settings in the PAGESTONE_BRANDING_ variables of `env`. An empty variable counts as not set;
- * `none` switches off the docs links, the icon, the logo or the support line. resolveBranding checks
- * the values.
+ * The branding of `settings`, every default filled in. The producer and the User-Agent follow the
+ * name unless they are set, so setting the name alone renames every text. Throws a BrandingError,
+ * as checkBrandingValue does, for a value that cannot be used.
  */
-export function brandingFromEnvironment(env: NodeJS.ProcessEnv): BrandingSettings {
-  const read = (setting: BrandingSetting) => {
-    const value = env[BRANDING_VARIABLES[setting]]?.trim() ?? "";
-    return value === "" ? undefined : value;
+export function resolveBranding(settings: BrandingSettings = {}): Branding {
+  const checked = <Key extends BrandingSetting>(setting: Key) => {
+    const value = settings[setting];
+    return typeof value === "string" ? checkBrandingValue(setting, value) : value;
   };
-  const switchable = (setting: BrandingSetting) => {
-    const value = read(setting);
-    return value === "none" ? null : value;
+  // undefined takes the default; null, where the type allows it, switches the setting off
+  const orDefault = <Key extends (typeof SWITCHABLE)[number]>(setting: Key) => {
+    const value = checked(setting);
+    return value === undefined ? DEFAULT_BRANDING[setting] : value;
   };
-  return {
-    name: read("name"),
-    docsUrl: switchable("docsUrl"),
-    schemaBaseUrl: read("schemaBaseUrl"),
-    icon: switchable("icon"),
-    logo: switchable("logo"),
-    support: switchable("support"),
-    pdfProducer: read("pdfProducer"),
-    webhookUserAgent: read("webhookUserAgent"),
-  };
+  const name = checked("name") ?? DEFAULT_BRANDING.name;
+  return Object.freeze({
+    name,
+    docsUrl: orDefault("docsUrl"),
+    schemaBaseUrl: checked("schemaBaseUrl") ?? DEFAULT_BRANDING.schemaBaseUrl,
+    icon: orDefault("icon"),
+    logo: orDefault("logo"),
+    support: orDefault("support"),
+    pdfProducer: checked("pdfProducer") ?? name,
+    webhookUserAgent: checked("webhookUserAgent") ?? asciiOf(name),
+  });
 }
 
 /** The link to a page of the docs, such as `concepts/printing/`, or undefined without docs links. */

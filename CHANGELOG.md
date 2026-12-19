@@ -73,6 +73,16 @@ All notable changes to Pagestone are listed here. The format follows
   `report-too-large` names the full key of the budget setting, such as
   `limits.budget.printedCells`
   ([#237](https://github.com/eizedev/pagestone/issues/237)).
+- The branding and the operator's locale defaults are settings, in the configuration file as in
+  the variables: `branding.*`, such as `branding.name`, and `locale.tag`, `locale.language`,
+  `locale.numbers`, `locale.dates` and `locale.timeZone`. Each branding setting keeps its
+  variable, such as `PAGESTONE_BRANDING_NAME`; the locale's are new, such as
+  `PAGESTONE_LOCALE_TAG`. A wrong value is a `settings-invalid` problem that names the variable or
+  the file's key, before the server starts and before the command line renders; `branding-invalid`
+  remains for a logo file that cannot be used. In the file, `null` switches off what `none` does in
+  a variable. The locale applies to every render on the command line, the REST server and the MCP
+  server, after the request's own; code that calls `renderPdf` passes it as `locale`
+  ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
   The problem names the setting, the ceiling and why it is there, for example 2,400 for
@@ -252,7 +262,7 @@ All notable changes to Pagestone are listed here. The format follows
   them ([#32](https://github.com/eizedev/pagestone/issues/32)).
 - The container image holds these docs, built from the same commit, and its server serves them
   under `/docs/` with the file names of the docs site. They need no sign-in, load nothing from
-  another host, and stop once `branding.name` is set, since they name Pagestone throughout; the
+  another host, and stop once `branding.name` gives another name, since they name Pagestone throughout; the
   new setting `docs.serve` (`auto`, `on`, `off`) switches them on or off. Links still follow
   `docsUrl` alone ([#38](https://github.com/eizedev/pagestone/issues/38)).
 - The docs for AI agents and search engines: `llms.txt` lists the pages, `llms-full.txt` holds
@@ -393,14 +403,13 @@ All notable changes to Pagestone are listed here. The format follows
   stylesheet ([#20](https://github.com/eizedev/pagestone/issues/20)).
 - [Branding](https://pagestone.dev/reference/branding/) settings, so an operator can run
   Pagestone under their own name. They cover the name, the docs base URL or no docs links, the
-  schema base URL, the icon, the support line, the PDF producer and the webhook `User-Agent`. The command line
-  reads them from `PAGESTONE_BRANDING_` variables. The name becomes its display name, unless
+  schema base URL, the icon, the support line, the PDF producer and the webhook `User-Agent`, each
+  with a `PAGESTONE_BRANDING_` variable. The name becomes its display name, unless
   `PAGESTONE_CLI_NAME` is set, and every PDF's producer. The help ends with a docs link and the
   support line, and a browser that does not start links the printing page. Engine messages and
   schema descriptions no longer name Pagestone, and the schema titles drop the name. A test finds
-  the name in no help, error or PDF under another name. A branding variable the rules refuse
-  stops the command line with the new code `branding-invalid`, under the operator's name when that
-  one is valid, and a JSON error may carry a `docs` link
+  the name in no help, error or PDF under another name. An error is reported under the operator's
+  name when that one is valid, and a JSON error may carry a `docs` link
   ([#25](https://github.com/eizedev/pagestone/issues/25), [#137](https://github.com/eizedev/pagestone/issues/137)).
 - A [print budget](https://pagestone.dev/concepts/limits/) for each report, counted over all
   its blocks together: at most 20,000 printed cells in tables, pivots and the tables of text

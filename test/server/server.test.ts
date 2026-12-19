@@ -1,6 +1,9 @@
 // The REST server as a caller meets it: its routes, the status and code of each problem, and how it
 // starts and refuses to. The print engine is a fake (helpers.ts); render.test.ts prints for real.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
 import { isLoopback } from "../../src/server/open.ts";
@@ -281,6 +284,31 @@ test("names the layers of the browser's sandbox on the ready line, and unknown w
     await running.server.close();
     const ready = linesOf(running).find(({ msg }) => String(msg).startsWith("ready:"));
     assert.equal(ready?.sandbox, sandbox);
+  }
+});
+
+test("does not start with a branding value its rules refuse, exit code 2, and names the variable", async () => {
+  const [code, stderr] = await refused({ PAGESTONE_BRANDING_DOCS_URL: "docs.example" });
+  assert.equal(code, 2);
+  assert.match(stderr, /settings-invalid/);
+  assert.match(stderr, /PAGESTONE_BRANDING_DOCS_URL: The branding setting docsUrl must be/);
+});
+
+test("serves its OpenAPI document under the name of the configuration file", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "pagestone-branding-config-"));
+  try {
+    const config = join(folder, "config.json");
+    writeFileSync(config, JSON.stringify({ branding: { name: "Acme Reports" } }));
+    const running = await started({ PAGESTONE_CONFIG: config });
+    try {
+      const response = await fetch(new URL("/v1/openapi.json", running.server.url));
+      const document = (await response.json()) as { info: { title: string } };
+      assert.equal(document.info.title, "Acme Reports");
+    } finally {
+      await running.server.close();
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 });
 

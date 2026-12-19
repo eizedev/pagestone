@@ -89,8 +89,8 @@ export function fileError(code: Code, message: string, hint?: string): CliError 
 
 /**
  * The exit code and the problem of any error, with `branding`'s docs links and support line. A
- * branding variable that cannot be used is wrong usage, a file it names that cannot be read a file
- * problem. An error that is neither the command line's nor the engine's is internal: its message
+ * logo that branding.logo names and that cannot be used is wrong usage, one that cannot be read a
+ * file problem. An error that is neither the command line's nor the engine's is internal: its message
  * may hold anything, so only its kind is shown, never its stack.
  */
 export function problemOf(
@@ -106,7 +106,7 @@ function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; pro
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];
-    const hint = `Correct ${variable}, or leave it unset for the default.`;
+    const hint = `Correct branding.${error.setting} (${variable}), or leave it unset for the default.`;
     // a file the setting names that cannot be read is a file problem, as any other file's
     const exit = error instanceof BrandingFileError ? EXIT_CODES.file : EXIT_CODES.usage;
     return { exit, problem: { code: error.code, message: error.message, hint } };

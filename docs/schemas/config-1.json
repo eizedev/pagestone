@@ -706,6 +706,98 @@
           "default": "full"
         }
       }
+    },
+    "branding": {
+      "type": "object",
+      "description": "The name, links and texts people see in place of the defaults.",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The setting branding.name; the environment variable PAGESTONE_BRANDING_NAME wins over it. One line of at most 64 characters.",
+          "minLength": 1,
+          "maxLength": 64,
+          "default": "Pagestone"
+        },
+        "docsUrl": {
+          "type": ["string", "null"],
+          "description": "The setting branding.docsUrl; the environment variable PAGESTONE_BRANDING_DOCS_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user; \"none\" or null for none.",
+          "maxLength": 2000,
+          "default": "https://pagestone.dev/"
+        },
+        "schemaBaseUrl": {
+          "type": "string",
+          "description": "The setting branding.schemaBaseUrl; the environment variable PAGESTONE_BRANDING_SCHEMA_BASE_URL wins over it. An http: or https: address that ends with /, without a query, a fragment or a user.",
+          "minLength": 1,
+          "maxLength": 2000,
+          "default": "https://pagestone.dev/schemas/"
+        },
+        "icon": {
+          "type": ["string", "null"],
+          "description": "The setting branding.icon; the environment variable PAGESTONE_BRANDING_ICON wins over it. The path of a PNG file; \"none\" or null for none.",
+          "maxLength": 2000
+        },
+        "logo": {
+          "type": ["string", "null"],
+          "description": "The setting branding.logo; the environment variable PAGESTONE_BRANDING_LOGO wins over it. The path of a PNG or JPEG file; \"none\" or null for none.",
+          "maxLength": 2000
+        },
+        "support": {
+          "type": ["string", "null"],
+          "description": "The setting branding.support; the environment variable PAGESTONE_BRANDING_SUPPORT wins over it. One line of at most 200 characters; \"none\" or null for none.",
+          "maxLength": 200,
+          "default": "Questions and bugs: https://github.com/eizedev/pagestone/issues"
+        },
+        "pdfProducer": {
+          "type": "string",
+          "description": "The setting branding.pdfProducer; the environment variable PAGESTONE_BRANDING_PDF_PRODUCER wins over it. One line of at most 64 characters. Without it: the name.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "webhookUserAgent": {
+          "type": "string",
+          "description": "The setting branding.webhookUserAgent; the environment variable PAGESTONE_BRANDING_WEBHOOK_USER_AGENT wins over it. One line of at most 200 characters of visible ASCII. Without it: the name, in ASCII.",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "locale": {
+      "type": "object",
+      "description": "The operator's locale defaults for every render. A request's own locale settings come first.",
+      "additionalProperties": false,
+      "properties": {
+        "tag": {
+          "type": "string",
+          "description": "The setting locale.tag; the environment variable PAGESTONE_LOCALE_TAG wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "language": {
+          "type": "string",
+          "description": "The setting locale.language; the environment variable PAGESTONE_LOCALE_LANGUAGE wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "numbers": {
+          "type": "string",
+          "description": "The setting locale.numbers; the environment variable PAGESTONE_LOCALE_NUMBERS wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "dates": {
+          "type": "string",
+          "description": "The setting locale.dates; the environment variable PAGESTONE_LOCALE_DATES wins over it. A BCP 47 language tag without an extension, such as de-CH.",
+          "minLength": 1,
+          "maxLength": 35
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "The setting locale.timeZone; the environment variable PAGESTONE_LOCALE_TIME_ZONE wins over it. An IANA time zone, such as Europe/Zurich, or an offset, such as +01:00.",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
     }
   }
 }

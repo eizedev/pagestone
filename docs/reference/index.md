@@ -27,8 +27,7 @@ This section holds the exact details of each interface:
   to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`
   environment variables, each with its default and the values it allows
-- the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
-  `PAGESTONE_BRANDING_` environment variables
+- the [branding](branding.md) settings: the name, links and texts an operator replaces
 
 [Versioning](../versioning.md) says what counts as the public interface, and the
 [decision records](../decisions/index.md) hold the decisions behind it.

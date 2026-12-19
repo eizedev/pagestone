@@ -7,7 +7,7 @@
 import { answerArguments } from "./arguments.ts";
 import { START_EXIT_CODE, startServer } from "./start.ts";
 
-const answered = answerArguments(process.argv.slice(2), process);
+const answered = await answerArguments(process.argv.slice(2), process);
 const server = answered ?? (await startServer({ env: process.env, stderr: process.stderr }));
 if (typeof server === "number") {
   process.exitCode = server;

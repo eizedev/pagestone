@@ -135,6 +135,18 @@ test("serves no docs once the operator sets a name, unless docs.serve is on", as
   assert.deepEqual([on.status, on.line], [200, "served"]);
 });
 
+test("serves no docs under a name the configuration file gives either", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "pagestone-docs-config-"));
+  try {
+    const config = join(folder, "config.json");
+    writeFileSync(config, JSON.stringify({ branding: { name: "Acme Reports" } }));
+    const named = await docsWith({ PAGESTONE_CONFIG: config });
+    assert.deepEqual([named.status, named.line], [404, "off"]);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test("serves no docs where docs.serve is off, or where the installation has none", async () => {
   const off = await docsWith({ PAGESTONE_DOCS_SERVE: "off" });
   assert.deepEqual([off.status, off.line], [404, "off"]);

@@ -11,8 +11,10 @@ the size of a request, the time of a render and the
 [block](../concepts/limits.md#the-limits-of-each-block), [data set](../concepts/data.md#limits),
 [text block](../concepts/text.md#limits), [diagram](../concepts/diagrams.md#limits) and
 [chart](../concepts/charts.md#limits). Others say how the [REST server](rest-api.md) listens, what
-it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. Further settings are tracked in
-[#237](https://github.com/eizedev/pagestone/issues/237).
+it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. The
+[branding](branding.md) replaces the name and links people see, and the
+[locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
+the request sets none.
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
 read the same configuration, so the same request gives the same PDF on every interface. The
@@ -205,8 +207,8 @@ what the settings do are on [operations and logs](operations.md).
 ## The docs' settings
 
 Whether the REST server serves the docs that come with the container image under `/docs/`. `auto`
-serves them while the [branding](branding.md) keeps the name Pagestone, and not once
-`branding.name` is set, since the pages name Pagestone throughout. The
+serves them while the [branding](#the-branding) keeps the name Pagestone, and not once
+`branding.name` gives another name, since the pages name Pagestone throughout. The
 [REST API](rest-api.md#the-docs) describes the route.
 
 <!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->
@@ -214,6 +216,28 @@ serves them while the [branding](branding.md) keeps the name Pagestone, and not 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `docs.serve` | `PAGESTONE_DOCS_SERVE` | `auto` | `auto`, `on`, `off` | [why](../reference/rest-api.md#the-docs) |
+
+<!-- End of the written table. -->
+
+## The branding
+
+The name, the links and the texts people see in place of Pagestone's: in the command line's help
+and messages, in every PDF and in the REST and MCP servers. The [branding](branding.md#the-settings)
+page says what each one changes and the rules of its values. `none` switches off the docs links,
+the icon, the logo or the support line; in the file, `null` does too.
+
+<!-- The branding's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `branding.name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
+| `branding.docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | an `http:` or `https:` address that ends with `/`, without a query, a fragment or a user | [why](../reference/branding.md#the-settings) |
+| `branding.icon` | `PAGESTONE_BRANDING_ICON` | none | the path of a PNG file; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.logo` | `PAGESTONE_BRANDING_LOGO` | none | the path of a PNG or JPEG file; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line of at most 200 characters; `none` for none | [why](../reference/branding.md#the-settings) |
+| `branding.pdfProducer` | `PAGESTONE_BRANDING_PDF_PRODUCER` | the name | one line of at most 64 characters | [why](../reference/branding.md#the-settings) |
+| `branding.webhookUserAgent` | `PAGESTONE_BRANDING_WEBHOOK_USER_AGENT` | the name, in ASCII | one line of at most 200 characters of visible ASCII | [why](../reference/branding.md#the-settings) |
 
 <!-- End of the written table. -->
 
@@ -255,6 +279,25 @@ customer data that answers, job statuses and command line logs may not hold
 | --- | --- | --- | --- | --- |
 | `render.failOn` | `PAGESTONE_RENDER_FAIL_ON` | `critical` | `critical`, `warning` | [why](../reference/problems.md#failing-on-warnings) |
 | `render.namesInProblems` | `PAGESTONE_RENDER_NAMES_IN_PROBLEMS` | `false` | `true` or `false` | [why](../reference/problems.md#names-in-problems) |
+
+<!-- End of the written table. -->
+
+## The locale
+
+The operator's defaults for the language, the numbers, the dates and the time zone of every
+report. Each aspect takes the request's own setting first, then these, then `en-US` and `UTC`
+([resolution order](../concepts/locale.md#resolution-order)). A value is checked as a request's is:
+a tag Node.js has no locale data for, or a time zone it does not know, is a problem.
+
+<!-- The locale's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `locale.tag` | `PAGESTONE_LOCALE_TAG` | none | a BCP 47 language tag without an extension, such as `de-CH` | [why](../concepts/locale.md#resolution-order) |
+| `locale.language` | `PAGESTONE_LOCALE_LANGUAGE` | none | a BCP 47 language tag without an extension, such as `de-CH` | [why](../concepts/locale.md#resolution-order) |
+| `locale.numbers` | `PAGESTONE_LOCALE_NUMBERS` | none | a BCP 47 language tag without an extension, such as `de-CH` | [why](../concepts/locale.md#resolution-order) |
+| `locale.dates` | `PAGESTONE_LOCALE_DATES` | none | a BCP 47 language tag without an extension, such as `de-CH` | [why](../concepts/locale.md#resolution-order) |
+| `locale.timeZone` | `PAGESTONE_LOCALE_TIME_ZONE` | none | an IANA time zone, such as `Europe/Zurich`, or an offset, such as `+01:00` | [why](../concepts/locale.md#resolution-order) |
 
 <!-- End of the written table. -->
 
@@ -310,10 +353,11 @@ The command line reports the same problems as the error
 
 - A file that does not exist, cannot be read, or is not JSON is a problem too.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
-- A variable that starts with `PAGESTONE_LIMITS_`, `PAGESTONE_SERVER_`, `PAGESTONE_JOBS_` or
-  `PAGESTONE_LOG_` but names no setting is a problem, so a typo after the prefix does not leave a
-  setting at its default unnoticed. So is every variable that starts with `PAGESTONE_AUTH_`: the
-  tokens are set only in the file. Other `PAGESTONE_` variables are not checked here.
+- A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
+  `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not
+  leave a setting at its default unnoticed. So is every variable that starts with
+  `PAGESTONE_AUTH_`: the tokens are set only in the file. Other `PAGESTONE_` variables, such as
+  `PAGESTONE_CLI_NAME`, are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
   characters.
 

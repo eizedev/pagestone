@@ -95,6 +95,31 @@ export interface NamesSetting extends SettingBase {
   readonly max: number;
 }
 
+/**
+ * A setting that is one line of text under a rule of its own, such as the branding's name or the
+ * operator's locale tag. Its values hold only what was set; where `off` is true, `none` (or `null`
+ * in the file) switches it off, and its value is then null.
+ */
+export interface LineSetting extends SettingBase {
+  readonly kind: "line";
+  readonly variable: string;
+  /** Its default as the engine uses it, or null where it has none or follows another setting. */
+  readonly default: string | null;
+  /** What it is without a value, in words, where `default` is null: "none", "the name". */
+  readonly unset: string;
+  /**
+   * What it allows, in words, as the reference page and the schema state it; each adds that `none`
+   * switches it off where it can be.
+   */
+  readonly allowed: string;
+  /** The most characters it may hold, for the schema; the check counts them itself. */
+  readonly maxLength: number;
+  /** Whether `none` switches it off. */
+  readonly off: boolean;
+  /** The value as it is used, or the problem with it; the problem never quotes the value. */
+  readonly check: (value: string) => { value: string } | { wrong: string };
+}
+
 /** A setting that is the address callers reach the server at (isPublicUrl); empty for none. */
 interface UrlSetting extends SettingBase {
   readonly kind: "url";
@@ -110,8 +135,15 @@ export type Setting =
   | ChoiceSetting
   | SignInListSetting
   | NamesSetting
-  | UrlSetting;
+  | UrlSetting
+  | LineSetting;
 
-/** The value of a setting, of its kind. */
+/** The value of a setting, of its kind; null for a text setting that is switched off. */
 export type SettingValue =
-  number | boolean | string | readonly string[] | readonly TokenEntry[] | readonly IssuerEntry[];
+  | number
+  | boolean
+  | string
+  | null
+  | readonly string[]
+  | readonly TokenEntry[]
+  | readonly IssuerEntry[];

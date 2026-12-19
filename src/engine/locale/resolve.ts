@@ -9,8 +9,7 @@ import { zoneClock } from "./time-zone.ts";
 
 /**
  * The locale settings of a request or of the operator. Every field is optional. The request schema
- * has the same fields; the operator's are not a server setting yet (#237), so the code that
- * renders passes them to resolveLocale.
+ * has the same fields, and so do the operator's settings locale.* (settings/locale.ts).
  */
 export interface LocaleSettings {
   /** A BCP 47 language tag for every aspect, such as "de-CH". */

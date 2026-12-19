@@ -228,7 +228,7 @@ the command line, in Problem Details.
 | --- | --- | --- | --- |
 | <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
 | <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
-| <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
+| <span id="branding-invalid"></span>`branding-invalid` | critical | The logo file the setting `branding.logo` names cannot be read, is no PNG or JPEG, or is over the limits of an image. | Correct `branding.logo`, or leave it unset for no logo. [more](branding.md#the-settings) |
 | <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
 | <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
 | <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#data-files-and-the-root-folder) |
