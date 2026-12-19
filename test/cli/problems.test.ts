@@ -63,7 +63,7 @@ suite("problemOf", () => {
     const internal = problemOf(new Error("x"), own).problem;
     assert.match(internal.hint ?? "", /\(--version\)\. Ask the reports team\.$/);
     const launch = problemOf(new PdfEngineError("launch", "x"), own).problem;
-    assert.equal(launch.docs, "https://docs.example/concepts/printing/");
+    assert.equal(launch.docs, "https://docs.example/reference/cli/#libraries-on-linux");
     const sandbox = problemOf(new PdfEngineError("sandbox", "x"), own);
     assert.equal(sandbox.exit, EXIT_CODES.engine);
     assert.equal(sandbox.problem.docs, "https://docs.example/concepts/printing/#the-sandbox");

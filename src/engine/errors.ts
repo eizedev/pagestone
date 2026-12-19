@@ -72,7 +72,7 @@ const ENGINE_CAUSES: ReadonlySet<PdfEngineErrorCode> = new Set([
 
 /** The docs page of each code whose fix is the operator's: the host must allow the browser. */
 const DOCS_PAGES: Readonly<Partial<Record<PdfEngineErrorCode, string>>> = {
-  launch: "concepts/printing/",
+  launch: "reference/cli/#libraries-on-linux",
   sandbox: "concepts/printing/#the-sandbox",
   unsafe: "concepts/printing/#the-sandbox",
 };

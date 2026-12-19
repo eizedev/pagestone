@@ -167,7 +167,26 @@ be right: after an install, a wrong setting gives the line
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
 with 4 and the code `sandbox` when the host does not let the browser set up its sandbox, or the
 sandbox lacks a layer the level requires ([printing](../concepts/printing.md#the-sandbox)). For
-any other reason the code is `launch`. A failed download exits with 4 and the code `browser-install`.
+any other reason the code is `launch`, such as a missing system library (below). A failed download
+exits with 4 and the code `browser-install`.
+
+### System libraries on Linux { #libraries-on-linux }
+
+On Linux, the print browser needs system libraries that a small system may lack, such as a Debian
+slim container. Without them it does not start: the code is `launch`, and the message names the
+first missing library, such as `libnspr4.so`. On Debian 13 and Ubuntu 24.04, these packages bring
+them:
+
+```bash
+sudo apt-get install --no-install-recommends libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 \
+  libatspi2.0-0t64 libcairo2 libcups2t64 libdbus-1-3 libdrm2 libexpat1 libfontconfig1 \
+  libfreetype6 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libwayland-server0 \
+  libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2
+```
+
+On Debian 12 and Ubuntu 22.04, drop the `t64` from the six names that end in it, such as
+`libasound2`. Other distributions name the same libraries in their own way. The
+[container image](../getting-started/container.md) brings them.
 
 ## Errors
 

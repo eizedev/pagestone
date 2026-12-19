@@ -121,7 +121,8 @@ FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
 # fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
 # `install-deps` would add a virtual display and fonts in many scripts, which Pagestone does not
-# use: a report brings its fonts.
+# use: a report brings its fonts. The command line page lists the same packages for an npm install
+# (docs/reference/cli.md#libraries-on-linux); test/repository/container.test.ts keeps them equal.
 # libgbm1 is installed without its dependency on Mesa, which brings LLVM, about 190 MiB: the
 # headless shell links libgbm, but draws with its own SwiftShader and never loads Mesa's drivers.
 # dpkg records libgbm1 as installed, so the SBOM and scanners list it; nothing runs apt after it.

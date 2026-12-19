@@ -173,3 +173,24 @@ test("the Compose file for a host without user namespaces lowers only what the h
     assert.doesNotMatch(setuid, new RegExp(`^\\s+${key}:`, "m"), key);
   }
 });
+
+/** The library packages of a shell command: the words that start with `lib`, sorted. */
+const libraries = (command: string) =>
+  command
+    .split(/\s+/)
+    .filter((word) => /^lib[\w.+-]+$/.test(word) && !word.endsWith(".deb"))
+    .sort();
+
+test("the command line page lists the system libraries the image installs for the browser", () => {
+  const dockerfile = read("docker/Dockerfile");
+  // the final stage's packages, and libgbm1, which it installs without Mesa
+  const image =
+    /apt-get install --yes --no-install-recommends \\\n([^&]*libnspr4[^&]*)&& cd \/tmp && apt-get download (\S+)/.exec(
+      dockerfile,
+    );
+  assert.ok(image, "the Dockerfile's list of the browser's libraries");
+  const page = read("docs/reference/cli.md");
+  const section = /\{ #libraries-on-linux \}[\s\S]*?```bash\n([\s\S]*?)```/.exec(page);
+  assert.ok(section, "the list on docs/reference/cli.md#libraries-on-linux");
+  assert.deepEqual(libraries(section[1] ?? ""), libraries(`${image[1] ?? ""} ${image[2] ?? ""}`));
+});

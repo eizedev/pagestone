@@ -1,7 +1,7 @@
 // A host that does not let Chromium set up its sandbox: a browser that ends with one of Chromium's
 // sandbox failures fails with the code `sandbox`, whose answer links the sandbox section and gives
-// no install hint, and any other failure stays `launch`. The browser is a script that writes
-// Chromium's words, so the error comes from Playwright's own launch.
+// no install hint, and any other failure stays `launch`; a missing system library is named. The
+// browser is a script that writes Chromium's words, so the error comes from Playwright's own launch.
 // first, so Playwright looks in the folder Pagestone chooses (decision 0007)
 import "../../../src/engine/pdf/chromium/browsers-folder.ts";
 import assert from "node:assert/strict";
@@ -72,4 +72,20 @@ test("any other failure to start stays launch", async () => {
   const engine = engineWithLog("[FATAL:gpu_init.cc(1)] Something else went wrong.");
   await rejectsWith(engine.start(), "launch");
   await engine.close();
+});
+
+test("a missing system library stays launch, is named, and links the list of libraries", async () => {
+  // the words of Linux's dynamic loader, as on Debian slim without the browser's libraries
+  const engine = engineWithLog(
+    "/home/me/.cache/pagestone/browsers/chromium_headless_shell-1/chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory",
+  );
+  const error = await engine.start().then(
+    () => assert.fail("the browser started"),
+    (reason: unknown) => reason,
+  );
+  await engine.close();
+  const problem = describeError(error);
+  assert.equal(problem?.code, "launch");
+  assert.match(problem.message, /\blibnspr4\.so\b/);
+  assert.match(problem.docs ?? "", /\/reference\/cli\/#libraries-on-linux$/);
 });
