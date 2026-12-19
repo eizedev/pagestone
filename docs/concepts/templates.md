@@ -200,8 +200,9 @@ prints with it. The [templates reference](../reference/templates.md#your-own-tem
 rules of the folder, its limits, the trial render at the start and the problems it reports.
 
 An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
-It prints whatever its files hold, so the folder belongs to the operator alone: whoever may write
-to it changes every report that picks its templates.
+It is trusted, as the operator's own code: it prints whatever its files hold. The worker bounds its
+time, memory and output, but does not defend against the template's author. So the folder belongs
+to the operator alone: whoever may write to it changes every report that picks its templates.
 
 ## Fonts
 

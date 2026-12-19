@@ -63,6 +63,7 @@ test("the Compose file runs the image hardened, with the seccomp profile", () =>
   ]) {
     assert.ok(compose.includes(setting), setting);
   }
+  assert.match(compose, /^\s+pids_limit: \d+$/m, "pids_limit");
   const memory = /^\s+mem_limit: (\S+)$/m.exec(compose)?.[1];
   assert.ok(memory, "mem_limit");
   assert.match(compose, new RegExp(`^\\s+memswap_limit: ${memory}$`, "m"), "no swap");
