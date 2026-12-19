@@ -33,7 +33,7 @@ All notable changes to Pagestone are listed here. The format follows
   `docker/compose.setuid.yaml` runs it on such a host. The helper's failures in a container (under `no-new-privileges`, without `SYS_ADMIN` or
   `SYS_CHROOT`) now give the code `sandbox` rather than `launch`, and the server's `error` line
   links the code's entry as `docs`. The command line's `mcp` now takes `limits.browserStartMs` too
-  ([#503](https://github.com/eizedev/pagestone/issues/503)).
+  ([#503](https://github.com/eizedev/pagestone/issues/503), [#521](https://github.com/eizedev/pagestone/pull/521)).
 - The print browser of an npm install downloads only with consent
   ([decision 0007](docs/decisions/0007-browser-consent.md)). When the build a version needs is
   missing, also after an update, `render` asks in a terminal, naming the size and the download
