@@ -543,7 +543,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 - The print browser gets only the environment it needs: the variables for its fonts and a
   temporary folder of its own, no longer every variable of the server or the command line
-  ([printing](docs/concepts/printing.md#the-sandbox)).
+  ([printing](docs/concepts/printing.md#the-sandbox),
+  [#504](https://github.com/eizedev/pagestone/pull/504)).
 - The npm package ships its JavaScript modules without type declarations (`.d.ts`): no `types`
   field names them, and the modules inside the package are no public interface
   ([#476](https://github.com/eizedev/pagestone/issues/476)).
