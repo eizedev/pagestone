@@ -84,9 +84,10 @@ jobs:
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The sandbox helper is the image's one setuid file
-        # docker/Dockerfile: root-owned with mode 4755, and no other file keeps a setuid or setgid bit
+        # docker/Dockerfile: root-owned with mode 4755, and no other file keeps a setuid or setgid bit;
+        # as root, so the search reads every folder
         run: |
-          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+          docker run --rm --pull never --network none --user 0 --entrypoint sh pagestone -c '
             set -e
             helper=$(echo /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-sandbox)
             found=$(find / -xdev -type f -perm /6000)
