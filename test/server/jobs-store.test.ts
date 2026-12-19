@@ -11,11 +11,14 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { settingsWith } from "../../src/engine/index.ts";
 import { Jobs, type JobsOptions } from "../../src/server/jobs/jobs.ts";
+import { folderStart } from "../../src/engine/util/process-folders.ts";
 import { FolderStore, type JobRecord } from "../../src/server/jobs/store.ts";
 import { startServer } from "../../src/server/index.ts";
 import { fakeEngine, freePort, invoice, rendererOf, started } from "./helpers.ts";
@@ -55,6 +58,56 @@ test("a store without jobs.dir makes a folder of its own and removes it at the s
     await other.close();
   }
   assert.ok(!existsSync(store.dir));
+});
+
+test("a store without jobs.dir removes the folders of servers that were killed", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "pagestone-jobs-left-"));
+  const saved = process.env.TMPDIR;
+  // os.tmpdir() reads TMPDIR on every call
+  process.env.TMPDIR = temp;
+  try {
+    // a process that opens a store, leaves a PDF in its folder, says the folder and is killed
+    const storeModule = new URL("../../src/server/jobs/store.ts", import.meta.url).href;
+    const child = spawn(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `const { FolderStore } = await import(${JSON.stringify(storeModule)});
+        const { writeFileSync } = await import("node:fs");
+        const store = await FolderStore.open();
+        writeFileSync(store.dir + "/AAAAAAAAAAAAAAAAAAAAAA.pdf", "a PDF");
+        console.log(store.dir);
+        setInterval(() => {}, 1000);`,
+      ],
+      { env: { ...process.env, TMPDIR: temp }, stdio: ["ignore", "pipe", "inherit"] },
+    );
+    const [said] = (await Promise.race([
+      once(child.stdout, "data"),
+      once(child, "exit").then(() => assert.fail("the process ended before it opened a store")),
+    ])) as [Buffer];
+    const killed = said.toString().trim();
+    child.kill("SIGKILL");
+    await once(child, "exit");
+    // the control: the killed server left its folder with the PDF
+    assert.deepEqual(readdirSync(killed), ["AAAAAAAAAAAAAAAAAAAAAA.pdf"]);
+    // the folder of a server that runs, the parent of this test, stays; this test's own process
+    // id would not do, as a folder with it that this process did not make is left behind
+    const running = join(temp, `${folderStart("report-jobs")}${String(process.ppid)}-AbCdEf`);
+    mkdirSync(running);
+
+    const store = await FolderStore.open();
+    try {
+      assert.ok(!existsSync(killed));
+      assert.ok(existsSync(running));
+    } finally {
+      await store.close();
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
 
 test("a stop cancels the jobs that wait or run", async () => {
