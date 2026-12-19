@@ -19,13 +19,19 @@ const BODY_PT = 9.5;
 /** A word of letters and figures of different widths, which rounding to pixels widens. */
 const WORD = "Minimum2026";
 
+/** How much of the page's width the line fills. */
+const FILL = 0.98;
+
+/** The text's characters after the first word, one at a time: a space, then the word again. */
+const next = (i: number) => ` ${WORD}`[i % (WORD.length + 1)] ?? "";
+
 test("a line of text that its font's widths fit into the page's width prints on one line", async () => {
-  // as many words as fill 98 % of the text width of an A4 page
-  const words = [WORD];
-  const width = (count: number) =>
-    textWidth(Array.from({ length: count }, () => WORD).join(" "), BODY_PT, "regular");
-  while (width(words.length + 1) < DEFAULT_ROOM.width * 0.98) words.push(WORD);
-  const text = words.join(" ");
+  // words, the last one cut, that fill 98 % of the text width of an A4 page
+  let text = WORD;
+  const fill = DEFAULT_ROOM.width * FILL;
+  for (let i = 0; textWidth(`${text}${next(i)}`, BODY_PT, "regular") < fill; i++) {
+    text += next(i);
+  }
   const request: RenderRequest = {
     schemaVersion: 1,
     report: {
@@ -34,5 +40,5 @@ test("a line of text that its font's widths fit into the page's width prints on 
     },
   };
   const [lines = []] = await linesOf(await renderPdf(request, { engine }));
-  assert.ok(lines.includes(words.join("")), lines.join("\n"));
+  assert.ok(lines.includes(text.replaceAll(" ", "")), lines.join("\n"));
 });
