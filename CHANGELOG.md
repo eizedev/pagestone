@@ -697,6 +697,11 @@ All notable changes to Pagestone are listed here. The format follows
   changed each time. A Gantt chart draws its line at today's date only where it asks for one with
   `todayMarker`. Journey diagrams draw instead of failing with `diagram-content`
   ([#438](https://github.com/eizedev/pagestone/issues/438)).
+- A Gantt chart's dates no longer depend on the machine's time zone. Mermaid read them in the zone
+  Chromium took from the system. In a zone with summer time, a chart over the night the clocks go
+  forward skipped an hour, and a chart over months placed its dates a pixel off. Diagrams are now
+  drawn in UTC, so each hour shows as written ([#506](https://github.com/eizedev/pagestone/issues/506),
+  [#531](https://github.com/eizedev/pagestone/pull/531)).
 - A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
   page colour left the margins white, with the header and the page number on white
   ([#445](https://github.com/eizedev/pagestone/issues/445)).

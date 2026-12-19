@@ -1,4 +1,5 @@
-# CI for every pull request and every push to main. CONTRIBUTING.md ("What CI runs") describes it.
+# CI for every pull request and every push to main. Each job's comment says what it checks;
+# CONTRIBUTING.md ("What CI runs") says what each means for a contributor.
 # The job "done" is the one check the branch ruleset requires: a new job needs "gate" and joins the
 # "needs" list of "done".
 name: CI
@@ -20,7 +21,8 @@ concurrency:
 jobs:
   # A Dependabot pull request runs only in the run started by adding the label "run-ci", after a
   # maintainer read the update. A later push by Dependabot needs the label again, so nothing runs
-  # that nobody read. Every other job needs this one, so the rule lives in one place.
+  # that nobody read. Every other job needs this one, so the rule lives in one place; how a
+  # maintainer adds the label is in AGENTS.md ("Merging").
   gate:
     if: >-
       github.event_name != 'pull_request' ||
@@ -172,7 +174,7 @@ jobs:
       - name: ${{ matrix.check }}
         run: ${{ matrix.run }}
       # The pages that differ from their references, each as printed and as a diff: download the
-      # artifact from the run's summary page (CONTRIBUTING.md, "Golden tests")
+      # artifact from the run's summary page (test/golden/README.md)
       - name: Golden test pages
         if: failure() && matrix.check == 'golden'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

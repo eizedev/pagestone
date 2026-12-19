@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   END,
+  QUOTE_WHEN,
   START,
   checkRecords,
   indexText,
@@ -160,23 +161,26 @@ test("a bad file name, date, heading or a missing source link is refused", () =>
 });
 
 test("front matter that YAML would read differently is refused", () => {
-  const unreadable = (line: string) =>
-    `0001-a.md: the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`;
-  const lines = [
-    "title: 'A decision'",
-    "description: >",
-    "status: accepted # ok",
-    "title: A: B",
-    "title: A:",
-    "title: [a, b]",
-    "title: `code`",
-    "title: &a x",
-    "status: true",
-    'title: "say \\"hi\\""',
+  // a plain value gets the rule for quotes; a quoted or block value, which quotes do not mend, not
+  const unreadable = (line: string, quotesHelp: boolean) =>
+    `0001-a.md: the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or ".${quotesHelp ? ` ${QUOTE_WHEN}` : ""}`;
+  const lines: [string, boolean][] = [
+    ["title: 'A decision'", true],
+    ["description: >", false],
+    ["title: >faster", true],
+    ["status: accepted # ok", true],
+    ["title: A: B", true],
+    ["title: A:", true],
+    ["title: [a, b]", true],
+    ["title: `code`", true],
+    ["title: &a x", true],
+    ["status: true", true],
+    ["status: Null", true],
+    ['title: "say \\"hi\\""', false],
   ];
-  for (const line of lines) {
+  for (const [line, quotesHelp] of lines) {
     const text = record("0001").replace("---\n\n", `${line}\n---\n\n`);
-    assert.ok(problems({ "0001-a.md": text }).includes(unreadable(line)), line);
+    assert.ok(problems({ "0001-a.md": text }).includes(unreadable(line, quotesHelp)), line);
   }
   const twice = record("0001").replace("---\n\n", "date: 2026-12-16\n---\n\n");
   assert.ok(
