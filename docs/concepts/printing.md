@@ -62,8 +62,8 @@ miss:
 | Every request but `data:` is aborted | images, fonts, style sheets and frames from any address, and the request of a meta refresh |
 | A content security policy | everything from anywhere but `data:`, before a request starts; a second policy in the document loosens nothing |
 | A meta refresh fails the job | a document that would replace itself with another page, or with a blank one |
-| A declarative shadow root, a frame, an object or an embed fails the job | a document inside the document, whose links the link check below would not see |
-| SVG animation fails the job | an animation that sets a link's target after the link check |
+| A declarative shadow root, a frame, an object or an embed fails the job with `markup` | a document inside the document, whose links the link check below would not see |
+| SVG animation fails the job with `markup` | an animation that sets a link's target after the link check |
 | A navigation of the page fails the job | anything else that leaves the page while it prints |
 | Only `https`, `mailto` and `#` links; the same for any `href` in SVG and MathML, where elements that are not links may also keep `data:` images. A `mailto` link may carry only the fields `subject`, `body`, `cc` and `bcc` | links to `javascript:`, `file:` and other targets, and mail links with other fields, such as an attachment; the link text stays |
 
@@ -151,6 +151,13 @@ against a later change rather than proving each switch. Chromium also starts wit
 for the page that draws [diagrams](diagrams.md) with script, and Pagestone refuses a browser without
 that switch too.
 [Network requests](../network-requests.md) lists every connection Pagestone makes.
+
+## Text widths
+
+Chromium starts with font hinting off (`--font-render-hinting=none`), so text takes the widths of
+its font on every system, Linux as macOS. The engine sizes table columns and chart labels from
+those widths (`src/engine/fonts/metrics.ts`). With hinting, Chromium on Linux rounds the letters of
+bold text to whole pixels, and that text would break where the engine measured that it fits.
 
 ## Jobs and clean-up
 

@@ -505,6 +505,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The MCP tools name a job `jobId` everywhere: `start_job` and `get_job` return the job's status
+  with `jobId` instead of `id`, and `cancel_job` returns `{ "jobId", "done" }`, as
+  `render_report` and the job tools' argument already named it. Over stdio, the server's
+  instructions say there are no job tools
+  ([#454](https://github.com/eizedev/pagestone/issues/454)).
 - The REST server sizes its render slots for the image byte budget. A slot counts what a render
   of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
   render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
@@ -518,9 +523,23 @@ All notable changes to Pagestone are listed here. The format follows
   the format always shows more, instead of up to that many: `2` with four prints 2.0000. The
   labels of a chart's value axis and the scale of a heatmap use it
   ([#291](https://github.com/eizedev/pagestone/issues/291)).
+- Problems say more about what to do
+  ([#454](https://github.com/eizedev/pagestone/issues/454)):
+  - Markup the print page refuses, such as a declarative shadow root, fails with the new code
+    `markup` instead of `content`, which now means only a data set's content.
+  - On the command line, a `content` problem names `--data <name>=<file>` (not over MCP), and an
+    unknown option gets a message of its own instead of Node's.
+  - `pagestone explain` lists the codes that start with a name that is no code, such as
+    `chart-labels`.
+  - A table with more rows than it prints and no `limit` points at the block, not at the `limit`
+    it does not set.
 
 ### Fixed
 
+- On Linux, the print browser lays out text at the widths of its font, as on macOS. With font
+  hinting on, it rounded bold letters to whole pixels, so bold text, such as table headers and
+  totals, took more room than the engine measured and broke inside words
+  ([#447](https://github.com/eizedev/pagestone/issues/447)).
 - Table and pivot headers print in proportional figures, so a hyphen in `2026-01` or
   `api-gateway` no longer prints spaced. A pivot measures its columns by the width its text
   prints at, with the columns of one value equally wide, and every table counts the cells'
@@ -538,6 +557,16 @@ All notable changes to Pagestone are listed here. The format follows
 - A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
   page colour left the margins white, with the header and the page number on white
   ([#445](https://github.com/eizedev/pagestone/issues/445)).
+- The MCP tool `get_schema` returns the part of every block type of the report schema, `cover`,
+  `columns` and `pagebreak` too, and its hint lists all of them. The part of `columns` carries the
+  definitions of the content blocks it refers to, so it resolves on its own
+  ([#451](https://github.com/eizedev/pagestone/issues/451)).
+- Docs: `POST /v1/jobs` checks only the schemas when it creates a job. Data and block errors show
+  as the failed job's `problem`, not as 422
+  ([#452](https://github.com/eizedev/pagestone/issues/452)).
+- Docs: the OpenAPI document needs the internet by default to resolve the request schema. With
+  `schemaBaseUrl` set to the server's own copy, it resolves without
+  ([#453](https://github.com/eizedev/pagestone/issues/453)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead

@@ -208,8 +208,8 @@ export const DATA_CODES = inArea("data", "concepts/data.md#errors", {
   ),
   content: entry(
     "critical",
-    "A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. From the print engine: the document holds markup the print page refuses.",
-    "Give each data set its content once, by its name. From the print engine: leave out the markup, such as a declarative shadow root in a template.",
+    "A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have.",
+    "Give each data set its content once, by its name: inline as `content`, or as a file or an upload of that name.",
     { see: "concepts/data.md#data-sets-in-a-request" },
   ),
 });

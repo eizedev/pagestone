@@ -83,6 +83,10 @@ function launchOptions(timeoutMs: number): LaunchOptions {
       "--disable-dev-shm-usage",
       // lets the check below read the browser's command line over CDP
       "--enable-automation",
+      // text at the widths of its font, as on macOS and as fonts/metrics.ts measures it: with
+      // hinting, Chromium on Linux rounds the glyphs of bold text to whole pixels, so it is wider
+      // than the widths that size table columns and charts (#447)
+      "--font-render-hinting=none",
     ],
   };
 }

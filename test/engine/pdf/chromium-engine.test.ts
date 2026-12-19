@@ -132,6 +132,8 @@ suite("the check at start", () => {
       assert.ok(!args.includes("--no-sandbox"));
       for (const arg of BACKGROUND_SERVICES_OFF) assert.ok(args.includes(arg), arg);
       for (const arg of WAYS_OUT_CLOSED) assert.ok(args.includes(arg), arg);
+      // text at its font's widths on Linux too (text-width.test.ts)
+      assert.ok(args.includes("--font-render-hinting=none"));
     } finally {
       await engine.close();
     }

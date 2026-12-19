@@ -114,7 +114,7 @@ a Kubernetes pod.
 | Method and path | Scope | What it does |
 | --- | --- | --- |
 | `POST /v1/render` | `render` | Renders the request and answers with the PDF. |
-| `POST /v1/jobs` | `render` | Checks the request and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
+| `POST /v1/jobs` | `render` | Checks the request against the [schemas](schemas.md) and renders it as a [job](#jobs): answers 202 at once, with the job's status. A `Webhook-Url` header asks for a [webhook](webhooks.md). |
 | `GET /v1/jobs/{id}` | `render` | The status of a job. |
 | `GET /v1/jobs/{id}/result` | `render` | The PDF of a job that succeeded. |
 | `DELETE /v1/jobs/{id}` | `render` | Cancels a job that waits or runs, or removes a finished one with its PDF: 204. |
@@ -219,7 +219,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 | 409 | a [job](#jobs) has no PDF: `job-not-finished` while it waits or runs, `job-no-result` once it failed or was cancelled |
 | 413 | the body is over `limits.requestBytes`: `request-too-large` |
 | 415 | the body is neither JSON nor multipart: `request-media-type` |
-| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused |
+| 422 | the request does not match the schemas (`request-invalid`), or cannot be rendered as sent: the codes of the [data](../concepts/data.md#errors), the [blocks](blocks.md), the [templates](../concepts/templates.md), the [print budget](../concepts/limits.md), `job-timeout` and `render-warnings`; or a job's [webhook](webhooks.md#asking-for-one) is refused. `POST /v1/jobs` answers 422 only for the schemas and the webhook; the other codes end the [job](#jobs) `failed` |
 | 429 | the [wait list](#the-time-limit) has no room, a request could not finish in time, or a limit of the [jobs](#jobs) is reached: `server-busy`, with `Retry-After` |
 | 500 | an error nobody planned for: `internal`. It names the kind of error and nothing of the request |
 | 503 | the print engine failed on its own: `launch`, `sandbox` and `unsafe`, which the operator fixes ([printing](../concepts/printing.md)), and `crash` and `closed`, after which a later request may succeed. A new [job](#jobs) that came while the server stops gets `stopping`, and one whose request could not be kept in `jobs.dir` gets `jobs-store-full`. With issuers, also `sign-in-unavailable` with `Retry-After`: the keys of the token's issuer have not been read yet ([OpenID Connect](tokens.md#the-issuers-keys)) |
@@ -254,8 +254,14 @@ render's answer says so.
 
 A report that takes longer than a caller can wait renders as a job. The caller picks the route:
 `/v1/render` holds the connection until the PDF is ready, `/v1/jobs` answers at once and the
-caller fetches the PDF later. A job takes the same body as `/v1/render`, is checked the same way
-(an invalid request gets 422 and creates no job), and waits for its turn with the other renders.
+caller fetches the PDF later. A job takes the same body as `/v1/render` and waits for its turn
+with the other renders. When it is created, only the schemas are checked: a request that does not
+match them gets 422 and creates no job. What `/v1/render` finds in the data and the blocks, such as
+a data set with no content or `block-column-missing`, shows when the job runs: the job ends
+`failed` with that problem. `/v1/validate` finds most of these before. It leaves diagrams and the
+template to the render, though, and takes a render's turn and [time limit](#the-time-limit). A
+report too large for that limit, the reason to send a job, cannot be checked there: read the
+failed job's `problem` instead.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/jobs
@@ -338,7 +344,11 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
 - **`$id`**: each file is the published one, with its top-level `$id` under the
   [branding](branding.md) setting `schemaBaseUrl`. The schemas refer to each other by file name, so
   they resolve below any base. For an `$id` that points to the server's own copy, set the base to
-  its address, such as `https://reports.example/v1/schemas/`.
+  the address callers reach it under, with the path of [`server.publicUrl`](#where-it-listens) and
+  a closing `/`, such as `https://reports.example/v1/schemas/`. The `$id`s, the references between
+  the schemas and the OpenAPI document's reference to them then resolve on the server, so a client
+  generator needs no internet for them. Only `$schema` still names the JSON Schema 2020-12
+  meta-schema, which validators carry built in.
 - **Open**: the schemas need no token, also with sign-in. Like the OpenAPI document, they hold only
   the shape every installation shares, and editors fetch a schema by its `$id` without a token.
 - **Caching**: each answer has an `ETag` and `Cache-Control: no-cache`, so a cache keeps it and asks
@@ -381,4 +391,6 @@ document of these routes, their bodies and every status they answer with. With s
 the token each route needs and the answers 401 and 403. Its title is the
 [branding](branding.md) setting `name`. It refers to the request schema by its `$id`, below the
 branding setting `schemaBaseUrl`; the server serves the schemas itself
-([the schemas](#the-schemas)).
+([the schemas](#the-schemas)). The default base is the docs site, so a client generator or an
+editor needs the internet to resolve the document. To resolve it offline, point the base to the
+server's own copy as [the schemas](#the-schemas) say.

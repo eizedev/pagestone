@@ -19,16 +19,30 @@ type Json = Record<string, unknown>;
 const isObject = (value: unknown): value is Json =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The block types of the report schema and the part of each, from its content block's allOf. */
+/** The value at `path` in `json`, through objects only, or an empty object. */
+function at(json: Json, ...path: string[]): Json {
+  let value: unknown = json;
+  for (const key of path) value = isObject(value) ? value[key] : undefined;
+  return isObject(value) ? value : {};
+}
+
+/**
+ * The block types of the report schema and the part of each, from the allOf of a section's block:
+ * every block a section takes, the layout blocks (cover, columns, pagebreak) with the content
+ * blocks. A part that refers to the schema's definitions, as columns refers to the content block,
+ * carries them, so it resolves on its own.
+ */
 function blockParts(report: Json): Map<string, Json> {
-  const defs = isObject(report["$defs"]) ? report["$defs"] : {};
-  const block = isObject(defs["contentBlock"]) ? defs["contentBlock"] : {};
+  const block = at(report, "properties", "sections", "items", "properties", "blocks", "items");
   const parts = new Map<string, Json>();
   for (const entry of Array.isArray(block["allOf"]) ? block["allOf"] : []) {
-    if (!isObject(entry) || !isObject(entry["if"]) || !isObject(entry["then"])) continue;
-    const properties = isObject(entry["if"]["properties"]) ? entry["if"]["properties"] : {};
-    const type = isObject(properties["type"]) ? properties["type"]["const"] : undefined;
-    if (typeof type === "string") parts.set(type, entry["then"]);
+    if (!isObject(entry) || !isObject(entry["then"])) continue;
+    const type = at(entry, "if", "properties", "type")["const"];
+    if (typeof type !== "string") continue;
+    const part = entry["then"];
+    // every reference of the report schema points into its $defs
+    const refers = JSON.stringify(part).includes('"$ref"');
+    parts.set(type, refers ? { ...part, $defs: report["$defs"] } : part);
   }
   return parts;
 }
@@ -42,9 +56,10 @@ export function schemaOf(
   document: SchemaDocument,
   block?: string,
 ): Outcome<{ readonly document: SchemaDocument; readonly block?: string; readonly schema: Json }> {
-  const schema = buildSchemas(base)[SCHEMA_DOCUMENTS[document]] as Json;
+  const schemas = buildSchemas(base);
+  const schema = schemas[SCHEMA_DOCUMENTS[document]] as Json;
   if (block === undefined) return { value: { document, schema } };
-  const parts = blockParts(buildSchemas(base)[SCHEMA_DOCUMENTS.report]);
+  const parts = blockParts(schemas[SCHEMA_DOCUMENTS.report]);
   const part = document === "report" ? parts.get(block) : undefined;
   if (part !== undefined) return { value: { document, block, schema: part } };
   return {
