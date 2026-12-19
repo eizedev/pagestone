@@ -222,11 +222,36 @@
           "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
           "default": ""
         },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting server.allowedHosts; the environment variable PAGESTONE_SERVER_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
+        },
         "startPage": {
           "type": "string",
           "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
           "enum": ["on", "off"],
           "default": "on"
+        },
+        "headersTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.headersTimeoutMs; the environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 15000
+        },
+        "requestTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.requestTimeoutMs; the environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 120000
+        },
+        "maxConnections": {
+          "type": "integer",
+          "description": "The setting server.maxConnections; the environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over it.",
+          "minimum": 1,
+          "default": 1024
         }
       }
     },
@@ -453,6 +478,24 @@
           "maxItems": 256,
           "items": { "type": "string", "description": "A host name." },
           "default": []
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "description": "How every render answers what looks poor: from which level it fails instead of printing.",
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "type": "string",
+          "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
+          "enum": ["critical", "warning"],
+          "default": "critical"
+        },
+        "namesInProblems": {
+          "type": "boolean",
+          "description": "The setting render.namesInProblems; the environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over it.",
+          "default": false
         }
       }
     }

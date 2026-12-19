@@ -35,7 +35,7 @@ jobs:
       security-events: write
     env:
       # the examples as the folder the command line reads, relative to docker/compose.yaml
-      PAGESTONE_TEMPLATES: ../examples
+      PAGESTONE_REPORTS: ../examples
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,6 +67,20 @@ jobs:
             echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
+      - name: The image holds the licences the container page names
+        # docs/getting-started/container.md#the-licences says where they are
+        run: |
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            for file in /opt/pagestone/LICENSE /opt/pagestone/node_modules/playwright-core/LICENSE \
+              /opt/pagestone/node_modules/@fontsource/inter/LICENSE \
+              /opt/pagestone/dist/vendor/echarts/LICENSE /opt/pagestone/dist/vendor/mermaid/LICENSE \
+              /usr/local/LICENSE \
+              /usr/share/doc/libnss3/copyright /usr/share/doc/tini/copyright; do
+              test -s "$file" || { echo "$file is missing"; exit 1; }
+            done
+            ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/LICENSE.headless_shell
+          ' || { echo "::error::The image lacks a licence file the container page names"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The server becomes healthy and renders
@@ -94,7 +108,7 @@ jobs:
           for request in examples/*.json; do
             name=$(basename "$request" .json)
             docker compose "${offline[@]}" run --rm -T --entrypoint pagestone pagestone \
-              render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
+              render "/reports/$name.json" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
           done
@@ -112,7 +126,7 @@ jobs:
             const pdf = await fetch(`${base}/v1/render`, {
               method: "POST",
               headers: { "content-type": "application/json" },
-              body: await readFile("/templates/invoice.json"),
+              body: await readFile("/reports/invoice.json"),
             });
             const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString();
             if (!pdf.ok || head !== "%PDF-") throw new Error(`render: ${pdf.status}`);
@@ -156,9 +170,39 @@ jobs:
           '
           docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone \
             --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
-            render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
+            render /reports/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
+      - name: A character no bundled font has falls back to DejaVu Sans
+        # the image brings no font for Chinese (docker/Dockerfile), so a Chinese title falls back
+        # to DejaVu Sans, which has no glyph for it, as docs/concepts/templates.md#fonts says
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const request = JSON.parse(fs.readFileSync("examples/report.json", "utf8"));
+            request.report.title = "\u62a5\u544a";
+            fs.writeFileSync("examples/report-zh.json", JSON.stringify(request));
+          '
+          docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+            render /reports/report-zh.json > "$RUNNER_TEMP/report-zh.pdf"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { PDFDocument, PDFDict, PDFName } from "@cantoo/pdf-lib";
+            const pdf = await PDFDocument.load(readFileSync(process.argv[1]));
+            const fonts = new Set();
+            for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+              if (!(object instanceof PDFDict)) continue;
+              const name = object.get(PDFName.of("BaseFont"));
+              if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
+            }
+            const list = [...fonts].sort().join(", ");
+            console.log("fonts: " + list);
+            const other = [...fonts].filter((font) => !/^(Inter-(Regular|Bold)|DejaVuSans(-Bold)?)$/.test(font));
+            if (other.length > 0 || ![...fonts].some((font) => /^DejaVuSans(-Bold)?$/.test(font))) {
+              console.log("::error::The Chinese title prints in other fonts than the docs say: " + list);
+              process.exit(1);
+            }
+          ' "$RUNNER_TEMP/report-zh.pdf"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
         # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start

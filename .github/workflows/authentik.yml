@@ -52,7 +52,7 @@ jobs:
       - name: Start Authentik
         run: docker compose --file test/authentik/compose.yaml up --detach --wait postgresql server worker
       - name: Sign in with Authentik's tokens
-        run: node --test --test-timeout=900000 --test-force-exit test/authentik/authentik.check.ts
+        run: node --import ./test/blocking-stdout.ts --test --test-timeout=900000 --test-force-exit test/authentik/authentik.check.ts
       - name: Authentik's log
         if: failure()
         run: docker compose --file test/authentik/compose.yaml logs --no-color --tail 300

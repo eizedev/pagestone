@@ -7,6 +7,7 @@ import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
+import type { FailOn } from "../warnings.ts";
 
 /** A heading block. */
 export interface HeadingBlock {
@@ -155,6 +156,8 @@ export interface ChartBlock {
   donut?: boolean;
   share?: boolean;
   labels?: boolean;
+  valueAxis?: { title?: string; min?: number; max?: number };
+  categoryAxis?: { title?: string };
   number?: NumberFormatSpec;
   date?: DateFormatSpec;
 }
@@ -206,6 +209,7 @@ export interface Report {
   $schema?: string;
   schemaVersion: 1;
   title?: string;
+  newPagePerSection?: boolean;
   sections: Section[];
 }
 
@@ -236,4 +240,5 @@ export interface RenderRequest {
   tokens?: TokenDocument;
   data?: DataSet[];
   locale?: LocaleSettings;
+  failOn?: FailOn;
 }

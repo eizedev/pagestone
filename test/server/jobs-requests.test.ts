@@ -10,15 +10,15 @@ import { Jobs } from "../../src/server/jobs/jobs.ts";
 import { FolderStore, type JobStore } from "../../src/server/jobs/store.ts";
 import type { HttpProblem } from "../../src/server/problem.ts";
 import { invoice, rendererOf } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
 import { holdPrints } from "./jobs-helpers.ts";
 
 /** Waits until `jobs` shows the job `id` of alice in `state`. */
 async function until(jobs: Jobs, id: string, state: string): Promise<void> {
-  for (let tries = 0; tries < 200; tries += 1) {
-    if ((await jobs.get("alice", id)).state === state) return;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`job ${id} never became ${state}`);
+  await waitFor(
+    `job ${id} became ${state}`,
+    async () => (await jobs.get("alice", id)).state === state,
+  );
 }
 
 /** A store in a new folder, and what removes the folder. */
@@ -106,6 +106,7 @@ test("a request the folder cannot take creates no job and answers 503", async ()
   const full: JobStore = {
     put: (record) => kept.put(record),
     get: (id) => kept.get(id),
+    update: (id, change) => kept.update(id, change),
     all: () => kept.all(),
     putRequest: () => Promise.reject(new Error("ENOSPC")),
     takeRequest: (id) => kept.takeRequest(id),

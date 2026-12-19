@@ -6,14 +6,15 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
-import { createChromiumEngine, renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
+import { renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
 import type { RenderRequest } from "../../../src/engine/schema/types.ts";
 import { examples } from "./examples.ts";
 import { lettersOf, marginsOf, type Margins } from "./margins.ts";
+import { testEngine } from "../pdf/trap.ts";
 
 let engine: ChromiumEngine;
 before(() => {
-  engine = createChromiumEngine();
+  engine = testEngine();
 });
 after(async () => {
   await engine.close();
@@ -43,7 +44,7 @@ const PAGES: Readonly<Record<string, number>> = {
   "report-landscape": 1,
   sla: 3,
   invoice: 1,
-  documentation: 4,
+  documentation: 2,
 };
 
 /** The longest title the header prints whole, ellipsis included (`truncate` in builtin/document.liquid). */

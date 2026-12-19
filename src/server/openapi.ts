@@ -10,16 +10,21 @@ import { buildSchemas, packageVersion, type Branding } from "../engine/index.ts"
 import { JOB, jobPaths, WEBHOOK_KEY_PATHS } from "./jobs/openapi.ts";
 import {
   BODY_PROBLEMS,
+  busyProblem,
   jsonAnswer,
   problem,
   PROBLEM,
   requestBody,
+  RETRY_AFTER_SCHEMA,
+  WARNINGS,
   type Operation,
   type Paths,
 } from "./openapi-answers.ts";
 import { DOCS_PATHS } from "./docs.ts";
+import { PROBES } from "./readiness.ts";
 import { MCP_PATHS, openMcpPaths } from "./mcp/openapi.ts";
 import { schemaPaths } from "./schemas.ts";
+import { HEADER_ENTRIES } from "./warnings.ts";
 
 /** A status answer of a health route. */
 const STATUS = {
@@ -70,10 +75,27 @@ const GET_PATHS = {
   },
 };
 
-/** The answer of a render or a check the server has no room or no time for. */
-const BUSY = problem(
-  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After.",
-);
+/** Why a render or a check gets 429. */
+const BUSY_REASON =
+  "No room in the wait list, or the request could not finish within limits.jobTimeoutMs: server-busy, with Retry-After";
+
+/** The answer of a check the server has no room or no time for. */
+const BUSY = busyProblem(`${BUSY_REASON}.`);
+
+/** The answer of a render the server has no room or no time for, with the way to a job. */
+const BUSY_RENDER = busyProblem(`${BUSY_REASON}, and a hint to send it to /v1/jobs.`);
+
+/** The headers of a PDF that prints with warnings (src/server/warnings.ts). */
+const WARNING_HEADERS = {
+  "Report-Warnings": {
+    description: `When the report has warnings: an RFC 9651 List of the first ${String(HEADER_ENTRIES)} codes, each with its place as the parameter path.`,
+    schema: { type: "string" },
+  },
+  "Report-Warnings-Count": {
+    description: "When the report has warnings: how many, also past those Report-Warnings names.",
+    schema: { type: "string" },
+  },
+};
 
 /** The routes that take a render request, which refers to its schema at `schema`. */
 function postPaths(schema: string) {
@@ -86,10 +108,11 @@ function postPaths(schema: string) {
         responses: {
           "200": {
             description: "The PDF, finished and checked.",
+            headers: WARNING_HEADERS,
             content: { "application/pdf": { schema: { type: "string", format: "binary" } } },
           },
           ...BODY_PROBLEMS,
-          "429": BUSY,
+          "429": BUSY_RENDER,
           "503": problem("The print engine failed on its own; try again later."),
         },
       },
@@ -104,7 +127,10 @@ function postPaths(schema: string) {
           "200": jsonAnswer("The request is valid.", {
             type: "object",
             required: ["valid"],
-            properties: { valid: { const: true } },
+            properties: {
+              valid: { const: true },
+              warnings: { ...WARNINGS, description: "The report's warnings, when it has any." },
+            },
           }),
           ...BODY_PROBLEMS,
           "429": BUSY,
@@ -122,16 +148,47 @@ const TOKEN_IN_ADDRESS = problem(
   "The address holds a token (access_token): request-syntax. A token goes in the Authorization header.",
 );
 
-/** `paths` with every operation changed by `change`. */
-function eachOperation(paths: Paths, change: (operation: Operation) => Operation): Paths {
+/** `paths` with every operation changed by `change`, which is told the operation's path. */
+function eachOperation(
+  paths: Paths,
+  change: (operation: Operation, path: string) => Operation,
+): Paths {
   return Object.fromEntries(
     Object.entries(paths).map(([path, operations]) => [
       path,
       Object.fromEntries(
-        Object.entries(operations).map(([method, operation]) => [method, change(operation)]),
+        Object.entries(operations).map(([method, operation]) => [method, change(operation, path)]),
       ),
     ]),
   );
+}
+
+/** Why every route but the probes answers 403, besides its own reasons (guard.ts). */
+const HEADERS_REFUSED =
+  "The Host names no address of the server, or a browser page sent the request: host-refused, origin-refused.";
+
+/** The answers of an operation on `path`, with the 403 of the Host and Origin checks added. */
+function withGuard(responses: object, path: string): object {
+  if (PROBES.has(path)) return responses;
+  const own = (responses as Record<string, { description?: string } | undefined>)["403"];
+  const description =
+    own?.description === undefined ? HEADERS_REFUSED : `${own.description} Or: ${HEADERS_REFUSED}`;
+  return { ...responses, "403": { ...problem(description) } };
+}
+
+/**
+ * The operation on `path` with what every route answers: a token in the address with 400, a method
+ * it does not take with 405, and, but on the probes, a foreign Host or an Origin with 403.
+ */
+function withCommonAnswers(operation: Operation, path: string): Operation {
+  return {
+    ...operation,
+    responses: {
+      "400": TOKEN_IN_ADDRESS,
+      ...withGuard(operation.responses, path),
+      "405": WRONG_METHOD,
+    },
+  };
 }
 
 /** The name of the token's security scheme. */
@@ -154,14 +211,25 @@ const SIGNED_IN = {
 const ISSUER_NOT_LOADED =
   "The keys of the token's issuer have not been read yet: sign-in-unavailable, with Retry-After.";
 
-/** The answers of an operation with a scope, with the 503 of a server with issuers added. */
+/**
+ * The answers of an operation with a scope, with the 503 of a server with issuers added. Its
+ * Retry-After is required only where it is the operation's one 503.
+ */
 function withIssuers(responses: object): object {
   const own = (responses as Record<string, { description?: string } | undefined>)["503"];
   const description =
     own?.description === undefined
       ? ISSUER_NOT_LOADED
       : `${own.description} Or: ${ISSUER_NOT_LOADED}`;
-  return { ...responses, "503": { ...problem(description) } };
+  const retryAfter = {
+    description: "With sign-in-unavailable: seconds until it is worth sending the request again.",
+    required: own === undefined,
+    schema: RETRY_AFTER_SCHEMA,
+  };
+  return {
+    ...responses,
+    "503": { ...problem(description), headers: { "Retry-After": retryAfter } },
+  };
 }
 
 /**
@@ -208,11 +276,7 @@ export function openApiDocument(
         ...openMcpPaths(signIn?.issuers === true, startPage),
         ...(webhooks ? WEBHOOK_KEY_PATHS : {}),
       },
-      // every route answers a token in the address with 400, a method it does not take with 405
-      (operation) => ({
-        ...operation,
-        responses: { "400": TOKEN_IN_ADDRESS, ...operation.responses, "405": WRONG_METHOD },
-      }),
+      withCommonAnswers,
     ),
     components: {
       schemas: { Problem: PROBLEM, Job: JOB },

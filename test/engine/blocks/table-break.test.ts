@@ -5,11 +5,12 @@
 // end each pass the foot of a page once.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { TABLE_CHUNK_ROWS } from "../../../src/engine/blocks/table/print.ts";
-import { createChromiumEngine, renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
+import { renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
+import { linesOf, pagesOf } from "../page-lines.ts";
+import { testEngine } from "../pdf/trap.ts";
 
-const engine = createChromiumEngine({});
+const engine = testEngine({});
 after(() => engine.close());
 
 const ROWS = 20;
@@ -46,49 +47,6 @@ const request = (lines: number, table = rows): RenderRequest => ({
     ],
   },
 });
-
-/**
- * The lines of each page from top to bottom. The runs of a line are joined without spaces, since
- * Chromium on Linux splits words into runs of their own (margins.ts).
- */
-async function linesOf(pdf: Uint8Array): Promise<string[][]> {
-  const document = await getDocument({ data: pdf.slice(), useSystemFonts: false }).promise;
-  const pages: string[][] = [];
-  for (let number = 1; number <= document.numPages; number++) {
-    const page = await document.getPage(number);
-    const lines = new Map<number, { x: number; text: string }[]>();
-    for (const item of (await page.getTextContent()).items) {
-      if (!("str" in item)) continue;
-      const y = Math.round(item.transform[5] as number);
-      lines.set(y, [...(lines.get(y) ?? []), { x: item.transform[4] as number, text: item.str }]);
-    }
-    // PDF coordinates grow upwards: the highest line is the first
-    pages.push(
-      [...lines.entries()]
-        .sort(([a], [b]) => b - a)
-        .map(([, runs]) =>
-          runs
-            .sort((a, b) => a.x - b.x)
-            .map(({ text }) => text)
-            .join("")
-            .replace(/\s+/gu, ""),
-        ),
-    );
-  }
-  return pages;
-}
-
-/** The page each label first shows on, counted from 1, by the start of a line. */
-function pagesOf(pages: string[][], labels: string[]): Map<string, number> {
-  const found = new Map<string, number>();
-  pages.forEach((lines, index) => {
-    for (const line of lines) {
-      const label = labels.find((each) => line.startsWith(each));
-      if (label !== undefined && !found.has(label)) found.set(label, index + 1);
-    }
-  });
-  return found;
-}
 
 test("a table keeps three rows with its heading and two with its total at a page break", async () => {
   const breaks = { start: 0, end: 0 };

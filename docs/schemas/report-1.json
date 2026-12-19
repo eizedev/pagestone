@@ -389,8 +389,7 @@
               },
               "content": {
                 "type": "string",
-                "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                "maxLength": 13981016,
+                "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                 "pattern": "^[A-Za-z0-9+/]*={0,2}$"
               },
               "alt": {
@@ -418,8 +417,7 @@
               "type": { "description": "The kind of block.", "const": "svg" },
               "content": {
                 "type": "string",
-                "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                "maxLength": 2097152
+                "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
               },
               "alt": {
                 "type": "string",
@@ -823,6 +821,42 @@
                 "type": "boolean",
                 "description": "Line, bar and heatmap: print each value. Default false."
               },
+              "valueAxis": {
+                "type": "object",
+                "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                    "maxLength": 200,
+                    "minLength": 1
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "Where the axis starts. Bars and areas: 0 or less."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "Where the axis ends. Bars and areas: 0 or more."
+                  }
+                },
+                "required": []
+              },
+              "categoryAxis": {
+                "type": "object",
+                "description": "Line and bar: the category axis.",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                    "maxLength": 200,
+                    "minLength": 1
+                  }
+                },
+                "required": []
+              },
               "number": {
                 "type": "object",
                 "description": "How numbers show. Without it: a plain number in the locale of numbers.",
@@ -922,6 +956,11 @@
                     "series": { "not": {}, "description": "A pie chart takes no series." },
                     "area": { "not": {}, "description": "A pie chart takes no area." },
                     "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                    "valueAxis": { "not": {}, "description": "A pie chart takes no valueAxis." },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A pie chart takes no categoryAxis."
+                    },
                     "stacked": { "not": {}, "description": "A pie chart takes no stacked." },
                     "horizontal": { "not": {}, "description": "A pie chart takes no horizontal." },
                     "min": { "not": {}, "description": "A pie chart takes no min." },
@@ -942,6 +981,11 @@
                     "series": { "not": {}, "description": "A gauge chart takes no series." },
                     "area": { "not": {}, "description": "A gauge chart takes no area." },
                     "labels": { "not": {}, "description": "A gauge chart takes no labels." },
+                    "valueAxis": { "not": {}, "description": "A gauge chart takes no valueAxis." },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A gauge chart takes no categoryAxis."
+                    },
                     "stacked": { "not": {}, "description": "A gauge chart takes no stacked." },
                     "horizontal": {
                       "not": {},
@@ -965,6 +1009,14 @@
                     "category": { "not": {}, "description": "A heatmap chart takes no category." },
                     "series": { "not": {}, "description": "A heatmap chart takes no series." },
                     "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                    "valueAxis": {
+                      "not": {},
+                      "description": "A heatmap chart takes no valueAxis."
+                    },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A heatmap chart takes no categoryAxis."
+                    },
                     "stacked": { "not": {}, "description": "A heatmap chart takes no stacked." },
                     "horizontal": {
                       "not": {},
@@ -998,6 +1050,10 @@
       "const": 1
     },
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "newPagePerSection": {
+      "type": "boolean",
+      "description": "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere."
+    },
     "sections": {
       "type": "array",
       "description": "The sections, in order: at least one, at most 500.",
@@ -1402,8 +1458,7 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                        "maxLength": 13981016,
+                        "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                         "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                       },
                       "alt": {
@@ -1431,8 +1486,7 @@
                       "type": { "description": "The kind of block.", "const": "svg" },
                       "content": {
                         "type": "string",
-                        "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                        "maxLength": 2097152
+                        "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
                       },
                       "alt": {
                         "type": "string",
@@ -1864,8 +1918,7 @@
                           },
                           "content": {
                             "type": "string",
-                            "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                            "maxLength": 13981016,
+                            "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                             "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                           },
                           "alt": {
@@ -2014,6 +2067,42 @@
                         "type": "boolean",
                         "description": "Line, bar and heatmap: print each value. Default false."
                       },
+                      "valueAxis": {
+                        "type": "object",
+                        "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                            "maxLength": 200,
+                            "minLength": 1
+                          },
+                          "min": {
+                            "type": "number",
+                            "description": "Where the axis starts. Bars and areas: 0 or less."
+                          },
+                          "max": {
+                            "type": "number",
+                            "description": "Where the axis ends. Bars and areas: 0 or more."
+                          }
+                        },
+                        "required": []
+                      },
+                      "categoryAxis": {
+                        "type": "object",
+                        "description": "Line and bar: the category axis.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                            "maxLength": 200,
+                            "minLength": 1
+                          }
+                        },
+                        "required": []
+                      },
                       "number": {
                         "type": "object",
                         "description": "How numbers show. Without it: a plain number in the locale of numbers.",
@@ -2128,6 +2217,14 @@
                             "series": { "not": {}, "description": "A pie chart takes no series." },
                             "area": { "not": {}, "description": "A pie chart takes no area." },
                             "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A pie chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A pie chart takes no categoryAxis."
+                            },
                             "stacked": {
                               "not": {},
                               "description": "A pie chart takes no stacked."
@@ -2166,6 +2263,14 @@
                               "not": {},
                               "description": "A gauge chart takes no labels."
                             },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A gauge chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A gauge chart takes no categoryAxis."
+                            },
                             "stacked": {
                               "not": {},
                               "description": "A gauge chart takes no stacked."
@@ -2201,6 +2306,14 @@
                               "description": "A heatmap chart takes no series."
                             },
                             "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A heatmap chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A heatmap chart takes no categoryAxis."
+                            },
                             "stacked": {
                               "not": {},
                               "description": "A heatmap chart takes no stacked."

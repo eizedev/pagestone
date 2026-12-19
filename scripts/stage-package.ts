@@ -29,8 +29,8 @@ import { buildPackage, CARRIED, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
-/** What the release build writes into dist/: modules, their type declarations, stylesheets, templates. */
-const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
+/** What the release build writes into dist/: modules, stylesheets, templates. */
+const BUILT = /^dist\/.+(\.js|\.css|\.liquid)$/;
 
 /**
  * Each path of the tarball that does not belong in it, an empty dist/, each file of src/ that is

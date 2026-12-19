@@ -1,5 +1,6 @@
 // The error of a diagram block. Its message names the block's place and what went wrong, never the
 // diagram's text: Mermaid's own messages quote the source, and an error may go into a log.
+import { tokenPath } from "../tokens/drawing.ts";
 
 /** What went wrong with a diagram block. */
 export type DiagramErrorCode =
@@ -57,5 +58,21 @@ export class DiagramError extends Error {
   /** The same error at the place of a block. */
   at(path: string): DiagramError {
     return new DiagramError(this.code, { ...this.#details, path }, { cause: this.cause });
+  }
+}
+
+/**
+ * A design token a diagram cannot use (diagram-design), as a chart refuses it (chart-design). Its
+ * path is the token's place in the request, such as `/tokens/tokens/color/surface/subtle`, or
+ * `/tokens` for the design as a whole: a token is no place in the report.
+ */
+export class DiagramDesignError extends Error {
+  readonly code = "diagram-design";
+  readonly path: string;
+
+  constructor(message: string, token?: string) {
+    super(message);
+    this.name = "DiagramDesignError";
+    this.path = tokenPath(token);
   }
 }

@@ -54,8 +54,11 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
 # as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
 # the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
 # commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
-# names no canonical address: without site_url the pages carry no canonical link, no link preview
-# tags (overrides/main.html) and an empty sitemap, so none names pagestone.dev as its home.
+# names no address of its own, so nothing names pagestone.dev as its home: site_url is only the path
+# /docs/, which llms.txt needs, so the links of llms.txt and the pages' Markdown files are relative
+# and hold under a path prefix of a proxy too. The pages carry no link preview tags
+# (overrides/main.html), their canonical links are taken out, and the sitemap and robots.txt, which
+# need the site's address and mean nothing under /docs/, are left out.
 FROM base AS docs
 ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
 WORKDIR /src
@@ -69,16 +72,19 @@ RUN python3 -m venv /tmp/zensical \
 COPY zensical.toml ./
 COPY overrides/ overrides/
 COPY docs/ docs/
-# the templates page includes the example requests
+# the templates page includes the example requests, the Kubernetes page the example manifest
 COPY examples/ examples/
+COPY docker/kubernetes.example.yaml docker/
 COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
 COPY test/golden/references/ test/golden/references/
 COPY scripts/docs-assets.sh scripts/
 ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
 RUN sh scripts/docs-assets.sh \
-  && sed -i -e '/^site_url = /d' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+  && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
     -e '/^edit_uri = /d' zensical.toml \
-  && /tmp/zensical/bin/zensical build --strict --clean
+  && /tmp/zensical/bin/zensical build --strict --clean \
+  && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
+  && rm site/sitemap.xml site/robots.txt
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
@@ -104,10 +110,15 @@ RUN apt-get update \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
-  # the user Pagestone runs as; its home is the temporary folder, the one place it may write
+  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the
+  # jobs
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
-    --shell /usr/sbin/nologin pagestone
+    --shell /usr/sbin/nologin pagestone \
+  # the folder for jobs.dir: the server refuses it with access for others, and writes there only as
+  # its owner; an empty volume mounted there takes the mode 0700 and the owner
+  # (docs/getting-started/container.md#the-jobs-folder)
+  && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
 COPY --from=docs /src/site /opt/pagestone/site
 COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs

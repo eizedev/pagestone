@@ -15,7 +15,7 @@ import type { Category } from "./spec.ts";
 export interface ChartFormats {
   /** Values: the value axis, value labels, the gauge's value and scale, the heatmap's scale. */
   readonly number: (value: number) => string;
-  /** The value axis at a step of 10^-`digits` or larger: the number format with up to `digits`. */
+  /** A value axis or a heatmap's scale: the number format with exactly `digits` fraction digits. */
   readonly axis: (digits: number) => (value: number) => string;
   /** Categories that are dates. */
   readonly date: (value: WallTime) => string;
@@ -36,6 +36,13 @@ export function chartFormats(
     share: numberFormat(locale, { style: "percent", digits: 1 }),
   };
 }
+
+/**
+ * What tells two categories apart, whatever they print as: a text, or a date by its instant, so
+ * two hours that a date-only format prints alike stay two.
+ */
+export const categoryKey = (category: Category): string =>
+  typeof category === "string" ? `text:${category}` : `date:${String(category.ms)}`;
 
 /** A category as the text its axis shows. */
 export function categoryText(category: Category, formats: ChartFormats): string {

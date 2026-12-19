@@ -59,19 +59,20 @@ request for `en-GB` gets British numbers although the operator set Swiss ones.
 
 ## Settings Pagestone refuses
 
-Every value given is checked, also one that a step before it makes unused. A value Pagestone cannot
+Every value given is checked, even one that an earlier step makes unused. A value Pagestone cannot
 use is an error with a code, never skipped. So is a field the settings do not have, such as
 `timezone` for `timeZone`, and a value longer than its [limit](../reference/schemas.md#limits).
-Validation of a request reports each refused field at its path, such as `/locale/tag`, with a
-hint. A tag or a time zone Pagestone cannot use has one of these codes:
+Validation of a request reports each refused field at its path, such as `/locale/tag`, with a hint.
+A tag Pagestone cannot use fails with `locale`, a time zone with `time-zone`
+([problems](../reference/problems.md#the-request)):
 
-| Code | Refused |
-| --- | --- |
-| `locale` | a tag that is not a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag, a tag with an extension (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), and a language without locale data, such as `xx` or `und` |
-| `time-zone` | a time zone that is neither an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or `UTC`, nor a fixed offset such as `+01:00` |
-
-- A tag Node.js has no data for would quietly format in the machine's locale. That is why
-  Pagestone refuses it.
+- A tag is a [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag without an extension
+  (`-u-`, `-t-` or `-x-`, such as `de-CH-u-nu-arab`), of a language with locale data; `xx` and
+  `und` have none.
+- A time zone is an [IANA time zone](https://www.iana.org/time-zones), such as `Europe/Zurich` or
+  `UTC`, or a fixed offset such as `+01:00`.
+- Pagestone refuses a tag Node.js has no data for, because it would quietly format in the machine's
+  locale.
 - A region or variant without data of its own falls back to its language, as BCP 47 lookup does:
   `de-XX` formats as `de`.
 - Tags and time zones are taken in any case and stored in the spelling of the locale data: `EN-gb`
@@ -104,6 +105,9 @@ same way.
 - A number shows up to three fraction digits, or exactly the number of digits a format names, from
   0 to 20. A chart's value axis shows more where its steps need them
   ([charts](charts.md#numbers-and-dates)). A value that rounds to zero shows as `0`, never as `-0`.
+- A compact number rounds to two significant digits, but keeps every digit before the point, in the
+  locale's own units: `1.3bn`, `13bn` and `125m` in `en-GB`, a currency too. With `digits` it shows
+  exactly that many after the point, such as `1.25bn`.
 - Percent takes the value as prepared data sends it, such as an uptime of `99.95`. Where the sign
   goes, and whether a space comes before it, depends on the numbers locale.
 - A currency amount needs an [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) code in

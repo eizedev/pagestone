@@ -3,7 +3,8 @@
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
+import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
+import { createBrowserFolder } from "./browser-folders.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 /**
@@ -83,6 +84,10 @@ function launchOptions(timeoutMs: number): LaunchOptions {
       "--disable-dev-shm-usage",
       // lets the check below read the browser's command line over CDP
       "--enable-automation",
+      // text at the widths of its font, as on macOS and as fonts/metrics.ts measures it: with
+      // hinting, Chromium on Linux rounds the glyphs of bold text to whole pixels, so it is wider
+      // than the widths that size table columns and charts (#447)
+      "--font-render-hinting=none",
     ],
   };
 }
@@ -106,7 +111,7 @@ export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
   timeoutMs = BROWSER_START_TIMEOUT_MS,
 ): Promise<Browser> {
-  await removeLeftFolders();
+  await removeLeftFolders("print-browser");
   const folder = await createBrowserFolder();
   let context: BrowserContext;
   try {

@@ -29,6 +29,8 @@ node src/cli/bin.ts install-browser
 The second line is `pagestone install-browser` run from the checkout. It downloads Chromium once:
 the tests print PDFs in it ([printing](https://pagestone.dev/concepts/printing/)). On Ubuntu 23.10
 or later, Chromium's sandbox may need an AppArmor profile; that page says which.
+The webhook tests over TLS make their certificate with the `openssl` command; without it they are
+skipped locally, and CI runs them.
 
 Node.js runs the TypeScript files as they are, so working on Pagestone needs no build step; only the
 npm package is built, by `npm run build` ([RELEASING.md](RELEASING.md)). [`.npmrc`](.npmrc) runs no
@@ -61,12 +63,10 @@ npm run growth   # the growth guards, below
   ([AGENTS.md](AGENTS.md#layout)). An import across them fails: move the shared code into `engine`.
   The rule reads the import's text, so a folder inside one part is never named after another part.
   It guards against mistakes, not against intent: its comment names what it cannot see.
-- The same file holds the locale rule in `src/`: every `Intl` call, `toLocale*` call and
-  `localeCompare` names its locale, and every `Intl.DateTimeFormat`, `toLocaleDateString`,
-  `toLocaleTimeString` and a date's `toLocaleString` writes `timeZone` in its options. Otherwise the
-  machine's locale or time zone decides, which [locale](https://pagestone.dev/concepts/locale/)
-  rules out. Use the formatters in `src/engine/locale/`. The rule reads the call's text, and the
-  type of the value `toLocaleString` is called on; its comments name what it cannot see.
+- The same file holds the locale rule in `src/`: every `Intl`, `toLocale*` and `localeCompare`
+  call names its locale, and a date formatter its `timeZone`, so the machine's never decide
+  ([locale](https://pagestone.dev/concepts/locale/)). Use the formatters in `src/engine/locale/`.
+  The rule's comments name what it cannot see.
 - Prettier formats code and configuration, not Markdown: Vale checks the prose.
 - A change to the design tokens goes into `src/engine/tokens/default.ts`. Then run `npm run tokens`:
   it writes the stylesheet and the constants in `generated/`, and a test fails while they are stale.
@@ -158,30 +158,6 @@ npm run images
 `npm test` fails while a committed image differs from its drawing, and while a page's alt text
 differs from the image's title. The script needs no network.
 
-### Golden tests
-
-CI prints each example request in [`examples/`](examples/) and compares every page, drawn as an
-image, with its reference in `test/golden/references/`. A line that moves by a point, a changed
-digit or a changed colour fails. The edges of glyphs that anti-aliasing smooths do not count.
-`npm test` leaves these tests out, so the local checks stay fast; `npm run golden` runs them.
-
-The references are drawn on Linux, as CI runs. macOS draws the edges of glyphs differently, so the
-comparison fails there. When a change moves a page on purpose, such as a change to a template, a
-token, a font or Chromium:
-
-1. Push it. The `golden` job fails and uploads the artifact `golden-pages` to the run: each
-   differing page as printed (`-actual.png`), and with the differing pixels in red (`-diff.png`).
-2. Look at every diff. If each change is intended, copy each `-actual.png` over the reference of
-   the same name without `-actual`. Delete the references of pages an example no longer prints,
-   and of a removed or renamed example; the job names them.
-3. Commit the references and link the failed run in the pull request, so its review sees the diffs.
-
-On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` does steps 1 and 2 at once: it writes every
-reference and deletes those of removed examples. A new example fails until its references exist.
-Dependabot updates `playwright-core`, and with it Chromium, in a pull request of its own: its
-`golden` job shows what the new Chromium moves. When every page differs after a change that
-touches none of them, look at what changed on the runner, such as its Ubuntu image.
-
 ### What CI runs
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
@@ -190,8 +166,11 @@ touches none of them, look at what changed on the runner, such as its Ubuntu ima
   on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
   and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
   build, with the AppArmor profile its sandbox needs on the runner.
-- `golden`: the [golden tests](#golden-tests), in the same Chromium as `test`. A failed page is
-  uploaded with its diff.
+- `golden`: the golden tests, in the same Chromium as `test`. Each example request in
+  [`examples/`](examples/) is printed and every page compared with its reference image; a failed
+  page is uploaded with its diff. `npm test` leaves them out, `npm run golden` runs them. When a
+  change moves a page on purpose, update the references as
+  [`test/golden/README.md`](test/golden/README.md) says.
 - `package`: [`scripts/stage-package.ts`](scripts/stage-package.ts) builds the npm package, packs
   it and installs it in a clean folder, as a release does. Its log lists every file the package
   would hold. It fails when a file of `src/` that is not TypeScript is missing from the package.

@@ -19,11 +19,32 @@ interface Titled {
   readonly title?: string;
 }
 
-/** Values over categories, as lines. */
-export interface LineChart extends Titled {
-  readonly type: "line";
+/**
+ * The value axis as the caller sets it (#290, #291): a title above or below it, and where it
+ * starts and ends. A value outside `min` and `max` extends the axis; it is never cut off.
+ */
+export interface ValueAxis {
+  readonly title?: string;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/** The category axis as the caller sets it: a title beside it. */
+export interface CategoryAxis {
+  readonly title?: string;
+}
+
+/** The parts a line and a bar chart share: categories, their series and both axes. */
+interface Cartesian extends Titled {
   readonly categories: readonly Category[];
   readonly series: readonly Series[];
+  readonly valueAxis?: ValueAxis;
+  readonly categoryAxis?: CategoryAxis;
+}
+
+/** Values over categories, as lines. */
+export interface LineChart extends Cartesian {
+  readonly type: "line";
   /** Fill the area under each line. */
   readonly area?: boolean;
   /** Print each value at its point. */
@@ -31,10 +52,8 @@ export interface LineChart extends Titled {
 }
 
 /** Values over categories, as bars. */
-export interface BarChart extends Titled {
+export interface BarChart extends Cartesian {
   readonly type: "bar";
-  readonly categories: readonly Category[];
-  readonly series: readonly Series[];
   /** Stack the series on each other instead of side by side. */
   readonly stacked?: boolean;
   /** Bars from left to right, with the categories down the side. */
@@ -74,7 +93,7 @@ export interface GaugeChart extends Titled {
   readonly label?: string;
 }
 
-/** Values in a grid of two category axes, as shades of the accent colour. */
+/** Values in a grid of two category axes, as steps of shades from the subtle surface. */
 export interface HeatmapChart extends Titled {
   readonly type: "heatmap";
   /** The columns, left to right. */

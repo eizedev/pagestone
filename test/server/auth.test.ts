@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, suite, test } from "node:test";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
-import { invoice, problemOf, started, type Started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
+import { invoice, linesOf, problemOf, started, type Started } from "./helpers.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-auth-"));
 after(() => {
@@ -41,22 +42,12 @@ const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
  * The log line of the request `response` answered, found by its X-Request-Id once written: the
  * line comes when the answer's connection closes.
  */
-async function lineOf(started: Started, response: Response): Promise<Record<string, unknown>> {
+function lineOf(started: Started, response: Response): Promise<Record<string, unknown>> {
   const id = response.headers.get("x-request-id");
-  for (let tries = 0; tries < 100; tries += 1) {
-    const line = linesOf(started).find((each) => each.requestId === id);
-    if (line !== undefined) return line;
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  throw new Error(`no line for the request ${String(id)}`);
+  return waitFor(`a line for the request ${String(id)}`, () =>
+    linesOf(started).find((each) => each.requestId === id),
+  );
 }
-
-/** The JSON lines a started server wrote, each parsed. */
-const linesOf = (started: Started) =>
-  started.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Record<string, unknown>);
 
 /** The server with TOKENS, which the first three suites share. */
 let running: Started;
@@ -71,6 +62,17 @@ before(async () => {
   running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_LOG_FORMAT: "json" });
 });
 after(() => running.server.close());
+
+test("a server with tokens checks the Origin before the sign-in", async () => {
+  const origin = { origin: "https://attacker.example" };
+  // without a token too, so a page learns nothing of the sign-in
+  for (const headers of [origin, { ...origin, ...bearer(TOKENS.render) }]) {
+    assert.deepEqual(await problemOf(await post(running, "/v1/validate", headers)), [
+      403,
+      "origin-refused",
+    ]);
+  }
+});
 
 suite("a server with tokens lets through", () => {
   test("renders and validates with a token that has the scope render", async () => {
@@ -297,10 +299,11 @@ suite("the start with tokens", () => {
     const running = await started({ PAGESTONE_CONFIG: config, PAGESTONE_SERVER_HOST: "0.0.0.0" });
     try {
       assert.doesNotMatch(running.stderr, /does not start/);
-      assert.deepEqual(await problemOf(await post(running, "/v1/validate")), [
-        401,
-        "unauthenticated",
-      ]);
+      // asked on loopback: a Host naming all addresses names no server (rest-api.md#host-and-origin)
+      const url = new URL("/v1/validate", running.server.url);
+      url.hostname = "127.0.0.1";
+      const sent = { method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
+      assert.deepEqual(await problemOf(await fetch(url, sent)), [401, "unauthenticated"]);
     } finally {
       await running.server.close();
     }

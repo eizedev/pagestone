@@ -1,7 +1,10 @@
 // /v1/validate reads the data sets of a request and renders its blocks as /v1/render does, without
-// printing: inline content and multipart parts, and a block that fails on its data.
+// printing: inline content and multipart parts, a block that fails on its data, and the operator's
+// limits of a picture and a drawing.
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
+import { BLOCK_LIMITS } from "../../src/engine/index.ts";
+import { PNG } from "../engine/blocks/helpers.ts";
 import { postJson, problemOf, started, type Started } from "./helpers.ts";
 
 suite("validate with the data", () => {
@@ -35,4 +38,36 @@ suite("validate with the data", () => {
     const without = await post([["request", JSON.stringify(request("up"))]]);
     assert.deepEqual(await problemOf(without), [422, "content"]);
   });
+});
+
+test("a picture and a drawing over the default pass where the operator raised their limits", async () => {
+  // a PNG with bytes after its end, which the header check reads past, and a drawing with room in it
+  const picture = Buffer.concat([
+    Buffer.from(PNG, "base64"),
+    Buffer.alloc(BLOCK_LIMITS.imageBytes + 1024),
+  ]).toString("base64");
+  const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2"><rect width="4" height="2"/>${" ".repeat(BLOCK_LIMITS.svgBytes)}</svg>`;
+  const blocks = [
+    { type: "image", mediaType: "image/png", content: picture, alt: "Plan" },
+    { type: "svg", content: drawing, alt: "Plan" },
+  ];
+  const validate = async (env: NodeJS.ProcessEnv, block: object) => {
+    const running = await started(env);
+    try {
+      const report = { schemaVersion: 1, sections: [{ blocks: [block] }] };
+      return await postJson(running.server, "/v1/validate", { schemaVersion: 1, report });
+    } finally {
+      await running.server.close();
+    }
+  };
+  const raised = {
+    PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(2 * BLOCK_LIMITS.imageBytes),
+    PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(2 * BLOCK_LIMITS.svgBytes),
+  };
+  for (const block of blocks) {
+    const passed = await validate(raised, block);
+    assert.deepEqual([passed.status, await passed.json()], [200, { valid: true }], block.type);
+    // without the settings, the renderer refuses it with its own code
+    assert.deepEqual(await problemOf(await validate({}, block)), [422, "block-too-large"]);
+  }
 });

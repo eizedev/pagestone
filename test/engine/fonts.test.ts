@@ -2,13 +2,27 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { suite, test } from "node:test";
-import { generate, GENERATED } from "../../scripts/font-metrics.ts";
+import {
+  generate,
+  generateSymbols,
+  GENERATED,
+  GENERATED_SYMBOLS,
+} from "../../scripts/font-metrics.ts";
 import { textWidth } from "../../src/engine/fonts/metrics.ts";
 
 suite("font metrics", () => {
   test("the generated widths match the font files", async () => {
     const actual = await readFile(new URL(`../../${GENERATED}`, import.meta.url), "utf8");
     assert.equal(actual, await generate(), `${GENERATED} is stale: run npm run fonts`);
+  });
+
+  test("the generated characters of the symbol font match its files", async () => {
+    const actual = await readFile(new URL(`../../${GENERATED_SYMBOLS}`, import.meta.url), "utf8");
+    assert.equal(
+      actual,
+      await generateSymbols(),
+      `${GENERATED_SYMBOLS} is stale: run npm run fonts`,
+    );
   });
 
   test("measure Inter's advance widths, bold wider than regular", () => {

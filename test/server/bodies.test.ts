@@ -1,5 +1,6 @@
 // The bodies the REST server takes and refuses: JSON within the limit, multipart with data sets as
-// parts, and the status and code of each body it cannot read. The print engine is a fake.
+// parts, and the status and code of each body it cannot read, also on the MCP endpoint. The print
+// engine is a fake; the bounds of a multipart body are in multipart.test.ts.
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import { connect } from "node:net";
@@ -139,7 +140,7 @@ test("a refused body flows on for a moment after its answer, then the connection
       }),
     );
     socket.write(
-      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n" +
+      "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\n" +
         "Content-Length: 100000000\r\n\r\n" +
         "x".repeat(1000),
     );
@@ -171,4 +172,29 @@ test("refuses a part sent as text that is not UTF-8, which would lose its letter
   });
   await running.server.close();
   assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
+});
+
+test("the MCP endpoint refuses a body nested deeper than a request in its envelope, unparsed", async () => {
+  const running = await started();
+  try {
+    const answer = await fetch(new URL("/mcp", running.server.url), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+      },
+      body: "[".repeat(1_000_000),
+      signal: AbortSignal.timeout(5000),
+    });
+    const body = (await answer.json()) as { code: string; errors: { code: string }[] };
+    assert.equal(answer.status, 422);
+    assert.equal(body.code, "request-invalid");
+    assert.deepEqual(
+      body.errors.map(({ code }) => code),
+      ["maxDepth"],
+    );
+  } finally {
+    await running.server.close();
+  }
 });

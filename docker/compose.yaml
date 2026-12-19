@@ -2,10 +2,10 @@
 # docs/getting-started/container.md explains each setting and what the host needs. From the
 # repository root:
 #
-#   export PAGESTONE_TEMPLATES=../examples
+#   export PAGESTONE_REPORTS=../examples
 #   docker compose --file docker/compose.yaml build
 #   docker compose --file docker/compose.yaml up --detach
-#   docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone render /templates/report.json > report.pdf
+#   docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone render /reports/report.json > report.pdf
 name: pagestone
 
 services:
@@ -18,8 +18,8 @@ services:
     user: "10001:10001"
     read_only: true
     tmpfs:
-      # the one writable place: Chromium's profile and shared memory, and the temporary files of
-      # a render; its size counts against the memory limit
+      # the writable place beside the jobs' volume: Chromium's profile and shared memory, and the
+      # temporary files of a render; its size counts against the memory limit
       - /tmp:size=512m,mode=1777
     cap_drop: [ALL]
     security_opt:
@@ -31,15 +31,25 @@ services:
     memswap_limit: 2g
     pids_limit: 512
     volumes:
-      # the requests and data files the command line reads
-      - ${PAGESTONE_TEMPLATES:?the folder of the requests and data files, relative to this file}:/templates:ro
+      # the report files the command line reads: requests with their data
+      - ${PAGESTONE_REPORTS:?the folder of the report files, relative to this file}:/reports:ro
+      # the PDFs of jobs and the requests that wait, on disk rather than in /tmp's memory
+      - jobs:/var/lib/pagestone/jobs
     # the server's port, published on the host's loopback only
     ports:
       - "127.0.0.1:8080:8080"
     # a stop lets the renders that run finish: the time limit of 60 s and the server's 5 s
     stop_grace_period: 70s
     environment:
-      # the server has no sign-in here: only the host and this Compose network reach it, web pages
-      # open on the host too; set auth.tokens before it is published further
+      # the server has no sign-in here: only the programs on the host and this Compose network reach
+      # it; set auth.tokens before it is published further
       # (docs/getting-started/container.md#the-server-in-the-image)
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"
+      # the name other containers on this network call it by, which the Host check lets through
+      # (docs/reference/rest-api.md#host-and-origin)
+      PAGESTONE_SERVER_ALLOWED_HOSTS: pagestone
+      # the folder of the volume above (docs/getting-started/container.md#the-jobs-folder)
+      PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs
+
+volumes:
+  jobs:

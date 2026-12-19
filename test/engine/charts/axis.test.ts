@@ -28,6 +28,9 @@ async function axis(
     .filter((text) => !/^(c|s)\d+$/.test(text));
 }
 
+/** Whether `label` is zero, with any fraction digits. */
+const isZero = (label: string) => /^0(,0+)?$/.test(label);
+
 /** Asserts that `labels` are as many as distinct. */
 function distinct(labels: string[]): void {
   assert.equal(new Set(labels).size, labels.length, labels.join(", "));
@@ -36,7 +39,7 @@ function distinct(labels: string[]): void {
 suite("a line's value axis", () => {
   test("spans values whose steps its format shows", async () => {
     const labels = await axis([99.7, 100]);
-    assert.equal(labels[0], "99,7");
+    assert.equal(labels[0], "99,70");
     assert.equal(new Set(labels).size, labels.length, labels.join(", "));
     // more decimals show smaller steps
     const fine = await axis([1, 1.001], { digits: 6 });
@@ -49,7 +52,7 @@ suite("a line's value axis", () => {
     const close = await axis([99.9, 99.94], { style: "percent", digits: 2 });
     assert.ok(close.includes("99,90&nbsp;%") && close.includes("99,94&nbsp;%"), close.join(", "));
     const crossing = await axis([-1, null, 1]);
-    assert.ok(crossing.includes("-1") && !crossing.includes("-2"), crossing.join(", "));
+    assert.ok(crossing.includes("-1,0") && !crossing.includes("-2,0"), crossing.join(", "));
   });
 
   test("starts at zero where its format would show the same label at every step", async () => {
@@ -64,7 +67,7 @@ suite("a line's value axis", () => {
       [-1e15, -999_999_999_999_999.5],
     ]) {
       const labels = await axis(values);
-      assert.ok(labels.includes("0"), `${values.join(", ")}: ${labels.join(", ")}`);
+      assert.ok(labels.some(isZero), `${values.join(", ")}: ${labels.join(", ")}`);
       assert.equal(
         new Set(labels).size,
         labels.length,
@@ -79,9 +82,9 @@ suite("a line's value axis", () => {
       [1e-14, 1e-14 + 1e-25],
     ]) {
       const labels = await axis(values);
-      // labels from zero, each "0" in a format of three decimals: the axis is there to read
+      // labels from zero: the axis is there to read
       assert.ok(
-        labels.length > 1 && labels[0] === "0",
+        labels.length > 1 && isZero(labels[0] ?? ""),
         `${values.join(", ")}: ${labels.join(", ")}`,
       );
     }
@@ -92,7 +95,7 @@ suite("a line's value axis digits", () => {
   test("show what its steps need, also where it starts at zero", async () => {
     // the default format shows 3 decimals: the steps of 0.0005 need 4
     const small = await axis([0.001, 0.0015, 0.002]);
-    assert.ok(small.includes("0,0005") && small.includes("0,002"), small.join(", "));
+    assert.ok(small.includes("0,0005") && small.includes("0,0020"), small.join(", "));
     distinct(small);
     // a format of exactly 2 digits shows as many digits on every label, and 2 where they suffice
     const fixed = await axis([0.001, 0.002], { style: "currency", currency: "EUR", digits: 2 });
@@ -100,6 +103,19 @@ suite("a line's value axis digits", () => {
     distinct(fixed);
     assert.ok((await axis([10, 20], { digits: 2 })).includes("10,00"));
     assert.ok((await axis([10, 20])).every((label) => !label.includes(",")));
+  });
+});
+
+suite("a value axis's labels", () => {
+  test("all show the same fraction digits, 100,00 % beside 99,95 %", async () => {
+    for (const labels of [
+      await axis([99.72, 99.93, 99.96], { style: "percent" }),
+      await axis([0, 0.5, 2.5]),
+      await axis([0, 0], undefined, { stacked: false, series: [[0.25, 1]] }),
+    ]) {
+      const digits = new Set(labels.map((label) => /,(\d+)/.exec(label)?.[1]?.length ?? 0));
+      assert.equal(digits.size, 1, labels.join(", "));
+    }
   });
 });
 
@@ -115,7 +131,7 @@ suite("a bar chart's value axis", () => {
       [0.0015, 0.0015],
     ];
     const stacked = await axis([0, 0], undefined, { stacked: true, series });
-    assert.ok(stacked.includes("0,003") && stacked.includes("0,0005"), stacked.join(", "));
+    assert.ok(stacked.includes("0,0030") && stacked.includes("0,0005"), stacked.join(", "));
     distinct(stacked);
     const negative = await axis([0, 0], undefined, {
       stacked: true,
@@ -124,7 +140,7 @@ suite("a bar chart's value axis", () => {
         [-0.0015, -0.0015],
       ],
     });
-    assert.ok(negative.includes("-0,003"), negative.join(", "));
+    assert.ok(negative.includes("-0,0030"), negative.join(", "));
     distinct(negative);
   });
 });

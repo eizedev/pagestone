@@ -13,20 +13,35 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
-import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
+import { CONNECTIONS_DOCS, SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
+import {
+  LOG_ADDRESS,
+  LOG_DEFAULTS,
+  LOG_DOCS,
+  LOG_FORMATS,
+  LOG_LEVELS,
+  type LogSettings,
+} from "./log.ts";
 import { REQUEST_BYTES } from "../data/sets.ts";
-import { JOB_LIMITS, MAX_TIMEOUT_MS } from "../job.ts";
+import { JOB_LIMITS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
+import type { ValidateOptions } from "../schema/data-checks.ts";
+import { FAIL_ON } from "../warnings.ts";
+import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
-import type {
-  ChoiceSetting,
-  IntegerSetting,
-  NamesSetting,
-  Setting,
-  SettingValue,
-} from "./kinds.ts";
+import {
+  choice,
+  flag,
+  list,
+  names,
+  PORT_BOUND,
+  setting,
+  TIMEOUT_BOUND,
+  variableOf,
+} from "./define.ts";
+import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -37,6 +52,7 @@ import {
 
 export type { IntegerSetting, Setting, SettingValue } from "./kinds.ts";
 export type { ServerSettings } from "./server.ts";
+export type { LogSettings } from "./log.ts";
 
 /** What the settings hold once they are checked. */
 export interface Settings {
@@ -67,6 +83,8 @@ export interface Settings {
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** How every render answers what it prints (#330). */
+  readonly render: RenderSettings;
 }
 
 /**
@@ -80,22 +98,6 @@ interface AuthSettings {
   readonly issuers: readonly IssuerEntry[] | null;
   /** Plain http to an issuer on a loopback address: for a test issuer only. */
   readonly allowInsecureIssuers: boolean;
-}
-
-/** The levels of `log.level`, least to most severe; `off` writes nothing. */
-const LOG_LEVELS = Object.freeze(["debug", "info", "warn", "error", "off"] as const);
-
-/** The formats of `log.format`: `auto` is text on a terminal and JSON otherwise. */
-const LOG_FORMATS = Object.freeze(["auto", "text", "json"] as const);
-
-/** The values of `log.address`: whether a request's line names the client's address. */
-const LOG_ADDRESS = Object.freeze(["on", "off"] as const);
-
-/** What the REST server logs, and how (docs/reference/operations.md). */
-export interface LogSettings {
-  readonly level: (typeof LOG_LEVELS)[number];
-  readonly format: (typeof LOG_FORMATS)[number];
-  readonly address: (typeof LOG_ADDRESS)[number];
 }
 
 /**
@@ -112,100 +114,8 @@ export interface DocsSettings {
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
-/**
- * The start of the variable of every setting of each group: the `PAGESTONE_` prefix, which
- * decision 0002 keeps on every installation, and the group.
- */
-export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze({
-  limits: "PAGESTONE_LIMITS_",
-  server: "PAGESTONE_SERVER_",
-  jobs: "PAGESTONE_JOBS_",
-  log: "PAGESTONE_LOG_",
-  docs: "PAGESTONE_DOCS_",
-  webhooks: "PAGESTONE_WEBHOOKS_",
-});
-
-/**
- * The start of a variable of a group set only in the file: such a variable is a problem that
- * says so, rather than a setting that is quietly not read.
- */
-export const FILE_ONLY_PREFIXES: readonly string[] = Object.freeze(["PAGESTONE_AUTH_"]);
-
-/** The `max` of a setting that has no bound of its own: the largest whole number a check can hold. */
-export const UNBOUNDED = Number.MAX_SAFE_INTEGER;
-
-/** `limits.budget.totalImagePixels` as `PAGESTONE_LIMITS_BUDGET_TOTAL_IMAGE_PIXELS`. */
-export function variableOf(key: string): string {
-  const [group = "", ...parts] = key.split(".");
-  const prefix = Object.hasOwn(VARIABLE_PREFIXES, group) ? VARIABLE_PREFIXES[group] : undefined;
-  if (prefix === undefined || parts.length === 0) throw new RangeError(`${key} is in no group`);
-  const rest = parts.join(".");
-  return (
-    prefix +
-    rest
-      .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
-      .replaceAll(".", "_")
-      .toUpperCase()
-  );
-}
-
-/** The top of a setting's range where the engine refuses a larger value, and why. */
-interface Bound {
-  readonly max: number;
-  readonly reason: string;
-}
-
-const setting = (
-  key: string,
-  value: number,
-  min: number,
-  docs: string,
-  bound?: Bound,
-): IntegerSetting =>
-  Object.freeze({
-    kind: "integer",
-    key,
-    variable: variableOf(key),
-    default: value,
-    min,
-    max: bound?.max ?? UNBOUNDED,
-    maxReason: bound?.reason ?? null,
-    docs,
-  });
-
-/** The longest timer Node.js keeps (job.ts): checkTimeout refuses a longer one. */
-const TIMEOUT_BOUND: Bound = {
-  max: MAX_TIMEOUT_MS,
-  reason: "the longest timer Node.js keeps",
-};
-
-/** The highest TCP port. */
-const PORT_BOUND: Bound = { max: 65_535, reason: "the highest TCP port" };
-
-/**
- * The log of a server that sets none: every request and change at `info`, as text on a terminal
- * and JSON otherwise, the same settings and defaults as pivotkit's, so one collector reads both.
- */
-const LOG_DEFAULTS: LogSettings = { level: "info", format: "auto", address: "on" };
-
-/** Where the log's settings are explained. */
-const LOG_DOCS = "reference/operations.md#settings";
-
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
-
-/** A setting `key` that is one of `values`, explained at `docs`. */
-const choice = (
-  key: string,
-  values: readonly string[],
-  value: string,
-  docs: string,
-): ChoiceSetting =>
-  Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
-
-/** The list `auth.<kind>` of the sign-in, set only in the file. */
-const list = (kind: "tokens" | "issuers", docs: string): Setting =>
-  Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });
 
 /** Where each block limit has its reason: the limits page, or the block's own section. */
 const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
@@ -213,18 +123,6 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
   imagePixels: "reference/blocks.md#image",
   svgBytes: "reference/blocks.md#svg-drawing",
 };
-
-/** A setting `key` that is a list of `of`, at most `max` of them, empty by default. */
-const names = (key: string, of: NamesSetting["of"], max: number): NamesSetting =>
-  Object.freeze({
-    kind: "names",
-    key,
-    variable: variableOf(key),
-    default: Object.freeze([]),
-    of,
-    max,
-    docs: WEBHOOK_DOCS,
-  });
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
 
@@ -280,13 +178,11 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.host,
     docs: SERVER_DOCS,
   }),
-  Object.freeze({
-    kind: "boolean",
-    key: "server.allowUnauthenticated",
-    variable: variableOf("server.allowUnauthenticated"),
-    default: SERVER_DEFAULTS.allowUnauthenticated,
-    docs: SERVER_DOCS,
-  }),
+  flag(
+    "server.allowUnauthenticated",
+    SERVER_DEFAULTS.allowUnauthenticated,
+    "reference/rest-api.md#running-without-sign-in",
+  ),
   Object.freeze({
     kind: "url",
     key: "server.publicUrl",
@@ -294,12 +190,17 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: "",
     docs: SERVER_DOCS,
   }),
+  names("server.allowedHosts", "host", MAX_ALLOWED_HOSTS, "reference/rest-api.md#host-and-origin"),
   choice(
     "server.startPage",
     ["on", "off"],
     SERVER_DEFAULTS.startPage,
     "reference/mcp.md#the-start-page",
   ),
+  ...(["headersTimeoutMs", "requestTimeoutMs"] as const).map((name) =>
+    setting(`server.${name}`, SERVER_DEFAULTS[name], 1, CONNECTIONS_DOCS),
+  ),
+  setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({
@@ -317,24 +218,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.format", LOG_FORMATS, LOG_DEFAULTS.format, LOG_DOCS),
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
-  Object.freeze({
-    kind: "boolean",
-    key: "webhooks.enabled",
-    variable: variableOf("webhooks.enabled"),
-    default: WEBHOOK_DEFAULTS.enabled,
-    docs: WEBHOOK_DOCS,
-  }),
+  choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
+  flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
+  flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
   names("webhooks.keyFiles", "path", MAX_KEY_FILES),
   names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
   list("tokens", "reference/tokens.md"),
   list("issuers", "reference/tokens.md#openid-connect"),
-  Object.freeze({
-    kind: "boolean",
-    key: "auth.allowInsecureIssuers",
-    variable: null,
-    default: false,
-    docs: "reference/tokens.md#a-test-issuer",
-  }),
+  flag("auth.allowInsecureIssuers", false, "reference/tokens.md#a-test-issuer", null),
 ]);
 
 /** Values by key, such as the checked settings of one source; a key left out takes its default. */
@@ -378,6 +269,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     log: group("log", LOG_DEFAULTS),
     docs: group("docs", DOCS_DEFAULTS),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
+    render: group("render", RENDER_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,
@@ -386,12 +278,19 @@ export function settingsWith(values: SettingValues = {}): Settings {
   });
 }
 
+/** The options of validateRequest that the settings fill: whether a problem names names. */
+export function validateOptionsOf(settings: Settings): ValidateOptions {
+  return { namesInProblems: settings.render.namesInProblems };
+}
+
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits"> {
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn" | "namesInProblems"> {
   return {
     timeoutMs: settings.jobTimeoutMs,
+    failOn: settings.render.failOn,
+    namesInProblems: settings.render.namesInProblems,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

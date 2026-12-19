@@ -3,7 +3,7 @@
 // caller's jobs before it starts, a call its client cancels stops its render and frees the place,
 // and a download link opens the PDF without a token until its job is removed.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,8 +11,9 @@ import { after, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { call, httpClient } from "../mcp/client.ts";
-import { FAKE_PDF, invoice, started } from "./helpers.ts";
+import { FAKE_PDF, invoice, linesOf, started } from "./helpers.ts";
 import { holdPrints } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "pagestone-mcp-limits-"));
 after(() => {
@@ -46,7 +47,7 @@ test("logs the tool of a call and a failed call's code, and nothing of the reque
     await call(client, "get_schema", { document: "request" });
     await call(client, "validate_report", { request: { report: "secret-title" } });
     const job = await call(client, "start_job", { request: invoice() });
-    const jobId = String(job.data?.["id"]);
+    const jobId = String(job.data?.["jobId"]);
     await sleep(50);
     const lines = running.stderr
       .split("\n")
@@ -154,6 +155,36 @@ test("leaves no job when the stored PDFs have no room for a render's PDF", async
   }
 });
 
+test(
+  "a render whose PDF jobs.dir does not take answers jobs-store-full, and its line names why",
+  // root writes into a folder without write permission, so the folder could not refuse it
+  { skip: process.platform === "win32" || process.getuid?.() === 0 },
+  async () => {
+    const parent = mkdtempSync(join(tmpdir(), "pagestone-test-"));
+    const dir = join(parent, "jobs");
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    const client = await httpClient(new URL("/mcp", running.server.url), "modern");
+    try {
+      // a folder that takes no more files, as a full disk would
+      chmodSync(dir, 0o500);
+      const refused = await call(client, "render_report", { request: invoice() });
+      assert.equal(refused.data?.["code"], "jobs-store-full", refused.text);
+      assert.doesNotMatch(refused.text, /EACCES/);
+      const line = await waitFor("the tool call's line", () =>
+        linesOf(running).find((entry) => entry.tool === "render_report"),
+      );
+      assert.equal(line["error"], "EACCES");
+      assert.equal(running.stderr.includes(parent), false, "no line names the folder");
+    } finally {
+      // writable again first, so that the stop can remove what the server wrote there
+      chmodSync(dir, 0o700);
+      await client.close();
+      await running.server.close();
+      rmSync(parent, { recursive: true, force: true });
+    }
+  },
+);
+
 test("answers subscriptions/listen with an error instead of a stream that stays open", async () => {
   const running = await started();
   try {
@@ -216,8 +247,7 @@ test("cancels only the first of two calls with one id from one caller", async ()
     await sleep(50);
     controller.abort();
     await cancelled;
-    for (let tries = 0; tries < 200 && !held.aborted(); tries += 1) await sleep(10);
-    assert.equal(held.aborted(), true, "the first call's render stopped");
+    await waitFor("the first call's render stopped", () => held.aborted());
     running.engine.print = () => Promise.resolve(FAKE_PDF);
     const done = await waiting;
     assert.equal(done.isError, false, done.text);
@@ -243,8 +273,7 @@ test("stops the render of a call its client cancels, and frees its place", async
     await held.printing();
     controller.abort();
     await cancelled;
-    for (let tries = 0; tries < 200 && !held.aborted(); tries += 1) await sleep(10);
-    assert.equal(held.aborted(), true);
+    await waitFor("the cancelled call's render stopped", () => held.aborted());
     // the one place is free again: the next render prints at once
     running.engine.print = () => Promise.resolve(FAKE_PDF);
     assert.equal((await call(client, "render_report", { request: invoice() })).isError, false);
@@ -275,7 +304,7 @@ test("opens a PDF by its link without a token, until its job is removed", async 
     const result = new URL(`/v1/jobs/${jobId}/result`, running.server.url);
     assert.equal((await fetch(result)).status, 401);
     assert.deepEqual((await call(client, "cancel_job", { jobId })).data, {
-      id: jobId,
+      jobId,
       done: "removed",
     });
     assert.equal((await fetch(uri)).status, 404);

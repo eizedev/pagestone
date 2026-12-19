@@ -36,13 +36,9 @@ such as the receiver's status, never its body or its headers. A
 cancelled job sends no message, and its webhook shows `skipped`. Keep `endpointId`: you verify the
 message with it. Without a webhook, nothing changes: the caller polls the job's status.
 
-A job whose header the server refuses gets 422 and is not created:
-
-| Code | Why |
-| --- | --- |
-| `webhooks-off` | the operator has not switched webhooks on |
-| `webhook-invalid` | the address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches |
-| `webhook-host-not-allowed` | the operator allows only some hosts, and this is not one of them |
+A job whose header the server refuses gets 422 and is not created: `webhooks-off`,
+`webhook-invalid` or `webhook-host-not-allowed`, each with what to do on the
+[problems](problems.md#the-rest-server-and-mcp) page.
 
 ## The message
 
@@ -59,8 +55,12 @@ The message has the shape of [Standard Webhooks](https://www.standardwebhooks.co
 - `type` is `job.succeeded` or `job.failed`, and `timestamp` is when the job finished.
 - `status` is the job's status address. It starts with `server.publicUrl`; without it, it is the
   path alone, `/v1/jobs/<job id>`. A failed job's problem and the PDF are only there, behind the
-  caller's sign-in: the message holds neither. On a server without sign-in, the job's ID is all it
-  takes to fetch the PDF, so give such a job a webhook only to a receiver you trust.
+  caller's sign-in: the message holds neither.
+- `warnings` lists the report's [warnings](problems.md#how-warnings-arrive), for a job that printed
+  with them or failed on them (`render-warnings`); left out without warnings. They hold codes,
+  places and hints, never a value of the data. On a server
+  [without sign-in](rest-api.md#running-without-sign-in), the job's ID is all it takes to fetch
+  the PDF, so give such a job a webhook only to a receiver you trust.
 - `User-Agent` is the [branding](branding.md) setting `webhookUserAgent`.
 
 ## Verifying a webhook
@@ -111,7 +111,12 @@ new StandardWebhooks.WebhookAsymmetric(endpointId, publicKeys).Verify(body, head
   with growing pauses. Any other answer, a redirect included, ends the delivery.
 - At most 4 attempts run at once, beside the renders, and take no render slot. With sign-in, the
   callers take turns, so one whose receivers are slow holds up no other caller. Without sign-in,
-  all callers are one, as for the jobs' limits.
+  all callers are one ([running without sign-in](rest-api.md#running-without-sign-in)).
+- At most 2 host names are looked up at once, through the system's resolver, which reads
+  `/etc/hosts`. A lookup holds one of the threads the server's file access uses until the resolver
+  answers, also past the attempt's time limit. Further attempts wait their turn within their own
+  5 s to connect; an attempt still waiting then is tried again like any other timeout.
+  Node.js has 4 such threads by default (`UV_THREADPOOL_SIZE`), so the lookups leave 2 free.
 - A delivery lives no longer than its job: removing the job with `DELETE`, or its expiry after
   `jobs.ttlMs`, drops the attempts still to come; one already under way ends on its own. With a
   `jobs.ttlMs` under about 16 minutes, the job can expire before its last attempt.

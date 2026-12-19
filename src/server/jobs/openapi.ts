@@ -1,7 +1,16 @@
 // The OpenAPI document's part for the jobs (docs/reference/rest-api.md#jobs), as jobs/routes.ts
 // answers them: create one, its status, its PDF, and cancel or remove it; and the public keys of
 // their webhooks (docs/reference/webhooks.md).
-import { BODY_PROBLEMS, problem, PROBLEM, requestBody, type Paths } from "../openapi-answers.ts";
+import {
+  BODY_PROBLEMS,
+  busyProblem,
+  problem,
+  PROBLEM,
+  requestBody,
+  RETRY_AFTER_SCHEMA,
+  WARNINGS,
+  type Paths,
+} from "../openapi-answers.ts";
 
 /** The status of a job, as every route of a job answers with it. */
 export const JOB: object = {
@@ -25,10 +34,11 @@ export const JOB: object = {
       required: ["bytes"],
       properties: { bytes: { type: "integer", minimum: 1 } },
     },
+    warnings: { ...WARNINGS, description: "The warnings of a job that printed with them." },
     problem: {
       ...PROBLEM,
       description:
-        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it.",
+        "Why the job failed: the problem /v1/render would have answered with, without a requestId, as no request ran it, or jobs-store-full when its PDF was not kept.",
       required: PROBLEM.required.filter((field) => field !== "requestId"),
     },
     webhook: {
@@ -58,7 +68,7 @@ const jobAnswer = (description: string) => ({
   headers: {
     "Retry-After": {
       description: "While the job waits or runs: seconds until it is worth asking again.",
-      schema: { type: "string" },
+      schema: RETRY_AFTER_SCHEMA,
     },
   },
   content: { "application/json": { schema: { $ref: "#/components/schemas/Job" } } },
@@ -111,7 +121,8 @@ export const jobPaths = (schema: string): Paths => ({
   "/v1/jobs": {
     post: {
       operationId: "createJob",
-      summary: "Check a request and render it as a job, without waiting for the PDF.",
+      summary:
+        "Check a request against the schemas and render it as a job, without waiting for the PDF.",
       parameters: [
         {
           name: "Webhook-Url",
@@ -128,16 +139,21 @@ export const jobPaths = (schema: string): Paths => ({
           ...jobAnswer("The job is created and waits for its turn."),
           headers: {
             ...jobAnswer("").headers,
-            Location: { description: "The job's status route.", schema: { type: "string" } },
+            Location: {
+              description: "The job's status route, after the path of server.publicUrl.",
+              schema: { type: "string" },
+            },
           },
         },
         ...BODY_PROBLEMS,
         "422": problem(
-          "The request is not valid (request-invalid), or cannot be rendered as sent; or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed.",
+          "The request does not match the schemas (request-invalid), or its webhook is refused: webhooks-off, webhook-invalid, webhook-host-not-allowed. What else /v1/render would refuse (data, blocks, template, limits) shows when the job runs: the job ends failed with that problem.",
         ),
-        "503": problem("The server is stopping: stopping."),
-        "429": problem(
-          "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner): server-busy, with Retry-After.",
+        "503": problem(
+          "The server is stopping (stopping), or the request cannot be kept in jobs.dir, such as on a full disk: jobs-store-full.",
+        ),
+        "429": busyProblem(
+          "A limit of the jobs is reached (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner), or the server reads as many job requests as it renders and lets wait: server-busy, with Retry-After, before the body is read.",
         ),
       },
     },

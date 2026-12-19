@@ -6,10 +6,10 @@ description: The branding settings of Pagestone - the name, the docs and schema 
 # Branding
 
 An operator can run Pagestone under their own name. The branding settings replace the name and the
-links people see, and can put a logo on covers. Today that is the command line's help and messages,
-and every PDF's metadata and its covers. It is also the title of the [REST
-API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the [MCP server](mcp.md)
-and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
+links people see, and can put a logo on covers. They apply to the command line's help and
+messages, and to every PDF's metadata and covers. They also set the title of the [REST
+API's](rest-api.md#the-openapi-document) OpenAPI document, and the name of the
+[MCP server](mcp.md) and its [start page](mcp.md#the-start-page). Each setting has a default that says Pagestone and
 links its docs. [Decision 0002](../decisions/0002-neutral-and-offline.md) says what an operator can
 rename and what stays fixed, and [decision 0005](../decisions/0005-messages-without-pagestone.md)
 that messages and schemas never name Pagestone.
@@ -24,7 +24,7 @@ variable. They are not keys of the [configuration file](configuration.md) yet
 | --- | --- | --- | --- |
 | `name` | `PAGESTONE_BRANDING_NAME` | `Pagestone` | the command line's display name, unless `PAGESTONE_CLI_NAME` is set; the default of `pdfProducer` and `webhookUserAgent`; the OpenAPI title, the MCP server's name and the start page |
 | `docsUrl` | `PAGESTONE_BRANDING_DOCS_URL` | `https://pagestone.dev/` | the base of every docs link: the `Docs:` line of the help and the page an error links. `none` removes every docs link. The server's own address and `/docs/`, such as `https://reports.example/docs/`, points them to the [docs in the image](rest-api.md#the-docs) |
-| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address, such as `https://reports.example/v1/schemas/`, points them to its copies |
+| `schemaBaseUrl` | `PAGESTONE_BRANDING_SCHEMA_BASE_URL` | `https://pagestone.dev/schemas/` | the start of the `$id` of each JSON Schema, in the schemas the [REST server serves](rest-api.md#the-schemas) and where its OpenAPI document refers to them. The server's own address points them to its copies, so they resolve without the internet: [how](rest-api.md#the-schemas) |
 | `icon` | `PAGESTONE_BRANDING_ICON` | none | the icon of the MCP server: the path of a PNG file, not shown yet ([#339](https://github.com/eizedev/pagestone/issues/339)) |
 | `logo` | `PAGESTONE_BRANDING_LOGO` | none | the logo on every cover that sends none of its own ([cover](layout-blocks.md#cover)): the path of a PNG or JPEG file. Its alternative text is the name. `none` removes it |
 | `support` | `PAGESTONE_BRANDING_SUPPORT` | `Questions and bugs: https://github.com/eizedev/pagestone/issues` | one line that says where to get help: under the help of the command line and after an unexpected error. `none` removes it |

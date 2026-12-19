@@ -41,6 +41,7 @@ const pages: Record<string, string[]> = {
   "README.md": ["flow", "flow-narrow", "page", "page-narrow"],
   "docs/index.md": ["flow", "flow-narrow", "page", "page-narrow"],
   "docs/concepts/index.md": ["pipeline", "pipeline-narrow"],
+  "docs/concepts/chain.md": ["chain", "chain-narrow"],
 };
 
 for (const [page, names] of Object.entries(pages)) {

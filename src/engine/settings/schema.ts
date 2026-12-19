@@ -5,7 +5,8 @@
 import { ISSUER_LIMITS } from "../auth/issuers.ts";
 import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
-import { SETTINGS, UNBOUNDED, type IntegerSetting, type Setting } from "./settings.ts";
+import { UNBOUNDED } from "./define.ts";
+import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
 
@@ -23,6 +24,8 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
   webhooks:
     "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
+  render:
+    "How every render answers what looks poor: from which level it fails instead of printing.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -228,6 +231,7 @@ export function configSchema(): object {
       auth: group("auth"),
       docs: group("docs"),
       webhooks: group("webhooks"),
+      render: group("render"),
     },
   };
 }

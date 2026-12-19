@@ -94,6 +94,12 @@ export function callerOf(address: string | undefined, said: Said): string {
   return owner === ANYONE ? (address ?? ANYONE) : owner;
 }
 
+/** How callers sign in, as the `started` line names it: by static tokens, an issuer's, both, or not. */
+export function authOf({ tokens, issuers }: Pick<Settings["auth"], "tokens" | "issuers">): string {
+  const ways = [tokens === null ? [] : ["tokens"], issuers === null ? [] : ["oidc"]].flat();
+  return ways.length === 0 ? "none" : ways.join("+");
+}
+
 /** What readiness needs of the sign-in: its issuers, and whether a static token signs in. */
 export function readyOf(signIn: SignIn | undefined): Pick<ReadyState, "issuers" | "staticTokens"> {
   return { issuers: signIn?.issuers, staticTokens: (signIn?.keys.length ?? 0) > 0 };

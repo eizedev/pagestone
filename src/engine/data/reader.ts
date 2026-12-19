@@ -6,7 +6,8 @@ import type { Table } from "./table.ts";
 
 /**
  * Reads one data set into a table. It checks the limits before the work they guard, and every
- * problem is a DataError whose message holds no value and no column name from the data.
+ * problem is a DataError whose message holds no value and no column name from the data;
+ * renderPdf adds the column's name with render.namesInProblems (problem-names.ts).
  */
 export interface Reader<Options extends ReadOptions = ReadOptions> {
   /** The format's name, as a request names it. */
