@@ -83,6 +83,8 @@ function launchOptions(timeoutMs: number): LaunchOptions {
       "--disable-dev-shm-usage",
       // lets the check below read the browser's command line over CDP
       "--enable-automation",
+      // TEMPORARY experiment for #447: text laid out at the font's own widths on Linux
+      "--font-render-hinting=none",
     ],
   };
 }
