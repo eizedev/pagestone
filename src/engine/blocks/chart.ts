@@ -61,8 +61,10 @@ export function chartBlockFits(block: ChartBlock, context: BlockContext, width: 
     const table = dataOf(block, context);
     const date = dateFormatOf(context.locale, block.date, "/date");
     const room = { ...(context.room ?? DEFAULT_ROOM), width };
-    return chartFits(chartOf(block, table, date, limitsOf(context)).chart, {
+    const limits = limitsOf(context);
+    return chartFits(chartOf(block, table, date, limits).chart, {
       ...chartSize({ ...context, room }, block.chart),
+      limits,
       locale: context.locale,
       design: (context.charts ?? ALONE).design,
       ...defined({ valueFormat: block.number, dateFormat: block.date }),

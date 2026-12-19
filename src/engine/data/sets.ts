@@ -9,7 +9,7 @@ import type { DataSet } from "../schema/types.ts";
 import { createCsvReader, type CsvOptions } from "./csv.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
-import { limitsOf, type DataLimits } from "./limits.ts";
+import { dataLimitsWith, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf } from "./options.ts";
 import type { ColumnType, Table } from "./table.ts";
 
@@ -46,16 +46,8 @@ export const REQUEST_BYTES = 2 * REQUEST_DATA_LIMITS.bytes;
 
 type Readers = Record<DataSet["format"], ReturnType<typeof createCsvReader>>;
 
-/** The default totals with the given ones in their place; each must be a positive whole number. */
-function totalOf(given: Partial<RequestDataLimits> = {}): RequestDataLimits {
-  const total = { ...REQUEST_DATA_LIMITS, ...given };
-  for (const [key, value] of Object.entries(total)) {
-    if (!Number.isSafeInteger(value) || value < 1) {
-      throw new DataError("option", `The limit "${key}" must be a positive whole number.`);
-    }
-  }
-  return total;
-}
+/** The default totals with the given ones in their place; each must be a whole number of at least 1. */
+const totalOf = (given?: Partial<RequestDataLimits>) => dataLimitsWith(REQUEST_DATA_LIMITS, given);
 
 export interface DataSetOptions {
   /**

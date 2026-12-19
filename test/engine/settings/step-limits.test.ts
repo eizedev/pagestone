@@ -6,13 +6,20 @@ import { test } from "node:test";
 import {
   ChartError,
   checkRender,
+  renderPdf,
+  type PdfEngine,
+  type CheckOptions,
   DataError,
   DiagramError,
   TextLimitError,
   validateRequest,
   type RenderRequest,
 } from "../../../src/engine/index.ts";
+import { chartBlockFits } from "../../../src/engine/blocks/chart.ts";
+import type { BlockContext } from "../../../src/engine/blocks/context.ts";
+import { readDataSets } from "../../../src/engine/data/sets.ts";
 import type { MermaidRenderer } from "../../../src/engine/diagram/renderer.ts";
+import type { ChartBlock } from "../../../src/engine/schema/types.ts";
 import type { DiagramLimits } from "../../../src/engine/diagram/limits.ts";
 import { resolveLocale } from "../../../src/engine/locale/resolve.ts";
 import { settingsFromEnvironment } from "../../../src/engine/settings/check.ts";
@@ -52,6 +59,14 @@ test("a setting reaches the render: the limits of each data set and of all of th
     checkUnder({ PAGESTONE_LIMITS_DATA_COLUMNS: "2" }, request([TABLE])),
     (error) => error instanceof DataError && error.code === "too-many-columns",
   );
+  await assert.rejects(
+    checkUnder({ PAGESTONE_LIMITS_DATA_CELLS: "8" }, request([TABLE])),
+    (error) => error instanceof DataError && error.code === "too-many-cells",
+  );
+  await assert.rejects(
+    checkUnder({ PAGESTONE_LIMITS_DATA_BYTES: "10" }, request([TABLE])),
+    (error) => error instanceof DataError && error.code === "too-large",
+  );
   const second = { name: "more", format: "csv", content: "k,v\na,1\nb,2\n" };
   const both = request([TABLE, { type: "table", data: "more" }], [second]);
   await checkUnder({ PAGESTONE_LIMITS_DATA_TOTAL_CELLS: "13" }, both);
@@ -77,6 +92,22 @@ test("a setting reaches the render: the limits of each text block", async () => 
     checkUnder({ PAGESTONE_LIMITS_TEXT_NESTING_DEPTH: "2" }, request([nested])),
     (error) => error instanceof TextLimitError && error.code === "text-nesting-too-deep",
   );
+  const table = { type: "text", format: "markdown", content: "| a | b |\n| - | - |\n| 1 | 2 |\n" };
+  await assert.rejects(
+    checkUnder({ PAGESTONE_LIMITS_TEXT_TABLE_CELLS: "3" }, request([table])),
+    (error) => error instanceof TextLimitError && error.code === "text-table-too-large",
+  );
+  // a raised limit lets through what the default refuses: a source of 300 KiB, over 256 KiB
+  const long = { type: "text", format: "markdown", content: "word ".repeat(60_000) };
+  await assert.rejects(
+    checkUnder({}, request([long])),
+    (error) => error instanceof TextLimitError && error.code === "text-source-too-large",
+  );
+  const raised = {
+    PAGESTONE_LIMITS_TEXT_SOURCE_BYTES: String(400 * 1024),
+    PAGESTONE_LIMITS_BUDGET_TOTAL_TEXT_BYTES: String(4 * 1024 * 1024),
+  };
+  await checkUnder(raised, request([long]));
 });
 
 test("a setting reaches the render: the limits of each chart", async () => {
@@ -100,6 +131,27 @@ test("a setting reaches the render: the limits of each chart", async () => {
     checkUnder({ PAGESTONE_LIMITS_CHART_VALUES: "5" }, request([chart])),
     (error) => error instanceof ChartError && error.code === "chart-too-many-values",
   );
+  await assert.rejects(
+    checkUnder(
+      { PAGESTONE_LIMITS_CHART_LABEL_LENGTH: "5" },
+      request([{ ...chart, title: "Totals" }]),
+    ),
+    (error) => error instanceof ChartError && error.code === "chart-label-too-long",
+  );
+  // a raised limit lets through what the default refuses: 30 series, over 24
+  const columns = Array.from({ length: 30 }, (_, i) => `s${String(i)}`);
+  const wide = {
+    name: "wide",
+    format: "csv",
+    content: `k,${columns.join(",")}\na,${columns.map(() => "1").join(",")}\n`,
+    types: columns.map((column) => ({ column, type: "number" })),
+  };
+  const many = { ...chart, data: "wide", series: columns.map((column) => ({ column })) };
+  await assert.rejects(
+    checkUnder({}, request([many], [wide])),
+    (error) => error instanceof ChartError && error.code === "chart-too-many-series",
+  );
+  await checkUnder({ PAGESTONE_LIMITS_CHART_SERIES: "30" }, request([many], [wide]));
 });
 
 test("a setting reaches the render: the limits of each diagram, which the renderer that draws it gets", async () => {
@@ -140,14 +192,52 @@ test("a setting reaches the render: the limits of each diagram, which the render
 
 test("a limit the engine is given in code that is no whole number of at least 1 fails before any data is read", async () => {
   const checked = request([TABLE]);
-  for (const options of [
-    { dataLimits: { rows: 0 } },
-    { requestDataLimits: { cells: 1.5 } },
-    { textLimits: { sourceBytes: -1 } },
-    { diagramLimits: { edges: 0 } },
-    { chartLimits: { series: 0 } },
-    { chartLimits: { colours: 3 } as never },
-  ]) {
-    await assert.rejects(checkRender(checked, options), RangeError, JSON.stringify(options));
+  const wrong: [CheckOptions, RegExp][] = [
+    [{ dataLimits: { rows: 0 } }, /^dataLimits\.rows must be a whole number of at least 1$/],
+    [{ requestDataLimits: { cells: 1.5 } }, /^requestDataLimits\.cells must be/],
+    [{ textLimits: { sourceBytes: -1 } }, /^textLimits\.sourceBytes must be/],
+    [{ chartLimits: { series: 0 } }, /^chartLimits\.series must be/],
+    [{ chartLimits: { colours: 3 } as never }, /^chartLimits\.colours is no limit$/],
+    // a JavaScript caller's null or unset value would otherwise drop the limits without a word
+    [{ dataLimits: null as never }, /^dataLimits must be an object of limits$/],
+    [{ textLimits: { nestingDepth: undefined } as never }, /^textLimits\.nestingDepth must be/],
+  ];
+  for (const [options, message] of wrong) {
+    await assert.rejects(checkRender(checked, options), (error) => {
+      assert.ok(error instanceof RangeError, String(error));
+      assert.match(error.message, message);
+      return true;
+    });
   }
+  // a check draws no diagram, so only a render takes the limits of a diagram; the engine is never
+  // reached
+  await assert.rejects(
+    renderPdf(checked, { engine: {} as PdfEngine, diagramLimits: { edges: 0 } }),
+    /^RangeError: diagramLimits\.edges must be/,
+  );
+});
+
+test("a raised chart limit counts where a chart's fit is measured too, not only where it is drawn", () => {
+  // 30 series of two categories: over the default of 24, under a raised limit of 40
+  const columns = Array.from({ length: 30 }, (_, i) => `series number ${String(i)}`);
+  const values = columns.map(() => "1").join(",");
+  const content = `k,${columns.join(",")}\na,${values}\nb,${values}\n`;
+  const types = columns.map((column) => ({ column, type: "number" as const }));
+  const sets = readDataSets([{ name: "d", format: "csv", content, types }], { timeZone: "UTC" });
+  const block = {
+    type: "chart",
+    chart: "line",
+    data: "d",
+    category: "k",
+    series: columns.map((column) => ({ column })),
+  } as ChartBlock;
+  const context = (chartLimits: object): BlockContext => ({
+    locale: resolveLocale({}),
+    data: (name) => sets.get(name),
+    chartLimits,
+  });
+  // a legend of 30 series does not fit 200 points; under the default it cannot be drawn at all,
+  // which counts as fitting, since the block then fails where it renders
+  assert.equal(chartBlockFits(block, context({}), 200), true);
+  assert.equal(chartBlockFits(block, context({ series: 40 }), 200), false);
 });

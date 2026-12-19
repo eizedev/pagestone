@@ -141,6 +141,10 @@ All data sets of one request together, inline and uploaded, have limits of their
 | Size of all data sets | `limits.data.totalBytes` | 32 MiB | before any data set is read |
 | Cells of all data sets | `limits.data.totalCells` | 2,000,000 | after each data set is read, which its own limits bound |
 
+The limits of all data sets also bound a request with one data set. So raising the size or the
+cells of each data set past 32 MiB or 2,000,000 cells needs `limits.data.totalBytes` or
+`limits.data.totalCells` raised with it; the error names which limit was met.
+
 Data over a limit is refused as a whole: Pagestone never prints part of the data as if it were all
 of it. These limits bound what is read. What a report prints is bounded by its
 [print budget](limits.md), which is smaller: a pivot can read every row and print a short summary
@@ -166,7 +170,8 @@ of 40 columns and summed them up with a pivot, in containers of 1 CPU and 1 GiB 
 
 The defaults of rows and columns suit a printed report: 100,000 rows are about 2,000 pages of a
 plain table, and a table shows at most 200 columns
-([schemas](../reference/schemas.md#limits)). A caller sends prepared data, not raw data to
+([schemas](../reference/schemas.md#limits)). A data set also declares `types` for at most 200
+columns: with more columns, a CSV column past them stays text. A caller sends prepared data, not raw data to
 summarise ([PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles),
 principle 5). An export that holds far more columns than the report uses is best cut down before
 the call.

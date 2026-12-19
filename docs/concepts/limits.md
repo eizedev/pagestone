@@ -216,7 +216,7 @@ printing. A report over a limit fails with
 ```json
 {
   "code": "report-too-large",
-  "message": "The report has at least 20008 printed cells, more than its limit of 20000. Print less of the data, split the report, or ask the operator to raise the setting printedCells.",
+  "message": "The report has at least 20008 printed cells, more than its limit of 20000. Print less of the data, split the report, or ask the operator to raise the setting limits.budget.printedCells.",
   "path": "/report/sections/1/blocks/3",
   "budget": { "setting": "printedCells", "limit": 20000, "counted": 20008 }
 }
@@ -253,25 +253,28 @@ The [blocks page](../reference/blocks.md) and the [text page](text.md#limits) sa
 A request may have at most 64 MiB by default. A larger one is refused before it is parsed, so a wrong file,
 such as a large log, costs no memory. The command line holds a request file to the same bound
 ([command line](../reference/cli.md)). The data sets inline in a request may hold 32 MiB together
-([data](data.md#limits)). Twice that leaves room for the report, which for a hundred pages is well
-under 1 MiB. The two are settings of their own: raising the size of a request does not raise
-`limits.data.totalBytes`, and raising that does not raise the size of a request, which inline data
-sets also count against.
+([data](data.md#limits)). At the defaults, twice that leaves room for the report, which for a
+hundred pages is well under 1 MiB. The two are settings of their own: raising the size of a request
+does not raise `limits.data.totalBytes`. Raising that does not raise the size of a request, which
+inline data sets also count against, so an operator raises both for larger inline data.
 
 ## Setting the limits
 
 The limits are the operator's. A request cannot change them. The settings set the size of a
 request, the time of a render and the print budget. They also set the limits of each block, data
-set, text block, diagram and chart. They go in a configuration file or in environment variables. The command line and the
-[REST server](../reference/rest-api.md) read the same ones. The
+set, text block, diagram and chart. They go in a configuration file or in environment variables.
+The command line and the [REST server](../reference/rest-api.md) read the same ones. The
 [configuration](../reference/configuration.md) lists each with its key, its environment variable
-and its default. A budget limit
-must be a whole number of at least 0, and a limit of 0 forbids what it counts. A block limit must
-be a whole number of at least 1. Each setting stops at its measured
-[ceiling](../reference/configuration.md#ceilings). Code that calls the engine's
-`renderPdf` passes `budget`, `blockLimits`, `dataLimits`, `requestDataLimits`, `textLimits`,
-`diagramLimits` and `chartLimits` in its options, without the ceilings. There, a wrong value or an
-unknown name fails the render with a `RangeError` that names the setting, before any data is read.
+and its default. A budget limit must be a whole number of at least 0, and a limit of 0 forbids
+what it counts. Every other limit must be a whole number of at least 1. Each setting stops at its
+measured [ceiling](../reference/configuration.md#ceilings).
+
+Code that calls the engine's `renderPdf` passes the limits in its options, without the ceilings:
+`budget`, `blockLimits`, `dataLimits`, `requestDataLimits`, `textLimits`, `diagramLimits` and
+`chartLimits`, each with the names of its group of settings. `requestDataLimits` holds `bytes` and
+`cells`, the settings `limits.data.totalBytes` and `totalCells`. A wrong value or an unknown name
+fails the render with a `RangeError` before any data is read. It names the option and the limit,
+such as `dataLimits.rows`; the budget and the block limits name the limit alone.
 A template can raise the columns of a pivot for its page
 ([templates](templates.md#writing-a-template)); a block limit the operator sets wins over it.
 

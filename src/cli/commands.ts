@@ -44,13 +44,28 @@ export interface Io {
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
+/** What to do about a file over the limit of `setting`: the hint of its file-too-large. */
+const raise = (setting: string) => `Send less, or ask the operator to raise ${setting}.`;
+
+/** The bytes `read` gives, or its file-too-large with the setting to raise as its hint. */
+async function within<T>(read: Promise<T>, setting: string): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (!(error instanceof CliError) || error.problem.code !== "file-too-large") throw error;
+    throw fileError("file-too-large", error.problem.message, raise(setting));
+  }
+}
+
 /** The request, parsed as JSON and checked against the schemas, as the settings say. */
 async function readRequest(request: string, io: Io, settings: Settings): Promise<RenderRequest> {
   const limit = settings.requestBytes;
-  const bytes =
+  const bytes = await within(
     request === "-"
-      ? await readLimited(io.stdin, limit, shownAs(request))
-      : await readGivenFile(request, limit);
+      ? readLimited(io.stdin, limit, shownAs(request))
+      : readGivenFile(request, limit),
+    "limits.requestBytes",
+  );
   const parsed = parseRequest(bytes, validateOptionsOf(settings));
   if ("request" in parsed) return parsed.request;
   throw new CliError(
@@ -126,12 +141,13 @@ async function readData(
   const { dataLimits, requestDataLimits } = settings;
   let total = 0;
   for (const [set, file] of files) {
-    const content = await readUnderRoot(root, file, dataLimits.bytes);
+    const content = await within(readUnderRoot(root, file, dataLimits.bytes), "limits.data.bytes");
     total += content.byteLength;
     if (total > requestDataLimits.bytes) {
       throw fileError(
         "file-too-large",
         `The data files have more than ${String(requestDataLimits.bytes)} bytes together, the limit.`,
+        raise("limits.data.totalBytes"),
       );
     }
     contents.set(set, content);

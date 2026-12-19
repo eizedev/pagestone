@@ -10,9 +10,8 @@ the size of a request, the time of a render and the
 [print budget](../concepts/limits.md#the-print-budget). They set the limits of each
 [block](../concepts/limits.md#the-limits-of-each-block), [data set](../concepts/data.md#limits),
 [text block](../concepts/text.md#limits), [diagram](../concepts/diagrams.md#limits) and
-[chart](../concepts/charts.md#limits). They also say
-how the [REST server](rest-api.md) listens and what it [logs](operations.md). They also hold the
-[tokens](tokens.md) the server signs callers in with. Further settings are tracked in
+[chart](../concepts/charts.md#limits). Others say how the [REST server](rest-api.md) listens, what
+it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
@@ -129,7 +128,11 @@ the memory. Where one diagram or chart held the server's thread so long that the
 1 CPU passed its 5 s first, the ceiling stops below that, and the table says so. A few ceilings
 follow from another one, and say so in the table. The
 [measurements](https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196) also give
-the values that fit 1 GiB, which are lower for many limits. A container with less memory needs
+the values that fit 1 GiB, which are lower for many limits.
+[Later ones](https://github.com/eizedev/pagestone/issues/237#issuecomment-7871762662) cover the
+columns of a data set, the nesting of a text block and the series, labels and values of a chart.
+A ceiling whose reason says "more were not measured" is the largest step tried, not where the
+server failed. A container with less memory needs
 lower limits than the ceilings.
 
 Each step stressed one limit alone, so the ceilings do not add up. Several limits near their

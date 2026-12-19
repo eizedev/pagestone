@@ -164,7 +164,7 @@ export const CLI_CODES = inArea("cli", "reference/cli.md#errors", {
   "file-too-large": entry(
     "critical",
     "A file, standard input or the data files together are over their limit.",
-    "Send less data, or ask the operator to raise `limits.requestBytes`.",
+    "Send less, or ask the operator to raise the setting of that limit: `limits.requestBytes` for the request, `limits.data.bytes` for a data file, `limits.data.totalBytes` for the data files together. The command line names it.",
     { see: "reference/cli.md#data-files-and-the-root-folder" },
   ),
   "file-unreadable": entry(

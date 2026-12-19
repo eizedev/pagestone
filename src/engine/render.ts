@@ -53,8 +53,8 @@ export interface RenderOptions {
   /** Limits of each data set in place of DATA_LIMITS: the settings limits.data.*. */
   readonly dataLimits?: Partial<DataLimits>;
   /**
-   * Limits of all data sets of the request together in place of REQUEST_DATA_LIMITS: the settings
-   * limits.data.totalBytes and limits.data.totalCells.
+   * Limits of all data sets of the request together in place of REQUEST_DATA_LIMITS: its `bytes`
+   * and `cells` are the settings limits.data.totalBytes and limits.data.totalCells.
    */
   readonly requestDataLimits?: Partial<RequestDataLimits>;
   /** Limits of each text block in place of TEXT_LIMITS: the settings limits.text.*. */
@@ -97,8 +97,14 @@ export interface RenderOptions {
   readonly onWarnings?: (warnings: readonly RenderWarning[]) => void;
 }
 
-/** What a check of a request takes: a render's options, without what prints. Its branding sets the docs links. */
-export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "onWarnings">;
+/**
+ * What a check of a request takes: a render's options, without what prints. Its branding sets the
+ * docs links. A check draws no diagram, so the limits of a diagram are not among them.
+ */
+export type CheckOptions = Omit<
+  RenderOptions,
+  "engine" | "mermaid" | "onWarnings" | "diagramLimits"
+>;
 
 /** The request's warnings as its blocks render, and the check of them against its level. */
 function warningsOf(request: RenderRequest, options: CheckOptions) {
@@ -130,14 +136,16 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
  * The limits of each step the options give, over their defaults, checked with the budget's and the
  * blocks' before any data is read: each a whole number of at least 1.
  */
-function stepLimits(options: CheckOptions) {
+function stepLimits(options: CheckOptions & Pick<RenderOptions, "diagramLimits">) {
   checkBlockLimits(options.blockLimits);
   return {
-    data: limitsWith(DATA_LIMITS, options.dataLimits),
-    dataTotal: limitsWith(REQUEST_DATA_LIMITS, options.requestDataLimits),
-    text: limitsWith(TEXT_LIMITS, options.textLimits),
-    diagram: limitsWith(DIAGRAM_LIMITS, options.diagramLimits),
-    chart: limitsWith(CHART_LIMITS, options.chartLimits),
+    data: limitsWith(DATA_LIMITS, options.dataLimits, { option: "dataLimits" }),
+    dataTotal: limitsWith(REQUEST_DATA_LIMITS, options.requestDataLimits, {
+      option: "requestDataLimits",
+    }),
+    text: limitsWith(TEXT_LIMITS, options.textLimits, { option: "textLimits" }),
+    diagram: limitsWith(DIAGRAM_LIMITS, options.diagramLimits, { option: "diagramLimits" }),
+    chart: limitsWith(CHART_LIMITS, options.chartLimits, { option: "chartLimits" }),
   };
 }
 

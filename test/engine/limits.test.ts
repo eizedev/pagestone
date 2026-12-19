@@ -1,6 +1,7 @@
 // What validation does with documents too large, too deep or too broken to check in full.
 import assert from "node:assert/strict";
 import { mock, suite, test } from "node:test";
+import { DATA_LIMITS } from "../../src/engine/data/limits.ts";
 import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
@@ -150,6 +151,11 @@ suite("the bounds of the pre-check", () => {
       }
       stack.push(...(Object.values(node) as unknown[]));
     }
+  });
+
+  test("a table shows as many columns as a data set may have by default, which the operator may raise", () => {
+    // the schema's bound stays when the operator raises limits.data.columns: a page holds far fewer
+    assert.equal(LIMITS.columns, DATA_LIMITS.columns);
   });
 });
 
