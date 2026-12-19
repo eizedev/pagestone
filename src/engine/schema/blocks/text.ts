@@ -12,7 +12,7 @@ export const textBlock = object(
       enum: ["markdown", "html"],
     },
     content: text(
-      `The text, in the format \`format\` names: at most ${String(TEXT_LIMITS.sourceBytes / 1024)} KiB as UTF-8, which the renderer checks.`,
+      `The text, in the format \`format\` names: at most the render's limit as UTF-8 (limits.text.sourceBytes, ${String(TEXT_LIMITS.sourceBytes / 1024)} KiB by default), which the renderer checks.`,
       LIMITS.text,
     ),
   },

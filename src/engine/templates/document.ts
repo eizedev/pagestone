@@ -18,6 +18,7 @@ import {
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import { renderPagebreak } from "../blocks/page.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
+import type { DiagramLimits } from "../diagram/limits.ts";
 import { diagramTheme, type DiagramTheme } from "../diagram/theme.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
@@ -48,6 +49,8 @@ export interface DocumentOptions {
   readonly catalogue?: Catalogue;
   /** Limits to use instead of the defaults in TEMPLATE_LIMITS. */
   readonly limits?: Partial<TemplateLimits>;
+  /** Limits of each diagram to use instead of the defaults in DIAGRAM_LIMITS. */
+  readonly diagramLimits?: Partial<DiagramLimits> | undefined;
   /** Limits of the report's print budget to use instead of the defaults in PRINT_BUDGET. */
   readonly budget?: Partial<PrintBudget>;
   /**
@@ -141,7 +144,11 @@ function diagramsOf(report: Report): PlacedDiagram[] {
 async function drawDiagrams(
   diagrams: readonly PlacedDiagram[],
   mermaid: MermaidRenderer | undefined,
-  { budget, theme }: { budget: BudgetCounter; theme: DiagramTheme | undefined },
+  drawing: {
+    budget: BudgetCounter;
+    theme: DiagramTheme | undefined;
+    limits: Partial<DiagramLimits> | undefined;
+  },
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
   const drawn = new Map<DiagramBlock, string>();
@@ -151,7 +158,14 @@ async function drawDiagrams(
     // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
     // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    const options = { path: place, signal, budget, theme };
+    const { budget, theme, limits } = drawing;
+    const options = {
+      path: place,
+      signal,
+      budget,
+      theme,
+      ...(limits === undefined ? {} : { limits }),
+    };
     drawn.set(block, await renderDiagramBlock(mermaid, block, options));
   }
   return drawn;
@@ -268,7 +282,12 @@ async function sectionsOf(
   const theme = diagrams.length === 0 ? undefined : diagramTheme(input.tokens?.tokens);
   const drawn = draw
     ? await job.step("diagrams", (signal) =>
-        drawDiagrams(diagrams, options.mermaid, { budget, theme }, signal),
+        drawDiagrams(
+          diagrams,
+          options.mermaid,
+          { budget, theme, limits: options.diagramLimits },
+          signal,
+        ),
       )
     : undefined;
   const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));

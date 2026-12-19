@@ -8,6 +8,7 @@
 // cut: Pagestone never prints part of a report as if it were all. docs/concepts/limits.md explains
 // each limit with its source. renderPdf takes them in its options, filled from the operator's
 // settings (settings/settings.ts).
+import { limitsWith } from "./util/limits.ts";
 
 export interface PrintBudget {
   /**
@@ -168,16 +169,7 @@ export class ReportTooLargeError extends Error {
  * number of at least 0: a limit of 0 forbids what it counts.
  */
 export function printBudget(given: Partial<PrintBudget> = {}): PrintBudget {
-  for (const setting of Object.keys(given)) {
-    if (!Object.hasOwn(PRINT_BUDGET, setting)) throw new RangeError(`${setting} is no setting`);
-  }
-  const budget = { ...PRINT_BUDGET, ...given };
-  for (const [setting, limit] of Object.entries(budget)) {
-    if (!Number.isSafeInteger(limit) || limit < 0) {
-      throw new RangeError(`${setting} must be a whole number of at least 0`);
-    }
-  }
-  return budget;
+  return limitsWith(PRINT_BUDGET, given, { min: 0, what: "setting" });
 }
 
 /**

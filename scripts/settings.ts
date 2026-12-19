@@ -34,7 +34,7 @@ function amount(key: string, value: number): string {
   // a port is a name more than an amount: 8080, not 8,080
   if (key.startsWith("server.")) return String(value);
   const plain = value.toLocaleString("en-US");
-  if (key.endsWith("Bytes") && value >= MIB && value % MIB === 0) {
+  if (/bytes$/i.test(key) && value >= MIB && value % MIB === 0) {
     return `${plain} (${String(value / MIB)} MiB)`;
   }
   if (key.endsWith("Ms") && value >= 1000 && value % 1000 === 0) {

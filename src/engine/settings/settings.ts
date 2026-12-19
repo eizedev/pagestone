@@ -22,7 +22,11 @@ import {
   LOG_LEVELS,
   type LogSettings,
 } from "./log.ts";
-import { REQUEST_BYTES } from "../data/sets.ts";
+import { CHART_LIMITS, type ChartLimits } from "../charts/limits.ts";
+import { DATA_LIMITS, type DataLimits } from "../data/limits.ts";
+import { REQUEST_BYTES, REQUEST_DATA_LIMITS, type RequestDataLimits } from "../data/sets.ts";
+import { DIAGRAM_LIMITS, type DiagramLimits } from "../diagram/limits.ts";
+import { TEXT_LIMITS, type TextLimits } from "../text/limits.ts";
 import { JOB_LIMITS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
@@ -44,7 +48,7 @@ import {
   TIMEOUT_BOUND,
   variableOf,
 } from "./define.ts";
-import { CEILINGS } from "./ceilings.ts";
+import { CEILINGS, type CeilingKey } from "./ceilings.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -73,6 +77,16 @@ export interface Settings {
    * must not stand in for the rest.
    */
   readonly blockLimits: Partial<BlockLimits>;
+  /** The limits of each data set. */
+  readonly dataLimits: DataLimits;
+  /** The limits of all data sets of a request together. */
+  readonly requestDataLimits: RequestDataLimits;
+  /** The limits of each text block. */
+  readonly textLimits: TextLimits;
+  /** The limits of each diagram. */
+  readonly diagramLimits: DiagramLimits;
+  /** The limits of each chart. */
+  readonly chartLimits: ChartLimits;
   /** How many renders the REST server runs at once, and how many may wait (#33). */
   readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
@@ -123,6 +137,9 @@ export interface DocsSettings {
 /** The group of the limits of a render. */
 const GROUP = "limits";
 
+/** Where the limits of a data set and of all data sets of a request have their reasons. */
+const DATA_DOCS = "concepts/data.md#limits";
+
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
 
@@ -134,6 +151,24 @@ const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
 };
 
 const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
+
+/**
+ * The limits of one step, each a setting `limits.<step>.<name>` of at least 1 with its ceiling,
+ * explained at `docs`: the limits of each data set, text block, diagram and chart.
+ */
+const stepSettings = <T extends { readonly [K in keyof T]: number }>(
+  step: "data" | "text" | "diagram" | "chart",
+  table: T,
+  docs: string,
+) =>
+  keysOf(table).map((name) => {
+    const key = `${GROUP}.${step}.${name}` as const;
+    return setting(key, table[name], 1, docs, CEILINGS[key as CeilingKey]);
+  });
+
+/** The key of a limit of all data sets of a request: `limits.data.totalBytes` for `bytes`. */
+const totalKey = (name: keyof RequestDataLimits) =>
+  `${GROUP}.data.total${name === "bytes" ? "Bytes" : "Cells"}` as const;
 
 /**
  * Every setting, in the order the reference page lists them. A budget limit of 0 forbids what it
@@ -179,6 +214,13 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
       CEILINGS[`${GROUP}.block.${name}`],
     ),
   ),
+  ...stepSettings("data", DATA_LIMITS, DATA_DOCS),
+  ...keysOf(REQUEST_DATA_LIMITS).map((name) =>
+    setting(totalKey(name), REQUEST_DATA_LIMITS[name], 1, DATA_DOCS, CEILINGS[totalKey(name)]),
+  ),
+  ...stepSettings("text", TEXT_LIMITS, "concepts/text.md#limits"),
+  ...stepSettings("diagram", DIAGRAM_LIMITS, "concepts/diagrams.md#limits"),
+  ...stepSettings("chart", CHART_LIMITS, "concepts/charts.md#limits"),
   ...keysOf(CONCURRENCY_DEFAULTS).map((name) =>
     setting(
       `${GROUP}.concurrency.${name}`,
@@ -289,6 +331,14 @@ export function settingsWith(values: SettingValues = {}): Settings {
           .map((name) => [name, values[`limits.block.${name}`]]),
       ),
     ),
+    dataLimits: group("limits.data", DATA_LIMITS),
+    requestDataLimits: Object.freeze({
+      bytes: all[totalKey("bytes")] as number,
+      cells: all[totalKey("cells")] as number,
+    }),
+    textLimits: group("limits.text", TEXT_LIMITS),
+    diagramLimits: group("limits.diagram", DIAGRAM_LIMITS),
+    chartLimits: group("limits.chart", CHART_LIMITS),
     concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
@@ -325,7 +375,19 @@ export function chromiumOptionsOf(
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn" | "namesInProblems"> {
+): Pick<
+  RenderOptions,
+  | "timeoutMs"
+  | "budget"
+  | "blockLimits"
+  | "dataLimits"
+  | "requestDataLimits"
+  | "textLimits"
+  | "diagramLimits"
+  | "chartLimits"
+  | "failOn"
+  | "namesInProblems"
+> {
   return {
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
@@ -333,5 +395,10 @@ export function renderOptionsOf(
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,
+    dataLimits: settings.dataLimits,
+    requestDataLimits: settings.requestDataLimits,
+    textLimits: settings.textLimits,
+    diagramLimits: settings.diagramLimits,
+    chartLimits: settings.chartLimits,
   };
 }

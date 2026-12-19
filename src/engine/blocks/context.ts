@@ -1,11 +1,13 @@
 // What a block needs beside its own fields: the resolved locale, the request's data sets, the
 // report's print budget, the operator's logo, and the diagrams and charts drawn before the blocks.
 import type { BudgetCounter } from "../budget.ts";
+import type { ChartLimits } from "../charts/limits.ts";
 import type { ChartPlacement } from "./chart.ts";
 import type { BlockRoom } from "./room.ts";
 import type { Table } from "../data/table.ts";
 import type { ResolvedLocale } from "../locale/resolve.ts";
 import type { DiagramBlock, Picture } from "../schema/types.ts";
+import type { TextLimits } from "../text/limits.ts";
 import type { Warn } from "../warnings.ts";
 import { BlockError, type BlockLimits } from "./limits.ts";
 
@@ -19,6 +21,10 @@ export interface BlockContext {
   readonly data: (name: string) => Table | undefined;
   /** Limits to use instead of the defaults in BLOCK_LIMITS. */
   readonly limits?: Partial<BlockLimits>;
+  /** Limits of a text block to use instead of the defaults in TEXT_LIMITS. */
+  readonly textLimits?: Partial<TextLimits>;
+  /** Limits of a chart to use instead of the defaults in CHART_LIMITS. */
+  readonly chartLimits?: Partial<ChartLimits>;
   /**
    * The report's print budget (budget.ts), which every block counts what it prints against.
    * renderDocument always gives one; a block rendered on its own without it counts nothing.

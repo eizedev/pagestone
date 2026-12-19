@@ -3,14 +3,16 @@
 // needs and which it takes, so validation refuses what a render would. Whether a column is in the
 // data set is checked when the block renders (blocks/chart.ts), as a table's columns are.
 import { CHART_LIMITS } from "../../charts/limits.ts";
+import { CEILINGS } from "../../settings/ceilings.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
 import { blockType, flag, object, text } from "../build.ts";
 import { dataSetName } from "../data.ts";
 import { columnName, dateFormat, numberFormat } from "./values.ts";
 
-// a title or a word the chart prints: the chart's own label limit
+// a title or a word the chart prints, up to the ceiling of the chart's label limit: the renderer
+// checks the operator's limit, so the schema refuses no label a render may take
 const words = <const D extends string>(description: D) =>
-  ({ ...text(description, CHART_LIMITS.labelLength), minLength: 1 }) as const;
+  ({ ...text(description, CEILINGS["limits.chart.labelLength"].max), minLength: 1 }) as const;
 
 const series = object(
   "A column of values: one line or one set of bars.",
@@ -133,9 +135,9 @@ const block = object(
     ),
     series: {
       type: "array",
-      description: `Line and bar: the columns of values, at most ${String(CHART_LIMITS.series)}.`,
+      description: `Line and bar: the columns of values, at most the render's limit (limits.chart.series, ${String(CHART_LIMITS.series)} by default), which the renderer checks.`,
       minItems: 1,
-      maxItems: CHART_LIMITS.series,
+      maxItems: CEILINGS["limits.chart.series"].max,
       items: series,
     },
     value: columnName(

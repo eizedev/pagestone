@@ -12,7 +12,7 @@ export const diagram = object(
       enum: ["mermaid"],
     },
     content: text(
-      `The diagram's source, at most ${String(DIAGRAM_LIMITS.sourceBytes / 1024)} KiB as UTF-8, which the renderer checks.`,
+      `The diagram's source, at most the render's limit as UTF-8 (limits.diagram.sourceBytes, ${String(DIAGRAM_LIMITS.sourceBytes / 1024)} KiB by default), which the renderer checks.`,
       LIMITS.diagram,
     ),
   },

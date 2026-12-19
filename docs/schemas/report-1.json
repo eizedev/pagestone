@@ -65,8 +65,8 @@
               },
               "content": {
                 "type": "string",
-                "description": "The text, in the format `format` names: at most 256 KiB as UTF-8, which the renderer checks.",
-                "maxLength": 262144
+                "description": "The text, in the format `format` names: at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                "maxLength": 4194304
               }
             },
             "required": ["type", "format", "content"]
@@ -701,8 +701,8 @@
               },
               "content": {
                 "type": "string",
-                "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
-                "maxLength": 51200
+                "description": "The diagram's source, at most the render's limit as UTF-8 (limits.diagram.sourceBytes, 50 KiB by default), which the renderer checks.",
+                "maxLength": 65536
               }
             },
             "required": ["type", "format", "content"]
@@ -730,7 +730,7 @@
               "title": {
                 "type": "string",
                 "description": "A title above the chart. A report usually prints a heading block instead.",
-                "maxLength": 200,
+                "maxLength": 1000,
                 "minLength": 1
               },
               "category": {
@@ -741,9 +741,9 @@
               },
               "series": {
                 "type": "array",
-                "description": "Line and bar: the columns of values, at most 24.",
+                "description": "Line and bar: the columns of values, at most the render's limit (limits.chart.series, 24 by default), which the renderer checks.",
                 "minItems": 1,
-                "maxItems": 24,
+                "maxItems": 100,
                 "items": {
                   "type": "object",
                   "description": "A column of values: one line or one set of bars.",
@@ -758,7 +758,7 @@
                     "label": {
                       "type": "string",
                       "description": "The series' name in the legend. Default: its name in the data set.",
-                      "maxLength": 200,
+                      "maxLength": 1000,
                       "minLength": 1
                     }
                   },
@@ -794,7 +794,7 @@
               "label": {
                 "type": "string",
                 "description": "Gauge: a word under the value, such as Availability.",
-                "maxLength": 200,
+                "maxLength": 1000,
                 "minLength": 1
               },
               "area": {
@@ -829,7 +829,7 @@
                   "title": {
                     "type": "string",
                     "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                    "maxLength": 200,
+                    "maxLength": 1000,
                     "minLength": 1
                   },
                   "min": {
@@ -851,7 +851,7 @@
                   "title": {
                     "type": "string",
                     "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                    "maxLength": 200,
+                    "maxLength": 1000,
                     "minLength": 1
                   }
                 },
@@ -1134,8 +1134,8 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The text, in the format `format` names: at most 256 KiB as UTF-8, which the renderer checks.",
-                        "maxLength": 262144
+                        "description": "The text, in the format `format` names: at most the render's limit as UTF-8 (limits.text.sourceBytes, 256 KiB by default), which the renderer checks.",
+                        "maxLength": 4194304
                       }
                     },
                     "required": ["type", "format", "content"]
@@ -1947,8 +1947,8 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The diagram's source, at most 50 KiB as UTF-8, which the renderer checks.",
-                        "maxLength": 51200
+                        "description": "The diagram's source, at most the render's limit as UTF-8 (limits.diagram.sourceBytes, 50 KiB by default), which the renderer checks.",
+                        "maxLength": 65536
                       }
                     },
                     "required": ["type", "format", "content"]
@@ -1976,7 +1976,7 @@
                       "title": {
                         "type": "string",
                         "description": "A title above the chart. A report usually prints a heading block instead.",
-                        "maxLength": 200,
+                        "maxLength": 1000,
                         "minLength": 1
                       },
                       "category": {
@@ -1987,9 +1987,9 @@
                       },
                       "series": {
                         "type": "array",
-                        "description": "Line and bar: the columns of values, at most 24.",
+                        "description": "Line and bar: the columns of values, at most the render's limit (limits.chart.series, 24 by default), which the renderer checks.",
                         "minItems": 1,
-                        "maxItems": 24,
+                        "maxItems": 100,
                         "items": {
                           "type": "object",
                           "description": "A column of values: one line or one set of bars.",
@@ -2004,7 +2004,7 @@
                             "label": {
                               "type": "string",
                               "description": "The series' name in the legend. Default: its name in the data set.",
-                              "maxLength": 200,
+                              "maxLength": 1000,
                               "minLength": 1
                             }
                           },
@@ -2040,7 +2040,7 @@
                       "label": {
                         "type": "string",
                         "description": "Gauge: a word under the value, such as Availability.",
-                        "maxLength": 200,
+                        "maxLength": 1000,
                         "minLength": 1
                       },
                       "area": {
@@ -2075,7 +2075,7 @@
                           "title": {
                             "type": "string",
                             "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                            "maxLength": 200,
+                            "maxLength": 1000,
                             "minLength": 1
                           },
                           "min": {
@@ -2097,7 +2097,7 @@
                           "title": {
                             "type": "string",
                             "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
-                            "maxLength": 200,
+                            "maxLength": 1000,
                             "minLength": 1
                           }
                         },

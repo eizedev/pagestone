@@ -7,10 +7,8 @@ import {
   checkRender,
   chromiumOptionsOf,
   createChromiumEngine,
-  DATA_LIMITS,
   failOnOf,
   renderPdf,
-  REQUEST_DATA_LIMITS,
   parseRequest,
   readBrandingLogo,
   renderOptionsOf,
@@ -117,18 +115,23 @@ function dataFiles(flags: DataFlags): Map<string, string> {
 
 /**
  * The content of each data set given with --data, read from under the root: each file within the
- * data limit, and all of them within the request's, before the engine reads any.
+ * settings' limit of a data set, and all of them within the request's, before the engine reads any.
  */
-async function readData(files: Map<string, string>, root: Root): Promise<Map<string, Uint8Array>> {
+async function readData(
+  files: Map<string, string>,
+  root: Root,
+  settings: Settings,
+): Promise<Map<string, Uint8Array>> {
   const contents = new Map<string, Uint8Array>();
+  const { dataLimits, requestDataLimits } = settings;
   let total = 0;
   for (const [set, file] of files) {
-    const content = await readUnderRoot(root, file, DATA_LIMITS.bytes);
+    const content = await readUnderRoot(root, file, dataLimits.bytes);
     total += content.byteLength;
-    if (total > REQUEST_DATA_LIMITS.bytes) {
+    if (total > requestDataLimits.bytes) {
       throw fileError(
         "file-too-large",
-        `The data files have more than ${String(REQUEST_DATA_LIMITS.bytes)} bytes together, the limit.`,
+        `The data files have more than ${String(requestDataLimits.bytes)} bytes together, the limit.`,
       );
     }
     contents.set(set, content);
@@ -153,7 +156,7 @@ export async function validate(
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
   const parsed = await readRequest(request, io, settings);
-  const contents = await readData(files, await rootOf(request, flags));
+  const contents = await readData(files, await rootOf(request, flags), settings);
   const options = { ...optionsOf(settings, flags), contents, branding };
   const warnings = await checkRender(parsed, options);
   if (warnings.length > 0) flags.onWarnings(warnings);
@@ -192,7 +195,7 @@ export async function render(
   const logo = await readLogo(branding, settings);
   const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
-  const contents = await readData(files, root);
+  const contents = await readData(files, root, settings);
   await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });
   const engine = createChromiumEngine(chromiumOptionsOf(settings, warnTo(io.stderr)));
   let pdf: Uint8Array;

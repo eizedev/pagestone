@@ -47,8 +47,8 @@ function renderDiagram(block: DiagramBlock, context: BlockContext): Html {
 
 const RENDERERS: Renderers = {
   heading: renderHeading,
-  text: (block, { budget }) =>
-    markup`<div class="ps-text">${trustedHtml(renderTextBlock(block, { budget }))}</div>`,
+  text: (block, { budget, textLimits }) =>
+    markup`<div class="ps-text">${trustedHtml(renderTextBlock(block, { budget, limits: textLimits }))}</div>`,
   kpi: renderKpi,
   table: renderTable,
   pivot: renderPivot,

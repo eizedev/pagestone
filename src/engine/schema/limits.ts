@@ -8,12 +8,12 @@
 // and columns of a data set are the data readers' (data/limits.ts), also for content inline. So
 // is the size of an image or a drawing (limits.block.imageBytes and svgBytes, which a template may
 // set too): the renderer checks it, and the schemas leave it to the size of a request, as a data
-// set's content.
+// set's content. Where a schema states a limit the operator sets, such as the source of a text
+// block, it states the setting's ceiling (settings/ceilings.ts), and the renderer checks the
+// setting.
 
-import { DATA_LIMITS } from "../data/limits.ts";
-import { DIAGRAM_LIMITS } from "../diagram/limits.ts";
 import { LOCALE_LIMITS } from "../locale/resolve.ts";
-import { TEXT_LIMITS } from "../text/limits.ts";
+import { CEILINGS } from "../settings/ceilings.ts";
 
 export const LIMITS = Object.freeze({
   /** Nesting of any document, checked before the schema: the schemas need about 15 levels. */
@@ -33,9 +33,10 @@ export const LIMITS = Object.freeze({
   blocks: 1000,
   /**
    * Columns a table shows or adds up, or a data set declares types for: as many as a data set may
-   * have by default.
+   * have by default (limits.data.columns). A data set the operator lets have more still has a
+   * table show at most these: a page holds far fewer.
    */
-  columns: DATA_LIMITS.columns,
+  columns: 200,
   /**
    * Data sets in one request. A report shows a few; each is held to the data limits on its own,
    * and the size of a request bounds them together (REQUEST_BYTES).
@@ -57,19 +58,21 @@ export const LIMITS = Object.freeze({
   /** A title, a heading, a label or a column name, in characters: a line, not a paragraph. */
   title: 500,
   /**
-   * One text block, in characters: the byte limit of a text block's source (TEXT_LIMITS), so the
-   * schema refuses no text the renderer reads. The renderer checks the bytes.
+   * One text block, in characters: the ceiling of the byte limit of a text block's source
+   * (limits.text.sourceBytes), so the schema refuses no text a render may read. The renderer
+   * checks the bytes against the operator's limit.
    */
-  text: TEXT_LIMITS.sourceBytes,
+  text: CEILINGS["limits.text.sourceBytes"].max,
   /** A language tag of the locale settings, in characters: the bound the locale check keeps. */
   languageTag: LOCALE_LIMITS.tag,
   /** A time zone of the locale settings, in characters: the bound the locale check keeps. */
   timeZone: LOCALE_LIMITS.timeZone,
   /**
-   * A diagram block's source, in characters: its byte limit (DIAGRAM_LIMITS), so the schema refuses
-   * no source the renderer reads. The renderer checks the bytes.
+   * A diagram block's source, in characters: the ceiling of its byte limit
+   * (limits.diagram.sourceBytes), so the schema refuses no source a render may read. The renderer
+   * checks the bytes against the operator's limit.
    */
-  diagram: DIAGRAM_LIMITS.sourceBytes,
+  diagram: CEILINGS["limits.diagram.sourceBytes"].max,
   /** The name of a template a request picks, in characters. */
   template: 64,
   /** The `$schema` address of a document, in characters. */

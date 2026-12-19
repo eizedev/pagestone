@@ -10,7 +10,10 @@ import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
 import { withCodeDocs } from "./codes/index.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
-import { readDataSets } from "./data/sets.ts";
+import { CHART_LIMITS, type ChartLimits } from "./charts/limits.ts";
+import { DATA_LIMITS, type DataLimits } from "./data/limits.ts";
+import { readDataSets, REQUEST_DATA_LIMITS, type RequestDataLimits } from "./data/sets.ts";
+import { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
 import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
@@ -18,6 +21,8 @@ import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
+import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
+import { limitsWith } from "./util/limits.ts";
 import { failOnOf, stopOnWarnings, type FailOn, type RenderWarning } from "./warnings.ts";
 
 export interface RenderOptions {
@@ -45,6 +50,19 @@ export interface RenderOptions {
   readonly budget?: Partial<PrintBudget>;
   /** Limits of each block in place of BLOCK_LIMITS, set by the operator as the budget is. */
   readonly blockLimits?: Partial<BlockLimits>;
+  /** Limits of each data set in place of DATA_LIMITS: the settings limits.data.*. */
+  readonly dataLimits?: Partial<DataLimits>;
+  /**
+   * Limits of all data sets of the request together in place of REQUEST_DATA_LIMITS: the settings
+   * limits.data.totalBytes and limits.data.totalCells.
+   */
+  readonly requestDataLimits?: Partial<RequestDataLimits>;
+  /** Limits of each text block in place of TEXT_LIMITS: the settings limits.text.*. */
+  readonly textLimits?: Partial<TextLimits>;
+  /** Limits of each diagram in place of DIAGRAM_LIMITS: the settings limits.diagram.*. */
+  readonly diagramLimits?: Partial<DiagramLimits>;
+  /** Limits of each chart in place of CHART_LIMITS: the settings limits.chart.*. */
+  readonly chartLimits?: Partial<ChartLimits>;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
    * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
@@ -108,18 +126,37 @@ async function naming<T>(request: RenderRequest, options: CheckOptions, work: ()
   }
 }
 
+/**
+ * The limits of each step the options give, over their defaults, checked with the budget's and the
+ * blocks' before any data is read: each a whole number of at least 1.
+ */
+function stepLimits(options: CheckOptions) {
+  checkBlockLimits(options.blockLimits);
+  return {
+    data: limitsWith(DATA_LIMITS, options.dataLimits),
+    dataTotal: limitsWith(REQUEST_DATA_LIMITS, options.requestDataLimits),
+    text: limitsWith(TEXT_LIMITS, options.textLimits),
+    diagram: limitsWith(DIAGRAM_LIMITS, options.diagramLimits),
+    chart: limitsWith(CHART_LIMITS, options.chartLimits),
+  };
+}
+
+type StepLimits = ReturnType<typeof stepLimits>;
+
 /** The block context of a request: its locale, its data sets read within the job, its limits. */
 async function contextOf(
   request: RenderRequest,
   options: CheckOptions,
-  job: Job,
-  warn: (warning: RenderWarning) => void,
+  limits: StepLimits,
+  { job, warn }: { job: Job; warn: (warning: RenderWarning) => void },
 ) {
   // the operator's locale settings are not a server setting yet (#237)
   const locale = resolveLocale(request.locale);
   const data = await job.step("data", () =>
     readDataSets(request.data, {
       timeZone: locale.timeZone,
+      limits: limits.data,
+      total: limits.dataTotal,
       ...(options.contents === undefined ? {} : { contents: options.contents }),
     }),
   );
@@ -127,6 +164,8 @@ async function contextOf(
     locale,
     data: (name: string) => data.get(name),
     limits: checkBlockLimits(options.blockLimits),
+    textLimits: limits.text,
+    chartLimits: limits.chart,
     warn,
     ...(options.logo === undefined ? {} : { logo: options.logo }),
   };
@@ -139,7 +178,8 @@ async function contextOf(
  * when the time ran out; describeError (errors.ts) turns each into what a caller is told. The job's template worker and
  * browser context are ended before it rejects; the engine's shared browser stays. Throws a
  * RangeError, before it reads any data, for a budget limit that is no whole number of at least 0,
- * a block limit that is no whole number of at least 1, or a setting that is neither.
+ * a limit of a block, a data set, a text block, a diagram or a chart that is no whole number of at
+ * least 1, or a name that is neither.
  */
 export async function renderPdf(
   request: RenderRequest,
@@ -148,17 +188,18 @@ export async function renderPdf(
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
   const budget = printBudget(options.budget);
   // a wrong limit fails before any data is read
-  checkBlockLimits(options.blockLimits);
+  const limits = stepLimits(options);
   const work = () =>
     runJob(
       async (job) => {
         const date = new Date();
         const warnings = warningsOf(request, options);
-        const context = await contextOf(request, options, job, warnings.warn);
+        const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
         const html = await renderDocument(request, context, {
           job,
           budget,
           mermaid: options.mermaid,
+          diagramLimits: limits.diagram,
         });
         options.onWarnings?.(warnings.settle());
         const title = request.report.title;
@@ -185,12 +226,12 @@ export async function checkRender(
 ): Promise<readonly RenderWarning[]> {
   const budget = printBudget(options.budget);
   // a wrong limit fails before any data is read
-  checkBlockLimits(options.blockLimits);
+  const limits = stepLimits(options);
   const work = () =>
     runJob(
       async (job) => {
         const warnings = warningsOf(request, options);
-        const context = await contextOf(request, options, job, warnings.warn);
+        const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
         await checkDocument(request, context, { job, budget });
         return warnings.settle();
       },

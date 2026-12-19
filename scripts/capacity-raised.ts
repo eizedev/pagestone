@@ -1,9 +1,9 @@
 // Images for the ceiling measurement (scripts/capacity-ceilings.ts, #237) with limits lifted or
 // raised. UNBOUNDED_IMAGE lifts only the settings' ceilings (src/engine/settings/ceilings.ts), so a
 // step may set a limit past its ceiling, as a measurement for a higher one must, and everything
-// else stays as in the measured image. RAISED_IMAGE also raises the fixed limits of a data set and
-// of a request's data sets, of a text block, of a diagram and of one SVG, its size included: they
-// are no settings yet, so only a changed build can show where the engine breaks past them. Each
+// else stays as in the measured image. RAISED_IMAGE also raises the fixed limits of one SVG, its
+// size included: they are no settings, so only a changed build can show where the engine breaks
+// past them, such as for a diagram of more edges than a flowchart of 50,000 pixels holds. Each
 // image is the measured one with the text in its built modules replaced; the build fails when a
 // text is not where it is expected exactly once, so a moved limit is never measured unraised. They
 // are for measuring only and never published.
@@ -44,19 +44,8 @@ export const LIFTED: readonly Replacement[] = (["measured: true", "measured: fal
   ],
 );
 
-/** The fixed limits, raised far past any step. */
+/** The fixed limits of SVG, raised far past any step. */
 const RAISED: readonly Replacement[] = [
-  ["engine/data/limits.js", "bytes: 10 * 1024 * 1024,", "bytes: 1024 * 1024 * 1024,"],
-  ["engine/data/limits.js", "rows: 100_000,", "rows: 100_000_000,"],
-  ["engine/data/limits.js", "cells: 1_000_000,", "cells: 100_000_000,"],
-  ["engine/data/sets.js", "bytes: 32 * 1024 * 1024,", "bytes: 1024 * 1024 * 1024,"],
-  ["engine/data/sets.js", "cells: 2_000_000,", "cells: 100_000_000,"],
-  ["engine/text/limits.js", "sourceBytes: 256 * 1024,", "sourceBytes: 64 * 1024 * 1024,"],
-  ["engine/text/limits.js", "outputBytes: 1024 * 1024,", "outputBytes: 256 * 1024 * 1024,"],
-  ["engine/diagram/limits.js", "sourceBytes: 50 * 1024,", "sourceBytes: 16 * 1024 * 1024,"],
-  ["engine/diagram/limits.js", "edges: 500,", "edges: 100_000,"],
-  ["engine/diagram/limits.js", "outputBytes: 2 * 1024 * 1024,", "outputBytes: 256 * 1024 * 1024,"],
-  ["engine/diagram/limits.js", "timeMs: 10_000,", "timeMs: 1_800_000,"],
   ["engine/svg/limits.js", "elements: 50_000,", "elements: 10_000_000,"],
   ["engine/svg/limits.js", "allAttributes: 100_000,", "allAttributes: 100_000_000,"],
   ["engine/svg/limits.js", "cost: 50_000,", "cost: 100_000_000,"],
