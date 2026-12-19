@@ -16,10 +16,13 @@ could run code, load something or change the design.
 
 `format` is `markdown` or `html`. Pagestone never guesses it from the content.
 
-In the built-in templates, the headings of a text print below the section's title: `#` and `##` in
-the size of a level 3 heading block, `###` to `######` in the body's size, all bold. A table looks
-like a [table block](../reference/blocks.md#table), with a rule under its header, and a code block
-stands on a light background (`color.surface.subtle`).
+In the built-in templates, the headings of a text print below the section's title, all bold:
+
+- `#` and `##` print in the size of a level 3 heading block.
+- `###` to `######` print in the body's size.
+
+A table looks like a [table block](../reference/blocks.md#table), with a rule under its header,
+and keeps the alignment of its columns. A code block stands on `color.surface.subtle`.
 
 ## Markdown
 

@@ -194,12 +194,17 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
 /**
  * Whether the section at `index` ends with a page break that the report's `newPagePerSection` asks
  * for: a page break block at its end, so the next section's title starts the page in any template.
- * The last section needs none, and a section that ends with a page break or a cover, which stands
- * on its own page, has one already: a second would print an empty page.
+ * The last section needs none, nor one that prints nothing, and a section that ends with a page
+ * break or a cover, which stands on its own page, has one already: a second would print an empty
+ * page.
  */
 function breaksAfter(report: Report, index: number): boolean {
   if (report.newPagePerSection !== true || index === report.sections.length - 1) return false;
-  const last = report.sections[index]?.blocks.at(-1)?.type;
+  const section = report.sections[index];
+  // a section without a title or a block prints nothing, so it ends no page
+  if (section === undefined || (section.title === undefined && section.blocks.length === 0))
+    return false;
+  const last = section.blocks.at(-1)?.type;
   return last !== "pagebreak" && last !== "cover";
 }
 

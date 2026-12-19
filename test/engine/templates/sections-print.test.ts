@@ -21,6 +21,8 @@ interface Run {
   text: string;
   /** The font size the run prints in, in points. */
   size: number;
+  /** Where the run starts, as a share of the page's width. */
+  x: number;
 }
 
 /** The runs of text on each page of a PDF, with their sizes, in page order. */
@@ -29,7 +31,9 @@ async function pagesOf(pdf: Uint8Array): Promise<Run[][]> {
   const document = await task.promise;
   const pages: Run[][] = [];
   for (let number = 1; number <= document.numPages; number++) {
-    const content = await (await document.getPage(number)).getTextContent();
+    const page = await document.getPage(number);
+    const [, , width = 1] = page.view;
+    const content = await page.getTextContent();
     pages.push(
       content.items.flatMap((item) =>
         "str" in item && item.str.trim() !== ""
@@ -37,6 +41,7 @@ async function pagesOf(pdf: Uint8Array): Promise<Run[][]> {
               {
                 text: item.str,
                 size: Math.hypot(item.transform[2] as number, item.transform[3] as number),
+                x: (item.transform[4] as number) / width,
               },
             ]
           : [],
@@ -126,6 +131,55 @@ suite("a page per section after a page of its own", () => {
       pages.map((page) => ["One", "Two", "Part", "Three"].find((title) => shows(page, title))),
       ["One", "Two", "Part", "Three"],
     );
+  });
+});
+
+suite("a page of its own without newPagePerSection", () => {
+  test("a cover in a later section leaves no page empty after it", async () => {
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          { title: "One", blocks: [text("First.")] },
+          { blocks: [{ type: "cover", title: "Part B" }] },
+          { title: "Two", blocks: [text("Second.")] },
+        ],
+      },
+    };
+    const pages = await printedPages(request);
+    assert.deepEqual(
+      pages.map((page) => ["One", "Part", "Two"].find((title) => shows(page, title))),
+      ["One", "Part", "Two"],
+    );
+  });
+
+  test("a section that prints nothing ends no page", async () => {
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        newPagePerSection: true,
+        sections: [{ blocks: [] }, { title: "One", blocks: [text("First.")] }],
+      },
+    };
+    assert.equal((await printedPages(request)).length, 1);
+  });
+});
+
+suite("tables in a text block", () => {
+  test("keep the alignment of their columns", async () => {
+    const table = "| Name | Count |\n| --- | ---: |\n| alpha | 7 |";
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: { schemaVersion: 1, sections: [{ blocks: [text(table)] }] },
+    };
+    const [page = []] = await printedPages(request);
+    const at = (words: string) => page.find(({ text: run }) => run.includes(words))?.x ?? 0;
+    // the second column takes the right half of the page's content; aligned right, it ends there
+    assert.ok(at("7") > 0.8, `7 at ${String(at("7"))}`);
+    assert.ok(at("Count") > 0.75, `Count at ${String(at("Count"))}`);
+    assert.ok(at("alpha") < 0.2);
   });
 });
 
