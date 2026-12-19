@@ -33,6 +33,8 @@ for (const weight of ["regular", "bold"] as const) {
     for (let i = 0; textWidth(`${text}${next(i)}`, BODY_PT, weight) < fill; i++) {
       text += next(i);
     }
+    // a strong text in Markdown may not end with a space
+    text = text.trimEnd();
     const content = weight === "bold" ? `**${text}**` : text;
     const request: RenderRequest = {
       schemaVersion: 1,
@@ -42,6 +44,7 @@ for (const weight of ["regular", "bold"] as const) {
       },
     };
     const [lines = []] = await linesOf(await renderPdf(request, { engine }));
+    // linesOf joins a line's runs without their spaces
     assert.ok(lines.includes(text.replaceAll(" ", "")), lines.join("\n"));
   });
 }
