@@ -9,6 +9,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { JobStep } from "../engine/index.ts";
 import type { Fields, Level, Log } from "./log.ts";
 import { problemFields } from "./log-path.ts";
+import { HttpProblem } from "./problem.ts";
 
 /** A request as the log knows it, from its first byte to its answer. */
 export interface RequestScope {
@@ -87,14 +88,24 @@ export interface Outcome {
   readonly warnings?: string | undefined;
   /** The MCP tool a call to /mcp named, one of the tools' fixed names; its problem is in `code`. */
   readonly tool?: string | undefined;
+  /** The system's error code behind its problem, such as ENOSPC: never a path. */
+  readonly systemError?: string | undefined;
 }
 
 /** What a request's handler notes for its line while it runs. */
 export type Said = { -readonly [K in keyof Outcome]: Outcome[K] };
 
-/** Notes the problem a request answered with for its line: its code, place and step. */
-export function noteProblem(said: Said, problem: Parameters<typeof problemFields>[0]): void {
+/**
+ * Notes the problem a request answered with for its line: its code, place and step, and the
+ * system's error code of the `error` it came from, when it carries one.
+ */
+export function noteProblem(
+  said: Said,
+  problem: Parameters<typeof problemFields>[0],
+  error?: unknown,
+): void {
   Object.assign(said, problemFields(problem));
+  said.systemError = error instanceof HttpProblem ? error.systemError : undefined;
 }
 
 /**
@@ -115,6 +126,7 @@ export function logOnClose(
     if (said === undefined) return;
     const { route, code, path, step, reason, caller, issuer, subject, jobId, tool, warnings } =
       said;
+    const error = said.systemError;
     const finished = response.writableFinished;
     const status = finished ? response.statusCode : undefined;
     // a tool call that failed answers 200 with its problem in the result
@@ -143,7 +155,7 @@ export function logOnClose(
       tool,
       status,
       outcome: failed ? "error" : "ok",
-      ...(failed ? { code, path, step } : {}),
+      ...(failed ? { code, path, step, error } : {}),
       warnings,
       reason: finished ? reason : (reason ?? "gone"),
       ms: Math.round(performance.now() - scope.start),
