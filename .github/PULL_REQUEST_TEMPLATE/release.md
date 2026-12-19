@@ -17,6 +17,7 @@ Before the merge:
 - [ ] 2. `version` in `package.json` and `package-lock.json` set by [versioning](https://github.com/eizedev/pagestone/blob/main/docs/versioning.md); for 0.1.0, `"private": true` removed
 - [ ] 2. For 0.1.0: `bin` names the command `pagestone`, `exports` decided, and `scripts/stage-package.ts` runs the command
 - [ ] 2. Dependencies still maintained; `NPM_VERSION` in `release.yml` checked against npm's latest
+- [ ] 2. `playwright-core` is npm's latest, raised before this pull request if it was behind
 - [ ] CI green on this pull request's head, the job `package` included
 
 After the merge:
