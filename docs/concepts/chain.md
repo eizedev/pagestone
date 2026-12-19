@@ -33,26 +33,16 @@ data works.
 
 ## The request { #request }
 
-The data read from the invoice becomes the data set `lines`. The purchase order and the cost centre
-come from your own records. Each line's amount is worked out before the request is sent, since
-Pagestone shows the data it gets; the table only adds up its rows for the total.
+The lines read from the invoice become the items of a
+[line items](../reference/blocks.md#line-items) block, each with its quantity, unit price and VAT
+rate. The purchase order and the cost centre come from your own records. The block works out
+each line's amount, the net total, the VAT and the total itself, with decimals, so the amounts add
+up.
 
 ```json
 {
   "schemaVersion": 1,
   "locale": { "tag": "en-GB", "timeZone": "Europe/London" },
-  "data": [
-    {
-      "name": "lines",
-      "format": "csv",
-      "types": [
-        { "column": "quantity", "type": "number" },
-        { "column": "unit_price", "type": "number" },
-        { "column": "amount", "type": "number" }
-      ],
-      "content": "item,quantity,unit_price,amount\nNetwork switch 24 ports,2,389,778\nPatch cable 2 m,40,4.25,170\nRack shelf,4,62.5,250\nInstallation hours,12,95,1140\n"
-    }
-  ],
   "report": {
     "schemaVersion": 1,
     "title": "Invoice 2026-1187 from Example Supplies Ltd",
@@ -65,15 +55,24 @@ Pagestone shows the data it gets; the table only adds up its rows for the total.
             "content": "Read from the supplier's PDF. Purchase order **PO-4471**, cost centre **IT-210**."
           },
           {
-            "type": "table",
-            "data": "lines",
-            "columns": [
-              { "column": "item", "label": "Item" },
-              { "column": "quantity", "label": "Quantity" },
-              { "column": "unit_price", "label": "Unit price", "number": { "style": "currency", "currency": "GBP" } },
-              { "column": "amount", "label": "Amount", "number": { "style": "currency", "currency": "GBP" } }
-            ],
-            "total": { "label": "Total", "columns": ["amount"] }
+            "type": "lineitems",
+            "currency": "GBP",
+            "labels": {
+              "description": "Item",
+              "quantity": "Quantity",
+              "unitPrice": "Unit price",
+              "taxRate": "VAT",
+              "amount": "Amount",
+              "net": "Net",
+              "tax": "VAT {rate}",
+              "total": "Total"
+            },
+            "items": [
+              { "description": "Network switch 24 ports", "quantity": 2, "unitPrice": 389, "taxRate": 20 },
+              { "description": "Patch cable 2 m", "quantity": 40, "unitPrice": 4.25, "taxRate": 20 },
+              { "description": "Rack shelf", "quantity": 4, "unitPrice": 62.5, "taxRate": 20 },
+              { "description": "Installation hours", "quantity": 12, "unitPrice": 95, "taxRate": 20 }
+            ]
           }
         ]
       }
@@ -83,24 +82,26 @@ Pagestone shows the data it gets; the table only adds up its rows for the total.
 ```
 
 It prints as written, such as with `pagestone render invoice-check.json -o invoice-check.pdf`. The
-page holds the text and a table of the four lines, with their amounts in pounds and their total,
-£2,338.00. The page on [data](data.md) explains the data set, and the
-[table](../reference/blocks.md#table) block its columns and its total.
+page holds the text and the four lines with their amounts in pounds, then the net total, VAT at
+20% and the total, £2,805.60.
 
 ## With an AI client { #mcp }
 
-An AI client that reads PDFs needs no other tool. Add Pagestone's MCP server to the client, as the
-[quick start](../getting-started/quick-start.md#mcp) shows, give it the invoice and ask, for example:
+An AI client that reads PDFs needs no other tool. Add Pagestone's MCP server to the client, as
+the [quick start](../getting-started/quick-start.md#mcp) shows. Give it the invoice and ask, for
+example:
 
 ```text
-Read the attached invoice. Make a one-page PDF with Pagestone: a table of its lines with item,
-quantity, unit price and amount in pounds, and a total of the amounts. Add our purchase order
+Read the attached invoice. Make a one-page PDF with Pagestone: its lines with item, quantity, unit
+price and VAT rate in pounds, with the net total, the VAT and the total. Add our purchase order
 PO-4471 and cost centre IT-210.
 ```
 
 The client reads the invoice itself, asks Pagestone's tools for the schema it needs, and sends a
 request like the one above to `render_report`. The request it writes is its own, so it may differ
-from this one in wording and layout. Check its warnings and the PDF before you send it on.
+from this one in wording and layout. It gets a link to the PDF: a file in the server's output folder
+over stdio, a download link over HTTP ([the PDF](../reference/mcp.md#the-pdf)). Check its warnings
+and the PDF before you send it on.
 
 ## Without AI { #rest }
 
@@ -113,30 +114,28 @@ tool has its own format:
   "number": "2026-1187",
   "supplier": "Example Supplies Ltd",
   "lines": [
-    { "description": "Network switch 24 ports", "quantity": 2, "unit_price": 389 },
-    { "description": "Patch cable 2 m", "quantity": 40, "unit_price": 4.25 },
-    { "description": "Rack shelf", "quantity": 4, "unit_price": 62.5 },
-    { "description": "Installation hours", "quantity": 12, "unit_price": 95 }
+    { "description": "Network switch 24 ports", "quantity": 2, "unit_price": 389, "vat": 20 },
+    { "description": "Patch cable 2 m", "quantity": 40, "unit_price": 4.25, "vat": 20 },
+    { "description": "Rack shelf", "quantity": 4, "unit_price": 62.5, "vat": 20 },
+    { "description": "Installation hours", "quantity": 12, "unit_price": 95, "vat": 20 }
   ]
 }
 ```
 
-The script turns the lines into the CSV of the data set, with the amounts worked out, and puts the
-number and supplier into the title of the request above, saved as `invoice-check.json`. It sends
-the request without its inline `content`, and the CSV as the part `lines`
-([sending a request](../reference/rest-api.md#sending-a-request)):
+The script puts the number and supplier into the title of the request above, saved as
+`invoice-check.json`, and the lines into its items. It works out no amount: the block does. Then it
+sends the request:
 
 ```bash
-jq -r '["item", "quantity", "unit_price", "amount"],
-  (.lines[] | [.description, .quantity, .unit_price, .quantity * .unit_price]) | @csv' \
-  extracted.json > lines.csv
-jq --slurpfile read extracted.json \
-  'del(.data[0].content) | .report.title = "Invoice \($read[0].number) from \($read[0].supplier)"' \
+jq --slurpfile read extracted.json '
+  .report.title = "Invoice \($read[0].number) from \($read[0].supplier)"
+  | .report.sections[0].blocks[1].items = [$read[0].lines[]
+      | {description, quantity, unitPrice: .unit_price, taxRate: .vat}]' \
   invoice-check.json > request.json
-curl --fail-with-body --form 'request=<request.json' --form 'lines=@lines.csv' \
-  http://127.0.0.1:8080/v1/render --output invoice-check.pdf
+curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/render --output invoice-check.pdf
 ```
 
-The PDF is the same as the one the command line prints from the request above. A large report goes
-to `/v1/jobs` instead, which a script polls or which calls a
-[webhook](../reference/webhooks.md) when it is done ([jobs](../reference/rest-api.md#jobs)).
+The PDF is the same as the one the command line prints from the request above, apart from the
+creation date in its metadata. A large report goes to `/v1/jobs` instead, which a script polls or
+which calls a [webhook](../reference/webhooks.md) when it is done
+([jobs](../reference/rest-api.md#jobs)).
