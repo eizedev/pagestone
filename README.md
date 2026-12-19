@@ -7,15 +7,15 @@
 
 <h3 align="center">Data in. Branded PDF out.</h3>
 
-Self-hosted report engine: send your content (data, text and pictures), a description of the
-report and, if you like, your design, and get back a branded multi-page PDF. It runs on your
-server, and you call it by REST, the command line or MCP. MIT.
+Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
+description of the report and, if you like, your design, and you get back a branded multi-page PDF.
+It runs on your server, you call it by REST, the command line or MCP, and it is MIT-licensed.
 
-Pagestone works offline (the container image needs no download), [connects only where its operator says](docs/network-requests.md), and the
-service and its PDFs take your name and design instead of its own.
-It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
-It prints where it can, warns about what looks poor, and fails only on real problems, each with a
-code [explained in the docs](docs/reference/problems.md).
+Pagestone works offline (the container image needs no download) and [connects only where its operator tells it to](docs/network-requests.md).
+The service and its PDFs carry your name and design, not Pagestone's.
+Use it for reports, SLA reports, invoices, documentation and any other document that starts as data.
+It prints whatever it can and warns you when something looks poor. It fails only on real problems,
+each with a code [explained in the docs](docs/reference/problems.md).
 
 How a report is made:
 
@@ -26,7 +26,7 @@ How a report is made:
   <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
 </picture>
 
-A page of the PDF, and where each part comes from: the content is made of [blocks](docs/reference/blocks.md) of your report, the look comes from your design.
+Where each part of a page comes from: the content is the [blocks](docs/reference/blocks.md) of your report, and the look comes from your design.
 
 <picture>
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/page-narrow-dark.svg">
@@ -38,7 +38,7 @@ A page of the PDF, and where each part comes from: the content is made of [block
 ## Quick start
 
 Pagestone has no release yet, so build it from the repository; it needs Node.js 24.15 or later.
-From 0.1.0 on, `npm install --global pagestone` replaces the build.
+From 0.1.0 on, `npm install --global pagestone` replaces these steps.
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git
@@ -50,8 +50,8 @@ pagestone install-browser
 pagestone render examples/report.json -o report.pdf
 ```
 
-The [quick start](docs/getting-started/quick-start.md) does the same from the REST
-service and an MCP client, and the [container image](docs/getting-started/container.md) runs it
+The [quick start](docs/getting-started/quick-start.md) prints the same report through the REST
+service and an MCP client. The [container image](docs/getting-started/container.md) runs Pagestone
 without Node.js.
 
 ## Status

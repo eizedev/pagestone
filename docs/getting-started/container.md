@@ -25,7 +25,7 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
   render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy, the second sends
+After `build`, the first command starts the server and waits until it is healthy. The second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
@@ -296,5 +296,5 @@ calls Docker's default allows only with a capability the container does not have
 | `chroot` | changes the root of a sandboxed process to an empty folder |
 
 These calls let any process in the container create namespaces, which opens more of the kernel to
-it than Docker's default does. That is the price of Chromium's own sandbox. Every other call stays
-as in Docker's default profile.
+it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
+Docker's default profile.

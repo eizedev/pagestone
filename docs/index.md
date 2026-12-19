@@ -14,7 +14,7 @@ hide:
 
 <p class="hero-lead"><strong>Data in. Branded PDF out.</strong></p>
 
-<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline, connects only where its operator says, and the service and its PDFs take your name and design instead of its own.</p>
+<p class="hero-lead">Send your content (data, text and pictures), a description of the report and, if you like, your design, and get back a branded multi-page PDF. Pagestone works offline and connects only where its operator tells it to. The service and its PDFs carry your name and design, not Pagestone's.</p>
 
 [Getting started](getting-started/index.md){ .md-button .md-button--primary }
 [Source on GitHub](https://github.com/eizedev/pagestone){ .md-button }
@@ -26,7 +26,7 @@ hide:
 - [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client, built from the repository until the first release.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
-- [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and none it makes on its own.
+- [**Network requests**](network-requests.md)<br>Every connection Pagestone can make. It makes none on its own.
 - [**Versioning**](versioning.md)<br>What counts as a break, and how a deprecation works.
 - [**Decisions**](decisions/index.md)<br>Each lasting decision with its reason.
 
@@ -43,7 +43,7 @@ How a report is made:
 ![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-light.svg#only-light){ .layout-narrow }
 ![You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.](images/flow-narrow-dark.svg#only-dark){ .layout-narrow }
 
-A page of the PDF, and where each part comes from: the content is made of [blocks](reference/blocks.md) of your report, the look comes from your design.
+Where each part of a page comes from: the content is the [blocks](reference/blocks.md) of your report, and the look comes from your design.
 
 ![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-light.svg#only-light){ .layout-wide }
 ![A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.](images/page-dark.svg#only-dark){ .layout-wide }
@@ -52,9 +52,9 @@ A page of the PDF, and where each part comes from: the content is made of [block
 
 [Concepts](concepts/index.md) shows the steps of one render inside Pagestone.
 
-Pagestone is for reports, SLA reports, invoices, documentation and any other document that starts
-as data. It prints where it can, warns about what looks poor, and fails only on real problems,
-each with a [code](reference/problems.md) that says what to do. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)
+Use Pagestone for reports, SLA reports, invoices, documentation and any other document that starts
+as data. It prints whatever it can and warns you when something looks poor. It fails only on real
+problems, each with a [code](reference/problems.md) that says what to do. [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md)
 says more.
 
 ## Status
