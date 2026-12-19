@@ -18,8 +18,10 @@ import {
   type Category,
   type ChartSpec,
   type ChartType,
+  type CategoryAxis,
   type Series,
   type Slice,
+  type ValueAxis,
 } from "./spec.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
@@ -155,11 +157,12 @@ function seriesList(value: unknown, length: number, limits: ChartLimits): Series
 }
 
 const COMMON = ["type", "title"];
+const AXES = ["valueAxis", "categoryAxis"];
 
 /** The fields of each type, its own after the common ones. */
 const FIELDS: Readonly<Record<ChartType, readonly string[]>> = {
-  line: [...COMMON, "categories", "series", "area", "labels"],
-  bar: [...COMMON, "categories", "series", "stacked", "horizontal", "labels"],
+  line: [...COMMON, "categories", "series", "area", "labels", ...AXES],
+  bar: [...COMMON, "categories", "series", "stacked", "horizontal", "labels", ...AXES],
   pie: [...COMMON, "slices", "donut", "share"],
   gauge: [...COMMON, "value", "min", "max", "label"],
   heatmap: [...COMMON, "x", "y", "values", "labels"],
@@ -167,23 +170,81 @@ const FIELDS: Readonly<Record<ChartType, readonly string[]>> = {
 
 type Checker = (input: Fields, limits: ChartLimits) => ChartSpec;
 
-function line(input: Fields, limits: ChartLimits): ChartSpec {
+/**
+ * The value axis the caller set, checked: a title, and a start below its end. Bars and areas show a
+ * value by their length, so their axis keeps 0 (`fromZero`): a start above it or an end below it
+ * would cut them.
+ */
+function valueAxis(input: unknown, limits: ChartLimits, fromZero: boolean): ValueAxis | undefined {
+  if (input === undefined) return undefined;
+  const given = fields(input, "valueAxis", ["title", "min", "max"]);
+  const title =
+    given.title === undefined
+      ? undefined
+      : text(given.title, "The value axis title", "/valueAxis/title", limits);
+  const min = given.min === undefined ? undefined : finite(given.min, "min", "/valueAxis/min");
+  const max = given.max === undefined ? undefined : finite(given.max, "max", "/valueAxis/max");
+  if (min !== undefined && max !== undefined && !(min < max)) {
+    throw partError("chart-value", "/valueAxis/min", "min", "must be less than max.");
+  }
+  if (fromZero && min !== undefined && min > 0) {
+    throw partError(
+      "chart-value",
+      "/valueAxis/min",
+      "min",
+      "must be 0 or less: bars and areas start at 0.",
+    );
+  }
+  if (fromZero && max !== undefined && max < 0) {
+    throw partError(
+      "chart-value",
+      "/valueAxis/max",
+      "max",
+      "must be 0 or more: bars and areas start at 0.",
+    );
+  }
+  return defined({ title, min, max });
+}
+
+/** The category axis the caller set, checked: a title. */
+function categoryAxis(input: unknown, limits: ChartLimits): CategoryAxis | undefined {
+  if (input === undefined) return undefined;
+  const { title } = fields(input, "categoryAxis", ["title"]);
+  return defined({
+    title:
+      title === undefined
+        ? undefined
+        : text(title, "The category axis title", "/categoryAxis/title", limits),
+  });
+}
+
+/** The categories, series and axes a line and a bar chart share. */
+function cartesian(input: Fields, limits: ChartLimits, fromZero: boolean) {
   const cats = categories(input.categories, "categories", "/categories", limits);
-  const series = seriesList(input.series, cats.length, limits);
+  const axes = {
+    valueAxis: valueAxis(input.valueAxis, limits, fromZero),
+    categoryAxis: categoryAxis(input.categoryAxis, limits),
+  };
+  return {
+    categories: cats,
+    series: seriesList(input.series, cats.length, limits),
+    ...defined(axes),
+  };
+}
+
+function line(input: Fields, limits: ChartLimits): ChartSpec {
   const area = flag(input.area, "area");
   const labels = flag(input.labels, "labels");
-  return { type: "line", categories: cats, series, ...defined({ area, labels }) };
+  return { type: "line", ...cartesian(input, limits, area === true), ...defined({ area, labels }) };
 }
 
 function bar(input: Fields, limits: ChartLimits): ChartSpec {
-  const cats = categories(input.categories, "categories", "/categories", limits);
-  const series = seriesList(input.series, cats.length, limits);
   const options = {
     stacked: flag(input.stacked, "stacked"),
     horizontal: flag(input.horizontal, "horizontal"),
     labels: flag(input.labels, "labels"),
   };
-  return { type: "bar", categories: cats, series, ...defined(options) };
+  return { type: "bar", ...cartesian(input, limits, true), ...defined(options) };
 }
 
 function pie(input: Fields, limits: ChartLimits): ChartSpec {
@@ -238,12 +299,16 @@ function heatmap(input: Fields, limits: ChartLimits): ChartSpec {
 
 const CHECKERS: Readonly<Record<ChartType, Checker>> = { line, bar, pie, gauge, heatmap };
 
-/** Every number a chart's scale spans: its values, and a gauge's ends. */
+/** Every number a chart's scale spans: its values, and the ends of a gauge or a value axis. */
 function scaleValues(chart: ChartSpec): (number | null | undefined)[] {
   switch (chart.type) {
     case "line":
     case "bar":
-      return chart.series.flatMap((series) => series.values);
+      return [
+        ...chart.series.flatMap((series) => series.values),
+        chart.valueAxis?.min,
+        chart.valueAxis?.max,
+      ];
     case "pie":
       return chart.slices.map((slice) => slice.value);
     case "gauge":

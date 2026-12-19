@@ -2,7 +2,8 @@
 // server (HTTP). It imports only the engine and the SDK (eslint.config.js checks it).
 export { createMcpHttp, ENVELOPE_BYTES, refusedHeaders } from "./http.ts";
 export { checkRequest } from "./request.ts";
-export { mcpServerOf, TOOL_SCOPE, TOOLS } from "./tools.ts";
+export { TOOLS } from "./definitions.ts";
+export { mcpServerOf, TOOL_SCOPE } from "./tools.ts";
 export type {
   JobStatus,
   McpJobs,

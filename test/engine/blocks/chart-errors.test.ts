@@ -126,6 +126,22 @@ suite("a missing column", () => {
   });
 });
 
+suite("an axis's error names its field", () => {
+  const fine: Table = { columns: ["quarter", "opened"], rows: [["Q1", 1]] };
+  const bars: ChartBlock = { ...bar(), series: [{ column: "opened" }] };
+
+  test("the end of a bar chart's value axis that would cut its bars", () => {
+    const cut = "min must be 0 or less: bars and areas start at 0.";
+    fails({ ...bars, valueAxis: { min: 10 } }, fine, "chart-value", "/valueAxis/min", cut);
+  });
+
+  test("an axis title", () => {
+    const long = { ...bars, categoryAxis: { title: LONG } };
+    const message = `The category axis title ${TOO_LONG}`;
+    fails(long, fine, "chart-label-too-long", "/categoryAxis/title", message);
+  });
+});
+
 suite("a gauge's error names its field", () => {
   const gauge: ChartBlock = { type: "chart", chart: "gauge", data: "d", value: "v" };
   const one: Table = { columns: ["v"], rows: [[1e16]] };

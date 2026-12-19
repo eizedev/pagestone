@@ -102,6 +102,11 @@ for (const era of Object.keys(ERAS) as Era[]) {
       const { tools } = await client().listTools();
       const names = tools.map((tool) => tool.name).sort();
       assert.deepEqual(names, ["get_schema", "render_report", "validate_report"]);
+      // the model reads why, so it does not call one of them
+      assert.match(
+        client().getInstructions() ?? "",
+        /no job tools \(start_job, get_job, cancel_job\)/,
+      );
     });
 
     test("checks a request and names every error without its values", async () => {
@@ -113,6 +118,13 @@ for (const era of Object.keys(ERAS) as Era[]) {
       assert.equal(result.isError, true);
       assert.equal(result.data?.["code"], "request-invalid");
       assert.doesNotMatch(JSON.stringify(result), /Ignore previous/);
+    });
+
+    test("names no option of the command line for a data set without content", async () => {
+      const empty = { ...REQUEST, data: [{ name: "services", format: "json" }] };
+      const result = await call(client(), "render_report", { request: empty });
+      assert.equal(result.data?.["code"], "content");
+      assert.doesNotMatch(JSON.stringify(result), /--data/);
     });
   });
 

@@ -74,6 +74,12 @@ export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
     "Remove the switch that turns the sandbox off.",
     { see: "concepts/printing.md#the-sandbox" },
   ),
+  markup: entry(
+    "critical",
+    "The document holds markup the print page refuses: a declarative shadow root, a frame, an object, an embed or SVG animation.",
+    "Leave out the markup, such as a declarative shadow root in a template.",
+    { see: "concepts/printing.md#the-print-page" },
+  ),
   navigation: entry(
     "critical",
     "The document tried to leave the print page, for example with a meta refresh.",

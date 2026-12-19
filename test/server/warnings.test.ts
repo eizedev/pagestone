@@ -146,7 +146,7 @@ test("over HTTP, validate_report leads with the warnings, and a job that stopped
     const started = await call(client, "start_job", {
       request: { ...ZERO_PIE, failOn: "warning" },
     });
-    const jobId = String(started.data?.["id"]);
+    const jobId = String(started.data?.["jobId"]);
     const job = await waitFor("the job failed", async () => {
       const answer = await call(client, "get_job", { jobId });
       return answer.data?.["state"] === "failed" && answer;

@@ -8,6 +8,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Line and bar charts take a title per axis, `valueAxis.title` and `categoryAxis.title`, such as
+  Downtime (min): the title names what an axis counts and its unit. The value axis's title stands
+  level above it, the category axis's centred below its labels
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
+- `valueAxis.min` and `valueAxis.max` set where the value axis of a line or bar chart starts and
+  ends. A value beyond them extends the axis. Bars and areas keep 0 on their axis, so a `min` above
+  0 or a `max` below 0 fails with `chart-value`
+  ([#290](https://github.com/eizedev/pagestone/issues/290)).
 - Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
   and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
   report with a diagram, with the new code `diagram-design`. With the default design, diagrams
@@ -497,15 +505,45 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The MCP tools name a job `jobId` everywhere: `start_job` and `get_job` return the job's status
+  with `jobId` instead of `id`, and `cancel_job` returns `{ "jobId", "done" }`, as
+  `render_report` and the job tools' argument already named it. Over stdio, the server's
+  instructions say there are no job tools
+  ([#454](https://github.com/eizedev/pagestone/issues/454)).
 - The REST server sizes its render slots for the image byte budget. A slot counts what a render
   of pictures at `limits.budget.totalImageBytes` takes, when that is more than the 450 MiB of a
   render at the other defaults. At the default of 16 MiB a slot counts about 636 MiB, so a
   container of 2 GiB gets 2 slots instead of 3, and one of 4 GiB 5 instead of 8. A raised byte
   budget gives fewer slots; `limits.concurrency.slots` still sets any number
   ([#432](https://github.com/eizedev/pagestone/issues/432)).
+- A chart's value axis that does not start at 0 has a small break mark at its foot instead of a
+  base line. A plain line of values close together, such as availability, often has such an axis,
+  so existing reports get the mark without a new field ([#290](https://github.com/eizedev/pagestone/issues/290)).
+- `numberFormat`'s option `fractionDigits` shows exactly that many fraction digits, or more where
+  the format always shows more, instead of up to that many: `2` with four prints 2.0000. The
+  labels of a chart's value axis and the scale of a heatmap use it
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
+- Problems say more about what to do
+  ([#454](https://github.com/eizedev/pagestone/issues/454)):
+  - Markup the print page refuses, such as a declarative shadow root, fails with the new code
+    `markup` instead of `content`, which now means only a data set's content.
+  - On the command line, a `content` problem names `--data <name>=<file>` (not over MCP), and an
+    unknown option gets a message of its own instead of Node's.
+  - `pagestone explain` lists the codes that start with a name that is no code, such as
+    `chart-labels`.
+  - A table with more rows than it prints and no `limit` points at the block, not at the `limit`
+    it does not set.
 
 ### Fixed
 
+- `pagestone-server --help` prints its usage and `--version` its version instead of starting the
+  server. Any other argument stops it with exit code 2 and a hint, rather than being ignored
+  ([#450](https://github.com/eizedev/pagestone/issues/450)).
+- The same diagram gives the same image. Class, requirement, git and architecture diagrams drew
+  differently on each render, and the ids of a git diagram's commits, which print as labels,
+  changed each time. A Gantt chart draws its line at today's date only where it asks for one with
+  `todayMarker`. Journey diagrams draw instead of failing with `diagram-content`
+  ([#438](https://github.com/eizedev/pagestone/issues/438)).
 - A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
   page colour left the margins white, with the header and the page number on white
   ([#445](https://github.com/eizedev/pagestone/issues/445)).
@@ -520,9 +558,19 @@ All notable changes to Pagestone are listed here. The format follows
   another font. Sequence diagrams print their actors, messages and notes in the body size instead
   of 16px, and timeline diagrams lay out their nodes for the body size
   ([#426](https://github.com/eizedev/pagestone/issues/426)).
+- A PDF that `jobs.dir` does not take, such as on a full disk, leaves no `.part` file behind:
+  the failed write removes it at once instead of when its job expires. The job's log line names
+  the system's code in `error`, such as `ENOSPC` or `EACCES`
+  ([#431](https://github.com/eizedev/pagestone/issues/431)).
+- A request line with `jobs-store-full` names the system's code in `error` too: for a new job
+  whose request `jobs.dir` did not take, and for an MCP tool call whose linked PDF it did not take
+  ([#443](https://github.com/eizedev/pagestone/issues/443)).
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).
+- Every label of a chart's value axis shows the same fraction digits, such as 99.90 % beside
+  100.00 %, instead of 100 % beside 99.95 %. So does the scale of a heatmap
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).

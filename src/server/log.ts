@@ -22,8 +22,11 @@ const RANK: Readonly<Record<LogSettings["level"], number>> = {
   off: 4,
 };
 
-/** The name every line gives as `service`: the program, not the operator's branding. */
-const SERVICE = "pagestone-server";
+/**
+ * The program: the command that starts the server, and the name every line gives as `service`,
+ * not the operator's branding.
+ */
+export const SERVICE = "pagestone-server";
 
 /** A field's value: a text, a number or a yes or no; undefined leaves the field out. */
 type FieldValue = string | number | boolean | undefined;

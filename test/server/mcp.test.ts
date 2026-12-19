@@ -50,16 +50,22 @@ for (const era of Object.keys(ERAS) as Era[]) {
 
     test("starts a job, asks for it and removes it", async () => {
       const client = await httpClient(endpoint(), era);
+      assert.doesNotMatch(client.getInstructions() ?? "", /no job tools/);
       const startedJob = await call(client, "start_job", { request: invoice() });
       assert.equal(startedJob.isError, false, startedJob.text);
-      const jobId = String(startedJob.data?.["id"]);
+      // every tool names a job jobId, in its result as in its input
+      assert.equal(Object.hasOwn(startedJob.data ?? {}, "id"), false, startedJob.text);
+      const jobId = String(startedJob.data?.["jobId"]);
+      assert.match(jobId, /^[\w-]{22}$/);
+      const byId = await call(client, "get_job", { id: jobId });
+      assert.equal(byId.isError, true, "only jobId names a job");
       let state = String(startedJob.data?.["state"]);
       while (state === "queued" || state === "running") {
         state = String((await call(client, "get_job", { jobId })).data?.["state"]);
       }
       assert.equal(state, "succeeded");
       const removed = await call(client, "cancel_job", { jobId });
-      assert.deepEqual(removed.data, { id: jobId, done: "removed" }, removed.text);
+      assert.deepEqual(removed.data, { jobId, done: "removed" }, removed.text);
       const gone = await call(client, "get_job", { jobId });
       assert.equal(gone.data?.["code"], "job-not-found");
       await client.close();

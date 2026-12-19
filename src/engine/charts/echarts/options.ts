@@ -5,6 +5,7 @@
 import type { ComposeOption } from "echarts/core";
 import type {
   BarSeriesOption,
+  CustomSeriesOption,
   GaugeSeriesOption,
   HeatmapSeriesOption,
   LineSeriesOption,
@@ -26,6 +27,7 @@ import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.
 export type EChartsOption = ComposeOption<
   | LineSeriesOption
   | BarSeriesOption
+  | CustomSeriesOption
   | PieSeriesOption
   | GaugeSeriesOption
   | HeatmapSeriesOption
@@ -205,11 +207,12 @@ export function niceStep(rough: number): number {
 }
 
 /**
- * An axis of values, with grid lines and the number format, which shows up to `digits` fraction
- * digits where its steps need more. It starts at zero, unless `fit`: then it spans the values, so a
+ * An axis of values, with grid lines and the axis number format, which shows exactly `digits`
+ * fraction digits on every label. It starts at zero, unless `fit`: then it spans the values, so a
  * line of values close together, such as availability between 99.7 and 100 %, shows how they change.
+ * `labels`, where given, are the values that get a label (endLabels), in place of every step.
  */
-export function valueAxis(ctx: Context, fit: boolean, digits: number) {
+export function valueAxis(ctx: Context, fit: boolean, digits: number, labels?: number[]) {
   const { theme } = ctx;
   return {
     type: "value" as const,
@@ -222,6 +225,7 @@ export function valueAxis(ctx: Context, fit: boolean, digits: number) {
       fontSize: theme.size.label,
       margin: LABEL_MARGIN,
       hideOverlap: true,
+      ...(labels === undefined ? {} : { customValues: labels }),
       formatter: ctx.formats.axis(digits),
     },
   };
@@ -236,17 +240,21 @@ export function plotHeight(ctx: Context, title: string | undefined, rows: number
   return ctx.height - top(ctx, title) - legendRoom(ctx, rows) - below;
 }
 
-/** The plot's place inside the chart; the axis labels count into it. */
+/**
+ * The plot's place inside the chart; the axis labels count into it, and `titles`, the room of axis
+ * titles above and below it.
+ */
 export function grid(
   ctx: Context,
   title: string | undefined,
   legendRows: number,
+  titles = { above: 0, below: 0 },
 ): GridComponentOption {
   return {
     left: 0,
     right: ctx.theme.gap.medium,
-    top: top(ctx, title),
-    bottom: legendRoom(ctx, legendRows),
+    top: top(ctx, title) + titles.above,
+    bottom: legendRoom(ctx, legendRows) + titles.below,
     outerBoundsMode: "same",
     outerBoundsContain: "axisLabel",
   };
