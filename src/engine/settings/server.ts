@@ -1,5 +1,6 @@
 // How the REST server listens and where callers reach it: its port and address, whether it may go
-// without sign-in, its public address and its start page. The table of every setting is
+// without sign-in, its public address, its start page, and how long it waits for a request and how
+// many connections it holds. The table of every setting is
 // settings.ts; the server uses these (src/server/start.ts).
 
 /** How the REST server listens: its port and address, and whether it may go without sign-in. */
@@ -25,11 +26,20 @@ export interface ServerSettings {
   readonly allowedHosts: readonly string[];
   /** Whether `/` shows the start page, or answers 404. */
   readonly startPage: "on" | "off";
+  /** How long a caller may take to send a request's headers, before the server answers 408. */
+  readonly headersTimeoutMs: number;
+  /** How long a caller may take to send a whole request, its body too, before the server answers 408. */
+  readonly requestTimeoutMs: number;
+  /** How many connections the server holds at once; it closes a new one past them at once. */
+  readonly maxConnections: number;
 }
 
 /**
  * How the REST server listens without a setting: on loopback only, so nothing beyond the machine
  * reaches a server without sign-in, at 8080, the usual port of a web service besides 80 (#31).
+ * Headers are small, so 15 s is plenty for them; 120 s lets the largest body limits.requestBytes
+ * allows, 64 MiB, arrive at about 4.5 Mbit/s. 1024 connections are far more than a proxy's pool,
+ * and far fewer than the open files a process may have.
  */
 export const SERVER_DEFAULTS: ServerSettings = {
   port: 8080,
@@ -38,7 +48,13 @@ export const SERVER_DEFAULTS: ServerSettings = {
   publicUrl: "",
   allowedHosts: [],
   startPage: "on",
+  headersTimeoutMs: 15_000,
+  requestTimeoutMs: 120_000,
+  maxConnections: 1024,
 };
+
+/** Where the time limits of a request and the cap on connections are explained. */
+export const CONNECTIONS_DOCS = "reference/rest-api.md#connections";
 
 /** Where the server's settings are explained. */
 export const SERVER_DOCS = "reference/rest-api.md#where-it-listens";

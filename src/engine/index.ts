@@ -176,9 +176,6 @@ export {
   renderOptionsOf,
   SETTINGS,
   settingsWith,
-  UNBOUNDED,
-  VARIABLE_PREFIXES,
-  variableOf,
   type DocsSettings,
   type IntegerSetting,
   type LogSettings,
@@ -187,6 +184,7 @@ export {
   type Settings,
   type SettingValues,
 } from "./settings/settings.ts";
+export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
 export type { ConcurrencySettings } from "./settings/concurrency.ts";
 export type { JobSettings } from "./settings/jobs.ts";
 export type { WebhookSettings } from "./settings/webhooks.ts";
