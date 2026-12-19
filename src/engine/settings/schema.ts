@@ -126,6 +126,14 @@ export function ceilingOf({ maxReason, measured }: IntegerSetting): string {
   return measured ? maxReason : `the range stops at ${maxReason}`;
 }
 
+/** What the schema adds to a whole-number setting's description about its ceiling, or "". */
+function ceilingNote(setting: IntegerSetting): string {
+  if (setting.maxReason === null) return "";
+  return setting.measured
+    ? ` Its ceiling, ${MEASURED_IN}: ${ceilingOf(setting)}.`
+    : ` Its range stops at ${setting.maxReason}.`;
+}
+
 type Node = { type: string; description: string; [key: string]: unknown };
 
 /** A list setting as a property, empty by default. */
@@ -159,9 +167,7 @@ function leaf(setting: Setting): Node {
     case "integer":
       return {
         type: "integer",
-        description: setting.measured
-          ? `${description} Its ceiling, ${MEASURED_IN}: ${ceilingOf(setting)}.`
-          : description,
+        description: description + ceilingNote(setting),
         minimum: setting.min,
         // no maximum where nothing bounds a setting: a stand-in number would read as its ceiling
         ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),

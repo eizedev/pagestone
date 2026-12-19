@@ -127,9 +127,9 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     100_000_000,
     "one picture of 100 million pixels took 1590 MiB",
   ),
-  "limits.block.svgBytes": measured(
+  "limits.block.svgBytes": bound(
     2 * MIB,
-    "the largest measured, 2 drawings of 1.3 MiB, took 727 MiB; larger ones were not measured",
+    "its default, as no larger drawing was measured; 2 drawings of 1.3 MiB took 727 MiB",
   ),
   "limits.concurrency.slots": measured(
     4,
