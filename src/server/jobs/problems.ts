@@ -1,6 +1,6 @@
 // What the jobs answer when they cannot do what a caller asked (jobs.ts): a job that does not
 // exist, one that was cancelled, and stored PDFs without room or a PDF jobs.dir did not take.
-import { HttpProblem, type Problem } from "../problem.ts";
+import { HttpProblem, systemErrorOf, type Problem } from "../problem.ts";
 import type { JobChange } from "./store.ts";
 
 /** Why a job stopped before its end: its owner cancelled it, or the server stops. */
@@ -29,12 +29,16 @@ export function storeFull(): Problem {
 }
 
 /**
- * The system's error code of a failed file operation, such as ENOSPC: a fixed name of Node.js's
- * that holds no path, unlike its message.
+ * The answer to a new job whose request jobs.dir did not take, such as on a full disk: the job was
+ * never created. It carries the system's error code for the request's log line.
  */
-function systemErrorOf(error: unknown): string | undefined {
-  const code = (error as NodeJS.ErrnoException | null)?.code;
-  return typeof code === "string" && /^E[A-Z0-9]{1,15}$/.test(code) ? code : undefined;
+export function requestNotKept(error: unknown): HttpProblem {
+  const fields = {
+    code: "jobs-store-full",
+    detail: "The job was not created: its request could not be kept in jobs.dir.",
+    hint: "Send the request again later, or ask the operator to check jobs.dir.",
+  } as const;
+  return new HttpProblem(503, fields, {}, systemErrorOf(error));
 }
 
 /**

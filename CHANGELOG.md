@@ -541,6 +541,9 @@ All notable changes to Pagestone are listed here. The format follows
   the failed write removes it at once instead of when its job expires. The job's log line names
   the system's code in `error`, such as `ENOSPC` or `EACCES`
   ([#431](https://github.com/eizedev/pagestone/issues/431)).
+- A request line with `jobs-store-full` names the system's code in `error` too: for a new job
+  whose request `jobs.dir` did not take, and for an MCP tool call whose linked PDF it did not take
+  ([#443](https://github.com/eizedev/pagestone/issues/443)).
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).
