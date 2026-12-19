@@ -4,6 +4,7 @@
 import type { RenderRequest } from "./types.ts";
 import type { SchemaError } from "./errors.ts";
 import type { ValidateOptions } from "./data-checks.ts";
+import { unreadableText } from "./text-scan.ts";
 import { validateRequest } from "./validate.ts";
 
 /** A checked request, or why it is none: not JSON in UTF-8, or not valid with every error. */
@@ -14,12 +15,22 @@ export type ParsedRequest =
 
 /**
  * The render request in `bytes`. A parser error says nothing of where or why: its message quotes
- * the text near the error, which may be data. Check only bytes whose size is already bounded.
+ * the text near the error, which may be data. Check only bytes whose size is already bounded; their
+ * depth and number of values are counted before they are parsed.
  */
 export function parseRequest(bytes: Uint8Array, options: ValidateOptions = {}): ParsedRequest {
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return { code: "request-syntax" };
+  }
+  // too deep or too many values: refused before JSON.parse builds them
+  const unreadable = unreadableText(text);
+  if (unreadable !== undefined) return { code: "request-invalid", errors: [unreadable] };
   let document: unknown;
   try {
-    document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    document = JSON.parse(text);
   } catch {
     return { code: "request-syntax" };
   }

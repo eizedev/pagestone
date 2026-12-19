@@ -75,7 +75,9 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
   ([tokens](tokens.md)). Its renders take their turn in the same wait list as REST, count against
   the same [limits](rest-api.md#the-time-limit), and its jobs are the token's jobs on REST too.
 - **The body** may have [`limits.requestBytes`](../concepts/limits.md#the-size-of-a-request) and
-  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. The endpoint holds
+  64 KiB for the JSON-RPC envelope; a larger one gets 413 before it is read. A body nested deeper
+  or with more values than a request in its envelope can hold gets 422 `request-invalid` before
+  it is parsed ([schema limits](schemas.md#limits)). The endpoint holds
   as many requests at once as the server renders and lets wait, and one more; the next gets 429
   with `Retry-After`, unread.
 - **Host and Origin** are checked as on every route ([Host and Origin](rest-api.md#host-and-origin)),

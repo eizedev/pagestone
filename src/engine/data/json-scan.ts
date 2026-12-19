@@ -13,8 +13,11 @@ export const NESTED =
 const QUOTE = 34;
 const BACKSLASH = 92;
 
-/** The position of the quote that closes the string opening at `at`, or the end of the text. */
-function stringEnd(text: string, at: number): number {
+/**
+ * The position of the quote that closes the string opening at `at`, or the end of the text. The
+ * schemas' pass over a request's text skips strings with it too (schema/text-scan.ts).
+ */
+export function stringEnd(text: string, at: number): number {
   let close = text.indexOf('"', at + 1);
   while (close !== -1) {
     let backslashes = 0;

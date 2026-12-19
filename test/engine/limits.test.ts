@@ -1,6 +1,7 @@
 // What validation does with documents too large, too deep or too broken to check in full.
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
+import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema/validate.ts";
@@ -149,5 +150,48 @@ suite("the bounds of the pre-check", () => {
       }
       stack.push(...(Object.values(node) as unknown[]));
     }
+  });
+});
+
+suite("text too deep or with too many values to parse", () => {
+  /** The codes parseRequest answers `text` with, and how often it ran JSON.parse. */
+  function parsed(text: string): { codes: string[]; parses: number } {
+    const parse = mock.method(JSON, "parse");
+    try {
+      const result = parseRequest(new TextEncoder().encode(text));
+      const codes = "errors" in result ? result.errors.map(({ code }) => code) : [];
+      return {
+        codes: "request" in result ? [] : [result.code, ...codes],
+        parses: parse.mock.callCount(),
+      };
+    } finally {
+      parse.mock.restore();
+    }
+  }
+
+  test("is refused before JSON.parse builds it", () => {
+    // JSON.parse needs seconds for megabytes of brackets, on the thread that serves every caller
+    assert.deepEqual(parsed("[".repeat(10_000_000)), {
+      codes: ["request-invalid", "maxDepth"],
+      parses: 0,
+    });
+    const lists = `[${"[],".repeat(LIMITS.values)}[]]`;
+    assert.deepEqual(parsed(lists), { codes: ["request-invalid", "maxValues"], parses: 0 });
+    const numbers = `[${"0,".repeat(LIMITS.values)}0]`;
+    assert.deepEqual(parsed(numbers), { codes: ["request-invalid", "maxValues"], parses: 0 });
+  });
+
+  test("within the limits, or in strings, is parsed and checked as before", () => {
+    const deepest = `${"[".repeat(LIMITS.depth)}${"]".repeat(LIMITS.depth)}`;
+    assert.equal(parsed(deepest).parses, 1);
+    assert.equal(parsed("[".repeat(LIMITS.depth + 1)).parses, 0);
+    // brackets and commas in a data set's content are text, not values
+    const content = `${"[".repeat(1000)}${",".repeat(LIMITS.values)}"\\"`;
+    const request = {
+      schemaVersion: 1,
+      report: { schemaVersion: 1, sections: [{ blocks: [{ type: "table", data: "d" }] }] },
+      data: [{ name: "d", format: "csv", content }],
+    };
+    assert.deepEqual(parsed(JSON.stringify(request)), { codes: [], parses: 1 });
   });
 });

@@ -9,11 +9,19 @@ import {
   validateHostHeader,
   validateOriginHeader,
 } from "@modelcontextprotocol/server";
+import type { Envelope } from "../engine/index.ts";
 import { mcpServerOf } from "./tools.ts";
 import type { McpServerInfo, McpService } from "./service.ts";
 
 /** Room for the JSON-RPC envelope around a request of limits.requestBytes. */
 export const ENVELOPE_BYTES = 64 * 1024;
+
+/**
+ * Room for the levels and values of the JSON-RPC envelope around a request: the request sits in
+ * params.arguments.request, three levels down, next to a few fields such as the method and _meta.
+ * A batch of calls, which MCP no longer has, would count as one document.
+ */
+export const ENVELOPE: Envelope = { depth: 3, values: 32 };
 
 /** What the host passes with each request: the caller's service and how the server presents. */
 interface Bound {
