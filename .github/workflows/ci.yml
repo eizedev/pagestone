@@ -137,21 +137,23 @@ jobs:
         if: matrix.check == 'test' || matrix.check == 'golden'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/ms-playwright
+          path: ~/.cache/pagestone/browsers
           key: chromium-${{ runner.os }}-${{ hashFiles('node_modules/playwright-core/browsers.json') }}
-      # Playwright's installer rather than `pagestone install-browser`: after npm ci, npx runs the
-      # playwright-core the lock file pins, the installer the command starts too, so both install
-      # the same build into the same folder. test/cli/browser.test.ts tests the command.
+      # Playwright's installer rather than `pagestone install-browser`, which starts the browser
+      # before the sandbox step below lets it: after npm ci, npx runs the playwright-core the lock
+      # file pins, the installer the command starts too. It installs the same build into
+      # Pagestone's own folder, ~/.cache/pagestone/browsers on the runner, where the tests look
+      # for it. test/cli/browser.test.ts tests the command.
       - name: Chromium
         if: matrix.check == 'test' || matrix.check == 'golden'
-        run: npx playwright-core install chromium-headless-shell
+        run: PLAYWRIGHT_BROWSERS_PATH="$HOME/.cache/pagestone/browsers" npx playwright-core install chromium-headless-shell
       # Ubuntu's AppArmor keeps programs out of user namespaces, which Chromium's sandbox needs, so
       # Chromium refuses to start. This profile lets the headless shell alone use them, as
       # Chromium's docs/security/apparmor-userns-restrictions.md advises; the sandbox stays on.
       - name: Chromium sandbox
         if: matrix.check == 'test' || matrix.check == 'golden'
         run: |
-          shell=$(echo "$HOME"/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+          shell=$(echo "$HOME"/.cache/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
           test -x "$shell" || { echo "::error::No single headless shell: $shell"; exit 1; }
           sudo tee /etc/apparmor.d/chrome-headless-shell > /dev/null << EOF
           abi <abi/4.0>,

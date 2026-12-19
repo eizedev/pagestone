@@ -3,7 +3,7 @@
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
 // set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
 // token that has expired too. It listens first, so /healthz answers at once, then starts the
-// browser; /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
+// browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them
@@ -44,6 +44,7 @@ import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
 import { servedSchemas } from "./schemas.ts";
 import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
+import { BROWSER_STEPS, prepareBrowser, type BrowserSteps } from "./browser.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { stopper } from "./stop.ts";
@@ -67,6 +68,12 @@ export interface StartOptions {
   readonly engine?: ChromiumEngine;
   /** The folder of the docs site; by default DOCS_DIR, where the image puts it. */
   readonly docsDir?: string;
+  /**
+   * How the print browser is found and installed: by default the folder of this process and
+   * Playwright's installer, for the server's own Chromium engine.
+   * @internal a test seam: the tests' installer downloads nothing.
+   */
+  readonly browserSteps?: BrowserSteps;
   /**
    * How webhooks reach the network; by default Node's https and DNS.
    * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
@@ -329,7 +336,11 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   config.signIn?.issuers?.start();
   const url = urlOf(server);
   log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
-  return { url, ...startBrowser(routes, ready, stop) };
+  // the server installs only the browser of its own Chromium engine; an engine given from
+  // outside, such as a test's, brings its own
+  const steps = options.browserSteps ?? (options.engine === undefined ? BROWSER_STEPS : undefined);
+  const prepare = steps && (() => prepareBrowser({ settings, log, env: options.env }, steps));
+  return { url, ...startBrowser(routes, ready, stop, prepare) };
 }
 
 /** The fields of the line that says the server started, at `url` (operations.md#events). */

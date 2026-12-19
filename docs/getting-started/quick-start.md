@@ -6,8 +6,9 @@ description: Install Pagestone and print a first PDF three ways - with the comma
 # Quick start
 
 There are three short paths to a first PDF: the command line for scripts and CI, the REST service
-for applications, and MCP for AI clients. Each needs the package and the print browser, installed
-once ([install](#install)). Operators can use the [container image](container.md) instead.
+for applications, and MCP for AI clients. The simplest first path is the
+[container image](container.md): it brings the print browser and needs no Node.js. This page uses
+the npm package ([install](#install)).
 
 ## Install { #install }
 
@@ -20,7 +21,6 @@ cd pagestone
 npm ci
 npm run build
 npm install --global "$(npm pack --silent)"
-pagestone install-browser
 ```
 
 If npm may not write to its global folder, give it one of your own first, for example with
@@ -29,10 +29,12 @@ If npm may not write to its global folder, give it one of your own first, for ex
 From the first release, 0.1.0, `npm install --global pagestone` installs it without the build. The
 commands below use the examples in the repository's `examples/` folder, so run them in its folder.
 
-`pagestone install-browser` downloads Chromium's headless shell, the browser that prints, and starts
-it once with its sandbox ([the print browser](../reference/cli.md#the-print-browser)). No other
-command downloads anything. If it exits with 4 and the code `sandbox`, the host does not let the
-browser set up its sandbox. Ubuntu 23.10 and later block it by default
+The npm package brings no print browser, Chromium's headless shell. The first render below asks in
+the terminal whether to download it, and goes on after a yes. It asks again when an update needs a
+new build. In a script, or for the server, run `pagestone install-browser` first, or set
+`PAGESTONE_BROWSER_AUTO_INSTALL=true` ([the print browser](../reference/cli.md#the-print-browser)).
+If a render exits with 4 and the code `sandbox`, the host does not let the browser set up its
+sandbox. Ubuntu 23.10 and later block it by default
 ([printing](../concepts/printing.md#the-sandbox)).
 
 ## Command line { #command-line }

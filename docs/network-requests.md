@@ -27,12 +27,13 @@ Pagestone has none of these:
 
 - **Container image**: needs no download at run time. It brings Chromium, the fonts, ECharts and
   Mermaid ([#37](https://github.com/eizedev/pagestone/issues/37)).
-- **npm**: `npm install` downloads no browser. `pagestone install-browser` fetches it once, when an
-  operator runs it: Chrome Headless Shell and FFmpeg from `cdn.playwright.dev`, FFmpeg with
-  `playwright.download.prss.microsoft.com` as Playwright's fallback, or from the mirror in
-  `PLAYWRIGHT_DOWNLOAD_HOST`. `--dry-run` lists the first address of each file
-  ([command line](reference/cli.md#the-print-browser)). No other command downloads anything. Sites
-  without internet access use the image.
+- **npm**: `npm install` downloads no browser. Pagestone fetches it only with consent: a yes when
+  `render` asks in a terminal, the operator's setting `browser.autoInstall`, or
+  `pagestone install-browser`. It fetches Chrome Headless Shell and FFmpeg from `cdn.playwright.dev`,
+  FFmpeg with `playwright.download.prss.microsoft.com` as Playwright's fallback, or from the mirror
+  in `PLAYWRIGHT_DOWNLOAD_HOST`. `--dry-run` lists the first address of each file
+  ([command line](reference/cli.md#the-print-browser)). Nothing else downloads anything, and
+  nothing downloads during a request. Sites without internet access use the image.
 
 ## Rendering
 

@@ -57,10 +57,16 @@ export const TEMPLATE_CODES = inArea("templates", "concepts/templates.md#limits"
 const AGAIN = "Render again later; if it stays, ask the operator to check the server's log.";
 
 export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
+  "browser-missing": entry(
+    "fault",
+    "The print browser this version needs is not installed: it is missing, or only an older build is there.",
+    "Install it once with the command `install-browser`, let the setting `browser.autoInstall` install it, or use the container image, which brings it.",
+    { see: "reference/cli.md#the-print-browser" },
+  ),
   launch: entry(
     "fault",
-    "The print browser did not start, for example because it is not installed.",
-    "Install it with the command `install-browser`, and check that the host has what it needs.",
+    "The print browser is installed, but did not start.",
+    "Check that the host has what the browser needs, and run `install-browser --check`.",
   ),
   sandbox: entry(
     "fault",

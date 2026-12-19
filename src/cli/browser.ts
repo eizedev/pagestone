@@ -1,133 +1,30 @@
-// `install-browser`: installs the print browser once, when an operator asks for it. An npm install
-// of Pagestone downloads no browser, and nothing else downloads at run time (decision 0002). The
-// download is Playwright's own installer for the headless shell of the Playwright version
-// Pagestone pins, started as a program with fixed arguments, never through npx, which could fetch
-// another version from the registry. The browser is checked by starting it through the engine's
-// launch path, with its sandbox, the way every print starts it.
-import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { createChromiumEngine, UNPRINTABLE } from "../engine/index.ts";
+// The print browser on the command line (decision 0007). `install-browser` installs it when an
+// operator asks for it, or shows its plan or its state. A render that finds it missing or outdated
+// installs it only with consent: a yes in the terminal, or the setting browser.autoInstall
+// (`--auto-install` for one command). Without either, it downloads nothing and says how to install
+// it. The install itself is the engine's (src/engine/pdf/chromium/install.ts); the browser is
+// checked by starting it through the engine's launch path, with its sandbox, as every print does.
+import {
+  BrowserInstallError,
+  buildName,
+  createChromiumEngine,
+  installPlan,
+  installPrintBrowser,
+  installWays,
+  missingMessage,
+  printBrowser,
+  type PrintBrowser,
+} from "../engine/index.ts";
 import type { Io } from "./commands.ts";
 import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, type ExitCode } from "./problems.ts";
 
-/** Playwright's name of the browser the engine starts. */
-const BROWSER = "chromium-headless-shell";
-
-/** How much of Playwright's output is kept for the message and the plan, in characters. */
-const KEPT_BYTES = 64 * 1024;
-
-/** Playwright's installer program and version, from the playwright-core package Pagestone pins. */
-function installer(): { program: string; version: string } {
-  const manifestPath = createRequire(import.meta.url).resolve("playwright-core/package.json");
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-    version: string;
-    bin: Record<string, string>;
-  };
-  const bin = manifest.bin["playwright-core"] ?? "cli.js";
-  return { program: join(dirname(manifestPath), bin), version: manifest.version };
-}
-
-interface Run {
-  code: number | null;
-  /** The signal that stopped it, if one did. */
-  signal: NodeJS.Signals | null;
-  /** The start of standard output. */
-  stdout: string;
-  /** The start of standard error. */
-  stderr: string;
-}
-
-/** A line of a stack trace, which Playwright writes with its errors. */
-const STACK_FRAME = /^\s+at /;
-
 /**
- * Playwright's text as it may reach the terminal: its lines carry addresses and paths from the
- * environment and a download server's answer, so control characters become "?" (UNPRINTABLE), and
- * the user and password of a mirror's address are left out.
+ * The size of the download, measured from the download server's answers for the build of
+ * Playwright 1.65 (Chrome Headless Shell 159): about 106 MB on macOS, 130 MB on Windows and 132 MB
+ * on Linux, with FFmpeg 1 to 2 MB more.
  */
-const printable = (text: string) =>
-  text
-    .split("\n")
-    .map((line) =>
-      line
-        .replace(/\r$/, "")
-        .replace(UNPRINTABLE, "?")
-        .replace(/\/\/[^/@\s]*@/g, "//"),
-    )
-    .join("\n");
-
-/**
- * Runs `playwright-core install <args> chromium-headless-shell`. Its output is kept for the
- * message; with `pass`, its standard output also goes on there line by line, without the lines of
- * a stack trace, so the progress and the size of each download show while it runs.
- */
-function playwright(args: readonly string[], io: Io, pass?: NodeJS.WritableStream): Promise<Run> {
-  const child = spawn(process.execPath, [installer().program, "install", ...args, BROWSER], {
-    env: io.env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  // decoded as a stream, so a character split across two chunks stays whole
-  child.stdout.setEncoding("utf8");
-  child.stderr.setEncoding("utf8");
-  let stdout = "";
-  let stderr = "";
-  let line = "";
-  const show = (text: string) => {
-    if (pass !== undefined && !STACK_FRAME.test(text)) pass.write(`${printable(text)}\n`);
-  };
-  child.stdout.on("data", (text: string) => {
-    if (stdout.length < KEPT_BYTES) stdout += text;
-    const lines = (line + text).split("\n");
-    // a line without an end is shown in parts rather than held without bound
-    line = lines.pop() ?? "";
-    if (line.length > KEPT_BYTES) {
-      lines.push(line);
-      line = "";
-    }
-    lines.forEach(show);
-  });
-  child.stderr.on("data", (text: string) => {
-    if (stderr.length < KEPT_BYTES) stderr += text;
-  });
-  // a stop of pagestone stops the download too
-  const stop = () => child.kill();
-  process.once("SIGTERM", stop);
-  return new Promise((done) => {
-    child.on("error", (error: NodeJS.ErrnoException) => {
-      done({ code: null, signal: null, stdout, stderr: `Error: ${error.code ?? error.message}` });
-    });
-    child.on("close", (code, signal) => {
-      process.off("SIGTERM", stop);
-      if (line !== "") show(line);
-      done({ code, signal, stdout, stderr });
-    });
-  });
-}
-
-/** The failure of Playwright's installer: its own first error line as the hint, if it gave one. */
-function installFailed(run: Run): CliError {
-  // Playwright writes its errors to standard output, a cause to standard error
-  const said = printable(`${run.stderr}\n${run.stdout}`)
-    .split("\n")
-    .find((line) => line.startsWith("Error:"))
-    ?.slice(0, 500);
-  const network =
-    "Check the network connection and any proxy (HTTPS_PROXY), or install where the download is allowed and copy the folder.";
-  const hint =
-    run.signal !== null
-      ? `Playwright's installer was stopped by ${run.signal}. Run the command again.`
-      : said === undefined
-        ? network
-        : `Playwright said: ${said} ${network}`;
-  return new CliError(EXIT_CODES.engine, {
-    code: "browser-install",
-    message: "The print browser could not be installed.",
-    hint,
-  });
-}
+const DOWNLOAD_SIZE = "about 105 to 135 MB";
 
 /** Starts the browser once through the engine, as a print would, and closes it. */
 async function startBrowser(): Promise<void> {
@@ -140,14 +37,54 @@ async function startBrowser(): Promise<void> {
   }
 }
 
-/** The folders Playwright names as install locations in its plan. */
-const locations = (plan: string) =>
-  [...plan.matchAll(/^\s*Install location:\s*(.+)$/gm)].map(([, path]) => path?.trim() ?? "");
+/** A failed install as the command line reports it: exit code 4 with Playwright's reason. */
+function installError(error: unknown): unknown {
+  if (!(error instanceof BrowserInstallError)) return error;
+  return new CliError(EXIT_CODES.engine, {
+    code: error.code,
+    message: error.message,
+    hint: error.hint,
+  });
+}
+
+/** The problem of a print browser that is not there, with every way to install it. */
+function missingError(browser: PrintBrowser): CliError {
+  const ways = installWays(
+    `give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking`,
+  );
+  return new CliError(EXIT_CODES.engine, {
+    code: "browser-missing",
+    message: missingMessage(browser),
+    hint: ["Install it in one of these ways:", ...ways.map((way) => `- ${way}`)].join("\n"),
+  });
+}
+
+/** The lines `--check` and `--version` show: the build, its folder and its state. */
+function stateLines(browser: PrintBrowser): string[] {
+  const { folder, state, older } = browser;
+  const whose = folder.own ? "its own folder" : "set by PLAYWRIGHT_BROWSERS_PATH";
+  const shown = {
+    installed: "installed",
+    missing: "not installed",
+    outdated: `not installed; only an older build is there (${older.join(", ")})`,
+  }[state];
+  return [
+    `Print browser: ${buildName(browser.build)}`,
+    `Folder: ${folder.path} (${whose})`,
+    `State: ${shown}`,
+  ];
+}
+
+/** The line of `--version` on the print browser: its build, and whether it is there. */
+export function versionLine(browser: PrintBrowser = printBrowser()): string {
+  const shown = { installed: "installed", missing: "not installed", outdated: "outdated" };
+  return `Print browser: ${buildName(browser.build)}, ${shown[browser.state]}`;
+}
 
 export interface BrowserFlags {
   /** Only list the files, from where and to where, and download nothing. */
   readonly dryRun: boolean;
-  /** Download nothing: only start the installed browser. */
+  /** Download nothing: show the state and start the installed browser. */
   readonly check: boolean;
 }
 
@@ -155,24 +92,97 @@ export interface BrowserFlags {
 export async function installBrowser(flags: BrowserFlags, io: Io, name: string): Promise<ExitCode> {
   const checkHint = `Check it again at any time with "${COMMAND} install-browser --check".`;
   if (flags.check) {
+    const browser = printBrowser();
+    io.stdout.write(`${stateLines(browser).join("\n")}\n`);
+    if (browser.state !== "installed") throw missingError(browser);
     await startBrowser();
     io.stdout.write("The print browser starts, with its sandbox.\n");
     return EXIT_CODES.ok;
   }
-  const { version } = installer();
-  const plan = await playwright(["--dry-run"], io);
-  if (plan.code !== 0) throw installFailed(plan);
-  io.stdout.write(
-    `${name} installs the print browser of Playwright ${version} once. Playwright downloads these files, unless they are installed already, and shows the size of each as it starts:\n\n${printable(plan.stdout.trimEnd())}\n\n`,
-  );
-  if (flags.dryRun) return EXIT_CODES.ok;
-  // --no-remove: the folder may hold other programs' Playwright browsers, which stay
-  const install = await playwright(["--no-remove"], io, io.stdout);
-  if (install.code !== 0) throw installFailed(install);
-  await startBrowser();
-  const where = locations(printable(plan.stdout));
-  io.stdout.write(
-    `The print browser is installed${where.length === 0 ? "" : ` in ${where.join(" and ")}`}, and it starts with its sandbox. ${checkHint}\n`,
-  );
-  return EXIT_CODES.ok;
+  try {
+    const build = buildName(printBrowser().build);
+    const plan = await installPlan(io.env);
+    io.stdout.write(
+      `${name} installs the print browser ${build} once. Playwright downloads these files, unless they are installed already, and shows the size of each as it starts:\n\n${plan.text}\n\n`,
+    );
+    if (flags.dryRun) return EXIT_CODES.ok;
+    const removed = await installPrintBrowser(io.env, io.stdout);
+    await startBrowser();
+    const where = plan.locations;
+    const gone = removed.length === 0 ? "" : ` It removed older builds: ${removed.join(", ")}.`;
+    io.stdout.write(
+      `The print browser is installed${where.length === 0 ? "" : ` in ${where.join(" and ")}`}, and it starts with its sandbox.${gone} ${checkHint}\n`,
+    );
+    return EXIT_CODES.ok;
+  } catch (error) {
+    throw installError(error);
+  }
+}
+
+/** The steps of ensureBrowser, which a test replaces. */
+export interface BrowserSteps {
+  readonly printBrowser: () => PrintBrowser;
+  readonly installPlan: typeof installPlan;
+  readonly installPrintBrowser: typeof installPrintBrowser;
+}
+
+const STEPS: BrowserSteps = { printBrowser, installPlan, installPrintBrowser };
+
+/** How ensureBrowser may install. */
+export interface EnsureOptions {
+  /** The display name. */
+  readonly name: string;
+  /** browser.autoInstall, or --auto-install. */
+  readonly autoInstall: boolean;
+  /** Whether a question may be asked: standard input is free, and it and standard error are terminals. */
+  readonly canAsk: boolean;
+}
+
+/**
+ * Whether the answer to a yes-or-no question is yes: Enter alone, `y` or `yes`. Standard input that
+ * ends before a line, such as Ctrl-D, is no.
+ */
+async function answeredYes(io: Io): Promise<boolean> {
+  let text = "";
+  for await (const chunk of io.stdin) {
+    text += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+    if (text.includes("\n")) break;
+  }
+  if (!text.includes("\n")) return false;
+  return ["", "y", "yes"].includes((text.split("\n", 1)[0] ?? "").trim().toLowerCase());
+}
+
+/**
+ * Makes sure the print browser is installed before a render prints: nothing to do when it is;
+ * with browser.autoInstall it installs it with one line on standard error; in a terminal it asks
+ * once, naming the size and the source; else it fails with `browser-missing` and the ways to
+ * install it. Standard output stays the PDF's, so everything goes to standard error.
+ */
+export async function ensureBrowser(
+  io: Io,
+  options: EnsureOptions,
+  steps: BrowserSteps = STEPS,
+): Promise<void> {
+  const browser = steps.printBrowser();
+  if (browser.state === "installed") return;
+  const build = buildName(browser.build);
+  try {
+    if (options.autoInstall) {
+      io.stderr.write(
+        `${options.name}: installing the print browser ${build} into ${browser.folder.path}, as browser.autoInstall says.\n`,
+      );
+      await steps.installPrintBrowser(io.env);
+      return;
+    }
+    if (!options.canAsk) throw missingError(browser);
+    const { host } = await steps.installPlan(io.env);
+    io.stderr.write(
+      `${options.name}: ${missingMessage(browser)}\nInstall it now? It downloads ${DOWNLOAD_SIZE} from ${host ?? "Playwright's download server"} into ${browser.folder.path}. [Y/n] `,
+    );
+    if (!(await answeredYes(io))) throw missingError(browser);
+    await steps.installPrintBrowser(io.env, io.stderr);
+    io.stderr.write(`${options.name}: the print browser is installed.\n`);
+  } catch (error) {
+    throw installError(error);
+  }
 }

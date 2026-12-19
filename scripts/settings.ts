@@ -22,6 +22,8 @@ export const STARTS = {
     "<!-- The webhooks' table below is written by npm run settings. Do not edit it by hand. -->",
   render:
     "<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->",
+  browser:
+    "<!-- The print browser's table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 

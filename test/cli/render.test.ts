@@ -2,7 +2,7 @@
 // standard output, data files only from under the root, and the engine's errors with their codes.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { EXIT_CODES } from "../../src/cli/problems.ts";
@@ -109,15 +109,33 @@ test("a --data that names no file, or a data set twice, is wrong usage", async (
   }
 });
 
-test("a browser that is not installed exits with 4 and the code launch, and downloads nothing", async () => {
+test("without a terminal, a browser that is not installed exits with 4 and browser-missing, names the ways, and downloads nothing", async () => {
   const browsers = join(work.dir, "no-browsers");
   const env = { PLAYWRIGHT_BROWSERS_PATH: browsers };
   const args = ["render", "request.json", "--data", "services=services.csv", "--json"];
   const result = await pagestone(args, { cwd: work.dir, env });
   assert.equal(result.code, EXIT_CODES.engine, result.stderr);
-  assert.equal(problem(result.stderr).code, "launch");
-  assert.match(problem(result.stderr).message ?? "", /pagestone install-browser/);
+  const { code, message, hint } = problem(result.stderr);
+  assert.equal(code, "browser-missing");
+  assert.doesNotMatch(message ?? "", /older build/);
+  assert.match(hint ?? "", /pagestone install-browser/);
+  assert.match(hint ?? "", /--auto-install/);
+  assert.match(hint ?? "", /PAGESTONE_BROWSER_AUTO_INSTALL=true/);
+  assert.match(hint ?? "", /container image/);
   assert.equal(existsSync(browsers), false, "no browser was downloaded");
+});
+
+test("a folder with only an older build is outdated, and the message says so", async () => {
+  const browsers = join(work.dir, "old-browsers");
+  mkdirSync(join(browsers, "chromium_headless_shell-1000"), { recursive: true });
+  writeFileSync(join(browsers, "chromium_headless_shell-1000", "INSTALLATION_COMPLETE"), "");
+  const env = { PLAYWRIGHT_BROWSERS_PATH: browsers };
+  const args = ["render", "request.json", "--data", "services=services.csv"];
+  const result = await pagestone(args, { cwd: work.dir, env });
+  assert.equal(result.code, EXIT_CODES.engine, result.stderr);
+  assert.match(result.stderr, /is not installed\. Only an older build \(1000\) is there/);
+  assert.match(result.stderr, /^- run "pagestone install-browser" once$/m);
+  assert.deepEqual(readdirSync(browsers), ["chromium_headless_shell-1000"], "nothing changed");
 });
 
 test("a reader that closes standard output early gets exit 3 and no stack trace", async () => {

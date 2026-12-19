@@ -12,9 +12,11 @@ The REST server prints a render request to a PDF for an application. It takes th
 ## Starting the server
 
 The npm package `pagestone` holds the server as the command `pagestone-server`, beside the
-command line `pagestone`. The [container image](../getting-started/container.md) runs it. It
-needs the print browser, installed once with `pagestone install-browser`
-([the print browser](cli.md#the-print-browser)):
+command line `pagestone`. The [container image](../getting-started/container.md) runs it with its
+browser. From npm, it needs the print browser, which it never downloads during a request. Install
+it with `pagestone install-browser`, or set `PAGESTONE_BROWSER_AUTO_INSTALL=true`, and the server
+installs it at its start, before `/readyz` answers ready. Without either, a server without the
+browser stops, and its log line lists these ways ([the print browser](cli.md#the-print-browser)):
 
 ```bash
 npx pagestone install-browser

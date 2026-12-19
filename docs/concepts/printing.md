@@ -12,18 +12,18 @@ Pagestone and for anyone who checks what it can reach.
 
 ## Installing Chromium
 
-Pagestone never downloads Chromium while it prints. If Chromium is missing, it does not start and says
-how to install it, once:
+The [container image](../getting-started/container.md) brings Chromium and downloads nothing. An
+npm install brings no browser. Each Pagestone version prints with the headless shell that its
+Playwright version names, so after an update that build can be missing. Pagestone downloads it only
+with consent: a yes in the terminal, the operator's setting `browser.autoInstall`, or the command
+`pagestone install-browser`. It never downloads while it prints or answers a request, and keeps the
+browser in a folder of its own ([decision 0007](../decisions/0007-browser-consent.md)). Without
+consent, a render fails with the code `browser-missing` and lists the ways to install it.
 
-```bash
-pagestone install-browser
-```
-
-The command downloads the headless shell that Pagestone's Playwright version names, then starts it
-once with its sandbox; `pagestone install-browser --check` repeats that check without a download.
-The [command line page](../reference/cli.md#the-print-browser) says what it downloads, from where
-and to which folder. The container image will bring Chromium itself
-([#37](https://github.com/eizedev/pagestone/issues/37)).
+After an install, Pagestone starts the browser once with its sandbox;
+`pagestone install-browser --check` repeats that check without a download. The
+[command line page](../reference/cli.md#the-print-browser) says what it downloads, from where, to
+which folder, and what a render asks.
 
 ## The sandbox
 

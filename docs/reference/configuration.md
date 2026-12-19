@@ -209,6 +209,23 @@ customer data that answers, job statuses and command line logs may not hold
 
 <!-- End of the written table. -->
 
+## The print browser's settings
+
+`browser.autoInstall` lets Pagestone install a missing print browser without asking: the command
+line at its first render, the server at its start, before it reports ready. The command line's
+`--auto-install` does the same for one command. Without it, nothing downloads unless someone says
+yes in a terminal or runs `pagestone install-browser`
+([the print browser](cli.md#the-print-browser)). The container image brings its browser and needs
+neither.
+
+<!-- The print browser's table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `browser.autoInstall` | `PAGESTONE_BROWSER_AUTO_INSTALL` | `false` | `true` or `false` | [why](../reference/cli.md#the-print-browser) |
+
+<!-- End of the written table. -->
+
 ## The server's sign-in
 
 `auth.tokens` is the list of static tokens the REST server signs callers in with, and

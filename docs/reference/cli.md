@@ -9,8 +9,9 @@ The command `pagestone` prints a render request to a PDF, checks a request witho
 installs the print browser, and says what a code means.
 Use it from scripts and CI. This page lists its commands, options, exit codes and errors.
 
-It comes with the npm package `pagestone`. Printing needs Chromium, installed once with
-`pagestone install-browser` ([the print browser](#the-print-browser)). Validating does not.
+It comes with the npm package `pagestone`. Printing needs the print browser, which the npm package
+does not bring: `render` asks for it, or installs it with your consent
+([the print browser](#the-print-browser)). Validating does not need it.
 
 ## Commands
 
@@ -50,15 +51,16 @@ a larger one is refused before it is read.
 | `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
 | `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
 | `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
+| `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
 | `--config <file>` | `render`, `validate`, `mcp` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
-| `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
+| `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
 | `--json` | all | Writes an error, or the warnings, as one JSON object to standard error; `token new` and `explain` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
-| `--version` | none | Shows the version, given without a command. |
+| `--version` | none | Shows the version, and on a second line the print browser's build and whether it is installed. Given without a command. |
 
 Without `--output`, `render` refuses to write a PDF to standard output when that is a terminal:
 give `--output`, or send standard output to a file. It writes the PDF only once it is printed and
@@ -93,35 +95,62 @@ inline and from a file. The command line reads no other file, and it makes no ne
 
 ## The print browser
 
-`pagestone install-browser` installs the browser that prints: Chrome Headless Shell, the build the
-pinned Playwright version names. It is the only command that downloads anything, and it runs only
-when an operator starts it. Rendering never downloads a browser: without one, it fails with the code
-`launch` and names this command.
+Printing needs Chrome Headless Shell, in the build that Pagestone's pinned Playwright version names.
+Each Pagestone version may name another build, so after an update the build can be missing. The
+npm package brings none, and Pagestone downloads it only with consent
+([decision 0007](../decisions/0007-browser-consent.md)):
+
+- **In a terminal**, `render` asks once whether to install it, naming the size and the download
+  host. On yes, it installs the browser and goes on with the same render. Enter alone counts as
+  yes.
+- **With the setting** `browser.autoInstall` (`PAGESTONE_BROWSER_AUTO_INSTALL=true`, or
+  `--auto-install` for one command), `render` installs it without asking and says so in one line on
+  standard error. `mcp` installs it before it serves, and the [server](rest-api.md#starting-the-server)
+  at its start, before it reports ready. Nothing downloads during a request.
+- **Otherwise**, as in a script or a pipe, nothing downloads. The render fails with exit code 4 and
+  the code `browser-missing`, says whether the build is missing or only an older one is there, and
+  lists the ways to install it:
+
+```text
+pagestone: The print browser Chrome Headless Shell 159.0.8154.6 (build 1255) is not installed. Only an older build (1250) is there, from an earlier version. (browser-missing)
+Install it in one of these ways:
+- run "pagestone install-browser" once
+- give --auto-install, or set browser.autoInstall (PAGESTONE_BROWSER_AUTO_INSTALL=true), and a render installs it without asking
+- use the container image, which brings its browser
+```
+
+The [container image](../getting-started/container.md) brings its browser and needs none of this.
+
+`pagestone install-browser` installs the browser when you run it, for example on a site that
+downloads from a mirror:
 
 ```bash
 pagestone install-browser --dry-run   # which files, from where, to where; downloads nothing
 pagestone install-browser             # downloads, then starts the browser once
-pagestone install-browser --check     # downloads nothing; starts the installed browser once
+pagestone install-browser --check     # downloads nothing; shows the state, starts the browser once
 ```
 
 Before it downloads, the command lists each file with its first address and the folder it goes
 to, as Playwright reports them. A file installed already is listed but not downloaded again.
 Playwright installs FFmpeg with the browser, and shows the size of each download as it starts.
 The output leaves out the user and password of a mirror's address.
-[Network requests](../network-requests.md#installing) names the hosts.
+[Network requests](../network-requests.md#installing) names the hosts. A proxy is set with
+`HTTPS_PROXY`, a mirror with `PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
 
-The browser goes to Playwright's folder for browsers: `~/.cache/ms-playwright` on Linux (or under
-`XDG_CACHE_HOME`),
-`~/Library/Caches/ms-playwright` on macOS and `%LOCALAPPDATA%\ms-playwright` on Windows, or the
-folder in `PLAYWRIGHT_BROWSERS_PATH`. Pagestone reads the same variable when it prints. Other
-browsers in that folder stay. A proxy is set with `HTTPS_PROXY`, a mirror with
-`PLAYWRIGHT_DOWNLOAD_HOST`; both are Playwright's.
+Pagestone keeps the browser in a folder of its own: `~/.cache/pagestone/browsers` on Linux (or
+under `XDG_CACHE_HOME`), `~/Library/Caches/pagestone/browsers` on macOS and
+`%LOCALAPPDATA%\pagestone\browsers` on Windows. After an install, it removes the builds in that
+folder that no installed Pagestone version uses. With `PLAYWRIGHT_BROWSERS_PATH`, the browser goes
+to that folder instead, and Pagestone removes nothing there: other tools may keep their browsers in
+it. Pagestone reads the same variable when it prints. The folder's name stays `pagestone` under
+any [branding](branding.md), as the command does.
 
 At the end, and with `--check`, the command starts the browser once the way every print does, with
-its sandbox. If that fails, it exits with 4: with the code `sandbox` when the host does not let
-the browser set up its sandbox ([printing](../concepts/printing.md#the-sandbox)), and with `launch`
-for any other reason, such as a missing browser. A failed download exits with 4 and the code
-`browser-install`.
+its sandbox. `--check` first shows the build, the folder and whether the build is installed. If
+the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
+with 4: with the code `sandbox` when the host does not let the browser set up its sandbox
+([printing](../concepts/printing.md#the-sandbox)), and with `launch` for any other reason. A failed
+download exits with 4 and the code `browser-install`.
 
 ## Errors
 

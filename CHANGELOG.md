@@ -8,6 +8,19 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The print browser of an npm install downloads only with consent
+  ([decision 0007](docs/decisions/0007-browser-consent.md)). When the build a version needs is
+  missing, also after an update, `render` asks in a terminal, naming the size and the download
+  host, and on yes installs it and goes on. The setting `browser.autoInstall`
+  (`PAGESTONE_BROWSER_AUTO_INSTALL`, or `--auto-install` for one command) installs it without
+  asking: the command line at its first render, the server at its start, before it reports ready.
+  Without either, nothing downloads: a render fails with the new code `browser-missing`, which
+  tells a missing build from an outdated one and lists the ways to install it. `launch` now means
+  an installed browser that did not start. Pagestone keeps its browsers in a folder of its own
+  and removes the builds there that no installed version uses; a browser in Playwright's shared
+  folder is not used any more. `install-browser --check` shows the build, the folder and the
+  state, and `pagestone --version` the build and whether it is installed.
+
 - A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
   every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
   `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and

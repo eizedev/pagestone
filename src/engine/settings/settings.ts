@@ -29,6 +29,7 @@ import type { RenderOptions } from "../render.ts";
 import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
 import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
+import { BROWSER_DEFAULTS, BROWSER_DOCS, type BrowserSettings } from "./browser.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
 import {
@@ -85,6 +86,8 @@ export interface Settings {
   readonly webhooks: WebhookSettings;
   /** How every render answers what it prints (#330). */
   readonly render: RenderSettings;
+  /** Whether a missing print browser is installed without asking (decision 0007). */
+  readonly browser: BrowserSettings;
 }
 
 /**
@@ -220,6 +223,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
+  flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
   names("webhooks.keyFiles", "path", MAX_KEY_FILES),
   names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
@@ -270,6 +274,7 @@ export function settingsWith(values: SettingValues = {}): Settings {
     docs: group("docs", DOCS_DEFAULTS),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
     render: group("render", RENDER_DEFAULTS),
+    browser: group("browser", BROWSER_DEFAULTS),
     auth: Object.freeze({
       tokens: (values["auth.tokens"] as readonly TokenEntry[] | undefined) ?? null,
       issuers: (values["auth.issuers"] as readonly IssuerEntry[] | undefined) ?? null,

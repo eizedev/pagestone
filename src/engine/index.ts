@@ -8,6 +8,7 @@ export {
   BrandingError,
   BrandingFileError,
   brandingFromEnvironment,
+  COMMAND,
   DEFAULT_BRANDING,
   docsLink,
   resolveBranding,
@@ -88,6 +89,21 @@ export {
   type ChromiumEngine,
   type ChromiumEngineOptions,
 } from "./pdf/chromium/engine.ts";
+// the print browser: where it is, whether its build is there, and its install (decision 0007)
+export {
+  browsersFolder,
+  buildName,
+  missingMessage,
+  printBrowser,
+  type BrowserState,
+  type PrintBrowser,
+} from "./pdf/chromium/browsers-folder.ts";
+export {
+  BrowserInstallError,
+  installPlan,
+  installPrintBrowser,
+  installWays,
+} from "./pdf/chromium/install.ts";
 // a Mermaid diagram block as an image for a template, drawn in a page of its own
 export {
   renderDiagramBlock,

@@ -64,8 +64,6 @@ test("an installed browser needs no download, and starts with its sandbox", asyn
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
   assert.match(result.stdout.toString(), /installed in .*chromium_headless_shell-.* and it starts/);
   assert.match(result.stdout.toString(), /install-browser --check/);
-  const check = await pagestone(["install-browser", "--check"], { env: CLOSED });
-  assert.equal(check.code, EXIT_CODES.ok, check.stderr);
 });
 
 test("a failed download exits with 4 and browser-install, without a stack trace", async () => {
@@ -79,13 +77,26 @@ test("a failed download exits with 4 and browser-install, without a stack trace"
   assert.equal(problem(json.stderr).code, "browser-install");
 });
 
-test("--check downloads nothing and names the missing browser", async () => {
+test("--check downloads nothing, shows the build, the folder and its state, and names the missing browser", async () => {
   const browsers = join(work.dir, "check");
   const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: browsers };
   const result = await pagestone(["install-browser", "--check", "--json"], { env });
   assert.equal(result.code, EXIT_CODES.engine);
-  assert.equal(problem(result.stderr).code, "launch");
+  assert.equal(problem(result.stderr).code, "browser-missing");
+  const lines = result.stdout.toString().split("\n");
+  assert.match(lines[0] ?? "", /^Print browser: Chrome Headless Shell [\d.]+ \(build \d+\)$/);
+  assert.equal(lines[1], `Folder: ${browsers} (set by PLAYWRIGHT_BROWSERS_PATH)`);
+  assert.equal(lines[2], "State: not installed");
   assert.equal(existsSync(browsers) && readdirSync(browsers).length > 0, false);
+});
+
+test("--check of the installed browser shows its state, then starts it", async () => {
+  const result = await pagestone(["install-browser", "--check"], { env: CLOSED });
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+  assert.match(
+    result.stdout.toString(),
+    /^State: installed\nThe print browser starts, with its sandbox\.$/m,
+  );
 });
 
 test("--check with --dry-run, and a file, are wrong usage", async () => {

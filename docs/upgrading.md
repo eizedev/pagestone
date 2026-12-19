@@ -13,6 +13,17 @@ releases may break something.
 A release that changes the description or the schema of an [MCP tool](reference/mcp.md#the-tools)
 says so here too: MCP clients must reconnect to see it.
 
+## After an npm update
+
+A Pagestone release may print with a newer build of the print browser. After `npm update`, the
+first `render` in a terminal asks whether to download it; a script, `pagestone mcp` and the server
+download nothing unless `browser.autoInstall` is set, and fail with `browser-missing` until it is
+installed ([the print browser](reference/cli.md#the-print-browser)). Pagestone removes the older
+builds in its own folder once the new one is installed. The container image brings the matching
+build with each release.
+
+## Releases
+
 No release has a breaking change yet.
 
 <!-- The first break adds a section "In the next release { #next }" above the releases; RELEASING.md

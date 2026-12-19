@@ -8,7 +8,8 @@ date: 2026-12-17
 # 0006 Pagestone installs the print browser of an npm install with a command of its own
 
 Amends [0002](0002-neutral-and-offline.md). Source: [#118](https://github.com/eizedev/pagestone/issues/118),
-raised by [#115](https://github.com/eizedev/pagestone/issues/115), which built the command.
+raised by [#115](https://github.com/eizedev/pagestone/issues/115), which built the command. Amended
+by [0007](0007-browser-consent.md).
 
 ## Context and Problem Statement
 

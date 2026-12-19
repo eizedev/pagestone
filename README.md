@@ -37,22 +37,35 @@ Where each part of a page comes from: the content is the [blocks](docs/reference
 
 ## Quick start
 
-Pagestone has no release yet, so build it from the repository; it needs Node.js 24.15 or later.
-From 0.1.0 on, `npm install --global pagestone` replaces the clone and build steps.
+Pagestone has no release yet, so build it from the repository. The simplest first path is the
+[container image](docs/getting-started/container.md): it brings the print browser and needs no
+Node.js.
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git
 cd pagestone
+export PAGESTONE_REPORTS=../examples
+docker compose --file docker/compose.yaml build
+docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+  render /reports/report.json > report.pdf
+```
+
+With Node.js 24.15 or later, install the npm package instead. From 0.1.0 on,
+`npm install --global pagestone` replaces the build steps.
+
+```bash
 npm ci
 npm run build
 npm install --global "$(npm pack --silent)"
-pagestone install-browser
 pagestone render examples/report.json -o report.pdf
 ```
 
-The [quick start](docs/getting-started/quick-start.md) prints the same report through the REST
-service and an MCP client. The [container image](docs/getting-started/container.md) runs Pagestone
-without Node.js.
+The npm package brings no print browser. When it is missing, also after an update, `render` asks
+in a terminal whether to download it, then goes on. Scripts and servers download nothing unless you
+set `PAGESTONE_BROWSER_AUTO_INSTALL=true` or run `pagestone install-browser`
+([the print browser](docs/reference/cli.md#the-print-browser)). The
+[quick start](docs/getting-started/quick-start.md) prints the same report through the REST service
+and an MCP client.
 
 ## Status
 
