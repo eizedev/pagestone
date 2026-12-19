@@ -128,27 +128,29 @@ const unreadableForm = () =>
   syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
 
 /**
- * The boundary of the Content-Type `contentType`, read as a MIME type the way the form reader
- * reads it, quoted parameters and all, so the parts counted are the parts it would build.
+ * The boundary of the Content-Type `contentType`, read as a MIME type, quoted parameters and all.
+ * The form reader then gets it alone in a Content-Type of the server's own (partsOf), so it reads
+ * the same boundary whatever else the caller's header holds.
  */
-function boundaryOf(contentType: string): string | undefined {
+function boundaryOf(contentType: string): string {
+  let boundary: string | null;
   try {
-    return new MIMEType(contentType).params.get("boundary") ?? undefined;
+    boundary = new MIMEType(contentType).params.get("boundary");
   } catch {
     throw unreadableForm();
   }
+  if (boundary === null || boundary === "") throw unreadableForm();
+  return boundary;
 }
 
 /**
- * The delimiters of the multipart body `bytes` with the Content-Type `contentType`, counted as
- * far as `most`: each line that starts with "--" and the boundary. Without a boundary none are
- * counted, and reading the body fails as it would.
+ * The delimiters of a multipart body with `boundary`, counted as far as `most`: the body's start
+ * if it starts with "--" and the boundary, and each line that does. A delimiter after other bytes
+ * on the body's first line is not counted, so a body may have one part more than counted.
  */
-function delimiters(bytes: Uint8Array, contentType: string, most: number): number {
-  const name = boundaryOf(contentType);
-  if (name === undefined) return 0;
+function delimiters(bytes: Uint8Array, boundary: string, most: number): number {
   const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const line = Buffer.from(`\r\n--${name}`);
+  const line = Buffer.from(`\r\n--${boundary}`);
   let count = body.subarray(0, line.length - 2).equals(line.subarray(2)) ? 1 : 0;
   for (let at = body.indexOf(line); at !== -1 && count <= most; at = body.indexOf(line, at + 1)) {
     count += 1;
@@ -165,8 +167,9 @@ async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
 ): Promise<Map<string, Uint8Array>> {
+  const boundary = boundaryOf(contentType);
   // one delimiter before each part and one after the last
-  if (delimiters(bytes, contentType, MOST_PARTS + 1) > MOST_PARTS + 1) {
+  if (delimiters(bytes, boundary, MOST_PARTS + 1) > MOST_PARTS + 1) {
     throw syntax(
       `The multipart body has more than ${String(MOST_PARTS)} parts.`,
       "Send the request and one part for each data set without content.",
@@ -176,7 +179,10 @@ async function partsOf(
   try {
     form = await new Request("http://localhost/", {
       method: "POST",
-      headers: { "content-type": contentType },
+      // the boundary counted, quoted, and nothing else of the caller's header
+      headers: {
+        "content-type": `multipart/form-data; boundary="${boundary.replace(/["\\]/gu, "\\$&")}"`,
+      },
       body: bytes,
     }).formData();
   } catch {

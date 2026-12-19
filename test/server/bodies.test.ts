@@ -146,20 +146,32 @@ suite("the number of parts", () => {
     assert.equal(body.detail, "The multipart body has more than 51 parts.");
   });
 
-  test("counts the parts by the boundary the form reader takes, also behind a quoted parameter", async () => {
-    // a quoted value that holds "; boundary=A" is no parameter: the boundary is B
+  test("reads the parts by the boundary it counted, whatever else the header holds", async () => {
     const parts = Array.from(
       { length: 60 },
       (_, i) => `--B\r\ncontent-disposition: form-data; name="d${String(i)}"\r\n\r\nx\r\n`,
     );
-    const response = await fetch(new URL("/v1/render", running.server.url), {
-      method: "POST",
-      headers: { "content-type": 'multipart/form-data; foo="; boundary=A"; boundary=B' },
-      body: `${parts.join("")}--B--\r\n`,
-    });
-    const body = (await response.clone().json()) as { detail: string };
-    assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
+    const post = (contentType: string) =>
+      fetch(new URL("/v1/render", running.server.url), {
+        method: "POST",
+        headers: { "content-type": contentType },
+        body: `${parts.join("")}--B--\r\n`,
+      });
+    // a quoted value that holds "; boundary=A" is no parameter: the boundary is B, and counted
+    const quoted = await post('multipart/form-data; foo="; boundary=A"; boundary=B');
+    const body = (await quoted.clone().json()) as { detail: string };
+    assert.deepEqual(await problemOf(quoted), [400, "request-syntax"]);
     assert.equal(body.detail, "The multipart body has more than 51 parts.");
+    // the boundary is "B,x", which no line of this body has: no part is read at all
+    for (const contentType of [
+      "multipart/form-data; boundary=B,x",
+      "multipart/form-data; boundary=B, x",
+    ]) {
+      const comma = await post(contentType);
+      const detail = ((await comma.clone().json()) as { detail: string }).detail;
+      assert.deepEqual(await problemOf(comma), [400, "request-syntax"]);
+      assert.equal(detail, "The multipart body cannot be read.");
+    }
   });
 });
 
