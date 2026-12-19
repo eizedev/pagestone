@@ -8,7 +8,8 @@
 // same time, such as the command line beside the service. A folder is left behind when its process
 // no longer runs on this host; the host name in the folder's name keeps containers that share the
 // temporary folder from taking each other's. Containers that share both the folder and the host
-// name, but not their process ids, could still take each other's; give them distinct host names.
+// name could still take each other's, such as two whose servers are both process 1; give them
+// distinct host names.
 import { lstat, mkdtemp, readdir, rm } from "node:fs/promises";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +31,9 @@ export const folderStart = (kind: FolderKind, host = hostname()): string =>
  */
 const made = new Set<string>();
 
+/** How many folders are being made: one is on disk before its path is in `made`. */
+let making = 0;
+
 /** Whether the process `pid` runs: it may run as another user, which only denies the signal. */
 function runs(pid: number): boolean {
   try {
@@ -48,8 +52,9 @@ async function leftBehind(kind: FolderKind, parent: string, name: string): Promi
   const start = folderStart(kind);
   const pid = /^(\d+)-/.exec(name.slice(start.length))?.[1];
   if (!name.startsWith(start) || pid === undefined) return false;
-  if (made.has(join(parent, name))) return false;
-  if (Number(pid) !== process.pid && runs(Number(pid))) return false;
+  // this process's own: those it made or is making stay; another process's while it runs
+  const own = Number(pid) === process.pid;
+  if (own ? making > 0 || made.has(join(parent, name)) : runs(Number(pid))) return false;
   const stats = await lstat(join(parent, name));
   return stats.isDirectory() && (process.getuid === undefined || stats.uid === process.getuid());
 }
@@ -67,9 +72,14 @@ export async function removeLeftFolders(kind: FolderKind): Promise<void> {
 
 /** A fresh folder of `kind` for this process; mkdtemp makes it with mode 0700. */
 export async function createProcessFolder(kind: FolderKind): Promise<string> {
-  const path = await mkdtemp(join(tmpdir(), `${folderStart(kind)}${String(process.pid)}-`));
-  made.add(path);
-  return path;
+  making += 1;
+  try {
+    const path = await mkdtemp(join(tmpdir(), `${folderStart(kind)}${String(process.pid)}-`));
+    made.add(path);
+    return path;
+  } finally {
+    making -= 1;
+  }
 }
 
 /** Removes a folder; a file another process still holds is tried again a few times. */

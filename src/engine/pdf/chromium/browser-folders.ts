@@ -9,7 +9,7 @@
 // back, and the next browser's start removes it.
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { createProcessFolder } from "../../util/process-folders.ts";
+import { createProcessFolder, removeFolder } from "../../util/process-folders.ts";
 
 /** A browser's folder, with the folders Chromium and Playwright get. */
 export interface BrowserFolder {
@@ -34,7 +34,12 @@ export async function createBrowserFolder(): Promise<BrowserFolder> {
     artifacts: join(path, "artifacts"),
     temp: join(path, "temp"),
   };
-  await mkdir(folder.artifacts);
-  await mkdir(folder.temp);
+  try {
+    await mkdir(folder.artifacts);
+    await mkdir(folder.temp);
+  } catch (error) {
+    await removeFolder(path);
+    throw error;
+  }
   return folder;
 }
