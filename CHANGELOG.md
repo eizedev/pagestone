@@ -8,6 +8,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The operator's setting `render.namesInProblems` is off by default. With it on, a problem names
+  the columns and the data set it is about at the end of its message, such as
+  `Column "Umsatz", data set "sales".` Names only, never a value of the data. The names then also reach every
+  answer, a job's status and the command line's standard error, but not the server's own log
+  lines
+  ([#474](https://github.com/eizedev/pagestone/issues/474)).
 - Line and bar charts take a title per axis, `valueAxis.title` and `categoryAxis.title`, such as
   Downtime (min): the title names what an axis counts and its unit. The value axis's title stands
   level above it, the category axis's centred below its labels

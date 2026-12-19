@@ -66,7 +66,7 @@ export interface Routes extends Renderer {
 
 /** The render request of `message`'s body, within the operator's limit. */
 const sent = (message: IncomingMessage, routes: Routes): Promise<Sent> =>
-  readSent(message, routes.settings.requestBytes);
+  readSent(message, routes.settings);
 
 /** A signal that aborts when the caller goes away before the answer is written. */
 function goneSignal(response: ServerResponse): AbortSignal {

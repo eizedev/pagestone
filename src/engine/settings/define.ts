@@ -85,6 +85,14 @@ export const choice = (
 ): ChoiceSetting =>
   Object.freeze({ kind: "choice", key, variable: variableOf(key), default: value, values, docs });
 
+/** A yes-or-no setting `key`, explained at `docs`; `variable` null sets it only in the file. */
+export const flag = (
+  key: string,
+  value: boolean,
+  docs: string,
+  variable: string | null = variableOf(key),
+): Setting => Object.freeze({ kind: "boolean", key, variable, default: value, docs });
+
 /** The list `auth.<kind>` of the sign-in, set only in the file. */
 export const list = (kind: "tokens" | "issuers", docs: string): Setting =>
   Object.freeze({ kind, key: `auth.${kind}`, variable: null, default: null, docs });

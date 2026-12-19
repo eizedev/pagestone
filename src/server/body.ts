@@ -4,7 +4,14 @@
 // over the limit is refused unread; a body without one is counted as it arrives. Images stay
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
-import { parseRequest, type RenderRequest } from "../engine/index.ts";
+import {
+  namesSuffix,
+  parseRequest,
+  validateOptionsOf,
+  type RenderRequest,
+  type Settings,
+  type ValidateOptions,
+} from "../engine/index.ts";
 import { boundaryOf, checkParts, unreadableForm } from "./multipart.ts";
 import { HttpProblem } from "./problem.ts";
 
@@ -91,8 +98,8 @@ const notJson = () =>
   syntax("The request is not JSON in UTF-8.", "Check it with a JSON tool, such as jq.");
 
 /** The render request in `bytes`, parsed and checked against the schemas. */
-function parsedRequest(bytes: Uint8Array): RenderRequest {
-  const parsed = parseRequest(bytes);
+function parsedRequest(bytes: Uint8Array, options: ValidateOptions): RenderRequest {
+  const parsed = parseRequest(bytes, options);
   if ("request" in parsed) return parsed.request;
   if (parsed.code === "request-syntax") throw notJson();
   throw new HttpProblem(422, {
@@ -121,12 +128,14 @@ function formOf(contentType: string | undefined): Form {
 }
 
 /**
- * The parts of a multipart body, by name; a name given twice is refused. Their number and the
- * size of their headers are checked first (multipart.ts).
+ * The parts of a multipart body, by name; a name given twice is refused, and named as the
+ * options say: a part's name is a data set's. Their number and the size of their headers are
+ * checked first (multipart.ts).
  */
 async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
+  options: ValidateOptions,
 ): Promise<Map<string, Uint8Array>> {
   const boundary = boundaryOf(contentType);
   checkParts(bytes, boundary);
@@ -145,7 +154,10 @@ async function partsOf(
   }
   const parts = new Map<string, Uint8Array>();
   for (const [name, value] of form) {
-    if (parts.has(name)) throw syntax("A part is sent twice.", "Send each data set in one part.");
+    if (parts.has(name)) {
+      const named = namesSuffix(options.namesInProblems, [], name);
+      throw syntax(`A part is sent twice.${named}`, "Send each data set in one part.");
+    }
     // a part without a file name arrives as text, its bytes decoded as UTF-8 with a replacement
     // character for each that is not: refused, so no value is read with the wrong letters
     if (typeof value === "string" && value.includes("\uFFFD")) {
@@ -170,9 +182,10 @@ async function sentRequest(
   bytes: Uint8Array<ArrayBuffer>,
   form: Form,
   contentType: string,
+  options: ValidateOptions,
 ): Promise<Sent> {
-  if (form === "json") return { request: parsedRequest(bytes), contents: new Map() };
-  const parts = await partsOf(bytes, contentType);
+  if (form === "json") return { request: parsedRequest(bytes, options), contents: new Map() };
+  const parts = await partsOf(bytes, contentType, options);
   const request = parts.get("request");
   if (request === undefined) {
     throw syntax(
@@ -181,13 +194,16 @@ async function sentRequest(
     );
   }
   parts.delete("request");
-  return { request: parsedRequest(request), contents: parts };
+  return { request: parsedRequest(request, options), contents: parts };
 }
 
-/** The render request of `message`'s body: its type checked first, then read within `limit`. */
-export async function readSent(message: IncomingMessage, limit: number): Promise<Sent> {
+/**
+ * The render request of `message`'s body: its type checked first, then read within the setting
+ * limits.requestBytes, and checked as render.namesInProblems says.
+ */
+export async function readSent(message: IncomingMessage, settings: Settings): Promise<Sent> {
   const contentType = message.headers["content-type"] ?? "";
   const form = formOf(contentType);
-  const bytes = await readBody(message, limit);
-  return sentRequest(bytes, form, contentType);
+  const bytes = await readBody(message, settings.requestBytes);
+  return sentRequest(bytes, form, contentType, validateOptionsOf(settings));
 }

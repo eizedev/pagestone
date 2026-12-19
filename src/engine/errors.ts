@@ -40,7 +40,8 @@ export interface EngineProblem {
   readonly docs?: string;
   /**
    * For `block-view`: every issue pivotkit found in the view, as its code and its place in the
-   * request. pivotkit's messages are left out: they name columns of the data.
+   * request. pivotkit's messages are left out: they name columns of the data, which only the
+   * message names with render.namesInProblems (problem-names.ts).
    */
   readonly issues?: readonly ViewIssue[];
   /** For `job-timeout`: the step that was running when the time ran out. */

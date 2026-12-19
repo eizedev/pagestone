@@ -26,6 +26,8 @@ export { validateReport, validateRequest, validateTokens } from "./schema/valida
 export { unreadableText, type Envelope } from "./schema/text-scan.ts";
 export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
 export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
+export type { ValidateOptions } from "./schema/data-checks.ts";
+export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
@@ -174,6 +176,7 @@ export {
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
+  validateOptionsOf,
   SETTINGS,
   settingsWith,
   type DocsSettings,

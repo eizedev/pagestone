@@ -491,6 +491,11 @@
           "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
           "enum": ["critical", "warning"],
           "default": "critical"
+        },
+        "namesInProblems": {
+          "type": "boolean",
+          "description": "The setting render.namesInProblems; the environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over it.",
+          "default": false
         }
       }
     }

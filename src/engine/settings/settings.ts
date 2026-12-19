@@ -26,11 +26,21 @@ import { REQUEST_BYTES } from "../data/sets.ts";
 import { JOB_LIMITS } from "../job.ts";
 import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
+import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
-import { RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
+import { NAMES_DOCS, RENDER_DEFAULTS, RENDER_DOCS, type RenderSettings } from "./render.ts";
 import type { IssuerEntry } from "../auth/issuers.ts";
 import type { TokenEntry } from "../auth/tokens.ts";
-import { choice, list, names, PORT_BOUND, setting, TIMEOUT_BOUND, variableOf } from "./define.ts";
+import {
+  choice,
+  flag,
+  list,
+  names,
+  PORT_BOUND,
+  setting,
+  TIMEOUT_BOUND,
+  variableOf,
+} from "./define.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -168,13 +178,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     default: SERVER_DEFAULTS.host,
     docs: SERVER_DOCS,
   }),
-  Object.freeze({
-    kind: "boolean",
-    key: "server.allowUnauthenticated",
-    variable: variableOf("server.allowUnauthenticated"),
-    default: SERVER_DEFAULTS.allowUnauthenticated,
-    docs: SERVER_DOCS,
-  }),
+  flag("server.allowUnauthenticated", SERVER_DEFAULTS.allowUnauthenticated, SERVER_DOCS),
   Object.freeze({
     kind: "url",
     key: "server.publicUrl",
@@ -211,24 +215,13 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("log.address", LOG_ADDRESS, LOG_DEFAULTS.address, LOG_DOCS),
   choice("docs.serve", DOCS_SERVE, DOCS_DEFAULTS.serve, "reference/rest-api.md#the-docs"),
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
-  Object.freeze({
-    kind: "boolean",
-    key: "webhooks.enabled",
-    variable: variableOf("webhooks.enabled"),
-    default: WEBHOOK_DEFAULTS.enabled,
-    docs: WEBHOOK_DOCS,
-  }),
+  flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
+  flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
   names("webhooks.keyFiles", "path", MAX_KEY_FILES),
   names("webhooks.allowedHosts", "host", MAX_ALLOWED_HOSTS),
   list("tokens", "reference/tokens.md"),
   list("issuers", "reference/tokens.md#openid-connect"),
-  Object.freeze({
-    kind: "boolean",
-    key: "auth.allowInsecureIssuers",
-    variable: null,
-    default: false,
-    docs: "reference/tokens.md#a-test-issuer",
-  }),
+  flag("auth.allowInsecureIssuers", false, "reference/tokens.md#a-test-issuer", null),
 ]);
 
 /** Values by key, such as the checked settings of one source; a key left out takes its default. */
@@ -281,13 +274,19 @@ export function settingsWith(values: SettingValues = {}): Settings {
   });
 }
 
+/** The options of validateRequest that the settings fill: whether a problem names names. */
+export function validateOptionsOf(settings: Settings): ValidateOptions {
+  return { namesInProblems: settings.render.namesInProblems };
+}
+
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn"> {
+): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn" | "namesInProblems"> {
   return {
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
+    namesInProblems: settings.render.namesInProblems,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

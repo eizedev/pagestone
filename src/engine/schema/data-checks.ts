@@ -1,15 +1,25 @@
 // The checks of a request's data sets beyond its schema, which need the whole request: each data
 // set has a name of its own and declares each column once, and every data set a block names is in
-// the request. They run after the schema passed. A message names fields, never a value.
+// the request. They run after the schema passed. A message names fields, never a value; the data
+// set and the column only with the setting render.namesInProblems (problem-names.ts).
+import { namesSuffix } from "../problem-names.ts";
 import type { SchemaError } from "./errors.ts";
 import type { Block, ContentBlock, RenderRequest } from "./types.ts";
+
+/** How a request is checked: whether a problem names its data set and column, as renderPdf's does. */
+export interface ValidateOptions {
+  readonly namesInProblems?: boolean;
+}
+
+/** The names an error is about, as the end of its message, when the options let it name them. */
+type Named = (columns: readonly string[], dataSet: string) => string;
 
 function error(path: string, code: string, message: string, hint: string): SchemaError {
   return { path, schemaPath: "", code, message, hint };
 }
 
 /** The data sets' names and columns, each once. */
-function duplicates(request: RenderRequest): SchemaError[] {
+function duplicates(request: RenderRequest, named: Named): SchemaError[] {
   const errors: SchemaError[] = [];
   const names = new Set<string>();
   request.data?.forEach(({ name, types }, index) => {
@@ -19,7 +29,7 @@ function duplicates(request: RenderRequest): SchemaError[] {
         error(
           `${at}/name`,
           "duplicateName",
-          "Is the name of an earlier data set.",
+          `Is the name of an earlier data set.${named([], name)}`,
           "Give each data set a name of its own.",
         ),
       );
@@ -32,7 +42,7 @@ function duplicates(request: RenderRequest): SchemaError[] {
           error(
             `${at}/types/${String(position)}/column`,
             "duplicateColumn",
-            "Names a column an earlier entry names.",
+            `Names a column an earlier entry names.${named([column], name)}`,
             "Declare each column's type once.",
           ),
         );
@@ -60,7 +70,7 @@ function* blocksOf(request: RenderRequest): Generator<[Block | ContentBlock, str
 }
 
 /** One error per block that names a data set the request does not have. */
-function missing(request: RenderRequest): SchemaError[] {
+function missing(request: RenderRequest, named: Named): SchemaError[] {
   const names = new Set(request.data?.map(({ name }) => name));
   const errors: SchemaError[] = [];
   for (const [block, at] of blocksOf(request)) {
@@ -70,7 +80,7 @@ function missing(request: RenderRequest): SchemaError[] {
       error(
         `${at}/data`,
         "block-data-missing",
-        "Names a data set the request does not have.",
+        `Names a data set the request does not have.${named([], block.data)}`,
         "Add the data set to the request's data, or name one it has.",
       ),
     );
@@ -79,6 +89,7 @@ function missing(request: RenderRequest): SchemaError[] {
 }
 
 /** The errors of a request that passed its schema, beyond the schema, about its data sets. */
-export function dataErrors(request: RenderRequest): SchemaError[] {
-  return [...duplicates(request), ...missing(request)];
+export function dataErrors(request: RenderRequest, options: ValidateOptions = {}): SchemaError[] {
+  const named: Named = (columns, dataSet) => namesSuffix(options.namesInProblems, columns, dataSet);
+  return [...duplicates(request, named), ...missing(request, named)];
 }

@@ -544,7 +544,9 @@ prints like a [long table](#long-tables), its sums after the last line. Its cell
 
 A block that passed the schema can still fail when it is rendered. The error names the field of the
 block as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/columns/1/column`. It
-never repeats a value or a column name from the data, since both can be customer data.
+never repeats a value from the data, and by default no column name and no data set name, since all
+of them can be customer data. The operator's setting `render.namesInProblems` adds the names
+([names in problems](problems.md#names-in-problems)).
 
 Its code starts with `block-`; the [problems](problems.md#blocks-charts-text-and-diagrams) page
 lists each with what it means and what to do.
@@ -554,7 +556,8 @@ A block can also take the whole report over its print budget. The report then fa
 
 A `block-view` error names the first issue's place in the request, such as
 `/report/sections/0/blocks/2/view/filters/0`. It lists every issue with pivotkit's code and its
-place in the request in `issues`, without pivotkit's message, which names columns of the data. The
+place in the request in `issues`, without pivotkit's message, which names columns of the data;
+with `render.namesInProblems`, the message names the fields the issues are about. The
 [command line](cli.md#errors) prints each issue on a line of its own. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 

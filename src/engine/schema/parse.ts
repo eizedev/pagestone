@@ -3,6 +3,7 @@
 // request-syntax and request-invalid.
 import type { RenderRequest } from "./types.ts";
 import type { SchemaError } from "./errors.ts";
+import type { ValidateOptions } from "./data-checks.ts";
 import { unreadableText } from "./text-scan.ts";
 import { validateRequest } from "./validate.ts";
 
@@ -17,7 +18,7 @@ export type ParsedRequest =
  * the text near the error, which may be data. Check only bytes whose size is already bounded; their
  * depth and number of values are counted before they are parsed.
  */
-export function parseRequest(bytes: Uint8Array): ParsedRequest {
+export function parseRequest(bytes: Uint8Array, options: ValidateOptions = {}): ParsedRequest {
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
@@ -33,7 +34,7 @@ export function parseRequest(bytes: Uint8Array): ParsedRequest {
   } catch {
     return { code: "request-syntax" };
   }
-  const checked = validateRequest(document);
+  const checked = validateRequest(document, options);
   return checked.valid
     ? { request: checked.value }
     : { code: "request-invalid", errors: checked.errors };

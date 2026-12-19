@@ -4,6 +4,7 @@
 // operator's limits, so inline content counts against the same limits as an upload, and all of
 // them together against the request's (REQUEST_DATA_LIMITS). A data set never has its content
 // twice, and no content is left over without a data set: Pagestone never picks one silently.
+import { carryNames, nameColumns, nameDataSet } from "../problem-names.ts";
 import type { DataSet } from "../schema/types.ts";
 import { createCsvReader, type CsvOptions } from "./csv.ts";
 import { DataError } from "./errors.ts";
@@ -117,25 +118,28 @@ function checkDeclared(set: DataSet, table: Table, path: string): void {
   const columns = new Set(table.columns);
   set.types?.forEach(({ column }, index) => {
     if (columns.has(column)) return;
-    throw new DataError(
+    const error = new DataError(
       "option",
       "The data has no column of the name this entry declares a type for.",
       {},
       `${path}/types/${String(index)}`,
     );
+    throw nameColumns(error, column);
   });
 }
 
 /** Fails on an upload or a file for a name no data set of the request has. */
 function checkUploads(sets: readonly DataSet[], contents: ReadonlyMap<string, unknown>): void {
   const declared = new Set(sets.map(({ name }) => name));
-  if ([...contents.keys()].some((name) => !declared.has(name))) {
-    throw new DataError(
+  const stray = [...contents.keys()].find((name) => !declared.has(name));
+  if (stray !== undefined) {
+    const error = new DataError(
       "content",
       "An upload or a file came for a data set the request does not name.",
       {},
       "/data",
     );
+    throw nameDataSet(error, stray);
   }
 }
 
@@ -155,8 +159,8 @@ function checkTotalBytes(contents: readonly (Uint8Array | string)[], total: Requ
 /**
  * Reads the data sets of a request that passed validation into a table per name. A block finds
  * its data set with the map's `get` (BlockContext.data). Throws a DataError whose `path` names the
- * data set in the request, or "/data" for all of them; its message holds no value and no column
- * name from the data.
+ * data set in the request, or "/data" for all of them; its message holds no value from the data,
+ * and names a column only with render.namesInProblems (problem-names.ts).
  */
 export function readDataSets(
   sets: readonly DataSet[] = [],
@@ -187,7 +191,9 @@ export function readDataSets(
       table = readers[set.format].read(content, optionsOf(set, options.timeZone));
     } catch (error) {
       if (!(error instanceof DataError)) throw error;
-      throw new DataError(error.code, error.message, error.place, path);
+      const placed = new DataError(error.code, error.message, error.place, path);
+      carryNames(error, placed);
+      throw placed;
     }
     checkDeclared(set, table, path);
     cells += table.rows.length * table.columns.length;
