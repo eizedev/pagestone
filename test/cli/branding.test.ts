@@ -278,6 +278,13 @@ test("a logo file that is no PNG or JPEG, or cannot be read, stops the render be
   assert.match(refused.message, /more than 10485760 bytes/);
 });
 
+test("validate reads the logo as render does and refuses the same file", async () => {
+  const env = { PAGESTONE_BRANDING_LOGO: join(work.dir, "logo.svg") };
+  const result = await pagestone(["validate", "request.json", "--json"], { cwd: work.dir, env });
+  assert.equal(result.code, EXIT_CODES.usage, result.stderr);
+  assert.equal((problem(result.stderr) as { code: string }).code, "branding-invalid");
+});
+
 test("the command line and the server read the same logo file to the same result", async () => {
   const args = ["render", "missing.json", "--json", "-o", join(work.dir, "x.pdf")];
   const files = ["logo.svg", "no-logo.png", ".", "large.png"].map((name) => join(work.dir, name));

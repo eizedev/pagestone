@@ -3,10 +3,12 @@
 // settings.ts puts them into the table of every setting; brandingOf makes the branding the
 // interfaces show from the checked values.
 import {
+  BRANDING_LENGTHS,
   BRANDING_LIMITS,
   BrandingError,
   checkBrandingValue,
   DEFAULT_BRANDING,
+  FOLLOW_NAME,
   resolveBranding,
   SWITCHABLE,
   type Branding,
@@ -40,18 +42,6 @@ const ROWS: Readonly<Record<BrandingSetting, { allowed: string; unset?: string }
   },
 };
 
-/** The most characters of each setting, for the schema. */
-const LENGTHS: Readonly<Record<BrandingSetting, number>> = {
-  name: BRANDING_LIMITS.name,
-  docsUrl: BRANDING_LIMITS.address,
-  schemaBaseUrl: BRANDING_LIMITS.address,
-  icon: BRANDING_LIMITS.address,
-  logo: BRANDING_LIMITS.address,
-  support: BRANDING_LIMITS.line,
-  pdfProducer: BRANDING_LIMITS.name,
-  webhookUserAgent: BRANDING_LIMITS.line,
-};
-
 /** The value of `setting` as it is used, or the message of the BrandingError that refuses it. */
 function checked(setting: BrandingSetting, value: string): { value: string } | { wrong: string } {
   try {
@@ -66,9 +56,8 @@ function checked(setting: BrandingSetting, value: string): { value: string } | {
 export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
   keysOf(ROWS).map((name) => {
     const key = `branding.${name}`;
-    const literal = DEFAULT_BRANDING[name];
     // the producer and the User-Agent follow the name: their default is no value of their own
-    const own = name === "pdfProducer" || name === "webhookUserAgent" ? null : literal;
+    const own = FOLLOW_NAME.includes(name) ? null : DEFAULT_BRANDING[name];
     return Object.freeze({
       kind: "line",
       key,
@@ -76,7 +65,7 @@ export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
       default: own,
       unset: ROWS[name].unset ?? "none",
       allowed: ROWS[name].allowed,
-      maxLength: LENGTHS[name],
+      maxLength: BRANDING_LENGTHS[name],
       off: (SWITCHABLE as readonly string[]).includes(name),
       docs: DOCS,
       check: (value: string) => checked(name, value),
@@ -84,7 +73,7 @@ export const BRANDING_SETTINGS: readonly LineSetting[] = Object.freeze(
   }),
 );
 
-/** The environment variable of each setting. The value `none` switches a setting off where it can be. */
+/** The variable of each setting. The value `none` switches a setting off where it can be. */
 export const BRANDING_VARIABLES: Readonly<Record<BrandingSetting, string>> = Object.freeze(
   Object.fromEntries(keysOf(ROWS).map((name) => [name, variableOf(`branding.${name}`)])) as Record<
     BrandingSetting,
@@ -97,11 +86,11 @@ export const BRANDING_VARIABLES: Readonly<Record<BrandingSetting, string>> = Obj
  * setting off, a key without a value takes its default. Checked values pass resolveBranding.
  */
 export function brandingOf(all: Readonly<Record<string, SettingValue | undefined>>): Branding {
-  const given = Object.fromEntries(
-    keysOf(ROWS).flatMap((name) => {
-      const value = all[`branding.${name}`];
-      return value === undefined ? [] : [[name, value]];
-    }),
-  );
+  const given: Record<string, string | null> = {};
+  for (const name of keysOf(ROWS)) {
+    const value = all[`branding.${name}`];
+    // a checked line is text, or null where it is switched off
+    if (typeof value === "string" || value === null) given[name] = value;
+  }
   return resolveBranding(given);
 }

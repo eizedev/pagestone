@@ -62,8 +62,10 @@ async function checkNow(
   const checked = checkRequest(request, settings);
   if ("problem" in checked) return checked;
   try {
+    // the logo as a render has it: a file it refuses fails here too, and a cover counts it
+    const logo = await readLogo(branding, settings);
     const options = { ...renderOptionsOf(settings), contents: new Map(), signal, branding };
-    const warnings = await checkRender(checked.value, options);
+    const warnings = await checkRender(checked.value, { ...options, ...(logo && { logo }) });
     return { value: warnings.length === 0 ? { valid: true } : { valid: true, warnings } };
   } catch (error) {
     return { problem: toolProblem(error, branding) };

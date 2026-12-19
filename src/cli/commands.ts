@@ -171,9 +171,12 @@ export async function validate(
   { branding, settings }: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const files = dataFiles(flags);
+  // the logo render reads, before the request as there: a file render refuses fails here too,
+  // and a cover counts it against the budget
+  const logo = await readLogo(branding, settings);
   const parsed = await readRequest(request, io, settings);
   const contents = await readData(files, await rootOf(request, flags), settings);
-  const options = { ...optionsOf(settings, flags), contents, branding };
+  const options = { ...optionsOf(settings, flags), contents, branding, ...(logo && { logo }) };
   const warnings = await checkRender(parsed, options);
   if (warnings.length > 0) flags.onWarnings(warnings);
   io.stdout.write(`${shownAs(request)} is a valid render request.\n`);

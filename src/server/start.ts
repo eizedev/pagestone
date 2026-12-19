@@ -2,27 +2,27 @@
 // names, then the PAGESTONE_ variables), its branding among them, and the logo the branding names,
 // and does not start on a wrong one. It refuses an address beyond loopback without sign-in
 // (auth.tokens, auth.ts), unless the operator set server.allowUnauthenticated, and then warns that
-// it runs open; it warns of each configured token that has expired too. It listens first, so /healthz answers at once, then starts the
-// browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that
-// passed its check. A browser that does not start ends the server. With webhooks on, it does not
-// start without signing keys it can read, nor without sign-in beyond loopback while they may reach
-// any host (webhooks/start.ts), nor while its browser may print without its syscall filter
-// (sandbox.ts). Stopping (stop.ts) lets the renders that run finish, ends the
-// webhooks' deliveries, stops the jobs and removes their PDFs, then closes the browser. It serves
-// the docs of the image under /docs/ while the operator wants them (docs.ts). How long it waits
-// for a request, and how many connections it holds: connections.ts. From the moment its settings
-// are read, everything it says goes through its log (log.ts): the problems of a wrong setting come
-// first, before there is a log, as plain lines.
+// it runs open; it warns of each configured token that has expired too. It listens first, so
+// /healthz answers at once, then starts the browser, installed first with browser.autoInstall
+// (browser.ts); /readyz says ready once that passed its check. A browser that does not start ends
+// the server. With webhooks on, it does not start without signing keys it can read, nor without
+// sign-in beyond loopback while they may reach any host (webhooks/start.ts), nor while its browser
+// may print without its syscall filter (sandbox.ts). Stopping (stop.ts) lets the renders that run
+// finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
+// browser. It serves the docs of the image under /docs/ while the operator wants them (docs.ts).
+// How long it waits for a request, and how many connections it holds: connections.ts. From the
+// moment its settings are read, everything it says goes through its log (log.ts): the problems of
+// a wrong setting come first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import {
   bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   chromiumOptionsOf,
-  DEFAULT_BRANDING,
   createChromiumEngine,
   readBrandingLogo,
   readSettings,
+  renamed,
   type ChromiumEngine,
   type Picture,
   type Settings,
@@ -207,8 +207,8 @@ async function docsOf(
   options: StartOptions,
   settings: Settings,
 ): Promise<Pick<Configured, "docs" | "docsState">> {
-  const renamed = settings.branding.name !== DEFAULT_BRANDING.name;
-  if (!docsWanted(settings.docs, renamed)) return { docs: undefined, docsState: "off" };
+  if (!docsWanted(settings.docs, renamed(settings.branding)))
+    return { docs: undefined, docsState: "off" };
   const docs = await readDocsSite(options.docsDir ?? DOCS_DIR);
   return { docs, docsState: docs === undefined ? "none" : "served" };
 }

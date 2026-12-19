@@ -28,6 +28,7 @@ import {
   FAIL_ON,
   packageVersion,
   readSettings,
+  renamed,
   settingsSkippingProblems,
   type Branding,
   type Settings,
@@ -183,7 +184,8 @@ async function versionLevelLine(env: NodeJS.ProcessEnv): Promise<string> {
 
 /**
  * The display name and the branding a command shows. Until the command reads its settings, they
- * come from PAGESTONE_CONFIG and the variables, a wrong value at its default; then from its settings.
+ * come from PAGESTONE_CONFIG and the variables, a wrong value at its default; then from its
+ * settings.
  */
 interface Shown {
   name: string;
@@ -192,11 +194,13 @@ interface Shown {
 
 /** What `branding` shows: its name, unless PAGESTONE_CLI_NAME names the command line itself. */
 function shownOf(env: NodeJS.ProcessEnv, branding: Branding): Shown {
-  const renamed = branding.name !== DEFAULT_BRANDING.name;
-  return { name: displayName(env, renamed ? branding.name : undefined), branding };
+  return { name: displayName(env, renamed(branding) ? branding.name : undefined), branding };
 }
 
-/** The settings of a command, from --config `file` or PAGESTONE_CONFIG, whose branding `shown` then shows. */
+/**
+ * The settings of a command, from --config `file` or PAGESTONE_CONFIG, whose branding `shown`
+ * then shows.
+ */
 async function commandSettings(
   file: string | undefined,
   env: NodeJS.ProcessEnv,

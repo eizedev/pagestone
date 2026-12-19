@@ -104,8 +104,8 @@ suite("a branding value its rules refuse", () => {
     ]);
     assert.deepEqual(linesOf(file), [
       "config.json, branding.support: The branding setting support holds a control or formatting character.",
-      "config.json, branding.name: null is not text.",
-      "config.json, branding.logo: 3 is not text or null.",
+      "config.json, branding.name: The value is not text.",
+      "config.json, branding.logo: The value is not text or null.",
       "config.json, branding.icon: The branding setting icon is empty.",
     ]);
   });

@@ -9,6 +9,7 @@ export {
   COMMAND,
   DEFAULT_BRANDING,
   docsLink,
+  renamed,
   resolveBranding,
   type Branding,
   type BrandingSetting,

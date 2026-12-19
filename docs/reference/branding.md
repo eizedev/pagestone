@@ -38,15 +38,16 @@ outside ASCII are left out. A name with no ASCII character left gives the `User-
 `report-engine`. `icon` is checked like every setting, but nothing shows it yet.
 
 The [REST server](rest-api.md#starting-the-server) reads the logo's file once when it starts, and
-`render` reads it before the request, whether the request has a cover or not. Both read it the same
-way and refuse the same files with the code `branding-invalid`:
+`render` and `validate` read it before the request, whether the request has a cover or not. A
+relative path is read from the working folder of the command or the server. Each reads it the same
+way and refuses the same files with the code `branding-invalid`:
 
 - a file that cannot be read as a regular file
 - a file that is no PNG or JPEG
 - a file that is larger or has more pixels than an [image](blocks.md#image) may have
 
-The server then does not start, with exit code 2. `render` stops with exit code 3 for a file it
-cannot read, and with exit code 2 for the others. The limits are the ones the renders use: the
+The server then does not start, with exit code 2. `render` and `validate` stop with exit code 3
+for a file they cannot read, and with exit code 2 for the others. The limits are the ones the renders use: the
 defaults, or what `limits.block.imageBytes` and `limits.block.imagePixels` set
 ([configuration](configuration.md#the-limits-of-a-render)).
 Each cover that shows the logo counts it against the [print budget](../concepts/limits.md) once
@@ -63,8 +64,8 @@ more: one image, with its pixels and its bytes.
   a query, a fragment, a user name or a password. Pages are found below them, such as
   `reference/cli/` below `docsUrl`.
 - `webhookUserAgent` is visible ASCII, as a header value is.
-- `none` switches off `docsUrl`, `icon`, `logo` and `support`, and so does `null` in the file. For
-  any other setting `none` is a value.
+- `none`, in lower case, switches off `docsUrl`, `icon`, `logo` and `support`, and so does `null`
+  in the file. For any other setting `none` is a value; leave it out for its default.
 
 A value that breaks a rule is a wrong setting, as any other: the server does not start, and a
 command that reads the settings stops with `settings-invalid` and exit code 2

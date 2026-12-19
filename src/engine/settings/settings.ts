@@ -208,8 +208,8 @@ const DEFAULTS: SettingValues = Object.freeze(
 
 /**
  * The settings as the server uses them: the checked values, the defaults in place of the rest,
- * except the block limits and the locale, which hold only what was set. It checks nothing: give it only values
- * that resolveSettings (check.ts) has checked.
+ * except the block limits and the locale, which hold only what was set. It checks nothing: give it
+ * only values that resolveSettings (check.ts) has checked.
  */
 export function settingsWith(values: SettingValues = {}): Settings {
   const all = { ...DEFAULTS, ...values };

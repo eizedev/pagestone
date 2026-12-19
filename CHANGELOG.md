@@ -78,10 +78,12 @@ All notable changes to Pagestone are listed here. The format follows
   `locale.numbers`, `locale.dates` and `locale.timeZone`. Each branding setting keeps its
   variable, such as `PAGESTONE_BRANDING_NAME`; the locale's are new, such as
   `PAGESTONE_LOCALE_TAG`. A wrong value is a `settings-invalid` problem that names the variable or
-  the file's key, before the server starts and before the command line renders; `branding-invalid`
-  remains for a logo file that cannot be used. In the file, `null` switches off what `none` does in
-  a variable. The locale applies to every render on the command line, the REST server and the MCP
-  server, after the request's own; code that calls `renderPdf` passes it as `locale`
+  the file's key, before the server starts and before the command line renders. `branding-invalid`
+  remains for a logo file that cannot be used, which `validate` now reads too. A variable under
+  `PAGESTONE_BRANDING_` that names no setting is a problem. In the file, `null` switches off what
+  `none` does in a variable. The locale applies to every render on the command line, the REST
+  server and the MCP server, after the request's own; code that calls `renderPdf` passes it as
+  `locale`
   ([#237](https://github.com/eizedev/pagestone/issues/237)).
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.

@@ -9,8 +9,9 @@ export { COMMAND } from "../engine/index.ts";
 /**
  * The display name: `PAGESTONE_CLI_NAME` without its control characters and cut to the length
  * of a branding name, else the setting `branding.name` where it gives a name of its own
- * (`brandingName`, checked with the settings), else `pagestone`. The variable of the command line wins over the name of every
- * interface, so an operator can give the command line a name of its own.
+ * (`brandingName`, checked with the settings), else `pagestone`. The variable of the command line
+ * wins over the name of every interface, so an operator can give the command line a name of its
+ * own.
  */
 export function displayName(env: NodeJS.ProcessEnv, brandingName?: string): string {
   const given = (env.PAGESTONE_CLI_NAME ?? "").replace(UNPRINTABLE, "").trim();

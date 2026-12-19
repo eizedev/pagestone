@@ -105,7 +105,7 @@ function line(setting: BrandingSetting, value: string, limit: number): string {
 
 /** A base address, as links and `$id` values are built on it (util/base-address.ts). */
 function base(setting: BrandingSetting, value: string): string {
-  const url = baseAddress(line(setting, value, BRANDING_LIMITS.address));
+  const url = baseAddress(line(setting, value, BRANDING_LENGTHS[setting]));
   if (url === undefined) throw new BrandingError(setting, BASE_ADDRESS_RULE);
   return url.href;
 }
@@ -126,20 +126,42 @@ function asciiOf(name: string): string {
   return ascii === "" ? "report-engine" : ascii;
 }
 
+/** The most characters of each setting: its kind of text in BRANDING_LIMITS. */
+export const BRANDING_LENGTHS: Readonly<Record<BrandingSetting, number>> = Object.freeze({
+  name: BRANDING_LIMITS.name,
+  docsUrl: BRANDING_LIMITS.address,
+  schemaBaseUrl: BRANDING_LIMITS.address,
+  icon: BRANDING_LIMITS.address,
+  logo: BRANDING_LIMITS.address,
+  support: BRANDING_LIMITS.line,
+  pdfProducer: BRANDING_LIMITS.name,
+  webhookUserAgent: BRANDING_LIMITS.line,
+});
+
+/** The settings whose default follows the name: setting the name alone renames them too. */
+export const FOLLOW_NAME: readonly BrandingSetting[] = Object.freeze([
+  "pdfProducer",
+  "webhookUserAgent",
+]);
+
+/** A line of its setting's length, or a BrandingError. */
+const plain = (setting: BrandingSetting) => (value: string) =>
+  line(setting, value, BRANDING_LENGTHS[setting]);
+
 /** The rule of each setting: the value as it is used, or a BrandingError. */
 const RULES: Readonly<Record<BrandingSetting, (value: string) => string>> = {
-  name: (value) => line("name", value, BRANDING_LIMITS.name),
+  name: plain("name"),
   docsUrl: (value) => base("docsUrl", value),
   schemaBaseUrl: (value) => base("schemaBaseUrl", value),
-  icon: (value) => line("icon", value, BRANDING_LIMITS.address),
-  logo: (value) => line("logo", value, BRANDING_LIMITS.address),
-  support: (value) => line("support", value, BRANDING_LIMITS.line),
-  pdfProducer: (value) => line("pdfProducer", value, BRANDING_LIMITS.name),
+  icon: plain("icon"),
+  logo: plain("logo"),
+  support: plain("support"),
+  pdfProducer: plain("pdfProducer"),
   webhookUserAgent: (value) => {
     if (!/^[\x20-\x7e]*$/.test(value)) {
       throw new BrandingError("webhookUserAgent", "must be visible ASCII, as a header value is.");
     }
-    return line("webhookUserAgent", value, BRANDING_LIMITS.line);
+    return plain("webhookUserAgent")(value);
   },
 };
 
@@ -178,6 +200,14 @@ export function resolveBranding(settings: BrandingSettings = {}): Branding {
     pdfProducer: checked("pdfProducer") ?? name,
     webhookUserAgent: checked("webhookUserAgent") ?? asciiOf(name),
   });
+}
+
+/**
+ * Whether `branding` gives a name other than Pagestone's: the command line then shows it, and the
+ * REST server's docs, which name Pagestone throughout, are off under docs.serve `auto`.
+ */
+export function renamed(branding: Pick<Branding, "name">): boolean {
+  return branding.name !== DEFAULT_BRANDING.name;
 }
 
 /** The link to a page of the docs, such as `concepts/printing/`, or undefined without docs links. */

@@ -142,6 +142,9 @@ test("serves no docs under a name the configuration file gives either", async ()
     writeFileSync(config, JSON.stringify({ branding: { name: "Acme Reports" } }));
     const named = await docsWith({ PAGESTONE_CONFIG: config });
     assert.deepEqual([named.status, named.line], [404, "off"]);
+    // the default name set on purpose is still Pagestone's: the docs stay
+    const own = await docsWith({ PAGESTONE_BRANDING_NAME: "Pagestone" });
+    assert.deepEqual([own.status, own.line], [200, "served"]);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

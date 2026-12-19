@@ -169,7 +169,7 @@ function checkedLine(
 ): { value: SettingValue } | { wrong: string } {
   if (setting.off && (given === "none" || (!fromText && given === null))) return { value: null };
   if (typeof given === "string") return setting.check(given);
-  return { wrong: `${shown(given)} is not text${setting.off ? " or null" : ""}.` };
+  return { wrong: `The value is not text${setting.off ? " or null" : ""}.` };
 }
 
 /** The value of a whole-number setting, or the problem. */
@@ -314,8 +314,8 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
  * The settings in the PAGESTONE_ variables of `env`. An empty variable counts as not set. A
  * variable under the prefix of a group of settings (VARIABLE_PREFIXES) that names no setting is a
  * problem, so a typo does not leave a setting at its default unnoticed, and so is a variable of a
- * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. A yes or no is written `true` or `false`, and `none` switches off a line of text that
- * can be.
+ * group set only in the file (FILE_ONLY_PREFIXES), such as the API tokens. A yes or no is written
+ * `true` or `false`, and `none` switches off a line of text that can be.
  */
 export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
   const prefixes = Object.values(VARIABLE_PREFIXES);

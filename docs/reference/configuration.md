@@ -359,6 +359,7 @@ The command line reports the same problems as the error
   `PAGESTONE_AUTH_`: the tokens are set only in the file. Other `PAGESTONE_` variables, such as
   `PAGESTONE_CLI_NAME`, are not checked here.
 - A problem quotes at most 40 characters of a wrong value and 80 of a name, without control
-  characters.
+  characters. The problems of the branding, the locale and `server.publicUrl` quote nothing of the
+  value.
 
 What the check lets through, the engine accepts, so a render never fails for a wrong setting.
