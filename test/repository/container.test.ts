@@ -120,3 +120,56 @@ test("the image builds its docs with the commit of the shared design the docs si
   assert.ok(image !== undefined && site !== undefined);
   assert.equal(image, site);
 });
+
+test("Playwright's full Chromium, the helper's source, is the headless shell's build", () => {
+  // the image takes the setuid helper from it; helper and browser speak the protocol of one build
+  const { browsers } = JSON.parse(read("node_modules/playwright-core/browsers.json")) as {
+    browsers: { name: string; revision: string }[];
+  };
+  const revision = (name: string) => browsers.find((browser) => browser.name === name)?.revision;
+  assert.ok(revision("chromium-headless-shell"));
+  assert.equal(revision("chromium"), revision("chromium-headless-shell"));
+  // the helper's SHA-256 in docker/Dockerfile holds for one build: a new one needs new values,
+  // which the image check prints ("Helper on ...")
+  const pinned = /pinned here for build (\d+) on each/.exec(read("docker/Dockerfile"))?.[1];
+  assert.equal(
+    pinned,
+    revision("chromium"),
+    "Playwright's Chromium is another build: pin its helper's SHA-256 in docker/Dockerfile",
+  );
+});
+
+test("the image brings the setuid helper of the same build, root's with 4755, and no other setuid file", () => {
+  const dockerfile = read("docker/Dockerfile");
+  assert.match(dockerfile, /cli\.js install chromium-headless-shell chromium \\$/m);
+  // the build step stops when the two builds differ
+  assert.match(dockerfile, /test "\$\{shell#chromium_headless_shell-\}" = "\$\{full#chromium-\}"/);
+  assert.match(dockerfile, /cp "\$helper" "\$program"\/chrome-sandbox/);
+  // root's helper is checked against a SHA-256 pinned for each architecture, and nothing else passes
+  assert.match(dockerfile, /^ARG HELPER_SHA256_X86_64=[0-9a-f]{64}$/m);
+  assert.match(dockerfile, /^ARG HELPER_SHA256_AARCH64=[0-9a-f]{64}$/m);
+  assert.match(dockerfile, /\*\) want=none ;;/);
+  assert.match(dockerfile, /echo "\$want {2}\$helper" \| sha256sum -c -/);
+  // the full Chromium does not stay in the image
+  assert.match(dockerfile, /rm -rf "\$full"/);
+  assert.match(dockerfile, /chown root:root "\$helper" && chmod 4755 "\$helper"/);
+  assert.match(
+    dockerfile,
+    /find \/ -xdev -type f -perm \/6000 ! -path "\$helper" -exec chmod ug-s \{\} \+/,
+  );
+  assert.match(dockerfile, /test "\$\(find \/ -xdev -type f -perm \/6000\)" = "\$helper"/);
+});
+
+test("the Compose file for a host without user namespaces lowers only what the helper needs", () => {
+  const setuid = read("docker/compose.setuid.yaml");
+  assert.match(setuid, /^\s+cap_add: \[SYS_ADMIN, SYS_CHROOT\]$/m);
+  assert.match(setuid, /^\s+security_opt: !reset \[\]$/m);
+  assert.match(setuid, /^\s+PAGESTONE_BROWSER_SANDBOX: setuid$/m);
+  // the server signs callers in: compose.yaml's open start is switched off
+  assert.match(setuid, /^\s+PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "false"$/m);
+  assert.match(setuid, /^\s+PAGESTONE_CONFIG: \/etc\/pagestone\/config\.json$/m);
+  // everything else stays as compose.yaml sets it, the dropped capabilities and the user too
+  for (const key of ["cap_drop", "user", "read_only", "privileged", "seccomp"]) {
+    assert.doesNotMatch(setuid, new RegExp(`^\\s+${key}:`, "m"), key);
+  }
+});

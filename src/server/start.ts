@@ -6,19 +6,20 @@
 // browser, installed first with browser.autoInstall (browser.ts); /readyz says ready once that
 // passed its check. A browser that does not start ends the server. With webhooks on, it does not
 // start without signing keys it can read, nor without sign-in beyond loopback while they may reach
-// any host (webhooks/start.ts). Stopping (stop.ts) lets the renders that run finish, ends the
+// any host (webhooks/start.ts), nor while its browser may print without its syscall filter
+// (sandbox.ts). Stopping (stop.ts) lets the renders that run finish, ends the
 // webhooks' deliveries, stops the jobs and removes their PDFs, then closes the browser. It serves
 // the docs of the image under /docs/ while the operator wants them (docs.ts). How long it waits
 // for a request, and how many connections it holds: connections.ts. From the moment its settings
 // are read, everything it says goes through its log (log.ts): the problems of a wrong setting come
 // first, before there is a log, as plain lines.
 import type { Server } from "node:http";
-import { isIP } from "node:net";
 import {
   bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   brandingFromEnvironment,
+  chromiumOptionsOf,
   createChromiumEngine,
   readBrandingLogo,
   readSettings,
@@ -56,7 +57,9 @@ import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
 import type { SigningKey } from "./webhooks/keys.ts";
 import type { SendMeans } from "./webhooks/send.ts";
-import { openWebhooksProblem, webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
+import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
+import { openSandboxWarning, warnUnseenProxy, warnWhileRunning } from "./sandbox.ts";
+import { openServer } from "./open.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
@@ -91,16 +94,6 @@ export interface RunningServer {
   readonly ready: Promise<void>;
   /** Stops taking requests, lets those that run finish, then closes the browser. */
   close(): Promise<void>;
-}
-
-/**
- * Whether `host` is reached only from this machine.
- * @internal exported for its test, which checks addresses a test machine cannot listen on.
- */
-export function isLoopback(host: string): boolean {
-  if (host.toLowerCase() === "localhost") return true;
-  if (isIP(host) === 4) return host.startsWith("127.");
-  return isIP(host) === 6 && /^(::1|::ffff:127\.[\d.]+)$/i.test(host);
 }
 
 /**
@@ -154,20 +147,22 @@ interface Configured {
   /** The keys that sign the webhooks; undefined while they are off. */
   readonly webhookKeys: readonly SigningKey[] | undefined;
   readonly webhookMeans: SendMeans | undefined;
+  /** The warning of a server open to anyone with its sandbox lowered, repeated while it runs. */
+  readonly openSetuid: string | undefined;
 }
 
 /**
  * The settings, log and branding to serve with, or the exit code 2 after writing why the server
- * does not start: a wrong setting, a wrong branding variable, an address it refuses, or webhooks
- * that anyone may send to any host.
+ * does not start: a wrong setting, a wrong branding variable, an address it refuses, webhooks
+ * that anyone may send to any host, or a lowered sandbox open to anyone.
  */
 async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
   const settings = settingsOrExit(await readSettings(options.env), options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
   // written at every level but off: an operator who sees nothing else must see why
-  const refuse = (msg: string, code?: string): typeof SETTINGS_EXIT_CODE => {
-    log.write("error", "error", `The server does not start: ${msg}`, { code }, true);
+  const refuse = (msg: string, code?: string, docs?: string): typeof SETTINGS_EXIT_CODE => {
+    log.write("error", "error", `The server does not start: ${msg}`, { code, docs }, true);
     return SETTINGS_EXIT_CODE;
   };
   const branded = await brandingOf(options.env, settings);
@@ -175,18 +170,11 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
   if (signIn !== undefined && "problem" in signIn)
     return refuse(signIn.problem, "settings-invalid");
-  const { host, allowUnauthenticated } = settings.server;
-  // without sign-in, beyond loopback: refused, or allowed with a warning
-  // (rest-api.md#running-without-sign-in)
-  const open = signIn === undefined && !isLoopback(host);
-  if (open && !allowUnauthenticated) {
-    return refuse(
-      `it has no sign-in, and ${host} may be reached from other machines. ` +
-        "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
-    );
-  }
-  const openWebhooks = openWebhooksProblem(settings, branded.branding, { open, host });
-  if (openWebhooks !== undefined) return refuse(openWebhooks);
+  const { host } = settings.server;
+  // without sign-in, beyond loopback: refused, or allowed with a warning (open.ts)
+  const opened = openServer(settings, branded.branding, signIn !== undefined);
+  const { open, reach, problem } = opened;
+  if (problem !== undefined) return refuse(problem, undefined, opened.docs);
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
     log.write(
       "warn",
@@ -212,7 +200,9 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   }
   const { webhookMeans } = options;
   const docs = await docsOf(options, settings);
-  return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };
+  warnUnseenProxy(log, settings, { signedIn: signIn !== undefined, reach });
+  const openSetuid = openSandboxWarning(settings, reach);
+  return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, openSetuid, ...docs };
 }
 
 /**
@@ -314,7 +304,7 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   // the server installs only the browser of its own Chromium engine; an engine given from
   // outside, such as a test's, brings its own
   const steps = options.browserSteps ?? (options.engine === undefined ? BROWSER_STEPS : undefined);
-  const own = options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const own = options.engine ?? createChromiumEngine(chromiumOptionsOf(settings));
   // requests wait behind the gate until the browser is prepared (browser.ts)
   const gate = steps === undefined ? undefined : gatedEngine(own);
   const engine = gate?.engine ?? own;
@@ -349,10 +339,11 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   config.signIn?.issuers?.start();
   const url = urlOf(server);
   log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
+  const stopAll = warnWhileRunning(config.openSetuid, log, settings.server.host, stop);
   const prepare =
     steps &&
     (() => prepareBrowser({ settings, log, env: options.env }, steps).finally(() => gate?.open()));
-  return { url, ...startBrowser(routes, ready, stop, prepare) };
+  return { url, ...startBrowser(routes, ready, stopAll, prepare) };
 }
 
 /** The fields of the line that says the server started, at `url` (operations.md#events). */
@@ -370,6 +361,8 @@ function startedFields(
     auth: authOf(settings.auth),
     docs: docsState,
     webhooks: settings.webhooks.enabled ? "on" : "off",
+    // the level browser.sandbox sets; the ready line names the layers the browser runs with
+    sandboxLevel: settings.browser.sandbox,
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,

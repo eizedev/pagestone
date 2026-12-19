@@ -12,7 +12,26 @@ All notable changes to Pagestone are listed here. The format follows
   the `setuid` helper, each with or without the seccomp-bpf filter of system calls. So a host
   whose kernel has no seccomp-bpf no longer loses the filter without a word.
   `install-browser --check` shows the layers on a line of its own, and the server's `ready` line
-  names them as `sandbox`, such as `namespaces+seccomp`. What Pagestone prints with is unchanged.
+  names them as `sandbox`, such as `namespaces+seccomp`.
+- The setting `browser.sandbox` (`PAGESTONE_BROWSER_SANDBOX`) says which layers the print browser
+  needs before Pagestone prints ([decision 0008](docs/decisions/0008-sandbox-levels.md)). `full`,
+  the default, refuses a browser read to lack user namespaces or the seccomp-bpf filter, with the
+  code `sandbox` and a message that names the setting. `setuid` prints with Chromium's `setuid`
+  helper and without the filter, on a host whose kernel offers neither, such as Linux 4.4 on some
+  NAS appliances; the server then warns (`sandbox_reduced`), and `render` and `mcp` write a
+  `Warning:` line. At `full`, layers that cannot be read warn too (`sandbox_unknown`). The
+  `started` line, `install-browser --check` and `--version` show the level, and `install-browser
+  --check` reads the settings, also with `--config`. A server at `setuid` without sign-in that
+  other machines may reach, beyond loopback or through a `server.publicUrl` or
+  `server.allowedHosts` beyond it, does not start, unless `server.allowUnauthenticatedSetuid`
+  allows it. It then repeats that in its log every hour (`open_setuid`). On loopback it warns that
+  a proxy on its machine is not detected (`setuid_without_sign_in`). The container image brings the
+  helper, checked against a pinned SHA-256 and root-owned with mode 4755. It is the image's only
+  file with a `setuid` or `setgid` bit, no file has a file capability, and
+  `docker/compose.setuid.yaml` runs it on such a host. The helper's failures in a container (under `no-new-privileges`, without `SYS_ADMIN` or
+  `SYS_CHROOT`) now give the code `sandbox` rather than `launch`, and the server's `error` line
+  links the code's entry as `docs`. The command line's `mcp` now takes `limits.browserStartMs` too
+  ([#503](https://github.com/eizedev/pagestone/issues/503)).
 - The print browser of an npm install downloads only with consent
   ([decision 0007](docs/decisions/0007-browser-consent.md)). When the build a version needs is
   missing, also after an update, `render` asks in a terminal, naming the size and the download

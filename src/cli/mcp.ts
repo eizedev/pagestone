@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import { serveStdio, StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import {
   checkRender,
+  chromiumOptionsOf,
   createChromiumEngine,
   packageVersion,
   renderOptionsOf,
@@ -28,6 +29,7 @@ import {
   type ToolProblem,
   type Validity,
 } from "../mcp/index.ts";
+import { warnTo } from "./browser.ts";
 import { readLogo, type Io } from "./commands.ts";
 import { EXIT_CODES, problemOf, usageError, type ExitCode } from "./problems.ts";
 
@@ -71,7 +73,11 @@ async function checkNow(
 /** The tools' service over stdio: checks, and renders into `folder`, one render at a time. */
 function stdioService(
   folder: string,
-  { branding, settings }: { branding: Branding; settings: Settings },
+  {
+    branding,
+    settings,
+    stderr,
+  }: { branding: Branding; settings: Settings; stderr: NodeJS.WritableStream },
 ): { service: McpService; close: () => Promise<void> } {
   let engine: ChromiumEngine | undefined;
   let turn: Promise<unknown> = Promise.resolve();
@@ -80,7 +86,7 @@ function stdioService(
     if ("problem" in checked) return checked;
     try {
       const logo = await readLogo(branding, settings);
-      engine ??= createChromiumEngine();
+      engine ??= createChromiumEngine(chromiumOptionsOf(settings, warnTo(stderr)));
       let warnings: readonly RenderWarning[] = [];
       const pdf = await renderPdf(checked.value, {
         ...renderOptionsOf(settings),
@@ -122,7 +128,7 @@ export async function serveMcp(
   shown: { branding: Branding; settings: Settings },
 ): Promise<ExitCode> {
   const folder = await outputFolder(output);
-  const { service, close } = stdioService(folder, shown);
+  const { service, close } = stdioService(folder, { ...shown, stderr: io.stderr });
   const input = Readable.from(io.stdin);
   const ended = new Promise((done) => input.once("close", done));
   // the SDK writes to a Writable; a test's stream need not be one

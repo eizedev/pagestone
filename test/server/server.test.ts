@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
-import { isLoopback, startServer } from "../../src/server/start.ts";
+import { isLoopback } from "../../src/server/open.ts";
+import { startServer } from "../../src/server/start.ts";
 import {
   FAKE_PDF,
   fakeEngine,

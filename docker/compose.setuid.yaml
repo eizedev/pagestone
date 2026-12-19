@@ -1,0 +1,27 @@
+# Runs the container image on a host whose kernel has no user namespaces and no seccomp, such as
+# Linux 4.4 on some NAS appliances: Chromium sandboxes its pages with the image's setuid helper,
+# without the seccomp-bpf filter of system calls. Use it only where Docker refuses compose.yaml's
+# seccomp profile, or `install-browser --check` fails with `sandbox` under compose.yaml alone. docs/getting-started/host.md#a-host-without-user-namespaces
+# says what it costs. It is laid over compose.yaml and changes only what the helper needs, from the
+# repository root (Docker Compose 2.24 or later, for !reset):
+#
+#   docker compose --file docker/compose.yaml --file docker/compose.setuid.yaml up --detach
+services:
+  pagestone:
+    # the helper moves each page into new PID and network namespaces and changes its root, with
+    # these two capabilities; only a setuid program gains them, and the helper is the image's only one
+    cap_add: [SYS_ADMIN, SYS_CHROOT]
+    # without no-new-privileges, which keeps a setuid program from gaining rights, and without
+    # compose.yaml's seccomp profile, which such a kernel cannot load; where the kernel has seccomp,
+    # Docker's default profile applies instead, with the calls SYS_ADMIN opens
+    security_opt: !reset []
+    environment:
+      # Pagestone prints with fewer layers of the sandbox only when the operator says so
+      PAGESTONE_BROWSER_SANDBOX: setuid
+      # such a server does not start without sign-in: the tokens' file replaces compose.yaml's
+      # open start (docs/getting-started/container.md#the-server-in-the-image)
+      PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "false"
+      PAGESTONE_CONFIG: /etc/pagestone/config.json
+    volumes:
+      # the folder of config.json with the tokens, readable by the user 10001
+      - ${PAGESTONE_CONFIG_DIR:?the folder of config.json with the tokens, relative to this file}:/etc/pagestone:ro

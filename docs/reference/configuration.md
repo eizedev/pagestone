@@ -132,6 +132,7 @@ Without sign-in, it refuses to start on an address beyond loopback unless
 | `server.port` | `PAGESTONE_SERVER_PORT` | 8080 | 1 to 65535 | [why](../reference/rest-api.md#where-it-listens) |
 | `server.host` | `PAGESTONE_SERVER_HOST` | `127.0.0.1` | an IP address or a host name | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowUnauthenticated` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` | `false` | `true` or `false` | [why](../reference/rest-api.md#running-without-sign-in) |
+| `server.allowUnauthenticatedSetuid` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID` | `false` | `true` or `false` | [why](../reference/rest-api.md#running-without-sign-in) |
 | `server.publicUrl` | `PAGESTONE_SERVER_PUBLIC_URL` | the Host a request names | an `http:` or `https:` address without a query | [why](../reference/rest-api.md#where-it-listens) |
 | `server.allowedHosts` | `PAGESTONE_SERVER_ALLOWED_HOSTS` | none | host names, in a variable separated by commas | [why](../reference/rest-api.md#host-and-origin) |
 | `server.startPage` | `PAGESTONE_SERVER_START_PAGE` | `on` | `on`, `off` | [why](../reference/mcp.md#the-start-page) |
@@ -240,11 +241,17 @@ yes in a terminal or runs `pagestone install-browser`
 ([the print browser](cli.md#the-print-browser)). The container image brings its browser and needs
 neither.
 
+`browser.sandbox` says how much of its sandbox the browser needs before it prints. `full`, the
+default, needs user namespaces and the seccomp-bpf filter of system calls. `setuid` also prints with
+the browser's `setuid` helper, without that filter, on a host whose kernel offers neither
+([the sandbox level](../concepts/printing.md#the-sandbox-level)).
+
 <!-- The print browser's table below is written by npm run settings. Do not edit it by hand. -->
 
 | Key | Environment variable | Default | Allowed | Reason |
 | --- | --- | --- | --- | --- |
 | `browser.autoInstall` | `PAGESTONE_BROWSER_AUTO_INSTALL` | `false` | `true` or `false` | [why](../reference/cli.md#the-print-browser) |
+| `browser.sandbox` | `PAGESTONE_BROWSER_SANDBOX` | `full` | `full`, `setuid` | [why](../concepts/printing.md#the-sandbox-level) |
 
 <!-- End of the written table. -->
 

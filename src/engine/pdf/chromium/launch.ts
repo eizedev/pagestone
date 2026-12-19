@@ -1,5 +1,6 @@
-// How Pagestone starts Chromium, and the check that refuses a browser that runs without its sandbox
-// or with one of its own background services on. Pagestone stays offline (decision 0002), so
+// How Pagestone starts Chromium, and the check that refuses a browser that runs without its sandbox,
+// with fewer layers of it than browser.sandbox allows (sandbox-level.ts), or with one of its own
+// background services on. Pagestone stays offline (decision 0002), so
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
 // first: it chooses the folder of the browser before Playwright reads it
 import { missingMessage, printBrowser } from "./browsers-folder.ts";
@@ -8,6 +9,8 @@ import { PdfEngineError } from "../pdf-engine.ts";
 import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
 import { browserEnvironment } from "./browser-environment.ts";
 import { createBrowserFolder } from "./browser-folders.ts";
+import { sandboxRefusal, type SandboxLevel } from "./sandbox-level.ts";
+import { sandboxLayers, type SandboxLayers } from "./sandbox-layers.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 /**
@@ -104,15 +107,22 @@ export type Launch = (profile: string, options: LaunchOptions) => Promise<Browse
 /** The folder of each browser startChromium started, for closeChromium. */
 const folders = new WeakMap<Browser, string>();
 
+/** The layers of the sandbox of each browser startChromium started, read at its start. */
+const layers = new WeakMap<Browser, SandboxLayers>();
+
+/** The layers of the sandbox `browser` was started with, or unknown for one startChromium did not start. */
+export const layersOf = (browser: Browser): SandboxLayers => layers.get(browser) ?? "unknown";
+
 /**
- * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
- * fails, and so does this, with `browser-missing` when the build is not installed. The browser
- * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes, and
- * once more by closeChromium.
+ * Starts Chromium and checks it, its sandbox against `level`. Playwright never downloads a missing
+ * browser at run time: it fails, and so does this, with `browser-missing` when the build is not
+ * installed. The browser gets a folder of its own (browser-folders.ts), removed when the browser
+ * closes or crashes, and once more by closeChromium.
  */
 export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
   timeoutMs = BROWSER_START_TIMEOUT_MS,
+  level: SandboxLevel = "full",
 ): Promise<Browser> {
   await removeLeftFolders("print-browser");
   const folder = await createBrowserFolder();
@@ -135,6 +145,7 @@ export async function startChromium(
     const browser = context.browser();
     if (browser === null) throw new Error("Playwright started no browser.");
     await checkBrowser(browser);
+    layers.set(browser, await checkLayers(browser, level));
     folders.set(browser, folder.path);
     return browser;
   } catch (error) {
@@ -157,12 +168,16 @@ export async function closeChromium(browser: Browser): Promise<void> {
 
 /**
  * A browser that did not start for want of its sandbox. Chromium on Linux logs "No usable
- * sandbox!" when it cannot create the user namespace its sandbox needs: the kernel has none, or a
- * container's seccomp profile or AppArmor keeps it out. Playwright replaces such a log, and two
- * other sandbox failures, with its own "Chromium sandboxing failed!"; Chromium's words are matched
- * too, for a launcher that passes the log on as it is.
+ * sandbox!" when it can neither create the user namespace its sandbox needs (the kernel has none,
+ * or a container's seccomp profile or AppArmor keeps it out) nor find its setuid helper.
+ * Playwright replaces such a log, and two other sandbox failures, with its own "Chromium
+ * sandboxing failed!"; Chromium's words are matched too, for a launcher that passes the log on as
+ * it is. The other three are the setuid helper's, measured in a container on a kernel without
+ * user namespaces: under no-new-privileges, without the capability SYS_ADMIN, and without
+ * SYS_CHROOT (getting-started/host.md#a-host-without-user-namespaces).
  */
-const NO_SANDBOX = /Chromium sandboxing failed!|No usable sandbox!/;
+const NO_SANDBOX =
+  /Chromium sandboxing failed!|No usable sandbox!|The setuid sandbox is not running as root|Failed to move to new namespace|Cannot chroot into \/proc\/ directory/;
 
 /**
  * The error of a browser that did not start. A browser that is not installed, and a missing
@@ -177,7 +192,7 @@ function launchError(error: unknown): PdfEngineError {
   if (error instanceof Error && NO_SANDBOX.test(error.message)) {
     return new PdfEngineError(
       "sandbox",
-      "Chromium could not set up its sandbox, most likely because the host does not let it create user namespaces. The kernel, a container's seccomp profile or AppArmor must allow them.",
+      "Chromium could not set up its sandbox. It needs user namespaces, which the kernel, a container's seccomp profile and AppArmor must allow, or, on a kernel without them, its setuid helper with the rights the container page names.",
       { cause: error },
     );
   }
@@ -198,6 +213,17 @@ export async function commandLine(browser: Browser): Promise<string[]> {
   } finally {
     await session.detach();
   }
+}
+
+/**
+ * The layers of `browser`'s sandbox, read from a renderer of its own, or a `sandbox` error when
+ * `level` does not allow them.
+ */
+async function checkLayers(browser: Browser, level: SandboxLevel): Promise<SandboxLayers> {
+  const read = await sandboxLayers(browser);
+  const refusal = sandboxRefusal(read, level);
+  if (refusal !== undefined) throw new PdfEngineError("sandbox", refusal);
+  return read;
 }
 
 /**
