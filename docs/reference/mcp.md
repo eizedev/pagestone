@@ -85,8 +85,8 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
 - **Cancelling.** A call whose client closes the connection stops its render, and its place comes
   free. So does `notifications/cancelled` for a call of the same caller from the same address.
   Without sessions, that names a caller only as well as its token does: clients that share a
-  token, or a server without sign-in, behind a proxy, can stop each other's calls. Give each
-  user a token of their own. A second call with the id of one that runs is stopped only by its
+  token can stop each other's calls. So can clients behind one proxy on a server
+  [without sign-in](rest-api.md#running-without-sign-in). Give each user a token of their own. A second call with the id of one that runs is stopped only by its
   connection.
 
 **`server.publicUrl` is needed** for any client that reaches the server by a name other than a

@@ -9,6 +9,7 @@ import {
   fakeEngine,
   freePort,
   invoice,
+  linesOf,
   postJson,
   problemOf,
   readExample,
@@ -173,17 +174,6 @@ suite("the start", () => {
     );
   });
 
-  test("refuses an address beyond loopback without sign-in, unless the operator allows it", async () => {
-    const [code, stderr] = await refused({ PAGESTONE_SERVER_HOST: "0.0.0.0" });
-    assert.equal(code, 2);
-    assert.match(stderr, /no sign-in/);
-    const open = await started({
-      PAGESTONE_SERVER_HOST: "0.0.0.0",
-      PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
-    });
-    await open.server.close();
-  });
-
   test("knows which addresses are loopback", () => {
     for (const host of ["127.0.0.1", "127.8.0.1", "::1", "localhost", "::ffff:127.0.0.1"]) {
       assert.ok(isLoopback(host), host);
@@ -200,6 +190,38 @@ suite("the start", () => {
     await first.server.close();
     assert.equal(code, 1);
     assert.match(stderr, /EADDRINUSE/);
+  });
+});
+
+suite("the start without sign-in", () => {
+  test("refuses an address beyond loopback without sign-in, unless the operator allows it", async () => {
+    const [code, stderr] = await refused({ PAGESTONE_SERVER_HOST: "0.0.0.0" });
+    assert.equal(code, 2);
+    assert.match(stderr, /no sign-in/);
+    const open = await started({
+      PAGESTONE_SERVER_HOST: "0.0.0.0",
+      PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
+      PAGESTONE_LOG_FORMAT: "json",
+      // the warning comes at every level but off
+      PAGESTONE_LOG_LEVEL: "error",
+    });
+    await open.server.close();
+    // allowed, it says so at the start, and the started line names no sign-in
+    const lines = linesOf(open);
+    const warning = lines.find(({ event }) => event === "no_sign_in");
+    assert.equal(warning?.level, "warn");
+    assert.equal(warning.host, "0.0.0.0");
+    assert.equal(lines.find(({ msg }) => msg === "started")?.auth, "none");
+  });
+
+  test("says nothing of sign-in on loopback", async () => {
+    const loopback = await started({ PAGESTONE_LOG_FORMAT: "json" });
+    await loopback.server.close();
+    assert.equal(
+      linesOf(loopback).find(({ event }) => event === "no_sign_in"),
+      undefined,
+    );
+    assert.equal(linesOf(loopback).find(({ msg }) => msg === "started")?.auth, "none");
   });
 });
 

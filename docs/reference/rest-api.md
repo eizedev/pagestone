@@ -67,12 +67,7 @@ needs a token, on loopback too, and `server.allowUnauthenticated` changes nothin
 
 **Without sign-in**, anyone who reaches the server can render with its time and memory. So it
 listens on loopback by default, and refuses to start on any other address unless
-`server.allowUnauthenticated` is `true`. Loopback is `localhost`, an address from `127.0.0.1`
-to `127.255.255.255` written in full, `::1` and `::ffff:127.0.0.1`; every other address or host
-name, `0.0.0.0` too, counts as beyond it. Set `server.allowUnauthenticated` only behind a proxy
-that signs callers in, or on a network only trusted callers reach. Even on loopback, every
-program on the same machine can send it requests and make it render; a web page open in a browser
-there cannot ([Host and Origin](#host-and-origin)).
+`server.allowUnauthenticated` is `true` ([running without sign-in](#running-without-sign-in)).
 
 **Behind a proxy**, set `server.publicUrl` to the address callers reach, such as
 `https://reports.example.com`, with the path the proxy serves the server under, if any. The server
@@ -82,6 +77,55 @@ names it in the links it returns, in its [start page](mcp.md#the-start-page), in
 `Location` and in the redirects of `/mcp` and of the docs. Its host passes the
 [Host check](#host-and-origin). The proxy must pass on the `Host` the caller sent, such as nginx
 with `proxy_set_header Host $host`, not its own name for the server.
+
+### Running without sign-in { #running-without-sign-in }
+
+The server runs without sign-in when the configuration sets neither `auth.tokens` nor
+`auth.issuers`. On loopback, its default address, that needs no further setting. Loopback is
+`localhost`, an address from `127.0.0.1` to `127.255.255.255` written in full, `::1` and
+`::ffff:127.0.0.1`. Every other address or host name, `0.0.0.0` too, counts as beyond it. There the
+server starts only when `server.allowUnauthenticated` is `true`, or in a container
+`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`. It then writes a `no_sign_in` line at `warn` at every
+start, and its `started` line says `auth` `none` ([events](operations.md#events)). Set
+`server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only trusted callers reach. Even on loopback,
+every program on the same machine can send the server requests and make it render. A web page
+open in a browser there cannot ([Host and Origin](#host-and-origin)).
+
+Without sign-in, the server knows callers only by their address, and a job only by its id:
+
+- **A job's id is its only secret.** Whoever has it can read the job's status, fetch its PDF and
+  cancel it until it expires. The id is 128 random bits. Treat a job's address, its webhook message
+  and the log lines that name it as you treat the PDF.
+- **All callers are one owner.** `jobs.maxPerOwner` and `jobs.maxLinkedPerOwner` count the jobs of
+  all callers together, and webhook deliveries take no turns between callers. One caller can use
+  these limits up, and the others get 429 until its jobs end.
+- **Turns go by address.** `limits.concurrency.waitPerCaller` counts per address. Behind a proxy,
+  every request comes from the proxy's address ([capacity](operations.md#capacity)).
+- **MCP clients can stop each other's calls.** `notifications/cancelled` stops a call with the
+  same id from the same address, and behind a proxy all clients share one address.
+- **Anyone can make the server send webhooks.** Whoever reaches it can have signed `POST`
+  requests sent to any public `https` address
+  ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)). A receiver cannot tell which caller asked for one.
+- **The proxy sets the limits per caller.** The server has no rate limit and no list of allowed
+  networks. Behind a proxy, rate limits and network limits belong to the proxy.
+
+With sign-in, the owner of jobs and calls is a static token, by its name, or the issuer and subject
+of an OpenID Connect access token. The table shows what that changes:
+
+| | Without sign-in | With sign-in (tokens or OpenID Connect) |
+| --- | --- | --- |
+| Render and validate | Anyone who reaches the server | A token with the scope `render` |
+| A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
+| A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
+| [Webhooks](webhooks.md) | Anyone, to any public `https` address; deliveries take no turns | Any token with `render`, to any public `https` address; deliveries take turns per owner |
+| [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
+| `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
+| [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
+| [Open routes](#routes): `/`, `/docs/`, `/healthz`, `/readyz`, `/v1/openapi.json`, `/v1/schemas/`, `/v1/webhook-keys`, `/v1/downloads/{key}` | Open | Open; with issuers, the resource's metadata too |
+| [Host and Origin](#host-and-origin) | Checked | Checked |
+| The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
+
+A line has `address` unless `log.address` is `off`.
 
 ### Host and Origin
 
@@ -366,8 +410,8 @@ which it finishes first ([the time limit of a render](../concepts/index.md#the-t
 Only the caller that created a job sees it: to anyone else it answers 404, as a job that does not
 exist. With sign-in, the caller is the static [token](tokens.md) it signed in with, by its name, or the
 issuer and subject of its [access token](tokens.md#openid-connect), and `jobs.maxPerOwner` counts
-per caller. Without sign-in, all callers are the same one, and the job's
-id is its only secret: 128 random bits. Treat a job's address as you treat its PDF.
+per caller. Without sign-in, the job's id is its only secret
+([running without sign-in](#running-without-sign-in)).
 
 ## The schemas
 

@@ -60,7 +60,7 @@ curl --fail-with-body --json @examples/report.json http://127.0.0.1:8080/v1/rend
 ```
 
 Without sign-in, the server listens only on loopback, port 8080
-([where it listens](../reference/rest-api.md#where-it-listens)). It renders a few requests at once,
+([running without sign-in](../reference/rest-api.md#running-without-sign-in)). It renders a few requests at once,
 as many as its slots, and lets two more from the same caller wait. A program that sends more at
 once gets 429 `server-busy` for the rest: send those as [jobs](../reference/rest-api.md#jobs) to
 `/v1/jobs`, which wait their turn. The [REST API](../reference/rest-api.md) page has every route,

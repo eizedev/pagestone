@@ -1,7 +1,8 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
-// set server.allowUnauthenticated, and warns of each configured token that has expired. It listens
+// set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
+// token that has expired too. It listens
 // first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
 // its check. A browser that does not start ends the server. With webhooks on, it does not start
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
@@ -28,6 +29,7 @@ import {
 } from "../engine/index.ts";
 import {
   type SignIn,
+  authOf,
   callerOf,
   expiredTokens,
   ownerOf,
@@ -169,6 +171,16 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
     return refuse(
       `it has no sign-in, and ${host} may be reached from other machines. ` +
         "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
+    );
+  }
+  if (signIn === undefined && !isLoopback(host)) {
+    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
+    log.write(
+      "warn",
+      "no_sign_in",
+      `The server runs without sign-in on ${host}: whoever reaches it can render, and every caller counts as the same one.`,
+      { host },
+      true,
     );
   }
   for (const { name, expires } of expiredTokens(signIn, new Date())) {
@@ -317,20 +329,29 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   // the issuers are read once the server listens, so a server that cannot start asks none
   config.signIn?.issuers?.start();
   const url = urlOf(server);
-  const { level, address } = settings.log;
-  const fields = {
+  log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
+  return { url, ...startBrowser(routes, ready, stop) };
+}
+
+/** The fields of the line that says the server started, at `url` (operations.md#events). */
+function startedFields(
+  url: string,
+  { settings, log, docsState }: Configured,
+  capacity: { limits: SlotLimits; source: SlotsSource },
+  bundled: ReturnType<typeof bundledVersions>,
+) {
+  return {
     url,
-    logLevel: level,
+    logLevel: settings.log.level,
     logFormat: log.format,
-    logAddress: address,
-    docs: config.docsState,
+    logAddress: settings.log.address,
+    auth: authOf(settings.auth),
+    docs: docsState,
     webhooks: settings.webhooks.enabled ? "on" : "off",
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,
   };
-  log.write("info", "info", "started", fields, true);
-  return { url, ...startBrowser(routes, ready, stop) };
 }
 
 /** The start line's fields on the slots: how many, where the number came from, the wait list. */

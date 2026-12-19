@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
+  every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
+  `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and
+  what sign-in changes, route by route.
 - The operator's setting `render.namesInProblems` is off by default. With it on, a problem names
   the columns and the data set it is about at the end of its message, such as
   `Column "Umsatz", data set "sales".` Names only, never a value of the data. The names then also reach every

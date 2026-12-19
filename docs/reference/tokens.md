@@ -15,7 +15,7 @@ operator names that provider in `auth.issuers` ([OpenID Connect](#openid-connect
 Once the configuration sets `auth.tokens` or `auth.issuers`, the server signs callers in: every
 route but the open ones needs a token, on loopback too. Without either, the server has no sign-in,
 and it listens only on loopback unless `server.allowUnauthenticated` is `true`
-([where it listens](rest-api.md#where-it-listens)).
+([running without sign-in](rest-api.md#running-without-sign-in)).
 
 ## Scopes
 
