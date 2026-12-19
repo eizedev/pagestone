@@ -85,23 +85,38 @@ suite("text in the locale of dates", () => {
       ["Apfel", "Zebra", "Äpfel", "Gesamtergebnis"],
     );
   });
+});
 
-  test("month names print in calendar order without a sort; a label sort keeps A to Z", () => {
-    const table: Table = {
-      columns: ["month", "v"],
-      rows: [
-        ["Mar", 3],
-        ["Feb", 2],
-        ["Jan", 1],
-      ],
-    };
-    const labelsOf = (sort?: object) => {
-      const view = { rows: ["month"], values: [{ field: "v", agg: "sum" }], sort };
-      return rows(render({ view }, undefined, table)).map((row) => row.split("|")[0]);
-    };
-    assert.deepEqual(labelsOf(), ["Jan", "Feb", "Mar", "Grand Total"]);
-    assert.deepEqual(labelsOf([{ field: "month", by: "label" }]), [
+suite("month and day names", () => {
+  /** The row labels of a pivot of `items` on the rows, sorted as `sort` says. */
+  const labelsOf = (items: readonly string[], sort?: object, locale = { tag: "en-GB" }) => {
+    const table: Table = { columns: ["month", "v"], rows: items.map((item, i) => [item, i]) };
+    const view = { rows: ["month"], values: [{ field: "v", agg: "sum" }], sort };
+    return rows(render({ view }, locale, table)).map((row) => row.split("|")[0]);
+  };
+
+  test("month names print in calendar order without a sort, English and German", () => {
+    assert.deepEqual(labelsOf(["Mar", "Feb", "Jan"]), ["Jan", "Feb", "Mar", "Grand Total"]);
+    assert.deepEqual(labelsOf(["Mär", "Feb", "Jan", "Mai"], undefined, { tag: "de-DE" }), [
+      "Jan",
       "Feb",
+      "Mär",
+      "Mai",
+      "Gesamtergebnis",
+    ]);
+  });
+
+  test("a label sort keeps A to Z, and so does a field with an item that is no name", () => {
+    const byLabel = [{ field: "month", by: "label" }];
+    assert.deepEqual(labelsOf(["Mar", "Feb", "Jan"], byLabel), [
+      "Feb",
+      "Jan",
+      "Mar",
+      "Grand Total",
+    ]);
+    assert.deepEqual(labelsOf(["Mar", "Feb", "Jan", "Foo"]), [
+      "Feb",
+      "Foo",
       "Jan",
       "Mar",
       "Grand Total",
