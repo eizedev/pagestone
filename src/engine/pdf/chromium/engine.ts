@@ -13,6 +13,7 @@ import { PdfEngineError, type PdfEngine, type PdfJob } from "../pdf-engine.ts";
 import { closeChromium, startChromium, type Launch } from "./launch.ts";
 import { drawMermaid } from "./mermaid-page.ts";
 import { printPage } from "./print-page.ts";
+import { sandboxLayers, type SandboxLayers } from "./sandbox-layers.ts";
 import { StartFailures } from "./start-failures.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
@@ -76,6 +77,13 @@ export type ChromiumEngine = PdfEngine &
      * /readyz answers 503 until it ends.
      */
     stuck(): boolean;
+    /**
+     * The layers of the sandbox the browser runs with, read from a blank page of its own
+     * (sandbox-layers.ts). It starts the browser if none runs, and counts as a job against
+     * jobsPerBrowser. It has the browser's start limit as its time limit, and then fails like a
+     * job that ran past its time.
+     */
+    sandboxLayers(): Promise<SandboxLayers>;
   };
 
 class Engine implements ChromiumEngine {
@@ -128,6 +136,11 @@ class Engine implements ChromiumEngine {
 
   stuck(): boolean {
     return this.#overdue > 0;
+  }
+
+  async sandboxLayers(): Promise<SandboxLayers> {
+    const signal = AbortSignal.timeout(this.#startTimeoutMs);
+    return this.#job((browser) => sandboxLayers(browser), signal);
   }
 
   /**
@@ -279,5 +292,6 @@ export function createChromiumEngine(options: ChromiumEngineOptions = {}): Chrom
     renderMermaid: (source, limits, mermaidOptions) =>
       engine.renderMermaid(source, limits, mermaidOptions),
     stuck: () => engine.stuck(),
+    sandboxLayers: () => engine.sandboxLayers(),
   };
 }

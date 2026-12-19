@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Pagestone reports which layers of its sandbox Chromium runs with: on Linux, user namespaces or
+  the `setuid` helper, each with or without the seccomp-bpf filter of system calls. So a host
+  whose kernel has no seccomp-bpf no longer loses the filter without a word.
+  `install-browser --check` shows the layers on a line of its own, and the server's `ready` line
+  names them as `sandbox`, such as `namespaces+seccomp`. What Pagestone prints with is unchanged.
 - The print browser of an npm install downloads only with consent
   ([decision 0007](docs/decisions/0007-browser-consent.md)). When the build a version needs is
   missing, also after an update, `render` asks in a terminal, naming the size and the download

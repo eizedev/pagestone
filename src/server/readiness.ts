@@ -7,9 +7,9 @@
 // #35): one provider that is down does not take the whole server out, and a server whose static
 // tokens still sign in stays ready. The answer counts the issuers not loaded, without naming them:
 // /readyz is open, and the issuers' addresses are the operator's. The start of the browser, which
-// makes a listening server ready, is here too.
+// makes a listening server ready, is here too, and the ready line names the layers of its sandbox.
 
-import { describeError } from "../engine/index.ts";
+import { describeError, type SandboxLayers } from "../engine/index.ts";
 import { installProblem } from "./browser.ts";
 import type { Routes } from "./routes.ts";
 
@@ -71,14 +71,17 @@ export function startBrowser(
   };
   const started = prepare().then(async () => {
     // a stop asked for during an install starts no browser
-    if (!stopping) await engine.start();
+    if (stopping) return undefined;
+    await engine.start();
+    // the layers are reported, not judged: a browser whose layers cannot be read still serves
+    return engine.sandboxLayers().catch((): SandboxLayers => "unknown");
   });
   const settled = started.then(
-    () => {
+    (sandbox) => {
       // a browser that started while the server stops makes it ready no more
       if (stopping) return;
       ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check");
+      log.write("info", "info", "ready: the browser started and passed its check", { sandbox });
     },
     async (error: unknown) => {
       if (stopping) return;

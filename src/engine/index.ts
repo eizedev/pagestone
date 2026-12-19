@@ -89,6 +89,7 @@ export {
   type ChromiumEngine,
   type ChromiumEngineOptions,
 } from "./pdf/chromium/engine.ts";
+export type { SandboxLayers } from "./pdf/chromium/sandbox-layers.ts";
 // the print browser: where it is, whether its build is there, and its install (decision 0007)
 export {
   browsersFolder,

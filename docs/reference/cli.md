@@ -54,7 +54,7 @@ a larger one is refused before it is read.
 | `--auto-install` | `render`, `mcp` | Installs a missing print browser without asking, as the setting `browser.autoInstall` does ([the print browser](#the-print-browser)). |
 | `--config <file>` | `render`, `validate`, `mcp` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
-| `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once. |
+| `--check` | `install-browser` | Downloads nothing: shows the build, its folder and its state, then starts the installed browser once and shows the layers of its sandbox. |
 | `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
 | `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
 | `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
@@ -148,7 +148,10 @@ it. Pagestone reads the same variable when it prints. The folder's name stays `p
 any [branding](branding.md), as the command does.
 
 At the end, and with `--check`, the command starts the browser once the way every print does, with
-its sandbox. `--check` first shows the build, the folder and whether the build is installed. If
+its sandbox, and shows the layers of that sandbox on a last line, such as
+`Sandbox: namespaces+seccomp (user namespaces and the seccomp-bpf filter of system calls)`.
+[Which layers run](../concepts/printing.md#which-layers-run) explains each value.
+`--check` first shows the build, the folder and whether the build is installed. If
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
 with 4: with the code `sandbox` when the host does not let the browser set up its sandbox
 ([printing](../concepts/printing.md#the-sandbox)), and with `launch` for any other reason. A failed
