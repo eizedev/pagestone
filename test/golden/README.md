@@ -19,5 +19,7 @@ token, a font or Chromium:
 On Linux, `PAGESTONE_UPDATE_GOLDEN=1 npm run golden` does steps 1 and 2 at once: it writes every
 reference and deletes those of removed examples. A new example fails until its references exist.
 Dependabot updates `playwright-core`, and with it Chromium, in a pull request of its own: its
-`golden` job shows what the new Chromium moves. When every page differs after a change that
-touches none of them, look at what changed on the runner, such as its Ubuntu image.
+`golden` job shows what the new Chromium moves. Before a release, a maintainer raises it by hand
+the same way when Dependabot has not yet ([RELEASING.md](../../RELEASING.md)). When every page
+differs after a change that touches none of them, look at what changed on the runner, such as its
+Ubuntu image.
