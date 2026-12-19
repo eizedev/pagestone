@@ -92,8 +92,13 @@ A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the b
 or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
 profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
 filters, the filter cannot be told. With a user namespace, the value there is `unknown`; with the
-`setuid` helper, it is `setuid+unknown`. Pages whose processes disagree are `unknown` too, and
-so is a kernel before Linux 4.1 with user namespaces, which has no `NSpid`.
+`setuid` helper, it is `setuid+unknown`. These are `unknown` too:
+
+- pages whose processes disagree
+- a kernel before Linux 4.1 with user namespaces, which has no `NSpid`, so the helper's PID
+  namespace cannot be seen
+- a page whose `uid_map` equals the browser's while the helper is not proven, as where the browser
+  itself runs in a user namespace that keeps its user's id
 
 Pagestone never reports more layers than it read.
 

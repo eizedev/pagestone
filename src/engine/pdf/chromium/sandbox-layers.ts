@@ -68,7 +68,8 @@ export interface ProcessReader {
 
 const SETUID = 0o4000;
 
-const SYSTEM: ProcessReader = {
+/** The reader of the running system. @internal exported for its tests */
+export const SYSTEM: ProcessReader = {
   platform: process.platform,
   // only a file that does not exist is null: any other failure leaves the reading unknown
   read: (path) =>

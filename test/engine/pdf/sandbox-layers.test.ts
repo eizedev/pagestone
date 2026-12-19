@@ -5,7 +5,13 @@
 // browser's.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { layersFrom, type ProcessReader } from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  layersFrom,
+  SYSTEM,
+  type ProcessReader,
+} from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
 
 const BROWSER = 100;
 const RENDERER = 200;
@@ -154,6 +160,13 @@ suite("a uid_map that is gone or cannot be read", () => {
     });
     assert.equal(await layersFrom(PROCESSES, browserOnly), "unknown");
   });
+});
+
+test("the system's reader tells a file that does not exist from one that cannot be read", async () => {
+  // a missing uid_map means a kernel without user namespaces; any other failure proves nothing
+  assert.equal(await SYSTEM.read(join(tmpdir(), `pagestone-none-${String(Math.random())}`)), null);
+  // a folder cannot be read as a file (EISDIR)
+  assert.equal(await SYSTEM.read(tmpdir()), undefined);
 });
 
 suite("a filter the browser has from outside, such as a container's seccomp profile", () => {
