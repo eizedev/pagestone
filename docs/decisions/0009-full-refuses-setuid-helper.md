@@ -17,8 +17,9 @@ filter, and that layers which cannot be read are not refused. Since
 [#521](https://github.com/eizedev/pagestone/pull/521), Pagestone reads a value in between:
 `setuid+unknown`, the `setuid` helper with a filter Pagestone cannot tell as Chromium's own
 ([which layers run](../concepts/printing.md#which-layers-run)). 0008's wording refuses it, since
-the helper means the browser lacks user namespaces. A reader of 0008 cannot see that. The value's
-filter is not proven, but its layers are read, so it is not among the layers that cannot be read.
+the helper means the browser lacks user namespaces. A reader of 0008 cannot see that. The filter of
+`setuid+unknown` is not proven, but the helper is read, and that alone means the browser lacks
+user namespaces. So the value is not one of the layers that cannot be read.
 
 ## Considered Options
 
@@ -36,5 +37,5 @@ Chosen option: say it. A rule that holds only for readers who know the code does
 
 ### Consequences
 
-- Good: the record, the code and printing.md name the same refused values.
+- Good: the records, the code and printing.md agree on what `full` refuses.
 - Bad: the rule for `full` is read across two records.
