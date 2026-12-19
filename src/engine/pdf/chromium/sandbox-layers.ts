@@ -182,7 +182,10 @@ function ownUserNamespace(
  */
 function underHelper(renderer: ProcessView, browser: ProcessView, host: Host): boolean {
   const depths = renderer.pidDepth !== undefined && browser.pidDepth !== undefined;
-  const ownPids = depths && (renderer.pidDepth ?? 0) > (browser.pidDepth ?? 0);
+  const ownPids =
+    renderer.pidDepth !== undefined &&
+    browser.pidDepth !== undefined &&
+    renderer.pidDepth > browser.pidDepth;
   if (kernelWithoutUserNamespaces(renderer, browser, host)) return ownPids || !depths;
   return host.helper && ownPids;
 }
