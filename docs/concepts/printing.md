@@ -152,6 +152,13 @@ for the page that draws [diagrams](diagrams.md) with script, and Pagestone refus
 that switch too.
 [Network requests](../network-requests.md) lists every connection Pagestone makes.
 
+## Text widths
+
+Chromium starts with font hinting off (`--font-render-hinting=none`), so text takes the widths of
+its font on every system, Linux as macOS. The engine sizes table columns and chart labels from
+those widths (`src/engine/fonts/metrics.ts`). With hinting, Chromium on Linux rounds the letters of
+bold text to whole pixels, and that text would break where the engine measured that it fits.
+
 ## Jobs and clean-up
 
 - One browser serves every job: printing a document or drawing a [diagram](diagrams.md). Each job

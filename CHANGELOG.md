@@ -536,6 +536,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- On Linux, the print browser lays out text at the widths of its font, as on macOS. With font
+  hinting on, it rounded bold letters to whole pixels, so bold text, such as table headers and
+  totals, took more room than the engine measured and broke inside words
+  ([#447](https://github.com/eizedev/pagestone/issues/447)).
 - `pagestone-server --help` prints its usage and `--version` its version instead of starting the
   server. Any other argument stops it with exit code 2 and a hint, rather than being ignored
   ([#450](https://github.com/eizedev/pagestone/issues/450)).
