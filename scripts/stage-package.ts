@@ -24,15 +24,13 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildPackage, VENDORED } from "./build.ts";
+import { BUNDLED_LIBRARIES } from "../src/engine/version.ts";
+import { buildPackage, CARRIED, VENDORED } from "./build.ts";
 
 /** The files outside dist/ the package carries: npm adds package.json, README and LICENSE itself. */
 const TOP_LEVEL = ["package.json", "README.md", "LICENSE"];
-/** What the release build writes into dist/: modules, their type declarations, stylesheets, templates. */
-const BUILT = /^dist\/.+(\.js|\.d\.ts|\.css|\.liquid)$/;
-
-/** The files of dependencies the build copies into the package (VENDORED in build.ts). */
-const CARRIED = VENDORED.map(({ to }) => to);
+/** What the release build writes into dist/: modules, stylesheets, templates. */
+const BUILT = /^dist\/.+(\.js|\.css|\.liquid)$/;
 
 /**
  * Each path of the tarball that does not belong in it, an empty dist/, each file of src/ that is
@@ -45,7 +43,7 @@ export function packProblems(paths: readonly string[], sources: readonly string[
     .filter((path) => !TOP_LEVEL.includes(path) && !BUILT.test(path) && !CARRIED.includes(path))
     .map((path) => `${path} does not belong in the package`);
   for (const path of CARRIED.filter((carried) => !paths.includes(carried))) {
-    problems.push(`${path} is missing: the build copies it from node_modules/`);
+    problems.push(`${path} is missing: the build makes it from node_modules/`);
   }
   // Mermaid's script is no module of the package
   const modules = paths.filter((path) => path.endsWith(".js") && !CARRIED.includes(path));
@@ -88,21 +86,44 @@ const ENTRY = /^dist\/[^/]+\/index\.js$/;
  * Renders a small report's HTML with the installed engine, as renderPdf does before it prints, so
  * no Chromium is needed: the template worker starts, the templates and stylesheets are read from
  * dist/, and the bundled fonts from the installed Fontsource packages. The print itself is not
- * checked here; the tests print in Chromium.
+ * checked here; the tests print in Chromium. The report's chart draws with the package's copy of
+ * ECharts.
  */
 async function renderInstalled(installed: string, request: object): Promise<void> {
   const engine = (await import(
     pathToFileURL(join(installed, "dist/engine/index.js")).href
   )) as typeof import("../src/engine/index.ts");
+  const before = builtins();
   const checked = engine.validateRequest(request);
   if (!checked.valid) throw new Error("the installed engine refuses the staging request");
+  const locale = engine.resolveLocale(checked.value.locale);
+  const tables = engine.readDataSets(checked.value.data, { timeZone: locale.timeZone });
   const html = await engine.renderDocument(checked.value, {
-    locale: engine.resolveLocale(checked.value.locale),
-    data: () => undefined,
+    locale,
+    data: (name) => tables.get(name),
   });
-  for (const expected of ['font-family: "Inter"', 'font-family: "JetBrains Mono"', "Staged"]) {
+  for (const expected of [
+    'font-family: "Inter"',
+    'font-family: "JetBrains Mono"',
+    "Staged",
+    "__proto__",
+  ]) {
     if (!html.includes(expected)) throw new Error(`the rendered HTML lacks ${expected}`);
   }
+  if (builtins() !== before) throw new Error("drawing the chart changed Object.prototype");
+}
+
+/** The own field names of Object.prototype and of its functions, to see a field added to them. */
+function builtins(): string {
+  const prototype = Object.prototype as Record<string, unknown>;
+  const names = Object.getOwnPropertyNames(prototype);
+  return JSON.stringify([
+    names,
+    ...names.map((name) => {
+      const each = Object.getOwnPropertyDescriptor(prototype, name)?.value as unknown;
+      return typeof each === "function" ? Object.getOwnPropertyNames(each) : [];
+    }),
+  ]);
 }
 
 /**
@@ -120,6 +141,29 @@ function checkServerCommand(clean: string): void {
   });
   if (result.status !== 2 || !result.stderr.includes("PAGESTONE_SERVER_PORT")) {
     throw new Error(`pagestone-server did not refuse a wrong setting: ${result.stderr}`);
+  }
+}
+
+/**
+ * The installed package reads the version of each library it carries from its own manifest, the
+ * version of the devDependency it was built from: no copy of the library is installed to fall back on.
+ */
+async function checkBundledVersions(installed: string): Promise<void> {
+  const version = (await import(pathToFileURL(join(installed, "dist/engine/version.js")).href)) as {
+    bundledVersions: () => Record<string, string>;
+  };
+  const read = version.bundledVersions();
+  for (const name of BUNDLED_LIBRARIES) {
+    const built = (
+      JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")) as {
+        version: string;
+      }
+    ).version;
+    if (read[name] !== built) {
+      throw new Error(
+        `the installed package names ${name} ${String(read[name])}, built from ${built}`,
+      );
+    }
   }
 }
 
@@ -142,8 +186,20 @@ async function checkInstalled(
   });
   run("npx", ["--no", "pagestone", "--version"], clean);
   const heading = { type: "heading", text: "Staged" };
-  const report = { schemaVersion: 1, title: "Staged", sections: [{ blocks: [heading] }] };
-  const request = { schemaVersion: 1, report };
+  // a chart from the package's copy of ECharts, its categories named as Object.prototype's fields
+  const chart = {
+    type: "chart",
+    chart: "bar",
+    data: "names",
+    category: "name",
+    series: [{ column: "n" }],
+  };
+  const names = "name,n\n__proto__,1\ntoString,2\n";
+  const report = { schemaVersion: 1, title: "Staged", sections: [{ blocks: [heading, chart] }] };
+  const data = [
+    { name: "names", format: "csv", content: names, types: [{ column: "n", type: "number" }] },
+  ];
+  const request = { schemaVersion: 1, report, data };
   writeFileSync(join(clean, "request.json"), JSON.stringify(request));
   run("npx", ["--no", "pagestone", "validate", "request.json"], clean);
   // finds the installed playwright-core's installer and lists its plan, without a download
@@ -156,6 +212,7 @@ async function checkInstalled(
   for (const { to } of VENDORED) {
     if (statSync(join(installed, to)).size === 0) throw new Error(`${to} is empty`);
   }
+  await checkBundledVersions(installed);
   // the package carries one file each of Mermaid and ECharts, so installing it pulls in neither
   // (#101, #226)
   for (const library of ["mermaid", "echarts", "zrender"]) {

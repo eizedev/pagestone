@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1
-# The container image of Pagestone: the npm package, its dependencies from the lock file and the
-# print browser, on Node.js and Debian slim. It runs the REST server, `pagestone-server`; the
-# command line `pagestone` is in it too. docs/getting-started/container.md describes how to run
-# it and what the host needs; docker/compose.yaml runs it hardened. Build from the repository root:
+# The container image of Pagestone: the npm package, its dependencies from the lock file, the
+# print browser and the docs site, on Node.js and Debian slim. It runs the REST server,
+# `pagestone-server`; the command line `pagestone` is in it too. docs/getting-started/container.md
+# describes how to run it and what the host needs; docker/compose.yaml runs it hardened. Build from
+# the repository root:
 #
 #   docker build --file docker/Dockerfile --tag pagestone .
 #
@@ -49,6 +50,42 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
   && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
   && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*
 
+# The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
+# as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
+# the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
+# commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
+# names no address of its own, so nothing names pagestone.dev as its home: site_url is only the path
+# /docs/, which llms.txt needs, so the links of llms.txt and the pages' Markdown files are relative
+# and hold under a path prefix of a proxy too. The pages carry no link preview tags
+# (overrides/main.html), their canonical links are taken out, and the sitemap and robots.txt, which
+# need the site's address and mean nothing under /docs/, are left out.
+FROM base AS docs
+ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
+WORKDIR /src
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends python3 python3-venv \
+  && rm -rf /var/lib/apt/lists/*
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+RUN python3 -m venv /tmp/zensical \
+  && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check \
+    --requirement /tmp/brand/requirements.txt
+COPY zensical.toml ./
+COPY overrides/ overrides/
+COPY docs/ docs/
+# the templates page includes the example requests, the Kubernetes page the example manifest
+COPY examples/ examples/
+COPY docker/kubernetes.example.yaml docker/
+COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
+COPY test/golden/references/ test/golden/references/
+COPY scripts/docs-assets.sh scripts/
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+RUN sh scripts/docs-assets.sh \
+  && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+    -e '/^edit_uri = /d' zensical.toml \
+  && /tmp/zensical/bin/zensical build --strict --clean \
+  && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
+  && rm site/sitemap.xml site/robots.txt
+
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
 # fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
@@ -73,11 +110,17 @@ RUN apt-get update \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
-  # the user Pagestone runs as; its home is the temporary folder, the one place it may write
+  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the
+  # jobs
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
-    --shell /usr/sbin/nologin pagestone
+    --shell /usr/sbin/nologin pagestone \
+  # the folder for jobs.dir: the server refuses it with access for others, and writes there only as
+  # its owner; an empty volume mounted there takes the mode 0700 and the owner
+  # (docs/getting-started/container.md#the-jobs-folder)
+  && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
+COPY --from=docs /src/site /opt/pagestone/site
 COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs
 # the commands `pagestone` and `pagestone-server`, as npm would link them
 RUN chmod 0755 /opt/pagestone/dist/cli/bin.js /opt/pagestone/dist/server/bin.js \
@@ -94,7 +137,8 @@ ENV NODE_ENV=production \
 USER pagestone:pagestone
 WORKDIR /tmp
 EXPOSE 8080
-# healthy once /readyz answers 200: the browser started and the server is not shutting down
+# healthy once /readyz answers 200: the browser started, the server is not shutting down, and with
+# OpenID Connect issuers but no static token, an issuer's keys are read
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
   CMD ["node", "/opt/pagestone-healthcheck.mjs"]
 ENTRYPOINT ["tini", "--", "pagestone-server"]

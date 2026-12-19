@@ -16,12 +16,11 @@ import {
   type PDFObject,
 } from "@cantoo/pdf-lib";
 import type { Browser, LaunchOptions } from "playwright-core";
-import { createChromiumEngine } from "../../../src/engine/index.ts";
 import { closeChromium, startChromium } from "../../../src/engine/pdf/chromium/launch.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import { finishPdf } from "../../../src/engine/pdf/finish/finish.ts";
 import { allText, utf16 } from "./fixtures.ts";
-import { launchInto, PNG, pdfFacts, startTrap, type Trap } from "./trap.ts";
+import { launchInto, PNG, pdfFacts, startTrap, testEngine, type Trap } from "./trap.ts";
 
 const DATE = new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
 const METADATA = { title: "Report", producer: "Pagestone", date: DATE };
@@ -120,7 +119,7 @@ test("a tagged PDF with an outline of several items, which the print page does n
 });
 
 test("the engine's PDFs carry the job's metadata, and name no browser", async () => {
-  const engine = createChromiumEngine({ launch: launchInto(trap) });
+  const engine = testEngine({ launch: launchInto(trap) });
   try {
     const pdf = await engine.print(REPORT, { title: "Quarterly report", date: DATE });
     const document = await PDFDocument.load(pdf, { updateMetadata: false });
@@ -146,7 +145,8 @@ test("the engine's PDFs carry the job's metadata, and name no browser", async ()
 /**
  * Chromium's environment with a home, a temporary folder, a user name and a host name that each
  * hold a marker. The engine puts Chromium's profile into Node.js's temporary folder, so that folder
- * moves too until `restore`.
+ * moves too until `restore`. Chromium's own temporary folder stays the one the engine gives it, a
+ * folder in there, so the test prints as the engine does.
  */
 function hostileEnvironment() {
   const user = "markeruser";
@@ -162,7 +162,10 @@ function hostileEnvironment() {
     user,
     markers,
     launch: (profile: string, options: LaunchOptions) =>
-      launchInto(trap)(profile, { ...options, env: { ...process.env, ...env } }),
+      launchInto(trap)(profile, {
+        ...options,
+        env: { ...process.env, ...env, TMPDIR: options.env?.TMPDIR ?? temp },
+      }),
     restore: () => {
       if (outerTemp === undefined) delete process.env.TMPDIR;
       else process.env.TMPDIR = outerTemp;
@@ -173,7 +176,7 @@ function hostileEnvironment() {
 
 test("the engine's PDFs name no user, host or path of the machine that printed them", async () => {
   const hostile = hostileEnvironment();
-  const engine = createChromiumEngine({ launch: hostile.launch });
+  const engine = testEngine({ launch: hostile.launch });
   try {
     // the control: a marker in the job's title is found, although it is written as a hex string
     const titled = await engine.print(REPORT, { title: hostile.user });

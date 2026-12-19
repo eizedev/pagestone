@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: The reference for the schemas, the blocks, the templates, the command line, the REST API, its log and the settings of Pagestone.
+description: The reference for the schemas, the blocks, the templates, the command line, the REST API, the MCP tools, the log and the settings of Pagestone.
 ---
 
 # Reference
@@ -14,7 +14,15 @@ This section holds the exact details of each interface:
 - the [formats](formats.md) of numbers and dates, and how exact numbers stay exact
 - the [templates](templates.md) Pagestone brings, with an example request for each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
+- the [problems](problems.md): every code of an error or a warning, with its level, what happened
+  and what to do, and how a render fails on its warnings
 - the [REST API](rest-api.md) under `/v1`: its routes, bodies, answers and OpenAPI document
+- the [MCP tools](mcp.md) for AI clients, over stdio and over HTTP: the tools, their results and
+  errors, the link to the PDF and the start page
+- the [tokens](tokens.md) that sign callers in to the REST server: scopes, entries, answers and
+  rotation
+- the [webhooks](webhooks.md) a job sends when it is done: asking for one, verifying it, retries
+  and what a webhook may reach
 - [operations and logs](operations.md): the REST server's log, its settings and fields, and how
   to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`

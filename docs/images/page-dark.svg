@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="866" height="592" viewBox="0 0 866 592" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.</title>
+<text x="433" y="24" font-size="16" font-weight="600" text-anchor="middle" fill="#e6e9ef">Your colours and layout</text>
+<text x="433" y="45" font-size="13.5" text-anchor="middle" fill="#9aa3b2">on every page; your logo on a cover page</text>
+<path d="M313 66 V58 H553 V66" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M313 72 L523 72 L553 102 L553 392 L313 392 Z" fill="#272e3d"/>
+<path d="M313 72 L523 72 L553 102 L553 392 L313 392 Z" fill="none" stroke="#e6e9ef" stroke-width="2" stroke-linecap="round"/>
+<path d="M523 72 L523 102 L553 102 Z" fill="#e6e9ef"/>
+<rect x="331" y="94" width="120" height="10" fill="#e5c07b"/>
+<rect x="331" y="110" width="64" height="5" fill="#4b5568"/>
+<rect x="331" y="130" width="112" height="4" fill="#4b5568"/>
+<rect x="331" y="140" width="104" height="4" fill="#4b5568"/>
+<rect x="331" y="150" width="88" height="4" fill="#4b5568"/>
+<rect x="463" y="122" width="72" height="44" fill="none" stroke="#9aa3b2" stroke-width="1.5"/>
+<path d="M465 164 L489 142 L503 154 L515 146 L533 164 Z" fill="#9aa3b2"/>
+<circle cx="519" cy="134" r="5" fill="#e5c07b"/>
+<rect x="331" y="180" width="62" height="34" fill="none" stroke="#4b5568" stroke-width="1.5"/>
+<rect x="339" y="189" width="30" height="7" fill="#98c379"/>
+<rect x="339" y="202" width="40" height="3" fill="#4b5568"/>
+<rect x="400" y="180" width="62" height="34" fill="none" stroke="#4b5568" stroke-width="1.5"/>
+<rect x="408" y="189" width="30" height="7" fill="#e6e9ef"/>
+<rect x="408" y="202" width="40" height="3" fill="#4b5568"/>
+<rect x="469" y="180" width="62" height="34" fill="none" stroke="#4b5568" stroke-width="1.5"/>
+<rect x="477" y="189" width="30" height="7" fill="#e6e9ef"/>
+<rect x="477" y="202" width="40" height="3" fill="#4b5568"/>
+<rect x="331" y="228" width="204" height="8" fill="#9aa3b2"/>
+<rect x="331" y="244" width="60" height="3" fill="#4b5568"/>
+<rect x="495" y="244" width="40" height="3" fill="#4b5568"/>
+<path d="M331 250 H535" fill="none" stroke="#4b5568" stroke-width="1" stroke-linecap="round"/>
+<rect x="331" y="256" width="60" height="3" fill="#4b5568"/>
+<rect x="495" y="256" width="40" height="3" fill="#4b5568"/>
+<path d="M331 262 H535" fill="none" stroke="#4b5568" stroke-width="1" stroke-linecap="round"/>
+<rect x="331" y="268" width="60" height="3" fill="#4b5568"/>
+<rect x="495" y="268" width="40" height="3" fill="#4b5568"/>
+<path d="M331 274 H535" fill="none" stroke="#4b5568" stroke-width="1" stroke-linecap="round"/>
+<rect x="331" y="280" width="60" height="3" fill="#4b5568"/>
+<rect x="495" y="280" width="40" height="3" fill="#4b5568"/>
+<path d="M331 286 H535" fill="none" stroke="#4b5568" stroke-width="1" stroke-linecap="round"/>
+<rect x="331" y="338" width="12" height="30" fill="#98c379"/>
+<rect x="349" y="322" width="12" height="46" fill="#98c379"/>
+<rect x="367" y="330" width="12" height="38" fill="#98c379"/>
+<rect x="385" y="310" width="12" height="58" fill="#98c379"/>
+<rect x="403" y="318" width="12" height="50" fill="#98c379"/>
+<path d="M327 370 H425" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<rect x="443" y="308" width="40" height="18" fill="none" stroke="#61afef" stroke-width="1.5"/>
+<rect x="495" y="308" width="40" height="18" fill="none" stroke="#61afef" stroke-width="1.5"/>
+<rect x="469" y="344" width="40" height="18" fill="none" stroke="#61afef" stroke-width="1.5"/>
+<path d="M483 317 L495 317" fill="none" stroke="#61afef" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M463 326 L479 344" fill="none" stroke="#61afef" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M515 326 L499 344" fill="none" stroke="#61afef" stroke-width="1.5" stroke-linecap="round"/>
+<text x="433" y="386" font-size="9" text-anchor="middle" fill="#9aa3b2">1 / 4</text>
+<text x="263" y="137" font-size="16" font-weight="600" text-anchor="end" fill="#e6e9ef">Text</text>
+<text x="263" y="158" font-size="13.5" text-anchor="end" fill="#9aa3b2">from Markdown or HTML</text>
+<path d="M269 132 H277 L331 132" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="331" cy="132" r="4" fill="#9aa3b2"/>
+<text x="263" y="259" font-size="16" font-weight="600" text-anchor="end" fill="#e6e9ef">Tables and pivots</text>
+<text x="263" y="280" font-size="13.5" text-anchor="end" fill="#9aa3b2">from JSON or CSV data</text>
+<path d="M269 254 H277 L331 254" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="331" cy="254" r="4" fill="#9aa3b2"/>
+<text x="263" y="343" font-size="16" font-weight="600" text-anchor="end" fill="#e6e9ef">Charts</text>
+<text x="263" y="364" font-size="13.5" text-anchor="end" fill="#9aa3b2">line, bar, pie, gauge, heatmap</text>
+<text x="263" y="383" font-size="13.5" text-anchor="end" fill="#9aa3b2">from JSON or CSV data</text>
+<path d="M269 338 H277 L331 338" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="331" cy="338" r="4" fill="#9aa3b2"/>
+<text x="603" y="149" font-size="16" font-weight="600" fill="#e6e9ef">Pictures</text>
+<text x="603" y="170" font-size="13.5" fill="#9aa3b2">PNG, JPEG or SVG,</text>
+<text x="603" y="189" font-size="13.5" fill="#9aa3b2">sent in the report</text>
+<path d="M597 144 H589 L535 144" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="535" cy="144" r="4" fill="#9aa3b2"/>
+<text x="603" y="219" font-size="16" font-weight="600" fill="#e6e9ef">Key figures</text>
+<text x="603" y="240" font-size="13.5" fill="#9aa3b2">a value you send,</text>
+<text x="603" y="259" font-size="13.5" fill="#9aa3b2">with an optional target</text>
+<path d="M597 214 H589 L531 197" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="531" cy="197" r="4" fill="#9aa3b2"/>
+<text x="603" y="322" font-size="16" font-weight="600" fill="#e6e9ef">Diagrams</text>
+<text x="603" y="343" font-size="13.5" fill="#9aa3b2">drawn from Mermaid</text>
+<path d="M597 317 H589 L535 317" fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-linecap="round"/>
+<circle cx="535" cy="317" r="4" fill="#9aa3b2"/>
+<rect x="263" y="412" width="340" height="176" rx="10" fill="#272e3d" stroke="#4b5568" stroke-width="1.5"/>
+<text x="277" y="436" font-size="13.5" fill="#9aa3b2">In the report, the content is made of blocks:</text>
+<text x="277" y="460" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;text&quot;, ... },</text>
+<text x="277" y="477" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;image&quot;, ... },</text>
+<text x="277" y="494" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;svg&quot;, ... },</text>
+<text x="277" y="511" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;kpi&quot;, ... },</text>
+<text x="277" y="528" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;table&quot;, ... },</text>
+<text x="277" y="545" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;chart&quot;, ... },</text>
+<text x="277" y="562" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">{ &quot;type&quot;: &quot;diagram&quot;, ... },</text>
+<text x="277" y="579" font-size="12.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" fill="#e6e9ef" xml:space="preserve">...</text>
+</svg>

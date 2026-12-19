@@ -14,13 +14,16 @@ import { chartValues, type ChartSpec } from "../spec.ts";
 import type { BudgetCounter } from "../../budget.ts";
 import { ID_PREFIX, sanitiseSvg } from "../../svg/chart.ts";
 import { SvgRefusal } from "../../svg/refusal.ts";
+import { warning, type Warn } from "../../warnings.ts";
 import { chartTheme, type ChartDesign } from "../theme.ts";
 import { cartesianOption } from "./cartesian.ts";
 import { heatmapOption } from "./heatmap.ts";
 import { init } from "./library.ts";
 import "./measure.ts";
-import type { Context, EChartsOption } from "./options.ts";
-import { gaugeOption, pieOption } from "./round.ts";
+import { fitsChart } from "./fit.ts";
+import { gaugeOption } from "./gauge.ts";
+import { withNothing, type Context, type EChartsOption } from "./options.ts";
+import { checkPercentPie, pieOption } from "./pie.ts";
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
 export interface ChartRenderOptions {
@@ -45,6 +48,8 @@ export interface ChartRenderOptions {
   readonly limits?: Partial<ChartLimits>;
   /** The report's print budget, which counts the chart's values against `chartValues`. */
   readonly budget?: BudgetCounter | undefined;
+  /** What takes the chart's warnings, each at a part of the chart such as `/categories`. */
+  readonly warn?: Warn | undefined;
 }
 
 function size(value: number, name: string): number {
@@ -59,6 +64,14 @@ function size(value: number, name: string): number {
 }
 
 function option(ctx: Context, chart: ChartSpec): EChartsOption {
+  const drawn = typeOption(ctx, chart);
+  if (chartValues(chart) > 0) return drawn;
+  // at the block's data set, which has no rows to draw
+  ctx.warn(warning("chart-data-empty", "The data set has no rows, so the plot is empty.", "/data"));
+  return withNothing(ctx, drawn);
+}
+
+function typeOption(ctx: Context, chart: ChartSpec): EChartsOption {
   switch (chart.type) {
     case "line":
     case "bar":
@@ -151,8 +164,10 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
   const chart = checkCaller(input, limits);
   // the values of all charts together, after the chart's own limits and before ECharts draws
   options.budget?.count("chartValues", chartValues(chart));
+  const warn = options.warn ?? (() => undefined);
+  if (chart.type === "pie") checkPercentPie(chart, options.valueFormat, warn);
   const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
-  const svg = checkedSvg(drawChart({ theme, formats, width, height }, chart), options.id);
+  const svg = checkedSvg(drawChart({ theme, formats, width, height, warn }, chart), options.id);
   if (Buffer.byteLength(svg, "utf8") > limits.outputBytes) {
     throw new ChartError(
       "chart-output-too-large",
@@ -160,6 +175,28 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
     );
   }
   return svg;
+}
+
+/**
+ * Whether a chart stays understandable at the size of `options` (fit.ts). A chart that cannot be
+ * drawn counts as fitting: renderChart then refuses it where its block renders.
+ */
+export function chartFits(
+  input: ChartSpec,
+  options: Omit<ChartRenderOptions, "id" | "limits" | "budget">,
+): boolean {
+  try {
+    const width = size(options.width, "width");
+    const height = size(options.height, "height");
+    const theme = chartTheme(options.design ?? tokens);
+    const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
+    // the fit is measured, not drawn: the chart warns where it renders
+    const warn = () => undefined;
+    return fitsChart({ theme, formats, width, height, warn }, checkCaller(input, chartLimits()));
+  } catch (error) {
+    if (error instanceof ChartError) return true;
+    throw error;
+  }
 }
 
 /** Line, bar, pie, gauge and heatmap charts as SVG, drawn by ECharts on the server. */

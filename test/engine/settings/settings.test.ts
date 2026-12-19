@@ -1,5 +1,5 @@
-// The operator's settings: the table holds every limit renderPdf takes with the engine's
-// defaults, whatever the check lets through the engine accepts, and a later source wins. Each
+// The operator's settings: the table holds every limit renderPdf and the Chromium engine take with
+// their defaults, whatever the check lets through the engine accepts, and a later source wins. Each
 // source has its own file: environment, file and load (the configuration file on disk).
 import assert from "node:assert/strict";
 import { isAbsolute } from "node:path";
@@ -13,6 +13,8 @@ import {
   REQUEST_BYTES,
 } from "../../../src/engine/index.ts";
 import { checkTimeout, MAX_TIMEOUT_MS } from "../../../src/engine/job.ts";
+import { createChromiumEngine } from "../../../src/engine/pdf/chromium/engine.ts";
+import { BROWSER_START_TIMEOUT_MS } from "../../../src/engine/pdf/chromium/start-limit.ts";
 import { builtinTemplates } from "../../../src/engine/templates/builtin.ts";
 import { findTemplate } from "../../../src/engine/templates/catalogue.ts";
 import { settingsFromEnvironment, settingsFromObject } from "../../../src/engine/settings/check.ts";
@@ -20,10 +22,9 @@ import {
   renderOptionsOf,
   settingsWith,
   SETTINGS,
-  UNBOUNDED,
-  variableOf,
   type IntegerSetting,
 } from "../../../src/engine/settings/settings.ts";
+import { UNBOUNDED, variableOf } from "../../../src/engine/settings/define.ts";
 import { ceilingOf } from "../../../src/engine/settings/schema.ts";
 import { settingsOf } from "./helpers.ts";
 
@@ -40,6 +41,10 @@ function engineAccepts(key: string, value: number): boolean {
     if (group === "budget") printBudget({ [name]: value });
     else if (group === "block") checkBlockLimits({ [name]: value });
     else if (group === "jobTimeoutMs") checkTimeout(key, value);
+    else if (group === "browserStartMs") createChromiumEngine({ startTimeoutMs: value });
+    // the server's own: 0 slots for as many as fit in the container, a wait list of 0 for none,
+    // and a caller whose share of the wait list is at least one
+    else if (group === "concurrency") return value >= (name === "waitPerCaller" ? 1 : 0);
     // requestBytes has no counterpart in the engine: a body is bounded before it is read, so the
     // setting's own range is all there is to hold it to
     else return Number.isSafeInteger(value) && value >= 1;
@@ -48,6 +53,20 @@ function engineAccepts(key: string, value: number): boolean {
     assert.ok(error instanceof RangeError);
     return false;
   }
+}
+
+/** Each limit's key with its default: the engine's, the Chromium engine's start, and the server's concurrency. */
+function everyLimit(): Record<string, number> {
+  const under = (prefix: string, values: object) =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [`${prefix}.${k}`, v as number]));
+  return {
+    "limits.requestBytes": REQUEST_BYTES,
+    "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
+    "limits.browserStartMs": BROWSER_START_TIMEOUT_MS,
+    ...under("limits.budget", PRINT_BUDGET),
+    ...under("limits.block", BLOCK_LIMITS),
+    ...under("limits.concurrency", settingsWith().concurrency),
+  };
 }
 
 suite("the table", () => {
@@ -64,24 +83,20 @@ suite("the table", () => {
     );
   });
 
-  test("holds every limit renderPdf takes, with the engine's default, once", () => {
-    const expected = {
-      "limits.requestBytes": REQUEST_BYTES,
-      "limits.jobTimeoutMs": JOB_LIMITS.timeoutMs,
-      ...Object.fromEntries(
-        Object.entries(PRINT_BUDGET).map(([k, v]) => [`limits.budget.${k}`, v]),
-      ),
-      ...Object.fromEntries(Object.entries(BLOCK_LIMITS).map(([k, v]) => [`limits.block.${k}`, v])),
-    };
-    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), expected);
-    assert.equal(new Set(SETTINGS.map((s) => s.variable)).size, SETTINGS.length);
+  test("holds every limit renderPdf takes, with the engine's default, and the server's concurrency, once", () => {
+    assert.deepEqual(Object.fromEntries(LIMITS.map((s) => [s.key, s.default])), everyLimit());
+    // every variable is a setting's own; a setting only in the file has none
+    assert.equal(new Set(SETTINGS.map((s) => s.variable ?? s.key)).size, SETTINGS.length);
   });
 
-  test("bounds only the time limit, where the engine refuses more; no ceiling is measured", () => {
+  test("bounds only the time limits, where the engine refuses more; no ceiling is measured", () => {
     const bounded = LIMITS.filter(({ max }) => max !== UNBOUNDED);
     assert.deepEqual(
       bounded.map(({ key, max }) => [key, max]),
-      [["limits.jobTimeoutMs", MAX_TIMEOUT_MS]],
+      [
+        ["limits.jobTimeoutMs", MAX_TIMEOUT_MS],
+        ["limits.browserStartMs", MAX_TIMEOUT_MS],
+      ],
     );
     for (const setting of LIMITS) assert.ok(setting.default <= setting.max, setting.key);
     assert.doesNotMatch(LIMITS.map((setting) => ceilingOf(setting)).join("\n"), /\d/);
@@ -110,6 +125,8 @@ suite("what renderPdf gets", () => {
       timeoutMs: JOB_LIMITS.timeoutMs,
       budget: PRINT_BUDGET,
       blockLimits: {},
+      failOn: "critical",
+      namesInProblems: false,
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
   });
@@ -141,15 +158,27 @@ suite("the order of the sources", () => {
   });
 });
 
-suite("the server's settings", () => {
-  test("listen on loopback at port 8080 without sign-in by default", () => {
-    assert.deepEqual(settingsWith().server, {
-      port: 8080,
-      host: "127.0.0.1",
-      allowUnauthenticated: false,
-    });
-  });
+test("an empty list of tokens is sign-in without a token, not the default", () => {
+  const { auth } = settingsOf(settingsFromObject({ auth: { tokens: [] } }, "file"));
+  assert.deepEqual(auth.tokens, []);
+});
 
+test("the server listens on loopback at port 8080 without sign-in, and limits requests and connections, by default", () => {
+  assert.deepEqual(settingsWith().server, {
+    port: 8080,
+    host: "127.0.0.1",
+    allowUnauthenticated: false,
+    publicUrl: "",
+    allowedHosts: [],
+    startPage: "on",
+    headersTimeoutMs: 15_000,
+    requestTimeoutMs: 120_000,
+    maxConnections: 1024,
+  });
+  assert.equal(settingsWith().auth.tokens, null);
+});
+
+suite("the server's settings", () => {
   test("take a port, a host and true or false, from a variable or the file", () => {
     const env = settingsFromEnvironment({
       PAGESTONE_SERVER_PORT: "9000",
@@ -157,6 +186,7 @@ suite("the server's settings", () => {
       PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true",
     });
     assert.deepEqual(settingsOf(env).server, {
+      ...settingsWith().server,
       port: 9000,
       host: "::",
       allowUnauthenticated: true,

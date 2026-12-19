@@ -17,35 +17,61 @@ says how each release will be. Until then, build it from the repository:
 ```bash
 git clone https://github.com/eizedev/pagestone.git
 cd pagestone
-export PAGESTONE_TEMPLATES=../examples
+export PAGESTONE_REPORTS=../examples
 docker compose --file docker/compose.yaml build
 docker compose --file docker/compose.yaml up --detach --wait
 curl --fail-with-body --json @examples/invoice.json http://127.0.0.1:8080/v1/render --output invoice.pdf
 docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-  render /templates/report.json > report.pdf
+  render /reports/report.json > report.pdf
 ```
 
-The first command after `build` starts the server and waits until it is healthy, the second sends
+The first command after `build` starts the server and waits until it is healthy. The second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 
-`PAGESTONE_TEMPLATES` names the folder of your requests and data files, relative to
-`docker/compose.yaml`. Every command of the Compose file needs it, `build` and the host check
-too. The files must be readable by the user 10001, such as with mode 0644. The container sees
-the folder, read-only, as `/templates`. Its root is read-only, so the command line sends the PDF
-to standard output, as above, rather than to a file with `--output`. The example above prints the
+`PAGESTONE_REPORTS` names the folder of the report files the command line reads: requests with
+their data files, relative to `docker/compose.yaml`. Every command of the Compose file needs it,
+`build` and the host check too. The files must be readable by the user 10001, such as with mode
+0644. The container sees the folder, read-only, as `/reports`, so no PDF is written there. The
+command line sends the PDF to standard output, as above, rather than to a file with `--output`,
+and jobs keep theirs in [the jobs' folder](#the-jobs-folder). The example above prints the
 repository's examples.
 
 ## The server in the image
 
 The server listens on port 8080 of every address of the container (`PAGESTONE_SERVER_HOST` is
-`0.0.0.0` in the image). It has no sign-in yet, so it refuses to start there unless
-`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
-([where it listens](../reference/rest-api.md#where-it-listens)). The Compose file sets it and
-publishes the port only on the host's loopback, `127.0.0.1:8080`. That keeps other machines out,
-but not everything on the host. A web page open in a browser there can send the server requests
-too ([where it listens](../reference/rest-api.md#where-it-listens)), and so can other containers on
-the same Compose network. Publish it further only behind a proxy that signs callers in.
+`0.0.0.0` in the image). Without [tokens](../reference/tokens.md), it refuses to start there
+unless `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` is `true`
+([running without sign-in](../reference/rest-api.md#running-without-sign-in) says what that opens). The Compose file sets it, so the
+example runs without a token, and publishes the port only on the host's loopback,
+`127.0.0.1:8080`. That keeps other machines and web pages out, but not the programs on the host or
+other containers on the same Compose network. Those call it by its service name,
+`http://pagestone:8080`, which the Compose file lists in `PAGESTONE_SERVER_ALLOWED_HOSTS`
+([Host and Origin](../reference/rest-api.md#host-and-origin)).
+
+Before you publish it further, sign callers in with [tokens](../reference/tokens.md). Make one:
+
+```bash
+docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+  token new --name reports --scope render
+```
+
+Put the entry it prints into a configuration file `config.json`
+([the entries](../reference/tokens.md#the-entries)) in a folder of its own, readable by the user
+10001. Mount the folder read-only beside the report files, name the file in `PAGESTONE_CONFIG`, and
+drop `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`:
+
+```yaml
+    environment:
+      PAGESTONE_CONFIG: /etc/pagestone/config.json
+    volumes:
+      - ./pagestone:/etc/pagestone:ro
+```
+
+The server reads the file when it starts, so a new, rotated or removed token takes effect with
+`docker compose --file docker/compose.yaml restart pagestone`. The folder is mounted rather than
+the file, so an editor that replaces the file does not leave the container with the old one. A
+request with a removed token then answers 401.
 
 Without Compose, the server takes the same settings and the port:
 
@@ -54,17 +80,36 @@ docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 --stop-timeout 70 \
+  --volume pagestone-jobs:/var/lib/pagestone/jobs --env PAGESTONE_JOBS_DIR=/var/lib/pagestone/jobs \
   --env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true --publish 127.0.0.1:8080:8080 \
   pagestone
 ```
 
-Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, it stops at once with exit code 2 and says why.
+Without `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` and without tokens, it stops at once with exit
+code 2 and says why. With tokens, replace `--env PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED=true` with
+`--volume "$PWD/pagestone:/etc/pagestone:ro" --env PAGESTONE_CONFIG=/etc/pagestone/config.json`.
+The volume `pagestone-jobs` holds the [jobs' folder](#the-jobs-folder).
 
 The image's health check asks `/readyz` every 15 s: the container is healthy once the browser
-started, and unhealthy while the server shuts down. The check asks `127.0.0.1` on the port
-`PAGESTONE_SERVER_PORT` names, else 8080, so set the port with that variable rather than in the
-configuration file, change the published port with it, and keep `PAGESTONE_SERVER_HOST` an
-address that includes loopback.
+started, and unhealthy while the browser has work that ran past its time limit or the server
+shuts down. An orchestrator that restarts unhealthy containers frees such work that way. A server
+with [OpenID Connect issuers](../reference/tokens.md#the-issuers-keys) and no static token is
+healthy only once it read an issuer's keys, so start the provider first, or also set a static
+token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, else 8080, so set the
+port with that variable rather than in the configuration file, change the published port with it,
+and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
+
+While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
+request, `/readyz` included. With 1 CPU, a chart at the [limit of one
+chart](../concepts/limits.md#the-print-budget) held `/healthz` up to 3 s, measured from outside the
+container ([capacity](../reference/operations.md#capacity)). The check starts Node.js on top of that
+and gives up after 4 s. The container turns unhealthy only after three checks in a row fail, 15 s
+apart, so one slow answer changes nothing. Less than 1 CPU is not measured; raise `--health-timeout`
+only if checks fail there repeatedly.
+
+The server serves these docs under `/docs/`, built from the same commit as the image:
+`http://127.0.0.1:8080/docs/` with the Compose file. They stop once `PAGESTONE_BRANDING_NAME` is
+set, since they name Pagestone throughout ([the docs](../reference/rest-api.md#the-docs)).
 
 `docker stop` sends `SIGTERM`: the server finishes the renders it has
 ([starting the server](../reference/rest-api.md#starting-the-server)). Docker kills it after 10 s
@@ -73,20 +118,22 @@ by default; give it at least `limits.jobTimeoutMs` and 5 s, as the Compose file'
 
 ## Published images
 
-Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64, under
-three tags:
+Each release is published as `ghcr.io/eizedev/pagestone`, for linux/amd64 and linux/arm64. Take
+the tag of the minor version, such as `0.1`: it gets the patch releases of that line and Debian's
+fixes between releases.
 
 | Tag | What it names |
 | --- | --- |
+| `0.1` | The latest image of 0.1: its latest release, or the latest rebuild of it. |
+| `latest` | The latest image of the latest release. It moves to a new minor version too, which may change how the image behaves. |
 | `0.1.0` | The image of that release, built from its tag after its checks. It never moves. |
-| `0.1` | The latest release of 0.1. |
-| `latest` | The latest release. |
+| `0.1.0-r1` | The first rebuild of 0.1.0. It never moves. |
 
-The latest release is rebuilt every week with Debian's fixes, and its `0.1` and `latest` move to
-the rebuild. Take `0.1.0`, or a digest, for the image that was released, and `latest` or the tag
-of the latest minor version for Debian's fixes between releases. CI scans each image for known vulnerabilities before and after it is pushed. A
-critical or high one with a fix leads to a rebuild, or to a patch release when a rebuild does not
-fix it.
+The latest release is rebuilt every week when Debian has new packages for it. The rebuild gets
+the next number, such as `0.1.0-r2`, and `0.1` and `latest` move to it. Take a tag that never
+moves, or a digest, to pin one image. CI scans each image for known vulnerabilities before and
+after it is pushed, and the published image again every week. A critical or high one with a fix
+leads to a rebuild, or to a patch release when a rebuild does not fix it.
 
 Each image carries a provenance and an SBOM attestation. The workflow that built it signs its
 digest with cosign, without a key. Check the signature and read the SBOM:
@@ -109,11 +156,29 @@ docker buildx imagetools inspect ghcr.io/eizedev/pagestone:0.1 --format '{{ json
   never loads, and FFmpeg. It also leaves out the browser's interface texts in languages other
   than English: a report's language does not depend on them. In the dependencies, it leaves out
   optional packages, source maps, type declarations and documentation files.
+- **No fonts but the bundled ones.** A Chinese character prints as a missing-glyph sign
+  ([fonts](../concepts/templates.md#fonts)).
+- **The docs site.** The image build builds it as the docs site is built, from the repository and
+  the pinned shared design, and the server serves it under `/docs/`.
 - **`tini` as the first process.** It passes signals on to the server, so `docker stop` ends it in
   order, and reaps the processes of a Chromium that crashed.
 - **`libgbm1` without Mesa.** `dpkg` lists `libgbm1` as installed, without the Mesa package it
   depends on. An image built `FROM` this one, which installs packages as root with `apt-get`, is
   stopped by that missing dependency. `apt-get --fix-broken install` brings Mesa and LLVM back.
+
+### The licences
+
+The image keeps the licence of each part it holds:
+
+- Pagestone: `/opt/pagestone/LICENSE`.
+- The npm packages, the three font packages among them: their licence files in
+  `/opt/pagestone/node_modules/`.
+- ECharts and Mermaid, which the package carries: `/opt/pagestone/dist/vendor/`.
+- Node.js, with what it bundles: `/usr/local/LICENSE`.
+- The print browser: `LICENSE.headless_shell` in its folder in `/opt/pagestone/browsers/`.
+- Debian's packages: `/usr/share/doc/<package>/copyright`.
+
+The [SBOM](#published-images) of a published image lists the Debian and npm packages.
 
 ## What the Compose file sets
 
@@ -124,25 +189,24 @@ image hardened. Keep these settings when you write your own:
 | --- | --- | --- |
 | `user` | `10001:10001`, the user `pagestone` | Pagestone never runs as root. Chromium also refuses its sandbox as root. |
 | `read_only` | `true` | Nothing in the image can change while it runs. |
-| `tmpfs` | `/tmp`, 512 MiB | The one place Pagestone writes: Chromium's profile, its shared memory and the temporary files of a render. It is memory, so it counts against the memory limit. Without `jobs.dir`, the PDFs of [jobs](../reference/rest-api.md#jobs) are kept here too, up to `jobs.maxStoredBytes`: give them a volume of their own. |
+| `tmpfs` | `/tmp`, 512 MiB | Where Pagestone writes all but the jobs: Chromium's profile, its shared memory (not in `/dev/shm`, so the container needs no `shm_size`) and the temporary files of a render. It is memory, so it counts against the memory limit. The jobs have a folder of their own ([below](#the-jobs-folder)). |
 | `cap_drop` | `ALL` | The container holds no capabilities. |
 | `security_opt` | `no-new-privileges`, `seccomp=./seccomp.json` | No process gains rights it did not start with. The seccomp profile is described [below](#the-seccomp-profile). |
-| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. |
+| `mem_limit`, `memswap_limit` | 2 GiB each | A memory limit, and no swap on top of it. The server runs as many renders at once as fit in it: 2 at the defaults, at most one per CPU. `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` sets another number ([capacity](../reference/operations.md#capacity)). |
 | `pids_limit` | 512 | Bounds the processes Chromium may start. |
-| `volumes` | `PAGESTONE_TEMPLATES` as `/templates`, read-only | The requests and data files. |
+| `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
-| `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"` | Lets the server start without sign-in ([above](#the-server-in-the-image)). |
+| `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](#the-jobs-folder). |
 
 What you set:
 
-- `PAGESTONE_TEMPLATES`, the folder above.
+- `PAGESTONE_REPORTS`, the folder above.
+- Before the server is published beyond the host: tokens in a mounted configuration file in place
+  of `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED` ([the server in the image](#the-server-in-the-image)).
 - The memory limit, after a look at your largest reports. Keep `memswap_limit` equal to it.
 - The [branding](../reference/branding.md), with an `environment:` entry per variable, such as
   `PAGESTONE_BRANDING_NAME: Acme Reports`.
-
-Chromium keeps its shared memory in `/tmp`, not in `/dev/shm`, so the container needs no
-`shm_size`.
 
 Without Compose, `docker run` takes the same settings, with the image built above:
 
@@ -151,9 +215,45 @@ docker run --rm --user 10001:10001 --read-only \
   --tmpfs /tmp:size=512m,mode=1777 --cap-drop ALL \
   --security-opt no-new-privileges:true --security-opt seccomp=docker/seccomp.json \
   --memory 2g --memory-swap 2g --pids-limit 512 \
-  --volume "$PWD/examples:/templates:ro" \
-  --entrypoint pagestone pagestone render /templates/report.json > report.pdf
+  --volume "$PWD/examples:/reports:ro" \
+  --entrypoint pagestone pagestone render /reports/report.json > report.pdf
 ```
+
+## The jobs' folder
+
+The PDFs of [jobs](../reference/rest-api.md#jobs), and the requests of the jobs that wait, are
+files in `jobs.dir`. Without it, they would take room in `/tmp`, which is memory. The image creates
+`/var/lib/pagestone/jobs` for the user 10001 with mode 0700, and the Compose file and the server's
+`docker run` example set `PAGESTONE_JOBS_DIR` to it. The server refuses to start on a folder others
+may enter, so keep the mode 0700; its user 10001 must own the folder to write there. How much room
+the folder needs follows from the jobs' limits ([storage](../reference/rest-api.md#jobs)).
+
+Where the folder lives is your choice:
+
+- **A named volume**, the Compose default. An empty volume takes the owner and mode of the image's
+  folder.
+- **A folder on the host.** Create it for the user 10001, and mount it in place of the `jobs:` line
+  of the volumes:
+
+    ```bash
+    sudo install --directory --owner 10001 --group 10001 --mode 0700 /srv/pagestone/jobs
+    ```
+
+    ```yaml
+        volumes:
+          - /srv/pagestone/jobs:/var/lib/pagestone/jobs
+    ```
+
+    The volume `jobs` at the end of the Compose file can then go. The owner 10001 is right when
+    Docker runs as root. With rootless Docker or Podman, the user 10001 of the container is another
+    user on the host; on a host with SELinux, the mount needs `:z`.
+
+- **A volume on Kubernetes**, an `emptyDir` or a PersistentVolumeClaim, with `jobs.dir` a
+  subfolder the server creates itself ([Kubernetes](kubernetes.md#writable)).
+
+The server removes the job files it finds there when it starts, so the folder holds nothing worth a
+backup. Remote storage such as S3 is not supported yet
+([#54](https://github.com/eizedev/pagestone/issues/54)).
 
 ## What the host needs
 
@@ -169,7 +269,7 @@ Ubuntu 23.10 and later keep programs on the host out of user namespaces
 ([printing](../concepts/printing.md#the-sandbox)). A container runs under Docker's own AppArmor
 profile instead, and needs no profile of its own: CI runs the image that way on GitHub's Ubuntu runners. CI
 tests Docker with Compose. Podman, rootless Docker and Kubernetes take the same seccomp profile in
-their own settings, untested.
+their own settings, untested; [Kubernetes](kubernetes.md#seccomp) shows how.
 
 Check a host once, before the first report:
 
@@ -196,5 +296,5 @@ calls Docker's default allows only with a capability the container does not have
 | `chroot` | changes the root of a sandboxed process to an empty folder |
 
 These calls let any process in the container create namespaces, which opens more of the kernel to
-it than Docker's default does. That is the price of Chromium's own sandbox. Every other call stays
-as in Docker's default profile.
+it than Docker's default does. Chromium's own sandbox needs them. Every other call stays as in
+Docker's default profile.

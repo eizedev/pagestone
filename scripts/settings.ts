@@ -1,17 +1,12 @@
 // Writes the tables of the operator's settings into docs/reference/configuration.md, each
 // between its marker comment and the end marker, from SETTINGS (src/engine/settings/settings.ts):
-// the limits of a render, then the server's own settings, then its log's. The prose around them is written by
-// hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
+// one table for each group of STARTS, in its order. The prose around them is written by hand. test/server/settings-docs.test.ts fails until the committed tables are what this writes:
 // run `npm run settings` after a change to the settings.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ceilingOf } from "../src/engine/settings/schema.ts";
-import {
-  SETTINGS,
-  UNBOUNDED,
-  type IntegerSetting,
-  type Setting,
-} from "../src/engine/settings/settings.ts";
+import { UNBOUNDED } from "../src/engine/settings/define.ts";
+import { SETTINGS, type IntegerSetting, type Setting } from "../src/engine/settings/settings.ts";
 
 export const PAGE = new URL("../docs/reference/configuration.md", import.meta.url);
 
@@ -22,6 +17,11 @@ export const STARTS = {
     "<!-- The server's table below is written by npm run settings. Do not edit it by hand. -->",
   jobs: "<!-- The jobs' table below is written by npm run settings. Do not edit it by hand. -->",
   log: "<!-- The log's table below is written by npm run settings. Do not edit it by hand. -->",
+  docs: "<!-- The docs' table below is written by npm run settings. Do not edit it by hand. -->",
+  webhooks:
+    "<!-- The webhooks' table below is written by npm run settings. Do not edit it by hand. -->",
+  render:
+    "<!-- The render's table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -52,6 +52,8 @@ const range = ({ key, min, max }: IntegerSetting) =>
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
   if (setting.kind === "folder") return "a new folder under the system's temporary folder";
+  if (setting.kind === "names") return "none";
+  if (setting.kind === "url") return "the Host a request names";
   return `\`${String(setting.default)}\``;
 }
 
@@ -68,6 +70,17 @@ function allowed(setting: Setting): string {
       return setting.values.map((value) => `\`${value}\``).join(", ");
     case "folder":
       return "the absolute path of a folder";
+    case "names":
+      return setting.of === "path"
+        ? "absolute paths, in a variable separated as in `PATH`"
+        : "host names, in a variable separated by commas";
+    case "url":
+      return "an `http:` or `https:` address without a query";
+    case "tokens":
+      // the tokens have no table: their page describes the list
+      return "a list of tokens";
+    case "issuers":
+      return "a list of issuers";
   }
 }
 
@@ -83,7 +96,7 @@ export function settingsTable(group: keyof typeof STARTS): string {
   const settings = SETTINGS.filter((setting) => setting.key.startsWith(`${group}.`));
   const cells = (setting: Setting) => [
     `\`${setting.key}\``,
-    `\`${setting.variable}\``,
+    `\`${setting.variable ?? "none"}\``,
     shownDefault(setting),
     allowed(setting),
     // a ceiling is the most a limit can take; the server's settings are no limits

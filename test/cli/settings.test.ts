@@ -1,6 +1,6 @@
 // The command line reads the operator's settings as the server does: the file of --config or
 // PAGESTONE_CONFIG, then the PAGESTONE_LIMITS_ variables, which win. A wrong setting is wrong usage
-// and lists every problem, as text or as JSON.
+// and lists every problem, as text or as JSON. render.namesInProblems reaches the problems.
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,7 +45,9 @@ test("render prints with the settings: the time limit of the file stops it", asy
 
 test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {
   const env = { PAGESTONE_LIMITS_REQUEST_BYTES: String(stdin.length) };
-  const result = await pagestone(["validate", "--config", config], { stdin, env });
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  const args = ["validate", "--config", config, "--data", "services=services.csv"];
+  const result = await pagestone(args, { stdin, env, cwd: work.dir });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
 });
 
@@ -62,4 +64,25 @@ test("wrong settings are wrong usage, each with where it was set", async () => {
   const { code, settings } = problem(json.stderr) as { code: string; settings?: unknown[] };
   assert.equal(code, "settings-invalid");
   assert.equal(settings?.length, 1);
+});
+
+test("render.namesInProblems in the file names the column and the data set of a problem", async () => {
+  const request = JSON.stringify({
+    schemaVersion: 1,
+    report: {
+      schemaVersion: 1,
+      sections: [{ blocks: [{ type: "table", data: "rows", sort: [{ column: "Nm4wQe" }] }] }],
+    },
+    data: [{ name: "rows", format: "csv", content: "service\nmail\n" }],
+  });
+  const named = join(work.dir, "named.json");
+  writeFileSync(named, JSON.stringify({ render: { namesInProblems: true } }));
+  const on = await pagestone(["validate", "--config", named], { stdin: request });
+  assert.equal(on.code, EXIT_CODES.input);
+  assert.ok(
+    on.stderr.includes('Column "Nm4wQe", data set "rows". (block-column-missing)'),
+    on.stderr,
+  );
+  const off = await pagestone(["validate"], { stdin: request });
+  assert.ok(!off.stderr.includes("Nm4wQe"), off.stderr);
 });

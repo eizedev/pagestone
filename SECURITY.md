@@ -22,7 +22,9 @@ Report a way to:
 - exhaust memory or CPU past the configured limits on parallel jobs, input size or render time
 
 A vulnerability in a dependency, such as Chromium, LiquidJS, ECharts or Mermaid, belongs to that
-project. Please report it here too if Pagestone ships an affected version.
+project. Please report it here too if Pagestone ships an affected version. The server's `started`
+log line names the versions of ECharts and Mermaid it carries, and so does
+`dist/vendor/<library>/package.json` in the npm package.
 
 ## Reporting a vulnerability
 

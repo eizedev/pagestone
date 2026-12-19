@@ -48,17 +48,16 @@ export interface PrintBudget {
    * The most pixels of all images the report places, width times height of each, read from each
    * file's header before anything decodes it (blocks/image/raster.ts). Chromium decodes an image to
    * four bytes per pixel, so the count of images alone does not bound its memory. 50 million
-   * pixels, two photos at the limit of one image (BLOCK_LIMITS.imagePixels), grew the renderer by
-   * about 250 MiB on a laptop (docs/concepts/limits.md).
+   * pixels, two pictures at the limit of one image (BLOCK_LIMITS.imagePixels), grew a container by
+   * about 390 MiB, and 100 million by little more (docs/concepts/limits.md).
    */
   readonly totalImagePixels: number;
   /**
    * The most bytes of all PNG and JPEG images together, each image's file; an SVG block's bytes
    * count against `totalSvgBytes` instead. The document carries the images as text, and Node.js and
    * Chromium hold that text several times on its way to the print, so the bytes cost memory that
-   * the pixels do not bound. About one slot of a job: on a laptop, each MiB of image bytes that do
-   * not compress took Node.js about 14 MiB and Chromium about 20 MiB, an upper bound; a container
-   * filled about 1 GB at 44 MiB. The container measurement at 16 MiB is open
+   * the pixels do not bound. In a container, 16 MiB of pictures that do not compress grew it by
+   * about 630 MiB, more than one slot, and about 30 MiB for each MiB past 8 MiB
    * (docs/concepts/limits.md).
    */
   readonly totalImageBytes: number;
@@ -73,8 +72,8 @@ export interface PrintBudget {
   /**
    * The most values all charts draw together (charts/spec.ts), counted before ECharts draws each.
    * ECharts lays a chart out in one call that no timeout stops, and the SVG check then reads its
-   * SVG; both take time that grows with the values. On a laptop, a chart at its own limit of
-   * 10,000 values drew about 4 MiB of SVG and took about 3 s to draw and check, so the default
+   * SVG; both take time that grows with the values. In the capacity measurement, a heatmap at its
+   * own limit of 10,000 values took about 4 s on 1 CPU and added about 230 MiB, so the default
    * allows about one such chart, or the same values spread over several.
    */
   readonly chartValues: number;

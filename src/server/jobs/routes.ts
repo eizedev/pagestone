@@ -4,15 +4,17 @@
 import type { ServerResponse } from "node:http";
 import { pipeline } from "node:stream";
 import { COMMON_HEADERS, json } from "../answer.ts";
+import { publicPathOf } from "../auth/resource.ts";
 import { readSent } from "../body.ts";
 import type { Handler, Route, Routes } from "../routes.ts";
-import type { JobRecord } from "./store.ts";
+import { webhookOf } from "../webhooks/target.ts";
+import type { JobRecord, StoredResult } from "./store.ts";
 
 /** How long a caller waits before it asks again for a job that has not finished, in seconds. */
 const POLL_SECONDS = "2";
 
-/** The status of a job as a caller sees it: no owner, times as ISO 8601. */
-function statusOf(record: JobRecord): object {
+/** The status of a job as a caller sees it: no owner, times as ISO 8601, no webhook address. */
+export function statusOf(record: JobRecord): object {
   const times = ["createdAt", "startedAt", "finishedAt", "expiresAt"] as const;
   return {
     id: record.id,
@@ -24,8 +26,16 @@ function statusOf(record: JobRecord): object {
       }),
     ),
     ...(record.bytes === undefined ? {} : { result: { bytes: record.bytes } }),
+    ...(record.warnings === undefined ? {} : { warnings: record.warnings }),
     ...(record.problem === undefined ? {} : { problem: record.problem }),
+    ...(record.webhook === undefined ? {} : { webhook: webhookStatusOf(record.webhook) }),
   };
+}
+
+/** A job's webhook as its caller sees it: everything but the address, which the caller knows. */
+function webhookStatusOf(webhook: NonNullable<JobRecord["webhook"]>): object {
+  const { endpointId, state, attempts, reason } = webhook;
+  return { endpointId, state, attempts, ...(reason === undefined ? {} : { reason }) };
 }
 
 /** Writes the status of `record`, with Retry-After while it has not finished. */
@@ -37,33 +47,56 @@ function answerStatus(response: ServerResponse, status: number, record: JobRecor
 }
 
 const create: Handler = async (message, response, routes: Routes, { said }) => {
-  const sent = await readSent(message, routes.settings.requestBytes);
-  const record = await routes.jobs.create(routes.ownerOf(message), sent);
+  // a wrong webhook, and a job past a limit, are refused before the body is read
+  const webhook = webhookOf(message, routes.settings.webhooks);
+  const owner = routes.ownerOf(said);
+  const received = await routes.jobs.admit(owner);
+  const record = await readSent(message, routes.settings)
+    .then((sent) => routes.jobs.create(owner, sent, webhook))
+    .finally(received);
   said.jobId = record.id;
-  answerStatus(response, 202, record, { location: `/v1/jobs/${record.id}` });
+  const path = publicPathOf(routes.settings.server);
+  answerStatus(response, 202, record, { location: `${path}/v1/jobs/${record.id}` });
 };
 
-const status: Handler = async (message, response, routes, { id, said }) => {
-  const record = await routes.jobs.get(routes.ownerOf(message), id);
+const status: Handler = async (_message, response, routes, { id, said }) => {
+  const record = await routes.jobs.get(routes.ownerOf(said), id);
   said.jobId = record.id;
   answerStatus(response, 200, record);
 };
 
-const result: Handler = async (message, response, routes, { id, said }) => {
-  const owner = routes.ownerOf(message);
-  said.jobId = (await routes.jobs.get(owner, id)).id;
-  const { stream, bytes } = await routes.jobs.result(owner, id);
+/** Writes a job's PDF. */
+function answerPdf(
+  response: ServerResponse,
+  { stream, bytes }: StoredResult,
+  headers: Record<string, string> = {},
+): void {
   response.writeHead(200, {
     ...COMMON_HEADERS,
     "content-type": "application/pdf",
     "content-length": bytes,
+    ...headers,
   });
   // pipeline closes the file when the caller goes away mid-download, too
   pipeline(stream, response, () => undefined);
+}
+
+const result: Handler = async (_message, response, routes, { id, said }) => {
+  const owner = routes.ownerOf(said);
+  said.jobId = (await routes.jobs.get(owner, id)).id;
+  answerPdf(response, await routes.jobs.result(owner, id));
 };
 
-const cancel: Handler = async (message, response, routes, { id, said }) => {
-  const owner = routes.ownerOf(message);
+/** A PDF by its download key, without a token: the key is the permission (downloads.ts). */
+const download: Handler = async (_message, response, routes, { id: key, said }) => {
+  const { id, result: stored } = await routes.jobs.download(key);
+  said.jobId = id;
+  // the browser shows it, and saves it under the name the tool result gave
+  answerPdf(response, stored, { "content-disposition": `inline; filename="report-${id}.pdf"` });
+};
+
+const cancel: Handler = async (_message, response, routes, { id, said }) => {
+  const owner = routes.ownerOf(said);
   said.jobId = (await routes.jobs.get(owner, id)).id;
   await routes.jobs.cancel(owner, id);
   response.writeHead(204, COMMON_HEADERS);
@@ -81,15 +114,24 @@ const ID = "([^/]+)";
  * the OpenAPI document and the log name it.
  */
 export const JOB_ROUTES: readonly { pattern: RegExp; path: string; route: Route }[] = [
-  { pattern: /^\/v1\/jobs()$/, path: "/v1/jobs", route: { POST: create } },
+  {
+    pattern: /^\/v1\/jobs()$/,
+    path: "/v1/jobs",
+    route: { scope: "render", methods: { POST: create } },
+  },
   {
     pattern: new RegExp(`^/v1/jobs/${ID}$`),
     path: "/v1/jobs/{id}",
-    route: { GET: status, DELETE: cancel },
+    route: { scope: "render", methods: { GET: status, DELETE: cancel } },
+  },
+  {
+    pattern: new RegExp(`^/v1/downloads/${ID}$`),
+    path: "/v1/downloads/{key}",
+    route: { scope: "open", methods: { GET: download } },
   },
   {
     pattern: new RegExp(`^/v1/jobs/${ID}/result$`),
     path: "/v1/jobs/{id}/result",
-    route: { GET: result },
+    route: { scope: "render", methods: { GET: result } },
   },
 ];

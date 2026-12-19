@@ -1,19 +1,23 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
-// refuses an address beyond loopback while it has no sign-in (#34, #35), unless the operator set
-// server.allowUnauthenticated. It listens first, so /healthz answers at once, then starts the
-// browser; /readyz says ready once that passed its check. A browser that does not start ends the
-// server. Stopping lets the renders that run finish, stops the jobs and removes their PDFs, then
-// closes the browser. From the moment its settings are read, everything it says goes through its
-// log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
-import { createServer, type Server } from "node:http";
+// refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
+// set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
+// token that has expired too. It listens first, so /healthz answers at once, then starts the
+// browser; /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
+// without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
+// run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
+// browser. It serves the docs of the image under /docs/ while the operator wants them
+// (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts.
+// From the moment its settings are read, everything it says goes through its log (log.ts): the
+// problems of a wrong setting come first, before there is a log, as plain lines.
+import type { Server } from "node:http";
 import { isIP } from "node:net";
 import {
+  bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
   brandingFromEnvironment,
   createChromiumEngine,
-  describeError,
   readBrandingLogo,
   readSettings,
   resolveBranding,
@@ -22,24 +26,37 @@ import {
   type Picture,
   type Settings,
 } from "../engine/index.ts";
+import {
+  type SignIn,
+  authOf,
+  callerOf,
+  expiredTokens,
+  ownerOf,
+  readyOf,
+  signInOf,
+} from "./auth/sign-in.ts";
+import { publicResourceOf } from "./auth/resource.ts";
+import { DOCS_DIR, docsWanted, readDocsSite, type DocsSite } from "./docs.ts";
 import { Jobs } from "./jobs/jobs.ts";
 import { logJob } from "./jobs/log.ts";
 import { FolderError, FolderStore } from "./jobs/store.ts";
 import { createLog, type Log, type LogStream } from "./log.ts";
 import { openApiDocument } from "./openapi.ts";
-import type { ReadyState } from "./readiness.ts";
+import { servedSchemas } from "./schemas.ts";
+import { startBrowser, startingState, type ReadyState } from "./readiness.ts";
 import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
-import { Slots } from "./slots.ts";
+import { stopper } from "./stop.ts";
+import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
+import { connectionsProblem, createHttpServer } from "./connections.ts";
+import { RenderTimes } from "./render-times.ts";
+import { Slots, type SlotLimits } from "./slots.ts";
+import type { SigningKey } from "./webhooks/keys.ts";
+import type { SendMeans } from "./webhooks/send.ts";
+import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
 export const START_EXIT_CODE = 1;
-
-/** How many renders run at once, until #33 sets it from the server's memory. */
-const SLOTS = 1;
-
-/** The owner of every job while the server signs no caller in (#34, #35): the job id is the secret. */
-const ANYONE = "anyone";
 
 /** What the server is started with: the process's, or a test's. */
 export interface StartOptions {
@@ -48,6 +65,13 @@ export interface StartOptions {
   readonly stderr: LogStream;
   /** The print engine; by default a Chromium engine of its own. */
   readonly engine?: ChromiumEngine;
+  /** The folder of the docs site; by default DOCS_DIR, where the image puts it. */
+  readonly docsDir?: string;
+  /**
+   * How webhooks reach the network; by default Node's https and DNS.
+   * @internal a test seam: the tests' receiver is on loopback and speaks plain http.
+   */
+  readonly webhookMeans?: SendMeans;
 }
 
 /** A server that listens. */
@@ -113,6 +137,14 @@ interface Configured {
   readonly log: Log;
   readonly branding: Branding;
   readonly logo: Picture | undefined;
+  readonly signIn: SignIn | undefined;
+  /** The docs to serve, if the operator wants them and the installation has them. */
+  readonly docs: DocsSite | undefined;
+  /** What the `started` line says of them: `served`, `off`, or `none` where the site is missing. */
+  readonly docsState: "served" | "off" | "none";
+  /** The keys that sign the webhooks; undefined while they are off. */
+  readonly webhookKeys: readonly SigningKey[] | undefined;
+  readonly webhookMeans: SendMeans | undefined;
 }
 
 /**
@@ -130,61 +162,57 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   };
   const branded = await brandingOf(options.env, settings);
   if (typeof branded === "string") return refuse(branded, "branding-invalid");
+  const signIn = signInOf(settings.auth, log, publicResourceOf(settings.server));
+  if (signIn !== undefined && "problem" in signIn)
+    return refuse(signIn.problem, "settings-invalid");
   const { host, allowUnauthenticated } = settings.server;
-  if (!isLoopback(host) && !allowUnauthenticated) {
+  if (signIn === undefined && !isLoopback(host) && !allowUnauthenticated) {
     return refuse(
-      `it has no sign-in yet, and ${host} may be reached from other machines. ` +
-        "Listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
+      `it has no sign-in, and ${host} may be reached from other machines. ` +
+        "Set auth.tokens or auth.issuers, listen on 127.0.0.1, or set server.allowUnauthenticated to true behind a proxy that signs callers in.",
     );
   }
-  return { settings, log, ...branded };
+  for (const { name, expires } of expiredTokens(signIn, new Date())) {
+    log.write(
+      "warn",
+      "token_expired",
+      `The token "${name}" expired after ${String(expires)}; it gets 401 until its entry is removed or renewed.`,
+      { token: name },
+      false,
+    );
+  }
+  const connections = connectionsProblem(settings.server);
+  if (connections !== undefined) return refuse(connections, "settings-invalid");
+  const webhookKeys = await webhookKeysOf(settings);
+  if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
+  if (signIn === undefined && !isLoopback(host)) {
+    // allowed, and still worth a line at every level: rest-api.md#running-without-sign-in
+    log.write(
+      "warn",
+      "no_sign_in",
+      `The server runs without sign-in on ${host}: whoever reaches it can render, and it tells callers apart only by their address.`,
+      { host },
+      true,
+    );
+  }
+  const { webhookMeans } = options;
+  const docs = await docsOf(options, settings);
+  return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, ...docs };
 }
 
-/** How long past the time limit a stop waits for a connection before it ends it. */
-const STOP_GRACE_MS = 5000;
-
 /**
- * The stop of a listening server: once, however often it is called. It takes no new connection
- * and waits for the requests that run or wait, each at most the time limit; a connection still
- * open after the limit and STOP_GRACE_MS, such as a caller that never ends its body, is ended.
- * The `stopped` line says how long it took, or an `error` line why the browser did not close.
+ * The docs to serve: none while the operator does not want them, and none in an installation
+ * without a site, such as one from npm.
  */
-function stopper(
-  server: Server,
-  { engine, jobs, log }: Pick<Routes, "engine" | "jobs" | "log">,
-  limit: number,
-): () => Promise<void> {
-  let closing: Promise<void> | undefined;
-  const stop = async () => {
-    const closed = new Promise<void>((resolve) => {
-      server.close(() => {
-        resolve();
-      });
-    });
-    server.closeIdleConnections();
-    const deadline = setTimeout(() => {
-      server.closeAllConnections();
-    }, limit + STOP_GRACE_MS);
-    await closed;
-    clearTimeout(deadline);
-    try {
-      await jobs.close();
-    } finally {
-      await engine.close();
-    }
-  };
-  return () =>
-    (closing ??= (async () => {
-      const start = performance.now();
-      try {
-        await stop();
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        log.write("error", "error", `The server did not stop cleanly: ${reason}`, {}, true);
-        throw error;
-      }
-      log.write("info", "info", "stopped", { ms: Math.round(performance.now() - start) }, true);
-    })());
+async function docsOf(
+  options: StartOptions,
+  settings: Settings,
+): Promise<Pick<Configured, "docs" | "docsState">> {
+  // the name as the operator set it: the resolved branding holds the default in its place
+  const nameSet = brandingFromEnvironment(options.env).name !== undefined;
+  if (!docsWanted(settings.docs, nameSet)) return { docs: undefined, docsState: "off" };
+  const docs = await readDocsSite(options.docsDir ?? DOCS_DIR);
+  return { docs, docsState: docs === undefined ? "none" : "served" };
 }
 
 /** The store of the jobs in jobs.dir, or the exit code after it logged why it cannot use it. */
@@ -211,59 +239,49 @@ function folderTrouble(error: unknown, log: Log): typeof START_EXIT_CODE {
 
 /** What the routes of a server share, with its jobs in `store`. */
 function routesOf(
-  { settings, log, branding, logo }: Configured,
+  { settings, log, branding, logo, signIn, docs, webhookKeys, webhookMeans }: Configured,
   store: FolderStore,
   engine: ChromiumEngine,
   ready: Readonly<ReadyState>,
+  slots: SlotLimits,
 ): Routes {
-  const renderer = { engine, settings, branding, logo, slots: new Slots(SLOTS) };
+  const renderer = {
+    engine,
+    settings,
+    branding,
+    logo,
+    slots: new Slots(slots),
+    times: new RenderTimes(),
+  };
+  const using = { settings, branding, log, means: webhookMeans };
+  const webhooks = webhooksOf(webhookKeys, using, (id, webhook) => {
+    jobs.recordWebhook(id, webhook).catch(() => undefined);
+  });
   const onFinished = (record: Parameters<typeof logJob>[1]) => {
     logJob(log, record);
+    webhooks?.enqueue(record);
   };
+  const onRemoved = (id: string) => {
+    webhooks?.drop(id);
+  };
+  const jobs = new Jobs({ store, settings: settings.jobs, renderer, onFinished, onRemoved });
   return {
     ...renderer,
-    jobs: new Jobs({ store, settings: settings.jobs, renderer, onFinished }),
-    ownerOf: () => ANYONE,
+    jobs,
+    webhooks,
+    ownerOf,
+    callerOf,
     ready,
-    openapi: openApiDocument(branding),
+    openapi: openApiDocument(branding, signIn && { issuers: signIn.issuers !== undefined }, {
+      docs: docs !== undefined,
+      startPage: settings.server.startPage === "on",
+      webhooks: webhooks !== undefined,
+    }),
+    schemas: servedSchemas(branding.schemaBaseUrl),
+    docs,
     log,
+    signIn,
   };
-}
-
-/**
- * The browser's start on a listening server: ready once it passed its check, or the server stopped
- * and the reason why. A stop asked for while it starts ends that start, with no failure to report.
- */
-function startBrowser(
-  { engine, log, branding }: Routes,
-  ready: ReadyState,
-  stop: () => Promise<void>,
-): Pick<RunningServer, "ready" | "close"> {
-  let stopping = false;
-  const close = () => {
-    stopping = true;
-    if (!ready.stopping) log.write("info", "info", "not ready: the server stops");
-    ready.stopping = true;
-    return stop();
-  };
-  const started = engine.start().then(
-    () => {
-      // a browser that started while the server stops makes it ready no more
-      if (stopping) return;
-      ready.browserStarted = true;
-      log.write("info", "info", "ready: the browser started and passed its check");
-    },
-    async (error: unknown) => {
-      if (stopping) return;
-      const problem = describeError(error, branding);
-      const msg = problem?.message ?? "The browser did not start.";
-      log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code }, true);
-      // the reason the browser did not start, even if the stop fails as well
-      await stop().catch(() => undefined);
-      throw new Error(msg, { cause: error });
-    },
-  );
-  return { ready: started, close };
 }
 
 /**
@@ -274,12 +292,16 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const config = await configured(options);
   if (config === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const { settings, log } = config;
+  // read before the server listens: a package without its manifests fails here, as it would without the builds
+  const bundled = bundledVersions();
   const store = await openStore(settings, log);
   if (store === START_EXIT_CODE) return START_EXIT_CODE;
-  const engine = options.engine ?? createChromiumEngine();
-  const ready: ReadyState = { browserStarted: false, stopping: false };
-  const routes = routesOf(config, store, engine, ready);
-  const server = createServer((message, response) => {
+  const engine =
+    options.engine ?? createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
+  const ready = startingState(engine, readyOf(config.signIn));
+  const capacity = await slotLimitsOf(settings);
+  const routes = routesOf(config, store, engine, ready, capacity.limits);
+  const server = createHttpServer(settings.server, log, (message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
   });
@@ -303,9 +325,35 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
     await stop().catch(() => undefined);
     return code;
   }
+  // the issuers are read once the server listens, so a server that cannot start asks none
+  config.signIn?.issuers?.start();
   const url = urlOf(server);
-  const { level, address } = settings.log;
-  const fields = { url, logLevel: level, logFormat: log.format, logAddress: address };
-  log.write("info", "info", "started", fields, true);
+  log.write("info", "info", "started", startedFields(url, config, capacity, bundled), true);
   return { url, ...startBrowser(routes, ready, stop) };
+}
+
+/** The fields of the line that says the server started, at `url` (operations.md#events). */
+function startedFields(
+  url: string,
+  { settings, log, docsState }: Configured,
+  capacity: { limits: SlotLimits; source: SlotsSource },
+  bundled: ReturnType<typeof bundledVersions>,
+) {
+  return {
+    url,
+    logLevel: settings.log.level,
+    logFormat: log.format,
+    logAddress: settings.log.address,
+    auth: authOf(settings.auth),
+    docs: docsState,
+    webhooks: settings.webhooks.enabled ? "on" : "off",
+    ...slotFields(capacity),
+    // the libraries the package carries, which npm ls and npm audit cannot see
+    ...bundled,
+  };
+}
+
+/** The start line's fields on the slots: how many, where the number came from, the wait list. */
+function slotFields({ limits, source }: { limits: SlotLimits; source: SlotsSource }) {
+  return { slots: limits.count, slotsFrom: source, waitList: limits.waitList };
 }

@@ -1,0 +1,105 @@
+// The codes of templates and of the print engine (entry.ts). The engine's `content` shares its code
+// with the data readers' and is explained with them (request.ts).
+import { entry, inArea } from "./entry.ts";
+
+/** What an operator does about a template's limit. */
+const TEMPLATE_LIMIT = "Print less, or ask the operator to check the template.";
+
+export const TEMPLATE_CODES = inArea("templates", "concepts/templates.md#limits", {
+  "template-unknown": entry(
+    "critical",
+    "The request names a template the operator does not offer.",
+    "Name one of the operator's templates, such as report.",
+    { see: "concepts/templates.md#choosing-a-template" },
+  ),
+  "template-contract": entry(
+    "critical",
+    "The template requires a field the render does not have.",
+    "Ask the operator to check the template's fields.",
+    { see: "concepts/templates.md#what-a-template-gets" },
+  ),
+  "template-syntax": entry(
+    "critical",
+    "The template is no valid Liquid, or names a filter that does not exist.",
+    "Ask the operator to fix the template at the file and line the message names.",
+    { see: "concepts/templates.md#writing-a-template" },
+  ),
+  "template-render": entry(
+    "critical",
+    "Rendering the template failed, for example on a variable or a partial that does not exist.",
+    "Ask the operator to fix the template at the file and line the message names.",
+    { see: "concepts/templates.md#writing-a-template" },
+  ),
+  "template-limit": entry(
+    "critical",
+    "The template's source, its render time or what it allocates is over a limit.",
+    TEMPLATE_LIMIT,
+  ),
+  "template-memory": entry(
+    "critical",
+    "The template's worker ran out of its heap.",
+    TEMPLATE_LIMIT,
+  ),
+  "template-timeout": entry(
+    "critical",
+    "The template's render took longer than its limit.",
+    TEMPLATE_LIMIT,
+  ),
+  "template-output": entry("critical", "The template's HTML grew past its limit.", TEMPLATE_LIMIT),
+  "template-crash": entry(
+    "critical",
+    "The template's worker ended without a result.",
+    "Render again; if it stays, report it with the request's id.",
+  ),
+});
+
+/** What to do after the engine failed on its own. */
+const AGAIN = "Render again later; if it stays, ask the operator to check the server's log.";
+
+export const PRINTING_CODES = inArea("printing", "concepts/printing.md", {
+  launch: entry(
+    "fault",
+    "The print browser did not start, for example because it is not installed.",
+    "Install it with the command `install-browser`, and check that the host has what it needs.",
+  ),
+  sandbox: entry(
+    "fault",
+    "The print browser did not start because the host does not let it set up its sandbox.",
+    "Allow unprivileged user namespaces on the host.",
+    { see: "concepts/printing.md#the-sandbox" },
+  ),
+  unsafe: entry(
+    "fault",
+    "The print browser would run without its sandbox or with a background service on.",
+    "Remove the switch that turns the sandbox off.",
+    { see: "concepts/printing.md#the-sandbox" },
+  ),
+  markup: entry(
+    "critical",
+    "The document holds markup the print page refuses: a declarative shadow root, a frame, an object, an embed or SVG animation.",
+    "Leave out the markup, such as a declarative shadow root in a template.",
+    { see: "concepts/printing.md#the-print-page" },
+  ),
+  navigation: entry(
+    "critical",
+    "The document tried to leave the print page, for example with a meta refresh.",
+    "Leave out what navigates, such as a meta refresh in a template.",
+  ),
+  timeout: entry(
+    "critical",
+    "The document took longer than its limit to load in the print page.",
+    "Print less, such as fewer or smaller images.",
+  ),
+  crash: entry("fault", "The print page or the browser crashed during the job.", AGAIN),
+  refused: entry(
+    "critical",
+    "The finished PDF holds something the check refuses, such as JavaScript or an attachment.",
+    "Ask the operator to check the template and the server's log.",
+  ),
+  unreadable: entry(
+    "critical",
+    "The finished PDF cannot be read by the check: malformed, encrypted or over a limit of the check.",
+    "Print less, or ask the operator to check the server's log.",
+  ),
+  closed: entry("fault", "The print engine was closed, such as while the server stops.", AGAIN),
+});

@@ -4,27 +4,31 @@
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { after, before, suite, test } from "node:test";
-import { problemOf, postJson, started, invoice, type Started } from "./helpers.ts";
-
-type Line = Record<string, unknown>;
-
-/** The JSON lines a started server wrote, each parsed; a line that is no JSON fails. */
-function linesOf(running: Pick<Started, "stderr">): Line[] {
-  return running.stderr
-    .split("\n")
-    .filter((text) => text !== "")
-    .map((text) => JSON.parse(text) as Line);
-}
+import { readFileSync } from "node:fs";
+import {
+  invoice,
+  linesOf,
+  postJson,
+  problemOf,
+  settle,
+  started,
+  type LogLine,
+  type Started,
+} from "./helpers.ts";
 
 /** The lines of `event` since the line count `from`. */
-function eventsSince(running: Started, from: number, event?: string): Line[] {
+function eventsSince(running: Started, from: number, event?: string): LogLine[] {
   return linesOf(running)
     .slice(from)
     .filter((line) => event === undefined || line.event === event);
 }
 
-/** Waits until the answer's connection closed and its line is written. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+/** The manifest of an installed library. */
+const manifest = (name: string) =>
+  JSON.parse(readFileSync(new URL(import.meta.resolve(`${name}/package.json`)), "utf8")) as {
+    version: string;
+  };
+const [ECHARTS, MERMAID] = [manifest("echarts"), manifest("mermaid")];
 
 suite("the lines of requests", () => {
   let running: Started;
@@ -39,6 +43,8 @@ suite("the lines of requests", () => {
     assert.equal(first.event, "info");
     assert.equal(first.url, running.server.url);
     assert.deepEqual([first.logLevel, first.logFormat, first.logAddress], ["info", "json", "on"]);
+    // the versions of the carried libraries, as their installed manifests give them
+    assert.deepEqual([first.echarts, first.mermaid], [ECHARTS.version, MERMAID.version]);
     assert.equal(second?.event, "info");
     assert.match(String(second.msg), /^ready/);
   });

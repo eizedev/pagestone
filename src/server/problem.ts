@@ -5,8 +5,12 @@
 // put there itself: an error the server does not know is `internal`, with its kind only.
 import {
   describeError,
+  withCodeDocs,
+  type Code,
   type Branding,
   type BudgetProblem,
+  type JobStep,
+  type RenderWarning,
   type SchemaError,
 } from "../engine/index.ts";
 
@@ -15,7 +19,7 @@ export interface Problem {
   readonly type: "about:blank";
   readonly title: string;
   readonly status: number;
-  readonly code: string;
+  readonly code: Code;
   readonly detail: string;
   readonly path?: string;
   readonly hint?: string;
@@ -26,8 +30,14 @@ export interface Problem {
   readonly budget?: BudgetProblem;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
   /** The request's id, as its X-Request-Id and its log line give it. */
   readonly requestId?: string;
+  /** For `insufficient-scope`: the scope the route needs. */
+  readonly scope?: string;
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
 }
 
 /** The fields of a problem besides those its status gives. */
@@ -38,13 +48,33 @@ export class HttpProblem extends Error {
   readonly problem: Problem;
   /** Headers the answer needs, such as `Allow` for 405. */
   readonly headers: Readonly<Record<string, string>>;
+  /**
+   * The system's error code behind it, such as ENOSPC, for the request's log line only: never
+   * part of the answer.
+   */
+  readonly systemError: string | undefined;
 
-  constructor(status: number, fields: Fields, headers: Readonly<Record<string, string>> = {}) {
+  constructor(
+    status: number,
+    fields: Fields,
+    headers: Readonly<Record<string, string>> = {},
+    systemError?: string,
+  ) {
     super(fields.detail);
     this.name = "HttpProblem";
     this.problem = problemOf(status, fields);
     this.headers = headers;
+    this.systemError = systemError;
   }
+}
+
+/**
+ * The system's error code of a failed file operation, such as ENOSPC: a fixed name of Node.js's
+ * that holds no path, unlike its message.
+ */
+export function systemErrorOf(error: unknown): string | undefined {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return typeof code === "string" && /^E[A-Z0-9]{1,15}$/.test(code) ? code : undefined;
 }
 
 /**
@@ -53,6 +83,8 @@ export class HttpProblem extends Error {
  */
 const TITLES: Readonly<Record<number, string>> = {
   400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
   404: "Not Found",
   405: "Method Not Allowed",
   409: "Conflict",
@@ -80,13 +112,13 @@ const ENGINE = 503;
  * `internal`, which names only the error's kind, never its message.
  */
 export function problemOfError(error: unknown, branding: Branding): Problem {
-  if (error instanceof HttpProblem) return error.problem;
+  if (error instanceof HttpProblem) return withCodeDocs(error.problem, branding);
   const described = describeError(error, branding);
   if (described !== undefined) {
     const { cause, message, ...fields } = described;
     return problemOf(cause === "engine" ? ENGINE : INPUT, { ...fields, detail: message });
   }
-  return internal(error);
+  return withCodeDocs(internal(error), branding);
 }
 
 /** The problem of an error nobody planned for: its kind and what to do, nothing of the request. */
@@ -97,4 +129,10 @@ function internal(error: unknown): Problem {
     detail: `An unexpected error (${kind}) stopped the request.`,
     hint: "This is a bug in the server. Report it with the requestId of this answer.",
   });
+}
+
+/** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
+export function busy(detail: string, retryAfter: string, hint?: string): HttpProblem {
+  const problem = { code: "server-busy" as const, detail, ...(hint === undefined ? {} : { hint }) };
+  return new HttpProblem(429, problem, { "retry-after": retryAfter });
 }

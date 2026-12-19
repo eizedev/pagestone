@@ -1,10 +1,12 @@
 // What validation does with documents too large, too deep or too broken to check in full.
 import assert from "node:assert/strict";
-import { suite, test } from "node:test";
+import { mock, suite, test } from "node:test";
+import { parseRequest } from "../../src/engine/schema/parse.ts";
 import { LIMITS } from "../../src/engine/schema/limits.ts";
 import { SCHEMAS } from "../../src/engine/schema/schemas.ts";
 import { LARGEST, validateReport, validateTokens } from "../../src/engine/schema/validate.ts";
 import { brief, errors, report, tokens } from "./documents.ts";
+import { cpuTime } from "./cpu-time.ts";
 
 suite("errors past the limit", () => {
   test("too many to list, inside the value limit, come back as one error", () => {
@@ -31,9 +33,10 @@ suite("errors past the limit", () => {
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", level: 9 }));
     const count = Math.floor(LIMITS.values / (3 * LIMITS.blocks + 2)) - 1;
     const sections = Array.from({ length: count }, () => ({ blocks }));
-    const started = performance.now();
-    const found = errors(validateReport({ schemaVersion: 1, sections }));
-    assert.ok(performance.now() - started < 5000);
+    const { result: found, ms } = cpuTime(() =>
+      errors(validateReport({ schemaVersion: 1, sections })),
+    );
+    assert.ok(ms < 5000);
     assert.equal(found.at(-1)?.code, "moreErrors");
     assert.equal(found.length, LIMITS.errors + 1);
   });
@@ -75,9 +78,9 @@ suite("oversized documents", () => {
   test("a document of more values than the limit is refused unread", () => {
     const blocks = Array.from({ length: LIMITS.blocks }, () => ({ type: "heading", text: "a" }));
     const sections = Array.from({ length: LIMITS.sections }, () => ({ blocks }));
-    const started = performance.now();
-    assert.deepEqual(brief(errors(validateReport({ schemaVersion: 1, sections }))), [" maxValues"]);
-    assert.ok(performance.now() - started < 1000);
+    const { result, ms } = cpuTime(() => errors(validateReport({ schemaVersion: 1, sections })));
+    assert.deepEqual(brief(result), [" maxValues"]);
+    assert.ok(ms < 1000);
   });
 
   test("a text of the longest length in characters is not refused for its UTF-16 length", () => {
@@ -114,17 +117,21 @@ suite("oversized documents", () => {
 });
 
 suite("the bounds of the pre-check", () => {
-  test("a block's content may be as long as an image's base64; any other text keeps its bound", () => {
+  test("a block's content and a cover's logo reach the schema at any length; any other text keeps its bound", () => {
+    // the renderer limits a picture by the operator's setting, so the schema has no length for it
     const long = "!".repeat(LARGEST.text + 1);
-    const image = { type: "image", mediaType: "image/png", content: long, alt: "" };
+    const picture = { mediaType: "image/png", content: long, alt: "" };
     const codes = (report: unknown) => errors(validateReport(report)).map((error) => error.code);
+    const image = { type: "image", ...picture };
     assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [image] }] }), ["pattern"]);
+    const cover = { type: "cover", title: "Q4", logo: picture };
+    assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [cover] }] }), ["pattern"]);
+    const svg = { type: "svg", content: "x".repeat(LARGEST.text + 1), alt: "" };
+    assert.ok(validateReport({ schemaVersion: 1, sections: [{ blocks: [svg] }] }).valid);
     assert.deepEqual(codes({ schemaVersion: 1, title: long, sections: [] }), ["maxSize"]);
-    // within the bound of a block's content, a text block's own limit refuses a long text
+    // a text block's own limit refuses a long text
     const text = { type: "text", format: "markdown", content: long };
     assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [text] }] }), ["maxLength"]);
-    const larger = { ...image, content: "A".repeat(LARGEST.blockContent + 1) };
-    assert.deepEqual(codes({ schemaVersion: 1, sections: [{ blocks: [larger] }] }), ["maxSize"]);
   });
 
   test("no schema allows a list, a text or an object larger than the pre-check does", () => {
@@ -133,19 +140,58 @@ suite("the bounds of the pre-check", () => {
       maxLength: LARGEST.text / 2,
       maxProperties: LARGEST.fields,
     };
-    // only a block's content, an image's base64 or a drawing, is longer, within its own bound
-    const blockContent = new Set([LIMITS.image, LIMITS.svg]);
     const stack: unknown[] = Object.values(SCHEMAS);
     for (let node = stack.pop(); node !== undefined; node = stack.pop()) {
       if (typeof node !== "object" || node === null) continue;
       for (const [key, bound] of Object.entries(most)) {
         const value = (node as Record<string, unknown>)[key];
         if (typeof value !== "number") continue;
-        const allowed =
-          key === "maxLength" && blockContent.has(value) ? LARGEST.blockContent / 2 : bound;
-        assert.ok(value <= allowed, `${key} ${String(value)}`);
+        assert.ok(value <= bound, `${key} ${String(value)}`);
       }
       stack.push(...(Object.values(node) as unknown[]));
     }
+  });
+});
+
+suite("text too deep or with too many values to parse", () => {
+  /** The codes parseRequest answers `text` with, and how often it ran JSON.parse. */
+  function parsed(text: string): { codes: string[]; parses: number } {
+    const parse = mock.method(JSON, "parse");
+    try {
+      const result = parseRequest(new TextEncoder().encode(text));
+      const codes = "errors" in result ? result.errors.map(({ code }) => code) : [];
+      return {
+        codes: "request" in result ? [] : [result.code, ...codes],
+        parses: parse.mock.callCount(),
+      };
+    } finally {
+      parse.mock.restore();
+    }
+  }
+
+  test("is refused before JSON.parse builds it", () => {
+    // JSON.parse needs seconds for megabytes of brackets, on the thread that serves every caller
+    assert.deepEqual(parsed("[".repeat(10_000_000)), {
+      codes: ["request-invalid", "maxDepth"],
+      parses: 0,
+    });
+    const lists = `[${"[],".repeat(LIMITS.values)}[]]`;
+    assert.deepEqual(parsed(lists), { codes: ["request-invalid", "maxValues"], parses: 0 });
+    const numbers = `[${"0,".repeat(LIMITS.values)}0]`;
+    assert.deepEqual(parsed(numbers), { codes: ["request-invalid", "maxValues"], parses: 0 });
+  });
+
+  test("within the limits, or in strings, is parsed and checked as before", () => {
+    const deepest = `${"[".repeat(LIMITS.depth)}${"]".repeat(LIMITS.depth)}`;
+    assert.equal(parsed(deepest).parses, 1);
+    assert.equal(parsed("[".repeat(LIMITS.depth + 1)).parses, 0);
+    // brackets and commas in a data set's content are text, not values
+    const content = `${"[".repeat(1000)}${",".repeat(LIMITS.values)}"\\"`;
+    const request = {
+      schemaVersion: 1,
+      report: { schemaVersion: 1, sections: [{ blocks: [{ type: "table", data: "d" }] }] },
+      data: [{ name: "d", format: "csv", content }],
+    };
+    assert.deepEqual(parsed(JSON.stringify(request)), { codes: [], parses: 1 });
   });
 });

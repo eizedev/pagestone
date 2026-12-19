@@ -5,8 +5,14 @@
 // page's alt text differs from the image's title.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { chain } from "./doc-images/chain.ts";
+import { chainNarrow } from "./doc-images/chain-narrow.ts";
 import { flow } from "./doc-images/flow.ts";
 import { flowNarrow } from "./doc-images/flow-narrow.ts";
+import { pageWide } from "./doc-images/page.ts";
+import { pipeline } from "./doc-images/pipeline.ts";
+import { pipelineNarrow } from "./doc-images/pipeline-narrow.ts";
+import { pageNarrow } from "./doc-images/page-narrow.ts";
 import { PALETTES, type Palette } from "./doc-images/palette.ts";
 import { document } from "./doc-images/svg.ts";
 
@@ -21,7 +27,16 @@ export interface DocImage {
   draw: (c: Palette) => string;
 }
 
-export const IMAGES: readonly DocImage[] = [flow, flowNarrow];
+export const IMAGES: readonly DocImage[] = [
+  flow,
+  flowNarrow,
+  pageWide,
+  pageNarrow,
+  pipeline,
+  pipelineNarrow,
+  chain,
+  chainNarrow,
+];
 
 /** Where the images land, so the README and the docs site can both reach them. */
 export const DIRECTORY = new URL("../docs/images/", import.meta.url);

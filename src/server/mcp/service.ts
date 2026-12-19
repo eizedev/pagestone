@@ -1,0 +1,178 @@
+// The MCP tools' service over HTTP, bound to one caller (src/mcp/service.ts): the same checks,
+// render, wait list and jobs as REST, so a model's call and a REST request share every limit.
+// A render_report counts as a linked PDF of its caller from its start, and its PDF is kept as a
+// finished job for its link (Jobs.keep). The link of render_report and of a job that succeeded opens it with a download key of its
+// own, as a user's client has no token.
+import { JobTimeoutError, type RenderWarning, type Settings } from "../../engine/index.ts";
+import {
+  checkRequest,
+  type JobStatus,
+  type McpJobs,
+  type McpService,
+  type Outcome,
+  type StoredPdf,
+  type ToolProblem,
+  type Validity,
+} from "../../mcp/index.ts";
+import type { JobRecord } from "../jobs/store.ts";
+import { statusOf } from "../jobs/routes.ts";
+import { HttpProblem, problemOfError } from "../problem.ts";
+import { check, render } from "../render.ts";
+import type { Routes } from "../routes.ts";
+
+/** Who calls, and where the links of their PDFs point. */
+export interface McpCaller {
+  /** The owner of the jobs the caller creates (Routes.ownerOf). */
+  readonly owner: string;
+  /** The caller's turn in the wait list (Routes.callerOf). */
+  readonly caller: string;
+  /** The origin the caller reached the server at, such as http://localhost:8080. */
+  readonly origin: string;
+  /** Aborts when the caller goes away or cancels the call. */
+  readonly signal: AbortSignal;
+  /** Notes a failed call's problem, and the error it came from, for the request's log line. */
+  readonly failed: (problem: ToolProblem, error: unknown) => void;
+  /** Notes the job a call created or reached, once it is the caller's, for the log line. */
+  readonly reached: (jobId: string) => void;
+  /** Notes the report's warnings, for the log line's codes. */
+  readonly warned: (warnings: readonly RenderWarning[]) => void;
+}
+
+/** The problem of `error` as a tool result carries it, with Retry-After as retryAfterSeconds. */
+function toolProblem(error: unknown, routes: Routes): ToolProblem {
+  const problem = problemOfError(error, routes.branding);
+  const retry = error instanceof HttpProblem ? error.headers["retry-after"] : undefined;
+  const hint =
+    error instanceof JobTimeoutError
+      ? "Start it with start_job: a job renders without a waiting call, within jobs.timeoutMs."
+      : problem.hint;
+  return {
+    ...problem,
+    ...(hint === undefined ? {} : { hint }),
+    ...(retry === undefined ? {} : { retryAfterSeconds: Number(retry) }),
+  };
+}
+
+/** The outcome of `work`, or the problem it threw, noted for the log by `at`. */
+async function outcome<T>(
+  work: () => Promise<T>,
+  routes: Routes,
+  at: McpCaller,
+): Promise<Outcome<T>> {
+  try {
+    return { value: await work() };
+  } catch (error) {
+    const problem = toolProblem(error, routes);
+    at.failed(problem, error);
+    if (problem.warnings !== undefined) at.warned(problem.warnings);
+    return { problem };
+  }
+}
+
+/**
+ * A job's status as the tools return it, with a link to its PDF once it succeeded: a new download
+ * key, so the user's client opens it without the token (jobs/downloads.ts).
+ */
+function jobStatus(record: JobRecord, origin: string, routes: Routes): JobStatus {
+  // REST's `id`, as `jobId`: the name every tool gives a job, in results and inputs alike
+  const { id, ...rest } = statusOf(record) as Omit<JobStatus, "jobId" | "result"> & { id: string };
+  const status = { jobId: id, ...rest };
+  if (record.bytes === undefined) return status;
+  const { key, until } = routes.jobs.downloads.issue(record.id, record.expiresAt);
+  const result = {
+    uri: `${origin}/v1/downloads/${key}`,
+    name: `report-${record.id}.pdf`,
+    bytes: record.bytes,
+    expiresAt: new Date(until).toISOString(),
+  };
+  return { ...status, result };
+}
+
+/** A checked request as the render takes it, or the problem REST would answer with. */
+function sentOf(request: unknown, settings: Settings) {
+  const checked = checkRequest(request, settings);
+  if ("problem" in checked) {
+    const { code } = checked.problem;
+    throw new HttpProblem(code === "request-too-large" ? 413 : 422, checked.problem);
+  }
+  return { request: checked.value, contents: new Map<string, Uint8Array>() };
+}
+
+/**
+ * Renders `request` for `at` as a job that runs while it waits (Jobs.keep): the link to its PDF
+ * with the job's id. A caller gone before the link gets no job left behind.
+ */
+async function renderKept(
+  routes: Routes,
+  at: McpCaller,
+  request: unknown,
+  signal: AbortSignal,
+): Promise<StoredPdf> {
+  const gone = AbortSignal.any([signal, at.signal]);
+  const sent = sentOf(request, routes.settings);
+  const record = await routes.jobs.keep(at.owner, () =>
+    render(sent, routes, gone, at.caller, { stopRender: true }),
+  );
+  at.reached(record.id);
+  if (gone.aborted) {
+    // nobody gets its link: it holds no room until it expires
+    await routes.jobs.cancel(at.owner, record.id).catch(() => undefined);
+    throw gone.reason;
+  }
+  // a kept job always has its PDF (Jobs.keep)
+  const { result, warnings } = jobStatus(record, at.origin, routes);
+  if (warnings !== undefined) at.warned(warnings);
+  return { ...(result as StoredPdf), jobId: record.id, ...(warnings && { warnings }) };
+}
+
+/** Checks `request` for `at` as POST /v1/validate does, in a turn and a place as a render. */
+async function checked(
+  routes: Routes,
+  at: McpCaller,
+  request: unknown,
+  signal: AbortSignal,
+): Promise<Validity> {
+  const sent = sentOf(request, routes.settings);
+  const stop = AbortSignal.any([signal, at.signal]);
+  // a check its client cancels stops, as a render does (decision on #40)
+  const warnings = await check(sent, routes, stop, at.caller, { stopRender: true });
+  at.warned(warnings);
+  return warnings.length === 0 ? { valid: true } : { valid: true, warnings };
+}
+
+/** The job tools of `at`: REST's jobs, each answered with its status. */
+function jobsOf(routes: Routes, at: McpCaller): McpJobs {
+  const job = (work: () => Promise<JobRecord>) =>
+    outcome(
+      async () => {
+        const record = await work();
+        at.reached(record.id);
+        return jobStatus(record, at.origin, routes);
+      },
+      routes,
+      at,
+    );
+  return {
+    start: (request) => job(() => routes.jobs.create(at.owner, sentOf(request, routes.settings))),
+    get: (id) => job(() => routes.jobs.get(at.owner, id)),
+    cancel: (id) =>
+      outcome(
+        async () => {
+          const done = await routes.jobs.cancel(at.owner, id);
+          at.reached(id);
+          return { jobId: id, done };
+        },
+        routes,
+        at,
+      ),
+  };
+}
+
+/** The tools' service for one caller of the server of `routes`. */
+export function httpService(routes: Routes, at: McpCaller): McpService {
+  return {
+    validate: (request, signal) => outcome(() => checked(routes, at, request, signal), routes, at),
+    render: (request, signal) => outcome(() => renderKept(routes, at, request, signal), routes, at),
+    jobs: jobsOf(routes, at),
+  };
+}

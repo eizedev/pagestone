@@ -2,8 +2,11 @@
 // the file with the same keys, ranges and defaults the check applies (check.ts). scripts/schemas.ts
 // publishes it beside the schemas of the documents a caller sends; it is the operator's, so the
 // server neither serves nor validates against it.
+import { ISSUER_LIMITS } from "../auth/issuers.ts";
+import { SCOPES, TOKEN_NAME_LENGTH } from "../auth/tokens.ts";
 import { DRAFT } from "../schema/build.ts";
-import { SETTINGS, UNBOUNDED, type IntegerSetting, type Setting } from "./settings.ts";
+import { UNBOUNDED } from "./define.ts";
+import { SETTINGS, type IntegerSetting, type Setting } from "./settings.ts";
 
 export const CONFIG_FILE = "config-1.json";
 
@@ -17,7 +20,101 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
     "How the REST server listens: its port, its address and whether it may go without sign-in.",
   jobs: "The jobs of the REST server: their time limit, how long and where their PDFs are kept, and how many there may be.",
   log: "What the REST server logs on standard error, and how.",
+  auth: "How the REST server signs callers in.",
+  docs: "Whether the REST server serves the docs that come with the container image under /docs/.",
+  webhooks:
+    "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
+  render:
+    "How every render answers what looks poor: from which level it fails instead of printing.",
 };
+
+/** One entry of auth.tokens, as tokens.ts checks it. */
+const TOKEN_ENTRY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "sha256", "scopes"],
+  properties: {
+    name: {
+      type: "string",
+      minLength: 1,
+      maxLength: TOKEN_NAME_LENGTH,
+      pattern: "^\\S(.*\\S)?$",
+      description: "Unique. It names the caller in the log and owns its jobs.",
+    },
+    sha256: {
+      type: "string",
+      // the last character holds 4 bits of the hash and 2 unused ones, which are 0
+      pattern: "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+      description: "The SHA-256 of the token in base64url, as the command token new prints it.",
+    },
+    scopes: {
+      type: "array",
+      uniqueItems: true,
+      items: { enum: [...SCOPES] },
+      description: "What the token allows. A token without a scope reaches only the open routes.",
+    },
+    expires: {
+      type: "string",
+      format: "date",
+      description: "The last day the token is valid, in UTC. Without it, the token has no end.",
+    },
+  },
+} as const;
+
+/** A text of one line, at most `max` characters. */
+const line = (max: number, description: string) => ({
+  type: "string",
+  minLength: 1,
+  maxLength: max,
+  description,
+});
+
+/** One entry of auth.issuers, as issuers.ts checks it. */
+const ISSUER_ENTRY = {
+  type: "object",
+  additionalProperties: false,
+  required: ["issuer", "scopes"],
+  properties: {
+    issuer: {
+      ...line(
+        ISSUER_LIMITS.issuerLength,
+        "Unique. Matched exactly against a token's iss, a trailing slash included.",
+      ),
+      format: "uri",
+      pattern: "^https?://",
+    },
+    audience: {
+      description:
+        "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+      oneOf: [
+        line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        {
+          type: "array",
+          minItems: 1,
+          maxItems: ISSUER_LIMITS.audiences,
+          uniqueItems: true,
+          items: line(ISSUER_LIMITS.textLength, "A value of a token's aud."),
+        },
+      ],
+    },
+    scopes: {
+      type: "object",
+      additionalProperties: false,
+      required: ["claim", "map"],
+      description: "The values of one claim of the token, mapped to scopes.",
+      properties: {
+        claim: line(ISSUER_LIMITS.textLength, "The claim, such as groups."),
+        map: {
+          type: "object",
+          maxProperties: ISSUER_LIMITS.mapValues,
+          description:
+            "A value of the claim and the scopes it gives. A value not listed gives none.",
+          additionalProperties: { type: "array", uniqueItems: true, items: { enum: [...SCOPES] } },
+        },
+      },
+    },
+  },
+} as const;
 
 /**
  * What is known of a setting's ceiling, as the reference page and the schema state it; `link`,
@@ -30,9 +127,33 @@ export function ceilingOf({ maxReason }: IntegerSetting, link?: string): string 
 
 type Node = { type: string; description: string; [key: string]: unknown };
 
+/** A list setting as a property, empty by default. */
+function namesLeaf(setting: Extract<Setting, { kind: "names" }>, description: string): Node {
+  const path = setting.of === "path";
+  return {
+    type: "array",
+    description: `${description} The variable separates them ${path ? "as PATH does" : "by commas"}.`,
+    maxItems: setting.max,
+    items: { type: "string", description: path ? "An absolute path." : "A host name." },
+    default: [],
+  };
+}
+
 /** One setting as a property of its kind, with its default. */
 function leaf(setting: Setting): Node {
-  const description = `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
+  if (setting.kind === "tokens" || setting.kind === "issuers") {
+    return {
+      type: "array",
+      description: `The setting ${setting.key}, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.`,
+      ...(setting.kind === "tokens"
+        ? { items: TOKEN_ENTRY }
+        : { items: ISSUER_ENTRY, maxItems: ISSUER_LIMITS.issuers }),
+    };
+  }
+  const description =
+    setting.variable === null
+      ? `The setting ${setting.key}, set only in this file.`
+      : `The setting ${setting.key}; the environment variable ${setting.variable} wins over it.`;
   switch (setting.kind) {
     case "integer":
       return {
@@ -62,6 +183,14 @@ function leaf(setting: Setting): Node {
       };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
+    case "names":
+      return namesLeaf(setting, description);
+    case "url":
+      return {
+        type: "string",
+        description: `${description} The http or https address callers reach the server at, without a query; empty for the Host a request names.`,
+        default: "",
+      };
   }
 }
 
@@ -99,6 +228,10 @@ export function configSchema(): object {
       server: group("server"),
       jobs: group("jobs"),
       log: group("log"),
+      auth: group("auth"),
+      docs: group("docs"),
+      webhooks: group("webhooks"),
+      render: group("render"),
     },
   };
 }

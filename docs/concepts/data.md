@@ -154,19 +154,14 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
-`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the message nor the error holds a value or a column
-name from the data, since both can be customer data and messages reach logs.
+`/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the
+message nor the error holds a value from the data. By default, they hold no column name and no
+data set name either: all of them can be customer data, and messages reach logs. The operator's
+setting `render.namesInProblems` adds the names, never a value
+([names in problems](../reference/problems.md#names-in-problems)).
 
-| Code | Meaning |
-| --- | --- |
-| `too-large`, `too-many-rows`, `too-many-columns`, `too-many-cells` | the data is over a [limit](#limits) |
-| `encoding` | the bytes are not UTF-8 |
-| `syntax` | no valid JSON, or a broken quote in CSV |
-| `shape` | no table: JSON that is no array of objects, a nested value, a CSV row of another width |
-| `header` | a CSV column without a name, or a name twice |
-| `value` | a value that does not have the form of its column's type |
-| `option` | an option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have |
-| `content` | a data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have |
+The [problems](../reference/problems.md#data) page lists every code with what it means and what
+to do.
 
 The REST API answers each code in [Problem Details](../reference/rest-api.md#answers) with the
 status 422.

@@ -4,7 +4,7 @@
 // every schema in the set it was given and never fetches one (decision 0002).
 import { Validator } from "@cfworker/json-schema";
 import { checkTokens } from "../tokens/check.ts";
-import { dataErrors } from "./data-checks.ts";
+import { dataErrors, type ValidateOptions } from "./data-checks.ts";
 import { localeErrors } from "./locale-checks.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
 import type { SchemaError } from "./errors.ts";
@@ -52,8 +52,6 @@ export const LARGEST = {
     LIMITS.lineItems,
   ),
   text: 2 * Math.max(LIMITS.text, LIMITS.address),
-  /** A block's `content`, which may be an image's base64 or a drawing. */
-  blockContent: 2 * Math.max(LIMITS.text, LIMITS.image, LIMITS.svg),
   // a group's tokens and groups, and its $type and $description
   fields: LIMITS.tokensPerGroup + 2,
   name: LIMITS.name,
@@ -67,11 +65,13 @@ export const LARGEST = {
 const DATA_CONTENT = /^\/data\/\d+\/content$/;
 
 /**
- * Where a report holds a block's `content`, in a report or in a request's report, also of a block
- * in a column of a columns block.
+ * Where a report holds a block's `content`, or a cover's logo's, in a report or in a request's
+ * report, also of a block in a column of a columns block: an image's base64 or a drawing, which
+ * the renderer limits by the operator's setting (blocks/image/image.ts), or a text block's text,
+ * which its schema limits.
  */
 const BLOCK_CONTENT =
-  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?\/content$/;
+  /^(?:\/report)?\/sections\/\d+\/blocks\/\d+(?:\/columns\/\d+\/blocks\/\d+)?(?:\/logo)?\/content$/;
 
 /** A field name no schema has: with a control or formatting character, such as a line break. */
 const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
@@ -80,7 +80,8 @@ const FOREIGN_NAME = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
  * Why a document cannot be checked against its schema at all, before the validator spends memory
  * on it: it nests deeper than LIMITS.depth; holds text that is not well-formed Unicode or a number
  * that is not finite (JSON.parse reads `1e999` as Infinity); holds more than LIMITS.values values,
- * or a list, a text or an object larger than any schema allows, except a request's data content;
+ * or a list, a text or an object larger than any schema allows, except a data set's or a block's
+ * content;
  * or a field name no schema has. Field names are checked before they become part of a path, so an
  * error never echoes a long or control-laden name. Walked without recursion, so no input
  * overflows the stack.
@@ -105,10 +106,13 @@ function unreadable(document: unknown, file: SchemaFile): SchemaError | undefine
   return undefined;
 }
 
-/** The longest text the pre-check lets through at `path`, in UTF-16 units. */
+/**
+ * The longest text the pre-check lets through at `path`, in UTF-16 units: any at a data set's or a
+ * block's content, which the size of a request bounds.
+ */
 function textBound(file: SchemaFile, path: string): number {
   if (file === REQUEST_FILE && DATA_CONTENT.test(path)) return Number.POSITIVE_INFINITY;
-  return BLOCK_CONTENT.test(path) ? LARGEST.blockContent : LARGEST.text;
+  return BLOCK_CONTENT.test(path) ? Number.POSITIVE_INFINITY : LARGEST.text;
 }
 
 /** Why one value cannot be checked, its contents aside; `bound` is the longest text at its place. */
@@ -126,7 +130,11 @@ function unreadableValue(value: unknown, depth: number, bound: number): SchemaEr
     : undefined;
 }
 
-const UNREADABLE = {
+/** Why a document cannot be checked at all, one error for each reason. */
+type Unreadable = "depth" | "unicode" | "number" | "size" | "values" | "name" | "errors";
+
+/** The errors of a document too large, too deep or too broken to check; text-scan.ts shares them. */
+export const UNREADABLE: Readonly<Record<Unreadable, Readonly<SchemaError>>> = {
   depth: {
     path: "",
     schemaPath: "",
@@ -176,7 +184,7 @@ const UNREADABLE = {
     message: "The document has too many errors to list.",
     hint: "Check one part of it, such as one section, to see its errors.",
   },
-} as const;
+};
 
 /** The token checks beyond the schema, for the tree at `at` in the document. */
 function tokenErrors(tree: TokenGroup, at: string): SchemaError[] {
@@ -220,7 +228,11 @@ interface Beyond {
 }
 
 /** The checks beyond the schema of a document, in the order their errors are reported. */
-function checksBeyond(file: SchemaFile, tokensAt: string | undefined): Beyond[] {
+function checksBeyond(
+  file: SchemaFile,
+  tokensAt: string | undefined,
+  options: ValidateOptions,
+): Beyond[] {
   const checks: Beyond[] = [];
   if (tokensAt !== undefined) {
     const at = `${tokensAt}/tokens`;
@@ -233,13 +245,18 @@ function checksBeyond(file: SchemaFile, tokensAt: string | undefined): Beyond[] 
   if (file === REQUEST_FILE) {
     checks.push(
       { at: "/locale", run: (document) => localeErrors(document as RenderRequest) },
-      { at: "", run: (document) => dataErrors(document as RenderRequest) },
+      { at: "", run: (document) => dataErrors(document as RenderRequest, options) },
     );
   }
   return checks;
 }
 
-function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Validation<T> {
+function check<T>(
+  file: SchemaFile,
+  document: unknown,
+  tokensAt?: string,
+  options: ValidateOptions = {},
+): Validation<T> {
   const refused = unreadable(document, file);
   if (refused !== undefined) return { valid: false, errors: [refused] };
   let output;
@@ -254,7 +271,7 @@ function check<T>(file: SchemaFile, document: unknown, tokensAt?: string): Valid
     throw error;
   }
   const errors = schemaErrors(output.errors, document, { schemas: SCHEMAS, root: file });
-  for (const { at, run } of checksBeyond(file, tokensAt)) {
+  for (const { at, run } of checksBeyond(file, tokensAt, options)) {
     // an error in the part a check needs, inside it or around it, holds it back; a check of the
     // whole document ("") waits for no error at all
     const blocked = errors.some(
@@ -282,6 +299,9 @@ export function validateTokens(document: unknown): Validation<TokenDocument> {
  * data set's inline content has no length limit here: the data limits bound it when it is read
  * (data/sets.ts). Check only a request whose size is already bounded (REQUEST_BYTES).
  */
-export function validateRequest(document: unknown): Validation<RenderRequest> {
-  return check(REQUEST_FILE, document, "/tokens");
+export function validateRequest(
+  document: unknown,
+  options: ValidateOptions = {},
+): Validation<RenderRequest> {
+  return check(REQUEST_FILE, document, "/tokens", options);
 }

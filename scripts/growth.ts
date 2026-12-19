@@ -45,7 +45,7 @@ import {
   measurePackage,
   measureUnused,
 } from "./growth/measure.ts";
-import { buildPackage, VENDORED } from "./build.ts";
+import { buildPackage, CARRIED } from "./build.ts";
 import {
   EMPTY_BASELINE,
   compareCounts,
@@ -98,9 +98,9 @@ export const NOT_DOCS = new Set(["CHANGELOG.md", "CODE_OF_CONDUCT.md"]);
  * (dist/, built by scripts/build.ts), and the code guards watch the source's growth. The
  * budget catches what should not ship at all: test fixtures, source maps, fonts or a dependency
  * copied in. So it has room for the code to come.
- * It is wide until the release; #43 sets the final value from the measured package.
+ * It is the measured package with 10 % room (#476); #43 sets the final value before the release.
  */
-export const PACKAGE_BUDGET_KIB = 994;
+export const PACKAGE_BUDGET_KIB = 1210;
 
 /**
  * The most the files of dependencies the package carries may take, unpacked, in KiB, counted apart
@@ -156,7 +156,7 @@ interface Guard {
 const kib = (bytes: number) => Math.round((bytes / 1024) * 10) / 10;
 
 /** The files of dependencies the package carries, counted against their own budget. */
-const CARRIED = new Set(VENDORED.map(({ to }) => to));
+const CARRIED_FILES = new Set(CARRIED);
 
 /**
  * The package's own size and that of the files it carries from dependencies, each against its
@@ -170,12 +170,12 @@ function checkPackage(): Comparison {
     {
       name: "package",
       budget: PACKAGE_BUDGET_KIB,
-      files: files.filter((f) => !CARRIED.has(f.path)),
+      files: files.filter((f) => !CARRIED_FILES.has(f.path)),
     },
     {
       name: "carried",
       budget: VENDORED_BUDGET_KIB,
-      files: files.filter((f) => CARRIED.has(f.path)),
+      files: files.filter((f) => CARRIED_FILES.has(f.path)),
     },
   ];
   const grew: string[] = [];

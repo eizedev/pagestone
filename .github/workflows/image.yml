@@ -1,15 +1,21 @@
 # Rebuilds the container image of the latest release every week, so Debian's fixes reach operators
 # between releases: it builds the release's tag with that tag's Dockerfile, whose `apt-get upgrade`
-# fetches the fixes. It checks the rebuild as CI does (image-check.yml), then moves <major>.<minor>
-# and latest to it, signed, and scans it (image-publish.yml). <version> stays the image that was
-# released. Runs only while the repository variable IMAGE_RELEASE_ENABLED is "true", and waits for
-# the approval in the environment "ghcr" like a release (RELEASING.md).
+# fetches the fixes. A rebuild that installs the same Debian packages as the published image on
+# amd64, or of a release whose image is not published, pushes nothing. Otherwise it checks the
+# rebuild as CI does (image-check.yml), then pushes it as <version>-r<n>, which never moves, signs
+# it, with provenance and SBOM, moves <major>.<minor> and latest to it, and scans it
+# (image-publish.yml). <version> stays the image that was released. A week without a rebuild
+# scans the published <major>.<minor> instead, so every week scans what operators pull. Runs from
+# main only, in the environment "ghcr-rebuild", which has no reviewers, and only while the
+# repository variable IMAGE_RELEASE_ENABLED is "true" (RELEASING.md). A failed rebuild or scan
+# opens an issue, or comments on the open one.
 name: Image rebuild
 
 on:
   schedule:
     # Mondays 04:00 UTC, after the weekly mutation run's start
     - cron: "0 4 * * 1"
+  # a retry after a failure, from main
   workflow_dispatch:
 
 permissions:
@@ -19,13 +25,24 @@ concurrency:
   group: image-rebuild
   cancel-in-progress: false
 
+env:
+  IMAGE: ghcr.io/eizedev/pagestone
+
 jobs:
-  latest:
-    if: vars.IMAGE_RELEASE_ENABLED == 'true'
+  changes:
+    if: vars.IMAGE_RELEASE_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # to read the published image and its tags
+      packages: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      published: ${{ steps.published.outputs.published }}
+      digest: ${{ steps.digest.outputs.digest }}
+      changed: ${{ steps.compare.outputs.changed }}
+      revision: ${{ steps.revision.outputs.revision }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,23 +53,107 @@ jobs:
         run: |
           tag="$(scripts/latest-release-tag.sh)"
           test -n "$tag" || { echo "::error::No release tag yet"; exit 1; }
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          version="${tag#v}"
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "minor=${version%.*}"
+          } >> "$GITHUB_OUTPUT"
           echo "Rebuilding $tag"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: The release is published
+        id: published
+        # a newer tag waits for its approval, or a release did not push its image: nothing to rebuild
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if out="$(docker buildx imagetools inspect "$IMAGE:$VERSION" 2>&1)"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            # only "not found" means not published; any other answer of the registry fails the run
+            grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$VERSION exists: $out"; exit 1; }
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:$VERSION is not published: no rebuild." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: The published image's digest
+        id: digest
+        if: steps.published.outputs.published == 'true'
+        # the image index <major>.<minor> names now: a week without a rebuild scans exactly it on
+        # both platforms, even if a release moves the tag meanwhile
+        env:
+          MINOR: ${{ steps.tag.outputs.minor }}
+        run: |
+          digest="$(docker buildx imagetools inspect "$IMAGE:$MINOR" --format '{{.Manifest.Digest}}')"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Build the tag's image for amd64
+        if: steps.published.outputs.published == 'true'
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          git worktree add "$RUNNER_TEMP/release" "$TAG"
+          docker build --pull --file "$RUNNER_TEMP/release/docker/Dockerfile" --tag rebuild "$RUNNER_TEMP/release"
+      - name: Whether the Debian packages changed
+        id: compare
+        if: steps.published.outputs.published == 'true'
+        # the packages, with their versions, of the rebuild and of the published <major>.<minor>, on
+        # amd64; npm packages and the browser come from the tag's lock file and do not change
+        env:
+          MINOR: ${{ steps.tag.outputs.minor }}
+        run: |
+          set -euo pipefail
+          packages() {
+            docker run --rm --entrypoint dpkg-query "$1" --show --showformat '${Package} ${Version}\n' | sort > "$2"
+            test -s "$2" || { echo "::error::$1 lists no Debian packages"; exit 1; }
+          }
+          docker pull --platform linux/amd64 "$IMAGE:$MINOR"
+          packages "$IMAGE:$MINOR" "$RUNNER_TEMP/published.txt"
+          packages rebuild "$RUNNER_TEMP/rebuild.txt"
+          if diff "$RUNNER_TEMP/published.txt" "$RUNNER_TEMP/rebuild.txt" > "$RUNNER_TEMP/packages.diff"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "The rebuild installs the same Debian packages as $IMAGE:$MINOR: nothing to push." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            { echo "Changed Debian packages:"; echo '```diff'; cat "$RUNNER_TEMP/packages.diff"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: The rebuild's number
+        id: revision
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          # GHCR's registry API takes the workflow's token, base64-encoded, as a bearer token; a
+          # Link header means more tags than one page holds, and a number from part of them could
+          # be taken
+          curl --fail --silent --show-error --dump-header "$RUNNER_TEMP/headers" --output "$RUNNER_TEMP/tags.json" \
+            --header "Authorization: Bearer $(printf '%s' "$GH_TOKEN" | base64 --wrap=0)" \
+            "https://ghcr.io/v2/${IMAGE#ghcr.io/}/tags/list?n=10000"
+          if grep -qi '^link:' "$RUNNER_TEMP/headers"; then echo "::error::GHCR listed the tags on more than one page"; exit 1; fi
+          tags="$(jq --raw-output '.tags[]' "$RUNNER_TEMP/tags.json")"
+          revision="$(printf '%s\n' "$tags" | scripts/next-image-revision.sh "$VERSION")"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "The rebuild is $VERSION-r$revision." >> "$GITHUB_STEP_SUMMARY"
 
   check:
-    needs: latest
+    needs: changes
+    if: needs.changes.outputs.changed == 'true'
     permissions:
       contents: read
       security-events: write
     uses: ./.github/workflows/image-check.yml
     with:
-      ref: ${{ needs.latest.outputs.tag }}
+      ref: ${{ needs.changes.outputs.tag }}
       # a rebuild with Debian's fixes beats the published image even when a finding is left: the
       # scan after the push fails on it, and that calls for a patch release
       scan-blocks: false
 
   publish:
-    needs: [latest, check]
+    needs: [changes, check]
     permissions:
       contents: read
       packages: write
@@ -60,5 +161,69 @@ jobs:
       security-events: write
     uses: ./.github/workflows/image-publish.yml
     with:
-      ref: ${{ needs.latest.outputs.tag }}
+      ref: ${{ needs.changes.outputs.tag }}
       release: false
+      revision: ${{ needs.changes.outputs.revision }}
+
+  scan:
+    # no rebuild this week: the published image is still what operators pull, and an advisory
+    # with a fix may have come since its last scan, such as one in an npm package or Chromium
+    needs: changes
+    if: needs.changes.outputs.published == 'true' && needs.changes.outputs.changed == 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      # main's scanner, which is newer than the tag's or the same
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pull the published image for this runner's platform
+        env:
+          DIGEST: ${{ needs.changes.outputs.digest }}
+        run: docker pull "$IMAGE@$DIGEST"
+      - name: Vulnerability scan
+        # a finding here is one that this week's rebuild would not have fixed on amd64, such as one
+        # in an npm package or Chromium: it calls for a patch release (RELEASING.md)
+        uses: ./.github/actions/scan-image
+        with:
+          image: docker:${{ env.IMAGE }}@${{ needs.changes.outputs.digest }}
+          # the category of the scan after the image's push (image-publish.yml), so that this
+          # scan's findings replace that one's, and a fixed finding closes
+          category: published-image-${{ needs.changes.outputs.tag }}-${{ matrix.runner }}
+          upload: "true"
+
+  report:
+    needs: [changes, check, publish, scan]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: "Image rebuild failed"
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" \
+            --json number,title --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          body="The weekly rebuild or scan of the container image failed: $RUN. Its log says which step: after a failed scan of a rebuild, the rebuild is pushed and its tags moved already; a failed scan without a rebuild usually calls for a patch release. RELEASING.md describes both."
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          else
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi

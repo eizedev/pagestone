@@ -10,6 +10,9 @@ affected and the steps, release by release. The [changelog](https://github.com/e
 marks each break **Breaking** and links its section here. [Versioning](versioning.md) says which
 releases may break something.
 
+A release that changes the description or the schema of an [MCP tool](reference/mcp.md#the-tools)
+says so here too: MCP clients must reconnect to see it.
+
 No release has a breaking change yet.
 
 <!-- The first break adds a section "In the next release { #next }" above the releases; RELEASING.md

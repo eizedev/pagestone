@@ -1,47 +1,64 @@
 ---
 title: Concepts
-description: The parts of a Pagestone request - data, text, report schema, design tokens and templates - and the three interfaces that take it.
+description: The three parts of a Pagestone request - your content, a description of the report and your design - the steps of one render, and the three interfaces that take it.
 ---
 
 # Concepts
 
-A request to Pagestone has four parts. The pages of this section explain each one as it is built.
+A request to Pagestone has three parts, the same as on the [start page](../index.md#how-it-works).
+The pages of this section explain each one as it is built.
 
 | Part | What it is |
 | --- | --- |
-| [Data](data.md) | JSON or CSV with the numbers and rows of the report |
-| [Text](text.md) | Markdown or HTML fragments, sanitised and printed in the operator's design |
-| [Report schema](../reference/schemas.md#the-report) | which blocks go where: headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
-| [Design tokens](design-tokens.md) | how it looks, in the DTCG format: colours, fonts, spacing, page measures |
+| Your content | [data](data.md) in JSON or CSV with the numbers and rows of the report; [text](text.md) in Markdown or HTML, sanitised and printed in the report's design; [pictures](../reference/blocks.md#image) in PNG or JPEG and [SVG drawings](svg.md) |
+| A description of the report | the [report schema](../reference/schemas.md#the-report): which blocks go where, such as headings, text, tables, [charts](charts.md), [diagrams](diagrams.md) |
+| Your design, optional | [design tokens](design-tokens.md) in the DTCG format: colours, fonts, spacing, page measures; and a [template](templates.md), one of the operator's, picked by name |
 
-A [template](templates.md) lays out the blocks with the design tokens and the bundled fonts, and a
-caller picks one of the operator's templates per call. The
+The chosen template lays out the blocks with the design tokens and the bundled fonts. The
 [locale](locale.md) says how numbers, dates and times read, with each aspect set on its own.
 
-Chromium prints the result to PDF, on a page that loads nothing and runs no script:
-[printing](printing.md) explains it. Every SVG of a report passes the [SVG check](svg.md) first. The [limits](limits.md) bound what one report prints, so
-that a job fits the memory an operator gives it.
+Chromium prints the result to PDF on a page that loads nothing and runs no script
+([printing](printing.md)). Every SVG of a report passes the [SVG check](svg.md) first. The
+[limits](limits.md) bound what one report prints, so that a job fits the memory an operator gives
+it.
 
-The same request gives the same PDF on every interface: REST, the command line and MCP.
+The same request gives the same PDF on every interface (REST, the command line and MCP), apart
+from the creation date in its [metadata](printing.md#metadata).
 [What Pagestone is and is not](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md) has the
-whole picture.
+whole picture, and [Pagestone in a chain](chain.md) shows it as the last step after other tools.
+
+## One render
+
+A render takes these steps:
+
+![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-light.svg#only-light){ .layout-wide }
+![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-dark.svg#only-dark){ .layout-wide }
+![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-light.svg#only-light){ .layout-narrow }
+![One render inside Pagestone: it validates the request and its design; reads the data, JSON or CSV; draws the diagrams with Mermaid; renders each block, charts with ECharts; fills the template: LiquidJS in a worker; prints in a sandboxed Chromium, then checks the PDF.](../images/pipeline-narrow-dark.svg#only-dark){ .layout-narrow }
 
 ## The time limit of a render
 
-A render has steps: on the [REST server](../reference/rest-api.md#the-time-limit), waiting for
-its turn, then reading the data, drawing the diagrams, rendering the blocks, rendering the
-template, and printing with the check of the finished PDF. Each step has limits of its own, such as
-the template's 10 seconds. One time limit covers all of them together, so a render of many slow steps still ends.
+Each step of [one render](#one-render) has limits of its own, such as the template's 10 seconds.
+One time limit covers all of them together, so a render of many slow steps still ends. On the
+[REST server](../reference/rest-api.md#the-time-limit) it also covers the wait for a render's turn.
 It is 60 seconds by default. The setting `limits.jobTimeoutMs` changes it
 ([configuration](../reference/configuration.md)). A [job](../reference/rest-api.md#jobs) of the
 REST server has a limit of its own, `jobs.timeoutMs`, and its wait does not count against it.
 
-When the time runs out, the render fails with `job-timeout`, and the error names the step that was
-running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render started stops at
-once: the template's worker ends, and the browser context of the print or of a diagram closes with
-its page.
+When the time runs out, the render fails with `job-timeout`, and the error's `step` names the step
+that was running: `queue`, `data`, `diagrams`, `blocks`, `template` or `print`. What the render
+started stops at once: the template's worker ends, and the browser context of the print or of a
+diagram closes with its page.
 The browser itself stays and serves the next render. A job its caller cancels stops the same way; code that calls
 `renderPdf` stops a render with the option `signal`.
+
+A step that has not stopped 10 seconds after the time ran out is no longer waited for: the render
+fails then. A browser page left running that way counts as stuck. Its browser takes no new render
+and closes once its other renders ended, and the next render starts a fresh browser. Such work
+usually ends when its browser closes. Until it does, the REST server's `/readyz` answers 503: the
+process holds work it cannot end, and a restart frees it. Starting the browser has a limit of its
+own, `limits.browserStartMs`, 30 seconds by default. A start that takes longer fails with `launch`,
+and a later render starts a fresh browser. `/readyz` answers 503 too while such a start goes on.
 
 Reading the data and rendering one block run on the main thread and cannot be interrupted while
 they run. Their own limits bound them. On a laptop, reading the data at the request's limit of

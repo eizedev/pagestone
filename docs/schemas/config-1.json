@@ -27,6 +27,13 @@
           "maximum": 2147483647,
           "default": 60000
         },
+        "browserStartMs": {
+          "type": "integer",
+          "description": "The setting limits.browserStartMs; the environment variable PAGESTONE_LIMITS_BROWSER_START_MS wins over it. Its ceiling is not measured yet; the range stops at the longest timer Node.js keeps.",
+          "minimum": 1,
+          "maximum": 2147483647,
+          "default": 30000
+        },
         "budget": {
           "type": "object",
           "description": "The print budget: what a whole report may print, over all its blocks.",
@@ -160,6 +167,31 @@
               "default": 2097152
             }
           }
+        },
+        "concurrency": {
+          "type": "object",
+          "description": "limits.concurrency",
+          "additionalProperties": false,
+          "properties": {
+            "slots": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.slots; the environment variable PAGESTONE_LIMITS_CONCURRENCY_SLOTS wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 0
+            },
+            "waitList": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitList; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST wins over it. Its ceiling is not measured yet.",
+              "minimum": 0,
+              "default": 4
+            },
+            "waitPerCaller": {
+              "type": "integer",
+              "description": "The setting limits.concurrency.waitPerCaller; the environment variable PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER wins over it. Its ceiling is not measured yet.",
+              "minimum": 1,
+              "default": 2
+            }
+          }
         }
       }
     },
@@ -184,6 +216,42 @@
           "type": "boolean",
           "description": "The setting server.allowUnauthenticated; the environment variable PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED wins over it.",
           "default": false
+        },
+        "publicUrl": {
+          "type": "string",
+          "description": "The setting server.publicUrl; the environment variable PAGESTONE_SERVER_PUBLIC_URL wins over it. The http or https address callers reach the server at, without a query; empty for the Host a request names.",
+          "default": ""
+        },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting server.allowedHosts; the environment variable PAGESTONE_SERVER_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
+        },
+        "startPage": {
+          "type": "string",
+          "description": "The setting server.startPage; the environment variable PAGESTONE_SERVER_START_PAGE wins over it.",
+          "enum": ["on", "off"],
+          "default": "on"
+        },
+        "headersTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.headersTimeoutMs; the environment variable PAGESTONE_SERVER_HEADERS_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 15000
+        },
+        "requestTimeoutMs": {
+          "type": "integer",
+          "description": "The setting server.requestTimeoutMs; the environment variable PAGESTONE_SERVER_REQUEST_TIMEOUT_MS wins over it.",
+          "minimum": 1,
+          "default": 120000
+        },
+        "maxConnections": {
+          "type": "integer",
+          "description": "The setting server.maxConnections; the environment variable PAGESTONE_SERVER_MAX_CONNECTIONS wins over it.",
+          "minimum": 1,
+          "default": 1024
         }
       }
     },
@@ -220,13 +288,19 @@
           "type": "integer",
           "description": "The setting jobs.maxStoredBytes; the environment variable PAGESTONE_JOBS_MAX_STORED_BYTES wins over it.",
           "minimum": 1,
-          "default": 1073741824
+          "default": 268435456
         },
         "maxPerOwner": {
           "type": "integer",
           "description": "The setting jobs.maxPerOwner; the environment variable PAGESTONE_JOBS_MAX_PER_OWNER wins over it.",
           "minimum": 1,
           "default": 10
+        },
+        "maxLinkedPerOwner": {
+          "type": "integer",
+          "description": "The setting jobs.maxLinkedPerOwner; the environment variable PAGESTONE_JOBS_MAX_LINKED_PER_OWNER wins over it.",
+          "minimum": 1,
+          "default": 5
         }
       }
     },
@@ -252,6 +326,176 @@
           "description": "The setting log.address; the environment variable PAGESTONE_LOG_ADDRESS wins over it.",
           "enum": ["on", "off"],
           "default": "on"
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "description": "How the REST server signs callers in.",
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {
+          "type": "array",
+          "description": "The setting auth.tokens, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "sha256", "scopes"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\S(.*\\S)?$",
+                "description": "Unique. It names the caller in the log and owns its jobs."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+                "description": "The SHA-256 of the token in base64url, as the command token new prints it."
+              },
+              "scopes": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "enum": ["render"] },
+                "description": "What the token allows. A token without a scope reaches only the open routes."
+              },
+              "expires": {
+                "type": "string",
+                "format": "date",
+                "description": "The last day the token is valid, in UTC. Without it, the token has no end."
+              }
+            }
+          }
+        },
+        "issuers": {
+          "type": "array",
+          "description": "The setting auth.issuers, set only in this file. Without auth.tokens and auth.issuers, the server has no sign-in.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["issuer", "scopes"],
+            "properties": {
+              "issuer": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "description": "Unique. Matched exactly against a token's iss, a trailing slash included.",
+                "format": "uri",
+                "pattern": "^https?://"
+              },
+              "audience": {
+                "description": "A value, or a list of values, of which a token's aud must hold one. Optional with server.publicUrl: a token for its MCP resource signs in too.",
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "A value of a token's aud."
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256,
+                      "description": "A value of a token's aud."
+                    }
+                  }
+                ]
+              },
+              "scopes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["claim", "map"],
+                "description": "The values of one claim of the token, mapped to scopes.",
+                "properties": {
+                  "claim": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256,
+                    "description": "The claim, such as groups."
+                  },
+                  "map": {
+                    "type": "object",
+                    "maxProperties": 100,
+                    "description": "A value of the claim and the scopes it gives. A value not listed gives none.",
+                    "additionalProperties": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": { "enum": ["render"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "maxItems": 10
+        },
+        "allowInsecureIssuers": {
+          "type": "boolean",
+          "description": "The setting auth.allowInsecureIssuers, set only in this file.",
+          "default": false
+        }
+      }
+    },
+    "docs": {
+      "type": "object",
+      "description": "Whether the REST server serves the docs that come with the container image under /docs/.",
+      "additionalProperties": false,
+      "properties": {
+        "serve": {
+          "type": "string",
+          "description": "The setting docs.serve; the environment variable PAGESTONE_DOCS_SERVE wins over it.",
+          "enum": ["auto", "on", "off"],
+          "default": "auto"
+        }
+      }
+    },
+    "webhooks": {
+      "type": "object",
+      "description": "Whether a caller may give a job a webhook, the keys that sign it and the hosts it may reach.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "The setting webhooks.enabled; the environment variable PAGESTONE_WEBHOOKS_ENABLED wins over it.",
+          "default": false
+        },
+        "keyFiles": {
+          "type": "array",
+          "description": "The setting webhooks.keyFiles; the environment variable PAGESTONE_WEBHOOKS_KEY_FILES wins over it. The variable separates them as PATH does.",
+          "maxItems": 4,
+          "items": { "type": "string", "description": "An absolute path." },
+          "default": []
+        },
+        "allowedHosts": {
+          "type": "array",
+          "description": "The setting webhooks.allowedHosts; the environment variable PAGESTONE_WEBHOOKS_ALLOWED_HOSTS wins over it. The variable separates them by commas.",
+          "maxItems": 256,
+          "items": { "type": "string", "description": "A host name." },
+          "default": []
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "description": "How every render answers what looks poor: from which level it fails instead of printing.",
+      "additionalProperties": false,
+      "properties": {
+        "failOn": {
+          "type": "string",
+          "description": "The setting render.failOn; the environment variable PAGESTONE_RENDER_FAIL_ON wins over it.",
+          "enum": ["critical", "warning"],
+          "default": "critical"
+        },
+        "namesInProblems": {
+          "type": "boolean",
+          "description": "The setting render.namesInProblems; the environment variable PAGESTONE_RENDER_NAMES_IN_PROBLEMS wins over it.",
+          "default": false
         }
       }
     }

@@ -1,7 +1,8 @@
 # The container image (docker/Dockerfile), built and checked as an operator runs it, on amd64 and
-# arm64: its own user, the browser's libraries and sandbox, the server, every example, and a
-# vulnerability scan. Called by ci.yml for every pull request and push to main, by release.yml for
-# the release tag before it publishes, and by image.yml for the weekly rebuild. Nothing is pushed.
+# arm64: its own user, the browser's libraries and sandbox, the server, every example, the served
+# schemas and the served docs without a network, and a vulnerability scan. Called by ci.yml for
+# every pull request and push to main, by release.yml for the release tag before it publishes, and
+# by image.yml for the weekly rebuild. Nothing is pushed.
 name: Image check
 
 on:
@@ -34,7 +35,7 @@ jobs:
       security-events: write
     env:
       # the examples as the folder the command line reads, relative to docker/compose.yaml
-      PAGESTONE_TEMPLATES: ../examples
+      PAGESTONE_REPORTS: ../examples
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +67,20 @@ jobs:
             echo "$libraries" | grep -q "libgbm.so.1 => /" || { echo "libgbm.so.1 is not linked"; exit 1; }
             if echo "$libraries" | grep "not found"; then exit 1; fi
           ' || { echo "::error::The browser lacks a library it links"; exit 1; }
+      - name: The image holds the licences the container page names
+        # docs/getting-started/container.md#the-licences says where they are
+        run: |
+          docker run --rm --pull never --network none --entrypoint sh pagestone -c '
+            set -e
+            for file in /opt/pagestone/LICENSE /opt/pagestone/node_modules/playwright-core/LICENSE \
+              /opt/pagestone/node_modules/@fontsource/inter/LICENSE \
+              /opt/pagestone/dist/vendor/echarts/LICENSE /opt/pagestone/dist/vendor/mermaid/LICENSE \
+              /usr/local/LICENSE \
+              /usr/share/doc/libnss3/copyright /usr/share/doc/tini/copyright; do
+              test -s "$file" || { echo "$file is missing"; exit 1; }
+            done
+            ls /opt/pagestone/browsers/chromium_headless_shell-*/chrome-headless-shell-linux*/LICENSE.headless_shell
+          ' || { echo "::error::The image lacks a licence file the container page names"; exit 1; }
       - name: The browser starts with its sandbox under the Compose file
         run: docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone install-browser --check
       - name: The server becomes healthy and renders
@@ -79,14 +94,69 @@ jobs:
         run: |
           docker compose --file docker/compose.yaml logs
           docker compose --file docker/compose.yaml down
-      - name: Every example prints
+      # Pagestone needs no network (#39): a container with loopback only prints the example of each
+      # built-in template, and the server in it serves its schemas and renders
+      - name: Without a network, every example prints and the server serves its schemas and docs
         run: |
+          cat > "$RUNNER_TEMP/offline.yaml" << 'EOF'
+          services:
+            pagestone:
+              network_mode: none
+              ports: !reset []
+          EOF
+          offline=(--file docker/compose.yaml --file "$RUNNER_TEMP/offline.yaml")
           for request in examples/*.json; do
             name=$(basename "$request" .json)
-            docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
-              render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
+            docker compose "${offline[@]}" run --rm -T --entrypoint pagestone pagestone \
+              render "/reports/$name.json" > "$RUNNER_TEMP/$name.pdf"
             test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
             echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
+          done
+          status=0
+          docker compose "${offline[@]}" up --detach --wait --wait-timeout 120 || status=$?
+          test "$status" != 0 || docker compose "${offline[@]}" exec -T pagestone node --input-type=module -e '
+            const base = "http://127.0.0.1:8080";
+            const list = await (await fetch(`${base}/v1/schemas/`)).json();
+            if (list.schemas.length !== 3) throw new Error(`${list.schemas.length} schemas listed`);
+            for (const { file } of list.schemas) {
+              const answer = await fetch(`${base}/v1/schemas/${file}`);
+              if (!answer.ok) throw new Error(`${file}: ${answer.status}`);
+            }
+            const { readFile } = await import("node:fs/promises");
+            const pdf = await fetch(`${base}/v1/render`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: await readFile("/reports/invoice.json"),
+            });
+            const head = Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString();
+            if (!pdf.ok || head !== "%PDF-") throw new Error(`render: ${pdf.status}`);
+          ' || status=$?
+          # the docs (#38): three pages in the image's browser, which may reach the server alone
+          test "$status" != 0 || docker compose "${offline[@]}" exec -T pagestone \
+            node --input-type=module - http://127.0.0.1:8080 < docker/docs-check.mjs || status=$?
+          docker compose "${offline[@]}" logs
+          docker compose "${offline[@]}" down
+          test "$status" = 0 || { echo "::error::The server without a network failed"; exit 1; }
+      - name: Once the name is set, or docs.serve is off, the server serves no docs
+        # the pages name Pagestone throughout, so a name of the operator's switches them off (#38)
+        run: |
+          for setting in 'PAGESTONE_BRANDING_NAME=Acme Reports' PAGESTONE_DOCS_SERVE=off; do
+            docker compose --file docker/compose.yaml run --rm -T --no-deps --env "$setting" \
+              --entrypoint node pagestone --input-type=module -e '
+                import { spawn } from "node:child_process";
+                import { setTimeout } from "node:timers/promises";
+                const server = spawn("pagestone-server", { stdio: "inherit" });
+                try {
+                  let status;
+                  for (let tries = 0; tries < 60 && status === undefined; tries += 1) {
+                    await setTimeout(500);
+                    status = await fetch("http://127.0.0.1:8080/docs/").then((answer) => answer.status, () => undefined);
+                  }
+                  if (status !== 404) throw new Error(`/docs/ answered ${status}, not 404`);
+                } finally {
+                  server.kill("SIGTERM");
+                }
+              ' || { echo "::error::With $setting, /docs/ is still served"; exit 1; }
           done
       - name: A report in another language prints
         # the image keeps only the browser's en-US interface texts (docker/Dockerfile): a report in
@@ -100,9 +170,39 @@ jobs:
           '
           docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone \
             --env LANG=de_DE.UTF-8 --env LANGUAGE=de pagestone \
-            render /templates/report-de.json > "$RUNNER_TEMP/report-de.pdf"
+            render /reports/report-de.json > "$RUNNER_TEMP/report-de.pdf"
           test "$(head -c 5 "$RUNNER_TEMP/report-de.pdf")" = "%PDF-" || { echo "::error::report-de.pdf is no PDF"; exit 1; }
           echo "report-de.pdf: $(wc -c < "$RUNNER_TEMP/report-de.pdf") bytes"
+      - name: A character no bundled font has falls back to DejaVu Sans
+        # the image brings no font for Chinese (docker/Dockerfile), so a Chinese title falls back
+        # to DejaVu Sans, which has no glyph for it, as docs/concepts/templates.md#fonts says
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const request = JSON.parse(fs.readFileSync("examples/report.json", "utf8"));
+            request.report.title = "\u62a5\u544a";
+            fs.writeFileSync("examples/report-zh.json", JSON.stringify(request));
+          '
+          docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pagestone \
+            render /reports/report-zh.json > "$RUNNER_TEMP/report-zh.pdf"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { PDFDocument, PDFDict, PDFName } from "@cantoo/pdf-lib";
+            const pdf = await PDFDocument.load(readFileSync(process.argv[1]));
+            const fonts = new Set();
+            for (const [, object] of pdf.context.enumerateIndirectObjects()) {
+              if (!(object instanceof PDFDict)) continue;
+              const name = object.get(PDFName.of("BaseFont"));
+              if (name instanceof PDFName) fonts.add(name.decodeText().replace(/^[A-Z]{6}\+/, ""));
+            }
+            const list = [...fonts].sort().join(", ");
+            console.log("fonts: " + list);
+            const other = [...fonts].filter((font) => !/^(Inter-(Regular|Bold)|DejaVuSans(-Bold)?)$/.test(font));
+            if (other.length > 0 || ![...fonts].some((font) => /^DejaVuSans(-Bold)?$/.test(font))) {
+              console.log("::error::The Chinese title prints in other fonts than the docs say: " + list);
+              process.exit(1);
+            }
+          ' "$RUNNER_TEMP/report-zh.pdf"
       - name: Without the seccomp profile the browser refuses to start
         # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
         # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
@@ -114,6 +214,35 @@ jobs:
           test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
       - name: Image size
         run: node scripts/growth.ts image
+      - name: The scan sees the libraries the package carries
+        # Grype finds packages with Syft's catalogers; a minified build is found only by the manifest
+        # the build writes beside it (scripts/build.ts), so Syft must list each at its version
+        env:
+          SYFT_VERSION: 1.58.0
+          SYFT_SHA256_AMD64: 8bf6b1b9f1cd0b9eaca595f8f4b45f5d2815850a5b0f78d31fac0023772d24e8
+          SYFT_SHA256_ARM64: 3d9c44f7ce58599d3bd81461dfec1db79d0df5590485376831b079896448b1e2
+          SYFT_CHECK_FOR_APP_UPDATE: "false"
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) arch=amd64; sha256="$SYFT_SHA256_AMD64" ;;
+            ARM64) arch=arm64; sha256="$SYFT_SHA256_ARM64" ;;
+            *) echo "::error::No Syft for $RUNNER_ARCH"; exit 1 ;;
+          esac
+          archive="syft_${SYFT_VERSION}_linux_${arch}.tar.gz"
+          curl --fail --silent --show-error --location --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/$archive"
+          echo "$sha256  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/syft"
+          tar --extract --gzip --file "$RUNNER_TEMP/$archive" --directory "$RUNNER_TEMP/syft" syft
+          "$RUNNER_TEMP/syft/syft" docker:pagestone --quiet --select-catalogers javascript --output "json=$RUNNER_TEMP/sbom.json"
+          for library in echarts mermaid; do
+            version=$(node -p "require('./node_modules/$library/package.json').version")
+            found=$(jq --arg name "$library" --arg version "$version" '[.artifacts[]
+              | select(.name == $name and .version == $version)
+              | select(any(.locations[]; .path | contains("/dist/vendor/")))] | length' "$RUNNER_TEMP/sbom.json")
+            test "$found" -ge 1 || { echo "::error::The SBOM lacks $library $version in dist/vendor"; exit 1; }
+            echo "The SBOM lists $library $version"
+          done
       - name: Vulnerability scan
         uses: ./.github/actions/scan-image
         with:

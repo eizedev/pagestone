@@ -5,6 +5,7 @@
 // the view asks for. Every issue of the severity "error" fails the block. A warning, such as an item
 // that matches only by case, prints: pivotkit uses the view as it is.
 import { normalize, type Encoded, type Issue, type Limits, type View } from "pivotkit-core";
+import { nameColumns } from "../../problem-names.ts";
 import { BlockError } from "../limits.ts";
 
 /** An issue of a view: pivotkit's code and where it is in the block, as a JSON Pointer. */
@@ -61,17 +62,25 @@ function viewPointer(path: string): string {
 const placeOf = (issue: Issue): string =>
   issue.code === "unknownKey" ? `/view/${escapeStep(issue.path)}` : viewPointer(issue.path);
 
+/** The issues of the severity "error": pivotkit prints a view with only warnings. */
+const severe = (issues: readonly Issue[]) => issues.filter((issue) => issue.severity !== "warning");
+
 /** The issues of the severity "error", as ViewIssues; pivotkit gives every issue a code. */
 export function errorsOf(issues: readonly Issue[]): ViewIssue[] {
-  return issues
-    .filter((issue) => issue.severity !== "warning")
-    .map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
+  return severe(issues).map((issue) => ({ code: issue.code ?? "unknown", path: placeOf(issue) }));
 }
 
 /** The view normalised against the data, or a PivotViewError with its error issues. */
 export function checkedView(input: unknown, data: Encoded, limits: Partial<Limits>): View {
   const { view, issues } = normalize(input, data, { limits });
   const errors = errorsOf(issues);
-  if (errors.length > 0) throw new PivotViewError(errors);
+  if (errors.length > 0) throw nameColumns(new PivotViewError(errors), ...fieldsOf(issues));
   return view;
+}
+
+/** The fields the error issues name, which only render.namesInProblems lets a message show. */
+function fieldsOf(issues: readonly Issue[]): string[] {
+  return severe(issues).flatMap(({ params }) =>
+    typeof params?.field === "string" ? [params.field] : [],
+  );
 }

@@ -54,7 +54,7 @@ const CONTEXT_OPTIONS: BrowserContextOptions = Object.freeze({
 });
 
 /** Markup the print page refuses, with the code and message of the job's error. */
-const REFUSED: readonly { selector: string; code: "navigation" | "content"; message: string }[] = [
+const REFUSED: readonly { selector: string; code: "navigation" | "markup"; message: string }[] = [
   // Chromium follows a meta refresh as soon as the page has loaded, maybe during printing, and the
   // PDF would hold the blocked page or a blank one, without an error. Removing the tag does not
   // cancel it.
@@ -66,19 +66,19 @@ const REFUSED: readonly { selector: string; code: "navigation" | "content"; mess
   // built also with JavaScript off; a closed one hides its links from limitLinks
   {
     selector: "template[shadowrootmode], template[shadowroot]",
-    code: "content",
+    code: "markup",
     message: "The document contains a declarative shadow root.",
   },
   // a document inside the document, whose links limitLinks does not see either
   {
     selector: "iframe, frame, frameset, object, embed",
-    code: "content",
+    code: "markup",
     message: "The document contains a frame, an object or an embed.",
   },
   // SVG animation runs with JavaScript off and can set a link's target after limitLinks ran
   {
     selector: "set, animate, animateMotion, animateTransform, discard",
-    code: "content",
+    code: "markup",
     message: "The document contains SVG animation.",
   },
 ];

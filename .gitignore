@@ -17,3 +17,5 @@ docs/assets/social-preview.png
 docs/assets/site.css
 # the pages of failed golden tests (test/golden/)
 /test-results/
+# the package file of npm pack, which the quick start installs from
+*.tgz

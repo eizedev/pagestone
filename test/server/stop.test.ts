@@ -6,24 +6,30 @@ import { connect } from "node:net";
 import { test } from "node:test";
 import { startServer } from "../../src/server/index.ts";
 import { FAKE_PDF, fakeEngine, freePort, invoice, postJson, started } from "./helpers.ts";
+import { waitFor } from "../wait.ts";
+import { holdPrints } from "./jobs-helpers.ts";
+
+/** Whether the server logged a request whose caller went away: outcome `error`, no status. */
+const callerLeft = (stderr: string) =>
+  stderr
+    .split("\n")
+    .filter((line) => line.startsWith("{"))
+    .map((line) => JSON.parse(line) as { event?: string; outcome?: string; status?: number })
+    .some(
+      (line) => line.event === "request" && line.outcome === "error" && line.status === undefined,
+    );
 
 test("a stop lets the render that runs finish and answer", async () => {
   const running = await started();
-  let finish: () => void = () => undefined;
-  running.engine.print = () =>
-    new Promise(
-      (resolve) =>
-        (finish = () => {
-          resolve(FAKE_PDF);
-        }),
-    );
+  const held = holdPrints(running.engine);
   const answer = postJson(running.server, "/v1/render", invoice());
-  await new Promise((resolve) => setTimeout(resolve, 200));
+  // the stop begins once the render prints, however long the way there takes on a busy machine
+  await held.printing();
   let stopped = false;
   const stop = running.server.close().then(() => (stopped = true));
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(stopped, false);
-  finish();
+  held.finish();
   assert.equal((await answer).status, 200);
   await stop;
   assert.ok(running.engine.closed);
@@ -31,22 +37,16 @@ test("a stop lets the render that runs finish and answer", async () => {
 
 test("a caller that leaves while it waits is never rendered", async () => {
   const running = await started();
-  let prints = 0;
-  let finish: () => void = () => undefined;
-  running.engine.print = () => {
-    prints += 1;
-    return prints === 1
-      ? new Promise(
-          (resolve) =>
-            (finish = () => {
-              resolve(FAKE_PDF);
-            }),
-        )
-      : Promise.resolve(FAKE_PDF);
-  };
+  const held = holdPrints(running.engine);
   try {
     const first = postJson(running.server, "/v1/render", invoice());
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await held.printing();
+    // the held print keeps the one place; from here on, count the prints that follow it
+    let prints = 0;
+    running.engine.print = () => {
+      prints += 1;
+      return Promise.resolve(FAKE_PDF);
+    };
     const leaving = new AbortController();
     const second = fetch(new URL("/v1/render", running.server.url), {
       method: "POST",
@@ -54,14 +54,16 @@ test("a caller that leaves while it waits is never rendered", async () => {
       body: JSON.stringify(invoice()),
       signal: leaving.signal,
     });
+    // time for the second request to reach the wait list; were it slower, the test checks less
     await new Promise((resolve) => setTimeout(resolve, 200));
     leaving.abort();
     await assert.rejects(second);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    finish();
+    // the place comes free only once the server has seen the caller go: its request line
+    await waitFor("the request line of the caller who left", () => callerLeft(running.stderr));
+    held.finish();
     assert.equal((await first).status, 200);
     assert.equal((await postJson(running.server, "/v1/render", invoice())).status, 200);
-    assert.equal(prints, 2);
+    assert.equal(prints, 1);
   } finally {
     await running.server.close();
   }
@@ -94,7 +96,7 @@ test(
     socket.on("error", () => undefined);
     // a body that never ends
     socket.write(
-      "POST /v1/render HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
+      "POST /v1/render HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
     );
     await new Promise((resolve) => setTimeout(resolve, 200));
     const begun = performance.now();

@@ -131,6 +131,25 @@ export interface NumberFormatOptions {
    * also before a negative one that rounds to zero, such as -0.004 with two digits.
    */
   readonly signed?: boolean;
+  /**
+   * Show exactly this many fraction digits, or the more the format always shows, such as a
+   * currency's two: a chart's value axis needs them for steps such as 0.0005 (#282), and shows each
+   * of its labels with the same digits, 99.90 % beside 100.00 % (#291). A format with compact
+   * notation keeps its own.
+   */
+  readonly fractionDigits?: number;
+}
+
+/** Intl's options for `format`, with `fractionDigits` as NumberFormatOptions describes it. */
+function withDigits(
+  locale: ResolvedLocale,
+  intl: Intl.NumberFormatOptions,
+  digits: number | undefined,
+): Intl.NumberFormatOptions {
+  if (digits === undefined || intl.notation === "compact") return intl;
+  const shown = new Intl.NumberFormat(locale.numbers, intl).resolvedOptions();
+  const exact = Math.min(Math.max(digits, shown.minimumFractionDigits ?? 0), MAX_DIGITS);
+  return { ...intl, minimumFractionDigits: exact, maximumFractionDigits: exact };
 }
 
 /**
@@ -145,7 +164,7 @@ export function numberFormat(
   options: NumberFormatOptions = {},
 ): (value: number | Decimal) => string {
   const intl = new Intl.NumberFormat(locale.numbers, {
-    ...numberOptions(format),
+    ...withDigits(locale, numberOptions(format), options.fractionDigits),
     ...(options.signed === true ? { signDisplay: "always" } : {}),
   });
   // Intl reads a decimal's text exactly and rounds it half away from zero, as it does a number

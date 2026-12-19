@@ -389,8 +389,7 @@
               },
               "content": {
                 "type": "string",
-                "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                "maxLength": 13981016,
+                "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                 "pattern": "^[A-Za-z0-9+/]*={0,2}$"
               },
               "alt": {
@@ -418,8 +417,7 @@
               "type": { "description": "The kind of block.", "const": "svg" },
               "content": {
                 "type": "string",
-                "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                "maxLength": 2097152
+                "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
               },
               "alt": {
                 "type": "string",
@@ -815,9 +813,49 @@
                 "type": "boolean",
                 "description": "Pie: a ring with a hole in the middle. Default false."
               },
+              "share": {
+                "type": "boolean",
+                "description": "Pie: print each slice's share of the whole after its value. Default false."
+              },
               "labels": {
                 "type": "boolean",
                 "description": "Line, bar and heatmap: print each value. Default false."
+              },
+              "valueAxis": {
+                "type": "object",
+                "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                    "maxLength": 200,
+                    "minLength": 1
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "Where the axis starts. Bars and areas: 0 or less."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "Where the axis ends. Bars and areas: 0 or more."
+                  }
+                },
+                "required": []
+              },
+              "categoryAxis": {
+                "type": "object",
+                "description": "Line and bar: the category axis.",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                    "maxLength": 200,
+                    "minLength": 1
+                  }
+                },
+                "required": []
               },
               "number": {
                 "type": "object",
@@ -867,7 +905,132 @@
                 "required": []
               }
             },
-            "required": ["type", "chart", "data"]
+            "required": ["type", "chart", "data"],
+            "allOf": [
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "line" } } },
+                "then": {
+                  "required": ["category", "series"],
+                  "properties": {
+                    "category": { "description": "A line chart needs category." },
+                    "series": { "description": "A line chart needs series." },
+                    "stacked": { "not": {}, "description": "A line chart takes no stacked." },
+                    "horizontal": { "not": {}, "description": "A line chart takes no horizontal." },
+                    "value": { "not": {}, "description": "A line chart takes no value." },
+                    "donut": { "not": {}, "description": "A line chart takes no donut." },
+                    "share": { "not": {}, "description": "A line chart takes no share." },
+                    "min": { "not": {}, "description": "A line chart takes no min." },
+                    "max": { "not": {}, "description": "A line chart takes no max." },
+                    "label": { "not": {}, "description": "A line chart takes no label." },
+                    "x": { "not": {}, "description": "A line chart takes no x." },
+                    "y": { "not": {}, "description": "A line chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "bar" } } },
+                "then": {
+                  "required": ["category", "series"],
+                  "properties": {
+                    "category": { "description": "A bar chart needs category." },
+                    "series": { "description": "A bar chart needs series." },
+                    "area": { "not": {}, "description": "A bar chart takes no area." },
+                    "value": { "not": {}, "description": "A bar chart takes no value." },
+                    "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                    "share": { "not": {}, "description": "A bar chart takes no share." },
+                    "min": { "not": {}, "description": "A bar chart takes no min." },
+                    "max": { "not": {}, "description": "A bar chart takes no max." },
+                    "label": { "not": {}, "description": "A bar chart takes no label." },
+                    "x": { "not": {}, "description": "A bar chart takes no x." },
+                    "y": { "not": {}, "description": "A bar chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "pie" } } },
+                "then": {
+                  "required": ["category", "value"],
+                  "properties": {
+                    "category": { "description": "A pie chart needs category." },
+                    "value": { "description": "A pie chart needs value." },
+                    "series": { "not": {}, "description": "A pie chart takes no series." },
+                    "area": { "not": {}, "description": "A pie chart takes no area." },
+                    "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                    "valueAxis": { "not": {}, "description": "A pie chart takes no valueAxis." },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A pie chart takes no categoryAxis."
+                    },
+                    "stacked": { "not": {}, "description": "A pie chart takes no stacked." },
+                    "horizontal": { "not": {}, "description": "A pie chart takes no horizontal." },
+                    "min": { "not": {}, "description": "A pie chart takes no min." },
+                    "max": { "not": {}, "description": "A pie chart takes no max." },
+                    "label": { "not": {}, "description": "A pie chart takes no label." },
+                    "x": { "not": {}, "description": "A pie chart takes no x." },
+                    "y": { "not": {}, "description": "A pie chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "gauge" } } },
+                "then": {
+                  "required": ["value"],
+                  "properties": {
+                    "value": { "description": "A gauge chart needs value." },
+                    "category": { "not": {}, "description": "A gauge chart takes no category." },
+                    "series": { "not": {}, "description": "A gauge chart takes no series." },
+                    "area": { "not": {}, "description": "A gauge chart takes no area." },
+                    "labels": { "not": {}, "description": "A gauge chart takes no labels." },
+                    "valueAxis": { "not": {}, "description": "A gauge chart takes no valueAxis." },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A gauge chart takes no categoryAxis."
+                    },
+                    "stacked": { "not": {}, "description": "A gauge chart takes no stacked." },
+                    "horizontal": {
+                      "not": {},
+                      "description": "A gauge chart takes no horizontal."
+                    },
+                    "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                    "share": { "not": {}, "description": "A gauge chart takes no share." },
+                    "x": { "not": {}, "description": "A gauge chart takes no x." },
+                    "y": { "not": {}, "description": "A gauge chart takes no y." }
+                  }
+                }
+              },
+              {
+                "if": { "required": ["chart"], "properties": { "chart": { "const": "heatmap" } } },
+                "then": {
+                  "required": ["x", "y", "value"],
+                  "properties": {
+                    "x": { "description": "A heatmap chart needs x." },
+                    "y": { "description": "A heatmap chart needs y." },
+                    "value": { "description": "A heatmap chart needs value." },
+                    "category": { "not": {}, "description": "A heatmap chart takes no category." },
+                    "series": { "not": {}, "description": "A heatmap chart takes no series." },
+                    "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                    "valueAxis": {
+                      "not": {},
+                      "description": "A heatmap chart takes no valueAxis."
+                    },
+                    "categoryAxis": {
+                      "not": {},
+                      "description": "A heatmap chart takes no categoryAxis."
+                    },
+                    "stacked": { "not": {}, "description": "A heatmap chart takes no stacked." },
+                    "horizontal": {
+                      "not": {},
+                      "description": "A heatmap chart takes no horizontal."
+                    },
+                    "donut": { "not": {}, "description": "A heatmap chart takes no donut." },
+                    "share": { "not": {}, "description": "A heatmap chart takes no share." },
+                    "min": { "not": {}, "description": "A heatmap chart takes no min." },
+                    "max": { "not": {}, "description": "A heatmap chart takes no max." },
+                    "label": { "not": {}, "description": "A heatmap chart takes no label." }
+                  }
+                }
+              }
+            ]
           }
         }
       ]
@@ -887,6 +1050,10 @@
       "const": 1
     },
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "newPagePerSection": {
+      "type": "boolean",
+      "description": "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere."
+    },
     "sections": {
       "type": "array",
       "description": "The sections, in order: at least one, at most 500.",
@@ -1291,8 +1458,7 @@
                       },
                       "content": {
                         "type": "string",
-                        "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                        "maxLength": 13981016,
+                        "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                         "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                       },
                       "alt": {
@@ -1320,8 +1486,7 @@
                       "type": { "description": "The kind of block.", "const": "svg" },
                       "content": {
                         "type": "string",
-                        "description": "The SVG text, with a viewBox: at most 2 MiB as UTF-8, which the renderer checks.",
-                        "maxLength": 2097152
+                        "description": "The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, 2 MiB by default), which the renderer checks."
                       },
                       "alt": {
                         "type": "string",
@@ -1753,8 +1918,7 @@
                           },
                           "content": {
                             "type": "string",
-                            "description": "The file as base64, at most 10 MiB once decoded and 25 million pixels.",
-                            "maxLength": 13981016,
+                            "description": "The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, 10 MiB by default) and pixel limit (limits.block.imagePixels, 25 million by default), which the renderer checks.",
                             "pattern": "^[A-Za-z0-9+/]*={0,2}$"
                           },
                           "alt": {
@@ -1895,9 +2059,49 @@
                         "type": "boolean",
                         "description": "Pie: a ring with a hole in the middle. Default false."
                       },
+                      "share": {
+                        "type": "boolean",
+                        "description": "Pie: print each slice's share of the whole after its value. Default false."
+                      },
                       "labels": {
                         "type": "boolean",
                         "description": "Line, bar and heatmap: print each value. Default false."
+                      },
+                      "valueAxis": {
+                        "type": "object",
+                        "description": "Line and bar: the value axis. A value outside min and max extends the axis; bars and areas start at 0.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                            "maxLength": 200,
+                            "minLength": 1
+                          },
+                          "min": {
+                            "type": "number",
+                            "description": "Where the axis starts. Bars and areas: 0 or less."
+                          },
+                          "max": {
+                            "type": "number",
+                            "description": "Where the axis ends. Bars and areas: 0 or more."
+                          }
+                        },
+                        "required": []
+                      },
+                      "categoryAxis": {
+                        "type": "object",
+                        "description": "Line and bar: the category axis.",
+                        "additionalProperties": false,
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "description": "A title of the axis, such as Downtime (min): it names what the axis counts, and its unit.",
+                            "maxLength": 200,
+                            "minLength": 1
+                          }
+                        },
+                        "required": []
                       },
                       "number": {
                         "type": "object",
@@ -1947,7 +2151,192 @@
                         "required": []
                       }
                     },
-                    "required": ["type", "chart", "data"]
+                    "required": ["type", "chart", "data"],
+                    "allOf": [
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "line" } }
+                        },
+                        "then": {
+                          "required": ["category", "series"],
+                          "properties": {
+                            "category": { "description": "A line chart needs category." },
+                            "series": { "description": "A line chart needs series." },
+                            "stacked": {
+                              "not": {},
+                              "description": "A line chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A line chart takes no horizontal."
+                            },
+                            "value": { "not": {}, "description": "A line chart takes no value." },
+                            "donut": { "not": {}, "description": "A line chart takes no donut." },
+                            "share": { "not": {}, "description": "A line chart takes no share." },
+                            "min": { "not": {}, "description": "A line chart takes no min." },
+                            "max": { "not": {}, "description": "A line chart takes no max." },
+                            "label": { "not": {}, "description": "A line chart takes no label." },
+                            "x": { "not": {}, "description": "A line chart takes no x." },
+                            "y": { "not": {}, "description": "A line chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "bar" } }
+                        },
+                        "then": {
+                          "required": ["category", "series"],
+                          "properties": {
+                            "category": { "description": "A bar chart needs category." },
+                            "series": { "description": "A bar chart needs series." },
+                            "area": { "not": {}, "description": "A bar chart takes no area." },
+                            "value": { "not": {}, "description": "A bar chart takes no value." },
+                            "donut": { "not": {}, "description": "A bar chart takes no donut." },
+                            "share": { "not": {}, "description": "A bar chart takes no share." },
+                            "min": { "not": {}, "description": "A bar chart takes no min." },
+                            "max": { "not": {}, "description": "A bar chart takes no max." },
+                            "label": { "not": {}, "description": "A bar chart takes no label." },
+                            "x": { "not": {}, "description": "A bar chart takes no x." },
+                            "y": { "not": {}, "description": "A bar chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "pie" } }
+                        },
+                        "then": {
+                          "required": ["category", "value"],
+                          "properties": {
+                            "category": { "description": "A pie chart needs category." },
+                            "value": { "description": "A pie chart needs value." },
+                            "series": { "not": {}, "description": "A pie chart takes no series." },
+                            "area": { "not": {}, "description": "A pie chart takes no area." },
+                            "labels": { "not": {}, "description": "A pie chart takes no labels." },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A pie chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A pie chart takes no categoryAxis."
+                            },
+                            "stacked": {
+                              "not": {},
+                              "description": "A pie chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A pie chart takes no horizontal."
+                            },
+                            "min": { "not": {}, "description": "A pie chart takes no min." },
+                            "max": { "not": {}, "description": "A pie chart takes no max." },
+                            "label": { "not": {}, "description": "A pie chart takes no label." },
+                            "x": { "not": {}, "description": "A pie chart takes no x." },
+                            "y": { "not": {}, "description": "A pie chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "gauge" } }
+                        },
+                        "then": {
+                          "required": ["value"],
+                          "properties": {
+                            "value": { "description": "A gauge chart needs value." },
+                            "category": {
+                              "not": {},
+                              "description": "A gauge chart takes no category."
+                            },
+                            "series": {
+                              "not": {},
+                              "description": "A gauge chart takes no series."
+                            },
+                            "area": { "not": {}, "description": "A gauge chart takes no area." },
+                            "labels": {
+                              "not": {},
+                              "description": "A gauge chart takes no labels."
+                            },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A gauge chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A gauge chart takes no categoryAxis."
+                            },
+                            "stacked": {
+                              "not": {},
+                              "description": "A gauge chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A gauge chart takes no horizontal."
+                            },
+                            "donut": { "not": {}, "description": "A gauge chart takes no donut." },
+                            "share": { "not": {}, "description": "A gauge chart takes no share." },
+                            "x": { "not": {}, "description": "A gauge chart takes no x." },
+                            "y": { "not": {}, "description": "A gauge chart takes no y." }
+                          }
+                        }
+                      },
+                      {
+                        "if": {
+                          "required": ["chart"],
+                          "properties": { "chart": { "const": "heatmap" } }
+                        },
+                        "then": {
+                          "required": ["x", "y", "value"],
+                          "properties": {
+                            "x": { "description": "A heatmap chart needs x." },
+                            "y": { "description": "A heatmap chart needs y." },
+                            "value": { "description": "A heatmap chart needs value." },
+                            "category": {
+                              "not": {},
+                              "description": "A heatmap chart takes no category."
+                            },
+                            "series": {
+                              "not": {},
+                              "description": "A heatmap chart takes no series."
+                            },
+                            "area": { "not": {}, "description": "A heatmap chart takes no area." },
+                            "valueAxis": {
+                              "not": {},
+                              "description": "A heatmap chart takes no valueAxis."
+                            },
+                            "categoryAxis": {
+                              "not": {},
+                              "description": "A heatmap chart takes no categoryAxis."
+                            },
+                            "stacked": {
+                              "not": {},
+                              "description": "A heatmap chart takes no stacked."
+                            },
+                            "horizontal": {
+                              "not": {},
+                              "description": "A heatmap chart takes no horizontal."
+                            },
+                            "donut": {
+                              "not": {},
+                              "description": "A heatmap chart takes no donut."
+                            },
+                            "share": {
+                              "not": {},
+                              "description": "A heatmap chart takes no share."
+                            },
+                            "min": { "not": {}, "description": "A heatmap chart takes no min." },
+                            "max": { "not": {}, "description": "A heatmap chart takes no max." },
+                            "label": { "not": {}, "description": "A heatmap chart takes no label." }
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               ]

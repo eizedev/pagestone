@@ -4,7 +4,7 @@
 import { CONTENT_BLOCK } from "./blocks/columns.ts";
 import { blockItem, CONTENT_RULES, CONTENT_TYPES } from "./blocks/content.ts";
 import { BLOCK_RULES, BLOCK_TYPES } from "./blocks/index.ts";
-import { DRAFT, object, schemaAddress, schemaVersion, text } from "./build.ts";
+import { DRAFT, flag, object, schemaAddress, schemaVersion, text } from "./build.ts";
 import { LIMITS } from "./limits.ts";
 
 const REPORT_VERSION = 1;
@@ -36,6 +36,9 @@ export const reportSchema = {
       $schema: schemaAddress(LIMITS.address),
       schemaVersion: schemaVersion(REPORT_VERSION),
       title: text("The report's title.", LIMITS.title),
+      newPagePerSection: flag(
+        "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere.",
+      ),
       sections: {
         type: "array",
         description: `The sections, in order: at least one, at most ${String(LIMITS.sections)}.`,

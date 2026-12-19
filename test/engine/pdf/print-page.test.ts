@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, suite, test } from "node:test";
 import type { Browser } from "playwright-core";
-import { createChromiumEngine, PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
+import { PdfEngineError, type PdfEngine } from "../../../src/engine/index.ts";
 import { printPage } from "../../../src/engine/pdf/chromium/print-page.ts";
 import {
   launchInto,
@@ -19,6 +19,7 @@ import {
   rejectsWith,
   startTrap,
   tempFiles,
+  testEngine,
   type Trap,
 } from "./trap.ts";
 
@@ -34,7 +35,7 @@ let canary: (name: string) => string;
 
 before(async () => {
   trap = await startTrap();
-  engine = createChromiumEngine({ launch: launchInto(trap) });
+  engine = testEngine({ launch: launchInto(trap) });
   files = tempFiles({
     "canary.png": PNG,
     "canary.html": `<img alt="" src="${DATA_PNG}">`,
@@ -116,7 +117,7 @@ suite("no file is read", () => {
     for (const body of frames()) {
       await assert.rejects(
         engine.print(page(body)),
-        (error) => error instanceof PdfEngineError && error.code === "content",
+        (error) => error instanceof PdfEngineError && error.code === "markup",
       );
     }
   });
@@ -234,7 +235,7 @@ suite("markup the print page refuses", () => {
   };
   for (const [name, body] of Object.entries(cases)) {
     test(name, async () => {
-      await assert.rejects(engine.print(page(body)), refused("content"));
+      await assert.rejects(engine.print(page(body)), refused("markup"));
     });
   }
 

@@ -94,3 +94,29 @@ test("the Compose file publishes the server without sign-in on the host's loopba
   const published = [...compose.matchAll(/^\s+- "([^"]+:\d+:\d+)"$/gm)].map(([, port]) => port);
   assert.deepEqual(published, ["127.0.0.1:8080:8080"]);
 });
+
+test("the Compose file keeps the jobs in a volume, in the folder the image makes for its user", () => {
+  const dockerfile = read("docker/Dockerfile");
+  const compose = read("docker/compose.yaml");
+  // the server refuses jobs.dir with access for others and writes there only as its owner; an
+  // empty volume takes the mode and the owner
+  const folder = /--owner 10001 --group 10001 --mode 0700 (\S+)$/m.exec(dockerfile)?.[1];
+  assert.equal(folder, "/var/lib/pagestone/jobs");
+  // owned by the user the image and the Compose file run as
+  assert.match(dockerfile, /useradd --uid 10001 /);
+  assert.match(compose, /^\s+user: "10001:10001"$/m);
+  assert.match(compose, new RegExp(`^\\s+- jobs:${folder}$`, "m"));
+  assert.match(compose, new RegExp(`^\\s+PAGESTONE_JOBS_DIR: ${folder}$`, "m"));
+  assert.match(compose, /^volumes:\n {2}jobs:$/m);
+  // without the volume, the image's root is read-only: the operator sets jobs.dir with one
+  assert.ok(!dockerfile.includes("PAGESTONE_JOBS_DIR"), "the image does not set jobs.dir itself");
+});
+
+test("the image builds its docs with the commit of the shared design the docs site uses", () => {
+  const image = /^ARG BRAND_COMMIT=([0-9a-f]{40})$/m.exec(read("docker/Dockerfile"))?.[1];
+  const site = /eizedev\/brand\/docs-site@([0-9a-f]{40})/.exec(
+    read(".github/workflows/docs-build.yml"),
+  )?.[1];
+  assert.ok(image !== undefined && site !== undefined);
+  assert.equal(image, site);
+});

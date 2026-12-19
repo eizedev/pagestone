@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import {
+  csvReader,
   jsonReader,
   renderBlock,
   resolveLocale,
@@ -122,6 +123,41 @@ suite("the total row", () => {
   });
 });
 
+suite("a total over text", () => {
+  test("of a CSV column names the row and the types it needs", () => {
+    const read = (types = {}) =>
+      csvReader.read("service,cost\nWeb,0.1\nMail,\nDNS,0.2\n", { types });
+    const total = { label: "T", columns: ["cost"] };
+    // sorted, the first row shown is row 3 of the data set; its text is no number until typed
+    assert.throws(
+      () => render({ total, sort: [{ column: "service" }] }, read()),
+      (error: Error) => {
+        assert.match(error.message, /^Row 3 holds text, not a number\. .*types/);
+        return true;
+      },
+    );
+    const empty = csvReader.read("service,cost\nWeb,\n", {});
+    assert.throws(
+      () => render({ total }, empty),
+      (error: Error) => {
+        assert.match(error.message, /^Row 1 holds empty text.* left out\.$/);
+        return true;
+      },
+    );
+    // true or false, and dates, get no hint at types: no type turns them into numbers
+    const flags = jsonReader.read(JSON.stringify([{ cost: 1 }, { cost: true }]), {});
+    assert.throws(
+      () => render({ total }, flags),
+      (error: Error) => {
+        assert.equal(error.message, "Row 2 holds true or false, not a number.");
+        return true;
+      },
+    );
+    const html = render({ total }, read({ cost: "number" }));
+    assert.match(html, /<tr class="ps-table-total"><td>T<\/td><td class="ps-number">0.3<\/td>/);
+  });
+});
+
 suite("errors", () => {
   test("a data set or a column that does not exist names the block's field, not the name", () => {
     fails(
@@ -204,7 +240,8 @@ suite("long tables", () => {
 
   test("more rows than a table prints fail, unless the row limit keeps them within", () => {
     const limits = { tableRows: 10 };
-    fails(() => render({}, long(11), { limits }), "block-too-large", "/limit");
+    fails(() => render({}, long(11), { limits }), "block-too-large", "");
+    fails(() => render({ limit: 20 }, long(11), { limits }), "block-too-large", "/limit");
     assert.equal(rows(render({ limit: 10 }, long(11), { limits })).length, 10);
   });
 

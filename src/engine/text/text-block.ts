@@ -1,4 +1,4 @@
-// A text block: Markdown or an HTML fragment from a caller, printed in the operator's design. Both
+// A text block: Markdown or an HTML fragment from a caller, printed in the report's design. Both
 // formats take the same path: Markdown becomes HTML without raw HTML, and every HTML is sanitised.
 // A whole HTML page with its own styles is a template, not a text block.
 import type { BudgetCounter } from "../budget.ts";

@@ -2,12 +2,14 @@
 // waiting connection, keeps its PDF until it expires, and can be cancelled or removed.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { PdfEngineError } from "../../src/engine/index.ts";
 import { FAKE_PDF, invoice, postJson, problemOf, started } from "./helpers.ts";
-import { create, holdPrints, status, until, type Status } from "./jobs-helpers.ts";
+import { waitFor } from "../wait.ts";
+import { create, holdPrints, openOn, status, until, type Status } from "./jobs-helpers.ts";
 
 test("a job renders the request and keeps its PDF for its owner", async () => {
   const running = await started({ PAGESTONE_JOBS_TTL_MS: "60000" });
@@ -122,6 +124,40 @@ test("DELETE removes a finished job with its PDF", async () => {
   }
 });
 
+test(
+  "a download the caller aborts closes the job's PDF file",
+  { skip: process.platform === "win32" && "Windows has no /dev/fd to count open files with" },
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pagestone-jobs-test-"));
+    const running = await started({ PAGESTONE_JOBS_DIR: dir });
+    // larger than the socket's buffers, so the server is still writing when the caller leaves
+    const big = new Uint8Array(32 * 1024 * 1024);
+    big.set(FAKE_PDF);
+    running.engine.print = () => Promise.resolve(big);
+    try {
+      const { id } = (await (await create(running)).json()) as Status;
+      await until(running, id, "succeeded");
+      const pdf = join(dir, `${id}.pdf`);
+      const url = new URL(`/v1/jobs/${id}/result`, running.server.url);
+      const caller = request(url);
+      caller.on("error", () => undefined);
+      const answered = new Promise<void>((resolve) => {
+        caller.on("response", () => {
+          resolve();
+        });
+      });
+      caller.end();
+      await answered;
+      await waitFor("the server opened the PDF", () => openOn(pdf).length > 0);
+      caller.destroy();
+      await waitFor("the server closed the PDF", () => openOn(pdf).length === 0);
+    } finally {
+      await running.server.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
+
 test("a job that fails keeps the problem /v1/render would answer with", async () => {
   const running = await started();
   running.engine.print = () => Promise.reject(new PdfEngineError("crash", "Crashed."));
@@ -171,14 +207,28 @@ test("a job past its time to live answers 404 and its PDF is gone", async () => 
   }
 });
 
-test("a synchronous render past its limit points to the jobs", async () => {
-  const running = await started({ PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "50" });
-  holdPrints(running.engine);
+test("a synchronous render past its limit names its step and points to the jobs", async () => {
+  // time for the steps before the print, also on a busy machine: the time runs out in the print
+  const running = await started({
+    PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2000",
+    PAGESTONE_LOG_FORMAT: "json",
+  });
+  const held = holdPrints(running.engine);
   try {
-    const answer = await postJson(running.server, "/v1/render", invoice());
-    const body = (await answer.json()) as { code: string; hint: string; status: number };
-    assert.deepEqual([body.status, body.code], [422, "job-timeout"]);
+    const answering = postJson(running.server, "/v1/render", invoice());
+    await held.printing();
+    const answer = await answering;
+    const body = (await answer.json()) as {
+      code: string;
+      hint: string;
+      status: number;
+      step: string;
+    };
+    assert.deepEqual([body.status, body.code, body.step], [422, "job-timeout", "print"]);
     assert.match(body.hint, /\/v1\/jobs/);
+    // its log line names the step too
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.match(running.stderr, /"code":"job-timeout","step":"print"/);
   } finally {
     await running.server.close();
   }

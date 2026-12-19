@@ -24,27 +24,42 @@ function nodeOf(key: string): Record<string, unknown> {
   return node;
 }
 
+/** The schema node a setting must have, without its description. */
+function expectedOf(setting: (typeof SETTINGS)[number]): object {
+  switch (setting.kind) {
+    case "integer":
+      return {
+        type: "integer",
+        minimum: setting.min,
+        ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
+        default: setting.default,
+      };
+    case "folder":
+      return { type: "string" };
+    case "choice":
+      return { type: "string", enum: setting.values, default: setting.default };
+    case "names":
+      return {
+        type: "array",
+        maxItems: setting.max,
+        items: {
+          type: "string",
+          description: setting.of === "path" ? "An absolute path." : "A host name.",
+        },
+        default: [],
+      };
+    default:
+      return { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
+  }
+}
+
 test("holds every setting with its kind, range and default, nested as its key", () => {
   for (const setting of SETTINGS) {
-    const expected =
-      setting.kind === "integer"
-        ? {
-            type: "integer",
-            minimum: setting.min,
-            ...(setting.max === UNBOUNDED ? {} : { maximum: setting.max }),
-            default: setting.default,
-          }
-        : setting.kind === "folder"
-          ? { type: "string" }
-          : setting.kind === "choice"
-            ? { type: "string", enum: setting.values, default: setting.default }
-            : { type: setting.kind === "boolean" ? "boolean" : "string", default: setting.default };
+    // the lists of tokens and issuers have tests of their own, below
+    if (setting.kind === "tokens" || setting.kind === "issuers") continue;
     assert.deepEqual(
       { ...nodeOf(setting.key), description: undefined },
-      {
-        ...expected,
-        description: undefined,
-      },
+      { ...expectedOf(setting), description: undefined },
       setting.key,
     );
   }
@@ -59,5 +74,63 @@ test("refuses what the check refuses: an unknown name, a dotted name, a fraction
   ]) {
     assert.equal(valid(document), false, JSON.stringify(document));
     assert.notDeepEqual(settingsFromObject(document, "config.json").problems, []);
+  }
+});
+
+test("takes the token entries the check takes, and refuses those it refuses", () => {
+  const entry = {
+    name: "reports",
+    sha256: Buffer.alloc(32, 1).toString("base64url"),
+    scopes: ["render"],
+  };
+  const file = (tokens: unknown) => ({ auth: { tokens } });
+  for (const tokens of [[], [entry], [{ ...entry, scopes: [], expires: "2027-06-30" }]]) {
+    assert.ok(valid(file(tokens)), JSON.stringify(tokens));
+    assert.deepEqual(settingsFromObject(file(tokens), "config.json").problems, []);
+  }
+  for (const tokens of [
+    [{ ...entry, scopes: ["admin"] }],
+    [{ ...entry, scopes: ["render", "render"] }],
+    [{ ...entry, token: "a token" }],
+    [{ ...entry, sha256: "short" }],
+    [{ ...entry, name: "" }],
+    [{ ...entry, name: " reports" }],
+    [{ ...entry, sha256: `${entry.sha256.slice(0, -1)}B` }],
+    [{ ...entry, name: "a".repeat(65) }],
+    [{ ...entry, expires: "30.06.2027" }],
+    [{ name: "reports", sha256: entry.sha256 }],
+  ]) {
+    assert.equal(valid(file(tokens)), false, JSON.stringify(tokens));
+    assert.notDeepEqual(settingsFromObject(file(tokens), "config.json").problems, []);
+  }
+});
+
+test("takes the issuer entries the check takes, and refuses those it refuses", () => {
+  const entry = {
+    issuer: "https://auth.example.org/application/o/pagestone/",
+    audience: "pagestone",
+    scopes: { claim: "groups", map: { "report-writers": ["render"], staff: [] } },
+  };
+  const file = (issuers: unknown) => ({ auth: { issuers } });
+  const map = (value: unknown) => ({ ...entry, scopes: { claim: "groups", map: value } });
+  for (const issuers of [[], [entry], [{ ...entry, issuer: "http://127.0.0.1:9000/" }]]) {
+    assert.ok(valid(file(issuers)), JSON.stringify(issuers));
+    assert.deepEqual(settingsFromObject(file(issuers), "config.json").problems, []);
+  }
+  for (const issuers of [
+    [{ ...entry, issuer: "auth.example.org" }],
+    [{ ...entry, issuer: "ftp://auth.example.org/" }],
+    [{ ...entry, audience: "" }],
+    [{ ...entry, keys: [] }],
+    [{ ...entry, scopes: { claim: "groups" } }],
+    [{ ...entry, scopes: { claim: "", map: {} } }],
+    [map({ admins: ["admin"] })],
+    [map({ admins: ["render", "render"] })],
+    [map({ admins: "render" })],
+    [map(Object.fromEntries(Array.from({ length: 101 }, (_, i) => [String(i), []])))],
+    Array.from({ length: 11 }, (_, i) => ({ ...entry, issuer: `https://a.example/${String(i)}/` })),
+  ]) {
+    assert.equal(valid(file(issuers)), false, JSON.stringify(issuers).slice(0, 80));
+    assert.notDeepEqual(settingsFromObject(file(issuers), "config.json").problems, []);
   }
 });
