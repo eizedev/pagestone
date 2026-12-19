@@ -163,8 +163,8 @@ differs from the image's title. The script needs no network.
 
 ### What CI runs
 
-[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. Each job
-says in its comment what it checks. What you need to know:
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. The
+comment on each job there says what it checks. This list says what each job means for your change:
 
 - `lint`, `types`, `test`, `growth` and Vale run the commands above. `test` runs once more on each
   older line that `engines` allows, Node.js 24, so the code uses no API that line lacks.
@@ -175,8 +175,8 @@ says in its comment what it checks. What you need to know:
 - `package` builds, packs and installs the npm package in a clean folder, as a release does
   ([`scripts/stage-package.ts`](scripts/stage-package.ts)). Its log lists every file the package
   would hold.
-- `image` builds and checks the [container image](docs/getting-started/container.md). It needs
-  Docker, so it runs in CI only.
+- `image` builds the [container image](docs/getting-started/container.md), starts it and prints
+  in it. It needs Docker, so it runs in CI only: when it fails, its log says why.
 - `audit` fails on a known vulnerability of high severity or worse, and on a package without a
   valid registry signature. A new advisory fails every pull request, also one that touches no
   package: update the package in a pull request of its own first. If no fixed version exists, open
