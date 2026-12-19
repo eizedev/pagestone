@@ -85,6 +85,28 @@ suite("text in the locale of dates", () => {
       ["Apfel", "Zebra", "Äpfel", "Gesamtergebnis"],
     );
   });
+
+  test("month names print in calendar order without a sort; a label sort keeps A to Z", () => {
+    const table: Table = {
+      columns: ["month", "v"],
+      rows: [
+        ["Mar", 3],
+        ["Feb", 2],
+        ["Jan", 1],
+      ],
+    };
+    const labelsOf = (sort?: object) => {
+      const view = { rows: ["month"], values: [{ field: "v", agg: "sum" }], sort };
+      return rows(render({ view }, undefined, table)).map((row) => row.split("|")[0]);
+    };
+    assert.deepEqual(labelsOf(), ["Jan", "Feb", "Mar", "Grand Total"]);
+    assert.deepEqual(labelsOf([{ field: "month", by: "label" }]), [
+      "Feb",
+      "Jan",
+      "Mar",
+      "Grand Total",
+    ]);
+  });
 });
 
 suite("formats and words", () => {

@@ -279,6 +279,10 @@ that release can change what a pivot prints, and the changelog names it. The rul
   names, and the order of text items. A number in a heading shows as pivotkit writes it, such as
   `1234.5`. The view's own `formatting.locale` does not apply: the pivot reads like the rest of the
   report.
+- A text field whose items are all month names or all day names, in English or German, sorts in
+  calendar order when the view does not sort it: "Jan, Feb, Mar", not "Feb, Jan, Mar". pivotkit says
+  [which names count](https://pivotkit.eize.dev/use/filters/#month-and-day-names). A sort in the
+  view wins: `{ "field": "Month", "by": "label" }` keeps A to Z.
 - pivotkit writes a few words itself: "Grand Total", "North Total", "(blank)", and a value's name
   such as "Sum of incidents". It writes them in German for a report in German, in English for any
   other language. Give a value its name with `label` in the view, and the other words with
