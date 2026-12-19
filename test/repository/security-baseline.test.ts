@@ -2,7 +2,8 @@
 // proves it. These tests keep that list true: every path it names exists, every row names a test,
 // and every test title it quotes is the title of a test or suite in the file before it, whole or
 // up to a comma or colon. A renamed or deleted test fails here, so a promise cannot lose its proof
-// unseen.
+// unseen. A title quoted up to a comma also matches a sibling that starts the same way, such as
+// "svg sanitiser" and "svg sanitiser, refused": quote the whole title where that matters.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";

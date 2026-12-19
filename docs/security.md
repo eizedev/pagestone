@@ -27,7 +27,7 @@ the start of its title.
 
 | Promise | Enforced in | Proved by |
 | --- | --- | --- |
-| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. It also runs with JavaScript off. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
+| The print page runs behind a content security policy that allows no script and only `data:` for images and fonts. | `src/engine/pdf/chromium/print-page.ts` | `test/engine/pdf/print-layers.test.ts`: `the content security policy stops scripts and requests` |
 | Every request of the print page except `data:` is blocked, and a navigation of its main frame fails the job. | `src/engine/pdf/chromium/isolated-page.ts` | `test/engine/pdf/print-page.test.ts`: `a navigation of the print page fails the whole job` |
 | Chromium always runs with its sandbox. A browser with a switch that turns part of it off is refused with `unsafe`. | `src/engine/pdf/chromium/launch.ts` | `test/engine/pdf/chromium-engine.test.ts`: `refuses to start a browser without its sandbox` |
 | At `browser.sandbox` `full`, the default, a browser that uses Chromium's `setuid` helper or lacks the system call filter is refused ([the sandbox level](concepts/printing.md#the-sandbox-level), decisions 0008 and 0009). | `src/engine/pdf/chromium/sandbox-level.ts` | `test/engine/pdf/sandbox-level.test.ts`: `full refuses the layers read to lack user namespaces or the filter` |
@@ -111,5 +111,7 @@ page that owns it says what it opens.
   ([the PDF](reference/mcp.md#the-pdf)).
 - **A template in `templates.dir` is the operator's code.** Its worker bounds time, memory and
   output, but does not defend against the template's author.
+- **The signatures, SBOM and scans of published images** are steps of the release workflows,
+  which no repository test can prove ([published images](getting-started/container.md#published-images)).
 - **The hardening of the container** comes from the Compose file or the same flags on `docker run`,
   not from the image alone ([what the Compose file sets](getting-started/container.md#what-the-compose-file-sets)).
