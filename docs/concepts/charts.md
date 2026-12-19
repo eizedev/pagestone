@@ -41,6 +41,8 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `donut` | pie | a ring with a hole in the middle |
 | `share` | pie | print each slice's share of the whole below its value, or after it where the labels would crowd, with one fraction digit. A slice too small for 0.1% prints <0.1%, and one too large for 99.9% beside others >99.9% |
 | `labels` | line, bar, heatmap | print each value, where each fits its bar, point or cell; where one does not, the chart prints none |
+| `valueAxis` | line, bar | the value axis: a `title` that names what it counts and its unit, such as Downtime (min), and its `min` and `max`; see [line and bar](#line-and-bar) |
+| `categoryAxis` | line, bar | the category axis: a `title`, such as Service |
 | `number` | all | how every value shows: a [number format](../reference/formats.md#number-formats) |
 | `date` | all | how categories that are dates show: a [date format](../reference/formats.md#date-formats) |
 
@@ -61,13 +63,43 @@ its time in UTC rather than local time.
 One category per row of the data set, and one series per value column.
 Nothing is summed: a [pivot](../reference/blocks.md#pivot) does that. An empty value is a gap: no
 bar, a break in the line. A chart with more than one series has a legend. Where the value axis
-starts:
+starts and ends:
 
 | Chart | Value axis | Why |
 | --- | --- | --- |
 | Bars, and a line with `area` | from zero | their length or area shows the value |
 | A plain line | from the lowest to the highest value | a change between values close together shows, such as availability between 99.7 and 100 % |
 | A plain line whose number format shows two labels of the axis as the same text, or when it has one value or all values equal | from zero | the labels could not tell the values apart, so 0.3 and 0.1 + 0.2 draw a flat line; more `digits` in `number` let the axis span them |
+| Any of them with `valueAxis.min`, `valueAxis.max` or both | from `min` where it is set, to `max` where it is set; the other end as above | the report sets the span, such as 99 to 100 % for an availability target; a value beyond either extends the axis to it and is never cut off |
+
+Bars and areas keep zero on their axis: a `min` above 0 or a `max` below 0 fails with `chart-value`
+at that field. A plain line's value axis often does not start at 0. Such an axis has no base line:
+a small break mark at its foot shows that the lowest grid line is not zero.
+
+An end set with `min` or `max` has its label. A step label less than half a step from it gives
+way, so 49 stands below 60 rather than beside 50.
+
+#### Axis titles
+
+`valueAxis.title` and `categoryAxis.title` name what an axis counts and its unit, such as
+Downtime (min). Each title prints in one line in the chart's label colour, shortened with an
+ellipsis where it is wider than the plot. The title of the axis that runs up the chart is not
+turned: it stands above the axis and starts at it. The title of the axis across stands centred
+below its labels. Beside horizontal bars the categories run up the chart, so their title stands
+above them. Each title takes one line of height from the plot; the chart keeps its size.
+
+```json
+{
+  "type": "chart",
+  "chart": "line",
+  "data": "availability",
+  "category": "month",
+  "series": [{ "column": "availability", "label": "Availability" }],
+  "number": { "style": "percent", "digits": 2 },
+  "valueAxis": { "title": "Availability", "min": 99, "max": 100 },
+  "categoryAxis": { "title": "Month" }
+}
+```
 
 ### Pie
 
@@ -137,11 +169,11 @@ on the scale of a heatmap, takes one number format, such as a percentage or a cu
 that are dates take one date format: the block's `number` and `date`. Neither ECharts' own formats
 nor the machine's locale or time zone ever show.
 
-A value axis whose steps need more fraction digits than the format shows gets them, so values
-between one and two thousandths get labels 0.0005 apart. A format with a fixed number of digits,
-such as `digits` or a currency's own, then shows that many on every label of that axis, such as
-0.0005 and 0.0010 on it. A large currency amount prints in full on the axis: `compact` shortens
-it.
+Every label of a value axis shows the same fraction digits: those its steps need, such as 99.70 %
+to 100.00 % in steps of 0.05. It never shows fewer than the format always shows, such as a
+currency's two. Values between one and two thousandths get labels 0.0005 apart. An end set off the
+steps gets the digits it needs: with a `min` of 1.5, the labels read 1.5, 2.0, 4.0 and so on. A
+large currency amount prints in full on the axis: `compact` shortens it.
 
 ## Design
 
@@ -215,7 +247,7 @@ together, each chart's counted before it is drawn. Both are part of its
 | Categories | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
 | Values | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
 | SVG | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
-| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact |
+| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact. It holds for a value axis's `min` and `max` too |
 | Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
 
 An error names the block's field and, for a value from the data, its row, counted from 1:

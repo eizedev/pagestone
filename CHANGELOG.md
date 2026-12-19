@@ -8,6 +8,14 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- Line and bar charts take a title per axis, `valueAxis.title` and `categoryAxis.title`, such as
+  Downtime (min): the title names what an axis counts and its unit. The value axis's title stands
+  level above it, the category axis's centred below its labels
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
+- `valueAxis.min` and `valueAxis.max` set where the value axis of a line or bar chart starts and
+  ends. A value beyond them extends the axis. Bars and areas keep 0 on their axis, so a `min` above
+  0 or a `max` below 0 fails with `chart-value`
+  ([#290](https://github.com/eizedev/pagestone/issues/290)).
 - Mermaid diagrams take the request's design: the page, node, text and line colours, the body font
   and its size. A design token a diagram cannot use, such as a colour with alpha, now fails a
   report with a diagram, with the new code `diagram-design`. With the default design, diagrams
@@ -503,6 +511,13 @@ All notable changes to Pagestone are listed here. The format follows
   container of 2 GiB gets 2 slots instead of 3, and one of 4 GiB 5 instead of 8. A raised byte
   budget gives fewer slots; `limits.concurrency.slots` still sets any number
   ([#432](https://github.com/eizedev/pagestone/issues/432)).
+- A chart's value axis that does not start at 0 has a small break mark at its foot instead of a
+  base line. A plain line of values close together, such as availability, often has such an axis,
+  so existing reports get the mark without a new field ([#290](https://github.com/eizedev/pagestone/issues/290)).
+- `numberFormat`'s option `fractionDigits` shows exactly that many fraction digits, or more where
+  the format always shows more, instead of up to that many: `2` with four prints 2.0000. The
+  labels of a chart's value axis and the scale of a heatmap use it
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
 
 ### Fixed
 
@@ -525,6 +540,9 @@ All notable changes to Pagestone are listed here. The format follows
 - A job whose PDF cannot be written to `jobs.dir`, such as on a full disk, fails with
   `jobs-store-full`, as the problems page says, instead of an internal error
   ([#410](https://github.com/eizedev/pagestone/issues/410)).
+- Every label of a chart's value axis shows the same fraction digits, such as 99.90 % beside
+  100.00 %, instead of 100 % beside 99.95 %. So does the scale of a heatmap
+  ([#291](https://github.com/eizedev/pagestone/issues/291)).
 - A section's title no longer stands alone at the foot of a page. When the section's first block,
   such as a chart or columns, does not fit below it, the title moves to the next page with it
   ([#407](https://github.com/eizedev/pagestone/issues/407)).
