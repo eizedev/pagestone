@@ -62,7 +62,7 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
 # canonical links are taken out, and the sitemap and robots.txt, which need the site's address and
 # mean nothing under /docs/, are left out.
 FROM base AS docs
-ARG BRAND_COMMIT=f060a838239f7ad07e451d50335d2c65c1bcc5d5
+ARG BRAND_COMMIT=3d07cfc4efe22b31d04cbabe02fd52b446bd349e
 WORKDIR /src
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends python3 python3-venv \
