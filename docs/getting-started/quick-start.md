@@ -12,8 +12,8 @@ the npm package ([install](#install)).
 
 ## Install { #install }
 
-Pagestone needs Node.js 24.15 or later. It has no release yet, so build the package from the
-repository and install it:
+Pagestone needs Node.js 24 from 24.15, or Node.js 26 or later. It has no release yet, so build the
+package from the repository and install it:
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git

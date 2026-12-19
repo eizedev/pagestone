@@ -4,8 +4,9 @@
 // another origin and on any report of the pages' content security policy. A page that loads a
 // script, a font or an image from elsewhere, such as a theme feature fetched from a CDN, fails
 // here, not only offline at an operator's. It also checks that every link of llms.txt is relative,
-// and reads the Markdown file it links first. It reads the server's address from its first argument, and finds playwright-core where
-// the image installs it, or where PLAYWRIGHT_CORE says.
+// reads the Markdown file it links first, and follows every relative link of a nested page's
+// Markdown file. It reads the server's address from its first argument, and finds playwright-core
+// where the image installs it, or where PLAYWRIGHT_CORE says.
 //
 //   docker compose exec -T pagestone node --input-type=module - http://127.0.0.1:8080 < docker/docs-check.mjs
 // Node.js and browser globals; this file stands outside the TypeScript project
@@ -17,6 +18,11 @@ const { chromium } = await import(playwright);
 // `node - <address>` gives the address after node and the dash
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:8080");
 const failures = [];
+
+/** The link targets of a Markdown text, with or without angle brackets. */
+function markdownLinks(text) {
+  return [...text.matchAll(/\]\(<?([^)>\s]+)>?\)/g)].map((match) => match[1]);
+}
 
 const browser = await chromium.launch();
 try {
@@ -45,7 +51,8 @@ try {
     const response = await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
     if (response?.status() !== 200) failures.push(`${path}: ${String(response?.status())}`);
     if ((await page.locator("h1").count()) === 0) failures.push(`${path}: no heading`);
-    // built with only a path as site_url (docker/Dockerfile), a page names no address as its home
+    // built with a placeholder site_url and no canonical links (docker/Dockerfile), a page names no
+    // address as its home
     const home = page.locator('link[rel="canonical"], meta[property^="og:"]');
     if ((await home.count()) > 0) failures.push(`${path}: a canonical link or link preview tags`);
   }
@@ -53,7 +60,7 @@ try {
   // llms.txt for agents, with relative links to the pages' Markdown files (docker/Dockerfile)
   const llms = await fetch(new URL("/docs/llms.txt", base));
   const index = llms.ok ? await llms.text() : "";
-  const links = [...index.matchAll(/\]\(<?([^)>\s]+)>?\)/g)].map((match) => match[1]);
+  const links = markdownLinks(index);
   const absolute = links.filter((link) => /^[a-z]+:|^\//i.test(link));
   const first = links[0];
   if (first === undefined || absolute.length > 0) {
@@ -66,6 +73,23 @@ try {
       failures.push(
         `/docs/${first}: ${String(markdown.status)} ${markdown.headers.get("content-type")}`,
       );
+    }
+  }
+
+  // a page's Markdown file two folders deep: the build makes its links relative to its own folder,
+  // so each must reach a file of the site
+  const nested = new URL("/docs/reference/rest-api/index.md", base);
+  const answer = await fetch(nested);
+  const targets = markdownLinks(answer.ok ? await answer.text() : "")
+    .filter((link) => !/^[a-z]+:|^\/|^#/i.test(link))
+    .map((link) => new URL(link, nested).pathname);
+  if (targets.length === 0) {
+    failures.push(`${nested.pathname}: ${String(answer.status)}, no relative links`);
+  }
+  for (const path of new Set(targets)) {
+    const target = await fetch(new URL(path, base));
+    if (!target.ok) {
+      failures.push(`${nested.pathname}: a link to ${path} answers ${String(target.status)}`);
     }
   }
 

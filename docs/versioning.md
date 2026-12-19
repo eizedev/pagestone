@@ -85,7 +85,9 @@ an optional field, a route or a flag, is not breaking.
   limits of blocks, text, diagrams and templates, and the default of every setting. Lowering a
   limit or a default is a break, except under [the security exception](#the-security-exception).
   Raising one is no break. The changelog names it, since a job may then need more memory.
-- **The lowest supported Node.js version.**
+- **The supported Node.js versions**, as `engines` in `package.json` names them: each long-term
+  support line until Node.js ends its support, such as Node.js 24 until April 2028. Dropping a line
+  or raising the lowest release of one is a break.
 - **The container image**: its tags, port, mount paths and entrypoint, once the image exists
   ([#37](https://github.com/eizedev/pagestone/issues/37)).
 
