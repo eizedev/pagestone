@@ -131,6 +131,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           node-version-file: ${{ !matrix.node && '.node-version' || '' }}
+          check-latest: true
       - name: Install
         # no install scripts, as .npmrc says, also if a change drops that line
         run: npm ci --ignore-scripts --no-audit --no-fund

@@ -6,7 +6,7 @@
 // end (jsdom needs 24.15.0), CI runs the unit tests on each older line too, and the pages that name
 // the requirement say the same as engines.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("../../", import.meta.url);
@@ -88,6 +88,15 @@ test("the release's publish job, which has no checkout to read .node-version fro
     ([, version]) => version,
   );
   assert.deepEqual(versions, [major]);
+});
+
+test("every workflow takes the newest release of its Node.js line, not the runner's cached one", () => {
+  for (const file of readdirSync(new URL(".github/workflows/", root))) {
+    const steps = read(`.github/workflows/${file}`).split(/^\s+- /m);
+    for (const step of steps.filter((text) => text.startsWith("uses: actions/setup-node@"))) {
+      assert.match(step, /^\s+check-latest: true$/m, file);
+    }
+  }
 });
 
 test("the container image's base image is of that major version", () => {

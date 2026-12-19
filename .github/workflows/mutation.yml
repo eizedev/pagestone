@@ -117,6 +117,7 @@ jobs:
         continue-on-error: true
         with:
           node-version-file: .node-version
+          check-latest: true
       - name: Install
         continue-on-error: true
         run: npm ci --ignore-scripts --no-audit --no-fund
@@ -205,6 +206,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+          check-latest: true
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         # no artifact at all when every part failed: the next step says so in the issue
         continue-on-error: true
