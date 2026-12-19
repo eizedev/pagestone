@@ -25,7 +25,7 @@ docker compose --file docker/compose.yaml run --rm -T --entrypoint pagestone pag
   render /reports/report.json > report.pdf
 ```
 
-After `build`, the first command starts the server and waits until it is healthy. The second sends
+The first command after `build` starts the server and waits until it is healthy. The second sends
 it a request from the host, and the last prints with the command line instead.
 `docker compose --file docker/compose.yaml down` stops the server.
 

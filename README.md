@@ -38,7 +38,7 @@ Where each part of a page comes from: the content is the [blocks](docs/reference
 ## Quick start
 
 Pagestone has no release yet, so build it from the repository; it needs Node.js 24.15 or later.
-From 0.1.0 on, `npm install --global pagestone` replaces these steps.
+From 0.1.0 on, `npm install --global pagestone` replaces the clone and build steps.
 
 ```bash
 git clone https://github.com/eizedev/pagestone.git

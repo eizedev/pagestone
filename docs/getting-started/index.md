@@ -39,7 +39,7 @@ request cannot print as sent. The
 
 ## What it takes on disk
 
-These figures come from the package as it builds today, installed with `npm install --omit=dev` on macOS
+Measured on the package as it builds today, installed with `npm install --omit=dev` on macOS
 arm64. The sizes change with each release and differ a little on other systems.
 
 | Part | About |
@@ -49,6 +49,6 @@ arm64. The sizes change with each release and differ a little on other systems.
 | Chromium's headless shell, from `pagestone install-browser` | 206 MiB |
 | the [container image](container.md), its files counted inside it | 529 MiB on amd64, 551 MiB on arm64 |
 
-Mermaid's browser build and ECharts' build come inside the package, so installing it pulls in
-neither Mermaid nor ECharts.
+The package carries its own builds of Mermaid and ECharts, so it does not install either as a
+dependency.
 The image's size is measured by CI's `image` job on Linux.

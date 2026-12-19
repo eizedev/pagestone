@@ -26,7 +26,7 @@ hide:
 - [**Getting started**](getting-started/index.md)<br>A first PDF from the command line, the REST service or an MCP client, built from the repository until the first release.
 - [**Concepts**](concepts/index.md)<br>Your content, the description and your design, the steps of one render, the three interfaces, and Pagestone in a chain of other tools.
 - [**Reference**](reference/index.md)<br>The schemas, the blocks and the command line; the REST API, the MCP tools and the settings as they are built.
-- [**Network requests**](network-requests.md)<br>Every connection Pagestone can make. It makes none on its own.
+- [**Network requests**](network-requests.md)<br>Every connection Pagestone makes, and the ones it never makes.
 - [**Versioning**](versioning.md)<br>What counts as a break, and how a deprecation works.
 - [**Decisions**](decisions/index.md)<br>Each lasting decision with its reason.
 
