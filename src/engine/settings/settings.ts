@@ -13,7 +13,7 @@ import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
 import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
-import { SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
+import { CONNECTIONS_DOCS, SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
 import {
   LOG_ADDRESS,
   LOG_DEFAULTS,
@@ -295,6 +295,21 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     SERVER_DEFAULTS.startPage,
     "reference/mcp.md#the-start-page",
   ),
+  setting(
+    "server.headersTimeoutMs",
+    SERVER_DEFAULTS.headersTimeoutMs,
+    1,
+    CONNECTIONS_DOCS,
+    TIMEOUT_BOUND,
+  ),
+  setting(
+    "server.requestTimeoutMs",
+    SERVER_DEFAULTS.requestTimeoutMs,
+    1,
+    CONNECTIONS_DOCS,
+    TIMEOUT_BOUND,
+  ),
+  setting("server.maxConnections", SERVER_DEFAULTS.maxConnections, 1, CONNECTIONS_DOCS),
   setting("jobs.timeoutMs", JOB_DEFAULTS.timeoutMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   setting("jobs.ttlMs", JOB_DEFAULTS.ttlMs, 1, JOBS_DOCS, TIMEOUT_BOUND),
   Object.freeze({

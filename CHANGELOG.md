@@ -536,6 +536,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- The server took Node.js's defaults for how long a caller may take to send a request, and held
+  any number of connections, so a caller could hold connections open by sending slowly or opening
+  many. It now answers 408 to headers that take longer than `server.headersTimeoutMs` (15 s) and
+  to a request that takes longer than `server.requestTimeoutMs` (120 s). It holds at most
+  `server.maxConnections` (1024) connections, and the log says when it closes new ones
+  ([connections](https://pagestone.dev/reference/rest-api/#connections)).
 - A key-value value and a key figure's value print in proportional figures, so a hyphen in
   `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
   ([#466](https://github.com/eizedev/pagestone/issues/466)).

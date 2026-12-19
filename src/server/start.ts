@@ -7,7 +7,7 @@
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them
-// (docs.ts). From the moment its settings are read, everything it says goes through its
+// (docs.ts). How long it waits for a request, and how many connections it holds: connections.ts. From the moment its settings are read, everything it says goes through its
 // log (log.ts): the problems of a wrong setting come first, before there is a log, as plain lines.
 import { createServer, type Server } from "node:http";
 import { isIP } from "node:net";
@@ -46,6 +46,7 @@ import { handle, type Routes } from "./routes.ts";
 import { SETTINGS_EXIT_CODE, settingsOrExit } from "./settings.ts";
 import { stopper } from "./stop.ts";
 import { slotLimitsOf, type SlotsSource } from "./capacity.ts";
+import { capConnections, connectionsProblem, httpOptionsOf } from "./connections.ts";
 import { RenderTimes } from "./render-times.ts";
 import { Slots, type SlotLimits } from "./slots.ts";
 import type { SigningKey } from "./webhooks/keys.ts";
@@ -178,6 +179,8 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
       false,
     );
   }
+  const connections = connectionsProblem(settings.server);
+  if (connections !== undefined) return refuse(connections, "settings-invalid");
   const webhookKeys = await webhookKeysOf(settings);
   if (typeof webhookKeys === "string") return refuse(webhookKeys, "webhook-keys");
   const { webhookMeans } = options;
@@ -286,10 +289,11 @@ export async function startServer(options: StartOptions): Promise<RunningServer 
   const ready = startingState(engine, readyOf(config.signIn));
   const capacity = await slotLimitsOf(settings);
   const routes = routesOf(config, store, engine, ready, capacity.limits);
-  const server = createServer((message, response) => {
+  const server = createServer(httpOptionsOf(settings.server), (message, response) => {
     // a failure while answering a failure leaves nothing to tell: the connection ends
     handle(message, response, routes).catch(() => response.destroy());
   });
+  capConnections(server, settings.server, log);
   const { port, host } = settings.server;
   try {
     await listen(server, port, host);
