@@ -1,6 +1,6 @@
 ---
 title: Templates
-description: Which templates Pagestone brings, how a template places a report's blocks on the page with the design tokens and the bundled fonts, which fields it gets, and the limits it renders within.
+description: Which templates Pagestone brings, how an operator adds their own, how a template places a report's blocks on the page with the design tokens and the bundled fonts, which fields it gets, and the limits it renders within.
 ---
 
 # Templates
@@ -13,14 +13,13 @@ page is for operators and developers who choose or write templates.
 
 A request picks a template by its name in the field `template`
 ([render request](../reference/schemas.md#the-render-request)). Without one, it gets `report`.
-A name the operator does not offer fails the render with `template-unknown`. Callers pick from the
-operator's templates only; sending a template of their own comes later
-([#44](https://github.com/eizedev/pagestone/issues/44)).
+A name the operator does not offer fails the render with `template-unknown`, whose message lists
+the names on offer. Callers pick from the operator's templates only; sending a template of their
+own comes later ([#44](https://github.com/eizedev/pagestone/issues/44)).
 
-An operator's own templates are not a setting of the server yet
-([#237](https://github.com/eizedev/pagestone/issues/237)); until then only code that uses the engine
-can offer its own. Pagestone brings five, each with an example request on the
-[templates page](../reference/templates.md):
+Pagestone brings five, each with an example request on the
+[templates page](../reference/templates.md). An operator offers their own beside them
+([your own templates](#your-own-templates)).
 
 | Name | What it prints |
 | --- | --- |
@@ -123,6 +122,111 @@ rows of its tables then count towards the report's pages before printing
 ([limits](limits.md#the-print-budget)). Every built-in template names it. A template whose
 CSS makes rows lower must leave it out; its pages are then counted only while printing.
 
+## Your own templates
+
+The setting `templates.dir`, or the variable `PAGESTONE_TEMPLATES_DIR`, names a folder with the
+operator's own templates ([configuration](../reference/configuration.md#the-templates)). Each folder
+in it is one template, and a request picks it by the folder's name. The command line, the REST
+server and MCP offer them beside the built-in ones. A template is a folder like this:
+
+```text
+templates/
+  quarterly/
+    template.json
+    quarterly.liquid
+    quarterly.css
+```
+
+`template.json` says what the template is besides its files:
+
+```json
+{
+  "version": "1.0.0",
+  "fields": {
+    "title": "optional",
+    "lang": "required",
+    "sections": "required",
+    "stylesheet": "required"
+  },
+  "entry": "quarterly.liquid"
+}
+```
+
+| Field | What it holds |
+| --- | --- |
+| `version` | `major.minor.patch`, such as `1.0.0` |
+| `fields` | the [fields](#what-a-template-gets) it gets, each `required` or `optional` |
+| `entry` | the file the render starts with, one of the template's files |
+| `blockLimits` | optional: the block limits its page holds ([writing a template](#writing-a-template)) |
+| `page` | optional: `portrait` or `landscape` ([writing a template](#writing-a-template)) |
+
+`quarterly.liquid` places the report, and includes its stylesheet by the file's name:
+
+```liquid
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<style>
+{{ stylesheet | raw }}
+{% include quarterly.css %}
+</style>
+</head>
+<body>
+{% if title %}<h1>{{ title }}</h1>{% endif %}
+{% for section in sections %}
+  {% if section.title %}<h2>{{ section.title }}</h2>{% endif %}
+  {% for block in section.blocks %}{{ block | raw }}{% endfor %}
+{% endfor %}
+</body>
+</html>
+```
+
+`quarterly.css` takes the page and the headings from the design tokens:
+
+```css
+@page {
+  size: var(--ps-page-width) var(--ps-page-height);
+  margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
+    var(--ps-page-margin-inside);
+  background: var(--ps-color-surface-page);
+}
+h1 { font-size: var(--ps-font-size-h1); color: var(--ps-color-text-default); }
+h2 { font-size: var(--ps-font-size-h2); color: var(--ps-color-text-default); }
+```
+
+With `PAGESTONE_TEMPLATES_DIR=/srv/pagestone/templates`, a request with `"template": "quarterly"`
+prints with it. The rules of the folder:
+
+- The folder's name is the template's name. It starts with a lower-case letter or a digit, then
+  holds only those, `-`, `_` and dots, at most 64 characters. A built-in template's name is refused,
+  so an own template never takes the place of a built-in one unseen.
+- The files lie directly in the template's folder: Liquid files (`.liquid`), CSS files (`.css`) and
+  `template.json`, no other kind and no folder. A file's name follows the rule of a template's name.
+  A name that starts with a dot is skipped, in `templates.dir` and in each template's folder: systems
+  and editors put such files there.
+- A link may lead to a file elsewhere in `templates.dir`, such as a stylesheet two templates share,
+  never out of it.
+- The folder holds at most 32 templates, a template at most 32 files, `template.json` included.
+  `template.json` has at most 64 KiB. A template's Liquid and CSS files have at most 1,000,000
+  bytes together: what the worker [parses](#limits) for one render.
+- Everything is read once: when the server starts, and when a command of the command line reads its
+  settings. A change counts from the next start. A render reads no file.
+
+A folder or a template that cannot be used is a wrong setting: the server does not start, and
+`render`, `validate` and `mcp` stop with [`settings-invalid`](../reference/cli.md#errors). The
+problem names the template and its file, never what the file holds. It names the first problem
+found:
+
+```text
+The server does not start: 1 setting is wrong.
+templates.dir, quarterly/template.json: Its version is major.minor.patch, such as 1.0.0.
+```
+
+An own template renders in the same worker, within the same [limits](#limits), as a built-in one.
+It prints whatever its files hold, so the folder belongs to the operator alone: whoever may write
+to it changes every report that picks its templates.
+
 ## Fonts
 
 Pagestone brings Inter for text and JetBrains Mono for code, each in its regular and bold faces.
@@ -161,9 +265,10 @@ to add ([#316](https://github.com/eizedev/pagestone/issues/316)); a request cann
 ## Limits
 
 A template renders in a worker of its own. The worker ends at the first limit it meets, and the
-render fails with the limit's code:
+render fails with the limit's code. The limits are fixed in this version: no setting changes them,
+and every template, built-in or the operator's own, renders within them.
 
-| Limit | Default | Code |
+| Limit | Value | Code |
 | --- | --- | --- |
 | characters of template source parsed | 1,000,000 | `template-limit` |
 | time LiquidJS renders, checked between the parts of a template | 5 s | `template-limit` |

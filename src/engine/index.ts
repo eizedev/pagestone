@@ -205,6 +205,7 @@ export {
   type Setting,
   type Settings,
   type SettingValues,
+  type TemplateSettings,
 } from "./settings/settings.ts";
 export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
 export { BRANDING_VARIABLES } from "./settings/branding.ts";
@@ -221,6 +222,7 @@ export {
   type SettingsProblem,
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+export { loadSettings } from "./settings/templates.ts";
 // static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
 export {
   expiresProblem,
@@ -281,6 +283,12 @@ export {
   type TemplateField,
 } from "./templates/catalogue.ts";
 export { builtinTemplates, DEFAULT_TEMPLATE } from "./templates/builtin.ts";
+// the operator's own templates, from the folder templates.dir names
+export {
+  readTemplateFolder,
+  TEMPLATE_FOLDER_LIMITS,
+  TemplateFolderError,
+} from "./templates/folder.ts";
 export type { TemplatePage } from "./templates/page-room.ts";
 export {
   TEMPLATE_LIMITS,

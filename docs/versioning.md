@@ -79,8 +79,9 @@ an optional field, a route or a flag, is not breaking.
   of each, the `--config` option and `PAGESTONE_CONFIG`, and the keys of the configuration file
   with its schema `config-1.json` ([configuration](reference/configuration.md)). From 1.0.0, a
   renamed setting is deprecated, and Pagestone still reads the old name.
-- **What a template can use**: the names of the values and filters a template receives, once
-  callers can send their own templates.
+- **What a template can use**: the names of the fields and filters a template receives, and the
+  folder of an operator's own templates with the fields of its `template.json`
+  ([your own templates](concepts/templates.md#your-own-templates)).
 - **Limits and defaults**: the [limits of a document](reference/schemas.md#limits), the fixed
   limits of blocks, text, diagrams and templates, and the default of every setting. Lowering a
   limit or a default is a break, except under [the security exception](#the-security-exception).

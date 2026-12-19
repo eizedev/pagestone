@@ -28,6 +28,8 @@ export const STARTS = {
     "<!-- The branding's table below is written by npm run settings. Do not edit it by hand. -->",
   locale:
     "<!-- The locale's table below is written by npm run settings. Do not edit it by hand. -->",
+  templates:
+    "<!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->",
 } as const;
 export const END = "<!-- End of the written table. -->";
 
@@ -54,7 +56,7 @@ const range = ({ key, min, max }: IntegerSetting) =>
 /** A setting's default as the table writes it. */
 function shownDefault(setting: Setting): string {
   if (setting.kind === "integer") return amount(setting.key, setting.default);
-  if (setting.kind === "folder") return "a new folder under the system's temporary folder";
+  if (setting.kind === "folder") return setting.unset;
   if (setting.kind === "names") return "none";
   if (setting.kind === "url") return "the Host a request names";
   if (setting.kind === "line")

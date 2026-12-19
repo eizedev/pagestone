@@ -1,0 +1,73 @@
+// The operator's own templates on the command line: render and validate offer the templates of
+// templates.dir beside the built-in ones, and a template that cannot be used stops them as a
+// wrong setting, naming the template and its file.
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { EXIT_CODES } from "../../src/cli/problems.ts";
+import { QUARTERLY, templateFolder } from "../engine/templates/own.ts";
+import { pagestone, problem, REQUEST, scratch, SERVICES_CSV } from "./run.ts";
+
+let work: ReturnType<typeof scratch>;
+let templates: ReturnType<typeof templateFolder>;
+const args = ["--data", "services=services.csv", "--json"];
+const request = (template: string) => JSON.stringify({ ...REQUEST, template });
+before(() => {
+  work = scratch();
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  templates = templateFolder({ quarterly: QUARTERLY });
+});
+after(() => {
+  work.remove();
+  templates.remove();
+});
+
+test("render and validate take a template of templates.dir by its name", async () => {
+  const env = { PAGESTONE_TEMPLATES_DIR: templates.dir };
+  const stdin = request("quarterly");
+  const valid = await pagestone(["validate", ...args], { stdin, env, cwd: work.dir });
+  assert.equal(valid.code, EXIT_CODES.ok, valid.stderr);
+  const output = join(work.dir, "quarterly.pdf");
+  const rendered = await pagestone(["render", ...args, "--output", output], {
+    stdin,
+    env,
+    cwd: work.dir,
+  });
+  assert.equal(rendered.code, EXIT_CODES.ok, rendered.stderr);
+  assert.equal(readFileSync(output).subarray(0, 5).toString("latin1"), "%PDF-");
+});
+
+test("a name the operator does not offer lists the templates on offer, their own among them", async () => {
+  const env = { PAGESTONE_TEMPLATES_DIR: templates.dir };
+  const result = await pagestone(["validate", ...args], {
+    stdin: request("monthly"),
+    env,
+    cwd: work.dir,
+  });
+  assert.equal(problem(result.stderr).code, "template-unknown", result.stderr);
+  assert.match(String(problem(result.stderr).message), /report, .*quarterly/);
+});
+
+test("a template that cannot be used stops render and validate as a wrong setting", async () => {
+  const broken = templateFolder({ quarterly: { ...QUARTERLY, "notes.md": "x" } });
+  try {
+    for (const command of ["validate", "render"]) {
+      const result = await pagestone([command, ...args], {
+        stdin: request("report"),
+        env: { PAGESTONE_TEMPLATES_DIR: broken.dir },
+        cwd: work.dir,
+      });
+      assert.equal(result.code, EXIT_CODES.usage, result.stderr);
+      const found = problem(result.stderr) as { code: string; settings?: { source: string }[] };
+      assert.equal(found.code, "settings-invalid");
+      assert.deepEqual(
+        found.settings?.map(({ source }) => source),
+        ["templates.dir, quarterly/notes.md"],
+      );
+      assert.ok(!result.stderr.includes(broken.dir), result.stderr);
+    }
+  } finally {
+    broken.remove();
+  }
+});

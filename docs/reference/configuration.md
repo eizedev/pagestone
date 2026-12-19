@@ -14,7 +14,7 @@ the size of a request, the time of a render and the
 it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. The
 [branding](branding.md) replaces the name and links people see, and the
 [locale](../concepts/locale.md) gives every report its language, numbers, dates and time zone where
-the request sets none.
+the request sets none. `templates.dir` adds the operator's own [templates](#the-templates).
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
 read the same configuration, so the same request gives the same PDF on every interface. The
@@ -181,7 +181,7 @@ jobs the server holds at once.
 | --- | --- | --- | --- | --- | --- |
 | `jobs.timeoutMs` | `PAGESTONE_JOBS_TIMEOUT_MS` | 300,000 (300 s) | 1 to 3,600,000 (3600 s) | the slowest render measured took 234 s, and a job's PDF is kept 1 hour by default | [why](../reference/rest-api.md#jobs) |
 | `jobs.ttlMs` | `PAGESTONE_JOBS_TTL_MS` | 3,600,000 (3600 s) | 1 to 2,147,483,647 | the range stops at the longest timer Node.js keeps | [why](../reference/rest-api.md#jobs) |
-| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder | the absolute path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
+| `jobs.dir` | `PAGESTONE_JOBS_DIR` | a new folder under the system's temporary folder at each start | the absolute path of a folder | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxQueued` | `PAGESTONE_JOBS_MAX_QUEUED` | 20 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxStoredBytes` | `PAGESTONE_JOBS_MAX_STORED_BYTES` | 268,435,456 (256 MiB) | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
 | `jobs.maxPerOwner` | `PAGESTONE_JOBS_MAX_PER_OWNER` | 10 | 1 or more | no ceiling | [why](../reference/rest-api.md#jobs) |
@@ -302,6 +302,22 @@ a tag Node.js has no locale data for, or a time zone it does not know, is a prob
 
 <!-- End of the written table. -->
 
+## The templates
+
+`templates.dir` names the folder of the operator's own templates, which requests pick by name
+beside the built-in ones. Each folder in it is one template: its `template.json` and its Liquid and
+CSS files. The [templates](../concepts/templates.md#your-own-templates) page says how to write one
+and the rules and limits of the folder. It is read once, before the server starts and when a command
+reads its settings; a folder or a template that cannot be used is a problem like a wrong value.
+
+<!-- The templates' table below is written by npm run settings. Do not edit it by hand. -->
+
+| Key | Environment variable | Default | Allowed | Reason |
+| --- | --- | --- | --- | --- |
+| `templates.dir` | `PAGESTONE_TEMPLATES_DIR` | none: only the built-in templates | the absolute path of a folder | [why](../concepts/templates.md#your-own-templates) |
+
+<!-- End of the written table. -->
+
 ## The print browser's settings
 
 `browser.autoInstall` lets Pagestone install a missing print browser without asking: the command
@@ -352,7 +368,9 @@ PAGESTONE_LIMITS_BUDGET_PAGES: "5000" is more than 2400, the ceiling of limits.b
 The command line reports the same problems as the error
 [`settings-invalid`](cli.md#errors), with exit code 2.
 
-- A file that does not exist, cannot be read, or is not JSON is a problem too.
+- A file that does not exist, cannot be read, or is not JSON is a problem too. So is a folder of
+  `templates.dir`, or a template in it, that cannot be used; its problem names the template and
+  the file.
 - An empty variable, or one of only spaces, counts as not set. So does an empty `PAGESTONE_CONFIG`.
 - A variable that starts with the prefix of a group of settings, such as `PAGESTONE_LIMITS_` or
   `PAGESTONE_BRANDING_`, but names no setting is a problem. So a typo after the prefix does not

@@ -1,6 +1,8 @@
 // The templates an operator offers, by name. A request picks one by its name; the name is looked up
 // as an own property of a map without a prototype, so a name such as `constructor` finds nothing.
-// Each template has a version and a contract: the fields of the render it expects.
+// Each template has a version and a contract: the fields of the render it expects. createCatalogue
+// is the one check of a template, whether it is built in, read from templates.dir (folder.ts) or
+// given by code that uses the engine.
 import type { BlockLimits } from "../blocks/limits.ts";
 import { LIMITS } from "../schema/limits.ts";
 import type { TemplatePage } from "./page-room.ts";
@@ -10,6 +12,10 @@ import { TemplateError } from "./limits.ts";
 export const TEMPLATE_NAME_PATTERN = "^[a-z0-9][a-z0-9._-]*$";
 const NAME = new RegExp(TEMPLATE_NAME_PATTERN, "u");
 
+/** TEMPLATE_NAME_PATTERN in words, as a problem says it. */
+const NAME_RULE =
+  "starts with a lower-case letter or a digit, then holds only those, -, _ and dots";
+
 /** The longest name of a template's file: a short word, as a partial is named in the template. */
 const FILE_NAME_LENGTH = 64;
 
@@ -17,8 +23,9 @@ const VERSION = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
 
 /**
  * The fields a render gives a template; docs/concepts/templates.md says what each holds. A
- * template's contract names the ones it uses, each required or optional; it gets only those. Once
- * callers send their own templates, these names are public interface (docs/versioning.md).
+ * template's contract names the ones it uses, each required or optional; it gets only those. An
+ * operator's own templates (folder.ts) use them, so these names are public interface
+ * (docs/versioning.md).
  */
 export const TEMPLATE_FIELDS = ["title", "lang", "sections", "stylesheet"] as const;
 
@@ -68,19 +75,48 @@ function isMap(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function invalid(name: string, why: string): never {
-  throw new TypeError(`Template ${name}: ${why}`);
+/** What of a template a problem is about: its name, its contract and settings, or one of its files. */
+export type TemplatePart = "name" | "contract" | { readonly file: string };
+
+/**
+ * A template that is not well-formed: its name, what is wrong in a few words, and what of it the
+ * problem is about. It is a TypeError, as a programmer's mistake in code that builds a catalogue;
+ * folder.ts turns it into the operator's problem.
+ */
+export class TemplateDefinitionError extends TypeError {
+  readonly template: string;
+  readonly reason: string;
+  readonly about: TemplatePart;
+
+  constructor(template: string, reason: string, about: TemplatePart) {
+    super(`Template ${template}: ${reason}`);
+    this.name = "TemplateDefinitionError";
+    this.template = template;
+    this.reason = reason;
+    this.about = about;
+  }
+}
+
+function invalid(name: string, why: string, about: TemplatePart = "contract"): never {
+  throw new TemplateDefinitionError(name, why, about);
 }
 
 /** A copy of a template's files in a map without a prototype, each name checked. */
 function fileMap(template: Template): Readonly<Record<string, string>> {
   const files = Object.create(null) as Record<string, string>;
   for (const [name, source] of Object.entries(template.files)) {
-    if (!NAME.test(name) || name.length > FILE_NAME_LENGTH) invalid(template.name, "a file name");
-    if (typeof source !== "string") invalid(template.name, `${name} is not text`);
+    if (!NAME.test(name) || name.length > FILE_NAME_LENGTH) {
+      const rule = `at most ${String(FILE_NAME_LENGTH)} characters`;
+      invalid(template.name, `a file name ${NAME_RULE}, ${rule}`, { file: name });
+    }
+    if (typeof source !== "string") invalid(template.name, "a file is text", { file: name });
     files[name] = source;
   }
-  if (!Object.hasOwn(files, template.entry)) invalid(template.name, "its entry is not a file");
+  // the entry comes from the operator too: checked as unknown, first as text
+  const entry: unknown = template.entry;
+  if (typeof entry !== "string" || !Object.hasOwn(files, entry)) {
+    invalid(template.name, "its entry is not one of its files");
+  }
   return Object.freeze(files);
 }
 
@@ -106,9 +142,16 @@ export function createCatalogue(templates: readonly Template[]): Catalogue {
   const catalogue = Object.create(null) as Record<string, Template>;
   for (const template of templates) {
     const { name, version, fields } = template;
-    if (!NAME.test(name) || name.length > LIMITS.template) invalid(name, "not a template name");
+    if (!NAME.test(name) || name.length > LIMITS.template) {
+      const rule = `at most ${String(LIMITS.template)} characters`;
+      invalid(name, `a template's name ${NAME_RULE}, ${rule}`, "name");
+    }
     if (Object.hasOwn(catalogue, name)) invalid(name, "offered twice");
-    if (!VERSION.test(version)) invalid(name, "a version is major.minor.patch");
+    // the version comes from the operator: checked as unknown, first as text
+    const given: unknown = version;
+    if (typeof given !== "string" || !VERSION.test(given)) {
+      invalid(name, "its version is major.minor.patch, such as 1.0.0");
+    }
     // fields come from the operator: checked as unknown, first as a map of names
     const offered: unknown = fields;
     if (!isMap(offered)) invalid(name, "its fields are a map of names to required or optional");

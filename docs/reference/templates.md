@@ -9,7 +9,8 @@ Pagestone brings five templates. A request picks one by its name in `template`; 
 gets `report`. Each is minimal and neutral, takes its colours, fonts and page from the
 [design tokens](../concepts/design-tokens.md), and prints the page header and page numbers the
 [templates page](../concepts/templates.md#the-page) describes. This page is for callers who choose
-a template, and shows the example request of each with the pages it prints.
+a template, and shows the example request of each with the pages it prints. An operator may offer
+their own beside them ([your own templates](../concepts/templates.md#your-own-templates)).
 
 The examples are in the repository's `examples` folder, one file per template. Each is a complete
 render request with invented data, a fixed locale and a fixed time zone, so it prints the same

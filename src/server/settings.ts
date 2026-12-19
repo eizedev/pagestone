@@ -3,7 +3,7 @@
 // settings themselves, their check and their sources are the engine's (src/engine/settings/),
 // shared with the command line.
 import {
-  resolveSettings,
+  loadSettings,
   settingsFromEnvironment,
   wrongCount,
   type Settings,
@@ -49,15 +49,15 @@ function writeProblems(
 }
 
 /**
- * The settings to start with, or SETTINGS_EXIT_CODE after writing every problem to `stderr`: the
- * one call a server's start makes before it listens.
+ * The settings to start with, the templates of templates.dir read, or SETTINGS_EXIT_CODE after
+ * writing every problem to `stderr`: the one call a server's start makes before it listens.
  */
-export function settingsOrExit(
+export async function settingsOrExit(
   layers: readonly SettingsLayer[],
   env: NodeJS.ProcessEnv,
   stderr: LogStream,
-): Settings | typeof SETTINGS_EXIT_CODE {
-  const resolved = resolveSettings(layers);
+): Promise<Settings | typeof SETTINGS_EXIT_CODE> {
+  const resolved = await loadSettings(layers);
   if ("settings" in resolved) return resolved.settings;
   writeProblems(resolved.problems, env, stderr);
   return SETTINGS_EXIT_CODE;

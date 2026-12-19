@@ -8,7 +8,7 @@ import { delimiter } from "node:path";
 import { checkIssuers } from "../auth/issuers.ts";
 import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
-import { UNPRINTABLE } from "../util/printable.ts";
+import { NAMED, printableName, UNPRINTABLE } from "../util/printable.ts";
 import {
   SETTINGS,
   settingsWith,
@@ -51,15 +51,6 @@ function shown(value: unknown): string {
   if (typeof value !== "string") return String(value);
   const clean = value.replace(UNPRINTABLE, "");
   return JSON.stringify(clean.length > QUOTED ? `${clean.slice(0, QUOTED)}...` : clean);
-}
-
-/** The longest name a problem shows, and looks for a near setting to. */
-const NAMED = 80;
-
-/** A name from a file or the environment as a problem shows it: short and printable. */
-function named(name: string): string {
-  const clean = name.replace(UNPRINTABLE, "");
-  return clean.length > NAMED ? `${clean.slice(0, NAMED)}...` : clean;
 }
 
 /** What a whole-number setting allows, in words. */
@@ -287,7 +278,7 @@ export function settingsFromObject(object: unknown, source: string): SettingsLay
     for (const [name, value] of Object.entries(node)) {
       if (prefix === "" && name === "$schema") continue;
       const key = prefix === "" ? name : `${prefix}.${name}`;
-      const at = `${source}, ${named(key)}`;
+      const at = `${source}, ${printableName(key)}`;
       const setting = BY_KEY.get(key);
       if (name.includes(".")) {
         problems.push({ source: at, message: "A name holds a dot; nest each part as an object." });
@@ -326,14 +317,14 @@ export function settingsFromEnvironment(env: NodeJS.ProcessEnv): SettingsLayer {
     if (text === "") continue;
     if (FILE_ONLY_PREFIXES.some((prefix) => variable.startsWith(prefix))) {
       const message = "This is set only in the configuration file, never in a variable.";
-      problems.push({ source: named(variable), message });
+      problems.push({ source: printableName(variable), message });
       continue;
     }
     if (!prefixes.some((prefix) => variable.startsWith(prefix))) continue;
     const setting = BY_VARIABLE.get(variable);
     if (setting === undefined) {
       const message = `There is no such setting.${didYouMean(variable, BY_VARIABLE.keys())}`;
-      problems.push({ source: named(variable), message });
+      problems.push({ source: printableName(variable), message });
       continue;
     }
     const result = checked(setting, text, true);

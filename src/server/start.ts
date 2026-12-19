@@ -1,6 +1,6 @@
 // How the REST server starts and stops. It reads its settings (the configuration file PAGESTONE_CONFIG
-// names, then the PAGESTONE_ variables), its branding among them, and the logo the branding names,
-// and does not start on a wrong one. It refuses an address beyond loopback without sign-in
+// names, then the PAGESTONE_ variables), its branding among them, the operator's templates in
+// templates.dir and the logo the branding names, and does not start on a wrong one. It refuses an address beyond loopback without sign-in
 // (auth.tokens, auth.ts), unless the operator set server.allowUnauthenticated, and then warns that
 // it runs open; it warns of each configured token that has expired too. It listens first, so
 // /healthz answers at once, then starts the browser, installed first with browser.autoInstall
@@ -15,6 +15,7 @@
 // a wrong setting come first, before there is a log, as plain lines.
 import type { Server } from "node:http";
 import {
+  builtinTemplates,
   bundledVersions,
   BLOCK_LIMITS,
   BrandingError,
@@ -151,7 +152,8 @@ interface Configured {
  * that anyone may send to any host, or a lowered sandbox open to anyone.
  */
 async function configured(options: StartOptions): Promise<Configured | typeof SETTINGS_EXIT_CODE> {
-  const settings = settingsOrExit(await readSettings(options.env), options.env, options.stderr);
+  const layers = await readSettings(options.env);
+  const settings = await settingsOrExit(layers, options.env, options.stderr);
   if (settings === SETTINGS_EXIT_CODE) return SETTINGS_EXIT_CODE;
   const log = createLog(settings.log, options.stderr);
   // written at every level but off: an operator who sees nothing else must see why
@@ -357,10 +359,20 @@ function startedFields(
     webhooks: settings.webhooks.enabled ? "on" : "off",
     // the level browser.sandbox sets; the ready line names the layers the browser runs with
     sandboxLevel: settings.browser.sandbox,
+    templates: ownTemplates(settings),
     ...slotFields(capacity),
     // the libraries the package carries, which npm ls and npm audit cannot see
     ...bundled,
   };
+}
+
+/** The operator's own templates from templates.dir, as the start line names them: "none" without. */
+function ownTemplates(settings: Settings): string {
+  const builtin = builtinTemplates();
+  const own = Object.keys(settings.templates.catalogue ?? builtin).filter(
+    (name) => !Object.hasOwn(builtin, name),
+  );
+  return own.length === 0 ? "none" : own.join(",");
 }
 
 /** The start line's fields on the slots: how many, where the number came from, the wait list. */

@@ -20,6 +20,7 @@ import { resolveLocale, type LocaleSettings } from "./locale/resolve.ts";
 import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
 import type { Picture, RenderRequest } from "./schema/types.ts";
+import type { Catalogue } from "./templates/catalogue.ts";
 import { checkDocument, renderDocument } from "./templates/document.ts";
 import { TEXT_LIMITS, type TextLimits } from "./text/limits.ts";
 import { limitsWith } from "./util/limits.ts";
@@ -38,6 +39,11 @@ export interface RenderOptions {
    * file the command line was given.
    */
   readonly contents?: ReadonlyMap<string, Uint8Array>;
+  /**
+   * The templates a request picks from, by name: the built-in ones and the operator's own, as
+   * loadSettings reads them from templates.dir. Default: the built-in templates.
+   */
+  readonly catalogue?: Catalogue;
   /**
    * The most milliseconds the whole render may take, in place of JOB_LIMITS.timeoutMs (60 s). The
    * operator sets it, never a caller: the server's setting limits.jobTimeoutMs.
@@ -210,6 +216,7 @@ export async function renderPdf(
         const html = await renderDocument(request, context, {
           job,
           budget,
+          ...(options.catalogue === undefined ? {} : { catalogue: options.catalogue }),
           mermaid: options.mermaid,
           diagramLimits: limits.diagram,
         });
@@ -244,7 +251,8 @@ export async function checkRender(
       async (job) => {
         const warnings = warningsOf(request, options);
         const context = await contextOf(request, options, limits, { job, warn: warnings.warn });
-        await checkDocument(request, context, { job, budget });
+        const catalogue = options.catalogue === undefined ? {} : { catalogue: options.catalogue };
+        await checkDocument(request, context, { job, budget, ...catalogue });
         return warnings.settle();
       },
       { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },

@@ -19,6 +19,7 @@ export const VARIABLE_PREFIXES: Readonly<Record<string, string>> = Object.freeze
   render: "PAGESTONE_RENDER_",
   locale: "PAGESTONE_LOCALE_",
   browser: "PAGESTONE_BROWSER_",
+  templates: "PAGESTONE_TEMPLATES_",
 });
 
 /**
