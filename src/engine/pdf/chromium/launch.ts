@@ -6,6 +6,7 @@ import { missingMessage, printBrowser } from "./browsers-folder.ts";
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
 import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
+import { browserEnvironment } from "./browser-environment.ts";
 import { createBrowserFolder } from "./browser-folders.ts";
 import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
@@ -121,9 +122,7 @@ export async function startChromium(
     context = await launch(folder.profile, {
       ...launchOptions(timeoutMs),
       artifactsDir: folder.artifacts,
-      // Chromium's own temporary files go into its folder, so that the removal of the folder takes
-      // them too, also after a kill; Playwright gives Chromium this environment instead of its own
-      env: { ...process.env, TMPDIR: folder.temp },
+      env: browserEnvironment(process.env, folder.temp),
     });
   } catch (error) {
     await removeFolder(folder.path);
