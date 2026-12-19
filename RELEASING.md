@@ -51,6 +51,10 @@ gh pr create --draft --template release.md
   `NPM_INTEGRITY` from `npm view npm@<version> dist.integrity`, in one commit. Take the integrity on
   a machine you trust: CI compares against it and cannot check it. A new major of npm can change
   `npm stage`: read its release notes first.
+- Check the print browser: `playwright-core` in `package.json` against
+  `npm view playwright-core dist-tags.latest`. A release prints with the newest stable Chrome
+  Headless Shell, the one that version pins. When it is behind, raise it in a pull request of its
+  own before this one, so its `golden` job shows what the new Chromium moves.
 - Write the release summary into the description: every change people notice.
 - CI checks that a released version has its changelog section and is not private
   (`test/repository/release.test.ts`), and builds, packs and installs the package (the job
