@@ -11,14 +11,16 @@ const ALL: readonly SandboxLayers[] = [
   "namespaces",
   "setuid+seccomp",
   "setuid",
+  "setuid+unknown",
   "seatbelt",
   "windows",
   "unknown",
 ];
 
 test("full refuses the layers read to lack user namespaces or the filter, and names the way out", () => {
+  // the setuid helper stands in for user namespaces, so full refuses it also where the filter cannot be read
   const refused = ALL.filter((layers) => sandboxRefusal(layers, "full") !== undefined);
-  assert.deepEqual(refused, ["namespaces", "setuid+seccomp", "setuid"]);
+  assert.deepEqual(refused, ["namespaces", "setuid+seccomp", "setuid", "setuid+unknown"]);
   const message = sandboxRefusal("setuid", "full") ?? "";
   assert.match(message, /browser\.sandbox/);
   assert.match(message, /PAGESTONE_BROWSER_SANDBOX=setuid/);
@@ -31,7 +33,7 @@ test("setuid refuses no layers: Chromium itself never starts without a sandbox",
 
 test("setuid warns where the filter is missing or cannot be read, full where it could not check", () => {
   const warned = ALL.filter((layers) => sandboxWarning(layers, "setuid") !== undefined);
-  assert.deepEqual(warned, ["namespaces", "setuid", "unknown"]);
+  assert.deepEqual(warned, ["namespaces", "setuid", "setuid+unknown", "unknown"]);
   assert.match(sandboxWarning("unknown", "setuid") ?? "", /could not be read/);
   const atFull = ALL.filter((layers) => sandboxWarning(layers, "full") !== undefined);
   assert.deepEqual(atFull, ["unknown"]);
