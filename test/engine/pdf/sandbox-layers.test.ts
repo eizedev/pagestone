@@ -88,6 +88,37 @@ suite("the layers on Linux", () => {
     const without = procOf(renderer("0", `${String(RENDERER)}\t1`, INITIAL_MAP));
     assert.equal(await layersFrom(PROCESSES, without), "setuid");
   });
+
+  test("a kernel without user namespaces shows no uid_map, and the helper's layer is read", async () => {
+    // Linux 4.4 built without user namespaces and seccomp: no uid_map, no Seccomp field
+    const proc = procOf({
+      [`/proc/${String(BROWSER)}/status`]: status(undefined, String(BROWSER)),
+      [`/proc/${String(BROWSER)}/uid_map`]: null,
+      [`/proc/${String(RENDERER)}/status`]: status(undefined, `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "setuid");
+    // without the helper next to the browser, the PID namespace proves nothing
+    const noHelper = procOf(
+      {
+        [`/proc/${String(BROWSER)}/uid_map`]: null,
+        [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
+      },
+      { helper: false },
+    );
+    assert.equal(await layersFrom(PROCESSES, noHelper), "unknown");
+  });
+
+  test("a uid_map only one of the two processes shows is unknown", async () => {
+    const rendererOnly = procOf({
+      [`/proc/${String(BROWSER)}/uid_map`]: null,
+      ...renderer("0", `${String(RENDERER)}\t1`, OWN_MAP),
+    });
+    assert.equal(await layersFrom(PROCESSES, rendererOnly), "unknown");
+    const browserOnly = procOf({
+      [`/proc/${String(RENDERER)}/status`]: status("0", `${String(RENDERER)}\t1`),
+    });
+    assert.equal(await layersFrom(PROCESSES, browserOnly), "unknown");
+  });
 });
 
 suite("a filter the browser has from outside, such as a container's seccomp profile", () => {
@@ -110,7 +141,15 @@ suite("a filter the browser has from outside, such as a container's seccomp prof
     assert.equal(await layersFrom(PROCESSES, same), "namespaces");
   });
 
-  test("is unknown before Linux 5.9, which shows no count of filters", async () => {
+  test("leaves the helper's layer read before Linux 5.9, which shows no count of filters", async () => {
+    const proc = procOf({
+      ...browserFilters(),
+      ...renderer("2", `${String(RENDERER)}\t1`, INITIAL_MAP),
+    });
+    assert.equal(await layersFrom(PROCESSES, proc), "setuid+unknown");
+  });
+
+  test("is unknown before Linux 5.9 for user namespaces", async () => {
     const proc = procOf({
       ...browserFilters(),
       ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),

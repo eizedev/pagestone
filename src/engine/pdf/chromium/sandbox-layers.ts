@@ -7,9 +7,11 @@
 // So the layers are read from a renderer's files in /proc, compared with the browser's:
 // - a user namespace of its own shows in a uid_map that differs from the browser's. This is a
 //   proxy: the namespace's link in /proc cannot be read, since Chromium makes a renderer
-//   non-dumpable. Two namespaces with the same map count as one, which ends in unknown.
+//   non-dumpable. Two namespaces with the same map count as one, which ends in unknown. A kernel
+//   without user namespaces has no uid_map at all: where both lack it, neither has one of its own.
 // - the setuid helper shows in a longer NSpid, a PID namespace in the browser's user namespace,
 //   with the helper root-owned and setuid next to the browser's program, where Chromium looks.
+//   Once that is read, the first layer is the helper's, also where the filter cannot be told.
 // - Chromium's filter shows in a renderer filter the browser does not have: Seccomp: 2 where the
 //   browser has none, or more Seccomp_filters (Linux 5.9 and later). A container's seccomp
 //   profile filters the browser too, so without Seccomp_filters the filter is not proven.
@@ -29,6 +31,7 @@ export type SandboxLayers =
   | "namespaces"
   | "setuid+seccomp"
   | "setuid"
+  | "setuid+unknown"
   | "seatbelt"
   | "windows"
   | "unknown";
@@ -39,6 +42,7 @@ const LAYERS_TEXT: Readonly<Record<SandboxLayers, string>> = {
   namespaces: "user namespaces, without the seccomp-bpf filter of system calls",
   "setuid+seccomp": "the setuid helper and the seccomp-bpf filter of system calls",
   setuid: "the setuid helper, without the seccomp-bpf filter of system calls",
+  "setuid+unknown": "the setuid helper, perhaps without the seccomp-bpf filter of system calls",
   seatbelt: "the macOS sandbox, not read from the processes",
   windows: "the Windows sandbox, not read from the processes",
   unknown: "its layers could not be read",
@@ -79,8 +83,11 @@ interface ProcessView {
   readonly filters: number | undefined;
   /** How many PID namespaces it is in, from `NSpid:`; absent before Linux 4.1. */
   readonly pidDepth: number | undefined;
-  /** Its uid_map, which differs from the browser's when it has a user namespace of its own. */
-  readonly uidMap: string;
+  /**
+   * Its uid_map, which differs from the browser's when it has a user namespace of its own;
+   * undefined when it cannot be read, as on a kernel without user namespaces.
+   */
+  readonly uidMap: string | undefined;
 }
 
 /** A field of a status file, such as `Seccomp:\t2`. */
@@ -95,7 +102,7 @@ async function viewOf(pid: number, reader: ProcessReader): Promise<ProcessView |
     reader.read(`/proc/${String(pid)}/status`),
     reader.read(`/proc/${String(pid)}/uid_map`),
   ]);
-  if (status === undefined || uidMap === undefined) return undefined;
+  if (status === undefined) return undefined;
   const nspid = field(status, "NSpid");
   const filters = field(status, "Seccomp_filters");
   return {
@@ -104,7 +111,7 @@ async function viewOf(pid: number, reader: ProcessReader): Promise<ProcessView |
     filters: filters !== undefined && /^\d+$/.test(filters) ? Number(filters) : undefined,
     pidDepth: nspid === undefined ? undefined : nspid.split(/\s+/).length,
     // the same map in other white space is the same map
-    uidMap: uidMap.trim().split(/\s+/).join(" "),
+    uidMap: uidMap?.trim().split(/\s+/).join(" "),
   };
 }
 
@@ -131,18 +138,35 @@ function ownFilter(renderer: ProcessView, browser: ProcessView): boolean | undef
   return renderer.filters > browser.filters;
 }
 
+/**
+ * Whether the renderer has a user namespace of its own, or undefined when that cannot be told. A
+ * kernel without user namespaces shows no uid_map: where neither process has one, neither has a
+ * user namespace of its own.
+ */
+function ownUserNamespace(renderer: ProcessView, browser: ProcessView): boolean | undefined {
+  if (renderer.uidMap === undefined && browser.uidMap === undefined) return false;
+  if (renderer.uidMap === undefined || browser.uidMap === undefined) return undefined;
+  return renderer.uidMap !== browser.uidMap;
+}
+
 /** The layers of one renderer, read against the browser that started it. */
 function layersOf(renderer: ProcessView, browser: ProcessView, helper: boolean): SandboxLayers {
+  const userNamespace = ownUserNamespace(renderer, browser);
+  if (userNamespace === undefined) return "unknown";
   const own = ownFilter(renderer, browser);
-  if (own === undefined) return "unknown";
-  const filter = own ? "+seccomp" : "";
-  if (renderer.uidMap !== browser.uidMap) return `namespaces${filter}`;
+  if (userNamespace) {
+    if (own === undefined) return "unknown";
+    return own ? "namespaces+seccomp" : "namespaces";
+  }
   // the setuid helper gives the renderer a PID namespace in the browser's user namespace
   const ownPids =
     renderer.pidDepth !== undefined &&
     browser.pidDepth !== undefined &&
     renderer.pidDepth > browser.pidDepth;
-  return helper && ownPids ? `setuid${filter}` : "unknown";
+  if (!helper || !ownPids) return "unknown";
+  // the first layer is read as the helper's, whatever can be told of the filter
+  if (own === undefined) return "setuid+unknown";
+  return own ? "setuid+seccomp" : "setuid";
 }
 
 /**

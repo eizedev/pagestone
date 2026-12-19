@@ -77,16 +77,20 @@ files of that page's process in `/proc`, against the browser's own:
 | `namespaces` | a user namespace of its own, without a filter of Chromium's own |
 | `setuid+seccomp` | a PID namespace of its own in the browser's user namespace, the `setuid` helper next to the browser, and a filter of Chromium's own |
 | `setuid` | the same, without a filter of Chromium's own |
+| `setuid+unknown` | the same, where Pagestone cannot tell whether a filter is Chromium's own, see below |
 | `seatbelt` | on macOS: the system's sandbox, which Pagestone does not read from the processes |
 | `windows` | on Windows: the system's sandbox, which Pagestone does not read from the processes |
 | `unknown` | anything Pagestone cannot read or prove, see below |
 
+A kernel without user namespaces shows no `uid_map` at all. Where neither process has one, the
+page has no user namespace of its own, and the `setuid` helper's layer is read as above.
+
 A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the browser has none,
 or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
 profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
-filters, the value there is `unknown`. It is `unknown` even where the namespaces could be read,
-such as those of the `setuid` helper. So is a kernel before Linux 4.1, which has no `NSpid`, and pages whose
-processes disagree. Pagestone never reports more layers than it read.
+filters, the filter cannot be told. With a user namespace, the value there is `unknown`; with the
+`setuid` helper, it is `setuid+unknown`. A kernel before Linux 4.1, which has no `NSpid`, and pages
+whose processes disagree are `unknown` too. Pagestone never reports more layers than it read.
 
 `pagestone install-browser --check` shows the value, and so does the server's `ready` line
 ([events](../reference/operations.md#events)). Pagestone reads them at each start of the browser
@@ -99,7 +103,7 @@ before Pagestone prints:
 
 | Level | Prints with | Refuses |
 | --- | --- | --- |
-| `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces`, `setuid+seccomp` and `setuid`: the browser fails to start with the code `sandbox`, and the message names the setting |
+| `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces` and every value of the `setuid` helper: the browser fails to start with the code `sandbox`, and the message names the setting |
 | `setuid` | every value, also the `setuid` helper without the seccomp-bpf filter | nothing: Chromium itself refuses to start without a sandbox |
 
 `full` refuses only layers it has read. Where they cannot be read (`unknown`), it prints, and warns
