@@ -560,6 +560,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
+  refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
+  their size to the renderer, which checks the operator's limit and refuses a larger one with
+  `block-too-large`. A cover's logo over about 384 KiB was refused before the schema as well
+  ([#486](https://github.com/eizedev/pagestone/issues/486)).
 - A request's nesting and number of values are counted on its text before it is parsed. A multipart
   body's parts and their headers are counted before they are read, and its boundary has at most 70
   characters. Some bodies held the server for seconds: megabytes of brackets, a million tiny parts
