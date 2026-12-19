@@ -10,14 +10,22 @@ import type { ResolvedLocale } from "../../locale/resolve.ts";
 import { columnWidth, widest, type PrintedTable } from "../table/print.ts";
 
 /**
+ * A tabular figure of Inter in ems, its hyphen too: 6.14pt at 9.5pt in bold, measured in Chromium,
+ * and a little less in regular. A proportional "0" is 0.63 em, a hyphen 0.47 (#447).
+ */
+const TABULAR_FIGURE_EM = 0.646;
+
+/**
  * How many characters wide a text prints: its width in Inter over the width of a regular "0". A
  * pivot's columns are mostly figures and its headers bold, which a count of characters misjudges:
  * thirteen months of "2026-01" broke on a landscape page (#447). A number in the body prints in
- * tabular figures (blocks.css), each as wide as a "0"; a header in proportional ones.
+ * tabular figures (blocks.css), a header in proportional ones.
  */
 function characters(text: string, bold: boolean, tabular: boolean): number {
-  const printed = tabular ? text.replace(/\d/gu, "0") : text;
-  return textWidth(printed, 1, bold ? "bold" : "regular") / textWidth("0", 1, "regular");
+  const weight = bold ? "bold" : "regular";
+  const figures = tabular ? (text.match(/[\p{Nd}-]/gu) ?? []).length : 0;
+  const rest = tabular ? text.replace(/[\p{Nd}-]/gu, "") : text;
+  return (textWidth(rest, 1, weight) + figures * TABULAR_FIGURE_EM) / textWidth("0", 1, "regular");
 }
 
 const DATE_FORMATS: readonly string[] = ["date", "datetime", "time"];

@@ -295,9 +295,9 @@ that release can change what a pivot prints, and the changelog names it. The rul
 - Each column is as wide as its text prints, and the columns of one value, such as its months,
   are equally wide. What fits on one line was measured on an A4 page in the default design, with
   four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on
-  landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits up to 7
-  columns, 12 on landscape; with more, it breaks at its hyphen. Put a field with many values on
-  the rows, or turn the page.
+  landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
+  up to 7 columns, 12 on landscape; with more, it breaks at its hyphen. Put a field with many
+  values on the rows, or turn the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early

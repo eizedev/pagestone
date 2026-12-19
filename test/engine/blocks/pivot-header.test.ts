@@ -8,6 +8,7 @@ import { after, test } from "node:test";
 import { renderPdf, type RenderRequest } from "../../../src/engine/index.ts";
 import { linesOf } from "../page-lines.ts";
 import { testEngine } from "../pdf/trap.ts";
+import { BY_MONTH, render } from "./pivot-helpers.ts";
 
 const engine = testEngine({});
 after(() => engine.close());
@@ -74,4 +75,24 @@ test("eighteen columns of four-digit values on a landscape page print on one lin
       lines.join("\n"),
     );
   }
+});
+
+test("the columns of each value are equally wide, as its widest", () => {
+  const html = render({
+    view: {
+      ...BY_MONTH,
+      values: [
+        { field: "units", agg: "sum", label: "U" },
+        { field: "price", agg: "sum", label: "P" },
+      ],
+    },
+  });
+  const widths = [...html.matchAll(/<col style="width: ([\d.]+)%">/g)].map(([, w]) => w);
+  // a row label, then January and February with units and price each, then the totals of both.
+  // Units: up to 1,204 in January, only 8 in February; price: up to 1.60 in January, 12.25 in
+  // February
+  assert.equal(widths.length, 7);
+  const [, janUnits, janPrice, febUnits, febPrice] = widths;
+  assert.equal(janUnits, febUnits);
+  assert.equal(janPrice, febPrice);
 });

@@ -65,11 +65,13 @@ export interface PrintedTable {
 const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
 
 /**
- * The padding of a cell on both sides, in characters: twice --ps-space-3 (4pt) next to a figure of
- * the body text (9.5pt). The columns share the width with it, so a narrow column keeps the room of
- * its text, which a share of the text alone took from it (#447).
+ * The padding of a cell on both sides, in characters: the padding of `.ps-table td` (blocks.css)
+ * over a figure of the body text in the default design, rounded up. The columns share the width
+ * with it, so a narrow column keeps the room of its text, which a share of the text alone took
+ * from it (#447).
+ * @internal exported for its tests
  */
-const CELL_PADDING = 1.5;
+export const CELL_PADDING = 1.5;
 
 function head(widths: readonly number[], header: readonly Html[]): Html {
   const padded = widths.map((width) => width + CELL_PADDING);
