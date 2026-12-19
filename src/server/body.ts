@@ -4,7 +4,7 @@
 // over the limit is refused unread; a body without one is counted as it arrives. Images stay
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
-import { parseRequest, type RenderRequest } from "../engine/index.ts";
+import { parseRequest, SCHEMA_LIMITS, type RenderRequest } from "../engine/index.ts";
 import { HttpProblem } from "./problem.ts";
 
 /** A render request as a body brings it, with the content of its data sets sent as parts. */
@@ -119,11 +119,43 @@ function formOf(contentType: string | undefined): Form {
   });
 }
 
-/** The parts of a multipart body, by name; a name given twice is refused. */
+/** The most parts a multipart body may have: the request and one for each data set it may hold. */
+const MOST_PARTS = SCHEMA_LIMITS.dataSets + 1;
+
+/**
+ * The delimiters of the multipart body `bytes` with the Content-Type `contentType`, counted as
+ * far as `most`: each line that starts with "--" and the boundary. Without a boundary none are
+ * counted, and reading the body fails as it would.
+ */
+function delimiters(bytes: Uint8Array, contentType: string, most: number): number {
+  const boundary = /;\s*boundary=(?:"([^"]+)"|([^;\s]+))/iu.exec(contentType);
+  const name = boundary?.[1] ?? boundary?.[2];
+  if (name === undefined) return 0;
+  const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const line = Buffer.from(`\r\n--${name}`);
+  let count = body.subarray(0, line.length - 2).equals(line.subarray(2)) ? 1 : 0;
+  for (let at = body.indexOf(line); at !== -1 && count <= most; at = body.indexOf(line, at + 1)) {
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * The parts of a multipart body, by name; a name given twice is refused. Their number is counted
+ * first: reading a form builds every part at once on the thread that serves every caller, and a
+ * body of a million tiny parts takes seconds.
+ */
 async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
 ): Promise<Map<string, Uint8Array>> {
+  // one delimiter before each part and one after the last
+  if (delimiters(bytes, contentType, MOST_PARTS + 1) > MOST_PARTS + 1) {
+    throw syntax(
+      `The multipart body has more than ${String(MOST_PARTS)} parts.`,
+      "Send the request and one part for each data set without content.",
+    );
+  }
   let form: FormData;
   try {
     form = await new Request("http://localhost/", {

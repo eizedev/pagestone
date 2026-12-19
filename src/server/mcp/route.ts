@@ -8,9 +8,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { pipeline, Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
-import { packageVersion } from "../../engine/index.ts";
+import { packageVersion, unreadableText } from "../../engine/index.ts";
 import { warningCodes } from "../warnings.ts";
-import { createMcpHttp, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
+import { createMcpHttp, ENVELOPE, ENVELOPE_BYTES, TOOL_SCOPE, TOOLS } from "../../mcp/index.ts";
 import { COMMON_HEADERS, json } from "../answer.ts";
 import { readBody } from "../body.ts";
 import { noteProblem } from "../requests.ts";
@@ -83,7 +83,8 @@ function callKey(owner: string, address: string | undefined, id: unknown): strin
 /**
  * The body as JSON, or undefined when it is no JSON: the SDK answers that with a JSON-RPC parse
  * error. A body that is not UTF-8 gets 400 here, so the SDK, which decodes leniently, never reads
- * other JSON than the checks before it did.
+ * other JSON than the checks before it did. A body deeper or with more values than a request in
+ * its envelope can hold gets 422 before JSON.parse builds it, as REST answers such a request.
  */
 function parsed(bytes: Uint8Array): unknown {
   let text: string;
@@ -91,6 +92,14 @@ function parsed(bytes: Uint8Array): unknown {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     throw new HttpProblem(400, { code: "request-syntax", detail: "The body is not UTF-8." });
+  }
+  const unreadable = unreadableText(text, ENVELOPE);
+  if (unreadable !== undefined) {
+    throw new HttpProblem(422, {
+      code: "request-invalid",
+      detail: "The request is not a valid render request.",
+      errors: [unreadable],
+    });
   }
   try {
     return JSON.parse(text);

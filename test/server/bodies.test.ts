@@ -1,5 +1,6 @@
 // The bodies the REST server takes and refuses: JSON within the limit, multipart with data sets as
-// parts, and the status and code of each body it cannot read. The print engine is a fake.
+// parts, and the status and code of each body it cannot read, also on the MCP endpoint. The print
+// engine is a fake.
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import { connect } from "node:net";
@@ -124,6 +125,18 @@ suite("multipart", () => {
     const notUtf8 = await postParts(running.server, [["request", latin]]);
     assert.deepEqual(await problemOf(notUtf8), [400, "request-syntax"]);
   });
+
+  test("refuses more parts than a request and its data sets, before it reads them", async () => {
+    // the request and one part for each of the 50 data sets a request may have: read, then refused
+    // for parts no data set names
+    const most = Array.from({ length: 50 }, (_, i): [string, string] => [`d${String(i)}`, "x"]);
+    const read = await postParts(running.server, [["request", SERVICES], ...most]);
+    assert.deepEqual(await problemOf(read), [422, "content"]);
+    const more = await postParts(running.server, [["request", SERVICES], ...most, ["d50", "x"]]);
+    const body = (await more.clone().json()) as { detail: string };
+    assert.deepEqual(await problemOf(more), [400, "request-syntax"]);
+    assert.equal(body.detail, "The multipart body has more than 51 parts.");
+  });
 });
 
 test("a refused body flows on for a moment after its answer, then the connection ends", async () => {
@@ -171,4 +184,29 @@ test("refuses a part sent as text that is not UTF-8, which would lose its letter
   });
   await running.server.close();
   assert.deepEqual(await problemOf(response), [400, "request-syntax"]);
+});
+
+test("the MCP endpoint refuses a body nested deeper than a request in its envelope, unparsed", async () => {
+  const running = await started();
+  try {
+    const answer = await fetch(new URL("/mcp", running.server.url), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+      },
+      body: "[".repeat(1_000_000),
+      signal: AbortSignal.timeout(5000),
+    });
+    const body = (await answer.json()) as { code: string; errors: { code: string }[] };
+    assert.equal(answer.status, 422);
+    assert.equal(body.code, "request-invalid");
+    assert.deepEqual(
+      body.errors.map(({ code }) => code),
+      ["maxDepth"],
+    );
+  } finally {
+    await running.server.close();
+  }
 });

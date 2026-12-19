@@ -230,7 +230,9 @@ The codes are the JSON Schema keywords that can fail (`required`, `additionalPro
 
 Every list and text that grows with a document has a limit, and so has every `dimension` and
 `number` token, so a page, a margin or a type size stays printable. The schemas state each one except
-`depth`, `values` and `errors`, which validation checks before and after the schema. `values` bounds
+`depth`, `values` and `errors`, which validation checks before and after the schema. A request sent
+as JSON text, to the server or the command line, has its `depth` and `values` counted on the text
+before it is parsed. `values` bounds
 the whole document: a report cannot fill 500 sections with 1000 blocks each, but holds 7,000 to 10,000
 blocks. The size of a whole request, the size and rows of a data set and the pages of a PDF are
 limits of the server, which its operator sets ([limits](../concepts/limits.md)). The data limits
