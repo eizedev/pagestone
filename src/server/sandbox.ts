@@ -19,7 +19,7 @@ const HOST_DOCS = "getting-started/host.md#a-host-without-user-namespaces";
  * Whether the browser may print without its filter on a server without sign-in that other
  * machines may reach: `reach` says why they may (open.ts), undefined when they may not.
  */
-const openSetuid = (settings: Settings, reach: string | undefined) =>
+const openSetuid = (settings: Settings, reach: string | undefined): reach is string =>
   reach !== undefined && settings.browser.sandbox === "setuid";
 
 /**
@@ -56,7 +56,7 @@ export function openSandboxWarning(
   settings: Settings,
   reach: string | undefined,
 ): string | undefined {
-  if (reach === undefined || !openSetuid(settings, reach)) return undefined;
+  if (!openSetuid(settings, reach)) return undefined;
   return (
     `The server runs without sign-in with browser.sandbox setuid, and ${reach}, as ` +
     "server.allowUnauthenticatedSetuid allows: whoever reaches it can have a browser print that " +
