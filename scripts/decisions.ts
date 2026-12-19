@@ -11,8 +11,8 @@
 // decision"): the file name is NNNN-<lowercase-slug>.md, the date is YYYY-MM-DD, the heading is
 // "# NNNN <title>", and superseded_by is the successor's file name.
 // The front matter is read as one `key: value` per line, plain or in double quotes; a line in any
-// other form is reported (see LINE). This catches YAML's indicators, block values and words such as
-// true or null; it does not catch every value YAML reads as a number, such as 1.50.
+// other form is reported (QUOTE_WHEN says when a value needs quotes). It does not catch every value
+// YAML reads as a number, such as 1.50.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -63,13 +63,21 @@ export interface DecisionRecord {
 }
 
 /**
+ * When a value needs double quotes, as the message for a plain value this script cannot read says:
+ * YAML would read such a value differently. LINE and NOT_TEXT below are the same rule as patterns.
+ */
+export const QUOTE_WHEN =
+  'Put a value in double quotes when it starts with something other than an ASCII letter or a digit, holds ": " or " #", ends with ":", or is true, false, yes, no, on, off or null in any letter case.';
+
+/**
  * One front matter line: a key, then a value on the same line, plain or in double quotes. A plain
- * value starts with a letter or a digit, holds no ": " or " #" and does not end with ":", and is
- * none of YAML's words for true, false or null: YAML would read any of those differently, so such a
- * value goes into double quotes. A quoted value holds no backslash or quote, which YAML escapes.
+ * value is one QUOTE_WHEN leaves plain (NOT_TEXT holds its words and the ending ":"). A quoted
+ * value holds no backslash or quote, which YAML escapes.
  */
 const LINE = /^([a-z_]+): (?:"([^"\\]*)"|([A-Za-z0-9](?:(?!: | #).)*))$/;
-const NOT_TEXT = /^(true|false|yes|no|on|off|null|~)$|:$/i;
+const NOT_TEXT = /^(true|false|yes|no|on|off|null)$|:$/i;
+/** A line with a key and a plain value, not a quoted or block one: the line QUOTE_WHEN helps. */
+const PLAIN = /^[a-z_]+: (?!"|[>|]\s*$)/;
 
 /** The front matter of a Markdown text as key/value strings, and the lines it cannot read. */
 function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"> {
@@ -81,7 +89,7 @@ function frontMatter(text: string): Pick<DecisionRecord, "fields" | "unreadable"
     const key = match?.[1];
     if (key === undefined || NOT_TEXT.test(match?.[3] ?? "")) {
       unreadable.push(
-        `the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or "`,
+        `the front matter line "${line}" is not key: value on one line, as plain text or in double quotes without \\ or ".${PLAIN.test(line) ? ` ${QUOTE_WHEN}` : ""}`,
       );
     } else if (Object.hasOwn(fields, key)) {
       unreadable.push(`the front matter sets ${key} twice`);

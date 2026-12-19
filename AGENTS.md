@@ -238,6 +238,11 @@ exact head ([hard rules](#hard-rules)) and an independent review ([reviews](#rev
   `scripts/growth-baseline.json`, `stryker.config.js` (its exclusions hide code from mutation
   testing), and the decision records.
 - Release pull requests are merged by a maintainer only.
+- CI for Dependabot: its pull request runs CI only when a maintainer adds the label `run-ci` after
+  reading the update; `whole-change.yml` does not run for it on its own. Check that the head commit
+  is the one you read, and add `run-ci` after any other label: a later label starts a run without
+  it. Each new commit Dependabot pushes needs the label again: remove it and add it. Until then
+  `done` fails, so no update is merged before its checks ran on what was read.
 
 ## Issues and pull requests
 
