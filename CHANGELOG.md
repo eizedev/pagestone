@@ -536,8 +536,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A key-value value prints in proportional figures, so a hyphen in `INV-2026-0417` no longer
-  prints spaced ([#466](https://github.com/eizedev/pagestone/issues/466)).
+- A key-value value and a key figure's value print in proportional figures, so a hyphen in
+  `INV-2026-0417` or the sign of `-1,234.5` no longer prints spaced
+  ([#466](https://github.com/eizedev/pagestone/issues/466)).
 - On Linux, the print browser lays out text at the widths of its font, as on macOS. With font
   hinting on, it rounded bold letters to whole pixels, so bold text, such as table headers and
   totals, took more room than the engine measured and broke inside words

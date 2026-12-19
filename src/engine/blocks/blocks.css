@@ -100,7 +100,6 @@ h3.ps-heading {
   font-size: var(--ps-font-size-kpi);
   font-weight: var(--ps-font-weight-bold);
   line-height: var(--ps-font-line-height-heading);
-  font-variant-numeric: tabular-nums;
 }
 
 /* a table prints in chunks of the same widths (table/table.ts); they read as one table */
@@ -141,8 +140,8 @@ h3.ps-heading {
 }
 /*
  * tabular figures only where figures line up in a column of numbers. Elsewhere, such as in a
- * header or a key-value value, tabular widths would widen a hyphen and its digits, so that
- * "2026-01" or "INV-2026-0417" prints spaced and breaks (#447, #466)
+ * header, a key-value value or a key figure, tabular widths would widen a hyphen and its digits,
+ * so that "2026-01" or "-1,234.5" prints spaced and breaks (#447, #466)
  */
 .ps-table .ps-number {
   text-align: right;
