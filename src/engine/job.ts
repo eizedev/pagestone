@@ -3,7 +3,7 @@
 // one AbortSignal that every step gets: when the deadline passes, the signal aborts, and each step
 // stops what it started (a template worker, a browser context with its page) before it rejects.
 // The shared browser stays. The job then fails with a JobTimeoutError that names the step that was
-// running. The code that renders passes the limit, from the operator's
+// running. A step that has not stopped GRACE_MS after the abort is no longer waited for. The code that renders passes the limit, from the operator's
 // settings (settings/settings.ts).
 
 /** The limit of one job. */
@@ -19,8 +19,17 @@ export interface JobLimits {
 
 export const JOB_LIMITS: JobLimits = Object.freeze({ timeoutMs: 60_000 });
 
+/**
+ * How long a step may take to stop what it started after its signal aborted, in milliseconds. A
+ * template worker or a browser page ends within milliseconds; what is not done by then is left
+ * behind, and the Chromium engine counts it as stuck.
+ */
+export const GRACE_MS = 10_000;
+
 /** The steps of a render, in their order. */
 export type JobStep =
+  /** Waiting for a free place to render, on a server busy with other renders. */
+  | "queue"
   /** Reading the data sets. */
   | "data"
   /** Drawing the report's diagrams, each in a page of its own. */
@@ -33,12 +42,16 @@ export type JobStep =
   | "print";
 
 const DOING: Record<JobStep, string> = {
+  queue: "waiting for its turn",
   data: "reading the data",
   diagrams: "drawing the diagrams",
   blocks: "rendering the blocks",
   template: "rendering the template",
   print: "printing the PDF",
 };
+
+/** Every step, in the order a job runs them. */
+export const JOB_STEPS = Object.keys(DOING) as readonly JobStep[];
 
 /**
  * A job that went past its time limit. The message names the step and the limit, and holds no
@@ -77,8 +90,20 @@ export interface Job {
    * Runs one step of the job. The step gets the job's signal and must stop all it started when it
    * aborts, then reject. Throws the JobTimeoutError when the time ran out during the step, also
    * when the step returned or failed in another way after that: no step's error hides the timeout.
+   * A step that has not ended GRACE_MS after the signal aborted is no longer waited for.
    */
   step<T>(name: JobStep, work: (signal: AbortSignal) => T | Promise<T>): Promise<T>;
+}
+
+/** How a job is run: its limit, and a signal of the caller that stops it before the limit. */
+export interface JobOptions extends Partial<JobLimits> {
+  /**
+   * Stops the job when it aborts, as the deadline does: each step ends what it started, and the
+   * job rejects with the signal's reason. A REST job that its caller cancels gives one (#32).
+   */
+  readonly signal?: AbortSignal | undefined;
+  /** GRACE_MS in its place. Tests pass less. @internal */
+  readonly graceMs?: number;
 }
 
 /**
@@ -88,12 +113,17 @@ export interface Job {
  */
 export async function runJob<T>(
   work: (job: Job) => Promise<T>,
-  limits: Partial<JobLimits> = {},
+  options: JobOptions = {},
 ): Promise<T> {
-  const { timeoutMs } = { ...JOB_LIMITS, ...limits };
+  const { timeoutMs } = { ...JOB_LIMITS, ...options };
   checkTimeout("timeoutMs", timeoutMs);
+  options.signal?.throwIfAborted();
   const controller = new AbortController();
   const { signal } = controller;
+  const stop = () => {
+    if (!signal.aborted) controller.abort(options.signal?.reason);
+  };
+  options.signal?.addEventListener("abort", stop, { once: true });
   const deadline = performance.now() + timeoutMs;
   let current: JobStep = "data";
   const expire = () => {
@@ -112,7 +142,8 @@ export async function runJob<T>(
       if (reason !== undefined) throw reason;
       current = name;
       try {
-        const result = await run(signal);
+        // the job ends after the grace time, also when the step does not end on its signal
+        const result = await endsWithin(Promise.resolve(run(signal)), signal, options.graceMs);
         reason = timedOut();
         if (reason !== undefined) throw reason;
         return result;
@@ -125,6 +156,7 @@ export async function runJob<T>(
     return await work(job);
   } finally {
     clearTimeout(timer);
+    options.signal?.removeEventListener("abort", stop);
   }
 }
 
@@ -154,6 +186,38 @@ export async function untilAborted<T>(
   try {
     return await Promise.race([promise, aborted]);
   } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
+/**
+ * `promise`, or, once `signal` aborted and `promise` has not settled within `graceMs`, a rejection
+ * with the signal's reason; `late` runs then. For work that should stop on the signal and is given
+ * the time to, but not more.
+ */
+export async function endsWithin<T>(
+  promise: Promise<T>,
+  signal: AbortSignal | undefined,
+  graceMs = GRACE_MS,
+  late: () => void = () => undefined,
+): Promise<T> {
+  if (signal === undefined) return promise;
+  let timer: NodeJS.Timeout | undefined;
+  let onAbort: () => void = () => undefined;
+  const gaveUp = new Promise<never>((_, reject) => {
+    onAbort = () => {
+      timer = setTimeout(() => {
+        late();
+        reject(signal.reason as Error);
+      }, graceMs);
+    };
+    if (signal.aborted) onAbort();
+    else signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([promise, gaveUp]);
+  } finally {
+    clearTimeout(timer);
     signal.removeEventListener("abort", onAbort);
   }
 }

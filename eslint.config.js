@@ -6,9 +6,19 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 // The import boundaries between the four parts of the source. The engine imports none of the
-// others, and cli, server and mcp do not import from each other: a later split into packages then
-// keeps `pagestone` as the package people install. Code that two of them need goes into the engine.
+// others. mcp is a library over the engine that cli (stdio) and server (HTTP) mount, so they may
+// import it, and it imports neither; cli and server do not import from each other. A later split
+// into packages then keeps `pagestone` as the package people install. Code that cli and server
+// both need goes into the engine.
 const AREAS = ["engine", "cli", "server", "mcp"];
+
+/** What each area may not import: every other area but the engine, and mcp for cli and server. */
+const FORBIDDEN = {
+  engine: ["cli", "server", "mcp"],
+  cli: ["server"],
+  server: ["cli"],
+  mcp: ["cli", "server"],
+};
 
 // The locale rule (docs/concepts/locale.md): no output may depend on the machine's locale or time
 // zone, so every call that would fall back to them names its locale, and every date formatter its
@@ -110,14 +120,14 @@ const DATE_TIME_ZONE = {
  * @returns {import("eslint").Linter.Config[]}
  */
 function boundary(area) {
-  const forbidden = area === "engine" ? AREAS.slice(1) : AREAS.slice(1).filter((a) => a !== area);
+  const forbidden = FORBIDDEN[area];
   // "/" is written as \x2F: the pattern also goes into an esquery selector, where "/" ends it
   const target = `(${forbidden.join("|")})(\\x2F|$)`;
   const regex = `^((\\.\\x2F)?(\\.\\.\\x2F)+(src\\x2F)?|pagestone\\x2F)${target}`;
   const message =
     area === "engine"
       ? "engine imports nothing from cli, server or mcp"
-      : `${area} does not import from ${forbidden.join(" or ")}: shared code goes into engine`;
+      : `${area} does not import from ${forbidden.join(" or ")}: code they share goes into engine`;
   // static imports, `import type` and `export ... from`
   const imports = ["error", { patterns: [{ regex, message }] }];
   // import(), which no-restricted-imports does not see
@@ -162,8 +172,8 @@ export default defineConfig(
     },
   },
   {
-    // this file is JavaScript, outside the TypeScript project
-    files: ["**/*.js"],
+    // JavaScript, outside the TypeScript project: this file and the container's health check
+    files: ["**/*.js", "**/*.mjs"],
     extends: [tseslint.configs.disableTypeChecked],
   },
   // the locale rule for a file of src/ outside the areas; the areas' objects repeat its selectors,

@@ -7,20 +7,52 @@
 
 <h3 align="center">Data in. Branded PDF out.</h3>
 
-Self-hosted report engine: send JSON or CSV data, Markdown or HTML text, a report schema and design
-tokens, and get back a branded multi-page PDF. REST, CLI and MCP, ECharts and Mermaid charts,
-sandboxed headless Chromium. MIT.
+Pagestone is a self-hosted report engine. You send your content (data, text and pictures), a
+description of the report and, if you like, your design, and you get back a branded multi-page PDF.
+It runs on your server, you call it by REST, the command line or MCP, and it is MIT-licensed.
 
-Pagestone works offline (the container image needs no download), phones home to nobody, and the
-service and its PDFs take your name and design instead of its own.
-It is for reports, SLA reports, invoices, documentation, and any other document that starts as data.
+Pagestone works offline (the container image needs no download) and [connects only where its operator tells it to](docs/network-requests.md).
+The service and its PDFs carry your name and design, not Pagestone's.
+Use it for reports, SLA reports, invoices, documentation and any other document that starts as data.
+It prints whatever it can and warns you when something looks poor. It fails only on real problems,
+each with a code [explained in the docs](docs/reference/problems.md).
+
+How a report is made:
 
 <picture>
   <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-narrow-dark.svg">
   <source media="(max-width: 860px)" srcset="docs/images/flow-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="Scripts, applications and AI clients send data, text, a report schema and design tokens in one call; the engine lays out the report, a sandboxed Chromium prints it, and the PDF comes back.">
+  <img src="docs/images/flow-light.svg" alt="You send your content (data in JSON or CSV, text in Markdown or HTML, pictures in PNG, JPEG or SVG), a description of the report in JSON and, if you like, your design (design tokens for colours and layout, and one of the operator's templates, picked by name). On your server (container image or npm package; no telemetry, no download at run time; open source, MIT licence), Pagestone takes the call by REST, command line or MCP, lays out the pages, draws the charts and diagrams and prints a branded PDF.">
 </picture>
+
+Where each part of a page comes from: the content is the [blocks](docs/reference/blocks.md) of your report, and the look comes from your design.
+
+<picture>
+  <source media="(max-width: 860px) and (prefers-color-scheme: dark)" srcset="docs/images/page-narrow-dark.svg">
+  <source media="(max-width: 860px)" srcset="docs/images/page-narrow-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/page-dark.svg">
+  <img src="docs/images/page-light.svg" alt="A page of a PDF from Pagestone and where each part comes from. Your colours and layout, from the design tokens and the template you pick, are on every page, and your logo on a cover page. Text: from Markdown or HTML. Tables and pivots: from JSON or CSV data. Charts: line, bar, pie, gauge, heatmap from JSON or CSV data. Pictures: PNG, JPEG or SVG, sent in the report. Key figures: a value you send, with an optional target. Diagrams: drawn from Mermaid.">
+</picture>
+
+## Quick start
+
+Pagestone has no release yet, so build it from the repository; it needs Node.js 24.15 or later.
+From 0.1.0 on, `npm install --global pagestone` replaces the clone and build steps.
+
+```bash
+git clone https://github.com/eizedev/pagestone.git
+cd pagestone
+npm ci
+npm run build
+npm install --global "$(npm pack --silent)"
+pagestone install-browser
+pagestone render examples/report.json -o report.pdf
+```
+
+The [quick start](docs/getting-started/quick-start.md) prints the same report through the REST
+service and an MCP client. The [container image](docs/getting-started/container.md) runs Pagestone
+without Node.js.
 
 ## Status
 
@@ -29,8 +61,8 @@ Pagestone is in early development. Nothing is released yet; 0.1.0 is the first r
 
 ## Learn more
 
-- [Documentation](https://pagestone.dev)
-- [What Pagestone is and is not](PRODUCT.md)
+- [Documentation](https://pagestone.dev), and for AI agents [llms.txt](https://pagestone.dev/llms.txt)
+- [What Pagestone is and is not](PRODUCT.md), and how it works [in a chain](docs/concepts/chain.md) with other tools
 - [Versioning](docs/versioning.md) and [decision records](docs/decisions/index.md)
 - [Network requests](docs/network-requests.md): every connection Pagestone makes
 - [Contributing](CONTRIBUTING.md) and [security](SECURITY.md)

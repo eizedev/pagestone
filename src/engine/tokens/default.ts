@@ -38,16 +38,21 @@ export const defaultTokens = {
       warn: color("#d97706"),
       bad: color("#dc2626"),
     },
-    // the series of a chart, in order; a ninth series starts again at 1
+    // the series of a chart, in order: hues that stay apart for the common colour vision
+    // deficiencies and in lightness (test/engine/charts/palette.test.ts); a ninth series takes the
+    // colours again with a dashed line
     chart: {
       "1": { $value: "{color.accent}" },
-      "2": color("#93c5fd"),
+      "2": color("#facc15"),
       "3": color("#1e3a8a"),
-      "4": color("#9ca3af"),
-      "5": color("#4b5563"),
-      "6": color("#60a5fa"),
-      "7": color("#d1d5db"),
-      "8": color("#1d4ed8"),
+      "4": color("#a78bfa"),
+      "5": color("#ec4899"),
+      "6": color("#2dd4bf"),
+      "7": color("#115e59"),
+      "8": color("#fb923c"),
+      // a heatmap's values below 0, when they cross it; far from the accent for the common colour
+      // vision deficiencies (src/engine/charts/echarts/heatmap.ts)
+      negative: color("#ea580c"),
     },
   },
   font: {
@@ -56,8 +61,10 @@ export const defaultTokens = {
       mono: family("JetBrains Mono", "DejaVu Sans", "monospace"),
     },
     size: {
-      tiny: pt(6.5),
+      // the smallest text: captions, a KPI's label, the page's header and number
       small: pt(7.5),
+      // a chart's labels, axes and legend, drawn at the width of its column (charts/theme.ts)
+      chart: pt(7.5),
       code: pt(8),
       body: pt(9.5),
       h3: pt(10.5),
@@ -100,6 +107,11 @@ export const defaultTokens = {
       outside: mm(20),
     },
   },
+  // the frame a cover's logo keeps its proportions in
+  logo: {
+    width: mm(60),
+    height: mm(18),
+  },
 } satisfies TokenGroup;
 
 /**
@@ -118,6 +130,7 @@ export const contrastPairs: readonly { fore: string; back: string; use: Contrast
   { fore: "color.status.warn", back: "color.surface.page", use: "graphic" },
   { fore: "color.status.bad", back: "color.surface.page", use: "graphic" },
   { fore: "color.line.strong", back: "color.surface.page", use: "graphic" },
+  { fore: "color.chart.negative", back: "color.surface.page", use: "graphic" },
 ];
 
 /**
@@ -129,7 +142,7 @@ export const withoutContrastPair: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     ["1", "2", "3", "4", "5", "6", "7", "8"].map((n) => [
       `color.chart.${n}`,
-      "a chart series, named by its legend or label; a chart outlines a fill under 3:1 against the page in color.line.strong (src/engine/charts/theme.ts)",
+      "a chart series, named by its legend or label; a chart outlines a fill or a line under 3:1 against the page in color.line.strong (src/engine/charts/theme.ts)",
     ]),
   ),
 };

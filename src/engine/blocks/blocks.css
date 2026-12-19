@@ -24,21 +24,39 @@ h3.ps-heading {
   min-width: 25%;
   margin: 0 var(--ps-space-4) var(--ps-space-4) 0;
   padding: var(--ps-space-3) var(--ps-space-4);
-  border-left: var(--ps-border-width-strong) solid var(--ps-color-line-strong);
-  background: var(--ps-color-surface-subtle);
+  border: var(--ps-border-width) solid var(--ps-color-line-default);
+  border-radius: var(--ps-border-radius);
   break-inside: avoid;
 }
+/* the direction of the deviation as a triangle in the colour of the state: a graphic, which the
+   status colours have contrast enough for, unlike small text */
+.ps-kpi-arrow {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-inline-end: 0.3em;
+  border-inline: 0.36em solid transparent;
+  vertical-align: 0.05em;
+}
+.ps-kpi-arrow.ps-kpi-up {
+  border-bottom: 0.62em solid var(--ps-kpi-state);
+}
+.ps-kpi-arrow.ps-kpi-down {
+  border-top: 0.62em solid var(--ps-kpi-state);
+}
 .ps-kpi-met {
-  border-left-color: var(--ps-color-status-ok);
+  --ps-kpi-state: var(--ps-color-status-ok);
 }
 .ps-kpi-missed {
-  border-left-color: var(--ps-color-status-bad);
+  --ps-kpi-state: var(--ps-color-status-bad);
 }
-/* the mark stays on the line of the number it follows */
+/* the arrow and the mark stay on the line of the number; the deviation in the text colour */
 .ps-kpi-deviation {
+  margin-inline-end: 0.5em;
   white-space: nowrap;
+  color: var(--ps-color-text-default);
 }
-/* a check for a met target, a cross for a missed one, drawn in the target's text colour, so the
+/* a check for a met target, a cross for a missed one, drawn in the deviation's text colour, so the
    state reads without colour and needs no font */
 .ps-kpi-mark {
   display: inline-block;
@@ -74,7 +92,7 @@ h3.ps-heading {
   transform: rotate(-45deg);
 }
 .ps-kpi-label,
-.ps-kpi-target {
+.ps-kpi-status {
   font-size: var(--ps-font-size-small);
   color: var(--ps-color-text-muted);
 }
@@ -82,31 +100,47 @@ h3.ps-heading {
   font-size: var(--ps-font-size-kpi);
   font-weight: var(--ps-font-weight-bold);
   line-height: var(--ps-font-line-height-heading);
-  font-variant-numeric: tabular-nums;
 }
 
-/* a table prints in chunks of the same widths (table/table.ts); they read as one table */
-.ps-table {
+/*
+ * a table prints in chunks of the same widths (table/table.ts); they read as one table. A table in
+ * a text block's Markdown or HTML looks the same, and keeps the alignment of its columns (`align`)
+ */
+.ps-table,
+.ps-text table {
   margin-bottom: var(--ps-space-5);
 }
-.ps-table table {
+.ps-table table,
+.ps-text table {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
 }
 .ps-table th,
-.ps-table td {
+.ps-table td,
+.ps-text th,
+.ps-text td {
   padding: var(--ps-space-2) var(--ps-space-3);
   border-bottom: var(--ps-border-width) solid var(--ps-color-line-default);
-  text-align: left;
   vertical-align: top;
   overflow-wrap: anywhere;
 }
-.ps-table th {
+/* a text's table has no widths of its own columns (table/print.ts): they follow their content */
+.ps-text table {
+  table-layout: auto;
+}
+.ps-table th,
+.ps-table td,
+.ps-text th:not([align]) {
+  text-align: left;
+}
+.ps-table th,
+.ps-text th {
   font-weight: var(--ps-font-weight-bold);
   border-bottom-color: var(--ps-color-line-strong);
 }
-.ps-table tr {
+.ps-table tr,
+.ps-text tr {
   break-inside: avoid;
 }
 /*
@@ -121,8 +155,15 @@ h3.ps-heading {
 .ps-table table:last-child tbody tr:nth-last-child(-n + 2) {
   break-before: avoid;
 }
+/*
+ * tabular figures only where figures line up in a column of numbers. Elsewhere, such as in a
+ * header, a key-value value or a key figure, tabular widths would widen a hyphen and its digits,
+ * so that "2026-01" or "-1,234.5" prints spaced and breaks (#447, #466)
+ */
 .ps-table .ps-number {
   text-align: right;
+}
+.ps-table td.ps-number {
   font-variant-numeric: tabular-nums;
 }
 .ps-table-total td {
@@ -190,9 +231,6 @@ h3.ps-heading {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.ps-keyvalue dd {
-  font-variant-numeric: tabular-nums;
-}
 
 /* the lines of an invoice print as a table (lineitems/lineitems.ts), with their sums below */
 .ps-lineitems .ps-lineitems-net td,
@@ -215,6 +253,36 @@ h3.ps-heading {
   margin: 0 0 var(--ps-space-4);
 }
 
+/* columns too narrow for a block, one below the other at the full width (columns.ts) */
+.ps-columns-stacked {
+  row-gap: var(--ps-space-4);
+}
+
+/*
+ * A text block's Markdown or HTML. Its headings stay below a section's title, which has the size of
+ * h2, so a chapter's own headings never outrank it; its tables and code look like the blocks'.
+ */
+.ps-text :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--ps-font-weight-bold);
+  line-height: var(--ps-font-line-height-heading);
+  margin: var(--ps-space-5) 0 var(--ps-space-3);
+  break-after: avoid;
+}
+.ps-text :is(h1, h2) {
+  font-size: var(--ps-font-size-h3);
+}
+.ps-text :is(h3, h4, h5, h6) {
+  font-size: var(--ps-font-size-body);
+}
+.ps-text pre {
+  padding: var(--ps-space-3) var(--ps-space-4);
+  background: var(--ps-color-surface-subtle);
+  border-radius: var(--ps-border-radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  break-inside: avoid;
+}
+
 /* the next block starts on a new page */
 .ps-pagebreak {
   break-after: page;
@@ -222,8 +290,8 @@ h3.ps-heading {
 
 /*
  * A cover on a page of its own: the CSS page ps-cover, which a template may style with
- * `@page ps-cover`. The title stands at the top, the details at the foot of the page. At least a
- * page high, not exactly: a cover with more details than fit goes on over the next page.
+ * `@page ps-cover`. The logo and the title stand at the top, the details at the foot of the page.
+ * At least a page high, not exactly: a cover with more details than fit goes on over the next page.
  */
 .ps-cover {
   page: ps-cover;
@@ -234,6 +302,13 @@ h3.ps-heading {
   box-sizing: border-box;
   padding: var(--ps-space-6) 0;
   break-after: page;
+}
+/* the cover's logo above the title, in its proportions within the frame of the logo tokens */
+.ps-cover-logo {
+  display: block;
+  max-width: var(--ps-logo-width);
+  max-height: var(--ps-logo-height);
+  margin: 0 0 var(--ps-space-6);
 }
 .ps-cover-title {
   font-size: var(--ps-font-size-cover);

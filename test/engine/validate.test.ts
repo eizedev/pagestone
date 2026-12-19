@@ -13,6 +13,7 @@ import { brief, errors, report, tokens } from "./documents.ts";
 import { cssValue, tokensToCss } from "../../src/engine/tokens/css.ts";
 import { defaultTokens } from "../../src/engine/tokens/default.ts";
 import { resolveTokens, type TokenGroup } from "../../src/engine/tokens/dtcg.ts";
+import { cpuTime } from "./cpu-time.ts";
 
 suite("errors", () => {
   test("come all at once: three mistakes in three places are three errors", () => {
@@ -285,9 +286,9 @@ suite("design token limits", () => {
   test("a chain of aliases as long as the limit allows resolves in linear time", () => {
     const tree: Record<string, unknown> = { t0: { $type: "number", $value: 1 } };
     for (let i = 1; i < 190; i++) tree[`t${String(i)}`] = { $value: `{t${String(i - 1)}}` };
-    const started = performance.now();
-    assert.equal(validateTokens(tokens(tree)).valid, true);
-    assert.ok(performance.now() - started < 1000);
+    const { result, ms } = cpuTime(() => validateTokens(tokens(tree)));
+    assert.equal(result.valid, true);
+    assert.ok(ms < 1000);
   });
 
   test("groups nest at most LIMITS.tokenDepth levels", () => {

@@ -60,6 +60,22 @@ A diagram or a drawing is refused, and the render fails, if it holds:
 
 A reference to an element the drawing does not have draws nothing, and passes.
 
+## A chart's profile
+
+Pagestone builds the ECharts options itself, from the checked chart and the design tokens. The SVG
+ECharts returns then passes the chart's profile of the check, with an allowlist:
+shapes, text, gradients and clip paths, with each attribute checked for its form. A `style`
+attribute keeps only font declarations. Anything else is dropped, such as links, images, scripts,
+style elements, event handlers and foreign content. What stays keeps within the bounds and the
+drawing cost every SVG of a report keeps within. Every id in the SVG starts with an id the template
+gives, so two charts on one page never share one, and the same chart always gives the same SVG.
+
+The SVG is meant for the HTML of the print page, placed inline as a template places it. It is not a
+standalone SVG file.
+
+The print page is the other layer: it runs without JavaScript and loads nothing but `data:` URLs
+([network requests](../network-requests.md)). ECharts makes no request of its own.
+
 ## Bounds
 
 | Bound | Value | Why |
@@ -166,6 +182,7 @@ matters.
 An image carries only Inter, not the symbol font the report's text gets
 ([fonts](templates.md#fonts)). So a symbol in a diagram's or a drawing's text, such as `→`, `✓` or
 `≥`, and a Greek, Cyrillic or Hebrew letter, prints in a font of the machine. Where a symbol in a
-drawing must look the same everywhere, convert that text to paths. The symbol font, about 950 KB,
-is too large to embed in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is
-about embedding only the glyphs an image uses. A chart is no image: it takes the fonts of the page ([charts](charts.md#fonts)).
+drawing must look the same everywhere, convert that text to paths. The symbol font, about 950 KB, is
+too large to embed in every image; [#201](https://github.com/eizedev/pagestone/issues/201) is about
+embedding only the glyphs an image uses. A chart is not an image: it takes the fonts of the page
+([charts](charts.md#fonts)).

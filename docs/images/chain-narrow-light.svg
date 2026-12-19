@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="498" viewBox="0 0 360 498" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title>Pagestone in a chain: a document from someone else, such as a PDF, arrives; an AI client, or an OCR or extraction tool, reads it; a script or the AI client shapes the data into JSON, with its own data; Pagestone prints the PDF in your design, by REST or MCP.</title>
+<rect x="14" y="14" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="38" font-size="14" font-weight="600" fill="#1f2430">Arrives</text>
+<text x="26" y="58" font-size="12.5" fill="#5c6370">a document from</text>
+<text x="26" y="76" font-size="12.5" fill="#5c6370">someone else,</text>
+<text x="26" y="94" font-size="12.5" fill="#5c6370">such as a PDF</text>
+<path d="M180 114 V132" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 136 L174 126 L186 126 Z" fill="#5c6370"/>
+<rect x="14" y="138" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="162" font-size="14" font-weight="600" fill="#1f2430">Reads</text>
+<text x="26" y="182" font-size="12.5" fill="#5c6370">an AI client, or</text>
+<text x="26" y="200" font-size="12.5" fill="#5c6370">an OCR or</text>
+<text x="26" y="218" font-size="12.5" fill="#5c6370">extraction tool</text>
+<path d="M180 238 V256" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 260 L174 250 L186 250 Z" fill="#5c6370"/>
+<rect x="14" y="262" width="332" height="98" rx="10" fill="#ffffff" stroke="#c8ccd4" stroke-width="1.5"/>
+<text x="26" y="286" font-size="14" font-weight="600" fill="#1f2430">Shapes</text>
+<text x="26" y="306" font-size="12.5" fill="#5c6370">a script or the</text>
+<text x="26" y="324" font-size="12.5" fill="#5c6370">AI client: JSON,</text>
+<text x="26" y="342" font-size="12.5" fill="#5c6370">with its own data</text>
+<path d="M180 362 V380" fill="none" stroke="#5c6370" stroke-width="2" stroke-linecap="round"/>
+<path d="M180 384 L174 374 L186 374 Z" fill="#5c6370"/>
+<rect x="14" y="386" width="332" height="98" rx="12" fill="#ffffff" stroke="#4078f2" stroke-width="2"/>
+<text x="26" y="410" font-size="14" font-weight="600" fill="#1f2430">Prints</text>
+<text x="26" y="430" font-size="12.5" fill="#5c6370">Pagestone, by</text>
+<text x="26" y="448" font-size="12.5" fill="#5c6370">REST or MCP, in</text>
+<text x="26" y="466" font-size="12.5" fill="#5c6370">your design</text>
+</svg>

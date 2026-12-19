@@ -5,9 +5,9 @@ description: The Pagestone command line - render a request to a PDF or validate 
 
 # Command line
 
-The command `pagestone` prints a render request to a PDF, checks a request without printing, and
-installs the print browser.
-It is the way in for scripts and CI. This page lists its commands, options, exit codes and errors.
+The command `pagestone` prints a render request to a PDF, checks a request without printing,
+installs the print browser, and says what a code means.
+Use it from scripts and CI. This page lists its commands, options, exit codes and errors.
 
 It comes with the npm package `pagestone`. Printing needs Chromium, installed once with
 `pagestone install-browser` ([the print browser](#the-print-browser)). Validating does not.
@@ -16,8 +16,12 @@ It comes with the npm package `pagestone`. Printing needs Chromium, installed on
 
 ```bash
 pagestone render request.json --data services=services.csv --output report.pdf
-pagestone validate request.json
+pagestone validate request.json --data services=services.csv
+pagestone render request.json --fail-on warning --output report.pdf
 pagestone install-browser
+pagestone explain chart-labels-skipped
+pagestone token new --name reports --scope render
+pagestone mcp --output reports
 pagestone --help
 pagestone render --help
 ```
@@ -25,8 +29,11 @@ pagestone render --help
 | Command | What it does |
 | --- | --- |
 | `render [request]` | Prints the request to a PDF. |
-| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. It prints nothing and reads no data file. |
+| `validate [request]` | Checks the request against the [schemas](schemas.md) and lists every error. Then it reads the data sets and renders the blocks as `render` does, charts included, and stops at the first error, such as a column the data set does not have. It prints nothing, and leaves diagrams, which it does not draw or measure, and the template's own run to `render`. |
 | `install-browser` | Installs the print browser once, or checks it ([the print browser](#the-print-browser)). |
+| `explain <code>` | Prints what a code of an error or a warning means: its level, what happened, what to do, an example where one helps, and the docs page with more. `--json` writes one object of `code`, `level`, `meaning`, `action`, `example`, `docs` and `see`, the last two links. For a name that is no code, it fails with `code-unknown` and names the nearest codes. The [problems](problems.md) page lists the same entries. |
+| `token new` | Makes an API token for the REST server and prints it once, with its entry for the configuration ([tokens](tokens.md#making-a-token)). |
+| `mcp` | Serves the [MCP tools](mcp.md#over-stdio) on standard input and output, for an AI client that starts it, until the client closes standard input. |
 
 The request is a JSON file as the [request schema](schemas.md) describes. Without a file name, or
 with `-`, the command reads it from standard input. A request file must be a regular file, so a
@@ -39,12 +46,17 @@ a larger one is refused before it is read.
 | Option | Commands | What it does |
 | --- | --- | --- |
 | `-o`, `--output <file>` | `render` | Writes the PDF to this file. Without it, or with `-`, the PDF goes to standard output. |
-| `--data <name>=<file>` | `render` | Gives the content of the data set `<name>` as a file. Once per data set. |
-| `--root <folder>` | `render` | The folder every `--data` file must lie in. |
-| `--config <file>` | `render`, `validate` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
+| `-o`, `--output <folder>` | `mcp` | The folder each PDF goes into, as a new file. It must exist. Required. |
+| `--data <name>=<file>` | `render`, `validate` | Gives the content of the data set `<name>` as a file. Once per data set. |
+| `--root <folder>` | `render`, `validate` | The folder every `--data` file must lie in. |
+| `--fail-on <level>` | `render`, `validate` | `warning` fails on any warning, without a PDF; `critical` prints with warnings. It may only be stricter than the operator's `render.failOn` ([failing on warnings](problems.md#failing-on-warnings)). |
+| `--config <file>` | `render`, `validate`, `mcp` | The [configuration file](configuration.md) with the operator's settings. Without it, the file `PAGESTONE_CONFIG` names, if any. |
 | `--dry-run` | `install-browser` | Only lists the files, from where and to where; downloads nothing. |
 | `--check` | `install-browser` | Downloads nothing: starts the installed browser once. |
-| `--json` | all | Writes an error as one JSON object to standard error. |
+| `--name <name>` | `token new` | The token's name, unique among the tokens. Required. |
+| `--scope <scope>` | `token new` | A [scope](tokens.md#scopes) the token allows. Once per scope; at least one. |
+| `--expires <day>` | `token new` | The last day the token is valid, `YYYY-MM-DD`, in UTC. |
+| `--json` | all | Writes an error, or the warnings, as one JSON object to standard error; `token new` and `explain` write their output as one JSON object too. |
 | `-h`, `--help` | all | Shows the help of the command. |
 | `--version` | none | Shows the version, given without a command. |
 
@@ -113,13 +125,14 @@ for any other reason, such as a missing browser. A failed download exits with 4 
 
 ## Errors
 
-Errors go to standard error; standard output carries only the PDF. No error shows a stack trace.
-As text, an error names its code in parentheses, the place in the request where it knows one, and a
-hint:
+Errors go to standard error; standard output carries only the PDF, or for `mcp` the protocol. No
+error shows a stack trace. As text, an error names its code in parentheses, the place in the request
+where it knows one, and a hint:
 
 ```text
 pagestone: request.json is not a valid render request. (request-invalid)
   /report/sections/0/blocks: Is missing. (required) The blocks of the section, at most 1000.
+See https://pagestone.dev/reference/problems/#request-invalid
 ```
 
 With `--json`, the same error is one JSON object on one line:
@@ -136,7 +149,8 @@ With `--json`, the same error is one JSON object on one line:
       "message": "Is missing.",
       "hint": "The blocks of the section, at most 1000."
     }
-  ]
+  ],
+  "docs": "https://pagestone.dev/reference/problems/#request-invalid"
 }
 ```
 
@@ -149,35 +163,30 @@ With `--json`, the same error is one JSON object on one line:
 | `errors` | for `request-invalid`: every error validation found, as the [schemas page](schemas.md#errors) describes |
 | `budget` | for `report-too-large`: the setting, its limit and what was counted ([limits](../concepts/limits.md#a-report-over-its-budget)) |
 | `settings` | for `settings-invalid`: every wrong setting, each with its `source` (the variable, or the file and the key in it) and its `message`. As text, each is a line of its own |
+| `step` | for `job-timeout`: the step that was running when the time ran out ([the time limit](../concepts/index.md#the-time-limit-of-a-render)) |
 | `issues` | for `block-view`: every issue of a pivot's view: pivotkit's `code` and the issue's `path` in the request ([blocks](blocks.md#errors)). As text, each is a line of its own |
-| `docs` | for `launch`, `sandbox` and `unsafe`: the docs page that says what to do, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
+| `warnings` | for `render-warnings`: the warnings the render stopped on |
+| `docs` | the code's entry on the [problems](problems.md) page, or for `launch`, `sandbox` and `unsafe` the page of the fix, below the [branding](branding.md) setting `docsUrl`. As text, it is the last line, after `See`. Left out when docs links are off |
 
-The codes of the engine pass through unchanged: those of [validation](schemas.md#errors), the
-[data](../concepts/data.md#errors), the [blocks](blocks.md), the
-[templates](../concepts/templates.md), the [print engine](../concepts/printing.md) and the
-[print budget](../concepts/limits.md), and the
-[time limit of a render](../concepts/index.md#the-time-limit-of-a-render). The command line
-renders with the limits of the [configuration](configuration.md), the same settings the server
-reads. The REST API
-will answer with the same codes ([#31](https://github.com/eizedev/pagestone/issues/31)). The
-command line adds its own:
+The codes of the engine pass through unchanged, and the [REST API](rest-api.md#answers) answers
+with the same codes. The command line renders with the limits of the
+[configuration](configuration.md), the same settings the server reads. The
+[problems](problems.md) page lists every code, the command line's own among them, with its level,
+what happened and what to do; `pagestone explain <code>` prints the same.
 
-| Code | What went wrong |
-| --- | --- |
-| `usage` | an unknown command or option, a missing value, or a `--data` without a name or a file |
-| `branding-invalid` | a `PAGESTONE_BRANDING_` variable holds a value its [rules](branding.md#values) refuse; exit code 2 |
-| `settings-invalid` | a setting of the [configuration](configuration.md#checked-before-the-start) is wrong, or its file cannot be read; exit code 2 |
-| `request-syntax` | the request is not JSON in UTF-8 |
-| `request-invalid` | the request does not match the schemas; `errors` lists why |
-| `file-not-found` | a file does not exist |
-| `file-outside-root` | a data file lies outside the root folder, uses `..` or links outside |
-| `file-not-regular` | a file is a folder, a device or a named pipe |
-| `file-not-folder` | the root is not a folder |
-| `file-too-large` | a file, standard input or the data files together are over their limit |
-| `file-unreadable` | a file cannot be read: for lack of permission, a loop of symbolic links, or another file system error |
-| `file-unwritable` | the PDF cannot be written to the output file, or standard output closed first |
-| `browser-install` | the print browser cannot be downloaded or installed |
-| `internal` | an error the command line did not expect: a bug, to be reported; the hint ends with the support line |
+A render or a check that prints with warnings writes each to standard error, after the PDF is
+written, and exits with 0:
+
+```text
+pagestone: warning: The axis has no room for all 365 labels: one in every 4 prints. (chart-labels-skipped)
+  at /report/sections/0/blocks/1/category
+  Show fewer categories, such as weeks instead of days, or a table for this many.
+  See https://pagestone.dev/reference/problems/#chart-labels-skipped
+```
+
+With `--json`, the warnings are one line `{"warnings":[...]}`, each with the fields of an error's
+item. With `--fail-on warning`, or the operator's `render.failOn` set to `warning`, the same render
+fails with `render-warnings` and exit code 1, and writes no PDF.
 
 ## Exit codes
 
@@ -186,7 +195,7 @@ command line adds its own:
 | 0 | Done: the PDF is written, or the request is valid. |
 | 1 | The request or its data cannot be rendered as sent: it is not valid, or the engine refused it. |
 | 2 | Wrong usage: an unknown command or option, a missing value, or a wrong setting. |
-| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. |
+| 3 | A file cannot be read or written, or is refused: outside the root, too large, not a file. A logo file that is too large is refused with exit code 2, as the server refuses it. |
 | 4 | The print browser cannot be installed or does not start, or the PDF engine failed on its own. |
 | 5 | An unexpected error: a bug, to be reported. |
 

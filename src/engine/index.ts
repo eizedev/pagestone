@@ -6,6 +6,7 @@ export {
   BRANDING_LIMITS,
   BRANDING_VARIABLES,
   BrandingError,
+  BrandingFileError,
   brandingFromEnvironment,
   DEFAULT_BRANDING,
   docsLink,
@@ -14,6 +15,7 @@ export {
   type BrandingSetting,
   type BrandingSettings,
 } from "./branding.ts";
+export { brandingLogo, readBrandingLogo } from "./logo.ts";
 // text from outside the code, checked before it reaches a terminal or a PDF
 export { UNPRINTABLE } from "./util/printable.ts";
 // the default design tokens as CSS text, for code that draws without CSS (charts, SVG)
@@ -21,6 +23,11 @@ export { tokens } from "./tokens/generated/default.ts";
 // the JSON Schemas with an $id from a base URL, and the validation of what a caller sends
 export { buildSchemas, DEFAULT_SCHEMA_BASE } from "./schema/schemas.ts";
 export { validateReport, validateRequest, validateTokens } from "./schema/validate.ts";
+export { unreadableText, type Envelope } from "./schema/text-scan.ts";
+export { LIMITS as SCHEMA_LIMITS } from "./schema/limits.ts";
+export { parseRequest, type ParsedRequest } from "./schema/parse.ts";
+export type { ValidateOptions } from "./schema/data-checks.ts";
+export { namesSuffix } from "./problem-names.ts";
 export type { SchemaError } from "./schema/errors.ts";
 export type { Validation } from "./schema/validate.ts";
 export type {
@@ -39,6 +46,7 @@ export type {
   LineItem,
   LineItemsBlock,
   PagebreakBlock,
+  Picture,
   PivotBlock,
   Report,
   RenderRequest,
@@ -89,7 +97,12 @@ export {
 } from "./diagram/diagram-block.ts";
 export type { MermaidRenderer, RenderMermaidOptions } from "./diagram/renderer.ts";
 export { DIAGRAM_LIMITS, type DiagramLimits } from "./diagram/limits.ts";
-export { DiagramError, type DiagramErrorCode, type DiagramErrorDetails } from "./diagram/errors.ts";
+export {
+  DiagramDesignError,
+  DiagramError,
+  type DiagramErrorCode,
+  type DiagramErrorDetails,
+} from "./diagram/errors.ts";
 // data readers: JSON and CSV into a table, with limits and errors that hold no data values
 export { createCsvReader, csvReader, type CsvDelimiter, type CsvOptions } from "./data/csv.ts";
 export { createJsonReader, jsonReader, type JsonReader } from "./data/json.ts";
@@ -129,6 +142,7 @@ export { echartsRenderer, type ChartRenderOptions } from "./charts/echarts/rende
 export type {
   BarChart,
   Category,
+  CategoryAxis,
   ChartSpec,
   ChartType,
   GaugeChart,
@@ -137,30 +151,46 @@ export type {
   PieChart,
   Series,
   Slice,
+  ValueAxis,
 } from "./charts/spec.ts";
 export type { ChartDesign } from "./charts/theme.ts";
 export {
   CHART_LIMITS,
   CHART_SIZE_PT,
+  ChartDesignError,
   ChartError,
   type ChartErrorCode,
   type ChartLimits,
 } from "./charts/limits.ts";
 // a validated render request to a PDF, the path every interface takes, as one job in one time
 // limit, and what its errors tell
-export { renderPdf, type RenderOptions } from "./render.ts";
+export { checkRender, renderPdf, type CheckOptions, type RenderOptions } from "./render.ts";
+export {
+  failOnOf,
+  FAIL_ON,
+  RenderWarningsError,
+  type FailOn,
+  type RenderWarning,
+  type WarningCode,
+} from "./warnings.ts";
 // the operator's settings for every interface: their table, their sources and their check
 export {
   renderOptionsOf,
+  validateOptionsOf,
   SETTINGS,
   settingsWith,
-  UNBOUNDED,
-  VARIABLE_PREFIX,
-  variableOf,
+  type DocsSettings,
+  type IntegerSetting,
+  type LogSettings,
+  type ServerSettings,
   type Setting,
   type Settings,
   type SettingValues,
 } from "./settings/settings.ts";
+export { UNBOUNDED, VARIABLE_PREFIXES, variableOf } from "./settings/define.ts";
+export type { ConcurrencySettings } from "./settings/concurrency.ts";
+export type { JobSettings } from "./settings/jobs.ts";
+export type { WebhookSettings } from "./settings/webhooks.ts";
 export {
   resolveSettings,
   settingsFromEnvironment,
@@ -170,9 +200,43 @@ export {
   type SettingsProblem,
 } from "./settings/check.ts";
 export { CONFIG_BYTES, CONFIG_VARIABLE, readSettings, settingsFromFile } from "./settings/load.ts";
+// static API tokens (#34): how one is made and hashed, its scopes, and the check of an entry
+export {
+  expiresProblem,
+  hashBytes,
+  isExpired,
+  nameProblem,
+  newToken,
+  SCOPES,
+  TOKEN_NAME_LENGTH,
+  tokenHash,
+  type Scope,
+  type TokenEntry,
+} from "./auth/tokens.ts";
+// OpenID Connect issuers (#35): what an entry of auth.issuers holds, and its check
+export { ISSUER_LIMITS, type IssuerEntry } from "./auth/issuers.ts";
+// the version every interface reports, and the versions of the libraries the package carries
+export { bundledVersions, packageVersion, type BundledVersions } from "./version.ts";
+// HTML with every value escaped, for the pages the server writes itself
+export { markup, type Html } from "./html/html.ts";
 export { describeError, type BudgetProblem, type EngineProblem } from "./errors.ts";
+// every code with its level, meaning and what to do: the reference page, explain and the links
+export {
+  CODE_AREAS,
+  CODES,
+  codeDocs,
+  codeEntry,
+  nearestCodes,
+  sitePage,
+  withCodeDocs,
+  type Code,
+  type CodeArea,
+  type CodeEntry,
+  type CodeLevel,
+} from "./codes/index.ts";
 export {
   JOB_LIMITS,
+  JOB_STEPS,
   JobTimeoutError,
   runJob,
   type Job,

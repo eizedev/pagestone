@@ -9,7 +9,7 @@ Release summary for the maintainer: every change people notice, with a picture w
 
 Before the merge:
 
-- [ ] For 0.1.0: the [one-time setup](https://github.com/eizedev/pagestone/blob/main/RELEASING.md#one-time-setup) is done, `NPM_RELEASE_ENABLED` included
+- [ ] For 0.1.0: the [one-time setup](https://github.com/eizedev/pagestone/blob/main/RELEASING.md#one-time-setup) is done, `NPM_RELEASE_ENABLED` and `IMAGE_RELEASE_ENABLED` included
 - [ ] 1. Docs walked through with the packed package; what did not run is fixed
 - [ ] 1. Docs reviewed by someone who did not write them
 - [ ] 2. `CHANGELOG.md`: `[Unreleased]` moved under `## [<version>] - <date>`; every **Breaking** entry links its section on the upgrading page
@@ -23,4 +23,5 @@ After the merge:
 
 - [ ] 3. Tag `v<version>` on the merge commit pushed; one run of "Release"
 - [ ] 4. Staged tarball downloaded, its integrity equal to the run's summary, then approved on npm
+- [ ] Container image approved in the environment `ghcr`; `cosign verify` passes; its scan listed in code scanning; for 0.1.0, the package made public
 - [ ] 5. GitHub release published; README on npm and the docs site looked at

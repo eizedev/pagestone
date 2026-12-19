@@ -1,0 +1,61 @@
+# Sign-in with a real Authentik: test/authentik/authentik.check.ts against the Authentik of
+# test/authentik/compose.yaml. It proves that the server reads Authentik's own access tokens, which
+# the tests with a local issuer cannot. It runs for a pull request that changes the sign-in, every
+# week for a new Authentik, and by hand. Not a required check: Authentik's start takes minutes and
+# depends on its images. Read its result before you merge a change to the sign-in.
+name: Authentik
+
+on:
+  pull_request:
+    paths:
+      - "src/server/auth/**"
+      - "src/engine/auth/**"
+      - "src/server/start.ts"
+      - "src/server/routes.ts"
+      - "src/server/readiness.ts"
+      - "test/authentik/**"
+      - ".github/workflows/authentik.yml"
+      - "package-lock.json"
+  schedule:
+    # Mondays, after the image's weekly rebuild
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authentik-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  authentik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Secrets for this run only
+        # random values for a throwaway Authentik, masked in the log
+        run: |
+          for name in PG_PASS AUTHENTIK_SECRET_KEY AUTHENTIK_BOOTSTRAP_TOKEN AUTHENTIK_BOOTSTRAP_PASSWORD; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - name: Start Authentik
+        run: docker compose --file test/authentik/compose.yaml up --detach --wait postgresql server worker
+      - name: Sign in with Authentik's tokens
+        run: node --import ./test/blocking-stdout.ts --test --test-timeout=900000 --test-force-exit test/authentik/authentik.check.ts
+      - name: Authentik's log
+        if: failure()
+        run: docker compose --file test/authentik/compose.yaml logs --no-color --tail 300
+      - name: Stop Authentik
+        if: always()
+        run: docker compose --file test/authentik/compose.yaml down --volumes

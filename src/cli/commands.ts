@@ -1,16 +1,25 @@
-// The two commands: `validate` checks a request against the schemas, `render` prints it. Both read
-// the request the same way, from a file or standard input, bounded before it is parsed.
+// The two commands: `validate` checks a request as a render reads it, `render` prints it. Both read
+// the request the same way, from a file or standard input, bounded before it is parsed, and its
+// data sets from files under one root.
 import { dirname, resolve } from "node:path";
 import {
+  BLOCK_LIMITS,
+  checkRender,
   createChromiumEngine,
   DATA_LIMITS,
+  failOnOf,
   renderPdf,
   REQUEST_DATA_LIMITS,
-  validateRequest,
+  parseRequest,
+  readBrandingLogo,
   renderOptionsOf,
+  validateOptionsOf,
   type Branding,
-  type Settings,
+  type FailOn,
+  type Picture,
   type RenderRequest,
+  type RenderWarning,
+  type Settings,
 } from "../engine/index.ts";
 import {
   openRoot,
@@ -35,50 +44,59 @@ export interface Io {
 /** "Standard input" for "-", else the path as it was given: how messages name the request. */
 const shownAs = (request: string) => (request === "-" ? "Standard input" : request);
 
-/** The request, parsed as JSON and checked against the schemas. */
-async function readRequest(request: string, io: Io, limit: number): Promise<RenderRequest> {
+/** The request, parsed as JSON and checked against the schemas, as the settings say. */
+async function readRequest(request: string, io: Io, settings: Settings): Promise<RenderRequest> {
+  const limit = settings.requestBytes;
   const bytes =
     request === "-"
       ? await readLimited(io.stdin, limit, shownAs(request))
       : await readGivenFile(request, limit);
-  let document: unknown;
-  try {
-    document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    // the parser's message quotes the text near the error, which may be data: it is not shown
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-syntax",
-      message: `${shownAs(request)} is not JSON in UTF-8.`,
-      hint: "Check the file with a JSON tool, such as jq.",
-    });
-  }
-  const checked = validateRequest(document);
-  if (!checked.valid) {
-    throw new CliError(EXIT_CODES.input, {
-      code: "request-invalid",
-      message: `${shownAs(request)} is not a valid render request.`,
-      errors: checked.errors,
-    });
-  }
-  return checked.value;
+  const parsed = parseRequest(bytes, validateOptionsOf(settings));
+  if ("request" in parsed) return parsed.request;
+  throw new CliError(
+    EXIT_CODES.input,
+    parsed.code === "request-syntax"
+      ? {
+          code: parsed.code,
+          message: `${shownAs(request)} is not JSON in UTF-8.`,
+          hint: "Check the file with a JSON tool, such as jq.",
+        }
+      : {
+          code: parsed.code,
+          message: `${shownAs(request)} is not a valid render request.`,
+          errors: parsed.errors,
+        },
+  );
 }
 
-/** Checks the request, and says so when it is valid. */
-export async function validate(request: string, io: Io, settings: Settings): Promise<ExitCode> {
-  await readRequest(request, io, settings.requestBytes);
-  io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
-  return EXIT_CODES.ok;
-}
-
-export interface RenderFlags {
-  readonly output: string | undefined;
+/**
+ * Where the data sets of a request come from, and what is done with its warnings: `validate` and
+ * `render` take both.
+ */
+export interface DataFlags {
   readonly root: string | undefined;
   /** `<name>=<file>` for each data set whose content is a file. */
   readonly data: readonly string[] | undefined;
+  /** --fail-on: stricter than the operator's render.failOn, never looser. */
+  readonly failOn: FailOn | undefined;
+  /** Says the report's warnings, once there are any. */
+  readonly onWarnings: (warnings: readonly RenderWarning[]) => void;
+}
+
+/** The options of a render or a check by the operator's settings and the command's flags. */
+function optionsOf(settings: Settings, flags: DataFlags) {
+  return {
+    ...renderOptionsOf(settings),
+    failOn: failOnOf(settings.render.failOn, flags.failOn),
+  };
+}
+
+export interface RenderFlags extends DataFlags {
+  readonly output: string | undefined;
 }
 
 /** The data set name and the file of each --data, each name once. */
-function dataFiles(flags: RenderFlags): Map<string, string> {
+function dataFiles(flags: DataFlags): Map<string, string> {
   const files = new Map<string, string>();
   const hint = `Write --data <name>=<file>, once per data set. Run "${COMMAND} render --help" for the usage.`;
   for (const given of flags.data ?? []) {
@@ -115,11 +133,42 @@ async function readData(files: Map<string, string>, root: Root): Promise<Map<str
 }
 
 /** The root folder: the one given, else the request file's folder, else the current folder. */
-function rootOf(request: string, flags: RenderFlags): Promise<Root> {
+function rootOf(request: string, flags: DataFlags): Promise<Root> {
   return openRoot(flags.root ?? (request === "-" ? "." : dirname(resolve(request))));
 }
 
-/** Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s producer. */
+/**
+ * Checks the request against the schemas, then reads its data sets and renders its blocks as
+ * `render` does, without printing, and says so when it is valid, after its warnings.
+ */
+export async function validate(
+  request: string,
+  flags: DataFlags,
+  io: Io,
+  { branding, settings }: { branding: Branding; settings: Settings },
+): Promise<ExitCode> {
+  const files = dataFiles(flags);
+  const parsed = await readRequest(request, io, settings);
+  const contents = await readData(files, await rootOf(request, flags));
+  const options = { ...optionsOf(settings, flags), contents, branding };
+  const warnings = await checkRender(parsed, options);
+  if (warnings.length > 0) flags.onWarnings(warnings);
+  io.stdout.write(`${shownAs(request)} is a valid render request.\n`);
+  return EXIT_CODES.ok;
+}
+
+/**
+ * The operator's logo from the file the branding setting `logo` names, read as the server reads it
+ * and checked against the image limits the renders use; none without one.
+ */
+export function readLogo(branding: Branding, settings: Settings): Promise<Picture | undefined> {
+  return readBrandingLogo(branding, { ...BLOCK_LIMITS, ...settings.blockLimits });
+}
+
+/**
+ * Prints the request and writes the PDF, only once it is finished and checked, with `branding`'s
+ * producer and logo, then says its warnings.
+ */
 export async function render(
   request: string,
   flags: RenderFlags,
@@ -134,22 +183,30 @@ export async function render(
     );
   }
   const files = dataFiles(flags);
-  const parsed = await readRequest(request, io, settings.requestBytes);
+  // the operator's file first: a wrong one stops every render, whatever the request
+  const logo = await readLogo(branding, settings);
+  const parsed = await readRequest(request, io, settings);
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
-  const engine = createChromiumEngine();
+  const engine = createChromiumEngine({ startTimeoutMs: settings.browserStartMs });
   let pdf: Uint8Array;
+  let warnings: readonly RenderWarning[] = [];
   try {
     pdf = await renderPdf(parsed, {
-      ...renderOptionsOf(settings),
+      ...optionsOf(settings, flags),
+      onWarnings: (found) => {
+        warnings = found;
+      },
       engine,
       mermaid: engine,
       contents,
       branding,
+      ...(logo === undefined ? {} : { logo }),
     });
   } finally {
     await engine.close();
   }
   await (output === undefined ? writeStream(io.stdout, pdf) : writeOutput(output, pdf));
+  if (warnings.length > 0) flags.onWarnings(warnings);
   return EXIT_CODES.ok;
 }

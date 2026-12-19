@@ -5,6 +5,7 @@
 import type { ComposeOption } from "echarts/core";
 import type {
   BarSeriesOption,
+  CustomSeriesOption,
   GaugeSeriesOption,
   HeatmapSeriesOption,
   LineSeriesOption,
@@ -17,13 +18,16 @@ import type {
   VisualMapComponentOption,
 } from "echarts/components";
 import { textWidth } from "../../fonts/metrics.ts";
+import type { Warn } from "../../warnings.ts";
 import type { ChartFormats } from "../formats.ts";
 import type { ChartTheme } from "../theme.ts";
+import { distinctLabels, fitLabel, lineHeight, type AxisLabels } from "./labels.ts";
 
 /** An ECharts option with the parts Pagestone registers. */
 export type EChartsOption = ComposeOption<
   | LineSeriesOption
   | BarSeriesOption
+  | CustomSeriesOption
   | PieSeriesOption
   | GaugeSeriesOption
   | HeatmapSeriesOption
@@ -33,18 +37,41 @@ export type EChartsOption = ComposeOption<
   | VisualMapComponentOption
 >;
 
-/** What every option builder needs: the theme, the formats and the size in CSS pixels. */
+/**
+ * What every option builder needs: the theme, the formats, the size in CSS pixels, and what takes
+ * a warning at a part of the chart, such as `/categories`.
+ */
 export interface Context {
   readonly theme: ChartTheme;
   readonly formats: ChartFormats;
   readonly width: number;
   readonly height: number;
+  readonly warn: Warn;
 }
 
 /** A value as the number format shows it; ECharts hands values over as numbers or lists of them. */
 export function valueText(ctx: Context, value: unknown): string {
   const number: unknown = Array.isArray(value) ? (value as unknown[]).at(-1) : value;
   return typeof number === "number" ? ctx.formats.number(number) : "";
+}
+
+/** The dash a chart prints in its middle when it has no values to draw. */
+const NOTHING = "\u2013";
+
+/**
+ * `option` of a chart with no values, such as a line over a data set with no rows: its frame, and
+ * a dash in the middle, so the empty chart does not read as a chart that failed to draw.
+ */
+export function withNothing(ctx: Context, option: EChartsOption): EChartsOption {
+  const { theme } = ctx;
+  const titles = option.title === undefined ? [] : [option.title].flat();
+  const dash = {
+    text: NOTHING,
+    left: "center",
+    top: "middle",
+    textStyle: { color: theme.muted, fontFamily: theme.fontFamily, fontSize: theme.size.value },
+  };
+  return { ...option, title: [...titles, dash] };
 }
 
 /** The room above the plot: the title's line and a gap, or a gap alone. */
@@ -83,7 +110,13 @@ export function base(ctx: Context, title: string | undefined): EChartsOption {
   };
 }
 
-/** A legend below the plot, one line per row of series; names too long for a third are shortened. */
+/** The series names as the legend prints them: one line in a third of the width, all distinct. */
+export function legendNames(ctx: Context, names: readonly string[]): readonly string[] {
+  const shown = names.map((name) => fitLabel(name, ctx.width / 3, ctx.theme.size.label, 1));
+  return distinctLabels(names, shown, "/series", ctx.warn);
+}
+
+/** A legend below the plot, one line per row of series, of the names legendNames fitted. */
 export function legend(ctx: Context): LegendComponentOption {
   const { theme } = ctx;
   return {
@@ -96,22 +129,24 @@ export function legend(ctx: Context): LegendComponentOption {
     itemHeight: theme.size.label,
     icon: "rect",
     borderColor: theme.line,
-    textStyle: {
-      color: theme.text,
-      fontSize: theme.size.label,
-      width: ctx.width / 3,
-      overflow: "truncate",
-    },
+    textStyle: { color: theme.text, fontSize: theme.size.label },
   };
 }
 
-/** How many lines the legend of `names` takes, laid out as ECharts lays out a plain legend. */
-export function legendRows(ctx: Context, names: readonly string[]): number {
+/**
+ * How many lines the legend of `names` takes, laid out as ECharts lays out a plain legend, each
+ * name at most `widest` wide: a third of the chart's width, as legendNames fits a series' name.
+ */
+export function legendRows(
+  ctx: Context,
+  names: readonly string[],
+  widest: number = ctx.width / 3,
+): number {
   const { size, gap } = ctx.theme;
   let rows = 0;
   let line = Infinity;
   for (const name of names) {
-    const text = Math.min(textWidth(name, size.label, "regular"), ctx.width / 3);
+    const text = Math.min(textWidth(name, size.label, "regular"), widest);
     const item = size.label + gap.small + text;
     if (line + gap.medium + item > ctx.width) [rows, line] = [rows + 1, item];
     else line += gap.medium + item;
@@ -120,37 +155,64 @@ export function legendRows(ctx: Context, names: readonly string[]): number {
 }
 
 /** The room below the plot for a legend of `rows` lines. */
-function legendRoom(ctx: Context, rows: number): number {
+export function legendRoom(ctx: Context, rows: number): number {
   const { size, gap } = ctx.theme;
   return rows === 0 ? gap.medium : rows * (size.label + gap.medium) + gap.medium;
 }
 
-const axisText = (ctx: Context) => ({
-  color: ctx.theme.muted,
-  fontSize: ctx.theme.size.label,
-  width: ctx.width / 4,
-  overflow: "truncate" as const,
-  hideOverlap: true,
-});
+/** The gap between an axis and its labels, ECharts' default, set here so the room counts it. */
+export const LABEL_MARGIN = 8;
 
-/** An axis of categories; ECharts leaves out labels that would overlap. */
-export function categoryAxis(ctx: Context, labels: readonly string[]) {
+/**
+ * An axis of categories with its labels as axisLabels fitted them, at their interval, so ECharts
+ * neither shortens nor leaves out any.
+ */
+export function categoryAxis(ctx: Context, { labels, interval }: AxisLabels) {
   const { theme } = ctx;
   return {
     type: "category" as const,
     data: [...labels],
     axisLine: { lineStyle: { color: theme.lineStrong, width: theme.stroke.thin } },
     axisTick: { show: false },
-    axisLabel: axisText(ctx),
+    axisLabel: {
+      color: theme.muted,
+      fontSize: theme.size.label,
+      margin: LABEL_MARGIN,
+      interval,
+      // the first label always prints, and on an axis of every label the last too: their place
+      // is kept free by axisLabels, so ECharts must not drop them as touching
+      showMinLabel: true,
+      ...(interval === 0 ? { showMaxLabel: true } : {}),
+    },
   };
 }
 
+/** The lowest and the highest value a chart shows. */
+export interface Extent {
+  readonly min: number;
+  readonly max: number;
+}
+
 /**
- * An axis of values, with grid lines and the number format. It starts at zero, unless `fit`: then
- * it spans the values, so a line of values close together, such as availability between 99.7 and
- * 100 %, shows how they change.
+ * The step ECharts' axis takes for `rough`: 1, 2, 3, 5 or 10 times a power of ten, chosen as its
+ * nice numbers are ("Nice Numbers for Graph Labels", Graphics Gems). ECharts also rounds the step
+ * to its decimals; the labels, rounded by the format, do not show that last digit.
  */
-export function valueAxis(ctx: Context, fit = false) {
+export function niceStep(rough: number): number {
+  let power = 10 ** Math.floor(Math.log10(rough));
+  // log10 rounds up just below a power of ten, as ECharts' quantityExponent corrects
+  if (rough / power >= 10) power *= 10;
+  const f = rough / power;
+  return power * (f < 1.5 ? 1 : f < 2.5 ? 2 : f < 4 ? 3 : f < 7 ? 5 : 10);
+}
+
+/**
+ * An axis of values, with grid lines and the axis number format, which shows exactly `digits`
+ * fraction digits on every label. It starts at zero, unless `fit`: then it spans the values, so a
+ * line of values close together, such as availability between 99.7 and 100 %, shows how they change.
+ * `labels`, where given, are the values that get a label (endLabels), in place of every step.
+ */
+export function valueAxis(ctx: Context, fit: boolean, digits: number, labels?: number[]) {
   const { theme } = ctx;
   return {
     type: "value" as const,
@@ -158,21 +220,41 @@ export function valueAxis(ctx: Context, fit = false) {
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { lineStyle: { color: theme.line, width: theme.stroke.thin } },
-    axisLabel: { ...axisText(ctx), formatter: (value: number) => ctx.formats.number(value) },
+    axisLabel: {
+      color: theme.muted,
+      fontSize: theme.size.label,
+      margin: LABEL_MARGIN,
+      hideOverlap: true,
+      ...(labels === undefined ? {} : { customValues: labels }),
+      formatter: ctx.formats.axis(digits),
+    },
   };
 }
 
-/** The plot's place inside the chart; the axis labels count into it. */
+/**
+ * The plot's height, about: the chart's, less the title, the legend of `rows` lines and a line of
+ * axis labels below it.
+ */
+export function plotHeight(ctx: Context, title: string | undefined, rows: number): number {
+  const below = lineHeight(ctx.theme.size.label) + LABEL_MARGIN;
+  return ctx.height - top(ctx, title) - legendRoom(ctx, rows) - below;
+}
+
+/**
+ * The plot's place inside the chart; the axis labels count into it, and `titles`, the room of axis
+ * titles above and below it.
+ */
 export function grid(
   ctx: Context,
   title: string | undefined,
   legendRows: number,
+  titles = { above: 0, below: 0 },
 ): GridComponentOption {
   return {
     left: 0,
     right: ctx.theme.gap.medium,
-    top: top(ctx, title),
-    bottom: legendRoom(ctx, legendRows),
+    top: top(ctx, title) + titles.above,
+    bottom: legendRoom(ctx, legendRows) + titles.below,
     outerBoundsMode: "same",
     outerBoundsContain: "axisLabel",
   };

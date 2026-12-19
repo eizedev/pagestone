@@ -4,17 +4,21 @@
 // template and prints it in the engine it is given, which checks the finished PDF. All of it runs
 // as one job within one time limit (job.ts). The report's print budget (budget.ts) holds over all
 // of it: the blocks count against it before the engine is touched, and the engine prints no more
-// than its pages.
+// than its pages. What prints but looks poor is a warning (warnings.ts): the blocks collect them,
+// and the render stops on them before it prints when its level says so.
 import { checkBlockLimits, type BlockLimits } from "./blocks/limits.ts";
 import { DEFAULT_BRANDING, type Branding } from "./branding.ts";
+import { withCodeDocs } from "./codes/index.ts";
 import { printBudget, type PrintBudget } from "./budget.ts";
 import { readDataSets } from "./data/sets.ts";
 import type { MermaidRenderer } from "./diagram/renderer.ts";
-import { JOB_LIMITS, runJob } from "./job.ts";
+import { JOB_LIMITS, runJob, type Job } from "./job.ts";
 import { resolveLocale } from "./locale/resolve.ts";
+import { withNames } from "./problem-names.ts";
 import type { PdfEngine } from "./pdf/pdf-engine.ts";
-import type { RenderRequest } from "./schema/types.ts";
-import { renderDocument } from "./templates/document.ts";
+import type { Picture, RenderRequest } from "./schema/types.ts";
+import { checkDocument, renderDocument } from "./templates/document.ts";
+import { failOnOf, stopOnWarnings, type FailOn, type RenderWarning } from "./warnings.ts";
 
 export interface RenderOptions {
   /** The engine that prints, such as createChromiumEngine(). The caller starts and closes it. */
@@ -43,9 +47,89 @@ export interface RenderOptions {
   readonly blockLimits?: Partial<BlockLimits>;
   /**
    * The operator's branding, from resolveBranding, in place of DEFAULT_BRANDING. The PDF names
-   * its pdfProducer in its metadata.
+   * its pdfProducer in its metadata. Its `logo` setting is a path, which the engine does not read:
+   * the interface reads the file and gives it as `logo`.
    */
   readonly branding?: Branding;
+  /**
+   * The operator's logo, from brandingLogo (logo.ts): a cover that sends no logo of its own
+   * shows it.
+   */
+  readonly logo?: Picture;
+  /**
+   * Stops the render when it aborts, as its time limit does, and the render rejects with the
+   * signal's reason: a REST job its caller cancels (#32).
+   */
+  readonly signal?: AbortSignal;
+  /**
+   * The level the render fails from, as the operator's setting render.failOn and a command's
+   * option make it: `warning` stops it on any warning, before it prints. The request's own
+   * `failOn` can only make it stricter (failOnOf). Default `critical`.
+   */
+  readonly failOn?: FailOn;
+  /**
+   * Whether a problem names the columns and the data set it is about, as the operator's setting
+   * render.namesInProblems makes it (problem-names.ts). Default false: both can be customer data.
+   */
+  readonly namesInProblems?: boolean;
+  /**
+   * Gets the report's warnings once its blocks have rendered, before it prints: an empty list
+   * when there are none. Not called when the render stops on them.
+   */
+  readonly onWarnings?: (warnings: readonly RenderWarning[]) => void;
+}
+
+/** What a check of a request takes: a render's options, without what prints. Its branding sets the docs links. */
+export type CheckOptions = Omit<RenderOptions, "engine" | "mermaid" | "onWarnings">;
+
+/** The request's warnings as its blocks render, and the check of them against its level. */
+function warningsOf(request: RenderRequest, options: CheckOptions) {
+  const warnings: RenderWarning[] = [];
+  const failOn = failOnOf(options.failOn ?? "critical", request.failOn);
+  const branding = options.branding ?? DEFAULT_BRANDING;
+  return {
+    warn: (warning: RenderWarning) => warnings.push(warning),
+    /** The warnings with their docs links, or a RenderWarningsError when the render fails on them. */
+    settle: (): readonly RenderWarning[] => {
+      const linked = warnings.map((warning) => withCodeDocs(warning, branding));
+      stopOnWarnings(failOn, linked);
+      return linked;
+    },
+  };
+}
+
+/** `work`, whose error names its columns and data set when the options say so (problem-names.ts). */
+async function naming<T>(request: RenderRequest, options: CheckOptions, work: () => Promise<T>) {
+  try {
+    return await work();
+  } catch (error) {
+    if (options.namesInProblems === true) withNames(error, request);
+    throw error;
+  }
+}
+
+/** The block context of a request: its locale, its data sets read within the job, its limits. */
+async function contextOf(
+  request: RenderRequest,
+  options: CheckOptions,
+  job: Job,
+  warn: (warning: RenderWarning) => void,
+) {
+  // the operator's locale settings are not a server setting yet (#237)
+  const locale = resolveLocale(request.locale);
+  const data = await job.step("data", () =>
+    readDataSets(request.data, {
+      timeZone: locale.timeZone,
+      ...(options.contents === undefined ? {} : { contents: options.contents }),
+    }),
+  );
+  return {
+    locale,
+    data: (name: string) => data.get(name),
+    limits: checkBlockLimits(options.blockLimits),
+    warn,
+    ...(options.logo === undefined ? {} : { logo: options.logo }),
+  };
 }
 
 /**
@@ -63,35 +147,54 @@ export async function renderPdf(
 ): Promise<Uint8Array> {
   const timeoutMs = options.timeoutMs ?? JOB_LIMITS.timeoutMs;
   const budget = printBudget(options.budget);
-  const blockLimits = checkBlockLimits(options.blockLimits);
-  return runJob(
-    async (job) => {
-      const date = new Date();
-      // the operator's locale settings are not a server setting yet (#237)
-      const locale = resolveLocale(request.locale);
-      const data = await job.step("data", () =>
-        readDataSets(request.data, {
-          timeZone: locale.timeZone,
-          ...(options.contents === undefined ? {} : { contents: options.contents }),
-        }),
-      );
-      const context = {
-        locale,
-        data: (name: string) => data.get(name),
-        limits: blockLimits,
-      };
-      const html = await renderDocument(request, context, {
-        job,
-        budget,
-        mermaid: options.mermaid,
-      });
-      const title = request.report.title;
-      return job.step("print", (signal) => {
-        const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
-        const print = { date, signal, maxPages: budget.pages, producer };
-        return options.engine.print(html, title === undefined ? print : { ...print, title });
-      });
-    },
-    { timeoutMs },
-  );
+  // a wrong limit fails before any data is read
+  checkBlockLimits(options.blockLimits);
+  const work = () =>
+    runJob(
+      async (job) => {
+        const date = new Date();
+        const warnings = warningsOf(request, options);
+        const context = await contextOf(request, options, job, warnings.warn);
+        const html = await renderDocument(request, context, {
+          job,
+          budget,
+          mermaid: options.mermaid,
+        });
+        options.onWarnings?.(warnings.settle());
+        const title = request.report.title;
+        return job.step("print", (signal) => {
+          const producer = (options.branding ?? DEFAULT_BRANDING).pdfProducer;
+          const print = { date, signal, maxPages: budget.pages, producer };
+          return options.engine.print(html, title === undefined ? print : { ...print, title });
+        });
+      },
+      { timeoutMs, signal: options.signal },
+    );
+  return naming(request, options, work);
+}
+
+/**
+ * Checks a request that passed validation as renderPdf would render it, and prints nothing: it
+ * reads the data sets and renders the blocks, charts included, within the same time limit
+ * (checkDocument says what it leaves to the render). Gives the report's warnings. Throws what
+ * renderPdf throws for those steps, a RenderWarningsError among them.
+ */
+export async function checkRender(
+  request: RenderRequest,
+  options: CheckOptions,
+): Promise<readonly RenderWarning[]> {
+  const budget = printBudget(options.budget);
+  // a wrong limit fails before any data is read
+  checkBlockLimits(options.blockLimits);
+  const work = () =>
+    runJob(
+      async (job) => {
+        const warnings = warningsOf(request, options);
+        const context = await contextOf(request, options, job, warnings.warn);
+        await checkDocument(request, context, { job, budget });
+        return warnings.settle();
+      },
+      { timeoutMs: options.timeoutMs ?? JOB_LIMITS.timeoutMs, signal: options.signal },
+    );
+  return naming(request, options, work);
 }

@@ -74,7 +74,8 @@ deviation from it, and marks whether the target is met.
 }
 ```
 
-This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a check, as met.
+This prints `99.95%` under "Uptime", and below it a green triangle pointing up, "+0.05%" with a
+check, as met, and "Target 99.90%".
 
 | Field | Required | What it is |
 | --- | --- | --- |
@@ -88,15 +89,18 @@ This prints `99.95%` under "Uptime", and below it "Target 99.90% +0.05%" with a 
 - The deviation is the value minus the target, computed exactly and shown in the value's format with
   its sign: `+0.05%`, never `+0.04999999%`. Only a deviation of exactly zero has no sign. A small
   one keeps its sign even where it rounds to zero, such as `-0.00%`.
-- A met target is marked twice: by a check after the deviation and by a bar in the colour
-  `status.ok` of the design. A missed one gets a cross and a bar in `status.bad`. The check and the
-  cross are drawn in the target's text colour and need no font, so they read in black and white and
-  for readers who cannot tell the colours apart. They are drawings, not text: a screen reader or a
-  copy of the PDF's text does not carry them. The status colours are for graphics, not for text, so
-  the deviation stays in the text colour.
-- The deviation's sign gives the direction only: with `better: lower`, a plus is a miss, which the
-  cross shows. A `label` that says which way is better, such as `Target (at most)`, still helps the
-  reader.
+- A met target is marked by a check after the deviation and, unless the deviation is exactly zero,
+  by the triangle before it, in the colour `status.ok` of the design. A missed one gets a cross
+  and a triangle in `status.bad`.
+  The triangle points up for a value above the target and down for one below it; an exact zero
+  has none. The check and the cross are drawn in the deviation's text colour and need no font, so
+  they read in black and white and for readers who cannot tell the colours apart. They are
+  drawings, not text: a screen reader or a copy of the PDF's text does not carry them. The status
+  colours are for graphics, not for text, so the deviation stays in the text colour.
+- The block has a thin border in `line.default` and no fill.
+- The deviation's sign and the triangle give the direction only. With `better: lower`, a plus and
+  a triangle pointing up are a miss: the cross and the red colour say so. A `label` that says which
+  way is better, such as `Target (at most)`, still helps the reader.
 - Key figures next to each other in a section stand side by side while the page has room.
 
 ## Table
@@ -176,7 +180,9 @@ the request does not have fails validation with `block-data-missing` at the bloc
 
 The total row adds up the rows the table shows, after `limit`. The values are added as exact
 decimals, so 0.1 and 0.2 add up to 0.3. Each column in `total.columns` must be shown and hold only
-numbers or empty values. The sum shows in the column's number format. If every column is added up,
+numbers or empty values. A CSV column, or numbers written as JSON strings, hold text until the data
+set's `types` give the type `number`; then an empty cell is left out. A total over text fails with
+the first row shown that holds text, numbered as in the data set. The sum shows in the column's number format. If every column is added up,
 the row has no room for its label.
 
 ### Long tables
@@ -194,13 +200,13 @@ chunk starts in the middle of a page, the heading shows there again, with at lea
 | 100,000 | about 2,280 | about 8 seconds | about 4.5 GB |
 
 Measured with five short columns on a laptop, with the limits below raised; your server's numbers
-differ. A report prints at most 20,000 cells and 100 pages by default, over all its tables, pivots
-and text blocks together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That
-is the report's print budget, and the [limits](../concepts/limits.md) page says where its defaults
-come from. In the container measurement there, a table of five columns reaches the page limit before
-the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32 MiB. A table
-over a limit fails as a whole: Pagestone never prints part of the rows as if they were all. Set
-`limit` to show the first rows only.
+differ. A report prints at most 20,000 cells and 100 pages by default, over all its blocks
+together. Its text blocks hold at most 20,000 text elements and 2 MiB of HTML. That is the report's
+print budget, and the [limits](../concepts/limits.md) page says which blocks count and where its
+defaults come from. In the container measurement there, a table of five columns reaches the page
+limit before the cell limit. A table also prints at most 20,000 rows, and its HTML may be at most 32
+MiB. A table over a limit fails as a whole: Pagestone never prints part of the rows as if they were
+all. Set `limit` to show the first rows only.
 
 ## Pivot
 
@@ -286,12 +292,12 @@ that release can change what a pivot prints, and the changelog names it. The rul
   columns of values for the items on its columns, such as 12 months. Its row labels and its
   subtotal and grand total columns do not count. The template
   [`report-landscape`](templates.md#report-landscape) prints up to 18.
-- What fits on one line, measured on an A4 page in the default design with four row labels, one
-  value and totals: every number up to 8 columns, 13 on landscape. With more columns the totals break over two lines
-  first, as they are the longest numbers. Five-digit values break from 10 columns, 16 on
-  landscape; four-digit values from 12, 19 on landscape. A column header such as `2026-01` breaks
-  at its hyphen from 8 columns, 13 on landscape. Put a field with many values on the rows, or turn
-  the page.
+- Each column is as wide as its text prints, and the columns of one value, such as its months,
+  are equally wide. What fits on one line was measured on an A4 page in the default design, with
+  four row labels, one value and totals. Four-digit values fit up to 11 columns, all 18 on
+  landscape; five-digit values up to 9, 15 on landscape. A column header such as `2026-01` fits
+  up to 7 columns, 12 on landscape; with more, it breaks at its hyphen. Put a field with many
+  values on the rows, or turn the page.
 - A pivot prints at most 20,000 rows, its subtotals and totals included, as many as a table, and at
   most 20,000 cells, headers included. pivotkit counts the cells while it computes the pivot and
   before it builds the table, so a pivot that cannot print stops early
@@ -327,8 +333,10 @@ Pagestone checks the file before it places it:
 - Its first bytes must be those of the type in `mediaType`. A file of another type is refused, so a
   page cannot pass as a picture. Pagestone reads only the file's header: a file broken after it
   prints as a broken picture, without an error.
-- It may be at most 10 MiB and 25 million pixels. Pagestone reads the size from the file's header,
-  before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
+- It may be at most 10 MiB and 25 million pixels, unless the operator or the template sets other
+  limits (`limits.block.imageBytes` and `limits.block.imagePixels`). A picture over about 24 MiB
+  also needs a larger `limits.block.outputBytes`, as the block's HTML holds it as base64.
+  Pagestone reads the size from the file's header, before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
   compress it, and never fetches a picture from an address.
 
@@ -365,7 +373,8 @@ names the reason. Its bytes and its drawing cost count against the report's
 What drawing programs add beside the drawing is removed first: the XML declaration, comments, a
 DOCTYPE that only names the SVG DTD and the `metadata` block. So are Inkscape's own elements and
 attributes, such as its editor settings and path effects. A CDATA section becomes the text it
-holds. The drawing may be at most 2 MiB. Without a `viewBox`, it takes its size from
+holds. The drawing may be at most 2 MiB, unless the operator or the template sets another limit
+(`limits.block.svgBytes`). Without a `viewBox`, it takes its size from
 its `width` and `height`.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
@@ -416,14 +425,19 @@ data set of the [table](#table):
 prints a bar for each service, with its number of incidents on it. The
 [charts page](../concepts/charts.md#fields) lists the fields of each chart type.
 
-Each row of the data set is one category, one slice or one cell, in the order of the data. The
-chart adds nothing up; a [pivot](#pivot) does. A field the chart type needs and lacks, or a field of
-another chart type, fails with `block-value` at that field. So does text in a column of values: an
-empty value is a gap.
+Each row of the data set is one category, one slice or one cell, in the order of the data. The chart
+adds nothing up; a [pivot](#pivot) does. A line, a bar or a heatmap over a data set with no rows
+prints its empty plot with a dash (–) in the middle, with the warning `chart-data-empty`. A pie and a gauge over one fail the render, as
+they have nothing to show: a pie with `chart-shape`, a gauge with `block-value`. A field the chart
+type needs and lacks fails validation with `required` at that field, and a field of another chart
+type with `not`. Text in a column of values fails the render with `block-value` and names its row;
+an empty value is a gap. A CSV column, or numbers written as JSON strings, need the type `number` in
+the data set's [`types`](../concepts/data.md#types).
 
-A chart is drawn at 480 by 270 points, the text width of an A4 page, and scales down to the room
-it has, in a column too. A report draws at most 20 charts, as its
-[print budget](../concepts/limits.md#the-print-budget) says.
+A chart is drawn at the width of its room, at 16:9: the text width of the page, 482 points on A4,
+or the width of its [column](layout-blocks.md#columns). A pie or a gauge in a column is higher.
+A chart is never scaled down, so its text prints at the size of the design's `font.size.chart`
+in a column too. A report draws at most 20 charts, as its [print budget](../concepts/limits.md#the-print-budget) says.
 
 ## Address
 
@@ -533,30 +547,25 @@ prints like a [long table](#long-tables), its sums after the last line. Its cell
 
 A block that passed the schema can still fail when it is rendered. The error names the field of the
 block as a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), such as `/columns/1/column`. It
-never repeats a value or a column name from the data, since both can be customer data.
+never repeats a value from the data, and by default no column name and no data set name, since all
+of them can be customer data. The operator's setting `render.namesInProblems` adds the names
+([names in problems](problems.md#names-in-problems)).
 
-| Code | What it means |
-| --- | --- |
-| `block-data-missing` | the block names a data set the request does not have; validation of a request finds it first |
-| `block-column-missing` | the block names a column the data set does not have, or a total names a column the table does not show |
-| `block-value` | a value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist, or a tax rate above 100. Also a line items block with a taxed line but without the words for its tax |
-| `block-image` | an image is not the type it declares, or a drawing holds what a report does not take |
-| `block-format` | a format cannot be used, such as `currency` without a known currency code, or a pair with both a number and a date format |
-| `block-too-large` | the block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's |
-| `block-view` | a pivot's view has an issue pivotkit counts as an error |
-| `block-column-case` | a pivot's data set has column names that differ only in case, which a pivot reads as one |
+Its code starts with `block-`; the [problems](problems.md#blocks-charts-text-and-diagrams) page
+lists each with what it means and what to do.
 
 A block can also take the whole report over its print budget. The report then fails with
 `report-too-large` at that block's path ([limits](../concepts/limits.md#a-report-over-its-budget)).
 
 A `block-view` error names the first issue's place in the request, such as
 `/report/sections/0/blocks/2/view/filters/0`. It lists every issue with pivotkit's code and its
-place in the request in `issues`, without pivotkit's message, which names columns of the data. The
+place in the request in `issues`, without pivotkit's message, which names columns of the data;
+with `render.namesInProblems`, the message names the fields the issues are about. The
 [command line](cli.md#errors) prints each issue on a line of its own. pivotkit's
 [issue codes](https://pivotkit.eize.dev/concepts/views/#issues-for-developers) say what each means.
 
 A text block fails with the codes on the [text page](../concepts/text.md#limits). A diagram fails
-with the codes on the [diagrams page](../concepts/diagrams.md#errors). A chart over a limit of its
+with the codes on the [diagrams page](../concepts/diagrams.md#limits). A chart over a limit of its
 own fails with the codes on the [charts page](../concepts/charts.md#limits).
 
 ## Blocks in a template

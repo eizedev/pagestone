@@ -13,21 +13,26 @@ import {
   eachBlock,
   inBlock,
   renderBlockInTurns,
+  warnedAt,
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
+import { renderPagebreak } from "../blocks/page.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
+import { diagramTheme, type DiagramTheme } from "../diagram/theme.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
 import { budgetCounter, printBudget, type BudgetCounter, type PrintBudget } from "../budget.ts";
-import { fontStylesheet, symbolStylesheet } from "../fonts/embed.ts";
+import { fontNeeds, fontStylesheet, symbolStylesheet, type FontNeeds } from "../fonts/embed.ts";
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { untimedJob, type Job } from "../job.ts";
 import type { DiagramBlock, Report, TokenDocument } from "../schema/types.ts";
 import { tokensToCss } from "../tokens/css.ts";
+import { smallTextWarnings } from "../tokens/small-text.ts";
+import { warning } from "../warnings.ts";
 import { builtinTemplates, DEFAULT_TEMPLATE } from "./builtin.ts";
 import { findTemplate, type Catalogue, type Template, type TemplateField } from "./catalogue.ts";
 import { runTemplate, templateError } from "./host.ts";
 import { TEMPLATE_LIMITS, type TemplateLimits } from "./limits.ts";
-import { pageRoom } from "./page-room.ts";
+import { blockRoom, pageRoom } from "./page-room.ts";
 
 /** What a document is made of: the parts of a render request that passed validation. */
 export interface DocumentInput {
@@ -61,18 +66,39 @@ let defaultCss: string | undefined;
 
 /**
  * The CSS a template places first: the fonts, the default and the request's design, the blocks.
- * The symbol font comes along only when `text`, what the document prints, or the template's own
- * `files` need it.
+ * The symbol font comes along only when the document `needs` it.
  */
-function stylesheet(
-  tokens: TokenDocument | undefined,
-  text: string,
-  files: Readonly<Record<string, string>>,
-): string {
+function stylesheet(tokens: TokenDocument | undefined, needs: FontNeeds): string {
   defaultCss ??= readFileSync(new URL("../tokens/generated/default.css", import.meta.url), "utf8");
   const design = tokens === undefined ? "" : tokensToCss(tokens.tokens);
-  const symbols = symbolStylesheet(text, Object.values(files));
+  const symbols = symbolStylesheet(needs);
   return [fontStylesheet(), symbols, defaultCss, design, blockStylesheet()].join("\n");
+}
+
+/**
+ * What the document needs of the fonts: what it prints, `title` and `sections`, and the template's
+ * own files. Warns when it prints characters no bundled font has; the warning gives how many, never
+ * which, since a warning holds nothing of the data (warnings.ts), and no path, since the
+ * characters may also come from the template.
+ */
+function fontsOf(
+  title: string | undefined,
+  sections: readonly Section[],
+  template: Template,
+  context: BlockContext,
+): FontNeeds {
+  const needs = fontNeeds(printedText(title, sections), Object.values(template.files));
+  if (needs.missing > 0) {
+    const count = needs.missing;
+    const characters = count === 1 ? "a character" : `${String(count)} different characters`;
+    context.warn?.(
+      warning(
+        "text-glyph-missing",
+        `The report or its template prints ${characters} that no bundled font has.`,
+      ),
+    );
+  }
+  return needs;
 }
 
 const bytes = (text: string) => Buffer.byteLength(text, "utf8");
@@ -92,21 +118,32 @@ const printedText = (title: string | undefined, sections: readonly Section[]) =>
 /** The next turn of the event loop, where timers, such as the job's deadline, and other work run. */
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 
+/** A diagram block with its place in the report. */
+interface PlacedDiagram {
+  readonly block: DiagramBlock;
+  readonly place: string;
+}
+
+/** The diagram blocks of the report, in order. */
+function diagramsOf(report: Report): PlacedDiagram[] {
+  const diagrams: PlacedDiagram[] = [];
+  eachBlock(report, (block, place) => {
+    if (block.type === "diagram") diagrams.push({ block, place });
+  });
+  return diagrams;
+}
+
 /**
- * The image of each diagram block of the report, drawn one after the other, so a report takes one
+ * The image of each diagram block, drawn one after the other in `theme`, so a report takes one
  * page of the browser at a time, each counting its SVG's bytes in `budget`. Throws a DiagramError
  * or a ReportTooLargeError with the block's place.
  */
 async function drawDiagrams(
-  report: Report,
+  diagrams: readonly PlacedDiagram[],
   mermaid: MermaidRenderer | undefined,
-  budget: BudgetCounter,
+  { budget, theme }: { budget: BudgetCounter; theme: DiagramTheme | undefined },
   signal: AbortSignal,
 ): Promise<Map<DiagramBlock, string>> {
-  const diagrams: { block: DiagramBlock; place: string }[] = [];
-  eachBlock(report, (block, place) => {
-    if (block.type === "diagram") diagrams.push({ block, place });
-  });
   const drawn = new Map<DiagramBlock, string>();
   if (diagrams.length === 0) return drawn;
   if (mermaid === undefined) throw new TypeError("A report with a diagram needs a renderer.");
@@ -114,7 +151,8 @@ async function drawDiagrams(
     // a block a caller in code placed twice is drawn and checked once, so its bytes count once;
     // it still counts twice as a diagram (countReport)
     if (drawn.has(block)) continue;
-    drawn.set(block, await renderDiagramBlock(mermaid, block, { path: place, signal, budget }));
+    const options = { path: place, signal, budget, theme };
+    drawn.set(block, await renderDiagramBlock(mermaid, block, options));
   }
   return drawn;
 }
@@ -153,6 +191,25 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   };
 }
 
+/** Whether a section prints anything: a section without a title or a block does not. */
+const prints = (section: Report["sections"][number]) =>
+  section.title !== undefined || section.blocks.length > 0;
+
+/**
+ * Whether the section at `index` ends with a page break that the report's `newPagePerSection` asks
+ * for: a page break block at its end, so the next section's title starts the page in any template.
+ * Only a section that prints, with one that prints after it, needs one; and a section that ends
+ * with a page break or a cover, which stands on its own page, has one already: a second would
+ * print an empty page.
+ */
+function breaksAfter(report: Report, index: number): boolean {
+  const section = report.sections[index];
+  if (report.newPagePerSection !== true || section === undefined || !prints(section)) return false;
+  if (!report.sections.slice(index + 1).some(prints)) return false;
+  const last = section.blocks.at(-1)?.type;
+  return last !== "pagebreak" && last !== "cover";
+}
+
 /**
  * The blocks of the report as HTML, section by section, each counting what it prints; countReport
  * has counted what each places as a whole. A block renders on the main thread and cannot be
@@ -169,13 +226,74 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
   for (const [index, { title, blocks }] of report.sections.entries()) {
     const html: string[] = [];
     for (const [at, block] of blocks.entries()) {
-      html.push(
-        await inBlock(blockPlace(index, at), () => renderBlockInTurns(block, context, turn)),
-      );
+      const place = blockPlace(index, at);
+      // a warning names its place in the request, as a caller's error does (errors.ts)
+      const placed = warnedAt(context, `/report${place}`);
+      html.push(await inBlock(place, () => renderBlockInTurns(block, placed, turn)));
     }
+    if (breaksAfter(report, index)) html.push(renderPagebreak().text);
     sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
   }
   return sections;
+}
+
+/**
+ * The template the input names, and every block rendered in `context`, for a template that places
+ * them, after the warnings of the request's design (tokens/small-text.ts). `draw` false leaves each
+ * diagram empty instead of drawing it in the browser: a check that prints nothing. Throws what
+ * renderDocument throws for the template and the blocks.
+ */
+async function sectionsOf(
+  input: DocumentInput,
+  context: BlockContext,
+  options: DocumentOptions,
+  draw: boolean,
+): Promise<{ template: Template; sections: Section[]; job: Job }> {
+  const template = findTemplate(
+    options.catalogue ?? builtinTemplates(),
+    input.template ?? DEFAULT_TEMPLATE,
+  );
+  const job = options.job ?? untimedJob();
+  for (const small of smallTextWarnings(input.tokens)) context.warn?.(small);
+  const page = template.page && pageRoom(input.tokens, template.page);
+  const budget = budgetCounter(printBudget(options.budget), page);
+  // the blocks render only for a template that places them
+  if (!Object.hasOwn(template.fields, "sections")) return { template, sections: [], job };
+  // the template's page may hold more than the defaults; a limit the operator set wins
+  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
+  // what each block places is counted first, so a report with too many diagrams draws none
+  countReport(input.report, budget, context);
+  const diagrams = diagramsOf(input.report);
+  // the design is checked for the diagrams also in a check, which draws none
+  const theme = diagrams.length === 0 ? undefined : diagramTheme(input.tokens?.tokens);
+  const drawn = draw
+    ? await job.step("diagrams", (signal) =>
+        drawDiagrams(diagrams, options.mermaid, { budget, theme }, signal),
+      )
+    : undefined;
+  const diagram = (block: DiagramBlock) => (drawn === undefined ? "" : drawn.get(block));
+  const charts = chartPlacement(input.tokens);
+  const room = blockRoom(input.tokens, template.page ?? "portrait");
+  const sections = await job.step("blocks", (signal) =>
+    renderSections(input.report, { ...context, limits, budget, diagram, charts, room }, signal),
+  );
+  return { template, sections, job };
+}
+
+/**
+ * Checks a report as renderDocument renders it, and prints nothing: the template it names, the
+ * blocks with their data, charts drawn as SVG and the print budget. A diagram is not drawn, so its
+ * Mermaid source and its size are left to the render, as is the template's own run, and so is a
+ * diagram's text in the warning about characters no bundled font has. Throws what
+ * renderDocument throws for those checks.
+ */
+export async function checkDocument(
+  input: DocumentInput,
+  context: BlockContext,
+  options: DocumentOptions = {},
+): Promise<void> {
+  const { template, sections } = await sectionsOf(input, context, options, false);
+  fontsOf(input.report.title, sections, template, context);
 }
 
 /**
@@ -193,35 +311,12 @@ export async function renderDocument(
   options: DocumentOptions = {},
 ): Promise<string> {
   const templateLimits: TemplateLimits = { ...TEMPLATE_LIMITS, ...options.limits };
-  const template = findTemplate(
-    options.catalogue ?? builtinTemplates(),
-    input.template ?? DEFAULT_TEMPLATE,
-  );
-  const job = options.job ?? untimedJob();
-  const page = template.page && pageRoom(input.tokens, template.page);
-  const budget = budgetCounter(printBudget(options.budget), page);
-  // the blocks render only for a template that places them
-  const placesBlocks = Object.hasOwn(template.fields, "sections");
-  // the template's page may hold more than the defaults; a limit the operator set wins
-  const limits = { ...template.blockLimits, ...checkBlockLimits(context.limits) };
-  let sections: Section[] = [];
-  if (placesBlocks) {
-    // what each block places is counted first, so a report with too many diagrams draws none
-    countReport(input.report, budget);
-    const drawn = await job.step("diagrams", (signal) =>
-      drawDiagrams(input.report, options.mermaid, budget, signal),
-    );
-    const diagram = (block: DiagramBlock) => drawn.get(block);
-    const charts = chartPlacement(input.tokens);
-    sections = await job.step("blocks", (signal) =>
-      renderSections(input.report, { ...context, limits, budget, diagram, charts }, signal),
-    );
-  }
+  const { template, sections, job } = await sectionsOf(input, context, options, true);
   const offered: Record<TemplateField, unknown> = {
     title: input.report.title,
     lang: context.locale.language,
     sections,
-    stylesheet: stylesheet(input.tokens, printedText(input.report.title, sections), template.files),
+    stylesheet: stylesheet(input.tokens, fontsOf(input.report.title, sections, template, context)),
   };
   const data = contractData(template.fields, offered);
   // a template places the fragments it gets: when they alone are past the cap, no worker starts

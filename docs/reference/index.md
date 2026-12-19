@@ -1,6 +1,6 @@
 ---
 title: Reference
-description: The reference for the schemas, the REST API, the command line, the MCP tools and the settings of Pagestone, added as each part is built.
+description: The reference for the schemas, the blocks, the templates, the command line, the REST API, the MCP tools, the log and the settings of Pagestone.
 ---
 
 # Reference
@@ -14,15 +14,21 @@ This section holds the exact details of each interface:
 - the [formats](formats.md) of numbers and dates, and how exact numbers stay exact
 - the [templates](templates.md) Pagestone brings, with an example request for each
 - the [command line](cli.md) `pagestone`: its commands, options, errors and exit codes
+- the [problems](problems.md): every code of an error or a warning, with its level, what happened
+  and what to do, and how a render fails on its warnings
+- the [REST API](rest-api.md) under `/v1`: its routes, bodies, answers and OpenAPI document
+- the [MCP tools](mcp.md) for AI clients, over stdio and over HTTP: the tools, their results and
+  errors, the link to the PDF and the start page
+- the [tokens](tokens.md) that sign callers in to the REST server: scopes, entries, answers and
+  rotation
+- the [webhooks](webhooks.md) a job sends when it is done: asking for one, verifying it, retries
+  and what a webhook may reach
+- [operations and logs](operations.md): the REST server's log, its settings and fields, and how
+  to find a request's lines
 - the [configuration](configuration.md): the operator's settings in a file or in `PAGESTONE_`
   environment variables, each with its default and the values it allows
 - the [branding](branding.md) settings: the name, links and texts an operator replaces, with their
   `PAGESTONE_BRANDING_` environment variables
 
-These come with the pull requests that build them:
-
-- the REST API under `/v1`, with its OpenAPI document
-- the MCP tools
-
-Until then, [versioning](../versioning.md) says what counts as the public interface, and the
+[Versioning](../versioning.md) says what counts as the public interface, and the
 [decision records](../decisions/index.md) hold the decisions behind it.

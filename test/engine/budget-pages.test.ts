@@ -9,7 +9,6 @@ import { context, over, report, table } from "./budget-helpers.ts";
 import {
   builtinTemplates,
   createCatalogue,
-  createChromiumEngine,
   renderDocument,
   renderPdf,
   validateRequest,
@@ -18,6 +17,7 @@ import {
   type Table,
   type TokenDocument,
 } from "../../src/engine/index.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 const ROWS = 300;
 const TABLE: Block = { type: "table", data: "services", limit: ROWS };
@@ -134,7 +134,7 @@ const tight = {
 suite("the estimate against the pages Chromium lays out", () => {
   let engine: ChromiumEngine;
   before(() => {
-    engine = createChromiumEngine();
+    engine = testEngine();
   });
   after(async () => {
     await engine.close();

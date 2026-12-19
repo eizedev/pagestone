@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { releaseTsc, VENDORED } from "../../scripts/build.ts";
+import { CARRIED, releaseTsc, VENDORED } from "../../scripts/build.ts";
 import { packProblems } from "../../scripts/stage-package.ts";
+import { VENDORED_ECHARTS } from "../../src/engine/charts/echarts/library.ts";
+import { plainNames } from "../../src/engine/charts/echarts/plain-names.ts";
 import { VENDORED_MERMAID } from "../../src/engine/pdf/chromium/mermaid-page.ts";
 
 const root = new URL("../../", import.meta.url);
-/** The files of dependencies the package carries, which every package must hold. */
-const CARRIED = VENDORED.map(({ to }) => to);
 const manifest = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as {
   version: string;
   private?: boolean;
@@ -27,7 +27,6 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
         "README.md",
         "package.json",
         "dist/engine/index.js",
-        "dist/engine/index.d.ts",
         "dist/engine/tokens/generated/default.css",
         "dist/engine/templates/builtin/report.liquid",
         ...CARRIED,
@@ -42,7 +41,7 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
   );
 });
 
-test("packProblems names sources, tests and anything else outside dist/", () => {
+test("packProblems names sources, type declarations and anything else outside the built files", () => {
   assert.deepEqual(
     packProblems(
       [
@@ -50,6 +49,7 @@ test("packProblems names sources, tests and anything else outside dist/", () => 
         "dist/engine/index.js",
         "src/engine/index.ts",
         "dist/engine/x.ts",
+        "dist/engine/index.d.ts",
         ".env",
         ...CARRIED,
       ],
@@ -58,6 +58,7 @@ test("packProblems names sources, tests and anything else outside dist/", () => 
     [
       "src/engine/index.ts does not belong in the package",
       "dist/engine/x.ts does not belong in the package",
+      "dist/engine/index.d.ts does not belong in the package",
       ".env does not belong in the package",
     ],
   );
@@ -90,16 +91,35 @@ test("packProblems fails a package without a built module", () => {
   ]);
 });
 
-test("the package carries Mermaid's browser build with its licences, where the engine reads it", () => {
+test("the package carries Mermaid's and ECharts' builds with their licences, where the engine reads them", () => {
   const packed = ["package.json", "dist/engine/index.js"];
   assert.deepEqual(
     packProblems(packed, []),
-    CARRIED.map((path) => `${path} is missing: the build copies it from node_modules/`),
+    CARRIED.map((path) => `${path} is missing: the build makes it from node_modules/`),
   );
-  assert.ok(CARRIED.some((path) => path.endsWith("/LICENSE")));
-  // the engine's module sits in dist/ as in src/, so its address names the copy the build makes
-  const engineReads = fileURLToPath(VENDORED_MERMAID).replace(fileURLToPath(root), "");
-  assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
+  // each with its licence, and its manifest, which names its version for the started line and SBOMs
+  for (const library of ["mermaid", "echarts"]) {
+    assert.ok(CARRIED.includes(`dist/vendor/${library}/LICENSE`), library);
+    assert.ok(CARRIED.includes(`dist/vendor/${library}/package.json`), library);
+  }
+  // ECharts' build holds code of d3 and zrender: their licences travel with it, d3's where ECharts' LICENSE points
+  for (const licence of ["licenses/LICENSE-d3", "zrender-LICENSE"]) {
+    assert.ok(CARRIED.includes(`dist/vendor/echarts/${licence}`), licence);
+  }
+  // the engine's modules sit in dist/ as in src/, so their addresses name the copies the build makes
+  for (const carried of [VENDORED_MERMAID, VENDORED_ECHARTS]) {
+    const engineReads = fileURLToPath(carried).replace(fileURLToPath(root), "");
+    assert.ok(CARRIED.includes(engineReads.replace(/^src\//, "dist/")), engineReads);
+  }
+});
+
+test("the package's copy of ECharts' build keys its LRU caches with plain names", () => {
+  const echarts = VENDORED.find(({ to }) => to.endsWith("/echarts.esm.min.mjs"));
+  assert.equal(echarts?.patch, plainNames);
+  const source = readFileSync(new URL(`node_modules/${echarts.from}`, root), "utf8");
+  const copy = echarts.patch(source);
+  assert.ok(!copy.includes("this._map={}"));
+  assert.equal(copy.split("this._map=Object.create(null)").length - 1, 2);
 });
 
 test("the release build leaves out the design tokens' source, which only scripts/tokens.ts reads", () => {
@@ -118,11 +138,13 @@ test("package.json is unreleased and private, or released with its command and c
     return;
   }
   assert.notEqual(manifest.private, true, `version ${manifest.version} must not be private`);
-  // the command `pagestone` is public interface (docs/versioning.md): a release ships it
-  assert.ok(
-    manifest.bin?.pagestone,
-    `version ${manifest.version} has the command pagestone in bin`,
-  );
+  // the commands are public interface (docs/versioning.md): a release ships them
+  for (const command of ["pagestone", "pagestone-server"]) {
+    assert.ok(
+      manifest.bin?.[command],
+      `version ${manifest.version} has the command ${command} in bin`,
+    );
+  }
   const changelog = readFileSync(new URL("CHANGELOG.md", root), "utf8");
   const heading = new RegExp(
     `^## \\[${manifest.version.replaceAll(".", "\\.")}\\] - \\d{4}-\\d{2}-\\d{2}$`,

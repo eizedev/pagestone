@@ -3,7 +3,9 @@
 // Chromium may not contact anyone on its own either: docs/network-requests.md lists these switches.
 import { chromium, type Browser, type BrowserContext, type LaunchOptions } from "playwright-core";
 import { PdfEngineError } from "../pdf-engine.ts";
-import { createBrowserFolder, removeFolder, removeLeftFolders } from "./browser-folders.ts";
+import { removeFolder, removeLeftFolders } from "../../util/process-folders.ts";
+import { createBrowserFolder } from "./browser-folders.ts";
+import { BROWSER_START_TIMEOUT_MS } from "./start-limit.ts";
 
 /**
  * The switches that turn off Chromium's own background services. Playwright passes most of them
@@ -60,34 +62,32 @@ const SANDBOX_OFF = [
 ] as const;
 
 /**
- * How long Chromium may take to start, in milliseconds. A start takes a few hundred milliseconds;
- * Playwright's own default of 180 s would keep the engine's close() waiting that long for a browser
- * that hangs, after the job that wanted it ended at its time limit.
- * @internal exported for its tests
- */
-export const LAUNCH_TIMEOUT_MS = 30_000;
-
-/**
  * How the engine starts Chromium: Playwright's headless shell, with its sandbox on. Playwright's
  * signal handlers stay on: without them, a SIGTERM would end Node.js without closing Chromium, and
  * its process and profile would stay behind. A service that drains jobs on shutdown (#33) decides
  * this again.
  */
-function launchOptions(): LaunchOptions {
+function launchOptions(timeoutMs: number): LaunchOptions {
   return {
-    timeout: LAUNCH_TIMEOUT_MS,
+    // Playwright's own default of 180 s would keep a start waiting past the engine's limit
+    timeout: timeoutMs,
     // Playwright turns the sandbox off unless this is true
     chromiumSandbox: true,
     args: [
       ...BACKGROUND_SERVICES_OFF,
       ...WAYS_OUT_CLOSED,
-      // shared memory in the temporary folder rather than /dev/shm, which a container limits to
+      // shared memory in the browser's temporary folder (browser-folders.ts), inside the system's,
+      // rather than /dev/shm, which a container limits to
       // 64 MiB unless the operator sets a size, and Chromium fails when it runs out; the image's
       // /tmp is a memory file system with a size of its own (docs/getting-started/container.md).
       // Playwright passes it too; stated here so that a Playwright update cannot drop it unseen
       "--disable-dev-shm-usage",
       // lets the check below read the browser's command line over CDP
       "--enable-automation",
+      // text at the widths of its font, as on macOS and as fonts/metrics.ts measures it: with
+      // hinting, Chromium on Linux rounds the glyphs of bold text to whole pixels, so it is wider
+      // than the widths that size table columns and charts (#447)
+      "--font-render-hinting=none",
     ],
   };
 }
@@ -98,20 +98,31 @@ function launchOptions(): LaunchOptions {
  */
 export type Launch = (profile: string, options: LaunchOptions) => Promise<BrowserContext>;
 
+/** The folder of each browser startChromium started, for closeChromium. */
+const folders = new WeakMap<Browser, string>();
+
 /**
  * Starts Chromium and checks it. Playwright never downloads a missing browser at run time: it
  * fails, and so does this, with the command that installs it (src/cli/browser.ts). The browser
- * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes.
+ * gets a folder of its own (browser-folders.ts), removed when the browser closes or crashes, and
+ * once more by closeChromium.
  */
 export async function startChromium(
   launch: Launch = (profile, options) => chromium.launchPersistentContext(profile, options),
+  timeoutMs = BROWSER_START_TIMEOUT_MS,
 ): Promise<Browser> {
-  await removeLeftFolders();
+  await removeLeftFolders("print-browser");
   const folder = await createBrowserFolder();
   let context: BrowserContext;
   try {
     // fresh options per launch, so that no launcher changes the next one
-    context = await launch(folder.profile, { ...launchOptions(), artifactsDir: folder.artifacts });
+    context = await launch(folder.profile, {
+      ...launchOptions(timeoutMs),
+      artifactsDir: folder.artifacts,
+      // Chromium's own temporary files go into its folder, so that the removal of the folder takes
+      // them too, also after a kill; Playwright gives Chromium this environment instead of its own
+      env: { ...process.env, TMPDIR: folder.temp },
+    });
   } catch (error) {
     await removeFolder(folder.path);
     throw launchError(error);
@@ -123,11 +134,24 @@ export async function startChromium(
     const browser = context.browser();
     if (browser === null) throw new Error("Playwright started no browser.");
     await checkBrowser(browser);
+    folders.set(browser, folder.path);
     return browser;
   } catch (error) {
     await context.close().catch(() => undefined);
+    await removeFolder(folder.path);
     throw error;
   }
+}
+
+/**
+ * Closes a browser startChromium started and removes its folder. The removal on the close event can
+ * run while Chromium's processes still write into their profile as they end, and leave it behind;
+ * once close() resolved, the browser has ended, so this removal leaves nothing.
+ */
+export async function closeChromium(browser: Browser): Promise<void> {
+  await browser.close();
+  const folder = folders.get(browser);
+  if (folder !== undefined) await removeFolder(folder);
 }
 
 /**

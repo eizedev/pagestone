@@ -17,3 +17,7 @@ Zensical
 eizedev
 FFmpeg
 trixie
+Grype
+Syft
+Authentik
+Tesseract

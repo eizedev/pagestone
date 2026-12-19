@@ -11,6 +11,7 @@ import { suite, test } from "node:test";
 import { html as spec, parseFragment, type DefaultTreeAdapterTypes } from "parse5";
 import { TEXT_LIMITS, TextLimitError } from "../../../src/engine/text/limits.ts";
 import { sanitiseHtml } from "../../../src/engine/text/sanitise.ts";
+import { cpuTime } from "../cpu-time.ts";
 
 // the allowlist as this test expects it; a change to the sanitiser's list changes this one too
 const ELEMENTS = new Set(
@@ -195,11 +196,12 @@ suite("the tree before jsdom builds it", () => {
 
   test("unclosed elements count as nested, also inside noscript, and the check ends quickly", () => {
     for (const prefix of ["", "<noscript>", "<table><tr><td><noscript>"]) {
-      const started = performance.now();
-      assert.throws(() => sanitise(prefix + "<i>".repeat(50_000)), {
-        code: "text-nesting-too-deep",
+      const { ms } = cpuTime(() => {
+        assert.throws(() => sanitise(prefix + "<i>".repeat(50_000)), {
+          code: "text-nesting-too-deep",
+        });
       });
-      assert.ok(performance.now() - started < 2000, prefix);
+      assert.ok(ms < 2000, prefix);
     }
     assert.throws(() => sanitiseHtml("<noscript>" + "<b>".repeat(11), depth(10)), TextLimitError);
   });
@@ -208,9 +210,10 @@ suite("the tree before jsdom builds it", () => {
     // the parser repeats the formatting elements left open in every new paragraph
     const unit = "<b><i><u><s><em><strong><small><code></p><p>";
     const html = unit.repeat(Math.floor(TEXT_LIMITS.sourceBytes / unit.length));
-    const started = performance.now();
-    assert.throws(() => sanitise(html), { code: "text-output-too-large" });
-    assert.ok(performance.now() - started < 1000);
+    const { ms } = cpuTime(() => {
+      assert.throws(() => sanitise(html), { code: "text-output-too-large" });
+    });
+    assert.ok(ms < 1000);
   });
 });
 

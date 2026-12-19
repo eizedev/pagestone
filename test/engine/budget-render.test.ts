@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import type { BlockLimits } from "../../src/engine/blocks/limits.ts";
 import {
-  createChromiumEngine,
   describeError,
   renderDocument,
   renderPdf,
@@ -17,6 +16,7 @@ import {
   type RenderRequest,
 } from "../../src/engine/index.ts";
 import { context, over, report } from "./budget-helpers.ts";
+import { testEngine } from "./pdf/trap.ts";
 
 /** The request of a report with the blocks given, over four rows of the data set. */
 function request(blocks: Block[]): { request: RenderRequest; contents: Map<string, Uint8Array> } {
@@ -111,6 +111,7 @@ suite("describeError", () => {
         path: "/report/sections/0/blocks/0",
         cause: "input",
         budget,
+        docs: "https://pagestone.dev/reference/problems/#report-too-large",
       },
     );
     assert.match(problem?.message ?? "", /printedCells/);
@@ -120,7 +121,7 @@ suite("describeError", () => {
 suite("pages", () => {
   let engine: ChromiumEngine;
   before(() => {
-    engine = createChromiumEngine();
+    engine = testEngine();
   });
   after(async () => {
     await engine.close();

@@ -2,8 +2,9 @@
 // values a column may hold. chart-document.test.ts has the charts of a document.
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { renderBlock, type Block, type Table } from "../../../src/engine/index.ts";
+import { renderBlock, type Block, type Cell, type Table } from "../../../src/engine/index.ts";
 import type { ChartBlock } from "../../../src/engine/schema/types.ts";
+import type { RenderWarning } from "../../../src/engine/warnings.ts";
 import { bar, CELLS, context, QUARTERS, render, texts } from "./chart-helpers.ts";
 import { fails } from "./helpers.ts";
 
@@ -33,6 +34,9 @@ suite("charts of categories from columns of a data set", () => {
       [bar(), { stacked: true }],
       [bar(), { horizontal: true }],
       [pie, { donut: true }],
+      [bar(), { valueAxis: { title: "Tickets" } }],
+      [line, { valueAxis: { max: 1000 } }],
+      [line, { categoryAxis: { title: "Quarter" } }],
     ];
     for (const [block, option] of options) {
       assert.notEqual(render({ ...block, ...option }), render(block), JSON.stringify(option));
@@ -76,7 +80,7 @@ suite("the value axis", () => {
     assert.ok(Number(line[0]) >= 99, line.join(", "));
     assert.ok(axis({ chart: "bar" }).includes("0"));
     assert.ok(axis({ chart: "line", area: true }).includes("0"));
-    // values all the same still get a scale around them
+    // values all the same have no span to fit: their axis starts at zero
     const flat: Table = {
       columns: ["month", "uptime"],
       rows: [
@@ -90,7 +94,7 @@ suite("the value axis", () => {
         data: () => flat,
       }),
     ).filter((text) => /^\d/.test(text ?? ""));
-    assert.ok(ticks.length > 1, ticks.join(", "));
+    assert.ok(ticks.length > 1 && ticks.includes("0"), ticks.join(", "));
   });
 });
 
@@ -151,6 +155,9 @@ suite("the fields of each chart type", () => {
     fails(() => render(bar({ donut: true })), "block-value", "/donut");
     fails(() => render(bar({ area: true })), "block-value", "/area");
     fails(() => render(bar({ value: "opened" })), "block-value", "/value");
+    const pie: ChartBlock = { ...bar(), chart: "pie", value: "opened", valueAxis: {} };
+    delete pie.series;
+    fails(() => render(pie), "block-value", "/valueAxis");
   });
 });
 
@@ -164,6 +171,39 @@ suite("the values of the columns", () => {
     );
   });
 
+  test("a value that is no number names its row, and text names the types", () => {
+    const message = (cell: Cell) => {
+      try {
+        renderBlock(bar({ category: "m", series: [{ column: "v" }] }), {
+          ...context,
+          data: () => ({
+            columns: ["m", "v"],
+            rows: [
+              ["Jan", 10],
+              ["Feb", cell],
+            ],
+          }),
+        });
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return assert.fail("the chart rendered");
+    };
+    const types = "Give the column the type number in the data set's types";
+    // a CSV column, or JSON numbers written as text, hold text until types says number
+    assert.equal(message("10.5"), `Row 2 holds text, not a number. ${types}.`);
+    assert.equal(
+      message(""),
+      `Row 2 holds empty text, not a number. ${types}: an empty cell is then a gap.`,
+    );
+    assert.equal(message(true), "Row 2 holds true or false, not a number.");
+    assert.equal(message({ kind: "date", ms: 0 }), "Row 2 holds a date, not a number.");
+    assert.equal(
+      message({ kind: "datetime", ms: 0 }),
+      "Row 2 holds a date and time, not a number.",
+    );
+  });
+
   test("text in a column of values fails; an empty value is a gap", () => {
     fails(() => render(bar({ series: [{ column: "note" }] })), "block-value", "/series/0/column");
     // Q3's closed is empty: no bar and no label, where a 0 would print one
@@ -173,6 +213,51 @@ suite("the values of the columns", () => {
       ).length;
     const zero: Table = { ...QUARTERS, rows: [...QUARTERS.rows.slice(0, 2), ["Q3", 143, 0, "c"]] };
     assert.equal(zeros(QUARTERS) + 1, zeros(zero));
+  });
+});
+
+suite("labels that look the same", () => {
+  test("warn at the block's field", () => {
+    const long = (n: number) =>
+      `${"Customer self-service portal reporting ".repeat(4)}${String(n)}`;
+    const table: Table = {
+      columns: ["c", "x", "v"],
+      rows: [1, 2].map((n) => [long(n), long(n), n]),
+    };
+    const at = (block: Block, data = table) => {
+      const warnings: RenderWarning[] = [];
+      renderBlock(block, { ...context, data: () => data, warn: (w) => warnings.push(w) });
+      return warnings.map((warning) => `${warning.code} ${warning.path ?? ""}`);
+    };
+    assert.deepEqual(at(bar({ category: "c", series: [{ column: "v" }] })), [
+      "chart-labels-ambiguous /category",
+    ]);
+    const heatmap: Block = {
+      type: "chart",
+      chart: "heatmap",
+      data: "d",
+      x: "x",
+      y: "c",
+      value: "v",
+    };
+    assert.deepEqual(at({ ...heatmap, x: "v" }), ["chart-labels-ambiguous /y"]);
+    const legend: Table = { columns: [long(1), long(2), "c"], rows: [[1, 2, "a"]] };
+    const twoSeries = bar({ category: "c", series: [{ column: long(1) }, { column: long(2) }] });
+    assert.deepEqual(at(twoSeries, legend), ["chart-labels-ambiguous /series"]);
+  });
+
+  test("warn at the data set of an empty chart, and at the block of a gauge off its scale", () => {
+    const at = (block: Block, data: Table) => {
+      const warnings: RenderWarning[] = [];
+      renderBlock(block, { ...context, data: () => data, warn: (w) => warnings.push(w) });
+      return warnings.map((warning) => `${warning.code} ${warning.path ?? ""}`);
+    };
+    const none: Table = { columns: ["c", "v"], rows: [] };
+    assert.deepEqual(at(bar({ category: "c", series: [{ column: "v" }] }), none), [
+      "chart-data-empty /data",
+    ]);
+    const gauge: Block = { type: "chart", chart: "gauge", data: "d", value: "v" };
+    assert.deepEqual(at(gauge, { columns: ["v"], rows: [[120]] }), ["gauge-above-max "]);
   });
 });
 

@@ -12,7 +12,7 @@ import {
   type BudgetCounter,
   type CountedSetting,
 } from "../budget.ts";
-import { ChartError } from "../charts/limits.ts";
+import { ChartDesignError, ChartError } from "../charts/limits.ts";
 import type { Html } from "../html/html.ts";
 import { markup, trustedHtml } from "../html/html.ts";
 import type { Block, ContentBlock, DiagramBlock, Report } from "../schema/types.ts";
@@ -20,7 +20,7 @@ import { TextLimitError } from "../text/limits.ts";
 import { renderTextBlock } from "../text/text-block.ts";
 import { renderAddress } from "./address.ts";
 import { renderChartBlock } from "./chart.ts";
-import { columnShares, renderColumns } from "./columns.ts";
+import { columnLayout, renderColumns } from "./columns.ts";
 import type { BlockContext } from "./context.ts";
 import { renderHeading } from "./heading.ts";
 import { renderImage, renderSvg } from "./image/image.ts";
@@ -28,9 +28,10 @@ import { renderKeyValue } from "./keyvalue.ts";
 import { renderKpi } from "./kpi.ts";
 import { renderLineItems } from "./lineitems/lineitems.ts";
 import { BLOCK_LIMITS, BlockError, checkOutput } from "./limits.ts";
-import { renderCover, renderPagebreak } from "./page.ts";
+import { coverLogo, renderCover, renderPagebreak } from "./page.ts";
 import { renderPivot } from "./pivot/pivot.ts";
 import { renderTable } from "./table/table.ts";
+import { warnAt } from "../warnings.ts";
 
 type Renderers = {
   [T in Block["type"]]: (block: Extract<Block, { type: T }>, context: BlockContext) => Html;
@@ -60,7 +61,9 @@ const RENDERERS: Renderers = {
   chart: renderChartBlock,
   columns: (block, context) => {
     const beside = inColumn(context);
-    return renderColumns(block, (inner, place) => inBlock(place, () => renderOne(inner, beside)));
+    return renderColumns(block, columnLayout(block, beside), (inner, place, column) =>
+      inBlock(place, () => renderOne(inner, warnedAt(column, place))),
+    );
   },
   pagebreak: renderPagebreak,
   cover: renderCover,
@@ -70,11 +73,12 @@ const RENDERERS: Renderers = {
  * What one block of each type counts against the report's print budget as a whole: an image or a
  * diagram. Cells are counted where they are known, as each block renders: in printTable (tables,
  * pivots and line items), in the text block, and in the key-value and cover blocks; the pixels and
- * bytes of an image, and the drawing cost and bytes of a drawing, in blocks/image/image.ts. A
- * columns block counts nothing itself: countReport counts the blocks in its columns. Every type is named, so a new block type cannot
- * leave the budget out unseen.
+ * bytes of an image, also of a cover's logo, and the drawing cost and bytes of a drawing, in
+ * blocks/image/image.ts. A cover counts one image when it shows a logo. A columns block counts
+ * nothing itself: countReport counts the blocks in its columns. Every type is named, so a new block
+ * type cannot leave the budget out unseen.
  */
-const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
+const COUNTS: Record<Block["type"], CountedSetting | "logo" | undefined> = {
   heading: undefined,
   text: undefined,
   kpi: undefined,
@@ -89,7 +93,7 @@ const COUNTS: Record<Block["type"], CountedSetting | undefined> = {
   chart: "charts",
   columns: undefined,
   pagebreak: undefined,
-  cover: undefined,
+  cover: "logo",
 };
 
 /**
@@ -117,7 +121,8 @@ export function inBlock<T>(place: string, work: () => T): T {
 function placed(place: string, error: unknown): unknown {
   if (error instanceof BlockError) error.placeIn(place);
   else if (
-    error instanceof ChartError ||
+    // a design error's path is its token in the request, no place in the report
+    (error instanceof ChartError && !(error instanceof ChartDesignError)) ||
     error instanceof TextLimitError ||
     error instanceof ReportTooLargeError
   ) {
@@ -157,13 +162,22 @@ export const blockPlace = (section: number, at: number) =>
  * Counts what each block of the report places as a whole against its print budget, the blocks in
  * columns too. renderDocument counts this way before any block renders, so a report with too many
  * diagrams fails before the first is drawn. The error names the place of the block that went over.
+ * `context` holds the operator's logo, which a cover without a logo of its own shows.
  */
-export function countReport(report: Report, budget: BudgetCounter): void {
+export function countReport(
+  report: Report,
+  budget: BudgetCounter,
+  context: Pick<BlockContext, "logo"> = {},
+): void {
   eachBlock(report, (block, place) => {
     inBlock(place, () => {
       // an own property only, as for the renderers
       const counts = Object.hasOwn(COUNTS, block.type) ? COUNTS[block.type] : undefined;
-      if (counts !== undefined) budget.count(counts, 1);
+      if (counts === "logo") {
+        if (block.type === "cover" && coverLogo(block, context) !== undefined) {
+          budget.count("images", 1);
+        }
+      } else if (counts !== undefined) budget.count(counts, 1);
     });
   });
 }
@@ -191,22 +205,22 @@ export async function renderBlockInTurns(
     await turn();
     return renderOne(block, context).text;
   }
-  // the widths first, as renderColumns checks them before it renders a block
-  columnShares(block);
-  const beside = inColumn(context);
+  // the layout first: it checks the widths before any block renders
+  const layout = columnLayout(block, inColumn(context));
   const rendered = new Map<string, Html>();
   for (const [i, column] of block.columns.entries()) {
+    const beside = layout.contexts[i] ?? context;
     for (const [j, inner] of column.blocks.entries()) {
       const place = `/columns/${String(i)}/blocks/${String(j)}`;
       await turn();
       rendered.set(
         place,
-        inBlock(place, () => renderOne(inner, beside)),
+        inBlock(place, () => renderOne(inner, warnedAt(beside, place))),
       );
     }
   }
   // each block was rendered above, at the place renderColumns asks for
-  const html = renderColumns(block, (_inner, place) => rendered.get(place) ?? markup``);
+  const html = renderColumns(block, layout, (_inner, place) => rendered.get(place) ?? markup``);
   checkOutput(Buffer.byteLength(html.text), { ...BLOCK_LIMITS, ...context.limits });
   return html.text;
 }
@@ -215,6 +229,12 @@ export async function renderBlockInTurns(
 function inColumn(context: BlockContext): BlockContext {
   const { budget } = context;
   return budget === undefined ? context : { ...context, budget: besideOthers(budget) };
+}
+
+/** The context of the block at `place` in a block of `context`: its warnings name their place. */
+export function warnedAt(context: BlockContext, place: string): BlockContext {
+  const warn = warnAt(context.warn, place);
+  return warn === undefined ? context : { ...context, warn };
 }
 
 /** One block, as renderBlock says; a columns block renders the blocks in its columns through it. */

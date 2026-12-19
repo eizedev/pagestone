@@ -12,6 +12,8 @@ import type { Browser, BrowserContextOptions, Page } from "playwright-core";
 import { DiagramError } from "../../diagram/errors.ts";
 import { BODY_FACES, fontStylesheet } from "../../fonts/embed.ts";
 import type { DiagramLimits } from "../../diagram/limits.ts";
+import type { RenderMermaidOptions } from "../../diagram/renderer.ts";
+import { diagramTheme } from "../../diagram/theme.ts";
 import { inIsolatedPage } from "./isolated-page.ts";
 import { mermaidConfig } from "./mermaid-config.ts";
 
@@ -90,6 +92,17 @@ export async function drawInPage(input: {
   outputChars: number;
 }): Promise<Answer> {
   await new Promise((resolve) => setTimeout(resolve, 0));
+  // the same diagram gives the same image: Mermaid draws with Math.random, such as the rough
+  // lines of a class diagram, the ids of a git diagram's commits, which print as labels, and the
+  // ids of an architecture diagram's icons. So it gets numbers from a fixed seed (mulberry32),
+  // anew for each diagram, as each draws in a page of its own.
+  let seed = 0x2f6b_4d1e;
+  Math.random = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
+  };
   const { mermaid } = globalThis as unknown as { mermaid: typeof import("mermaid").default };
   try {
     mermaid.initialize(input.config);
@@ -97,7 +110,21 @@ export async function drawInPage(input: {
     // Mermaid's text is HTML; XML keeps the image readable (`<br>` and `&nbsp;` are not XML)
     const root = new DOMParser().parseFromString(svg, "text/html").querySelector("svg");
     if (root === null) return { failed: "no SVG" };
-    const xml = new XMLSerializer().serializeToString(root);
+    // a gantt chart's line at today's date draws the same chart differently each day; it stays
+    // only where the diagram asks for it with a `todayMarker` statement, any case as Mermaid reads it
+    if (!/^\s*todayMarker\s/im.test(input.source)) {
+      for (const today of root.querySelectorAll(":scope > g.today")) today.remove();
+    }
+    // the icons of an architecture diagram take ids that start with the time Mermaid loaded and
+    // count up from there; the part that changes becomes a fixed one. Read from the elements, so
+    // a label with such a word changes nothing
+    const icons = [...root.querySelectorAll('[id^="IconifyId"]')].map((icon) => icon.id);
+    let xml = new XMLSerializer().serializeToString(root);
+    if (icons.length > 0) {
+      let common = icons[0] ?? "";
+      for (const id of icons) while (!id.startsWith(common)) common = common.slice(0, -1);
+      xml = xml.replaceAll(common, "icon-");
+    }
     return xml.length > input.outputChars ? { tooLarge: true } : { svg: xml };
   } catch (error) {
     return { failed: error instanceof Error ? error.message : "unknown" };
@@ -190,12 +217,15 @@ export async function withDrawingPage<T>(
   );
 }
 
-/** Draws one diagram in a fresh drawing page of `browser`; `signal` ends the job. */
+/**
+ * Draws one diagram in a fresh drawing page of `browser`, in `theme`, the default design's without
+ * one; `signal` ends the job.
+ */
 export async function drawMermaid(
   browser: Browser,
   source: string,
   limits: DiagramLimits,
-  signal?: AbortSignal,
+  { signal, theme = diagramTheme() }: RenderMermaidOptions = {},
 ): Promise<string> {
   const answer: unknown = await withDrawingPage(
     browser,
@@ -203,7 +233,7 @@ export async function drawMermaid(
     (page) =>
       page.evaluate(drawInPage, {
         source,
-        config: mermaidConfig(limits),
+        config: mermaidConfig(limits, theme),
         // a character is at least one byte, so more characters than bytes are too many
         outputChars: limits.outputBytes,
       }),

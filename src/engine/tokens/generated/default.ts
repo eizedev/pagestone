@@ -9,13 +9,14 @@ export const tokens = {
     status: { ok: "#16a34a", warn: "#d97706", bad: "#dc2626" },
     chart: {
       "1": "#2563eb",
-      "2": "#93c5fd",
+      "2": "#facc15",
       "3": "#1e3a8a",
-      "4": "#9ca3af",
-      "5": "#4b5563",
-      "6": "#60a5fa",
-      "7": "#d1d5db",
-      "8": "#1d4ed8",
+      "4": "#a78bfa",
+      "5": "#ec4899",
+      "6": "#2dd4bf",
+      "7": "#115e59",
+      "8": "#fb923c",
+      negative: "#ea580c",
     },
   },
   font: {
@@ -24,8 +25,8 @@ export const tokens = {
       mono: '"JetBrains Mono", "DejaVu Sans", monospace',
     },
     size: {
-      tiny: "6.5pt",
       small: "7.5pt",
+      chart: "7.5pt",
       code: "8pt",
       body: "9.5pt",
       h3: "10.5pt",
@@ -44,6 +45,7 @@ export const tokens = {
     height: "297mm",
     margin: { top: "22mm", bottom: "20mm", inside: "20mm", outside: "20mm" },
   },
+  logo: { width: "60mm", height: "18mm" },
 } as const;
 // The tokens that are aliases, by their paths: a design that changes the target changes them too.
 export const aliases: Readonly<Record<string, string>> = { "color.chart.1": "color.accent" };

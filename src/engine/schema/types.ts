@@ -7,6 +7,7 @@ import type { DateFormatSpec, NumberFormatSpec } from "../locale/format.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
 import type { TextBlock } from "../text/text-block.ts";
 import type { TokenGroup } from "../tokens/dtcg.ts";
+import type { FailOn } from "../warnings.ts";
 
 /** A heading block. */
 export interface HeadingBlock {
@@ -60,12 +61,16 @@ export interface PivotBlock {
   };
 }
 
-/** An image block: a PNG or JPEG file as base64. */
-export interface ImageBlock {
-  type: "image";
+/** A picture in PNG or JPEG as base64: an image block's, or a cover's logo. */
+export interface Picture {
   mediaType: "image/png" | "image/jpeg";
   content: string;
   alt: string;
+}
+
+/** An image block: a picture, placed at a width of its own. */
+export interface ImageBlock extends Picture {
+  type: "image";
   width?: number;
 }
 
@@ -149,7 +154,10 @@ export interface ChartBlock {
   stacked?: boolean;
   horizontal?: boolean;
   donut?: boolean;
+  share?: boolean;
   labels?: boolean;
+  valueAxis?: { title?: string; min?: number; max?: number };
+  categoryAxis?: { title?: string };
   number?: NumberFormatSpec;
   date?: DateFormatSpec;
 }
@@ -186,6 +194,7 @@ export interface CoverBlock {
   title: string;
   subtitle?: string;
   details?: KeyValuePair[];
+  logo?: Picture;
 }
 
 export type Block = ContentBlock | ColumnsBlock | PagebreakBlock | CoverBlock;
@@ -200,6 +209,7 @@ export interface Report {
   $schema?: string;
   schemaVersion: 1;
   title?: string;
+  newPagePerSection?: boolean;
   sections: Section[];
 }
 
@@ -230,4 +240,5 @@ export interface RenderRequest {
   tokens?: TokenDocument;
   data?: DataSet[];
   locale?: LocaleSettings;
+  failOn?: FailOn;
 }

@@ -1,0 +1,138 @@
+// Errors as RFC 9457 Problem Details: the same fields as `pagestone render --json` writes, with
+// `message` as the standard `detail`, and the status that says whose problem it is. `type` is
+// always `about:blank`: the code in `code` is what a caller matches on, the same on every
+// installation (decision on #31). Nothing from the request reaches an answer the engine did not
+// put there itself: an error the server does not know is `internal`, with its kind only.
+import {
+  describeError,
+  withCodeDocs,
+  type Code,
+  type Branding,
+  type BudgetProblem,
+  type JobStep,
+  type RenderWarning,
+  type SchemaError,
+} from "../engine/index.ts";
+
+/** A problem as the server answers it. */
+export interface Problem {
+  readonly type: "about:blank";
+  readonly title: string;
+  readonly status: number;
+  readonly code: Code;
+  readonly detail: string;
+  readonly path?: string;
+  readonly hint?: string;
+  readonly docs?: string;
+  /** For `request-invalid`: every error validation found. */
+  readonly errors?: readonly SchemaError[];
+  /** For `report-too-large`: the limit of the print budget the report is over. */
+  readonly budget?: BudgetProblem;
+  /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
+  readonly issues?: readonly { readonly code: string; readonly path: string }[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
+  /** The request's id, as its X-Request-Id and its log line give it. */
+  readonly requestId?: string;
+  /** For `insufficient-scope`: the scope the route needs. */
+  readonly scope?: string;
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
+}
+
+/** The fields of a problem besides those its status gives. */
+type Fields = Omit<Problem, "type" | "title" | "status">;
+
+/** A problem the server raises itself, such as a body over its limit; thrown, then answered. */
+export class HttpProblem extends Error {
+  readonly problem: Problem;
+  /** Headers the answer needs, such as `Allow` for 405. */
+  readonly headers: Readonly<Record<string, string>>;
+  /**
+   * The system's error code behind it, such as ENOSPC, for the request's log line only: never
+   * part of the answer.
+   */
+  readonly systemError: string | undefined;
+
+  constructor(
+    status: number,
+    fields: Fields,
+    headers: Readonly<Record<string, string>> = {},
+    systemError?: string,
+  ) {
+    super(fields.detail);
+    this.name = "HttpProblem";
+    this.problem = problemOf(status, fields);
+    this.headers = headers;
+    this.systemError = systemError;
+  }
+}
+
+/**
+ * The system's error code of a failed file operation, such as ENOSPC: a fixed name of Node.js's
+ * that holds no path, unlike its message.
+ */
+export function systemErrorOf(error: unknown): string | undefined {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return typeof code === "string" && /^E[A-Z0-9]{1,15}$/.test(code) ? code : undefined;
+}
+
+/**
+ * The title of each status the server answers with, as RFC 9110 names it. A table of its own, so
+ * a title does not change with the Node.js version.
+ */
+const TITLES: Readonly<Record<number, string>> = {
+  400: "Bad Request",
+  401: "Unauthorized",
+  403: "Forbidden",
+  404: "Not Found",
+  405: "Method Not Allowed",
+  409: "Conflict",
+  413: "Content Too Large",
+  415: "Unsupported Media Type",
+  422: "Unprocessable Content",
+  429: "Too Many Requests",
+  500: "Internal Server Error",
+  503: "Service Unavailable",
+};
+
+/** The problem of `status` with `fields`, titled after the status. */
+export function problemOf(status: number, fields: Fields): Problem {
+  return { type: "about:blank", title: TITLES[status] ?? "Error", status, ...fields };
+}
+
+/** The status of a request that cannot be rendered as sent, and of a print engine that failed. */
+const INPUT = 422;
+const ENGINE = 503;
+
+/**
+ * The problem of any error a request ran into. The engine's own errors keep their code, path and
+ * docs link (describeError); their cause gives the status: 422 when the request cannot be
+ * rendered as sent, 503 when the print engine failed on its own. Anything else is 500
+ * `internal`, which names only the error's kind, never its message.
+ */
+export function problemOfError(error: unknown, branding: Branding): Problem {
+  if (error instanceof HttpProblem) return withCodeDocs(error.problem, branding);
+  const described = describeError(error, branding);
+  if (described !== undefined) {
+    const { cause, message, ...fields } = described;
+    return problemOf(cause === "engine" ? ENGINE : INPUT, { ...fields, detail: message });
+  }
+  return withCodeDocs(internal(error), branding);
+}
+
+/** The problem of an error nobody planned for: its kind and what to do, nothing of the request. */
+function internal(error: unknown): Problem {
+  const kind = error instanceof Error ? error.name : typeof error;
+  return problemOf(500, {
+    code: "internal",
+    detail: `An unexpected error (${kind}) stopped the request.`,
+    hint: "This is a bug in the server. Report it with the requestId of this answer.",
+  });
+}
+
+/** The answer to a request the server has no room for now: come back after `retryAfter` seconds. */
+export function busy(detail: string, retryAfter: string, hint?: string): HttpProblem {
+  const problem = { code: "server-busy" as const, detail, ...(hint === undefined ? {} : { hint }) };
+  return new HttpProblem(429, problem, { "retry-after": retryAfter });
+}

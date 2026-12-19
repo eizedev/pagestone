@@ -2,7 +2,7 @@
   "name": "pagestone",
   "version": "0.0.0",
   "private": true,
-  "description": "Self-hosted report engine: data, a report schema and design tokens in, a branded multi-page PDF out, through REST, a command line and MCP.",
+  "description": "Self-hosted report engine: your content, a description of the report and your design in, a branded multi-page PDF out, through REST, a command line and MCP.",
   "license": "MIT",
   "homepage": "https://pagestone.dev",
   "repository": {
@@ -12,7 +12,8 @@
   "bugs": "https://github.com/eizedev/pagestone/issues",
   "type": "module",
   "bin": {
-    "pagestone": "./dist/cli/bin.js"
+    "pagestone": "./dist/cli/bin.js",
+    "pagestone-server": "./dist/server/bin.js"
   },
   "files": [
     "dist"
@@ -24,17 +25,18 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "types": "tsc",
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --import ./test/blocking-stdout.ts --test --test-timeout=60000 --test-force-exit \"test/**/*.test.ts\"",
     "tokens": "node scripts/tokens.ts",
     "schemas": "node scripts/schemas.ts",
     "growth": "node scripts/growth.ts",
     "mutation": "node scripts/mutation.ts",
     "images": "node scripts/doc-images.ts",
     "decisions": "node scripts/decisions.ts",
+    "codes": "node scripts/codes.ts",
     "settings": "node scripts/settings.ts",
     "build": "node scripts/build.ts",
     "fonts": "node scripts/font-metrics.ts",
-    "golden": "node --test \"test/golden/*.golden.ts\""
+    "golden": "node --import ./test/blocking-stdout.ts --test --test-timeout=60000 --test-force-exit \"test/golden/*.golden.ts\""
   },
   "prettier": {
     "printWidth": 100
@@ -45,8 +47,9 @@
     "@fontsource/dejavu-sans": "5.3.1",
     "@fontsource/inter": "5.3.1",
     "@fontsource/jetbrains-mono": "5.3.1",
+    "@modelcontextprotocol/server": "2.5.0",
     "dompurify": "3.5.1",
-    "echarts": "6.1.0",
+    "jose": "6.3.1",
     "jsdom": "31.0.1",
     "liquidjs": "10.31.0",
     "markdown-it": "15.0.3",
@@ -56,10 +59,12 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@modelcontextprotocol/client": "2.5.0",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/tap-runner": "10.1.1",
     "@types/jsdom": "30.0.0",
     "@types/node": "24.19.4",
+    "echarts": "6.1.0",
     "eslint": "10.16.0",
     "jscpd": "5.4.3",
     "json-schema-to-ts": "3.1.1",

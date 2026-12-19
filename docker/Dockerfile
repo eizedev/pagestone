@@ -1,14 +1,19 @@
 # syntax=docker/dockerfile:1
-# The container image of Pagestone: the npm package, its dependencies from the lock file and the
-# print browser, on Node.js and Debian slim. docs/getting-started/container.md describes how to run
-# it and what the host needs; docker/compose.yaml runs it hardened. Build from the repository root:
+# The container image of Pagestone: the npm package, its dependencies from the lock file, the
+# print browser and the docs site, on Node.js and Debian slim. It runs the REST server,
+# `pagestone-server`; the command line `pagestone` is in it too. docs/getting-started/container.md
+# describes how to run it and what the host needs; docker/compose.yaml runs it hardened. Build from
+# the repository root:
 #
 #   docker build --file docker/Dockerfile --tag pagestone .
 #
 # The base image is pinned by the digest of its multi-platform index, so amd64 and arm64 build from
 # the same release; Dependabot raises it. Its Node.js major version is the one of .node-version
 # (test/repository/node-version.test.ts). Debian 13 (trixie) rather than 12: 13 has regular
-# security support.
+# security support. Slim, with its shell and package tools, rather than distroless: the image runs
+# without root on a read-only root, so nothing can install with them, and scanners recognise the
+# packages from dpkg's records; Chromium's libraries change with its versions, which a distroless
+# image would have to copy by hand (docs/getting-started/container.md).
 FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS base
 # where the build installs the print browser and Pagestone finds it when it prints
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/pagestone/browsers
@@ -28,39 +33,112 @@ RUN node scripts/build.ts \
   && tar --extract --gzip --file /tmp/pagestone-*.tgz --directory /opt/pagestone --strip-components 1 \
   && cp package-lock.json /opt/pagestone/
 WORKDIR /opt/pagestone
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+# The production dependencies without the optional ones, as `npm install pagestone` gives them:
+# `npm ci` would also install optional peers, such as jsdom's canvas, which nothing uses. Files no
+# program reads go: source maps, type declarations, Markdown other than licences, demo folders.
+RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
+  && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' \
+    -o -name '*.d.cts' -o \( -iname '*.md' ! -iname 'licen[cs]e*' ! -iname 'notice*' \) \) -delete \
+  && find node_modules -type d -name demo -prune -exec rm -rf {} +
 # The print browser: Playwright's installer of the pinned playwright-core, the program
 # `pagestone install-browser` starts too. That command would also start the browser, which needs
 # the sandbox, so the browser is checked when the image runs (docs/getting-started/container.md).
-RUN node node_modules/playwright-core/cli.js install chromium-headless-shell
+# Chromium reads the texts of its own interface from locales/, only those of its language, which is
+# en-US in the image; a report's language does not change it. FFmpeg plays and records video,
+# which a print never does.
+RUN node node_modules/playwright-core/cli.js install chromium-headless-shell \
+  && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
+  && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*
+
+# The docs site (pagestone.dev) of the same commit, which the server serves under /docs/ (#38): built
+# as .github/workflows/docs-build.yml builds it, with the shared design and the Zensical version of
+# the same commit of eizedev/brand (docs-site/), so it needs nothing but the repository and that
+# commit. test/repository/container.test.ts keeps BRAND_COMMIT the one docs-build.yml pins. The image
+# names no address of its own, so nothing names pagestone.dev as its home: site_url is only the path
+# /docs/, which llms.txt needs, so the links of llms.txt and the pages' Markdown files are relative
+# and hold under a path prefix of a proxy too. The pages carry no link preview tags
+# (overrides/main.html), their canonical links are taken out, and the sitemap and robots.txt, which
+# need the site's address and mean nothing under /docs/, are left out.
+FROM base AS docs
+ARG BRAND_COMMIT=08912eac03783f1b328980f0f3e8bd6d526a48af
+WORKDIR /src
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends python3 python3-venv \
+  && rm -rf /var/lib/apt/lists/*
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/requirements.txt /tmp/brand/
+RUN python3 -m venv /tmp/zensical \
+  && /tmp/zensical/bin/pip install --no-cache-dir --disable-pip-version-check \
+    --requirement /tmp/brand/requirements.txt
+COPY zensical.toml ./
+COPY overrides/ overrides/
+COPY docs/ docs/
+# the templates page includes the example requests, the Kubernetes page the example manifest
+COPY examples/ examples/
+COPY docker/kubernetes.example.yaml docker/
+COPY assets/icon.svg assets/icon-small.svg assets/social-preview.png assets/
+COPY test/golden/references/ test/golden/references/
+COPY scripts/docs-assets.sh scripts/
+ADD https://raw.githubusercontent.com/eizedev/brand/${BRAND_COMMIT}/docs-site/site.css docs/assets/site.css
+RUN sh scripts/docs-assets.sh \
+  && sed -i -e 's|^site_url = .*|site_url = "/docs/"|' -e '/^repo_url = /d' -e '/^repo_name = /d' \
+    -e '/^edit_uri = /d' zensical.toml \
+  && /tmp/zensical/bin/zensical build --strict --clean \
+  && find site -name '*.html' -exec sed -i '/<link rel="canonical"/d' {} + \
+  && rm site/sitemap.xml site/robots.txt
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
 # fontconfig, whose configuration brings DejaVu as the one fallback font. Playwright's own
 # `install-deps` would add a virtual display and fonts in many scripts, which Pagestone does not
 # use: a report brings its fonts.
+# libgbm1 is installed without its dependency on Mesa, which brings LLVM, about 190 MiB: the
+# headless shell links libgbm, but draws with its own SwiftShader and never loads Mesa's drivers.
+# dpkg records libgbm1 as installed, so the SBOM and scanners list it; nothing runs apt after it.
+# The upgrade brings Debian's fixes for the packages of the pinned base image, so the weekly
+# rebuild of a release (.github/workflows/image.yml) carries them. tini is the first process: it
+# passes signals on to the server and reaps the processes of a Chromium that crashed.
 RUN apt-get update \
+  && apt-get upgrade --yes \
   && apt-get install --yes --no-install-recommends \
     libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libatspi2.0-0t64 libcairo2 libcups2t64 \
-    libdbus-1-3 libdrm2 libgbm1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 libx11-6 libxcb1 \
-    libxcomposite1 libxdamage1 libxext6 libxfixes3 libxkbcommon0 libxrandr2 \
-    libfontconfig1 libfreetype6 \
+    libdbus-1-3 libdrm2 libexpat1 libglib2.0-0t64 libnspr4 libnss3 libpango-1.0-0 \
+    libwayland-server0 libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 \
+    libxkbcommon0 libxrandr2 libfontconfig1 libfreetype6 tini \
+  && cd /tmp && apt-get download libgbm1 \
+  && dpkg --force-depends --install libgbm1_*.deb && rm libgbm1_*.deb && cd / \
   && rm -rf /var/lib/apt/lists/* \
   # nothing installs packages at run time: npm, npx, corepack and yarn go
   && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
     /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
-  # the user Pagestone runs as; its home is the temporary folder, the one place it may write
+  # the user Pagestone runs as; its home is the temporary folder, where it writes all but the
+  # jobs
   && groupadd --gid 10001 pagestone \
   && useradd --uid 10001 --gid pagestone --home-dir /tmp --no-create-home \
-    --shell /usr/sbin/nologin pagestone
+    --shell /usr/sbin/nologin pagestone \
+  # the folder for jobs.dir: the server refuses it with access for others, and writes there only as
+  # its owner; an empty volume mounted there takes the mode 0700 and the owner
+  # (docs/getting-started/container.md#the-jobs-folder)
+  && install --directory --owner 10001 --group 10001 --mode 0700 /var/lib/pagestone/jobs
 COPY --from=build /opt/pagestone /opt/pagestone
-# the command `pagestone`, as npm would link it
-RUN chmod 0755 /opt/pagestone/dist/cli/bin.js \
-  && ln -s /opt/pagestone/dist/cli/bin.js /usr/local/bin/pagestone
+COPY --from=docs /src/site /opt/pagestone/site
+COPY docker/healthcheck.mjs /opt/pagestone-healthcheck.mjs
+# the commands `pagestone` and `pagestone-server`, as npm would link them
+RUN chmod 0755 /opt/pagestone/dist/cli/bin.js /opt/pagestone/dist/server/bin.js \
+  && ln -s /opt/pagestone/dist/cli/bin.js /usr/local/bin/pagestone \
+  && ln -s /opt/pagestone/dist/server/bin.js /usr/local/bin/pagestone-server
+# The server listens on every address of the container, which the container's own network keeps
+# apart. Without sign-in it then refuses to start, unless the operator allows it
+# (docs/getting-started/container.md). Its log is JSON lines, also where `docker run -t` gives
+# it a terminal (docs/reference/operations.md); the command line ignores that setting.
 ENV NODE_ENV=production \
-  HOME=/tmp
+  HOME=/tmp \
+  PAGESTONE_SERVER_HOST=0.0.0.0 \
+  PAGESTONE_LOG_FORMAT=json
 USER pagestone:pagestone
 WORKDIR /tmp
-# The command line until the REST service arrives (#31), which brings its port and health check.
-ENTRYPOINT ["pagestone"]
-CMD ["--help"]
+EXPOSE 8080
+# healthy once /readyz answers 200: the browser started, the server is not shutting down, and with
+# OpenID Connect issuers but no static token, an issuer's keys are read
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "/opt/pagestone-healthcheck.mjs"]
+ENTRYPOINT ["tini", "--", "pagestone-server"]

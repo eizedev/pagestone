@@ -1,0 +1,241 @@
+---
+title: Problems
+description: Every code Pagestone answers with, errors and warnings together - its level, what happened and what to do - and how a render that prints with warnings is told, or made to fail.
+---
+
+# Problems
+
+Pagestone prints whatever it can and warns when something prints but looks poor. It fails only
+where it cannot print the request as sent. Every error and every warning has a code that stays the same on
+every installation: match on the code, not on the message. This page lists every code. The command
+`pagestone explain <code>` prints the same entry, with an example where one helps.
+
+## Levels
+
+| Level | What happens | Exit code, status | Who acts |
+| --- | --- | --- | --- |
+| `ok` | The PDF prints, with no warning. | 0, 200 | nobody |
+| `warning` | The PDF prints, but something in it looks poor or differs from the request, such as axis labels a chart had to skip. | 0, 200 | whoever sends the request: fix it, or tell the reader |
+| `critical` | No PDF: the request or its data cannot be printed as sent, or a protective limit stops it. | 1, 2 or 3, a 4xx status | whoever sends the request, or the operator for a limit |
+| `fault` | No PDF: Pagestone itself failed, or the host does not let it work. | 4 or 5, a 5xx status | the operator; a later request may succeed |
+
+## How warnings arrive
+
+A warning has the fields of an error's item: `code`, `message`, `path` where it knows the place in
+the request, such as `/report/sections/0/blocks/2/category`, `hint`, and `docs`, the link to its
+entry here (left out when docs links are off). No warning holds a value from the data; a count, such as how many labels an axis skipped, may appear.
+
+| Where | How the warnings arrive |
+| --- | --- |
+| [command line](cli.md#errors) | `render` and `validate` write each warning to standard error: a line with the message and the code, then the path and the hint. With `--json`, one line `{"warnings":[...]}` |
+| [REST API](rest-api.md#answers) | `/v1/render`: the header `Report-Warnings-Count`, and `Report-Warnings` with the code and path of at most 20 of them. `/v1/validate` and a [job's](rest-api.md#jobs) status: the field `warnings` |
+| [webhook](webhooks.md#the-message) | `data.warnings` |
+| [log line](operations.md#lines) | `warnings`: the codes, without repeats |
+| [MCP tools](mcp.md#warnings) | the text starts with the warnings and asks the client to tell the user; `structuredContent.warnings` holds the same list |
+
+## Failing on warnings
+
+The operator's setting `render.failOn` ([configuration](configuration.md#the-renders-settings))
+says from which level a render fails: `critical`, the default, fails on errors only; `warning` also
+fails on any warning. A request's `failOn` and the command line's `--fail-on` may make it stricter,
+never looser: the strictest of the three counts. A render that fails on its warnings prints nothing
+and fails with `render-warnings`, which lists them in `warnings`: 422 over HTTP, exit code 1 on the
+command line. `validate` fails the same way, so a check before the render gives the same result.
+
+## Names in problems
+
+By default, a problem names no column and no data set, since both can be customer data. Its
+message says what is wrong, and its `path` points at the field of the request, such as
+`/report/sections/0/blocks/0/sort/0/column`.
+
+The operator's setting `render.namesInProblems`
+([configuration](configuration.md#the-renders-settings)) lets a message also name them at its end:
+
+```text
+Names a column the data set does not have. Names match exactly, case included. Column "Umsatz", data set "sales".
+```
+
+It adds names only, never a value of the data. A name longer than 80 characters is cut, and a
+formatting character in it, such as a right-to-left override, is escaped. Every problem about a column or a
+data set names them: the request's own checks, such as `block-data-missing`, the errors of reading
+the data, such as `value` or `header`, and those of the blocks, such as `block-column-missing`,
+`block-view` or `chart-value`. A problem of a block that shows a data set names that data set,
+whatever the problem. Warnings name no column and no data set either way.
+
+With the setting on, the names reach everything that carries a problem's message:
+
+- the answers of the [REST API](rest-api.md#answers) and of the [MCP tools](mcp.md), so a model
+  and its client read them
+- a [job's](rest-api.md#jobs) status, until the job expires; until the server signs callers in,
+  whoever has the job's id can read it
+- the command line's standard error, and every log that keeps it, such as a CI or container log
+
+The server's own [log lines](operations.md#privacy) hold a problem's code and path, never its
+message, so they name nothing either way; at `debug`, only an unexpected error, which is no
+problem, adds its message. A name comes from the caller's request or data: a client, a model
+above all, reads it as data, never as an instruction. Turn the setting on only where everyone who reads these
+may see the names of your columns and data sets.
+
+## Codes are interface
+
+A new code is a minor change. A renamed or removed code is a breaking change
+([versioning](../versioning.md)). The [REST API](rest-api.md#answers) answers with the same codes as
+the command line, in Problem Details.
+
+<!-- The codes below are written by npm run codes. Do not edit them by hand. -->
+
+## Warnings
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="chart-labels-ambiguous"></span>`chart-labels-ambiguous` | warning | Two different categories, rows, columns or series print as the same label, once formatted, such as two hours of one day in a date format, or shortened to their room. A reader cannot tell them apart. | Shorten the names so they differ early on, or give dates a format that tells them apart, such as one with the hour. [more](../concepts/charts.md#labels-are-text) |
+| <span id="chart-labels-skipped"></span>`chart-labels-skipped` | warning | The axis has no room for every label, so only every k-th label prints. | Show fewer categories, such as weeks instead of days, or a line chart instead of bars. [more](../concepts/charts.md#labels-are-text) |
+| <span id="chart-data-empty"></span>`chart-data-empty` | warning | A line, bar or heatmap chart's data set has no rows, so it prints an empty plot with a dash. | Check the data set, or leave the chart out of a report without data. [more](blocks.md#chart) |
+| <span id="columns-stacked"></span>`columns-stacked` | warning | A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit. | Use as many columns as the message says would fit, or a landscape page, or give the block a wider column with `width`. [more](layout-blocks.md#when-columns-stack) |
+| <span id="gauge-above-max"></span>`gauge-above-max` | warning | A gauge's value is above its scale's `max`: the arc shows it full, and an arrow after the value marks it. | Give a `max` that holds the value, or check the value. [more](../concepts/charts.md#fields) |
+| <span id="gauge-below-min"></span>`gauge-below-min` | warning | A gauge's value is below its scale's `min`: the arc shows it empty, and an arrow after the value marks it. | Give a `min` that holds the value, or check the value. [more](../concepts/charts.md#fields) |
+| <span id="pie-all-zero"></span>`pie-all-zero` | warning | Every slice of a pie is 0, so the pie draws no slice. | Give at least one slice a value above 0, or check the data set. [more](../concepts/charts.md#pie) |
+| <span id="pie-many-slices"></span>`pie-many-slices` | warning | A pie has more than 12 slices: their labels crowd together and move away from their slices. | Show the data as a bar chart, or group the small slices into one slice in the data set. [more](../concepts/charts.md#pie) |
+| <span id="pie-percent-sum"></span>`pie-percent-sum` | warning | A pie in the percent format has slices that do not add up to 100, give or take one point, so each label shows a percentage its slice does not have. | Give percentages that add up to 100, or plain values with share, which prints each slice's share. [more](../concepts/charts.md#pie) |
+| <span id="pie-slice-unlabelled"></span>`pie-slice-unlabelled` | warning | Some slices of a pie are 0: they have no area and print no label, so their categories are missing from the pie. | Leave the categories of 0 out of the data set, or show them in a bar chart or a table. [more](../concepts/charts.md#pie) |
+| <span id="text-glyph-missing"></span>`text-glyph-missing` | warning | The report prints characters that no bundled font has, such as Chinese or Japanese ones. They print in a font of the machine where it has one, and in the container image as missing-glyph signs. | Check the PDF, since a font of the machine may still print them, and leave them out where it shows missing-glyph signs. [more](../concepts/templates.md#fonts) |
+| <span id="text-too-small"></span>`text-too-small` | warning | The design sets font.size.small or font.size.chart below 7 pt. A report with this design prints captions, a KPI's label, the page's header and number, or a chart's labels, axes and legend too small to read well on paper. | Give the token a size of at least 7 pt, such as the default design's 7.5 pt. [more](../concepts/design-tokens.md#what-a-design-must-keep) |
+
+## The request
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="request-syntax"></span>`request-syntax` | critical | The request is not JSON in UTF-8, or its multipart body cannot be read. | Check the request with a JSON tool, such as jq. [more](schemas.md#errors) |
+| <span id="request-invalid"></span>`request-invalid` | critical | The request does not match the schemas. `errors` lists every error with its path, its code and a hint. | Fix each error at its path. [more](schemas.md#errors) |
+| <span id="request-too-large"></span>`request-too-large` | critical | The request is over `limits.requestBytes`. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](../concepts/limits.md#the-size-of-a-request) |
+| <span id="request-media-type"></span>`request-media-type` | critical | The body is neither JSON nor multipart. | Send `Content-Type: application/json`, or `multipart/form-data` with the request as a part. [more](rest-api.md#sending-a-request) |
+| <span id="render-warnings"></span>`render-warnings` | critical | The report has warnings, and the render fails on warnings: `render.failOn`, the request's `failOn` or `--fail-on` is `warning`. `warnings` lists them. | Fix each warning, or render without failing on warnings where the operator allows it. [more](#failing-on-warnings) |
+| <span id="report-too-large"></span>`report-too-large` | critical | The report is over a limit of its print budget, such as its pages or the cells it prints. `budget` names the setting, its limit and what was counted. | Print less, such as fewer rows, or ask the operator to raise the setting `budget` names. [more](../concepts/limits.md#a-report-over-its-budget) |
+| <span id="job-timeout"></span>`job-timeout` | critical | The render took longer than its time limit. The message names the step that was running. | Render a smaller report, or send it to the REST API as a job, which has a longer limit. [more](../concepts/index.md#the-time-limit-of-a-render) |
+| <span id="locale"></span>`locale` | critical | A language tag that is not a BCP 47 tag, carries an extension (`-u-`, `-t-` or `-x-`), or names a language without locale data, such as `xx` or `und`. | Give a BCP 47 tag such as de-CH, without extensions. [more](../concepts/locale.md) |
+| <span id="time-zone"></span>`time-zone` | critical | A time zone that is neither an IANA time zone nor a fixed offset. | Give a zone such as Europe/Zurich or UTC, or an offset such as +01:00. [more](../concepts/locale.md) |
+| <span id="currency"></span>`currency` | critical | A currency format without a currency code, or with a code the locale data does not know. | Give an ISO 4217 code, such as EUR. [more](../concepts/locale.md) |
+| <span id="format"></span>`format` | critical | A number or date format the formatters cannot use, such as too many fraction digits. | Correct the format the message names. [more](formats.md) |
+
+## Data
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="too-large"></span>`too-large` | critical | A data set is over its byte limit. | Send less data, or aggregate it before. [more](../concepts/data.md#limits) |
+| <span id="too-many-rows"></span>`too-many-rows` | critical | A data set has more rows than its limit. | Send fewer rows, or aggregate them before. [more](../concepts/data.md#limits) |
+| <span id="too-many-columns"></span>`too-many-columns` | critical | A data set has more columns than its limit. | Send only the columns the report shows. [more](../concepts/data.md#limits) |
+| <span id="too-many-cells"></span>`too-many-cells` | critical | A data set has more cells, rows times columns, than its limit. | Send fewer rows or columns. [more](../concepts/data.md#limits) |
+| <span id="encoding"></span>`encoding` | critical | The bytes of a data set are not UTF-8. | Save the data as UTF-8. [more](../concepts/data.md#errors) |
+| <span id="syntax"></span>`syntax` | critical | A data set is no valid JSON, or its CSV has a quote not closed or text after a closing quote. | Check the data with a JSON or CSV tool; the message names the line. [more](../concepts/data.md#errors) |
+| <span id="shape"></span>`shape` | critical | A data set is not a table: JSON that is no array of objects, a nested value, or a CSV row of another width. | Send one object per row with plain values, or CSV rows of one width. [more](../concepts/data.md#errors) |
+| <span id="header"></span>`header` | critical | A CSV column without a name, or two columns with the same name. | Give each column a name of its own. [more](../concepts/data.md#csv) |
+| <span id="value"></span>`value` | critical | A value does not have the form of its column's type, such as text in a number column. | Fix the value at the row and column the message names, or change the column's type. [more](../concepts/data.md#types) |
+| <span id="option"></span>`option` | critical | An option the reader cannot use, such as an unknown delimiter, column type or time zone, or a declared column the data does not have. | Fix the option the message names. [more](../concepts/data.md#errors) |
+| <span id="content"></span>`content` | critical | A data set without content, with content both inline and as an upload or a file, or an upload or a file for a name the request does not have. | Give each data set its content once, by its name: inline as `content`, or as a file or an upload of that name. [more](../concepts/data.md#data-sets-in-a-request) |
+
+## Blocks, charts, text and diagrams
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="block-data-missing"></span>`block-data-missing` | critical | A block names a data set the request does not have; validation of a request finds it first. | Add the data set to the request, or correct the block's `data`. [more](blocks.md#errors) |
+| <span id="block-column-missing"></span>`block-column-missing` | critical | A block names a column its data set does not have, or a total names a column the table does not show. Names match exactly, case included; the message says when only the case differs. | Correct the column's name. [more](blocks.md#errors) |
+| <span id="block-value"></span>`block-value` | critical | A value cannot be shown as the block asks, such as text in a column to add up, a date that does not exist or a tax rate above 100. In a line items block, also a taxed line without the words for its tax. | Fix the value, or the block's field the path names. [more](blocks.md#errors) |
+| <span id="block-format"></span>`block-format` | critical | A format the block gives cannot be used, such as currency without a known currency code, or a pair with both a number and a date format. | Correct the format the message names. [more](formats.md) |
+| <span id="block-image"></span>`block-image` | critical | An image is not the type it declares, or a drawing holds what a report does not take. | Send the image in the type it declares, and leave out of a drawing what a report does not take. [more](../concepts/svg.md) |
+| <span id="block-too-large"></span>`block-too-large` | critical | A block shows more rows, columns or cells, makes more HTML, or holds a larger image or drawing than its own limit, or a pivot needs more than a limit of pivotkit's. | Show less, or ask the operator to raise the limit the message names. [more](blocks.md#errors) |
+| <span id="block-view"></span>`block-view` | critical | A pivot's view has an issue pivotkit counts as an error. `issues` lists each with its code and path. | Fix each issue at its path; pivotkit's docs explain the codes. [more](blocks.md#errors) |
+| <span id="block-column-case"></span>`block-column-case` | critical | A pivot's data set has column names that differ only in case, which a pivot reads as one. | Rename one of the columns. [more](blocks.md#errors) |
+| <span id="chart-shape"></span>`chart-shape` | critical | A chart of a type that does not exist, or with a field that is missing or wrong. | Correct the field the message names. [more](../concepts/charts.md#limits) |
+| <span id="chart-value"></span>`chart-value` | critical | A chart value that is no finite number, is too large or too small to draw, or cannot be laid out. Or a min or max cannot hold the chart, such as a min above 0 on bars. | Fix the value in the data set, or show it in a table. For an end, fix min or max in the block. [more](../concepts/charts.md#limits) |
+| <span id="chart-label-too-long"></span>`chart-label-too-long` | critical | A title, label, category or series name of a chart is over its limit. | Shorten the name. [more](../concepts/charts.md#limits) |
+| <span id="chart-too-many-series"></span>`chart-too-many-series` | critical | A chart has more series than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/charts.md#limits) |
+| <span id="chart-too-many-categories"></span>`chart-too-many-categories` | critical | A chart has more categories or slices than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/charts.md#limits) |
+| <span id="chart-too-many-values"></span>`chart-too-many-values` | critical | A chart has more values than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/charts.md#limits) |
+| <span id="chart-option"></span>`chart-option` | critical | A chart drawn from code has a size outside its range or an id the SVG cannot use. | Correct the option the message names. [more](../concepts/charts.md#limits) |
+| <span id="chart-design"></span>`chart-design` | critical | A design token the chart cannot use, such as a colour in a form it does not read. | Give the token in a form the design tokens take. [more](../concepts/design-tokens.md) |
+| <span id="chart-output-too-large"></span>`chart-output-too-large` | critical | A chart's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/charts.md#limits) |
+| <span id="text-source-too-large"></span>`text-source-too-large` | critical | A text block's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
+| <span id="text-output-too-large"></span>`text-output-too-large` | critical | A text block's HTML is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
+| <span id="text-table-too-large"></span>`text-table-too-large` | critical | A table in a text block is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/text.md#limits) |
+| <span id="text-nesting-too-deep"></span>`text-nesting-too-deep` | critical | A text block nests its elements deeper than its limit. | Nest lists and quotes less deeply. [more](../concepts/text.md#limits) |
+| <span id="diagram-design"></span>`diagram-design` | critical | A design token a diagram cannot use, such as a colour with alpha or a font name with other characters than letters, digits, spaces, `_` and `-`. | Give the token an opaque colour or a plain font name. [more](../concepts/diagrams.md#the-design) |
+| <span id="diagram-source-too-large"></span>`diagram-source-too-large` | critical | A diagram's source is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-too-many-edges"></span>`diagram-too-many-edges` | critical | A diagram has more edges than its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-output-too-large"></span>`diagram-output-too-large` | critical | A diagram's SVG is over its limit. | Show less, or ask the operator to raise the limit the message names. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-timeout"></span>`diagram-timeout` | critical | Drawing a diagram took longer than its limit. | Draw a smaller diagram, or split it in two. [more](../concepts/diagrams.md#limits) |
+| <span id="diagram-syntax"></span>`diagram-syntax` | critical | Mermaid cannot read a diagram's source. The message names the line when Mermaid does. | Fix the source at that line. [more](../concepts/diagrams.md) |
+| <span id="diagram-content"></span>`diagram-content` | critical | A diagram's SVG holds something a report does not take, such as a link. | Leave out links and clicks from the diagram. [more](../concepts/diagrams.md#what-a-diagram-can-and-cannot-do) |
+| <span id="diagram-aborted"></span>`diagram-aborted` | critical | The page that drew a diagram crashed or navigated away. | Render again; if it stays, simplify the diagram. [more](../concepts/diagrams.md#limits) |
+
+## Templates
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="template-unknown"></span>`template-unknown` | critical | The request names a template the operator does not offer. | Name one of the operator's templates, such as report. [more](../concepts/templates.md#choosing-a-template) |
+| <span id="template-contract"></span>`template-contract` | critical | The template requires a field the render does not have. | Ask the operator to check the template's fields. [more](../concepts/templates.md#what-a-template-gets) |
+| <span id="template-syntax"></span>`template-syntax` | critical | The template is no valid Liquid, or names a filter that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
+| <span id="template-render"></span>`template-render` | critical | Rendering the template failed, for example on a variable or a partial that does not exist. | Ask the operator to fix the template at the file and line the message names. [more](../concepts/templates.md#writing-a-template) |
+| <span id="template-limit"></span>`template-limit` | critical | The template's source, its render time or what it allocates is over a limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
+| <span id="template-memory"></span>`template-memory` | critical | The template's worker ran out of its heap. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
+| <span id="template-timeout"></span>`template-timeout` | critical | The template's render took longer than its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
+| <span id="template-output"></span>`template-output` | critical | The template's HTML grew past its limit. | Print less, or ask the operator to check the template. [more](../concepts/templates.md#limits) |
+| <span id="template-crash"></span>`template-crash` | critical | The template's worker ended without a result. | Render again; if it stays, report it with the request's id. [more](../concepts/templates.md#limits) |
+
+## Printing
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="launch"></span>`launch` | fault | The print browser did not start, for example because it is not installed. | Install it with the command `install-browser`, and check that the host has what it needs. [more](../concepts/printing.md) |
+| <span id="sandbox"></span>`sandbox` | fault | The print browser did not start because the host does not let it set up its sandbox. | Allow unprivileged user namespaces on the host. [more](../concepts/printing.md#the-sandbox) |
+| <span id="unsafe"></span>`unsafe` | fault | The print browser would run without its sandbox or with a background service on. | Remove the switch that turns the sandbox off. [more](../concepts/printing.md#the-sandbox) |
+| <span id="markup"></span>`markup` | critical | The document holds markup the print page refuses: a declarative shadow root, a frame, an object, an embed or SVG animation. | Leave out the markup, such as a declarative shadow root in a template. [more](../concepts/printing.md#the-print-page) |
+| <span id="navigation"></span>`navigation` | critical | The document tried to leave the print page, for example with a meta refresh. | Leave out what navigates, such as a meta refresh in a template. [more](../concepts/printing.md) |
+| <span id="timeout"></span>`timeout` | critical | The document took longer than its limit to load in the print page. | Print less, such as fewer or smaller images. [more](../concepts/printing.md) |
+| <span id="crash"></span>`crash` | fault | The print page or the browser crashed during the job. | Render again later; if it stays, ask the operator to check the server's log. [more](../concepts/printing.md) |
+| <span id="refused"></span>`refused` | critical | The finished PDF holds something the check refuses, such as JavaScript or an attachment. | Ask the operator to check the template and the server's log. [more](../concepts/printing.md) |
+| <span id="unreadable"></span>`unreadable` | critical | The finished PDF cannot be read by the check: malformed, encrypted or over a limit of the check. | Print less, or ask the operator to check the server's log. [more](../concepts/printing.md) |
+| <span id="closed"></span>`closed` | fault | The print engine was closed, such as while the server stops. | Render again later; if it stays, ask the operator to check the server's log. [more](../concepts/printing.md) |
+
+## The REST server and MCP
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="unauthenticated"></span>`unauthenticated` | critical | The server has sign-in, and the request has no token, or an unknown or expired one. | Send a valid token in the `Authorization` header. [more](tokens.md#answers) |
+| <span id="insufficient-scope"></span>`insufficient-scope` | critical | The token lacks the scope the route needs. `scope` names it. | Use a token with that scope. [more](tokens.md#scopes) |
+| <span id="host-refused"></span>`host-refused` | critical | A call to `/mcp` names a `Host` the server does not take. | Set `server.publicUrl` to the address clients reach; a proxy passes on the `Host` the client sent. [more](mcp.md#over-http) |
+| <span id="origin-refused"></span>`origin-refused` | critical | A call to /mcp carries an `Origin` header, as a web page's call does. | Call `/mcp` from an MCP client, not from a web page. [more](mcp.md#over-http) |
+| <span id="not-found"></span>`not-found` | critical | The server has no such path. | Check the path against the routes. [more](rest-api.md#answers) |
+| <span id="method-not-allowed"></span>`method-not-allowed` | critical | The route does not take the method. `Allow` names the methods it takes. | Use a method the `Allow` header names. [more](rest-api.md#answers) |
+| <span id="server-busy"></span>`server-busy` | critical | The wait list has no room, the request could not finish in time, or a limit of the jobs is reached. | Send it again after the seconds `Retry-After` names, or as a job. [more](rest-api.md#the-time-limit) |
+| <span id="not-ready"></span>`not-ready` | fault | The server does not take renders: its browser has not started, it stops, or no issuer's keys are read yet. | Wait until `/readyz` answers `ready`. [more](rest-api.md#routes) |
+| <span id="stopping"></span>`stopping` | fault | The server is stopping. | Send the request again once it is back. [more](rest-api.md#answers) |
+| <span id="sign-in-unavailable"></span>`sign-in-unavailable` | fault | The keys of the token's issuer have not been read yet. | Send the request again after the seconds `Retry-After` names. [more](tokens.md#the-issuers-keys) |
+| <span id="job-not-found"></span>`job-not-found` | critical | No such job of the caller: it does not exist, has expired or is another caller's. | Check the id; a finished job is removed after `jobs.ttlMs`. [more](rest-api.md#jobs) |
+| <span id="job-not-finished"></span>`job-not-finished` | critical | The job has no PDF yet: it waits or renders. | Ask for its status again after the seconds `Retry-After` names. [more](rest-api.md#jobs) |
+| <span id="job-no-result"></span>`job-no-result` | critical | The job has no PDF: it failed or was cancelled. Its status has the problem. | Read the job's problem, fix the request and start a new job. [more](rest-api.md#jobs) |
+| <span id="jobs-store-full"></span>`jobs-store-full` | fault | The job's PDF, or its request, finds no room in the jobs' storage. | Remove finished jobs with `DELETE`, or ask the operator to raise `jobs.maxStoredBytes` or to check that `jobs.dir` has room and can be written. [more](rest-api.md#jobs) |
+| <span id="webhooks-off"></span>`webhooks-off` | critical | The job asks for a webhook, and the operator has not switched webhooks on. | Leave out the `Webhook-Url` header and ask for the job's status instead. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-invalid"></span>`webhook-invalid` | critical | The webhook's address is not `https:`, holds a user name or password, is too long, or is an IP address a webhook never reaches. | Give an `https` address without a user name or password, of at most 2048 characters. [more](webhooks.md#asking-for-one) |
+| <span id="webhook-host-not-allowed"></span>`webhook-host-not-allowed` | critical | The operator allows only some webhook hosts, and this is not one of them. | Use a host from `webhooks.allowedHosts`, or ask the operator to add it. [more](webhooks.md#what-a-webhook-may-reach) |
+| <span id="tool-unknown"></span>`tool-unknown` | critical | An MCP call names a tool the server does not offer. | List the tools again; the job tools need the REST server. [more](mcp.md#the-tools) |
+| <span id="schema-block-unknown"></span>`schema-block-unknown` | critical | `get_schema` names a block type the schema does not have. | Ask `get_schema` for the report schema, which lists the block types. [more](mcp.md#the-tools) |
+| <span id="internal"></span>`internal` | fault | An error nobody planned for, in the server or the command line. It names only the kind of error. | This is a bug. Report it with the request's id, or the command and the version. [more](rest-api.md#answers) |
+
+## The command line
+
+| Code | Level | What happened | What to do |
+| --- | --- | --- | --- |
+| <span id="usage"></span>`usage` | critical | An unknown command or option, a missing value, or a `--data` without a name or a file. | Run the command with `--help` for its usage. [more](cli.md#errors) |
+| <span id="code-unknown"></span>`code-unknown` | critical | The command `explain` names no code. The hint names the nearest codes. | Give the code as an error or a warning names it. [more](cli.md#commands) |
+| <span id="branding-invalid"></span>`branding-invalid` | critical | A `PAGESTONE_BRANDING_` variable holds a value its rules refuse, or names a logo file that cannot be used. | Correct the variable, or leave it unset for the default. [more](branding.md) |
+| <span id="settings-invalid"></span>`settings-invalid` | critical | A setting of the configuration is wrong, or its file cannot be read. `settings` lists each with where it was set. | Correct each setting. [more](configuration.md) |
+| <span id="file-not-found"></span>`file-not-found` | critical | A file does not exist. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-outside-root"></span>`file-outside-root` | critical | A data file lies outside the root folder, uses `..`, or links outside. | Move the file under the root, or give another root with `--root`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-regular"></span>`file-not-regular` | critical | A file is a folder, a device or a named pipe. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-not-folder"></span>`file-not-folder` | critical | The root is not a folder. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-too-large"></span>`file-too-large` | critical | A file, standard input or the data files together are over their limit. | Send less data, or ask the operator to raise `limits.requestBytes`. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-unreadable"></span>`file-unreadable` | critical | A file cannot be read: for lack of permission, a loop of symbolic links, or another error. | Check the path and the file's permissions. [more](cli.md#data-files-and-the-root-folder) |
+| <span id="file-unwritable"></span>`file-unwritable` | critical | The PDF cannot be written to the output file, or standard output closed first. | Check the path and the file's permissions. [more](cli.md#errors) |
+| <span id="browser-install"></span>`browser-install` | fault | The print browser cannot be downloaded or installed. | Check the network and the free disk space. [more](../concepts/printing.md) |
+
+<!-- End of the written codes. -->

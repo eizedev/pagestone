@@ -34,11 +34,12 @@ function pngSize(bytes: Buffer): PixelSize | undefined {
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
+/** A JPEG's start of image, and the marker of its first segment. */
+const startsJpeg = (bytes: Buffer) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+
 /** JPEG: the start of image, then segments up to the first start of frame. */
 function jpegSize(bytes: Buffer): PixelSize | undefined {
-  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
-    return undefined;
-  }
+  if (bytes.length < 4 || !startsJpeg(bytes)) return undefined;
   // every step moves forward by at least two bytes, so the walk ends within the file
   for (let at = 2; at + 4 <= bytes.length;) {
     if (bytes[at] !== 0xff) break;
@@ -57,6 +58,14 @@ function jpegSize(bytes: Buffer): PixelSize | undefined {
     at += 2 + length;
   }
   throw refuse("has no JPEG frame with its size");
+}
+
+/** The type of a file from its first bytes, a PNG's signature or a JPEG's start of image, or none. */
+export function rasterTypeOf(bytes: Buffer): RasterType | undefined {
+  if (bytes.length >= PNG_SIGNATURE.length && PNG_SIGNATURE.every((byte, i) => bytes[i] === byte)) {
+    return "image/png";
+  }
+  return startsJpeg(bytes) ? "image/jpeg" : undefined;
 }
 
 const READERS: Readonly<Record<RasterType, (bytes: Buffer) => PixelSize | undefined>> = {

@@ -1,8 +1,9 @@
 # AGENTS.md
 
-Pagestone is a self-hosted report engine: data, text, a report schema and design tokens in, a
-branded multi-page PDF out, through REST, a command line and MCP. It will ship as one npm package,
-`pagestone`, and a container image, written in TypeScript on Node.js 24.
+Pagestone is a self-hosted report engine. Content (data, text, pictures), a description of the
+report (the report schema) and a design (design tokens, a template) go in; a branded multi-page
+PDF comes out, through REST, a command line and MCP. It will ship as one npm package, `pagestone`,
+and a container image, written in TypeScript on Node.js 24.
 
 Read [PRODUCT.md](PRODUCT.md) before you plan or build anything. It says what Pagestone is, who it
 is for and what it is not. A feature issue answers its five questions. Read the
@@ -69,8 +70,8 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
 ## Layout
 
 - `src/` - the TypeScript source in four parts: `engine` (data, schema and tokens in, PDF out),
-  `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others, and `cli`, `server`
-  and `mcp` do not import from each other: code two of them need goes into `engine`.
+  `cli`, `server` (REST) and `mcp`. `engine` imports from none of the others. `mcp` imports only
+  `engine` and the SDK; `cli` and `server` may import `mcp`, not each other: code both need goes into `engine`.
   [eslint.config.js](eslint.config.js) checks it. A later split into packages keeps `pagestone` as
   the package people install.
 - `src/engine/tokens/` - the design tokens: `default.ts` is their one source, `generated/` holds the
@@ -104,6 +105,7 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `test/repository/` holds the rules of the repository: exact pins, the Node.js version, the import
   boundaries and the design tokens' literals. It also checks the doc images, the decision records,
   what the npm package holds and a released version's changelog.
+  `test/golden/` holds the golden tests; its README says how to update their references.
 - `dist/` - the release build of `src/` (`npm run build`: [scripts/build.ts](scripts/build.ts) with
   [tsconfig.build.json](tsconfig.build.json)), JavaScript with the other files of `src/` such as the
   token stylesheet: what the npm package holds. Never committed.

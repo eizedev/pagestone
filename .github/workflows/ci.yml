@@ -177,59 +177,16 @@ jobs:
   # The container image (docker/), built with its Compose file on amd64 and arm64, each on a runner
   # of its own architecture. Docker is no requirement for contributors, so this job is the image's
   # check (docs/getting-started/container.md): the print browser starts with its sandbox under the
-  # Compose file's hardening, every example prints, the browser refuses to start under Docker's
-  # default seccomp profile, and the image stays within its budget (scripts/growth.ts).
+  # Compose file's hardening, the server becomes healthy and renders, every example prints with the
+  # command line and the server serves its schemas in a container without a network, the browser
+  # refuses to start under Docker's default seccomp profile, and the image stays within its budget
+  # (scripts/growth.ts).
   image:
     needs: gate
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [ubuntu-latest, ubuntu-24.04-arm]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    name: image (${{ matrix.runner }})
-    env:
-      # the examples as the folder the command line reads, relative to docker/compose.yaml
-      PAGESTONE_TEMPLATES: ../examples
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-      - name: Install
-        # for the growth guard below
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Build
-        run: docker compose --file docker/compose.yaml build
-      - name: Runs as its own user, without npm
-        run: |
-          user=$(docker image inspect --format '{{.Config.User}}' pagestone)
-          test "$user" = "pagestone:pagestone" || { echo "::error::The image runs as '$user'"; exit 1; }
-          docker run --rm --entrypoint sh pagestone -c \
-            'for tool in npm npx corepack yarn yarnpkg; do if command -v "$tool"; then exit 1; fi; done'
-      - name: The browser starts with its sandbox under the Compose file
-        run: docker compose --file docker/compose.yaml run --rm -T pagestone install-browser --check
-      - name: Every example prints
-        run: |
-          for request in examples/*.json; do
-            name=$(basename "$request" .json)
-            docker compose --file docker/compose.yaml run --rm -T pagestone \
-              render "/templates/$name.json" > "$RUNNER_TEMP/$name.pdf"
-            test "$(head -c 5 "$RUNNER_TEMP/$name.pdf")" = "%PDF-" || { echo "::error::$name.pdf is no PDF"; exit 1; }
-            echo "$name.pdf: $(wc -c < "$RUNNER_TEMP/$name.pdf") bytes"
-          done
-      - name: Without the seccomp profile the browser refuses to start
-        # Docker's default profile keeps Chromium out of new namespaces, so Chromium cannot sandbox
-        # itself and Pagestone exits with 4, the code `sandbox`: the profile is what lets it start
-        run: |
-          status=0
-          docker run --rm --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL \
-            --security-opt no-new-privileges:true pagestone install-browser --check || status=$?
-          test "$status" = 4 || { echo "::error::Exit code $status, not 4"; exit 1; }
-      - name: Image size
-        run: node scripts/growth.ts image
+    permissions:
+      contents: read
+      security-events: write
+    uses: ./.github/workflows/image-check.yml
 
   # The documentation site, built strictly as docs.yml publishes it.
   docs:

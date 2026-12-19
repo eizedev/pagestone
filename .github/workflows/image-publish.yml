@@ -1,0 +1,207 @@
+# Builds the container image of a release tag for linux/amd64 and linux/arm64, pushes it to GHCR
+# with a provenance and an SBOM attestation, signs its digest with cosign (keyless, this workflow's
+# OIDC identity), and scans what it pushed. Called by release.yml for a new release (tags
+# <version>, <major>.<minor>, latest), whose push waits for a reviewer of the GitHub environment
+# "ghcr" as the npm release waits for its approval: no tag alone puts an image on GHCR. Called by
+# image.yml for the weekly rebuild of the latest release (tags <version>-r<n>, <major>.<minor>,
+# latest; <version> stays the image that was released), in the environment "ghcr-rebuild", which
+# deploys from main only and has no reviewers. The caller checked the image first
+# (image-check.yml). RELEASING.md describes the one-time setup.
+name: Image publish
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The release tag to build, v<version>
+        type: string
+        required: true
+      release:
+        description: true for a new release, which pushes <version> too and must not exist yet
+        type: boolean
+        required: true
+      revision:
+        description: For a rebuild, its number n; it pushes <version>-r<n>, which must not exist yet
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/eizedev/pagestone
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # the arm64 image builds under QEMU
+    timeout-minutes: 60
+    environment: ${{ inputs.release && 'ghcr' || 'ghcr-rebuild' }}
+    permissions:
+      contents: read
+      # to push the image and its attestations to GHCR
+      packages: write
+      # the OIDC token for cosign's keyless signature
+      id-token: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+          # every tag, to tell whether this one is the highest release
+          fetch-depth: 0
+      - name: Tags and labels
+        id: meta
+        env:
+          TAG: ${{ inputs.ref }}
+          RELEASE: ${{ inputs.release }}
+          REVISION: ${{ inputs.revision }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          version="${TAG#v}"
+          [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+$ ]] || { echo "::error::$TAG is no release tag v<major>.<minor>.<patch>"; exit 1; }
+          minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          if [ "$RELEASE" != "true" ] && ! [[ "$REVISION" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::A rebuild needs its number, not '$REVISION'"; exit 1
+          fi
+          # `latest` and the rebuild belong to the highest release only: a patch of an older line
+          # never moves `latest`, and a rebuild approved after a newer release pushes nothing
+          highest="$(scripts/latest-release-tag.sh)"
+          if [ "$TAG" != "$highest" ] && [ "$RELEASE" != "true" ]; then
+            echo "::error::$highest is newer than $TAG: no rebuild of $TAG"; exit 1
+          fi
+          # the base image as docker/Dockerfile pins it: name and digest of its first FROM
+          base="$(sed -n 's/^FROM \([^@ ]*\)@\(sha256:[0-9a-f]*\).*/\1 \2/p' docker/Dockerfile | head -n 1)"
+          read -r base_name base_digest <<< "$base"
+          test -n "$base_digest" || { echo "::error::No pinned base image in docker/Dockerfile"; exit 1; }
+          {
+            echo "version=$version"
+            if [ "$RELEASE" = "true" ]; then echo "pinned=$version"; else echo "pinned=$version-r$REVISION"; fi
+            # the tags that move follow once the pushed image runs and is signed
+            echo "moving<<END"
+            echo "$IMAGE:$minor"
+            if [ "$TAG" = "$highest" ]; then echo "$IMAGE:latest"; fi
+            echo "END"
+            echo "labels<<END"
+            echo "org.opencontainers.image.title=Pagestone"
+            echo "org.opencontainers.image.description=$(node -p "require('./package.json').description")"
+            echo "org.opencontainers.image.source=$REPOSITORY_URL"
+            echo "org.opencontainers.image.documentation=https://pagestone.dev"
+            echo "org.opencontainers.image.licenses=$(node -p "require('./package.json').license")"
+            echo "org.opencontainers.image.version=$version"
+            echo "org.opencontainers.image.revision=$(git rev-parse HEAD)"
+            echo "org.opencontainers.image.created=$(date --utc +%Y-%m-%dT%H:%M:%SZ)"
+            echo "org.opencontainers.image.base.name=docker.io/library/$base_name"
+            echo "org.opencontainers.image.base.digest=$base_digest"
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: The tag that never moves is not published yet
+        # <version> of a release and <version>-r<n> of a rebuild are never replaced: only "not
+        # found" means not published, any other answer of the registry stops the job rather than
+        # move the tags
+        env:
+          PINNED: ${{ steps.meta.outputs.pinned }}
+        run: |
+          if out="$(docker buildx imagetools inspect "$IMAGE:$PINNED" 2>&1)"; then echo "::error::$IMAGE:$PINNED exists already"; exit 1; fi
+          grep -qiE 'not found|manifest unknown|name unknown' <<< "$out" || { echo "::error::The registry did not say whether $IMAGE:$PINNED exists: $out"; exit 1; }
+      - name: The release is published
+        # a rebuild moves the tags of a release that was approved and pushed, never of one that was not
+        if: ${{ !inputs.release }}
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          docker buildx imagetools inspect "$IMAGE:$VERSION" > /dev/null || { echo "::error::$IMAGE:$VERSION is not published: no rebuild"; exit 1; }
+      - name: Build and push (linux/amd64, linux/arm64) with provenance and SBOM
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.meta.outputs.pinned }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+      - name: The pushed image runs on both platforms
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            printed="$(docker run --rm --platform "$platform" --entrypoint pagestone "$IMAGE@$DIGEST" --version)"
+            grep -qF "$VERSION" <<< "$printed" || { echo "::error::$platform printed '$printed', not $VERSION"; exit 1; }
+          done
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign (keyless)
+        # the digest, not a tag: a tag moves, the signature names what was built
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: Move the tags to the signed image
+        # the same index, with its attestations and signature; a failed step above leaves them where
+        # they were. A release tagged while the rebuild ran owns the tags now: the rebuild stops
+        # before it moves them back.
+        env:
+          TAG: ${{ inputs.ref }}
+          RELEASE: ${{ inputs.release }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          MOVING: ${{ steps.meta.outputs.moving }}
+        run: |
+          set -euo pipefail
+          if [ "$RELEASE" != "true" ]; then
+            git fetch --quiet --tags --force origin
+            highest="$(scripts/latest-release-tag.sh)"
+            if [ "$TAG" != "$highest" ]; then echo "::error::$highest was tagged while $TAG was rebuilt: the tags stay"; exit 1; fi
+          fi
+          args=()
+          while read -r tag; do args+=(--tag "$tag"); done <<< "$MOVING"
+          docker buildx imagetools create "${args[@]}" "$IMAGE@$DIGEST"
+          # the moved tags name the signed index itself, not a copy of it
+          while read -r tag; do
+            moved="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            [ "$moved" = "$DIGEST" ] || { echo "::error::$tag names $moved, not $DIGEST"; exit 1; }
+          done <<< "$MOVING"
+
+  scan:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Pull the pushed image for this runner's platform
+        env:
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: docker pull "$IMAGE@$DIGEST"
+      - name: Vulnerability scan
+        # a finding here means a patch release or a rebuild (RELEASING.md)
+        uses: ./.github/actions/scan-image
+        with:
+          image: docker:${{ env.IMAGE }}@${{ needs.publish.outputs.digest }}
+          category: published-image-${{ inputs.ref }}-${{ matrix.runner }}
+          upload: "true"

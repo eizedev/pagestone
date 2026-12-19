@@ -19,35 +19,40 @@ const width = {
   maximum: 100,
 } as const;
 
+// what a picture is made of, in an image block and as a cover's logo
+const picture = {
+  mediaType: {
+    description: "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
+    enum: ["image/png", "image/jpeg"],
+  },
+  content: {
+    type: "string",
+    description: `The file as base64. Once decoded, at most the render's image limit (limits.block.imageBytes, ${String(BLOCK_LIMITS.imageBytes / MIB)} MiB by default) and pixel limit (limits.block.imagePixels, ${String(BLOCK_LIMITS.imagePixels / 1_000_000)} million by default), which the renderer checks.`,
+    pattern: "^[A-Za-z0-9+/]*={0,2}$",
+  },
+  alt,
+} as const;
+
 export const image = object(
   "A picture in PNG or JPEG, sent as base64 and placed as it is.",
-  {
-    type: blockType("image"),
-    mediaType: {
-      description: "The file's format: `image/png` or `image/jpeg`. Its first bytes must match.",
-      enum: ["image/png", "image/jpeg"],
-    },
-    content: {
-      ...text(
-        `The file as base64, at most ${String(BLOCK_LIMITS.imageBytes / MIB)} MiB once decoded and ${String(BLOCK_LIMITS.imagePixels / 1_000_000)} million pixels.`,
-        LIMITS.image,
-      ),
-      pattern: "^[A-Za-z0-9+/]*={0,2}$",
-    },
-    alt,
-    width,
-  },
+  { type: blockType("image"), ...picture, width },
   ["type", "mediaType", "content", "alt"],
+);
+
+export const logo = object(
+  "A logo on the cover: a picture in PNG or JPEG, sent as base64, checked as an image block is. It takes the place of the operator's logo.",
+  picture,
+  ["mediaType", "content", "alt"],
 );
 
 export const svg = object(
   "A drawing in SVG, checked and placed as an image: no scripts, HTML, links or loaded styles.",
   {
     type: blockType("svg"),
-    content: text(
-      `The SVG text, with a viewBox: at most ${String(BLOCK_LIMITS.svgBytes / MIB)} MiB as UTF-8, which the renderer checks.`,
-      LIMITS.svg,
-    ),
+    content: {
+      type: "string",
+      description: `The SVG text, with a viewBox: at most the render's drawing limit as UTF-8 (limits.block.svgBytes, ${String(BLOCK_LIMITS.svgBytes / MIB)} MiB by default), which the renderer checks.`,
+    },
     alt,
     width,
   },

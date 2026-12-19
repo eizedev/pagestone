@@ -104,7 +104,7 @@ suite("extreme options", () => {
     const [chart] = charts();
     const huge = "9".repeat(30);
     const designs = [
-      { ...tokens, font: { ...tokens.font, size: { ...tokens.font.size, small: `${huge}pt` } } },
+      { ...tokens, font: { ...tokens.font, size: { ...tokens.font.size, chart: `${huge}pt` } } },
       { ...tokens, font: { ...tokens.font, family: { body: "Inter, ".repeat(100) } } },
     ];
     for (const design of designs) {

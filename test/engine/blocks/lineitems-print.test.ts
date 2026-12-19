@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { budgetCounter, printBudget } from "../../../src/engine/budget.ts";
+import { CELL_PADDING } from "../../../src/engine/blocks/table/print.ts";
 import { ReportTooLargeError } from "../../../src/engine/index.ts";
 import { rows } from "./helpers.ts";
 import { invoice, PLAIN, render } from "./lineitems-helpers.ts";
@@ -35,9 +36,10 @@ suite("columns", () => {
     const html = render(invoice([{ description, quantity: 3, unitPrice: "1000" }], "EUR", PLAIN));
     // the longest text of each column: the description (29), the heading "Quantity" (8) over "3",
     // the heading "Unit price" (10) over "€1,000.00" (9), and "€3,000.00" (9) over "Amount" (6);
-    // the table prints each as its share of the whole width (table/print.ts)
+    // the table prints each, with the padding of a cell, as its share of the whole width
+    // (table/print.ts)
     const widths = [...html.matchAll(/<col style="width: ([\d.]+)%">/g)].map(([, w]) => Number(w));
-    const characters = [29, 8, 10, 9];
+    const characters = [29, 8, 10, 9].map((each) => each + CELL_PADDING);
     const all = characters.reduce((sum, each) => sum + each, 0);
     assert.deepEqual(
       widths,

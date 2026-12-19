@@ -1,15 +1,20 @@
 // What the command line tells its caller when it cannot do what it was asked: an exit code, and a
 // problem with a code, a message and, where known, a hint, a place in the request and the schema
 // errors. The codes of the engine pass through as the engine names them, so a script can match on
-// the same codes the REST API's Problem Details will carry (#31). The command line's own codes are
+// the same codes the REST API's Problem Details carry (src/server/problem.ts). Its own codes are
 // about what only it does: arguments and files.
 import {
   BRANDING_VARIABLES,
   BrandingError,
+  BrandingFileError,
   DEFAULT_BRANDING,
   describeError,
+  withCodeDocs,
+  type Code,
   type Branding,
   type BudgetProblem,
+  type JobStep,
+  type RenderWarning,
   type SchemaError,
   type SettingsProblem,
   type ViewIssue,
@@ -35,7 +40,7 @@ export type ExitCode = (typeof EXIT_CODES)[keyof typeof EXIT_CODES];
 
 /** What a caller is told about a failure, as text or as one JSON object (--json). */
 export interface Problem {
-  readonly code: string;
+  readonly code: Code;
   readonly message: string;
   readonly hint?: string;
   /** Where in the request, as a JSON Pointer (RFC 6901). */
@@ -48,8 +53,12 @@ export interface Problem {
   readonly docs?: string;
   /** For `block-view`: every issue of the pivot's view, as pivotkit's code and its place. */
   readonly issues?: readonly ViewIssue[];
+  /** For `job-timeout`: the step that was running when the time ran out. */
+  readonly step?: JobStep;
   /** For `settings-invalid`: every wrong setting, with where it was set. */
   readonly settings?: readonly SettingsProblem[];
+  /** For `render-warnings`: the warnings the render stopped on. */
+  readonly warnings?: readonly RenderWarning[];
 }
 
 /** A failure of the command line itself, with its exit code. */
@@ -71,7 +80,7 @@ export function usageError(message: string, hint: string): CliError {
 }
 
 /** A file that cannot be read, written or is refused. */
-export function fileError(code: string, message: string, hint?: string): CliError {
+export function fileError(code: Code, message: string, hint?: string): CliError {
   return new CliError(
     EXIT_CODES.file,
     hint === undefined ? { code, message } : { code, message, hint },
@@ -80,19 +89,27 @@ export function fileError(code: string, message: string, hint?: string): CliErro
 
 /**
  * The exit code and the problem of any error, with `branding`'s docs links and support line. A
- * branding variable that cannot be used is wrong usage. An error that is neither the command
- * line's nor the engine's is internal: its message may hold anything, so only its kind is shown,
- * never its stack.
+ * branding variable that cannot be used is wrong usage, a file it names that cannot be read a file
+ * problem. An error that is neither the command line's nor the engine's is internal: its message
+ * may hold anything, so only its kind is shown, never its stack.
  */
 export function problemOf(
   error: unknown,
   branding: Branding = DEFAULT_BRANDING,
 ): { exit: ExitCode; problem: Problem } {
+  const { exit, problem } = problemOfAny(error, branding);
+  return { exit, problem: withCodeDocs(problem, branding) };
+}
+
+/** The exit code and the problem of any error, as problemOf says, without the link to its entry. */
+function problemOfAny(error: unknown, branding: Branding): { exit: ExitCode; problem: Problem } {
   if (error instanceof CliError) return { exit: error.exit, problem: error.problem };
   if (error instanceof BrandingError) {
     const variable = BRANDING_VARIABLES[error.setting];
     const hint = `Correct ${variable}, or leave it unset for the default.`;
-    return { exit: EXIT_CODES.usage, problem: { code: error.code, message: error.message, hint } };
+    // a file the setting names that cannot be read is a file problem, as any other file's
+    const exit = error instanceof BrandingFileError ? EXIT_CODES.file : EXIT_CODES.usage;
+    return { exit, problem: { code: error.code, message: error.message, hint } };
   }
   const described = describeError(error, branding);
   if (described !== undefined) {
