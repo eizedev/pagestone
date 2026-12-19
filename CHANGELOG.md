@@ -516,6 +516,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The npm package ships no type declarations (`.d.ts`): no `types` field named them, and the
+  modules inside the package are no public interface. The package's own files shrink from about
+  1,509 KiB to 1,099 KiB unpacked ([#476](https://github.com/eizedev/pagestone/issues/476)).
 - The `documentation` template no longer starts each section on a new page. The report's new
   `newPagePerSection` does that in every template, and leaves no page empty after a section that
   ends with a page break or a cover. A `pagebreak` block still ends a page anywhere ([#446](https://github.com/eizedev/pagestone/issues/446)).

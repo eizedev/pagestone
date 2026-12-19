@@ -27,7 +27,6 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
         "README.md",
         "package.json",
         "dist/engine/index.js",
-        "dist/engine/index.d.ts",
         "dist/engine/tokens/generated/default.css",
         "dist/engine/templates/builtin/report.liquid",
         ...CARRIED,
@@ -42,7 +41,7 @@ test("packProblems accepts the built modules, stylesheets, templates and the fil
   );
 });
 
-test("packProblems names sources, tests and anything else outside dist/", () => {
+test("packProblems names sources, type declarations and anything else outside the built files", () => {
   assert.deepEqual(
     packProblems(
       [
@@ -50,6 +49,7 @@ test("packProblems names sources, tests and anything else outside dist/", () => 
         "dist/engine/index.js",
         "src/engine/index.ts",
         "dist/engine/x.ts",
+        "dist/engine/index.d.ts",
         ".env",
         ...CARRIED,
       ],
@@ -58,6 +58,7 @@ test("packProblems names sources, tests and anything else outside dist/", () => 
     [
       "src/engine/index.ts does not belong in the package",
       "dist/engine/x.ts does not belong in the package",
+      "dist/engine/index.d.ts does not belong in the package",
       ".env does not belong in the package",
     ],
   );
