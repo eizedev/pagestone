@@ -10,16 +10,14 @@ import { checkTokens } from "../auth/tokens.ts";
 import { isPlainObject } from "../util/plain-object.ts";
 import { UNPRINTABLE } from "../util/printable.ts";
 import {
-  FILE_ONLY_PREFIXES,
   SETTINGS,
   settingsWith,
-  UNBOUNDED,
-  VARIABLE_PREFIXES,
   type IntegerSetting,
   type Setting,
   type Settings,
   type SettingValue,
 } from "./settings.ts";
+import { FILE_ONLY_PREFIXES, UNBOUNDED, VARIABLE_PREFIXES } from "./define.ts";
 import type { NamesSetting } from "./kinds.ts";
 import { isFolder, isHost } from "./values.ts";
 import { isPublicUrl } from "./webhooks.ts";
