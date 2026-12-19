@@ -1,5 +1,6 @@
 // What the jobs answer when they cannot do what a caller asked (jobs.ts): a job that does not
-// exist, one that was cancelled, one while the server stops, and stored PDFs without room or a PDF jobs.dir did not take.
+// exist, one that was cancelled, one while the server stops, and stored PDFs without room or a PDF
+// jobs.dir did not take.
 import { HttpProblem, systemErrorOf, type Problem } from "../problem.ts";
 import type { JobChange } from "./store.ts";
 

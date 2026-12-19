@@ -100,8 +100,8 @@ export class Jobs {
   /**
    * Counts a new job of `owner` before its body is read, or refuses it with 429 and Retry-After:
    * past a limit of the jobs, with the bodies being read counted as waiting jobs, or when the
-   * server reads as many job bodies as it renders and lets wait, the bodies the render routes hold
-   * at most. Returns the function to call once the job is created or refused.
+   * server reads as many job bodies as it renders and lets wait (admission.ts). Returns the
+   * function to call once the job is created or refused.
    */
   async admit(owner: string): Promise<() => void> {
     if (this.#closed) throw stopping();
@@ -113,7 +113,8 @@ export class Jobs {
 
   /**
    * Creates a job of `owner` for a checked request and starts it, with the webhook its caller gave;
-   * refuses one past a limit.
+   * refuses one past a limit. A route calls admit first, before it reads the body; the MCP tools
+   * read theirs within the MCP endpoint's own bound (mcp/route.ts).
    */
   create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     // one at a time: the check of the limits and the new job's record must see each other's jobs

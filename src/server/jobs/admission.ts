@@ -1,7 +1,8 @@
 // What a new job must pass before it is created (jobs.ts): the limits of the jobs, and the bound
 // on the job requests whose bodies the server reads now. A body is read into memory before its job
 // is created, so the requests being read count as waiting jobs, and the server reads at most as
-// many at once as it renders and lets wait, the bodies the render routes hold at most.
+// many at once as it renders and lets wait: as many as the render routes, and as the MCP endpoint,
+// hold each (docs/reference/operations.md#the-defaults-and-their-reasons).
 import type { JobSettings } from "../../engine/index.ts";
 import { busy } from "../problem.ts";
 import type { Renderer } from "../render.ts";
