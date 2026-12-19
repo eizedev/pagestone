@@ -81,7 +81,7 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 
 | Rule | What Pagestone does |
 | --- | --- |
-| Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data: data that reads as one column, its first row holding another delimiter, prints with the warning [`csv-delimiter`](../reference/problems.md#csv-delimiter) |
+| Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data |
 | Header | the first row names the columns. Without a header row, the columns are `column1`, `column2` and so on |
 | Column names | none may be empty, none may repeat |
 | Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""`: `5" pipe` is written `"5"" pipe"` |
@@ -92,7 +92,10 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 | Values | text, as written, spaces included, unless the column's type is declared |
 
 Excel saves UTF-8 with "CSV UTF-8". Its "CSV" in a German or Swiss locale uses `;` and the
-computer's own encoding: save as UTF-8 and name the delimiter.
+computer's own encoding: save as UTF-8 and name the delimiter. Data read with the wrong delimiter
+prints as one column of whole lines. When another delimiter splits its first two rows alike, it
+prints with the warning [`csv-delimiter`](../reference/problems.md#csv-delimiter). When a later row
+splits into more values, the `shape` error names the delimiter the first row holds.
 
 ## Types
 
@@ -194,7 +197,7 @@ nesting. So JSON over a limit, or with a nested value, is refused before it take
 An error has a code and a message that says in plain words what was refused and where: the row,
 the CSV line and the column, by number. Its `path` names the data set in the request, such as
 `/data/1`; it is `/data` for all data sets together, and empty for the time zone. Neither the
-message nor the error holds a value from the data. By default, they hold no column name and no
+message nor the error holds a value from the data; a message may name one of the four delimiters. By default, they hold no column name and no
 data set name either: all of them can be customer data, and messages reach logs. The operator's
 setting `render.namesInProblems` adds the names, never a value
 ([names in problems](../reference/problems.md#names-in-problems)).

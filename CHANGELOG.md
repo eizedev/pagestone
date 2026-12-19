@@ -8,6 +8,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- The warning `csv-delimiter`: a CSV data set that reads as one column, while another delimiter
+  splits its first two rows alike, prints with it. A semicolon file without `delimiter` printed
+  one column of whole lines without a word. The delimiter is still never guessed. A render that
+  fails on warnings fails on it too
+  ([#556](https://github.com/eizedev/pagestone/issues/556)).
 - Pagestone reports which layers of its sandbox Chromium runs with: on Linux, user namespaces or
   the `setuid` helper, each with or without the seccomp-bpf filter of system calls, also on a
   kernel without user namespaces. So a host whose kernel has no seccomp-bpf no longer loses the
@@ -672,10 +677,8 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
-- A CSV data set written with another delimiter than the one it is read with, such as a
-  semicolon file without `delimiter`, printed as one column of whole lines without a word. It now
-  prints with the warning `csv-delimiter`, and when a later row has another width, the `shape`
-  error says which delimiter the first row holds. The delimiter is still never guessed
+- A `shape` error after a CSV row of one value now says which delimiter that row holds, such as
+  `;` in a semicolon file read with the default `,`
   ([#556](https://github.com/eizedev/pagestone/issues/556)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave

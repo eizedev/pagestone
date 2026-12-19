@@ -52,38 +52,59 @@ function headerNames(first: CsvRow): string[] {
 /** A delimiter as a message names it: in quotes, or "a tab". */
 const delimiterName = (delimiter: string) => (delimiter === "\t" ? "a tab" : `"${delimiter}"`);
 
+/** The value of a row of one text value, or undefined for any other row. */
+const onlyValue = (row: readonly unknown[] | undefined) =>
+  row?.length === 1 && typeof row[0] === "string" ? row[0] : undefined;
+
+/** How many values `text` holds split at `delimiter`. */
+const widthAt = (text: string, delimiter: string) => text.split(delimiter).length;
+
 /**
- * Another delimiter that the one value of a row holds, such as ";" in a row read with ",": the
- * sign of data written with another delimiter than the one it was read with. Undefined for a row
- * of more than one value.
+ * Another delimiter that splits the one value of the first row into several, such as ";" in a row
+ * read with ",": the sign of data written with another delimiter than the one it was read with.
+ * With `next`, the row after it, that row must split into as many values, so a column whose name
+ * happens to hold one, such as "Notes | remarks", is not taken for it. Undefined for a first row
+ * of more than one value: a header such as "Sales, EUR;Target" is read as two and not checked.
  */
-function otherDelimiter(fields: readonly unknown[], delimiter: string): string | undefined {
-  const [only] = fields;
-  if (fields.length !== 1 || typeof only !== "string") return undefined;
-  return DELIMITERS.find((other) => other !== delimiter && only.includes(other));
+function otherDelimiter(
+  first: readonly unknown[],
+  delimiter: string,
+  next?: readonly unknown[],
+): string | undefined {
+  const value = onlyValue(first);
+  if (value === undefined) return undefined;
+  const following = onlyValue(next);
+  return DELIMITERS.find((other) => {
+    const width = widthAt(value, other);
+    if (other === delimiter || width < 2) return false;
+    if (next === undefined) return true;
+    return following !== undefined && widthAt(following, other) === width;
+  });
 }
 
-/** What a row of one value that holds `other` says about the delimiter, or "" for none. */
+/** What a first row of one value that `other` splits says about the delimiter, or "" for none. */
 const delimiterHint = (other: string | undefined) =>
   other === undefined
     ? ""
     : ` The first row is one value that holds ${delimiterName(other)}: is that the data's delimiter?`;
 
 /**
- * The warning csv-delimiter for a table read from CSV as one column whose first row holds another
- * delimiter: it prints, as one column of whole lines. Undefined for any other table. `path` is the
- * data set's place in the request.
+ * The warning csv-delimiter for a table read from CSV as one column whose first two rows another
+ * delimiter splits alike: it prints as one column of whole lines. Undefined for any other table,
+ * and for one without a row after the first. `path` is the data set's place in the request.
  */
 export function delimiterWarning(
   table: Table,
   options: CsvOptions,
   path: string,
 ): RenderWarning | undefined {
-  const delimiter = options.delimiter ?? ",";
-  const first = options.header === false ? (table.rows[0] ?? []) : table.columns;
-  const other = otherDelimiter(first, delimiter);
+  const { delimiter, header } = csvSettings(options);
+  const rows = header ? [table.columns, ...table.rows.slice(0, 1)] : table.rows.slice(0, 2);
+  const [first, next] = rows;
+  if (rows.length < 2 || first === undefined) return undefined;
+  const other = otherDelimiter(first, delimiter, next);
   if (other === undefined) return undefined;
-  const message = `The CSV is read with ${delimiterName(delimiter)} as one column, and its first row holds ${delimiterName(other)}.`;
+  const message = `The CSV is read with ${delimiterName(delimiter)} as one column, and another delimiter, ${delimiterName(other)}, splits its rows alike.`;
   return warning("csv-delimiter", message, path);
 }
 

@@ -24,15 +24,6 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     "Check the data set, or leave the chart out of a report without data.",
     { see: "reference/blocks.md#chart" },
   ),
-  "csv-delimiter": entry(
-    "warning",
-    "A CSV data set reads as one column, and its first row holds another delimiter than the one it is read with, such as `;` in data read with the default `,`. Each line prints as one value.",
-    "Set the data set's `delimiter` to the one the data uses, such as `;`.",
-    {
-      example: 'A CSV data set with the header "region;sales;target" and no `delimiter`.',
-      see: "concepts/data.md#csv",
-    },
-  ),
   "columns-stacked": entry(
     "warning",
     "A block needs a wider column than its columns block gives it, such as three bar charts side by side on A4, so the columns print one below the other at the full width. The message says how many columns, or whether a landscape page, would fit.",
@@ -40,6 +31,15 @@ export const WARNING_CODES = inArea("warnings", "concepts/charts.md#pie", {
     {
       example: "Three bar charts side by side on an A4 page.",
       see: "reference/layout-blocks.md#when-columns-stack",
+    },
+  ),
+  "csv-delimiter": entry(
+    "warning",
+    "A CSV data set reads as one column, and another delimiter splits its first two rows into as many values, such as `;` in data read with the default `,`. Each line prints as one value.",
+    "Set the data set's `delimiter` to the one the data uses, such as `;`.",
+    {
+      example: 'A CSV data set with the header "region;sales;target" and no `delimiter`.',
+      see: "concepts/data.md#csv",
     },
   ),
   "gauge-above-max": entry(
