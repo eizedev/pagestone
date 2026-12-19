@@ -151,12 +151,12 @@ Node.js itself, without a body. `HEAD` answers 405 on every route, so health pro
   ([data](../concepts/data.md)). A name may have only one part, and a data set named `request` sends
   its content inline. A body has at most one part more than the [data sets](schemas.md#limits) a
   request may have, 51; the server counts them before it reads any. The boundary has at most 70
-  characters, as RFC 2046 allows. A part sent as text, without a file name, must be UTF-8 and hold
-  no replacement character (U+FFFD), or the answer is 400 `request-syntax`: the server cannot tell
-  the two apart. Send such data, and the request too if it must, as a file part, which the data's
-  own check reads ([data](../concepts/data.md#errors)). `/v1/render` answers 422 with the code
-  `content` for a part whose name the request does not have, and for a data set without content or
-  part.
+  characters, as RFC 2046 allows, and the headers of a part at most 16 KiB. A part sent as text,
+  without a file name, must be UTF-8 and hold no replacement character (U+FFFD), or the answer is
+  400 `request-syntax`: the server cannot tell the two apart. Send such data, and the request too if
+  it must, as a file part, which the data's own check reads ([data](../concepts/data.md#errors)).
+  `/v1/render` answers 422 with the code `content` for a part whose name the request does not have,
+  and for a data set without content or part.
 
 ```bash
 curl --fail-with-body --json @request.json http://127.0.0.1:8080/v1/render --output report.pdf
@@ -214,7 +214,7 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 | Status | When |
 | --- | --- |
-| 400 | the body or its part `request` is not JSON in UTF-8: `request-syntax`. The same for a multipart body that cannot be read, has no part `request`, more than 51 parts, a name twice or a part sent as text that is not UTF-8. The same for a token in the address. |
+| 400 | the body or its part `request` is not JSON in UTF-8: `request-syntax`. The same for a multipart body that cannot be read or has no part `request`. It also applies to more than 51 parts, a boundary or part headers over their bounds, a name twice, or a part sent as text that is not UTF-8. The same for a token in the address. |
 | 401 | with sign-in, no token, or an unknown or expired one: `unauthenticated` ([tokens](tokens.md#answers)) |
 | 403 | with sign-in, a token without the scope the route needs: `insufficient-scope`; on every route but the health probes, a foreign `Host` or any `Origin`: `host-refused`, `origin-refused` ([Host and Origin](#host-and-origin)) |
 | 404 | a path the server does not have (`not-found`), or a [job](#jobs) that does not exist, expired or is another caller's (`job-not-found`) |

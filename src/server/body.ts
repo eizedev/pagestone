@@ -4,8 +4,8 @@
 // over the limit is refused unread; a body without one is counted as it arrives. Images stay
 // inline in the request as base64: the server reads no path and fetches no address.
 import type { IncomingMessage } from "node:http";
-import { MIMEType } from "node:util";
-import { parseRequest, SCHEMA_LIMITS, type RenderRequest } from "../engine/index.ts";
+import { parseRequest, type RenderRequest } from "../engine/index.ts";
+import { boundaryOf, checkParts, unreadableForm } from "./multipart.ts";
 import { HttpProblem } from "./problem.ts";
 
 /** A render request as a body brings it, with the content of its data sets sent as parts. */
@@ -120,71 +120,16 @@ function formOf(contentType: string | undefined): Form {
   });
 }
 
-/** The most parts a multipart body may have: the request and one for each data set it may hold. */
-const MOST_PARTS = SCHEMA_LIMITS.dataSets + 1;
-
 /**
- * The longest boundary, as RFC 2046 allows it. Finding a delimiter in the body costs up to its
- * length at every byte, in the count and in the form reader: a boundary of thousands of characters
- * held the thread for seconds. Clients use far less, curl 46 characters.
- */
-const LONGEST_BOUNDARY = 70;
-
-/** The problem of a multipart body the server cannot read. */
-const unreadableForm = () =>
-  syntax("The multipart body cannot be read.", "Check its boundary and its parts.");
-
-/**
- * The boundary of the Content-Type `contentType`, read as a MIME type, quoted parameters and all,
- * at most LONGEST_BOUNDARY characters.
- * The form reader then gets it alone in a Content-Type of the server's own (partsOf), so it reads
- * the same boundary whatever else the caller's header holds.
- */
-function boundaryOf(contentType: string): string {
-  let boundary: string | null;
-  try {
-    boundary = new MIMEType(contentType).params.get("boundary");
-  } catch {
-    throw unreadableForm();
-  }
-  if (boundary === null || boundary === "" || boundary.length > LONGEST_BOUNDARY) {
-    throw unreadableForm();
-  }
-  return boundary;
-}
-
-/**
- * The delimiters of a multipart body with `boundary`, counted as far as `most`: the body's start
- * if it starts with "--" and the boundary, and each line that does. A delimiter after other bytes
- * on the body's first line is not counted, so a body may have one part more than counted.
- */
-function delimiters(bytes: Uint8Array, boundary: string, most: number): number {
-  const body = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const line = Buffer.from(`\r\n--${boundary}`);
-  let count = body.subarray(0, line.length - 2).equals(line.subarray(2)) ? 1 : 0;
-  for (let at = body.indexOf(line); at !== -1 && count <= most; at = body.indexOf(line, at + 1)) {
-    count += 1;
-  }
-  return count;
-}
-
-/**
- * The parts of a multipart body, by name; a name given twice is refused. Their number is counted
- * first: reading a form builds every part at once on the thread that serves every caller, and a
- * body of a million tiny parts takes seconds.
+ * The parts of a multipart body, by name; a name given twice is refused. Their number and the
+ * size of their headers are checked first (multipart.ts).
  */
 async function partsOf(
   bytes: Uint8Array<ArrayBuffer>,
   contentType: string,
 ): Promise<Map<string, Uint8Array>> {
   const boundary = boundaryOf(contentType);
-  // one delimiter before each part and one after the last
-  if (delimiters(bytes, boundary, MOST_PARTS + 1) > MOST_PARTS + 1) {
-    throw syntax(
-      `The multipart body has more than ${String(MOST_PARTS)} parts.`,
-      "Send the request and one part for each data set without content.",
-    );
-  }
+  checkParts(bytes, boundary);
   let form: FormData;
   try {
     form = await new Request("http://localhost/", {

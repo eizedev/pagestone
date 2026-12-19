@@ -1,6 +1,6 @@
 // The bodies the REST server takes and refuses: JSON within the limit, multipart with data sets as
 // parts, and the status and code of each body it cannot read, also on the MCP endpoint. The print
-// engine is a fake.
+// engine is a fake; the bounds of a multipart body are in multipart.test.ts.
 import assert from "node:assert/strict";
 import { request as httpRequest } from "node:http";
 import { connect } from "node:net";
@@ -82,21 +82,6 @@ function postParts(server: Started["server"], parts: [string, string | Blob][]):
   return fetch(new URL("/v1/render", server.url), { method: "POST", body: form });
 }
 
-/** Posts `body` as it is with the Content-Type `contentType`; the problem's status, code and detail. */
-async function postRaw(
-  server: Started["server"],
-  contentType: string,
-  body: string,
-): Promise<[number, string, string]> {
-  const response = await fetch(new URL("/v1/render", server.url), {
-    method: "POST",
-    headers: { "content-type": contentType },
-    body,
-  });
-  const { detail } = (await response.clone().json()) as { detail: string };
-  return [...(await problemOf(response)), detail];
-}
-
 suite("multipart", () => {
   let running: Started;
   before(async () => {
@@ -139,57 +124,6 @@ suite("multipart", () => {
     const latin = new Blob([new Uint8Array([0x7b, 0xe9, 0x7d])]);
     const notUtf8 = await postParts(running.server, [["request", latin]]);
     assert.deepEqual(await problemOf(notUtf8), [400, "request-syntax"]);
-  });
-});
-
-suite("the number of parts", () => {
-  let running: Started;
-  before(async () => {
-    running = await started();
-  });
-  after(() => running.server.close());
-
-  test("refuses more parts than a request and its data sets, before it reads them", async () => {
-    // the request and one part for each of the 50 data sets a request may have: read, then refused
-    // for parts no data set names
-    const most = Array.from({ length: 50 }, (_, i): [string, string] => [`d${String(i)}`, "x"]);
-    const read = await postParts(running.server, [["request", SERVICES], ...most]);
-    assert.deepEqual(await problemOf(read), [422, "content"]);
-    const more = await postParts(running.server, [["request", SERVICES], ...most, ["d50", "x"]]);
-    const body = (await more.clone().json()) as { detail: string };
-    assert.deepEqual(await problemOf(more), [400, "request-syntax"]);
-    assert.equal(body.detail, "The multipart body has more than 51 parts.");
-  });
-
-  test("reads the parts by the boundary it counted, whatever else the header holds", async () => {
-    const parts = Array.from(
-      { length: 60 },
-      (_, i) => `--B\r\ncontent-disposition: form-data; name="d${String(i)}"\r\n\r\nx\r\n`,
-    );
-    const body = `${parts.join("")}--B--\r\n`;
-    const unread = [400, "request-syntax", "The multipart body cannot be read."];
-    // a quoted value that holds "; boundary=A" is no parameter: the boundary is B, and counted
-    assert.deepEqual(
-      await postRaw(running.server, 'multipart/form-data; foo="; boundary=A"; boundary=B', body),
-      [400, "request-syntax", "The multipart body has more than 51 parts."],
-    );
-    // the boundary is "B,x", which no line of this body has: no part is read at all
-    for (const contentType of [
-      "multipart/form-data; boundary=B,x",
-      "multipart/form-data; boundary=B, x",
-    ]) {
-      assert.deepEqual(await postRaw(running.server, contentType, body), unread);
-    }
-  });
-
-  test("refuses a boundary longer than RFC 2046 allows, which takes long to find", async () => {
-    const boundary = "a".repeat(71);
-    const part = `content-disposition: form-data; name="request"\r\n\r\n${SERVICES}`;
-    const body = `--${boundary}\r\n${part}\r\n--${boundary}--\r\n`;
-    assert.deepEqual(
-      await postRaw(running.server, `multipart/form-data; boundary=${boundary}`, body),
-      [400, "request-syntax", "The multipart body cannot be read."],
-    );
   });
 });
 

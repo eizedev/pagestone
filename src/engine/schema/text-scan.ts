@@ -48,6 +48,7 @@ export function unreadableText(text: string, envelope: Envelope = NONE): SchemaE
       depth -= 1;
     } else if (char === COMMA) {
       commas += 1;
+      // the values are at least one more than the commas
       if (commas >= valueLimit) return UNREADABLE.values;
     }
   }
