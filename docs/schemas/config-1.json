@@ -798,6 +798,17 @@
           "maxLength": 64
         }
       }
+    },
+    "templates": {
+      "type": "object",
+      "description": "The operator's own templates, offered beside the built-in ones.",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {
+          "type": "string",
+          "description": "The setting templates.dir; the environment variable PAGESTONE_TEMPLATES_DIR wins over it. The absolute path of a folder; without it, none: only the built-in templates."
+        }
+      }
     }
   }
 }

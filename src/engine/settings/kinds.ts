@@ -65,13 +65,16 @@ interface SignInListSetting extends SettingBase {
 }
 
 /**
- * A setting that names a folder by its absolute path. Its default is empty: the server then makes
- * a new folder under the system's temporary folder at each start.
+ * A setting that names a folder by its absolute path. Its default is empty, which `unset` says in
+ * words: jobs.dir then makes a new folder under the system's temporary folder at each start, and
+ * templates.dir offers only the built-in templates.
  */
 interface FolderSetting extends SettingBase {
   readonly kind: "folder";
   readonly variable: string;
   readonly default: "";
+  /** What it is without a value, in words, as the reference page and the schema state it. */
+  readonly unset: string;
 }
 
 /** A setting that is one of a few words, such as the log's level. */

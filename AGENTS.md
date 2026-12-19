@@ -86,8 +86,9 @@ Pagestone is one product. Judge code, tests, docs and these rules as a whole.
   `finished-engine.ts` wraps each engine in it, so no PDF leaves without the check. Its tests in `test/engine/pdf/` print in Chromium or build hostile PDFs byte by byte.
   `src/engine/diagram/` holds the diagram block and its limits; `src/engine/svg/` the one check of
   every SVG, charts included, with its limits and drawing cost ([SVG check](docs/concepts/svg.md)).
-- `src/engine/templates/` - the template pipeline: the operator's templates by name (`catalogue.ts`)
-  and the built-in ones in `builtin/`, as Liquid and CSS files. A report's document renders in a
+- `src/engine/templates/` - the template pipeline: the operator's templates by name (`catalogue.ts`),
+  the built-in ones in `builtin/`, as Liquid and CSS files, and the operator's own, read from the
+  folder of `templates.dir` (`folder.ts`). A report's document renders in a
   fresh worker with its limits: `host.ts` starts it, `setup.ts` runs LiquidJS inside it
   ([templates](docs/concepts/templates.md)). `src/engine/fonts/` names the bundled font files once
   (`faces.ts`): the templates embed them, and the chart metrics are measured from them.

@@ -13,11 +13,11 @@ test("the committed table is what scripts/settings.ts writes (npm run settings)"
   assert.equal(page, pageWith(page));
 });
 
-test("the example of a server that does not start is what it writes", () => {
+test("the example of a server that does not start is what it writes", async () => {
   const shown = /```text\n([\s\S]*?)```/.exec(page)?.[1];
   // in the order the sources are read: the file, then the environment
   let written = "";
-  settingsOrExit(
+  await settingsOrExit(
     [
       settingsFromObject({ limits: { budget: { page: 100 } } }, "config.json"),
       settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "5000" }),

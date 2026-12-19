@@ -3,17 +3,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  builtinTemplates,
   settingsFromEnvironment,
   settingsFromObject,
   settingsWith,
 } from "../../src/engine/index.ts";
 import { settingsOrExit, SETTINGS_EXIT_CODE } from "../../src/server/settings.ts";
 
-test("does not start on a wrong setting: every problem of every source, then exit 2", () => {
+test("does not start on a wrong setting: every problem of every source, then exit 2", async () => {
   // as text on a terminal
   let written = "";
   const stderr = { write: (text: string) => (written += text) };
-  const result = settingsOrExit(
+  const result = await settingsOrExit(
     [
       settingsFromObject({ limits: { budget: { page: 1 } } }, "the configuration file"),
       settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }),
@@ -34,20 +35,21 @@ test("does not start on a wrong setting: every problem of every source, then exi
   );
 });
 
-test("starts with the settings when all are right, and writes nothing", () => {
+test("starts with the settings when all are right, the built-in templates read, and writes nothing", async () => {
   let written = "";
-  const result = settingsOrExit(
+  const result = await settingsOrExit(
     [settingsFromEnvironment({})],
     {},
     {
       write: (text: string) => (written += text),
     },
   );
-  assert.deepEqual(result, settingsWith());
+  const templates = { dir: "", catalogue: builtinTemplates() };
+  assert.deepEqual(result, { ...settingsWith(), templates });
   assert.equal(written, "");
 });
 
-test("writes the problems as JSON lines where standard error is no terminal, or JSON is asked for", () => {
+test("writes the problems as JSON lines where standard error is no terminal, or JSON is asked for", async () => {
   const layers = [settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" })];
   const cases: [NodeJS.ProcessEnv, boolean | undefined][] = [
     [{}, undefined],
@@ -57,7 +59,7 @@ test("writes the problems as JSON lines where standard error is no terminal, or 
   ];
   for (const [env, isTTY] of cases) {
     let written = "";
-    settingsOrExit(layers, env, { write: (text: string) => (written += text), isTTY });
+    await settingsOrExit(layers, env, { write: (text: string) => (written += text), isTTY });
     const lines = written
       .trimEnd()
       .split("\n")
@@ -89,7 +91,7 @@ test("writes the problems as JSON lines where standard error is no terminal, or 
     [{ PAGESTONE_LOG_FORMAT: "xml" }, true],
   ] as const) {
     let text = "";
-    settingsOrExit(layers, env, { write: (t: string) => (text += t), isTTY });
+    await settingsOrExit(layers, env, { write: (t: string) => (text += t), isTTY });
     assert.match(text, /^The server does not start: 1 setting is wrong.\n/, JSON.stringify(env));
   }
 });

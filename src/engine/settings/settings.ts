@@ -5,7 +5,8 @@
 // docs are each one of a few words; the API tokens (#34) and the OpenID Connect issuers (#35) are
 // lists, set only in the configuration file, since a list does not fit a variable. The webhooks'
 // key files and hosts (#36) are lists of plain names, which a variable separates. The branding and
-// the operator's locale defaults are lines of text, each under the rule of its own. The check of
+// the operator's locale defaults are lines of text, each under the rule of its own. The folder of
+// the operator's own templates is a path, whose templates loadSettings (templates.ts) reads. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
 // the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
@@ -49,6 +50,7 @@ import { BRANDING_SETTINGS, brandingOf } from "./branding.ts";
 import { LOCALE_SETTINGS, localeOf } from "./locale.ts";
 import type { Branding } from "../branding.ts";
 import type { LocaleSettings } from "../locale/resolve.ts";
+import type { Catalogue } from "../templates/catalogue.ts";
 import {
   MAX_ALLOWED_HOSTS,
   MAX_KEY_FILES,
@@ -81,6 +83,8 @@ export interface Settings extends RenderLimits {
   readonly auth: AuthSettings;
   /** The webhooks of the jobs (#36). */
   readonly webhooks: WebhookSettings;
+  /** The operator's own templates, beside the built-in ones. */
+  readonly templates: TemplateSettings;
   /** How every render answers what it prints (#330). */
   readonly render: RenderSettings;
   /**
@@ -116,6 +120,20 @@ export interface DocsSettings {
 
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
+
+/** The operator's own templates (docs/concepts/templates.md#your-own-templates). */
+export interface TemplateSettings {
+  /** The folder of the operator's templates, absolute; empty for none. */
+  readonly dir: string;
+  /**
+   * The built-in templates and those of `dir`, once loadSettings (templates.ts) has read them;
+   * undefined before, and renderOptionsOf refuses settings with a folder it has not read.
+   */
+  readonly catalogue: Catalogue | undefined;
+}
+
+/** Where templates.dir has its reason. */
+const TEMPLATES_DOCS = "concepts/templates.md#your-own-templates";
 
 /** Every setting, in the order the reference page lists them. */
 export const SETTINGS: readonly Setting[] = Object.freeze([
@@ -173,6 +191,7 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
     key: "jobs.dir",
     variable: variableOf("jobs.dir"),
     default: "",
+    unset: "a new folder under the system's temporary folder at each start",
     docs: JOBS_DOCS,
   }),
   setting("jobs.maxQueued", JOB_DEFAULTS.maxQueued, 1, JOBS_DOCS),
@@ -187,6 +206,14 @@ export const SETTINGS: readonly Setting[] = Object.freeze([
   choice("render.failOn", FAIL_ON, RENDER_DEFAULTS.failOn, RENDER_DOCS),
   flag("render.namesInProblems", RENDER_DEFAULTS.namesInProblems, NAMES_DOCS),
   ...LOCALE_SETTINGS,
+  Object.freeze({
+    kind: "folder",
+    key: "templates.dir",
+    variable: variableOf("templates.dir"),
+    default: "",
+    unset: "none: only the built-in templates",
+    docs: TEMPLATES_DOCS,
+  }),
   flag("browser.autoInstall", BROWSER_DEFAULTS.autoInstall, BROWSER_DOCS),
   choice("browser.sandbox", SANDBOX_LEVELS, BROWSER_DEFAULTS.sandbox, SANDBOX_DOCS),
   flag("webhooks.enabled", WEBHOOK_DEFAULTS.enabled, WEBHOOK_DOCS),
@@ -225,6 +252,8 @@ export function settingsWith(values: SettingValues = {}): Settings {
     branding: brandingOf(all),
     locale: localeOf(values),
     webhooks: group("webhooks", WEBHOOK_DEFAULTS),
+    // the folder's templates are read by loadSettings, which checks the folder
+    templates: Object.freeze({ dir: all["templates.dir"] as string, catalogue: undefined }),
     render: group("render", RENDER_DEFAULTS),
     browser: group("browser", BROWSER_DEFAULTS),
     auth: Object.freeze({
@@ -252,11 +281,15 @@ export function chromiumOptionsOf(
   return onSandboxWarning === undefined ? options : { ...options, onSandboxWarning };
 }
 
-/** The options of renderPdf that the settings fill. */
+/**
+ * The options of renderPdf that the settings fill. Throws a TypeError for settings whose
+ * templates.dir loadSettings has not read: a render would quietly offer only the built-in templates.
+ */
 export function renderOptionsOf(
   settings: Settings,
 ): Pick<
   RenderOptions,
+  | "catalogue"
   | "timeoutMs"
   | "budget"
   | "blockLimits"
@@ -269,7 +302,10 @@ export function renderOptionsOf(
   | "namesInProblems"
   | "locale"
 > {
+  const { dir, catalogue } = settings.templates;
+  if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
   return {
+    ...(catalogue === undefined ? {} : { catalogue }),
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
     namesInProblems: settings.render.namesInProblems,

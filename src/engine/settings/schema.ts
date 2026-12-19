@@ -31,6 +31,7 @@ const GROUP_TEXT: Readonly<Record<string, string>> = {
   branding: "The name, links and texts people see in place of the defaults.",
   locale:
     "The operator's locale defaults for every render. A request's own locale settings come first.",
+  templates: "The operator's own templates, offered beside the built-in ones.",
 };
 
 /** One entry of auth.tokens, as tokens.ts checks it. */
@@ -185,11 +186,11 @@ function leaf(setting: Setting): Node {
         description: `${description} An IP address or a host name.`,
         default: setting.default,
       };
-    // no default: the server's own folder is no value an operator could write
+    // no default: what it is without one, such as the server's own folder, is no value to write
     case "folder":
       return {
         type: "string",
-        description: `${description} The absolute path of a folder; without it, a new folder under the system's temporary folder at each start.`,
+        description: `${description} The absolute path of a folder; without it, ${setting.unset}.`,
       };
     case "choice":
       return { type: "string", description, enum: setting.values, default: setting.default };
@@ -262,6 +263,7 @@ export function configSchema(): object {
       browser: group("browser"),
       branding: group("branding"),
       locale: group("locale"),
+      templates: group("templates"),
     },
   };
 }
