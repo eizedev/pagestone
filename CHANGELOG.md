@@ -503,6 +503,12 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- Table and pivot headers print in proportional figures, so a hyphen in `2026-01` or
+  `api-gateway` no longer prints spaced. A pivot measures its columns by the width its text
+  prints at, with the columns of one value equally wide, and every table counts the cells'
+  padding when it shares out the width. A landscape pivot now fits twelve month headers and
+  eighteen columns of four-digit values on one line each
+  ([#447](https://github.com/eizedev/pagestone/issues/447)).
 - The fonts of a Mermaid diagram come from the design. C4 diagrams print in the body font instead
   of Open Sans, which a report does not carry, and a diagram's own settings can no longer name
   another font. Sequence diagrams print their actors, messages and notes in the body size instead

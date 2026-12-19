@@ -139,8 +139,14 @@ h3.ps-heading {
 .ps-table table:last-child tbody tr:nth-last-child(-n + 2) {
   break-before: avoid;
 }
+/*
+ * figures line up in a column of numbers; a header is a label, where tabular widths would widen
+ * a hyphen and its digits, so that "2026-01" or "api-gateway" prints spaced and breaks (#447)
+ */
 .ps-table .ps-number {
   text-align: right;
+}
+.ps-table td.ps-number {
   font-variant-numeric: tabular-nums;
 }
 .ps-table-total td {
