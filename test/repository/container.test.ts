@@ -136,10 +136,12 @@ test("the image brings the setuid helper of the same build, root's with 4755, an
   assert.match(dockerfile, /cli\.js install chromium-headless-shell chromium \\$/m);
   // the build step stops when the two builds differ
   assert.match(dockerfile, /test "\$\{shell#chromium_headless_shell-\}" = "\$\{full#chromium-\}"/);
-  assert.match(
-    dockerfile,
-    /cp "\$full"\/chrome-linux\*\/chrome_sandbox "\$program"\/chrome-sandbox/,
-  );
+  assert.match(dockerfile, /cp "\$helper" "\$program"\/chrome-sandbox/);
+  // root's helper is checked against a SHA-256 pinned for each architecture, and nothing else passes
+  assert.match(dockerfile, /^ARG HELPER_SHA256_X86_64=[0-9a-f]{64}$/m);
+  assert.match(dockerfile, /^ARG HELPER_SHA256_AARCH64=[0-9a-f]{64}$/m);
+  assert.match(dockerfile, /\*\) want=none ;;/);
+  assert.match(dockerfile, /echo "\$want {2}\$helper" \| sha256sum -c -/);
   // the full Chromium does not stay in the image
   assert.match(dockerfile, /rm -rf "\$full"/);
   assert.match(dockerfile, /chown root:root "\$helper" && chmod 4755 "\$helper"/);

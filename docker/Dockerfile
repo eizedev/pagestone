@@ -49,14 +49,25 @@ RUN npm ci --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund \
 # The headless shell brings no setuid sandbox helper, though its program can use one; on a kernel
 # without user namespaces Chromium needs it (docs/decisions/0008-sandbox-levels.md). It comes from
 # Playwright's full Chromium of the same build, which is downloaded for it and removed again: the
-# build numbers must match, as the helper and the browser speak a protocol of that build. The final
-# stage makes it root-owned and setuid.
+# build numbers must match, as the helper and the browser speak a protocol of that build. Root will
+# own it, so the build also checks it against the SHA-256 pinned here for build 1260 on each
+# architecture: a changed download stops the build. A new Playwright build needs new values, which
+# the image check prints ("Helper on ..."). The final stage makes it root-owned and setuid.
+ARG HELPER_SHA256_X86_64=d6706039b430fce647b0e97acdac45db7889eefdfe2f83a655be945741ceed43
+ARG HELPER_SHA256_AARCH64=c2e54eefaca515c4f1534c0a533a694615c74929d598bca2fd1bba464efb5e8e
 RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chromium \
   && cd "$PLAYWRIGHT_BROWSERS_PATH" \
   && shell=$(echo chromium_headless_shell-*) && full=$(echo chromium-*) \
   && test "${shell#chromium_headless_shell-}" = "${full#chromium-}" \
+  && case "$(uname -m)" in \
+       x86_64) want="$HELPER_SHA256_X86_64" ;; \
+       aarch64) want="$HELPER_SHA256_AARCH64" ;; \
+       *) want=none ;; \
+     esac \
+  && helper=$(echo "$full"/chrome-linux*/chrome_sandbox) \
+  && echo "$want  $helper" | sha256sum -c - \
   && program=$(echo "$shell"/chrome-headless-shell-linux*) \
-  && cp "$full"/chrome-linux*/chrome_sandbox "$program"/chrome-sandbox \
+  && cp "$helper" "$program"/chrome-sandbox \
   && rm -rf "$full" \
   && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
   && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*
