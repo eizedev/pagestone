@@ -122,10 +122,10 @@ request slowly, or open many connections, until the server runs out of sockets o
 
 A request past either time limit gets 408 without a body, from Node.js rather than the server's
 routes, and its connection closes. The server checks once a second, so the answer may come up to a
-second late. Neither limit can be turned off. The time limits end once the request has arrived: the render
-then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be longer than
-`server.requestTimeoutMs`, since the headers are part of the request; the server does not start
-with such settings.
+second late. Neither limit can be turned off. The time limits end once the request has arrived:
+the render then has its own [time limit](#the-time-limit). `server.headersTimeoutMs` may not be
+longer than `server.requestTimeoutMs`, since the headers are part of the request; the server does
+not start with such settings.
 
 - Raise `server.requestTimeoutMs` when callers send large bodies over slow links, or when you raise
   `limits.requestBytes`.
@@ -136,9 +136,8 @@ with such settings.
 
 When the server closes new connections because it holds `server.maxConnections`, its log says so at
 `warn` ([`connections_full`](operations.md#events)): at the first one, then once a minute while
-more come. An idle connection
-that a caller keeps alive for its next request closes after 5 s; a proxy in front should close its
-own idle connections to the server sooner.
+more come. An idle connection that a caller keeps alive for its next request closes after 5 s; a
+proxy in front should close its own idle connections to the server sooner.
 
 ## Routes
 

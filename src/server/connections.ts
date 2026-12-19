@@ -61,9 +61,12 @@ function capConnections(server: Server, settings: ServerSettings, log: Log): voi
     );
     dropped = 0;
   };
+  // while connections are closed, one line a minute; after a quiet minute, the next comes at once
   const summarize = () => {
     quiet = undefined;
-    if (dropped > 0) write();
+    if (dropped === 0) return;
+    write();
+    quiet = setTimeout(summarize, DROP_LINE_EVERY_MS).unref();
   };
   server.on("drop", () => {
     dropped += 1;

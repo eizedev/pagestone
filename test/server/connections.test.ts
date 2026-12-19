@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { connect, type Socket } from "node:net";
 import { test } from "node:test";
+import { settingsWith } from "../../src/engine/index.ts";
+import { createHttpServer } from "../../src/server/connections.ts";
 import { startServer } from "../../src/server/index.ts";
+import { createLog } from "../../src/server/log.ts";
 import { FAKE_PDF, fakeEngine, freePort, invoice, linesOf, postJson, started } from "./helpers.ts";
 import { waitFor } from "../wait.ts";
 
@@ -130,4 +133,31 @@ test("a headers limit longer than the request's stops the start with exit code 2
     String(line.msg),
     /server\.headersTimeoutMs \(2000\) is longer than server\.requestTimeoutMs \(1000\)/,
   );
+});
+
+test("closed connections are told at once, then once a minute while more come", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let text = "";
+  const log = createLog(
+    { level: "info", format: "json" },
+    { write: (line: string) => (text += line) },
+  );
+  const server = createHttpServer(settingsWith().server, log, () => undefined);
+  const told = () => linesOf({ stderr: text }).map(({ dropped }) => dropped);
+  const drop = (count: number) => {
+    for (let index = 0; index < count; index += 1) server.emit("drop");
+  };
+  drop(3);
+  assert.deepEqual(told(), [1]);
+  t.mock.timers.tick(60_000);
+  assert.deepEqual(told(), [1, 2]);
+  drop(4);
+  t.mock.timers.tick(59_999);
+  assert.deepEqual(told(), [1, 2], "not before the minute is over");
+  t.mock.timers.tick(1);
+  assert.deepEqual(told(), [1, 2, 4]);
+  // a quiet minute ends the summaries, and the next one is told at once
+  t.mock.timers.tick(60_000);
+  drop(1);
+  assert.deepEqual(told(), [1, 2, 4, 1]);
 });
