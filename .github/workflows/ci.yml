@@ -88,7 +88,8 @@ jobs:
         run: actionlint
 
   # The checks of the code, one job each so a red check names itself. The Node.js version comes
-  # from .node-version, like everywhere else.
+  # from .node-version, like everywhere else; the unit tests run once more on each older line that
+  # engines in package.json allows (test/repository/node-version.test.ts).
   npm:
     needs: gate
     runs-on: ubuntu-latest
@@ -103,6 +104,9 @@ jobs:
             run: npm run types
           - check: test
             run: npm test
+          - check: test
+            run: npm test
+            node: "24"
           # the golden tests: each example printed and compared with its reference images
           # (test/golden/); a failed page's image and diff are uploaded below
           - check: golden
@@ -118,14 +122,15 @@ jobs:
           # installed package
           - check: audit
             run: npm audit --audit-level=high && npm audit signatures
-    name: ${{ matrix.check }}
+    name: ${{ matrix.check }}${{ matrix.node && format(' (Node.js {0})', matrix.node) || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          node-version: ${{ matrix.node }}
+          node-version-file: ${{ !matrix.node && '.node-version' || '' }}
       - name: Install
         # no install scripts, as .npmrc says, also if a change drops that line
         run: npm ci --ignore-scripts --no-audit --no-fund

@@ -114,7 +114,7 @@ jobs:
         with:
           # trusted publishing needs Node.js 22.14.0 or later; the pinned npm needs ^22.22.2,
           # ^24.15.0 or >=26 (its engines). No checkout here, so not from .node-version
-          node-version: "24"
+          node-version: "26"
           registry-url: "https://registry.npmjs.org"
       - name: npm for staged publishing
         # staged publishing needs npm 11.15.0 or later. One pinned version instead of the one that

@@ -163,10 +163,11 @@ differs from the image's title. The script needs no network.
 
 [`ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
 
-- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`,
-  on the Node.js version of `.node-version`. `test` includes the checks of the [images](#images)
-  and the [decision records](#record-a-decision). It installs Chromium first, cached per Chromium
-  build, with the AppArmor profile its sandbox needs on the runner.
+- `lint`, `types`, `test` and `growth`, with the commands above, after `npm ci --ignore-scripts`, on
+  the Node.js version of `.node-version`. `test` runs once more on each older line that `engines`
+  allows, Node.js 24, so the code uses no API that line lacks. `test` includes the checks of the
+  [images](#images) and the [decision records](#record-a-decision). It installs Chromium first,
+  cached per Chromium build, with the AppArmor profile its sandbox needs on the runner.
 - `golden`: the golden tests, in the same Chromium as `test`. Each example request in
   [`examples/`](examples/) is printed and every page compared with its reference image; a failed
   page is uploaded with its diff. `npm test` leaves them out, `npm run golden` runs them. When a

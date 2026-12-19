@@ -77,7 +77,7 @@ test("refuses a key file it cannot use, named by its place, never by its content
   const rsa = generateKeyPairSync("rsa", { modulusLength: 2048 }).privateKey.export({
     type: "pkcs8",
     format: "pem",
-  }) as string;
+  });
   const cases: [string, string][] = [
     [join(dir, "missing.pem"), "webhooks.keyFiles, entry 2: the file cannot be read: ENOENT."],
     [
