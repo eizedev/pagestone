@@ -15,10 +15,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PRINT_BUDGET } from "../src/engine/budget.ts";
 import { CHART_LIMITS } from "../src/engine/charts/limits.ts";
-import { CEILINGS, RAISED_IMAGE } from "./capacity-ceilings.ts";
+import { CEILINGS } from "./capacity-ceilings.ts";
 import { broken, job as sendJob, type Scenario, send } from "./capacity-http.ts";
 import { bytesRequest, pixelsRequest } from "./capacity-images.ts";
-import { buildRaisedImage } from "./capacity-raised.ts";
+import { buildRaisedImage, imageFor, isRaisedImage } from "./capacity-raised.ts";
 import { budgetRequest, chartRequest } from "./capacity-request.ts";
 import { type Measured, type Seen, summaryOf } from "./capacity-summary.ts";
 
@@ -176,6 +176,12 @@ function scenariosOf(set: string): Record<string, Scenario> {
   return scenarios;
 }
 const SCENARIOS = only(scenariosOf(options.set), options.only);
+
+/**
+ * The image a scenario runs in: its own, the one with the ceilings lifted where the server would
+ * refuse its settings (a limit past its ceiling), or the one given with --image.
+ */
+const imageOf = ({ env, image }: Scenario) => image ?? imageFor(env) ?? options.image;
 const NONE: Scenario = { env: [], send: () => [] };
 
 /** The server's `started` line, from the container's standard error. */
@@ -222,7 +228,9 @@ async function slowestHealth(
 
 /** Runs one scenario in a fresh container, after one small render to warm it up. */
 async function measure(scenario: string): Promise<Measured> {
-  const { env, send: requests, image = options.image } = SCENARIOS[scenario] ?? NONE;
+  const chosen = SCENARIOS[scenario] ?? NONE;
+  const { env, send: requests } = chosen;
+  const image = imageOf(chosen);
   const started = performance.now();
   const { id, url } = startContainer(env, image);
   try {
@@ -285,7 +293,9 @@ const unmeasured = (scenario: string, error: unknown): Measured => ({
 
 const results: Measured[] = [];
 mkdirSync(options.out, { recursive: true });
-if (options.set === "ceilings") buildRaisedImage(options.image, RAISED_IMAGE);
+for (const image of new Set(Object.values(SCENARIOS).map(imageOf))) {
+  if (isRaisedImage(image)) buildRaisedImage(options.image, image);
+}
 const name = `${options.cpus}cpu-${options.memory}`;
 const summarise = () =>
   summaryOf(

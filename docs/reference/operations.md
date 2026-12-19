@@ -92,7 +92,9 @@ cost about 380 MiB at 8 MiB and about 30 MiB for each MiB past that, counted as 
 
 Each count is at most the container's CPUs, and at least one, even where one slot does not fit. To run another number of renders at once, set
 `limits.concurrency.slots` (`PAGESTONE_LIMITS_CONCURRENCY_SLOTS`): the server then takes that
-number whatever the container holds, and the slots together must still fit its memory.
+number whatever the container holds, and the slots together must still fit its memory. The
+setting stops at its [ceiling](configuration.md#ceilings) of 4, measured in 2 GiB; the number the
+server works out at 0 is not held to it.
 
 A caller is the name of the static [token](tokens.md) a request signed in with, the issuer and
 subject of its [access token](tokens.md#openid-connect), or its address on a server without
@@ -141,7 +143,7 @@ every 100 ms meanwhile. The memory with nothing to render was 221 MiB (1 CPU) an
 | Ten renders at once from ten callers: served, refused, all done | 5, 5, 6.2 s | 6, 4, 4.5 s |
 | Ten renders at once from one caller: served, refused, all done | 3, 7, 3.8 s | 4, 6, 3.0 s |
 | Ten jobs at once: all done, memory peak | 12.4 s, 654 MiB | 8.0 s, 1094 MiB |
-| One job five times as large, with the budget raised to 100,000 cells | killed out of memory | 4.8 s, 1726 MiB |
+| One job five times as large, with the budget raised to 100,000 cells, past its ceiling | killed out of memory | 4.8 s, 1726 MiB |
 | One heatmap of 10,000 cells: time, memory peak, slowest `/healthz` | 3.8 s, 463 MiB, 2.9 s | 2.0 s, 463 MiB, 1.3 s |
 | 20 such heatmaps as a job, `chartValues` at 200,000: time, memory peak, slowest `/healthz` | killed out of memory | 29.8 s, 1525 MiB, 1.3 s |
 
@@ -155,8 +157,8 @@ it is drawn ([chart values](../concepts/limits.md#the-print-budget)).
 The workflow also renders pictures at and past the image budgets; the limits page has those numbers
 ([image pixels and bytes](../concepts/limits.md#where-the-defaults-come-from)). Run the workflow by
 hand, or add the label `capacity` to a pull request, to measure again. Run by hand with the set
-`ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours
-([#237](https://github.com/eizedev/pagestone/issues/237)).
+`ceilings`, it grows each limit in steps past its default until the server breaks, in a few hours.
+Its results set the [ceilings](configuration.md#ceilings).
 
 ### The defaults and their reasons
 

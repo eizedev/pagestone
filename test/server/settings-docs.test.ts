@@ -20,7 +20,7 @@ test("the example of a server that does not start is what it writes", () => {
   settingsOrExit(
     [
       settingsFromObject({ limits: { budget: { page: 100 } } }, "config.json"),
-      settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "ten" }),
+      settingsFromEnvironment({ PAGESTONE_LIMITS_BUDGET_PAGES: "5000" }),
     ],
     { PAGESTONE_LOG_FORMAT: "text" },
     { write: (text: string) => (written += text) },

@@ -88,21 +88,34 @@ suite("the table", () => {
     // every variable is a setting's own; a setting only in the file has none
     assert.equal(new Set(SETTINGS.map((s) => s.variable ?? s.key)).size, SETTINGS.length);
   });
+});
 
-  test("bounds only the time limits, where the engine refuses more; no ceiling is measured", () => {
-    const bounded = LIMITS.filter(({ max }) => max !== UNBOUNDED);
-    assert.deepEqual(
-      bounded.map(({ key, max }) => [key, max]),
-      [
-        ["limits.jobTimeoutMs", MAX_TIMEOUT_MS],
-        ["limits.browserStartMs", MAX_TIMEOUT_MS],
-      ],
+suite("the ceilings", () => {
+  test("bound every limit, each at or above its default", () => {
+    for (const setting of LIMITS) {
+      assert.notEqual(setting.max, UNBOUNDED, setting.key);
+      assert.ok(setting.default <= setting.max, setting.key);
+      assert.match(ceilingOf(setting), /\w/, setting.key);
+    }
+    // a few from the measurement, and the one that follows another's
+    const max = (key: string) => LIMITS.find((setting) => setting.key === key)?.max;
+    assert.equal(max("limits.requestBytes"), 256 * 1024 * 1024);
+    assert.equal(max("limits.budget.printedCells"), 60_000);
+    assert.equal(max("limits.concurrency.slots"), 4);
+    assert.equal(max("limits.concurrency.waitPerCaller"), max("limits.concurrency.waitList"));
+    // the measured times stop below the longest timer Node.js keeps, which the engine refuses beyond
+    const times = SETTINGS.filter(
+      (setting): setting is IntegerSetting =>
+        setting.kind === "integer" && setting.measured && setting.key.endsWith("Ms"),
     );
-    for (const setting of LIMITS) assert.ok(setting.default <= setting.max, setting.key);
-    assert.doesNotMatch(LIMITS.map((setting) => ceilingOf(setting)).join("\n"), /\d/);
+    assert.deepEqual(
+      times.map(({ key }) => key),
+      ["limits.jobTimeoutMs", "limits.browserStartMs", "jobs.timeoutMs"],
+    );
+    for (const { key, max: top } of times) assert.ok(top <= MAX_TIMEOUT_MS, key);
   });
 
-  test("the engine accepts every value the check lets through, and refuses those it refuses", () => {
+  test("the engine accepts every value the check lets through; the check refuses one above its ceiling", () => {
     for (const setting of LIMITS) {
       const edges = [setting.min - 1, setting.min, setting.max, setting.max + 1];
       for (const value of edges.filter(Number.isSafeInteger)) {
@@ -110,7 +123,7 @@ suite("the table", () => {
         const passed = layer.problems.length === 0;
         assert.equal(
           passed,
-          engineAccepts(setting.key, value),
+          value <= setting.max && engineAccepts(setting.key, value),
           `${setting.key} = ${String(value)}`,
         );
         if (passed) assert.equal(layer.values[setting.key], value);
@@ -207,7 +220,7 @@ suite("the server's settings", () => {
     assert.deepEqual(
       env.problems.map(({ message }) => message),
       [
-        '"65536" is more than 65535, the most it can be.',
+        '"65536" is more than 65535, the most it can be: the highest TCP port.',
         '"http://example" is not an IP address or a host name.',
         '"yes" is not true or false.',
       ],

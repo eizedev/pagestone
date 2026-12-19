@@ -27,9 +27,6 @@ export const END = "<!-- End of the written table. -->";
 
 const MIB = 1024 * 1024;
 
-/** The issue that measures the ceilings not measured yet, by its number. */
-const CEILINGS_ISSUE = 237;
-
 /** A number as the docs write it, with the unit its key names in words. */
 function amount(key: string, value: number): string {
   // a port is a name more than an amount: 8080, not 8,080
@@ -84,27 +81,21 @@ function allowed(setting: Setting): string {
   }
 }
 
-/** What is known of the setting's ceiling, with the issue that measures it. */
-function ceiling(setting: IntegerSetting): string {
-  const issue = String(CEILINGS_ISSUE);
-  const link = `[#${issue}](https://github.com/eizedev/pagestone/issues/${issue})`;
-  return ceilingOf(setting, link);
-}
-
 /** The table of the settings of `group`: one row per setting, in the order of SETTINGS. */
 export function settingsTable(group: keyof typeof STARTS): string {
   const settings = SETTINGS.filter((setting) => setting.key.startsWith(`${group}.`));
+  // a group with a measured ceiling says what is known of each of its numbers' ceilings
+  const ceilings = settings.some((setting) => setting.kind === "integer" && setting.measured);
   const cells = (setting: Setting) => [
     `\`${setting.key}\``,
     `\`${setting.variable ?? "none"}\``,
     shownDefault(setting),
     allowed(setting),
-    // a ceiling is the most a limit can take; the server's settings are no limits
-    ...(group === "limits" && setting.kind === "integer" ? [ceiling(setting)] : []),
+    ...(ceilings ? [setting.kind === "integer" ? ceilingOf(setting) : "no ceiling"] : []),
     `[why](../${setting.docs})`,
   ];
   const head = ["Key", "Environment variable", "Default", "Allowed"];
-  const columns = group === "limits" ? [...head, "Ceiling", "Reason"] : [...head, "Reason"];
+  const columns = ceilings ? [...head, "Why the ceiling", "Reason"] : [...head, "Reason"];
   return [columns, columns.map(() => "---"), ...settings.map(cells)]
     .map((row) => `| ${row.join(" | ")} |`)
     .join("\n");

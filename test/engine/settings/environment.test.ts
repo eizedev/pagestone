@@ -33,11 +33,11 @@ test("refuses what is not a whole number in range, and names the variable", () =
     PAGESTONE_LIMITS_REQUEST_BYTES: "1.5",
   });
   assert.deepEqual(linesOf(layer), [
-    'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number of at least 0.',
-    'PAGESTONE_LIMITS_BUDGET_IMAGES: "-1" is not a whole number of at least 0.',
-    'PAGESTONE_LIMITS_BLOCK_TABLE_ROWS: "0" is not a whole number of at least 1.',
-    'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "1e3" is not a whole number from 1 to 2147483647.',
-    'PAGESTONE_LIMITS_REQUEST_BYTES: "1.5" is not a whole number of at least 1.',
+    'PAGESTONE_LIMITS_BUDGET_PAGES: "ten" is not a whole number from 0 to 2400.',
+    'PAGESTONE_LIMITS_BUDGET_IMAGES: "-1" is not a whole number from 0 to 1000.',
+    'PAGESTONE_LIMITS_BLOCK_TABLE_ROWS: "0" is not a whole number from 1 to 60000.',
+    'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "1e3" is not a whole number from 1 to 600000.',
+    'PAGESTONE_LIMITS_REQUEST_BYTES: "1.5" is not a whole number from 1 to 268435456.',
   ]);
 });
 
@@ -57,18 +57,20 @@ test("quotes a wrong value short and without control characters", () => {
     PAGESTONE_LIMITS_BUDGET_PAGES: `\u001b[2J${"9".repeat(30)}x${"9".repeat(30)}`,
   });
   assert.deepEqual(linesOf(layer), [
-    `PAGESTONE_LIMITS_BUDGET_PAGES: "[2J${"9".repeat(30)}x${"9".repeat(6)}..." is not a whole number of at least 0.`,
+    `PAGESTONE_LIMITS_BUDGET_PAGES: "[2J${"9".repeat(30)}x${"9".repeat(6)}..." is not a whole number from 0 to 2400.`,
   ]);
 });
 
-test("a whole number above what a setting can hold says so", () => {
+test("a whole number above what a setting can hold says so, with why", () => {
   const layer = settingsFromEnvironment({
-    PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999",
-    PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648",
+    PAGESTONE_JOBS_MAX_QUEUED: "99999999999999999999",
+    PAGESTONE_JOBS_TTL_MS: "2147483648",
+    PAGESTONE_LIMITS_REQUEST_BYTES: "268435457",
   });
   assert.deepEqual(linesOf(layer), [
-    'PAGESTONE_LIMITS_BUDGET_PAGES: "99999999999999999999" is too large to be held exactly.',
-    'PAGESTONE_LIMITS_JOB_TIMEOUT_MS: "2147483648" is more than 2147483647, the most it can be.',
+    'PAGESTONE_JOBS_MAX_QUEUED: "99999999999999999999" is too large to be held exactly.',
+    'PAGESTONE_JOBS_TTL_MS: "2147483648" is more than 2147483647, the most it can be: the longest timer Node.js keeps.',
+    'PAGESTONE_LIMITS_REQUEST_BYTES: "268435457" is more than 268435456, the ceiling of limits.requestBytes, measured in a container of 2 CPUs and 2 GiB: a request of 256 MiB took 1205 MiB, and one of 512 MiB killed the server. A higher ceiling needs a new measurement; "Ceilings" in the configuration reference says how.',
   ]);
 });
 
