@@ -4,27 +4,27 @@
 // jobs.timeoutMs, and keeps its PDF in the store for jobs.ttlMs after it finished. A linked PDF,
 // the PDF of the MCP tool render_report kept for its download link only (keep), counts against
 // jobs.maxLinkedPerOwner instead of jobs.maxPerOwner and is kept for the link's hour at most. Only
-// its owner sees it: to anyone else every job answers as a job that does not exist. What grows with the jobs
-// has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one gets 429
-// with Retry-After. Its webhook (#36) starts through `onFinished`, its delivery comes back through
-// recordWebhook, and `onRemoved` stops it with the job. A job takes its turn in the wait list that
-// is fair per caller, as its owner, but counts only against the jobs' limits, not against the wait
-// list's (slots.ts).
+// its owner sees it: to anyone else every job answers as a job that does not exist. What grows with
+// the jobs has a limit (jobs.maxQueued, jobs.maxStoredBytes, jobs.maxPerOwner); a new job past one
+// gets 429 with Retry-After, before its body is read (admission.ts). Its webhook (#36) starts
+// through `onFinished`, its delivery comes back through recordWebhook, and `onRemoved` stops it
+// with the job. A job takes its turn in the wait list that is fair per caller, as its owner, but
+// counts only against the jobs' limits, not against the wait list's (slots.ts).
 import { randomBytes } from "node:crypto";
 import type { JobSettings } from "../../engine/index.ts";
 import type { Sent } from "../body.ts";
-import { busy, HttpProblem, problemOfError } from "../problem.ts";
+import { HttpProblem, problemOfError } from "../problem.ts";
 import {
   JobCancelled,
   notFound,
   pdfNotKept,
-  REMOVE_HINT,
   requestNotKept,
+  stopping,
   storeFull,
 } from "./problems.ts";
 import { renderNow, type Rendered, type Renderer } from "../render.ts";
-import { retryAfter } from "../render-times.ts";
 import { DOWNLOAD_KEY_MS, DownloadKeys } from "./downloads.ts";
+import { checkLimits, checkReading, Receiving } from "./admission.ts";
 import type {
   JobChange,
   JobRecord,
@@ -40,9 +40,6 @@ const FINISHED: ReadonlySet<JobState> = new Set(["succeeded", "failed", "cancell
 /** How often expired jobs are removed: every minute, or every jobs.ttlMs, but at most every second. */
 const SWEEP_MS = 60_000;
 const SWEEP_FLOOR_MS = 1000;
-
-/** Seconds from `now` until `at`, at least 1, as Retry-After takes them. */
-const secondsUntil = (at: number, now: number) => String(Math.max(1, Math.ceil((at - now) / 1000)));
 
 /** What the jobs need: the store, their settings, the renderer, and a clock a test can set. */
 export interface JobsOptions {
@@ -78,6 +75,8 @@ export class Jobs {
   #creating: Promise<unknown> = Promise.resolve();
   /** Each job's run, so a stop can wait for them. */
   readonly #runs = new Set<Promise<void>>();
+  /** The requests of new jobs whose bodies are being read: they count as waiting jobs. */
+  readonly #receiving = new Receiving();
   /** The sweep that runs, so the next starts after it and reads the store anew. */
   #sweeping: Promise<unknown> = Promise.resolve();
 
@@ -99,8 +98,23 @@ export class Jobs {
   }
 
   /**
+   * Counts a new job of `owner` before its body is read, or refuses it with 429 and Retry-After:
+   * past a limit of the jobs, with the bodies being read counted as waiting jobs, or when the
+   * server reads as many job bodies as it renders and lets wait (admission.ts). Returns the
+   * function to call once the job is created or refused.
+   */
+  async admit(owner: string): Promise<() => void> {
+    if (this.#closed) throw stopping();
+    this.#checkLimits(owner, await this.#store.all(), false, this.#receiving);
+    checkReading(this.#renderer, this.#receiving);
+    // counted in the same turn as the check, so two new jobs at once see each other
+    return this.#receiving.add(owner);
+  }
+
+  /**
    * Creates a job of `owner` for a checked request and starts it, with the webhook its caller gave;
-   * refuses one past a limit.
+   * refuses one past a limit. A route calls admit first, before it reads the body; the MCP tools
+   * read theirs within the MCP endpoint's own bound (mcp/route.ts).
    */
   create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
     // one at a time: the check of the limits and the new job's record must see each other's jobs
@@ -110,9 +124,7 @@ export class Jobs {
   }
 
   async #create(owner: string, sent: Sent, webhook?: JobWebhook): Promise<JobRecord> {
-    if (this.#closed) {
-      throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
-    }
+    if (this.#closed) throw stopping();
     await this.sweep();
     const all = await this.#store.all();
     this.#checkLimits(owner, all);
@@ -140,44 +152,10 @@ export class Jobs {
     return record;
   }
 
-  /** Refuses a new job of `owner` past a limit, with when to try again. */
-  #checkLimits(owner: string, all: readonly JobRecord[], linked = false): void {
-    const now = this.#now();
-    const { maxPerOwner, maxLinkedPerOwner, maxQueued, maxStoredBytes, timeoutMs } = this.#settings;
-    // a job that runs or waits frees its room at the latest after its time limit; a finished one
-    // when it expires
-    const freed = (jobs: readonly JobRecord[]) =>
-      Math.min(...jobs.map((job) => job.expiresAt ?? now + timeoutMs));
-    // the jobs and the linked PDFs of an owner are counted apart, each against its own setting
-    const own = all.filter((job) => job.owner === owner && (job.linked === true) === linked);
-    const most = linked ? maxLinkedPerOwner : maxPerOwner;
-    if (own.length >= most) {
-      throw busy(
-        linked
-          ? `The caller holds ${String(most)} linked PDFs, the most jobs.maxLinkedPerOwner allows.`
-          : `The caller holds ${String(most)} jobs, the most jobs.maxPerOwner allows.`,
-        secondsUntil(freed(own), now),
-        REMOVE_HINT,
-      );
-    }
-    const queued = all.filter((job) => job.state === "queued");
-    // a render whose caller waits does not wait in the job list, so its length does not refuse it
-    if (!linked && queued.length >= maxQueued) {
-      // a waiting job starts, and frees its place, once a slot comes free
-      const { slots, times } = this.#renderer;
-      throw busy(
-        `${String(maxQueued)} jobs wait already, the most jobs.maxQueued allows.`,
-        retryAfter(times.waitMs(0, slots.count, slots.full)),
-      );
-    }
-    const stored = all.filter((job) => job.bytes !== undefined);
-    if (stored.reduce((sum, job) => sum + (job.bytes ?? 0), 0) >= maxStoredBytes) {
-      throw busy(
-        "The stored PDFs take all of jobs.maxStoredBytes.",
-        secondsUntil(freed(stored), now),
-        REMOVE_HINT,
-      );
-    }
+  /** Refuses a new job of `owner` past a limit, with the requests `receiving` counts as waiting. */
+  #checkLimits(owner: string, all: readonly JobRecord[], linked = false, receiving?: Receiving) {
+    const limits = { settings: this.#settings, renderer: this.#renderer, now: this.#now() };
+    checkLimits(limits, owner, all, { linked, ...(receiving === undefined ? {} : { receiving }) });
   }
 
   /**
@@ -227,7 +205,7 @@ export class Jobs {
   async keep(owner: string, work: () => Promise<Rendered>): Promise<JobRecord> {
     const reserved = this.#creating.then(async () => {
       if (this.#closed) {
-        throw new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
+        throw stopping();
       }
       await this.sweep();
       this.#checkLimits(owner, await this.#store.all(), true);

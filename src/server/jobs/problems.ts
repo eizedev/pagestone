@@ -1,5 +1,6 @@
 // What the jobs answer when they cannot do what a caller asked (jobs.ts): a job that does not
-// exist, one that was cancelled, and stored PDFs without room or a PDF jobs.dir did not take.
+// exist, one that was cancelled, one while the server stops, and stored PDFs without room or a PDF
+// jobs.dir did not take.
 import { HttpProblem, systemErrorOf, type Problem } from "../problem.ts";
 import type { JobChange } from "./store.ts";
 
@@ -14,6 +15,10 @@ export class JobCancelled extends Error {
 /** The answer to a job that does not exist, or is not the caller's: the same, so nothing leaks. */
 export const notFound = () =>
   new HttpProblem(404, { code: "job-not-found", detail: "There is no such job." });
+
+/** The answer to a new job while the server stops. */
+export const stopping = () =>
+  new HttpProblem(503, { code: "stopping", detail: "The server is stopping." });
 
 /** What frees room taken by the caller's jobs: a finished job's PDF counts until it expires. */
 export const REMOVE_HINT =
