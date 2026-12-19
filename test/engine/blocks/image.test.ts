@@ -10,6 +10,7 @@ import {
   type ImageBlock,
   type SvgBlock,
 } from "../../../src/engine/index.ts";
+import { CEILINGS } from "../../../src/engine/settings/ceilings.ts";
 import { fails, PNG, pngHeader } from "./helpers.ts";
 
 /** The header of a JPEG: start of image, an APP0 segment, then a frame of `width` by `height`. */
@@ -93,6 +94,16 @@ suite("image block, refused", () => {
     fails(() => image(jpegs), "block-too-large", "/content");
     fails(() => image({}, { limits: { imagePixels: 1 } }), "block-too-large", "/content");
     fails(() => image({}, { limits: { imageBytes: 10 } }), "block-too-large", "/content");
+  });
+
+  test("a picture at the ceiling of its bytes makes HTML within the ceiling of a block's", () => {
+    // the widest markup a picture takes: a width style and an alt text of a few words
+    const bytes = CEILINGS["limits.block.imageBytes"].max;
+    const header = Buffer.from(PNG, "base64");
+    const content = Buffer.concat([header, Buffer.alloc(bytes - header.length)]).toString("base64");
+    const limits = { imageBytes: bytes, outputBytes: CEILINGS["limits.block.outputBytes"].max };
+    const html = String(image({ content, width: 100, alt: "A plan of every floor" }, { limits }));
+    assert.ok(Buffer.byteLength(html) <= limits.outputBytes, String(Buffer.byteLength(html)));
   });
 
   test("a width outside 1 to 100 from code that skipped the schema is refused", () => {

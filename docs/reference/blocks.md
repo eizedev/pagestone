@@ -335,7 +335,7 @@ Pagestone checks the file before it places it:
   prints as a broken picture, without an error.
 - It may be at most 10 MiB and 25 million pixels, unless the operator or the template sets other
   limits (`limits.block.imageBytes` and `limits.block.imagePixels`), up to their
-  [ceilings](configuration.md#ceilings) of 24 MiB and 100 million pixels. A picture over 16 MiB
+  [ceilings](configuration.md#ceilings) of 23 MiB and 100 million pixels. A picture over 16 MiB
   also needs a larger byte budget of the report (`limits.budget.totalImageBytes`).
   Pagestone reads the size from the file's header, before anything decodes the picture. A full A4 page at 300 dpi has under 9 million pixels.
 - It goes into the PDF as an image with a `data:` address. Pagestone does not scale, convert or
@@ -377,8 +377,7 @@ attributes, such as its editor settings and path effects. A CDATA section become
 holds. The drawing may be at most 2 MiB, unless the operator or the template sets another limit
 (`limits.block.svgBytes`), up to its [ceiling](configuration.md#ceilings) of 10 MiB. A drawing
 over 4 MiB also needs a larger SVG budget of the report (`limits.budget.totalSvgBytes`). Without a
-`viewBox`, it takes its size from
-its `width` and `height`.
+`viewBox`, it takes its size from its `width` and `height`.
 
 What passes goes into the PDF as an image with a `data:` address, so even what the check missed runs
 no script and loads nothing. Text that names `font-family: Inter` prints in the bundled body font;

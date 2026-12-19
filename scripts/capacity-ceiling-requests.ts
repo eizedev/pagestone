@@ -175,7 +175,7 @@ export function svgRequest(count: number, elements: number): string {
 }
 
 /**
- * A request of one SVG drawing of just under `mib` MiB: 40,000 paths, stroked as the root's style
+ * A request of one SVG drawing of just under `mib` MiB: 40,000 paths, stroked as their group
  * says, under the limits of elements and attributes of one SVG, each with as many relative line
  * segments as the size needs. A path counts one element of drawing cost up to 500 numbers, so the
  * drawing's cost stays at 40,000 while its bytes grow, and only the byte limit can bind.
@@ -186,9 +186,9 @@ export function largeSvgRequest(mib: number): string {
     `<path d="M${String(index % 1000)} ${String(index % 997)}${"l1 1".repeat(segments)}"/>`;
   const segments = Math.floor(((mib * 0.99 * MIB) / paths - path(999, 0).length) / 4);
   const drawing =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" style="fill:none;stroke:currentColor">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><g fill="none" stroke="black">' +
     Array.from({ length: paths }, (_, index) => path(index, segments)).join("") +
-    "</svg>";
+    "</g></svg>";
   return JSON.stringify(reportOf([{ type: "svg", content: drawing, alt: "Drawing" }]));
 }
 

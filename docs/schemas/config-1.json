@@ -140,7 +140,7 @@
             },
             "outputBytes": {
               "type": "integer",
-              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 24 MiB, makes 32 MiB of HTML.",
+              "description": "The setting limits.block.outputBytes; the environment variable PAGESTONE_LIMITS_BLOCK_OUTPUT_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: the largest block the other ceilings allow, a picture of 23 MiB, makes 30.7 MiB of HTML.",
               "minimum": 1,
               "maximum": 33554432,
               "default": 33554432
@@ -168,9 +168,9 @@
             },
             "imageBytes": {
               "type": "integer",
-              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 23.8 MiB took 1241 MiB, and its HTML fills limits.block.outputBytes; one of 31.7 MiB took 1545 MiB.",
+              "description": "The setting limits.block.imageBytes; the environment variable PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: one picture of 23.8 MiB took 1241 MiB; its HTML, 4/3 of it, must fit limits.block.outputBytes.",
               "minimum": 1,
-              "maximum": 25165824,
+              "maximum": 24117248,
               "default": 10485760
             },
             "imagePixels": {

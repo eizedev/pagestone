@@ -96,9 +96,9 @@ There are two layers:
   Mermaid draws for every diagram, which runs through the same check. 4 MiB are two drawings at the
   [limit of one](../reference/blocks.md#svg-drawing) and take about 3 seconds. At the default,
   one drawing at the limit of one, 2 MiB, always fits this budget; a limit of one raised past
-  4 MiB needs this budget raised with it. The
-  counts of images and diagrams bound how many drawings a report has. A diagram block placed twice
-  by code is drawn and checked once, so its bytes count once.
+  4 MiB needs this budget raised with it. The counts of images and diagrams bound how many
+  drawings a report has. A diagram block placed twice by code is drawn and checked once, so its
+  bytes count once.
 - **Chart values.** ECharts lays out a chart in one step that no timeout can stop. The chart's
   profile of the SVG check then reads its SVG in Node.js, holding up the server's other jobs and its
   health check too. Both take time that grows with the values the chart draws. So the values of all
