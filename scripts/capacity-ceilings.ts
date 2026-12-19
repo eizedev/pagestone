@@ -19,7 +19,7 @@ import {
   textRequest,
 } from "./capacity-ceiling-requests.ts";
 import { render, type Scenario } from "./capacity-http.ts";
-import { budgetRequest } from "./capacity-request.ts";
+import { budgetRequest, chartRequest } from "./capacity-request.ts";
 
 /** The image with the fixed limits raised (capacity-raised.ts). */
 export const RAISED_IMAGE = "pagestone-raised";
@@ -163,6 +163,24 @@ const PRINT: Record<string, Scenario> = {
   "pivot-wide-100": opened(() => pivotRequest(198, 100)),
 };
 
+/**
+ * Charts: more of them than the default, each smaller than the limit of one chart, with the chart
+ * values at 200,000, where 20 charts at the limit fit 2 GiB (#237).
+ */
+const CHARTS: Record<string, Scenario> = Object.fromEntries(
+  [
+    [50, 4000],
+    [100, 2000],
+    [200, 1000],
+  ].map(([count = 0, values = 0]) => [
+    `charts-${String(count)}x${String(values / 1000)}k`,
+    opened(() => JSON.stringify(chartRequest(count, values)), {
+      BUDGET_CHARTS: count,
+      BUDGET_CHART_VALUES: 200_000,
+    }),
+  ]),
+);
+
 /** Pictures: how many, the pixels and the bytes of one. */
 const PICTURES: Record<string, Scenario> = {
   ...Object.fromEntries(
@@ -209,6 +227,7 @@ export const CEILINGS: Record<string, Scenario> = {
   ...TEXT,
   ...DIAGRAMS,
   ...PRINT,
+  ...CHARTS,
   ...PICTURES,
   ...SVG,
   ...SLOTS,

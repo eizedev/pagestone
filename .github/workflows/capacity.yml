@@ -20,6 +20,9 @@ on:
         type: choice
         options: [defaults, ceilings]
         default: defaults
+      only:
+        description: Only these scenarios of the set, comma-separated (empty for all)
+        default: ""
   pull_request:
     types: [labeled]
 
@@ -68,7 +71,8 @@ jobs:
           CPUS: ${{ matrix.size.cpus }}
           MEMORY: ${{ matrix.size.memory }}
           SET: ${{ inputs.set || 'defaults' }}
-        run: node scripts/capacity.ts --cpus "$CPUS" --memory "$MEMORY" --runs "$RUNS" --set "$SET" --out "$RUNNER_TEMP/capacity"
+          ONLY: ${{ inputs.only }}
+        run: node scripts/capacity.ts --cpus "$CPUS" --memory "$MEMORY" --runs "$RUNS" --set "$SET" --only "$ONLY" --out "$RUNNER_TEMP/capacity"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

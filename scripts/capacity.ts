@@ -31,6 +31,8 @@ const { values: options } = parseArgs({
     out: { type: "string", default: "capacity" },
     // "defaults": the scenarios below; "ceilings": those of capacity-ceilings.ts (#237)
     set: { type: "string", default: "defaults" },
+    // a comma-separated list of the set's scenarios to run instead of all of them
+    only: { type: "string", default: "" },
   },
 });
 
@@ -154,13 +156,25 @@ const DEFAULTS: Record<string, Scenario> = {
 };
 
 const SETS: Record<string, Record<string, Scenario>> = { defaults: DEFAULTS, ceilings: CEILINGS };
+/** The scenarios of `names`, a comma-separated list, or all of them; an unknown name fails. */
+function only(scenarios: Record<string, Scenario>, names: string): Record<string, Scenario> {
+  if (names === "") return scenarios;
+  return Object.fromEntries(
+    names.split(",").map((name) => {
+      const scenario = scenarios[name];
+      if (scenario === undefined) throw new Error(`the set has no scenario ${name}`);
+      return [name, scenario];
+    }),
+  );
+}
+
 /** The scenarios of `--set`; any other name than those of SETS fails before anything runs. */
 function scenariosOf(set: string): Record<string, Scenario> {
   const scenarios = SETS[set];
   if (scenarios === undefined) throw new Error(`--set is "defaults" or "ceilings", not ${set}`);
   return scenarios;
 }
-const SCENARIOS = scenariosOf(options.set);
+const SCENARIOS = only(scenariosOf(options.set), options.only);
 const NONE: Scenario = { env: [], send: () => [] };
 
 /** The server's `started` line, from the container's standard error. */
