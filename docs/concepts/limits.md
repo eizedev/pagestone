@@ -34,7 +34,7 @@ There are two layers:
 
 - **Printed cells.** Chromium's memory grows with the cells of the whole report, not of the largest
   table. Ten tables of 5,000 cells cost about as much as one of 50,000. So the cells of all blocks
-  add up, including those in a column. A table's cells are its rows times its columns, with the
+  add up, including the blocks in a column. A table's cells are its rows times its columns, with the
   header and the total row. A pivot's are the rows times the columns of its grid, headers included.
   A cell of a text block's table that spans several columns or rows counts each of them, as its
   `colspan` and `rowspan` say, even where the table has fewer rows. A line items block's cells are
@@ -67,7 +67,7 @@ There are two layers:
   the job fails.
 - **Images, diagrams and charts.** These limits count the blocks that place an image or draw a
   diagram or a chart: `image` and `svg` count as images, `diagram` as a diagram and `chart` as a
-  chart, including those in a column of a `columns` block. A cover with a logo, its own or the
+  chart, including the blocks in a column of a `columns` block. A cover with a logo, its own or the
   operator's, counts as one image too. Each block type names in one place what it counts, so a new
   type cannot leave the budget out, and the blocks are counted before the first one renders.
 - **Image pixels.** Each `image` block and each cover's logo counts its pixels, read from its file's

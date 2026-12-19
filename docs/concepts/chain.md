@@ -81,7 +81,7 @@ currency's digits, so the amounts add up.
 }
 ```
 
-It prints as it stands, for example with `pagestone render invoice-check.json -o invoice-check.pdf`.
+It prints as written, for example with `pagestone render invoice-check.json -o invoice-check.pdf`.
 The page holds the text and the four lines with their amounts in pounds, then the net total, VAT at
 20% and the total, £2,805.60.
 
