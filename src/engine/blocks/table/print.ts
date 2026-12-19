@@ -64,19 +64,9 @@ export interface PrintedTable {
 /** Whether a row prints text, and so a line: a character other than a space after a tag. */
 const printsText = (row: Html) => />\s*[^<\s]/.test(row.text);
 
-/**
- * The padding of a cell on both sides, in characters: the padding of `.ps-table td` (blocks.css)
- * over a figure of the body text in the default design, rounded up. The columns share the width
- * with it, so a narrow column keeps the room of its text, which a share of the text alone took
- * from it (#447).
- * @internal exported for its tests
- */
-export const CELL_PADDING = 1.5;
-
 function head(widths: readonly number[], header: readonly Html[]): Html {
-  const padded = widths.map((width) => width + CELL_PADDING);
-  const sum = padded.reduce((all, width) => all + width, 0);
-  const cols = padded.map(
+  const sum = widths.reduce((all, width) => all + width, 0);
+  const cols = widths.map(
     (width) => markup`<col style="width: ${((width / sum) * 100).toFixed(2)}%">`,
   );
   return markup`<colgroup>${cols}</colgroup><thead>${header}</thead>`;
