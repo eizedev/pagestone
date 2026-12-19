@@ -1,0 +1,162 @@
+// Sections in print (#446): a report's `newPagePerSection` starts each section on a new page in every
+// built-in template, without an empty page after a section that ends one already; without it,
+// sections follow each other on a page. The headings in a text block print below a section's title.
+import assert from "node:assert/strict";
+import { after, before, suite, test } from "node:test";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { renderPdf, type ChromiumEngine } from "../../../src/engine/index.ts";
+import type { Block, RenderRequest } from "../../../src/engine/schema/types.ts";
+import { testEngine } from "../pdf/trap.ts";
+import { examples } from "./examples.ts";
+
+let engine: ChromiumEngine;
+before(() => {
+  engine = testEngine();
+});
+after(async () => {
+  await engine.close();
+});
+
+interface Run {
+  text: string;
+  /** The font size the run prints in, in points. */
+  size: number;
+}
+
+/** The runs of text on each page of a PDF, with their sizes, in page order. */
+async function pagesOf(pdf: Uint8Array): Promise<Run[][]> {
+  const task = getDocument({ data: pdf.slice(), useSystemFonts: false });
+  const document = await task.promise;
+  const pages: Run[][] = [];
+  for (let number = 1; number <= document.numPages; number++) {
+    const content = await (await document.getPage(number)).getTextContent();
+    pages.push(
+      content.items.flatMap((item) =>
+        "str" in item && item.str.trim() !== ""
+          ? [
+              {
+                text: item.str,
+                size: Math.hypot(item.transform[2] as number, item.transform[3] as number),
+              },
+            ]
+          : [],
+      ),
+    );
+  }
+  await task.destroy();
+  return pages;
+}
+
+const text = (content: string): Block => ({ type: "text", format: "markdown", content });
+
+/** The example of a template with `newPagePerSection` set, or left out. */
+function example(name: string, newPagePerSection?: boolean): RenderRequest {
+  const request = examples().get(name);
+  assert.ok(request, name);
+  return newPagePerSection === undefined
+    ? request
+    : { ...request, report: { ...request.report, newPagePerSection } };
+}
+
+const printedPages = async (request: RenderRequest) =>
+  pagesOf(await renderPdf(request, { engine }));
+
+/** Whether a page prints a run that holds `words`. */
+const shows = (page: readonly Run[] | undefined, words: string) =>
+  (page ?? []).some(({ text: run }) => run.includes(words));
+
+suite("a page per section", () => {
+  test("each section starts a page with newPagePerSection, and shares one without it", async () => {
+    // documentation: a cover, then three chapters
+    const paged = await printedPages(example("documentation", true));
+    assert.equal(paged.length, 4);
+    for (const [page, title] of [
+      [1, "Introduction"],
+      [2, "Installation"],
+      [3, "Checking"],
+    ] as const) {
+      assert.ok(shows(paged[page], title), `${title} on page ${String(page + 1)}`);
+    }
+    const flowing = await printedPages(example("documentation"));
+    assert.equal(flowing.length, 2);
+    assert.ok(["Introduction", "Installation", "Checking"].every((t) => shows(flowing[1], t)));
+  });
+
+  test("every built-in template follows it", async () => {
+    // report has two sections on one page; sla a cover and two sections
+    assert.equal((await printedPages(example("report", true))).length, 2);
+    assert.equal((await printedPages(example("report"))).length, 1);
+    const sla = await printedPages(example("sla", true));
+    assert.equal(sla.length, 3);
+    assert.ok(shows(sla[2], "Services") && !shows(sla[1], "Services"));
+    for (const template of ["report-landscape", "invoice", "sla", "documentation"]) {
+      const request: RenderRequest = {
+        schemaVersion: 1,
+        template,
+        report: {
+          schemaVersion: 1,
+          newPagePerSection: true,
+          sections: [{ blocks: [text("First.")] }, { blocks: [text("Second.")] }],
+        },
+      };
+      const pages = await printedPages(request);
+      assert.equal(pages.length, 2, template);
+      assert.ok(shows(pages[1], "Second") && !shows(pages[0], "Second"), template);
+    }
+  });
+});
+
+suite("a page per section after a page of its own", () => {
+  test("a section that ends with a page break or a cover leaves no page empty", async () => {
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        newPagePerSection: true,
+        sections: [
+          { title: "One", blocks: [text("First."), { type: "pagebreak" }] },
+          { title: "Two", blocks: [text("Second.")] },
+          { blocks: [{ type: "cover", title: "Part B" }] },
+          { title: "Three", blocks: [text("Third.")] },
+        ],
+      },
+    };
+    const pages = await printedPages(request);
+    assert.deepEqual(
+      pages.map((page) => ["One", "Two", "Part", "Three"].find((title) => shows(page, title))),
+      ["One", "Two", "Part", "Three"],
+    );
+  });
+});
+
+suite("headings in a text block", () => {
+  test("print below the section's title, the first two levels larger than the rest", async () => {
+    const request: RenderRequest = {
+      schemaVersion: 1,
+      report: {
+        schemaVersion: 1,
+        sections: [
+          {
+            title: "Chapter",
+            blocks: [text("# Alpha\n\n## Bravo\n\n### Charlie\n\n#### Delta\n\nBody text.")],
+          },
+        ],
+      },
+    };
+    const [page = []] = await printedPages(request);
+    const size = (words: string) => page.find(({ text: run }) => run.includes(words))?.size ?? 0;
+    const [chapter, alpha, bravo, charlie, delta, body] = [
+      "Chapter",
+      "Alpha",
+      "Bravo",
+      "Charlie",
+      "Delta",
+      "Body",
+    ].map(size) as [number, number, number, number, number, number];
+    assert.ok(alpha > 0 && alpha < chapter, `# ${String(alpha)} below ${String(chapter)}`);
+    assert.equal(bravo, alpha);
+    assert.ok(charlie < alpha);
+    assert.equal(charlie, body);
+    assert.equal(delta, body);
+  });
+});

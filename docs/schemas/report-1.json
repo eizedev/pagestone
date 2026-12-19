@@ -1052,6 +1052,10 @@
       "const": 1
     },
     "title": { "type": "string", "description": "The report's title.", "maxLength": 500 },
+    "newPagePerSection": {
+      "type": "boolean",
+      "description": "Whether each section after the first starts on a new page, in every template. Default false. A pagebreak block ends a page anywhere."
+    },
     "sections": {
       "type": "array",
       "description": "The sections, in order: at least one, at most 500.",

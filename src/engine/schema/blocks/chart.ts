@@ -4,16 +4,13 @@
 // data set is checked when the block renders (blocks/chart.ts), as a table's columns are.
 import { CHART_LIMITS } from "../../charts/limits.ts";
 import { CHART_TYPES } from "../../charts/spec.ts";
-import { blockType, object, text } from "../build.ts";
+import { blockType, flag, object, text } from "../build.ts";
 import { dataSetName } from "../data.ts";
 import { columnName, dateFormat, numberFormat } from "./values.ts";
 
 // a title or a word the chart prints: the chart's own label limit
 const words = <const D extends string>(description: D) =>
   ({ ...text(description, CHART_LIMITS.labelLength), minLength: 1 }) as const;
-
-const flag = <const D extends string>(description: D) =>
-  ({ type: "boolean", description }) as const;
 
 const series = object(
   "A column of values: one line or one set of bars.",
