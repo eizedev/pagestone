@@ -93,6 +93,8 @@ jobs:
             found=$(find / -xdev -type f -perm /6000)
             test "$found" = "$helper" || { echo "Files with a setuid or setgid bit: $found"; exit 1; }
             test "$(stat -c "%u %a" "$helper")" = "0 4755" || { stat "$helper"; exit 1; }
+            # the value docker/Dockerfile pins for this architecture, for a new Playwright build
+            echo "Helper on $(uname -m): $(sha256sum "$helper" | cut -d " " -f 1)"
           ' || { echo "::error::The image has other setuid files, or its helper is not root's with 4755"; exit 1; }
       - name: No file in the image holds file capabilities
         # With compose.setuid.yaml, SYS_ADMIN is in the container's bounds, so a file capability could

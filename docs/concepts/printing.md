@@ -84,8 +84,9 @@ files of that page's process in `/proc`, against the browser's own:
 A filter counts as Chromium's own when the page has one (`Seccomp: 2`) and the browser has none,
 or when the page has more filters than the browser (`Seccomp_filters`). A container's seccomp
 profile gives the browser a filter too, so on a kernel before Linux 5.9, which does not count
-filters, the value there is `unknown`. So is a kernel before Linux 4.1, which has no `NSpid`, and
-pages whose processes disagree. Pagestone never reports more layers than it read.
+filters, the value there is `unknown`. It is `unknown` even where the namespaces could be read,
+such as those of the `setuid` helper. So is a kernel before Linux 4.1, which has no `NSpid`, and pages whose
+processes disagree. Pagestone never reports more layers than it read.
 
 `pagestone install-browser --check` shows the value, and so does the server's `ready` line
 ([events](../reference/operations.md#events)). Pagestone reads them at each start of the browser
@@ -101,8 +102,9 @@ before Pagestone prints:
 | `full`, the default | `namespaces+seccomp`, `seatbelt`, `windows`, and `unknown` | `namespaces`, `setuid+seccomp` and `setuid`: the browser fails to start with the code `sandbox`, and the message names the setting |
 | `setuid` | every value, also the `setuid` helper without the seccomp-bpf filter | nothing: Chromium itself refuses to start without a sandbox |
 
-`full` refuses only layers it has read. Where they cannot be read (`unknown`), it prints, and the
-value shows that the layers are not proven.
+`full` refuses only layers it has read. Where they cannot be read (`unknown`), it prints, and warns
+that it could not check them: `sandbox_unknown` on the [events](../reference/operations.md#events),
+and a `Warning:` line in `install-browser --check`, `render` and `mcp`.
 
 Set `setuid` only on a host whose kernel cannot give Chromium user namespaces, or has no
 seccomp-bpf, such as Linux 4.4 on some NAS appliances. It costs the second layer. Without the
@@ -110,9 +112,10 @@ filter, code that takes over a page can make every system call the kernel offers
 bug in any of them can lead out of the sandbox. The namespaces of the helper still keep the page
 away from other processes, the network and the file system. At this level:
 
-- The server warns once the browser started (`sandbox_reduced` on the
-  [events](../reference/operations.md#events)), and `install-browser --check` with a `Warning:`
-  line, when the layers lack the filter or cannot be read.
+- When the layers lack the filter or cannot be read, the server warns once the browser started
+  (`sandbox_reduced` on the [events](../reference/operations.md#events)). `install-browser --check`
+  adds a `Warning:` line, and `render` and `mcp` write one to standard error at the first start
+  of the browser.
 - The `started` line, `install-browser --check` and `--version` show the level.
 - A server without sign-in that other machines may reach does not start, unless the operator also
   sets `server.allowUnauthenticatedSetuid`

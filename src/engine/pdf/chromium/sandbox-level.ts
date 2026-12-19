@@ -41,12 +41,20 @@ export function sandboxRefusal(layers: SandboxLayers, level: SandboxLevel): stri
 }
 
 /**
- * What an operator is warned of when the browser prints at the level setuid with `layers` that lack
- * the syscall filter, or may lack it; undefined at full, and with the filter. At full, the layers
- * full refuses never print, and `unknown` shows on the ready line.
+ * What an operator is warned of when the browser prints with `layers` the level cannot vouch for, or
+ * undefined. At full: layers that could not be read, so full could not check them. At setuid: layers
+ * that lack the syscall filter, or may lack it.
  */
 export function sandboxWarning(layers: SandboxLayers, level: SandboxLevel): string | undefined {
-  if (level === "full" || WITH_FILTER.has(layers)) return undefined;
+  if (level === "full") {
+    if (layers !== "unknown") return undefined;
+    return (
+      "The layers of the print browser's sandbox could not be read, so the sandbox level full " +
+      "could not check them: it may run without user namespaces or without the seccomp-bpf " +
+      "filter of system calls."
+    );
+  }
+  if (WITH_FILTER.has(layers)) return undefined;
   const runs =
     layers === "unknown"
       ? "The layers of the print browser's sandbox could not be read, so it may run without the seccomp-bpf filter of system calls"

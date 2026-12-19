@@ -97,7 +97,14 @@ What the operator accepts with it:
   processes, the network and the files.
 - Without sign-in, every caller who reaches the server. It does not start that way unless
   `server.allowUnauthenticatedSetuid` allows it
-  ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
+  ([running without sign-in](../reference/rest-api.md#running-without-sign-in)). A proxy on the
+  same machine that sends a loopback `Host` is not detected, so the server warns
+  (`setuid_without_sign_in`), and sign-in is the way out behind one.
+- Docker's default seccomp profile in place of `docker/seccomp.json`, with the calls `SYS_ADMIN`
+  opens, such as `clone` and `unshare` with new namespaces and `mount`, allowed to every process
+  in the container, Pagestone's too. The kernel still refuses those that need the capability to a
+  process without it, and on a kernel with seccomp, Chromium's own filter keeps them from its
+  pages.
 - A container with `SYS_ADMIN` in its bounds. A process that gains root in the container gets a
   capability that opens much of the kernel. That is why the image keeps no other `setuid` file and
   never runs Pagestone as root.

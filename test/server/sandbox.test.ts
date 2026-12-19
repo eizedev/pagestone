@@ -3,7 +3,11 @@
 // server open to anyone does not start at that level unless the operator accepts it with
 // server.allowUnauthenticatedSetuid, which it then repeats in its log.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { newToken, tokenHash } from "../../src/engine/index.ts";
 import { startServer } from "../../src/server/start.ts";
 import { warnOpenSetuid } from "../../src/server/sandbox.ts";
 import type { Log } from "../../src/server/log.ts";
@@ -46,6 +50,43 @@ test("with the filter, or at full, the server warns of nothing", async () => {
   }
 });
 
+test("at full, layers that could not be read are a warning of their own", async () => {
+  const engine = fakeEngine();
+  engine.sandboxLayers = () => Promise.resolve("unknown");
+  const full = await started(JSON_LOG, engine);
+  await full.server.close();
+  const warning = linesOf(full).find(({ event }) => event === "sandbox_unknown");
+  assert.equal(warning?.level, "warn");
+  assert.equal(warning.sandboxLevel, "full");
+  assert.match(String(warning.msg), /could not check them/);
+});
+
+test("at setuid on loopback without sign-in, the server warns that a proxy on its machine is not detected", async () => {
+  const unseen = (env: Record<string, string>) =>
+    started({ ...JSON_LOG, ...env }).then(async (running) => {
+      await running.server.close();
+      return linesOf(running).find(({ event }) => event === "setuid_without_sign_in");
+    });
+  const warning = await unseen({ PAGESTONE_BROWSER_SANDBOX: "setuid" });
+  assert.equal(warning?.level, "warn");
+  assert.match(String(warning.msg), /A proxy on this machine is not detected/);
+  assert.equal(await unseen({}), undefined);
+  const folder = mkdtempSync(join(tmpdir(), "pagestone-setuid-"));
+  try {
+    const config = join(folder, "config.json");
+    const tokens = [
+      { name: "reports", sha256: tokenHash(newToken()).toString("base64url"), scopes: ["render"] },
+    ];
+    writeFileSync(config, JSON.stringify({ auth: { tokens } }));
+    assert.equal(
+      await unseen({ PAGESTONE_BROWSER_SANDBOX: "setuid", PAGESTONE_CONFIG: config }),
+      undefined,
+    );
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test("an open server at setuid does not start, names the three ways out and links the host page", async () => {
   // a host of 253 characters: the text has a fixed length, so the log's limit never cuts it
   const host = `${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
@@ -64,8 +105,9 @@ test("an open server at setuid does not start, names the three ways out and link
     line?.msg,
     "The server does not start: browser.sandbox is setuid without sign-in, and it listens beyond " +
       "loopback (server.host): its browser may lack the seccomp-bpf filter. Set auth.tokens or " +
-      "auth.issuers; listen on 127.0.0.1 without server.publicUrl and server.allowedHosts, where no " +
-      "proxy or other machine reaches it; or set server.allowUnauthenticatedSetuid to true.",
+      "auth.issuers; listen on 127.0.0.1 without server.publicUrl and server.allowedHosts, only where " +
+      "no proxy or other machine reaches it (a proxy on this machine is not detected); or set " +
+      "server.allowUnauthenticatedSetuid to true.",
   );
   assert.equal(
     line.docs,

@@ -58,7 +58,7 @@ import { Slots, type SlotLimits } from "./slots.ts";
 import type { SigningKey } from "./webhooks/keys.ts";
 import type { SendMeans } from "./webhooks/send.ts";
 import { webhookKeysOf, webhooksOf } from "./webhooks/start.ts";
-import { openSandboxWarning, warnWhileRunning } from "./sandbox.ts";
+import { openSandboxWarning, warnUnseenProxy, warnWhileRunning } from "./sandbox.ts";
 import { openServer } from "./open.ts";
 
 /** The exit code of a server that could not listen or start its browser. */
@@ -200,6 +200,7 @@ async function configured(options: StartOptions): Promise<Configured | typeof SE
   }
   const { webhookMeans } = options;
   const docs = await docsOf(options, settings);
+  warnUnseenProxy(log, settings, { signedIn: signIn !== undefined, reach });
   const openSetuid = openSandboxWarning(settings, reach);
   return { settings, log, ...branded, signIn, webhookKeys, webhookMeans, openSetuid, ...docs };
 }

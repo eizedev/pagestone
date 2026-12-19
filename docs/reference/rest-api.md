@@ -100,13 +100,20 @@ With the [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`, th
 without its filter of system calls, and anyone who reaches such a server could hand it what to
 print. At this level, a server on loopback counts as reached from other machines too when
 `server.publicUrl` or `server.allowedHosts` names a host beyond loopback: a proxy or another
-container that forwards callers to it needs one. So the server does not start, and its message
-names three ways out. Set up sign-in. Listen on loopback without those two settings, where no proxy
-or other machine reaches the server; in a container, only the container itself reaches it. A proxy
-on the same machine that sends a loopback `Host` needs neither setting, so Pagestone cannot see
-it: then this way out is wrong, and sign-in is the right one. Or set
-`server.allowUnauthenticatedSetuid` to `true` (`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). With that setting it starts, and writes an
-`open_setuid` line at `warn` at its start and every hour while it runs. The operator then accepts
+container that forwards callers to it needs one. Such a server without sign-in does not start, and
+its message names three ways out:
+
+- Set up sign-in.
+- Listen on loopback without those two settings, only where no proxy or other machine reaches the
+  server. In a container, only the container itself reaches it then.
+- Set `server.allowUnauthenticatedSetuid` to `true`
+  (`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED_SETUID`). The server then starts, and writes an
+  `open_setuid` line at `warn` at its start and every hour while it runs.
+
+A proxy on the same machine that sends a loopback `Host` needs neither setting, so Pagestone cannot
+see it. That is why a server at this level without sign-in on loopback writes a
+`setuid_without_sign_in` line at `warn` at its start. Behind such a proxy, the loopback way out is
+wrong, and sign-in is the right one. With `server.allowUnauthenticatedSetuid`, the operator accepts
 that every caller who reaches the server can run content in a browser with one layer of its
 sandbox missing, on a kernel that may have known bugs. Webhooks on such a server still need
 `webhooks.allowedHosts`, with no setting to skip it.

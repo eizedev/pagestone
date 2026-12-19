@@ -29,9 +29,11 @@ test("setuid refuses no layers: Chromium itself never starts without a sandbox",
   for (const layers of ALL) assert.equal(sandboxRefusal(layers, "setuid"), undefined, layers);
 });
 
-test("setuid warns where the filter is missing or cannot be read, full never", () => {
+test("setuid warns where the filter is missing or cannot be read, full where it could not check", () => {
   const warned = ALL.filter((layers) => sandboxWarning(layers, "setuid") !== undefined);
   assert.deepEqual(warned, ["namespaces", "setuid", "unknown"]);
-  for (const layers of ALL) assert.equal(sandboxWarning(layers, "full"), undefined, layers);
   assert.match(sandboxWarning("unknown", "setuid") ?? "", /could not be read/);
+  const atFull = ALL.filter((layers) => sandboxWarning(layers, "full") !== undefined);
+  assert.deepEqual(atFull, ["unknown"]);
+  assert.match(sandboxWarning("unknown", "full") ?? "", /sandbox level full could not check them/);
 });

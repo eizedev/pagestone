@@ -39,8 +39,8 @@ export function openSandboxProblem(
   const message =
     `browser.sandbox is setuid without sign-in, and ${reach}: its browser may lack the ` +
     "seccomp-bpf filter. Set auth.tokens or auth.issuers; listen on 127.0.0.1 without " +
-    "server.publicUrl and server.allowedHosts, where no proxy or other machine reaches it; or set " +
-    "server.allowUnauthenticatedSetuid to true.";
+    "server.publicUrl and server.allowedHosts, only where no proxy or other machine reaches it " +
+    "(a proxy on this machine is not detected); or set server.allowUnauthenticatedSetuid to true.";
   return { message, docs: docsLink(branding, sitePage(HOST_DOCS)) };
 }
 
@@ -98,4 +98,28 @@ export function warnWhileRunning(
     quiet();
     return stop();
   };
+}
+
+/**
+ * Writes, at every level but off, that a server at the level setuid without sign-in on loopback
+ * cannot see a proxy on its own machine: one that sends a loopback Host needs neither
+ * server.publicUrl nor server.allowedHosts, so open.ts counts such a server as not reached from
+ * other machines (`reach` undefined).
+ */
+export function warnUnseenProxy(
+  log: Log,
+  settings: Settings,
+  { signedIn, reach }: { signedIn: boolean; reach: string | undefined },
+): void {
+  if (signedIn || reach !== undefined || settings.browser.sandbox !== "setuid") return;
+  log.write(
+    "warn",
+    "setuid_without_sign_in",
+    "The server runs without sign-in on loopback with browser.sandbox setuid. A proxy on this " +
+      "machine is not detected: if one forwards callers to the server, whoever reaches the proxy " +
+      "can have a browser print that may run without the seccomp-bpf filter of system calls. Then " +
+      "set auth.tokens or auth.issuers.",
+    { host: settings.server.host },
+    true,
+  );
 }

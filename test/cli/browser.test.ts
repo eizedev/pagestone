@@ -100,6 +100,17 @@ test("--check starts the browser at the sandbox level of the operator's settings
   assert.equal(wrong.code, EXIT_CODES.usage, "the settings are read, from --config too");
 });
 
+test("a wrong setting blocks no plan: --dry-run does not read the settings", async () => {
+  const env = { ...CLOSED, PLAYWRIGHT_BROWSERS_PATH: join(work.dir, "dry-wrong") };
+  const result = await pagestone(
+    ["install-browser", "--dry-run", "--config", "/nonexistent.json"],
+    {
+      env,
+    },
+  );
+  assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+});
+
 test("--check with --dry-run, and a file, are wrong usage", async () => {
   for (const args of [["--check", "--dry-run"], ["request.json"]]) {
     const result = await pagestone(["install-browser", ...args, "--json"]);

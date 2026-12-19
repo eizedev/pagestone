@@ -156,9 +156,13 @@ Sandbox: namespaces+seccomp (user namespaces and the seccomp-bpf filter of syste
 Sandbox level: full (browser.sandbox)
 ```
 
-[Which layers run](../concepts/printing.md#which-layers-run) explains each value. At the level
-`setuid`, a line starting with `Warning:` follows when the browser runs without the seccomp-bpf
-filter ([the sandbox level](../concepts/printing.md#the-sandbox-level)).
+[Which layers run](../concepts/printing.md#which-layers-run) explains each value. A line starting
+with `Warning:` follows when the level cannot vouch for the layers: at `full` when they could not
+be read, at `setuid` when the browser runs without the seccomp-bpf filter
+([the sandbox level](../concepts/printing.md#the-sandbox-level)). `render` and `mcp` write the same
+warning to standard error at the first start of the browser. Only `--check` needs the settings to
+be right: after an install, a wrong setting gives the line
+`Sandbox: not checked, a setting is wrong (validate names it)`.
 `--check` first shows the build, the folder and whether the build is installed. If
 the browser is not installed, it exits with 4 and `browser-missing`. If it does not start, it exits
 with 4 and the code `sandbox` when the host does not let the browser set up its sandbox, or the

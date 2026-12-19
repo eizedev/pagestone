@@ -61,6 +61,13 @@ async function startBrowser(settings: Settings): Promise<string> {
   }
 }
 
+/** Writes the warning of a sandbox its level cannot vouch for to `stderr`, for render and mcp. */
+export const warnTo =
+  (stderr: NodeJS.WritableStream) =>
+  (warning: string): void => {
+    stderr.write(`Warning: ${warning}\n`);
+  };
+
 /** The line on the level of the sandbox, in --check, after an install and in --version. */
 export const levelLine = (level: SandboxLevel): string =>
   `Sandbox level: ${level} (browser.sandbox)`;
@@ -118,21 +125,39 @@ export interface BrowserFlags {
   readonly check: boolean;
 }
 
+/** The line in place of the sandbox lines after an install, when a setting is wrong. */
+const NOT_CHECKED = "Sandbox: not checked, a setting is wrong (validate names it)";
+
+/**
+ * The sandbox lines of a browser started with the settings `settingsOf` reads, or NOT_CHECKED when a
+ * setting is wrong: a wrong setting blocks no install.
+ */
+async function startInstalled(settingsOf: () => Promise<Settings>): Promise<string> {
+  let settings: Settings;
+  try {
+    settings = await settingsOf();
+  } catch (error) {
+    if (error instanceof CliError) return NOT_CHECKED;
+    throw error;
+  }
+  return startBrowser(settings);
+}
+
 /**
  * Installs the print browser, or shows the plan, or checks the installed one; it starts the browser
- * with `settings`.
+ * with the settings `settingsOf` reads, which only --check needs to be right.
  */
 export async function installBrowser(
   flags: BrowserFlags,
   io: Io,
-  { name, settings }: { name: string; settings: Settings },
+  { name, settingsOf }: { name: string; settingsOf: () => Promise<Settings> },
 ): Promise<ExitCode> {
   const checkHint = `Check it again at any time with "${COMMAND} install-browser --check".`;
   if (flags.check) {
     const browser = printBrowser();
     io.stdout.write(`${stateLines(browser).join("\n")}\n`);
     if (browser.state !== "installed") throw missingError(browser);
-    const sandbox = await startBrowser(settings);
+    const sandbox = await startBrowser(await settingsOf());
     io.stdout.write(`The print browser starts, with its sandbox.\n${sandbox}\n`);
     return EXIT_CODES.ok;
   }
@@ -144,7 +169,7 @@ export async function installBrowser(
     );
     if (flags.dryRun) return EXIT_CODES.ok;
     const removed = await installPrintBrowser(io.env, io.stdout);
-    const sandbox = await startBrowser(settings);
+    const sandbox = await startInstalled(settingsOf);
     const where = plan.locations;
     const gone = removed.length === 0 ? "" : ` It removed older builds: ${removed.join(", ")}.`;
     io.stdout.write(

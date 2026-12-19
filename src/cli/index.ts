@@ -206,10 +206,10 @@ async function run(
     if (check === true && dryRun === true) {
       throw usageError("Give --check or --dry-run, not both.", usage);
     }
-    // the start limit and the sandbox level the browser starts with, as a render's
-    const settings = await settingsOf(given.config, io.env);
+    // the start limit and the sandbox level the browser starts with, as a render's; read only
+    // where the browser starts, so a wrong setting blocks no plan and no install
     const flags = { check: check === true, dryRun: dryRun === true };
-    return installBrowser(flags, io, { name, settings });
+    return installBrowser(flags, io, { name, settingsOf: () => settingsOf(given.config, io.env) });
   }
   if (command === "token") {
     if (positionals.length !== 1 || positionals[0] !== "new") {

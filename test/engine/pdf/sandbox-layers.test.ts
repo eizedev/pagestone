@@ -233,3 +233,45 @@ test("a reading that hangs ends the start at its limit, and the engine is stuck 
     await engine.close();
   }
 });
+
+test(
+  "layers that cannot be read reach onSandboxWarning once, for a caller without a ready line",
+  // other systems report their own sandbox, which needs no warning
+  { skip: process.platform !== "linux" && "the reading is Linux's" },
+  async () => {
+    const launched: Browser[] = [];
+    const real = launchInto(undefined, launched);
+    // Chromium names no renderer, so the reading is unknown
+    const launch: Launch = async (profile, options) => {
+      const context = await real(profile, options);
+      const browser = launched.at(-1);
+      if (browser !== undefined) {
+        const open = browser.newBrowserCDPSession.bind(browser);
+        browser.newBrowserCDPSession = async () => {
+          const session = await open();
+          const send = session.send.bind(session);
+          session.send = ((method: string, params?: object) =>
+            method === "SystemInfo.getProcessInfo"
+              ? Promise.resolve({ processInfo: [] })
+              : send(method as never, params as never)) as typeof session.send;
+          return session;
+        };
+      }
+      return context;
+    };
+    const warnings: string[] = [];
+    const engine = testEngine({ launch, onSandboxWarning: (warning) => warnings.push(warning) });
+    try {
+      await engine.start();
+      assert.equal(await engine.sandboxLayers(), "unknown");
+      await engine.start();
+      assert.equal(warnings.length, 1);
+      assert.match(
+        warnings[0] ?? "",
+        /could not be read, so the sandbox level full could not check them/,
+      );
+    } finally {
+      await engine.close();
+    }
+  },
+);

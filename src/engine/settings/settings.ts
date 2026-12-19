@@ -310,11 +310,16 @@ export function validateOptionsOf(settings: Settings): ValidateOptions {
   return { namesInProblems: settings.render.namesInProblems };
 }
 
-/** The options of createChromiumEngine that the settings fill: its start limit and its sandbox. */
+/**
+ * The options of createChromiumEngine that the settings fill: its start limit and its sandbox, and
+ * where a caller without a ready line hears of a sandbox its level cannot vouch for.
+ */
 export function chromiumOptionsOf(
   settings: Settings,
-): Pick<ChromiumEngineOptions, "startTimeoutMs" | "sandbox"> {
-  return { startTimeoutMs: settings.browserStartMs, sandbox: settings.browser.sandbox };
+  onSandboxWarning?: (warning: string) => void,
+): Pick<ChromiumEngineOptions, "startTimeoutMs" | "sandbox" | "onSandboxWarning"> {
+  const options = { startTimeoutMs: settings.browserStartMs, sandbox: settings.browser.sandbox };
+  return onSandboxWarning === undefined ? options : { ...options, onSandboxWarning };
 }
 
 /** The options of renderPdf that the settings fill. */

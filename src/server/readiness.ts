@@ -86,9 +86,11 @@ export function startBrowser(
       log.write("info", "info", "ready: the browser started and passed its check", { sandbox });
       const level = settings.browser.sandbox;
       const warning = sandboxWarning(sandbox, level);
-      // at every level but off, like the line of a server without sign-in
+      // at every level but off, like the line of a server without sign-in: at full, layers it
+      // could not check; at setuid, layers without the filter
       if (warning !== undefined) {
-        log.write("warn", "sandbox_reduced", warning, { sandbox, sandboxLevel: level }, true);
+        const event = level === "full" ? "sandbox_unknown" : "sandbox_reduced";
+        log.write("warn", event, warning, { sandbox, sandboxLevel: level }, true);
       }
     },
     async (error: unknown) => {

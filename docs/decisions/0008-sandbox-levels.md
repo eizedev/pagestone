@@ -40,17 +40,24 @@ sandbox leaves nothing between caller content and the host.
   stay refused, at every level.
 - `browser.sandbox` is `full` by default: the browser fails to start with the code `sandbox` when
   its layers are read to lack user namespaces or the filter. Layers that cannot be read are not
-  refused, and show as `unknown`.
-- `setuid` lets the browser print with its `setuid` helper and without the filter. The server warns
-  once the browser started, and `started`, `install-browser --check` and `--version` show the
-  level.
+  refused, and show as `unknown`, with a warning that `full` could not check them.
+- `setuid` lets the browser print with its `setuid` helper and without the filter. It refuses no
+  layers, so it also admits user namespaces without the filter (`namespaces`). The server, `render`
+  and `mcp` warn once the browser started, and `started`, `install-browser --check` and
+  `--version` show the level.
 - A server at `setuid` without sign-in that other machines may reach does not start, unless the
   operator also sets `server.allowUnauthenticatedSetuid`. Other machines may reach it when it
   listens beyond loopback, or when `server.publicUrl` or `server.allowedHosts` names a host beyond
-  it, as a proxy or another container in front of it needs. With it, the server warns at its start and every hour.
-  Webhooks on an open server stay refused without such an exception.
+  it, as a proxy or another container in front of it needs. With it, the server warns at its start
+  and every hour. Webhooks on an open server stay refused without such an exception. The rule
+  keys on the level the operator set, as it decides before the browser starts: its messages say
+  the browser "may" lack the filter, which it has where the kernel offers seccomp. A proxy on the
+  same machine that sends a loopback `Host` cannot be seen, so a server at `setuid` without
+  sign-in on loopback warns at its start.
 - The container image brings the helper from Playwright's full Chromium of the same build,
-  root-owned with mode 4755. No other file keeps a `setuid` or `setgid` bit, nor any file a
+  root-owned with mode 4755. The image build checks the helper against a SHA-256 the Dockerfile
+  pins for each architecture, so a changed download fails the build rather than becoming root's
+  program. A new Playwright build needs new values, read from its image check. No other file keeps a `setuid` or `setgid` bit, nor any file a
   file capability; the image check verifies both. Under the hardened
   Compose file (`no-new-privileges`) it is inert, and on a host with user namespaces Chromium uses
   those first.

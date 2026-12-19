@@ -262,5 +262,7 @@ backup. Remote storage such as S3 is not supported yet
 
 The print browser's sandbox needs user namespaces and seccomp from the host's kernel, and the
 Compose file's seccomp profile. [What the host needs](host.md) gives a one-line check of a host,
-explains the profile, and says how a host without user namespaces prints.
+explains the profile, and says how a host without user namespaces prints. There, a server without
+sign-in behind a proxy in the same container, or on the host's loopback, is not detected: give it
+sign-in ([running without sign-in](../reference/rest-api.md#running-without-sign-in)).
 

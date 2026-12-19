@@ -31,7 +31,7 @@ import {
   writeStream,
   type Root,
 } from "./files.ts";
-import { canAsk, ensureBrowser } from "./browser.ts";
+import { canAsk, ensureBrowser, warnTo } from "./browser.ts";
 import { COMMAND } from "./name.ts";
 import { CliError, EXIT_CODES, fileError, usageError, type ExitCode } from "./problems.ts";
 
@@ -194,7 +194,7 @@ export async function render(
   const root = await rootOf(request, flags);
   const contents = await readData(files, root);
   await ensureBrowser(io, { name, autoInstall: flags.autoInstall, canAsk: canAsk(io, request) });
-  const engine = createChromiumEngine(chromiumOptionsOf(settings));
+  const engine = createChromiumEngine(chromiumOptionsOf(settings, warnTo(io.stderr)));
   let pdf: Uint8Array;
   let warnings: readonly RenderWarning[] = [];
   try {
