@@ -152,6 +152,10 @@ for (const era of Object.keys(ERAS) as Era[]) {
       });
       assert.equal(table.isError, false);
       assert.equal(table.data?.["block"], "table");
+      const columns = await call(client(), "get_schema", { document: "report", block: "columns" });
+      assert.equal(columns.isError, false);
+      // a column's blocks refer to the content block, so the part carries the definitions
+      assert.match(JSON.stringify(columns.data?.["schema"]), /"\$defs":\{"contentBlock"/);
       const unknown = await call(client(), "get_schema", {
         document: "report",
         block: "nope",
