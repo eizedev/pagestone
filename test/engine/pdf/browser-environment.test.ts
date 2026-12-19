@@ -43,15 +43,16 @@ test("the running browser gets no variable of the server's own and none that ste
   process.env.PAGESTONE_TEST_SECRET = "a secret of the server";
   // set but empty, Chromium on Linux starts without its setuid sandbox
   process.env.CHROME_DEVEL_SANDBOX = "";
-  const browser = await startChromium();
+  let browser: Browser | undefined;
   try {
+    browser = await startChromium();
     const env = environmentOf(await browserProcess(browser));
     // the check reads what it means to: the environment of this browser
     assert.ok(sets(env, "TMPDIR"), "the browser's environment was not read");
     assert.equal(sets(env, "PAGESTONE_TEST_SECRET"), false);
     assert.equal(sets(env, "CHROME_DEVEL_SANDBOX"), false);
   } finally {
-    await closeChromium(browser);
+    if (browser !== undefined) await closeChromium(browser);
     delete process.env.PAGESTONE_TEST_SECRET;
     delete process.env.CHROME_DEVEL_SANDBOX;
   }
@@ -80,4 +81,9 @@ test("the browser's environment holds the variables it needs and TMPDIR, its own
     FONTCONFIG_FILE: "/etc/fonts/fonts.conf",
     TMPDIR: "/tmp/print-browser/temp",
   });
+});
+
+test("a variable that is not set stays out of the browser's environment", () => {
+  const env = browserEnvironment({ XDG_DATA_HOME: "/data", SystemRoot: "C:\\Windows" }, "/temp");
+  assert.deepEqual(Object.keys(env).sort(), ["SystemRoot", "TMPDIR", "XDG_DATA_HOME"]);
 });

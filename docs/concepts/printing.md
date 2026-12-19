@@ -50,9 +50,10 @@ Playwright reports as "Chromium sandboxing failed!"), and the engine fails with 
 `pagestone install-browser --check` starts the browser once with its sandbox, so an operator can
 test a host before the first report. Running Chromium without its sandbox is not an option.
 
-Chromium does not inherit Pagestone's environment. It gets only the variables it needs for its
-fonts, and a temporary folder of its own; `src/engine/pdf/chromium/browser-environment.ts` lists
-them with the reason for each. So configuration and secrets passed by environment stay with
+Chromium gets only a short list of environment variables: those for its fonts, `SystemRoot` on
+Windows, and a temporary folder of its own.
+[`browser-environment.ts`](https://github.com/eizedev/pagestone/blob/main/src/engine/pdf/chromium/browser-environment.ts)
+lists them with the reason for each. So configuration and secrets passed by environment stay with
 Pagestone, and a variable such as `CHROME_DEVEL_SANDBOX` or `LD_PRELOAD` does not change how
 Chromium starts or what it loads.
 

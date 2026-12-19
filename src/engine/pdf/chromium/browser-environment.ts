@@ -1,28 +1,28 @@
 // The environment Chromium starts with. Playwright passes a launch's `env` to Chromium as it is, in
 // place of the environment of Node.js, so the browser gets only the variables named here. The
 // server's environment holds its configuration, and maybe secrets: a renderer or a crash dump would
-// see them all. Other variables change how Chromium starts or what it loads, such as
-// CHROME_DEVEL_SANDBOX, LD_PRELOAD, LD_LIBRARY_PATH or a proxy; none of them is named here.
+// see them all. No variable that names a library, a hook, a sandbox helper or a proxy is named
+// here, such as LD_PRELOAD, LD_LIBRARY_PATH, CHROME_DEVEL_SANDBOX or HTTPS_PROXY. The ones named
+// here point at data Chromium reads: fonts, font configuration and its certificate database.
 
 /**
  * The variables Chromium takes from the environment of Node.js, each where it is set. Measured: the
- * headless shell starts and prints with none of them on macOS. Locale and time zone variables stay
- * out: Pagestone resolves a report's locale and time zone itself, never from the machine
- * (docs/concepts/locale.md).
+ * headless shell starts and prints with none of them on macOS, and the golden tests print the same
+ * pages with this list on Linux. Locale and time zone variables stay out: Pagestone resolves a
+ * report's locale and time zone itself, never from the machine (docs/concepts/locale.md).
  */
 const INHERITED = [
-  // fontconfig's cache and the user's fonts and font configuration, and NSS's database, are found
-  // from the home folder; without it, Chromium falls back to the user's entry in the passwd file
+  // fontconfig finds its cache and the user's fonts and font configuration from the home folder,
+  // and NSS its certificate database
   "HOME",
-  // fontconfig's configuration, where the system keeps it outside /etc/fonts, as Nix does; without
-  // it, fontconfig finds no fallback font there
+  // fontconfig's configuration, for systems that keep it outside /etc/fonts, as Nix does
   "FONTCONFIG_FILE",
   "FONTCONFIG_PATH",
   // fontconfig's cache, configuration and fonts of the user, where they are not under HOME
   "XDG_CACHE_HOME",
   "XDG_CONFIG_HOME",
   "XDG_DATA_HOME",
-  // Windows: system libraries such as Winsock fail in a process without it
+  // Windows, not measured: system libraries such as Winsock expect it in every process
   "SystemRoot",
 ] as const;
 
