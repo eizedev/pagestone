@@ -31,16 +31,16 @@ Chromium always runs with its sandbox on. Pagestone reads the command line of th
 and refuses to work if it finds a switch that turns the sandbox off, in whole or in part. On Linux,
 Chromium itself refuses to start when it cannot set up its sandbox.
 
-On Linux, Chromium sets up its sandbox in one of two ways: with unprivileged user namespaces, or
-with its `setuid` helper `chrome-sandbox`. Pagestone needs the first. The headless shell brings no
-helper, and Chromium uses one only where an administrator has put it next to the browser, owned by
-root with the `setuid` bit. Where Chromium can use neither, it does not start ("No usable
+On Linux, Chromium needs one of two ways to set up its sandbox: unprivileged user namespaces, or
+its `setuid` helper `chrome-sandbox`. Where it can use neither, it does not start ("No usable
 sandbox!", which Playwright reports as "Chromium sandboxing failed!"), and the engine fails with
-the code `sandbox`. The host must allow user namespaces in each of these places:
+the code `sandbox`. The headless shell brings no helper, so a host normally gives Chromium user
+namespaces. They must be allowed in each of these places:
 
 - **The kernel** must offer user namespaces. An old kernel without them, such as Linux 4.4 on some
-  NAS appliances, runs the print browser only with the `setuid` helper, and then with the layers
-  that kernel has ([which layers run](#which-layers-run)).
+  NAS appliances, needs the `setuid` helper. An administrator puts it next to the browser, owned
+  by root with the `setuid` bit. The browser then runs with the layers that kernel has
+  ([which layers run](#which-layers-run)).
 - **A container's seccomp profile** must allow creating them. Docker's default profile blocks it,
   so Chromium does not start in a container with that profile, even on a recent kernel. Give the
   container a profile that allows it; a profile that switches seccomp off is not needed. The

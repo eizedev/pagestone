@@ -86,7 +86,8 @@ async function viewOf(pid: number, reader: ProcessReader): Promise<ProcessView |
   const filters = field(status, "Seccomp_filters");
   return {
     seccomp: field(status, "Seccomp"),
-    filters: filters === undefined ? undefined : Number(filters),
+    // a count that is no whole number is as good as none: the filter stays unproven
+    filters: filters !== undefined && /^\d+$/.test(filters) ? Number(filters) : undefined,
     pidDepth: nspid === undefined ? undefined : nspid.split(/\s+/).length,
     // the same map in other white space is the same map
     uidMap: uidMap.trim().split(/\s+/).join(" "),

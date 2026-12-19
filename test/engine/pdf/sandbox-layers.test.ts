@@ -7,7 +7,10 @@ import "../../../src/engine/pdf/chromium/browsers-folder.ts";
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { layersFrom, type ProcessReader } from "../../../src/engine/pdf/chromium/sandbox-layers.ts";
-import { testEngine } from "./trap.ts";
+import type { Browser } from "playwright-core";
+import type { Launch } from "../../../src/engine/pdf/chromium/launch.ts";
+import { waitFor } from "../../wait.ts";
+import { launchInto, testEngine } from "./trap.ts";
 
 const BROWSER = 100;
 const RENDERER = 200;
@@ -190,6 +193,36 @@ test("the engine reads the layers of its running browser", async () => {
       linux: "namespaces+seccomp",
     };
     assert.equal(layers, expected[process.platform] ?? "unknown");
+  } finally {
+    await engine.close();
+  }
+});
+
+test("a reading that hangs ends at the start limit, and the engine is stuck until it ends", async () => {
+  const held = Promise.withResolvers<undefined>();
+  const launched: Browser[] = [];
+  const real = launchInto(undefined, launched);
+  // the browser starts, but the reading's context opens only once the test lets it
+  const launch: Launch = async (profile, options) => {
+    const context = await real(profile, options);
+    const browser = launched.at(-1);
+    if (browser !== undefined) {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (contextOptions) => {
+        await held.promise;
+        return newContext(contextOptions);
+      };
+    }
+    return context;
+  };
+  // room for a start on a loaded runner; the reading then waits the same time
+  const engine = testEngine({ launch, startTimeoutMs: 10_000, graceMs: 100 });
+  try {
+    await engine.start();
+    await assert.rejects(engine.sandboxLayers(), { name: "TimeoutError" });
+    assert.equal(engine.stuck(), true);
+    held.resolve(undefined);
+    await waitFor("not stuck once the reading ended", () => !engine.stuck());
   } finally {
     await engine.close();
   }
