@@ -140,8 +140,9 @@ h3.ps-heading {
   break-before: avoid;
 }
 /*
- * figures line up in a column of numbers; a header is a label, where tabular widths would widen
- * a hyphen and its digits, so that "2026-01" or "api-gateway" prints spaced and breaks (#447)
+ * tabular figures only where figures line up in a column of numbers. Elsewhere, such as in a
+ * header or a key-value value, tabular widths would widen a hyphen and its digits, so that
+ * "2026-01" or "INV-2026-0417" prints spaced and breaks (#447, #466)
  */
 .ps-table .ps-number {
   text-align: right;
@@ -213,9 +214,6 @@ h3.ps-heading {
 .ps-keyvalue dd {
   margin: 0;
   overflow-wrap: anywhere;
-}
-.ps-keyvalue dd {
-  font-variant-numeric: tabular-nums;
 }
 
 /* the lines of an invoice print as a table (lineitems/lineitems.ts), with their sums below */
