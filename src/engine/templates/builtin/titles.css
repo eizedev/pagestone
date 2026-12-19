@@ -26,3 +26,9 @@
 .ps-section-title:first-child:has(+ .ps-cover) {
   display: none;
 }
+
+/* nor does the space between sections: the cover fills its page, and would overflow it */
+.ps-section:has(> .ps-cover:first-child),
+.ps-section:has(> .ps-section-title:first-child + .ps-cover) {
+  margin-top: 0;
+}

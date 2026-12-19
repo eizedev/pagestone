@@ -16,6 +16,7 @@ import {
   warnedAt,
 } from "../blocks/render.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
+import { renderPagebreak } from "../blocks/page.ts";
 import { renderDiagramBlock } from "../diagram/diagram-block.ts";
 import { diagramTheme, type DiagramTheme } from "../diagram/theme.ts";
 import type { MermaidRenderer } from "../diagram/renderer.ts";
@@ -190,6 +191,25 @@ function chartPlacement(tokens: TokenDocument | undefined): ChartPlacement {
   };
 }
 
+/** Whether a section prints anything: a section without a title or a block does not. */
+const prints = (section: Report["sections"][number]) =>
+  section.title !== undefined || section.blocks.length > 0;
+
+/**
+ * Whether the section at `index` ends with a page break that the report's `newPagePerSection` asks
+ * for: a page break block at its end, so the next section's title starts the page in any template.
+ * Only a section that prints, with one that prints after it, needs one; and a section that ends
+ * with a page break or a cover, which stands on its own page, has one already: a second would
+ * print an empty page.
+ */
+function breaksAfter(report: Report, index: number): boolean {
+  const section = report.sections[index];
+  if (report.newPagePerSection !== true || section === undefined || !prints(section)) return false;
+  if (!report.sections.slice(index + 1).some(prints)) return false;
+  const last = section.blocks.at(-1)?.type;
+  return last !== "pagebreak" && last !== "cover";
+}
+
 /**
  * The blocks of the report as HTML, section by section, each counting what it prints; countReport
  * has counted what each places as a whole. A block renders on the main thread and cannot be
@@ -211,6 +231,7 @@ async function renderSections(report: Report, context: BlockContext, signal: Abo
       const placed = warnedAt(context, `/report${place}`);
       html.push(await inBlock(place, () => renderBlockInTurns(block, placed, turn)));
     }
+    if (breaksAfter(report, index)) html.push(renderPagebreak().text);
     sections.push(title === undefined ? { blocks: html } : { title, blocks: html });
   }
   return sections;

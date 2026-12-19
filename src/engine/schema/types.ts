@@ -209,6 +209,7 @@ export interface Report {
   $schema?: string;
   schemaVersion: 1;
   title?: string;
+  newPagePerSection?: boolean;
   sections: Section[];
 }
 
