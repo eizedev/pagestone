@@ -115,6 +115,13 @@ suite("a filter the browser has from outside, such as a container's seccomp prof
       ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
     });
     assert.equal(await layersFrom(PROCESSES, proc), "unknown");
+    // a count that is no whole number counts as none
+    const garbled = procOf({
+      [`/proc/${String(BROWSER)}/status`]: `${status("2", String(BROWSER))}Seccomp_filters:\tx\n`,
+      ...renderer("2", `${String(RENDERER)}\t1`, OWN_MAP),
+      [`/proc/${String(RENDERER)}/status`]: status("2", `${String(RENDERER)}\t1`, 2),
+    });
+    assert.equal(await layersFrom(PROCESSES, garbled), "unknown");
   });
 });
 
