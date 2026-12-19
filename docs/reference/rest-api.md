@@ -46,7 +46,7 @@ It also answers 503 while the browser has work that ran past its time limit
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), and once the
 server shuts down. A browser that does not start stops the server with exit code 1
 ([printing](../concepts/printing.md)).
-The server logs to standard error: a line when it starts, is ready and stops, one per request but
+The server logs to standard error: a line when it starts, is ready and stops, one per request except
 the health probes, and why it does not start or stops ([operations and logs](operations.md)).
 
 `SIGTERM` and `SIGINT` stop the server. It takes no new connection and answers the requests it
@@ -258,8 +258,9 @@ fields are its fields where the error has them: `path`, `hint`, `docs`, `errors`
 
 ## The time limit
 
-The server runs a few renders at once, and `/v1/validate` counts as one, as many as fit in its container
-([capacity](operations.md#capacity)); the others wait for their turn. Callers take turns, so one
+The server runs as many renders at once as fit in its container
+([capacity](operations.md#capacity)), and a check of `/v1/validate` counts as one; the others wait
+for their turn. Callers take turns, so one
 caller who sends many requests holds up no one else. A request waits and renders within
 `limits.jobTimeoutMs`, 60 s by default
 ([the time limit of a render](../concepts/index.md#the-time-limit-of-a-render)), so a caller waits
@@ -321,8 +322,9 @@ waits or runs, the answer has `Retry-After` with the seconds to wait before aski
 A failed job has `problem` in place of `result`: the problem `/v1/render` would have answered
 with ([answers](#answers)), without a `requestId`, as no request ran it. Its line in the
 [log](operations.md#events) is the `job` event with the job's `jobId`. `GET /v1/jobs/<id>/result` answers with the PDF once the job
-succeeded, and 409 before that. Instead of asking again and again, a caller can have the
-server tell it when the job is done, with a [webhook](webhooks.md). Fetching it neither keeps nor removes it. `DELETE` cancels a job
+succeeded, and 409 before that. Fetching the PDF does not remove the job or keep it longer. Instead of asking
+again and again, a caller can have the server tell it when the job is done, with a
+[webhook](webhooks.md). `DELETE` cancels a job
 that waits or runs and answers 204 at once; the job shows `cancelled` once its render has stopped,
 shortly after. On a finished job it removes the job and its PDF.
 
@@ -386,7 +388,7 @@ the operator's, published on the docs site only. The list is at `/v1/schemas/`, 
   the schemas and the OpenAPI document's reference to them then resolve on the server, so a client
   generator needs no internet for them. Only `$schema` still names the JSON Schema 2020-12
   meta-schema, which validators carry built in.
-- **Open**: the schemas need no token, also with sign-in. Like the OpenAPI document, they hold only
+- **Open**: the schemas need no token, even with sign-in. Like the OpenAPI document, they hold only
   the shape every installation shares, and editors fetch a schema by its `$id` without a token.
 - **Caching**: each answer has an `ETag` and `Cache-Control: no-cache`, so a cache keeps it and asks
   again with `If-None-Match`, which answers 304 while it is current. A schema version can still gain
@@ -409,7 +411,7 @@ An installation from npm has no docs to serve.
   never. Where they are off, every path under `/docs` answers 404, and the OpenAPI document does not
   list them. The `started` line of the [log](operations.md#events) says `served`, `off`, or `none`
   where the installation has no docs.
-- **Open**: the docs need no token, also with sign-in. Like the schemas, they hold nothing of the
+- **Open**: the docs need no token, even with sign-in. Like the schemas, they hold nothing of the
   installation.
 - **Links**: every docs link of the server and the command line, in errors, in the help and in the
   OpenAPI document, starts with the branding setting `docsUrl`. For links to the copy in the image,

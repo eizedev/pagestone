@@ -29,8 +29,8 @@ closes standard input. The folder must exist; each PDF goes into a new file ther
 `pagestone install-browser`: without it, every render fails with its problem in the tool result.
 A client starts it like this, here in the JSON of clients such as Claude Code; other clients name
 the same command and arguments in their own format. `-y` keeps `npx` from asking on a terminal
-the client does not show, the folder is best given as an absolute path, and settings go into
-`env` as [`PAGESTONE_` variables](configuration.md):
+the client does not show. Prefer an absolute path for the folder. Settings go into `env` as
+[`PAGESTONE_` variables](configuration.md):
 
 ```json
 {
@@ -81,7 +81,7 @@ signs in with OAuth needs an [issuer](#signing-in-from-an-mcp-client).
   as many requests at once as the server renders and lets wait, and one more; the next gets 429
   with `Retry-After`, unread.
 - **Host and Origin** are checked as on every route ([Host and Origin](rest-api.md#host-and-origin)),
-  so a web page cannot reach the tools, also not one whose name resolves to the server.
+  so a web page cannot reach the tools, not even one whose name resolves to the server.
 - **Cancelling.** A call whose client closes the connection stops its render, and its place comes
   free. So does `notifications/cancelled` for a call of the same caller from the same address.
   Without sessions, that names a caller only as well as its token does: clients that share a

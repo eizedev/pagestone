@@ -8,8 +8,8 @@ description: Running the Pagestone REST server - how many renders it runs at onc
 The [REST server](rest-api.md) writes one line per event to standard error and keeps no log file.
 Standard output stays free: the [command line](cli.md) writes its PDF there. What happens to the
 lines is up to your container runtime or service manager: `docker logs`, `journald`, a log driver or
-a cluster's log agent. Whether the server is up and takes renders is for `/healthz` and `/readyz`,
-not the log ([routes](rest-api.md#routes)). There is no metrics endpoint: count events from the
+a cluster's log agent. To see whether the server is up and takes renders, ask `/healthz` and
+`/readyz`, not the log ([routes](rest-api.md#routes)). There is no metrics endpoint: count events from the
 lines below.
 
 The format is pivotkit's ([its operations page](https://pivotkit.eize.dev/reference/operations/)), so one
