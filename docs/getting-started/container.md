@@ -99,6 +99,11 @@ token. The check asks `127.0.0.1` on the port `PAGESTONE_SERVER_PORT` names, els
 port with that variable rather than in the configuration file, change the published port with it,
 and keep `PAGESTONE_SERVER_HOST` an address that includes loopback.
 
+Docker and Compose do not act on `unhealthy`. The Compose file's restart policy starts the server
+again once it exits, such as when the browser does not start or the container runs out of memory.
+A server that stops at its start, such as for a setting, starts again too, with growing pauses in
+between: `docker compose --file docker/compose.yaml logs pagestone` says why.
+
 While a chart is drawn, or the SVG of a drawing or a diagram is checked, the server answers no
 request, `/readyz` included. A chart at the [limit of one chart](../concepts/limits.md#the-print-budget)
 held `/healthz` up to 3 s with 1 CPU, a drawing at the [ceiling](../reference/configuration.md#ceilings)
@@ -202,6 +207,7 @@ image hardened. Keep these settings when you write your own:
 | `volumes` | `PAGESTONE_REPORTS` as `/reports`, read-only; the volume `jobs` as `/var/lib/pagestone/jobs` | The report files; the [jobs' folder](#the-jobs-folder). |
 | `ports` | `127.0.0.1:8080:8080` | The server's port, on the host's loopback only. |
 | `stop_grace_period` | `70s` | A stop lets the renders that run finish. |
+| `restart` | `unless-stopped` | Docker starts the server again after it exits, unless you stopped it. |
 | `environment` | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED: "true"`; `PAGESTONE_JOBS_DIR: /var/lib/pagestone/jobs` | Lets the server start without sign-in ([above](#the-server-in-the-image)); `jobs.dir`, the [jobs' folder](#the-jobs-folder). |
 
 What you set:
