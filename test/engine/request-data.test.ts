@@ -101,7 +101,7 @@ suite("inline content", () => {
     );
   });
 
-  test("has no bound before the schema, as a block's content; other texts keep theirs", () => {
+  test("has no bound, while a text block's text and a data set's name keep theirs", () => {
     // a text block's own limit refuses its long text in the schema
     const content = "x".repeat(LARGEST.text + 1);
     const found = errors(

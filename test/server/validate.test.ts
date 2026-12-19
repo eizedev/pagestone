@@ -63,7 +63,6 @@ test("a picture and a drawing over the default pass where the operator raised th
   const raised = {
     PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES: String(2 * BLOCK_LIMITS.imageBytes),
     PAGESTONE_LIMITS_BLOCK_SVG_BYTES: String(2 * BLOCK_LIMITS.svgBytes),
-    PAGESTONE_LIMITS_BUDGET_TOTAL_SVG_BYTES: String(4 * BLOCK_LIMITS.svgBytes),
   };
   for (const block of blocks) {
     const passed = await validate(raised, block);
