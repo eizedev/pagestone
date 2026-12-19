@@ -550,6 +550,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- A pivot prints a text field of month or day names in calendar order when the view does not sort
+  it: "Jan, Feb, Mar" instead of "Feb, Jan, Mar". Every item must be such a name, in English or
+  German. A sort in the view wins: `{ "field": "Month", "by": "label" }` keeps A to Z. It comes with
+  pivotkit-core 0.15.1 ([pivot block](https://pagestone.dev/reference/blocks/#words-and-locale),
+  [#516](https://github.com/eizedev/pagestone/pull/516)).
 - The print browser gets only the environment it needs: the variables for its fonts and a
   temporary folder of its own, no longer every variable of the server or the command line
   ([printing](docs/concepts/printing.md#the-sandbox),
