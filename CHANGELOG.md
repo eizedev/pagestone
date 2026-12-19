@@ -509,6 +509,11 @@ All notable changes to Pagestone are listed here. The format follows
 - `pagestone-server --help` prints its usage and `--version` its version instead of starting the
   server. Any other argument stops it with exit code 2 and a hint, rather than being ignored
   ([#450](https://github.com/eizedev/pagestone/issues/450)).
+- The same diagram gives the same image. Class, requirement, git and architecture diagrams drew
+  differently on each render, and the ids of a git diagram's commits, which print as labels,
+  changed each time. A Gantt chart draws its line at today's date only where it asks for one with
+  `todayMarker`. Journey diagrams draw instead of failing with `diagram-content`
+  ([#438](https://github.com/eizedev/pagestone/issues/438)).
 - A design's `color.surface.page` fills the whole sheet in the built-in templates. Before, a dark
   page colour left the margins white, with the header and the page number on white
   ([#445](https://github.com/eizedev/pagestone/issues/445)).

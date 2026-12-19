@@ -56,12 +56,15 @@ const SECURE = [
   ...new Set(Object.values(FONT_FAMILIES).flat()),
   // the same drawing for the same request: random looks and ids stay fixed
   ...["look", "handDrawnSeed", "deterministicIds", "deterministicIDSeed", "layout"],
+  // text in a <foreignObject>, which the SVG check refuses
+  "textPlacement",
   // markers addressed through the page's own address, which the SVG check refuses
   "arrowMarkerAbsolute",
 ];
 
 /** Mermaid's settings for diagrams within `limits`, drawn in `theme`. */
 export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): MermaidConfig {
+  const fonts = fontFamilies(theme.fontFamily);
   return {
     startOnLoad: false,
     securityLevel: "strict",
@@ -75,7 +78,7 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Merma
     maxEdges: limits.edges,
     theme: "base",
     fontFamily: theme.fontFamily,
-    ...fontFamilies(theme.fontFamily),
+    ...fonts,
     // the body text's size for the kinds that take it from here, such as the actors, messages and
     // notes of a sequence diagram, which Mermaid would draw in 16px (#426)
     fontSize: theme.fontSize,
@@ -94,6 +97,11 @@ export function mermaidConfig(limits: DiagramLimits, theme: DiagramTheme): Merma
       lineColor: theme.line,
       textColor: theme.text,
     },
+    // a journey's text as SVG text, not in a <foreignObject>, Mermaid's default
+    journey: { ...fonts.journey, textPlacement: "tspan" },
+    // and in the design's text colour: Mermaid writes its sections and tasks in white, which does
+    // not show on the design's fill, and its setting for that colour does not reach the drawing
+    themeCSS: `text.journey-section, text.task { fill: ${theme.text}; }`,
     secure: SECURE,
   };
 }
