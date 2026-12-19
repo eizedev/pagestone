@@ -3,12 +3,20 @@
 // render. A ceiling keeps the engine whole, not reports small: below it a report may be slow, but
 // ends with a clear error. A measured ceiling is the largest step of the capacity workflow's
 // `ceilings` set (scripts/capacity-ceilings.ts) that passed in all three runs in a container of
-// 2 CPUs and 2 GiB, with its peak under 90 % of the memory and /healthz under the image's 5 s. A
+// 2 CPUs and 2 GiB, with its peak under 90 % of the memory and /healthz under the image's 5 s.
+// Where one thing held the thread and /healthz on 1 CPU passed the 5 s first, as for the edges of
+// a diagram and the values of a chart, the ceiling stops below that, and its reason says so. A
 // few tops follow from something else and say so. The measurements and the reasoning:
-// https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196. A higher ceiling needs
+// https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196, and for the columns of
+// a data set, the nesting of a text block and the series, labels and values of a chart,
+// https://github.com/eizedev/pagestone/issues/237#issuecomment-7871762662. A higher ceiling needs
 // a new measurement; ceilings that follow the container's memory are #494.
 import type { BlockLimits } from "../blocks/limits.ts";
 import type { PrintBudget } from "../budget.ts";
+import type { ChartLimits } from "../charts/limits.ts";
+import type { DataLimits } from "../data/limits.ts";
+import type { DiagramLimits } from "../diagram/limits.ts";
+import type { TextLimits } from "../text/limits.ts";
 import type { ConcurrencySettings } from "./concurrency.ts";
 import type { Bound } from "./kinds.ts";
 
@@ -16,12 +24,18 @@ const MIB = 1024 * 1024;
 const MINUTE_MS = 60 * 1000;
 
 /** The keys of the settings with a ceiling: every limit, and the time of a job. */
-type CeilingKey =
+export type CeilingKey =
   | "limits.requestBytes"
   | "limits.jobTimeoutMs"
   | "limits.browserStartMs"
   | `limits.budget.${keyof PrintBudget}`
   | `limits.block.${keyof BlockLimits}`
+  | `limits.data.${keyof DataLimits}`
+  | "limits.data.totalBytes"
+  | "limits.data.totalCells"
+  | `limits.text.${keyof TextLimits}`
+  | `limits.diagram.${keyof DiagramLimits}`
+  | `limits.chart.${keyof ChartLimits}`
   | `limits.concurrency.${keyof ConcurrencySettings}`
   | "jobs.timeoutMs";
 
@@ -32,6 +46,11 @@ export const MEASURED_IN = "measured in a container of 2 CPUs and 2 GiB";
 const PRINTED_CELLS = 60_000;
 const PIVOT_CELLS = 50_000;
 const WAIT_LIST = 16;
+const SVG_BYTES = 8 * MIB;
+const DATA_BYTES = 128 * MIB;
+const DATA_CELLS = 8_000_000;
+const TEXT_SOURCE_BYTES = 4 * MIB;
+const CHART_VALUES = 25_000;
 
 const measured = (max: number, reason: string): Bound =>
   Object.freeze({ max, reason, measured: true });
@@ -128,8 +147,78 @@ export const CEILINGS: Readonly<Record<CeilingKey, Bound>> = Object.freeze({
     "one picture of 100 million pixels took 1590 MiB",
   ),
   "limits.block.svgBytes": measured(
-    8 * MIB,
+    SVG_BYTES,
     "a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s",
+  ),
+  "limits.data.bytes": measured(DATA_BYTES, "8 million cells as JSON, 111 MiB, took 986 MiB"),
+  "limits.data.rows": bound(1_000_000, "the most rows a pivot reads"),
+  "limits.data.columns": measured(
+    10_000,
+    "a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured",
+  ),
+  "limits.data.cells": measured(
+    DATA_CELLS,
+    "8 million cells took 850 MiB and held /healthz 3.3 s; 12 million held it 4.8 s",
+  ),
+  "limits.data.totalBytes": bound(
+    DATA_BYTES,
+    "the ceiling of limits.data.bytes, since several data sets cost what one of their size does",
+  ),
+  "limits.data.totalCells": measured(
+    DATA_CELLS,
+    "4 data sets of 2 million cells took 897 MiB, about what one of 8 million takes",
+  ),
+  "limits.text.sourceBytes": measured(
+    TEXT_SOURCE_BYTES,
+    "a block of 4 MiB took 946 MiB and held /healthz 1.1 s, and one of 16 MiB killed Chromium",
+  ),
+  "limits.text.outputBytes": bound(
+    4 * TEXT_SOURCE_BYTES,
+    "four times the ceiling of limits.text.sourceBytes, as the defaults are",
+  ),
+  "limits.text.tableCells": bound(
+    PRINTED_CELLS,
+    "the ceiling of limits.budget.printedCells, which counts the cells of a text block's tables",
+  ),
+  "limits.text.nestingDepth": measured(
+    5_000,
+    "5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered",
+  ),
+  "limits.diagram.sourceBytes": measured(
+    64 * 1024,
+    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured",
+  ),
+  "limits.diagram.edges": measured(
+    2_000,
+    "2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s",
+  ),
+  "limits.diagram.outputBytes": bound(
+    SVG_BYTES,
+    "the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing",
+  ),
+  "limits.diagram.timeMs": measured(
+    30_000,
+    "a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end",
+  ),
+  "limits.chart.labelLength": measured(
+    4_000,
+    "1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured",
+  ),
+  "limits.chart.series": measured(
+    1_000,
+    "1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured",
+  ),
+  "limits.chart.categories": bound(
+    CHART_VALUES,
+    "the ceiling of limits.chart.values, since each category or slice holds a value",
+  ),
+  "limits.chart.values": measured(
+    CHART_VALUES,
+    "a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered",
+  ),
+  "limits.chart.outputBytes": bound(
+    SVG_BYTES,
+    "the ceiling of limits.block.svgBytes, since a chart's SVG passes the same check as a drawing",
   ),
   "limits.concurrency.slots": measured(
     4,

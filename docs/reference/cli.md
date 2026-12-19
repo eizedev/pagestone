@@ -86,8 +86,10 @@ command reads such a file only when it lies under the root folder:
   file. A folder on the path that someone swaps for a link at the same moment is not seen. So give
   a root that only you, or people you trust, can write to. A hard link counts as a file under the
   root.
-- A data file is at most 10 MiB, and all of them together at most 32 MiB, the
-  [data limits](../concepts/data.md#limits). A file over its limit is refused before it is read.
+- A data file is at most 10 MiB, and all of them together at most 32 MiB, by default. These are the
+  settings `limits.data.bytes` and `limits.data.totalBytes` of the
+  [data limits](../concepts/data.md#limits). A file over its limit is refused before it is read, and
+  the hint names the setting.
 
 A `--data` for a name the request does not have fails, and so does a data set with content both
 inline and from a file. The command line reads no other file, and it makes no network connection

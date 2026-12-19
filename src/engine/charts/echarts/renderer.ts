@@ -24,6 +24,7 @@ import { fitsChart } from "./fit.ts";
 import { gaugeOption } from "./gauge.ts";
 import { withNothing, type Context, type EChartsOption } from "./options.ts";
 import { checkPercentPie, pieOption } from "./pie.ts";
+import { limitsWith } from "../../util/limits.ts";
 
 /** How a chart is drawn: its size, its ids, its locale and formats, and the design. */
 export interface ChartRenderOptions {
@@ -96,15 +97,18 @@ function draw(option: EChartsOption, width: number, height: number): string {
   }
 }
 
-/** The default limits with those of the options, each a whole number above zero. */
+/**
+ * The default limits with those of the options, checked as renderPdf checks them (limitsWith), but
+ * refused as a ChartError `chart-option`, the error of a chart drawn from code.
+ */
 function chartLimits(replace: Partial<ChartLimits> = {}): ChartLimits {
-  const limits: ChartLimits = { ...CHART_LIMITS, ...replace };
-  for (const value of Object.values(limits)) {
-    if (!Number.isSafeInteger(value) || value <= 0) {
-      throw new ChartError("chart-option", "A limit must be a whole number above zero.");
-    }
+  try {
+    return limitsWith(CHART_LIMITS, replace, { option: "limits" });
+  } catch (error) {
+    if (error instanceof RangeError)
+      throw new ChartError("chart-option", `The option ${error.message}.`);
+    throw error;
   }
-  return limits;
 }
 
 /**
@@ -183,7 +187,7 @@ export function renderChart(input: ChartSpec, options: ChartRenderOptions): stri
  */
 export function chartFits(
   input: ChartSpec,
-  options: Omit<ChartRenderOptions, "id" | "limits" | "budget">,
+  options: Omit<ChartRenderOptions, "id" | "budget">,
 ): boolean {
   try {
     const width = size(options.width, "width");
@@ -192,7 +196,10 @@ export function chartFits(
     const formats = chartFormats(options.locale, options.valueFormat, options.dateFormat);
     // the fit is measured, not drawn: the chart warns where it renders
     const warn = () => undefined;
-    return fitsChart({ theme, formats, width, height, warn }, checkCaller(input, chartLimits()));
+    return fitsChart(
+      { theme, formats, width, height, warn },
+      checkCaller(input, chartLimits(options.limits)),
+    );
   } catch (error) {
     if (error instanceof ChartError) return true;
     throw error;

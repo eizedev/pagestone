@@ -124,28 +124,67 @@ declared type, a blank CSV value is empty text, and a JSON `null` or a missing k
 ## Limits
 
 Each limit is checked before the work it guards, for each data set on its own, inline or uploaded.
-The limits are the operator's: a request cannot change them. They are not settings of the server yet
-([#237](https://github.com/eizedev/pagestone/issues/237)); until then,
-code that uses the engine passes them.
+The limits are the operator's [settings](../reference/configuration.md#the-limits-of-a-render): a
+request cannot change them.
 
-| Limit | Default | Checked |
-| --- | --- | --- |
-| Size | 10 MiB | before the data is decoded or parsed |
-| Rows | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
-| Columns | 200 | the same |
-| Cells (rows times columns) | 1,000,000 | the same |
+| Limit | Setting | Default | Checked |
+| --- | --- | --- | --- |
+| Size | `limits.data.bytes` | 10 MiB | before the data is decoded or parsed |
+| Rows | `limits.data.rows` | 100,000 | CSV: as each row is read. JSON: in a first pass, before parsing |
+| Columns | `limits.data.columns` | 200 | the same |
+| Cells (rows times columns) | `limits.data.cells` | 1,000,000 | the same |
 
 All data sets of one request together, inline and uploaded, have limits of their own:
 
-| Limit | Default | Checked |
-| --- | --- | --- |
-| Size of all data sets | 32 MiB | before any data set is read |
-| Cells of all data sets | 2,000,000 | after each data set is read, which its own limits bound |
+| Limit | Setting | Default | Checked |
+| --- | --- | --- | --- |
+| Size of all data sets | `limits.data.totalBytes` | 32 MiB | before any data set is read |
+| Cells of all data sets | `limits.data.totalCells` | 2,000,000 | after each data set is read, which its own limits bound |
 
-100,000 rows are about 2,000 pages of a plain table. Data over a limit is refused as a whole:
-Pagestone never prints part of the data as if it were all of it. These limits bound what is read.
-What a report prints is bounded by its [print budget](limits.md), which is smaller: a pivot can
-read every row and print a short summary of them.
+The limits of all data sets also bound a request with one data set. So raising the size or the
+cells of each data set past 32 MiB or 2,000,000 cells needs `limits.data.totalBytes` or
+`limits.data.totalCells` raised with it; the error names which limit was met.
+
+Data over a limit is refused as a whole: Pagestone never prints part of the data as if it were all
+of it. These limits bound what is read. What a report prints is bounded by its
+[print budget](limits.md), which is smaller: a pivot can read every row and print a short summary
+of them.
+
+### What the limits cost
+
+A data set's memory and time grow with its cells, counted over every column of the input, also
+those no block uses. The [capacity measurement](../reference/operations.md#capacity) read data sets
+of 40 columns and summed them up with a pivot, in containers of 1 CPU and 1 GiB and of 2 CPUs and
+2 GiB:
+
+- Each million cells took about 70 to 85 MiB of memory. On 1 CPU, it held the server's thread for
+  about 0.4 to 0.6 seconds, while the server answered nothing else.
+- At the defaults, a data set of a million cells, 6 MiB of CSV, took 0.7 seconds and grew the small
+  container by about 110 MiB. So it fits beside a render at the print budget's defaults.
+- Four data sets of 2 million cells took what one of 8 million did, so the total of a request, not
+  the count of its data sets, bounds the memory.
+- The columns cost nothing of their own: a million cells in 10,000 columns took what 40 columns
+  took.
+- As JSON, the same cells take more than twice the bytes of CSV: a million cells took 6 MiB as CSV
+  and 14 MiB as JSON. Raise the size with the cells when callers send JSON.
+
+The defaults of rows and columns suit a printed report: 100,000 rows are about 2,000 pages of a
+plain table. A table's list of `columns` names at most 200, and a data set declares `types` for at
+most 200 ([schemas](../reference/schemas.md#limits)): with more columns, a CSV column past them
+stays text. A table without a list shows every column, as many as the print budget prints. A
+caller sends prepared data, not raw data to summarise ([PRODUCT.md](https://github.com/eizedev/pagestone/blob/main/PRODUCT.md#principles),
+principle 5). An export that holds far more columns than the report uses is best cut down before
+the call.
+
+An operator may raise each limit up to its
+[ceiling](../reference/configuration.md#ceilings). At 8 million cells, the ceiling of
+`limits.data.cells` and `limits.data.totalCells`, a data set took about 850 MiB in the larger
+container and held the thread about 3.3 seconds. On 1 CPU, at 0.4 to 0.6 seconds for each million
+cells, that is about 3 to 5 seconds, close to the image's health check of 5 seconds. That was not
+measured at this size. In 1 GiB it ended the server in one of three runs:
+reading data that large ends Node.js itself, not only the job. Inline data sets also count against
+the size of a request ([limits](limits.md#the-size-of-a-request)), which `limits.requestBytes`
+sets apart.
 
 Before JSON is parsed, a first pass over the text counts its rows, the keys of each row and its
 nesting. So JSON over a limit, or with a nested value, is refused before it takes memory.

@@ -18,7 +18,7 @@ export interface TextBlock {
 
 export interface TextBlockOptions {
   /** Limits to use instead of the defaults in TEXT_LIMITS. */
-  readonly limits?: Partial<TextLimits>;
+  readonly limits?: Partial<TextLimits> | undefined;
   /**
    * The report's print budget, which the block's elements, bytes and table cells count against
    * (budget.ts).

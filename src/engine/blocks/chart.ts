@@ -5,7 +5,7 @@
 // the data; the column's name only with render.namesInProblems (problem-names.ts).
 import { ENGINE_ID_PREFIX } from "../html/html.ts";
 import { chartFits, renderChart } from "../charts/echarts/renderer.ts";
-import { CHART_LIMITS, CHART_SIZE_PT, ChartError } from "../charts/limits.ts";
+import { CHART_LIMITS, CHART_SIZE_PT, ChartError, type ChartLimits } from "../charts/limits.ts";
 import type { Category, ChartSpec, Series } from "../charts/spec.ts";
 import { chartDesign, type ChartDesign } from "../charts/theme.ts";
 import type { Cell, Table, WallTime } from "../data/table.ts";
@@ -61,8 +61,10 @@ export function chartBlockFits(block: ChartBlock, context: BlockContext, width: 
     const table = dataOf(block, context);
     const date = dateFormatOf(context.locale, block.date, "/date");
     const room = { ...(context.room ?? DEFAULT_ROOM), width };
-    return chartFits(chartOf(block, table, date).chart, {
+    const limits = limitsOf(context);
+    return chartFits(chartOf(block, table, date, limits).chart, {
       ...chartSize({ ...context, room }, block.chart),
+      limits,
       locale: context.locale,
       design: (context.charts ?? ALONE).design,
       ...defined({ valueFormat: block.number, dateFormat: block.date }),
@@ -114,8 +116,7 @@ function category(cell: Cell, path: string, row: number): Category {
  * A ChartError for more rows than a chart has categories or slices, before any row is read: each
  * row of a line, bar or pie chart is one.
  */
-function checkRows(table: Table): void {
-  const { categories } = CHART_LIMITS;
+function checkRows(table: Table, { categories }: ChartLimits): void {
   if (table.rows.length > categories) {
     throw new ChartError(
       "chart-too-many-categories",
@@ -172,8 +173,7 @@ function distinct(categories: readonly Category[]) {
  * A ChartError for a grid past the chart's limits, before it is built: its size grows with the
  * columns times the rows, which a data set of many rows could make far larger than the data.
  */
-function checkGrid(columns: number, rows: number): void {
-  const { categories, values } = CHART_LIMITS;
+function checkGrid(columns: number, rows: number, { categories, values }: ChartLimits): void {
   if (columns > categories || rows > categories) {
     throw new ChartError(
       "chart-too-many-categories",
@@ -189,13 +189,17 @@ function checkGrid(columns: number, rows: number): void {
 }
 
 /** A heatmap's grid from one row per cell, and the row of each part; a cell given twice is refused. */
-function heatmap(block: ChartBlock, table: Table): { chart: ChartSpec; rows: HeatmapRows } {
+function heatmap(
+  block: ChartBlock,
+  table: Table,
+  limits: ChartLimits,
+): { chart: ChartSpec; rows: HeatmapRows } {
   const xs = column(table, block.x ?? "", "/x", category);
   const ys = column(table, block.y ?? "", "/y", category);
   const values = column(table, block.value ?? "", "/value", value);
   const x = distinct(xs);
   const y = distinct(ys);
-  checkGrid(x.list.length, y.list.length);
+  checkGrid(x.list.length, y.list.length, limits);
   const grid = y.list.map(() => x.list.map((): number | null | undefined => undefined));
   const cells = y.list.map(() => x.list.map(() => -1));
   values.forEach((each, i) => {
@@ -235,23 +239,24 @@ function chartOf(
   block: ChartBlock,
   table: Table,
   date: (value: WallTime) => string,
+  limits: ChartLimits,
 ): { chart: ChartSpec; rows?: HeatmapRows } {
   switch (block.chart) {
     case "line":
     case "bar":
-      return { chart: cartesian(block, table) };
+      return { chart: cartesian(block, table, limits) };
     case "pie":
-      return { chart: pie(block, table, date) };
+      return { chart: pie(block, table, date, limits) };
     case "gauge":
       return { chart: gauge(block, table) };
     case "heatmap":
-      return heatmap(block, table);
+      return heatmap(block, table, limits);
   }
 }
 
 /** A line or bar chart: a category per row, a series per value column. */
-function cartesian(block: ChartBlock, table: Table): ChartSpec {
-  checkRows(table);
+function cartesian(block: ChartBlock, table: Table, limits: ChartLimits): ChartSpec {
+  checkRows(table, limits);
   const categories = column(table, block.category ?? "", "/category", category);
   const series: Series[] = (block.series ?? []).map(({ column: name, label }, i) => ({
     name: label ?? name,
@@ -269,8 +274,13 @@ function cartesian(block: ChartBlock, table: Table): ChartSpec {
 }
 
 /** A pie: a slice per row. A slice's label is text, so a date shows in the block's date format. */
-function pie(block: ChartBlock, table: Table, date: (value: WallTime) => string): ChartSpec {
-  checkRows(table);
+function pie(
+  block: ChartBlock,
+  table: Table,
+  date: (value: WallTime) => string,
+  limits: ChartLimits,
+): ChartSpec {
+  checkRows(table, limits);
   const labels = column(table, block.category ?? "", "/category", category);
   const values = column(table, block.value ?? "", "/value", value);
   const slices = labels.map((label, i) => {
@@ -308,6 +318,12 @@ function defined<T extends object>(options: T): Partial<T> {
   ) as Partial<T>;
 }
 
+/** The limits of a chart: the operator's in the context, else CHART_LIMITS. */
+const limitsOf = (context: BlockContext): ChartLimits => ({
+  ...CHART_LIMITS,
+  ...context.chartLimits,
+});
+
 /** Without a document around it, a chart takes the default design and the one id below. */
 const ALONE: ChartPlacement = { design: chartDesign(), nextId: () => `${ENGINE_ID_PREFIX}chart-1` };
 
@@ -318,7 +334,8 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
   formatOf(context.locale, block.number, "/number");
   const date = dateFormatOf(context.locale, block.date, "/date");
   const placement = context.charts ?? ALONE;
-  const { chart, rows } = chartOf(block, table, date);
+  const limits = limitsOf(context);
+  const { chart, rows } = chartOf(block, table, date, limits);
   const svg = inBlockWords(
     block,
     () =>
@@ -328,6 +345,7 @@ export function renderChartBlock(block: ChartBlock, context: BlockContext): Html
         locale: context.locale,
         design: placement.design,
         budget: context.budget,
+        limits,
         // a warning at the block's field rather than the chart's part, as an error
         warn: warnMoved(context.warn, (path) => fieldOfPart(path, block)),
         ...defined({ valueFormat: block.number, dateFormat: block.date }),

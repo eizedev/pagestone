@@ -110,3 +110,19 @@ export const names = (
     max,
     docs,
   });
+
+/** The names of a table of defaults, typed as its keys. */
+export const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
+
+/**
+ * The values of the settings `<prefix>.<name>` for each name of `table`, out of `all`, which holds
+ * a value for every key: the checked values over the defaults.
+ */
+export const groupOf = <T extends object>(
+  all: Readonly<Record<string, unknown>>,
+  prefix: string,
+  table: T,
+) =>
+  Object.freeze(
+    Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
+  ) as { readonly [K in keyof T]: T[K] };

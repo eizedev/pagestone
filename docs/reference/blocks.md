@@ -404,7 +404,7 @@ sequence. Pagestone draws it and places it as an image.
 | Field | Required | What it is |
 | --- | --- | --- |
 | `format` | yes | how the source is written: `mermaid` |
-| `content` | yes | the diagram's source, at most 50 KiB |
+| `content` | yes | the diagram's source, at most 50 KiB by default (`limits.diagram.sourceBytes`, [limits](../concepts/diagrams.md#limits)) |
 
 The image's alternative text is the diagram's `accTitle`, written in the source as above. The
 image takes its size from the diagram, at most the full width and the height of a page. A report

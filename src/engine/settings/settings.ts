@@ -7,10 +7,8 @@
 // key files and hosts (#36) are lists of plain names, which a variable separates. The check of
 // what an operator set (check.ts) and the reference page (scripts/settings.ts writes
 // docs/reference/configuration.md) are made from it, so they cannot drift apart. The defaults are
-// the engine's own tables, so a default is defined once. The measured ceilings of the limits are
-// ceilings.ts's.
-import { BLOCK_LIMITS, type BlockLimits } from "../blocks/limits.ts";
-import { PRINT_BUDGET, type PrintBudget } from "../budget.ts";
+// the engine's own tables, so a default is defined once. The limits of a render are limits.ts's,
+// their measured ceilings ceilings.ts's.
 import { CONCURRENCY_DEFAULTS, CONCURRENCY_DOCS, type ConcurrencySettings } from "./concurrency.ts";
 import { JOB_DEFAULTS, JOBS_DOCS, type JobSettings } from "./jobs.ts";
 import { CONNECTIONS_DOCS, SERVER_DEFAULTS, SERVER_DOCS, type ServerSettings } from "./server.ts";
@@ -22,9 +20,6 @@ import {
   LOG_LEVELS,
   type LogSettings,
 } from "./log.ts";
-import { REQUEST_BYTES } from "../data/sets.ts";
-import { JOB_LIMITS } from "../job.ts";
-import { BROWSER_START_TIMEOUT_MS } from "../pdf/chromium/start-limit.ts";
 import type { RenderOptions } from "../render.ts";
 import type { ValidateOptions } from "../schema/data-checks.ts";
 import { FAIL_ON } from "../warnings.ts";
@@ -37,6 +32,8 @@ import type { TokenEntry } from "../auth/tokens.ts";
 import {
   choice,
   flag,
+  groupOf,
+  keysOf,
   list,
   names,
   PORT_BOUND,
@@ -45,6 +42,7 @@ import {
   variableOf,
 } from "./define.ts";
 import { CEILINGS } from "./ceilings.ts";
+import { LIMIT_SETTINGS, renderLimitsOf, type RenderLimits } from "./limits.ts";
 import type { Setting, SettingValue } from "./kinds.ts";
 import {
   MAX_ALLOWED_HOSTS,
@@ -59,20 +57,7 @@ export type { ServerSettings } from "./server.ts";
 export type { LogSettings } from "./log.ts";
 
 /** What the settings hold once they are checked. */
-export interface Settings {
-  /** The most bytes of a request body, checked before it is parsed. */
-  readonly requestBytes: number;
-  /** The most milliseconds one render may take. */
-  readonly jobTimeoutMs: number;
-  /** The most milliseconds the browser may take to start and pass its check. */
-  readonly browserStartMs: number;
-  readonly budget: PrintBudget;
-  /**
-   * Only the block limits the operator set. A template's own block limits apply where the operator
-   * set none (checkBlockLimits), such as the 18 pivot columns of report-landscape, so the defaults
-   * must not stand in for the rest.
-   */
-  readonly blockLimits: Partial<BlockLimits>;
+export interface Settings extends RenderLimits {
   /** How many renders the REST server runs at once, and how many may wait (#33). */
   readonly concurrency: ConcurrencySettings;
   /** How the REST server listens. */
@@ -120,73 +105,20 @@ export interface DocsSettings {
   readonly serve: (typeof DOCS_SERVE)[number];
 }
 
-/** The group of the limits of a render. */
-const GROUP = "limits";
-
 /** The docs of a server that sets nothing: served while the name is Pagestone's. */
 const DOCS_DEFAULTS: DocsSettings = { serve: "auto" };
 
-/** Where each block limit has its reason: the limits page, or the block's own section. */
-const BLOCK_DOCS: Readonly<Partial<Record<keyof BlockLimits, string>>> = {
-  imageBytes: "reference/blocks.md#image",
-  imagePixels: "reference/blocks.md#image",
-  svgBytes: "reference/blocks.md#svg-drawing",
-};
-
-const keysOf = <T extends object>(table: T) => Object.keys(table) as (keyof T & string)[];
-
-/**
- * Every setting, in the order the reference page lists them. A budget limit of 0 forbids what it
- * counts; a block limit needs at least 1 (docs/concepts/limits.md, "Setting the limits").
- */
+/** Every setting, in the order the reference page lists them. */
 export const SETTINGS: readonly Setting[] = Object.freeze([
-  setting(
-    `${GROUP}.requestBytes`,
-    REQUEST_BYTES,
-    1,
-    "concepts/limits.md#the-size-of-a-request",
-    CEILINGS["limits.requestBytes"],
-  ),
-  setting(
-    `${GROUP}.jobTimeoutMs`,
-    JOB_LIMITS.timeoutMs,
-    1,
-    "concepts/index.md#the-time-limit-of-a-render",
-    CEILINGS["limits.jobTimeoutMs"],
-  ),
-  setting(
-    `${GROUP}.browserStartMs`,
-    BROWSER_START_TIMEOUT_MS,
-    1,
-    "concepts/index.md#the-time-limit-of-a-render",
-    CEILINGS["limits.browserStartMs"],
-  ),
-  ...keysOf(PRINT_BUDGET).map((name) =>
-    setting(
-      `${GROUP}.budget.${name}`,
-      PRINT_BUDGET[name],
-      0,
-      "concepts/limits.md#the-print-budget",
-      CEILINGS[`${GROUP}.budget.${name}`],
-    ),
-  ),
-  ...keysOf(BLOCK_LIMITS).map((name) =>
-    setting(
-      `${GROUP}.block.${name}`,
-      BLOCK_LIMITS[name],
-      1,
-      BLOCK_DOCS[name] ?? "concepts/limits.md#the-limits-of-each-block",
-      CEILINGS[`${GROUP}.block.${name}`],
-    ),
-  ),
+  ...LIMIT_SETTINGS,
   ...keysOf(CONCURRENCY_DEFAULTS).map((name) =>
     setting(
-      `${GROUP}.concurrency.${name}`,
+      `limits.concurrency.${name}`,
       CONCURRENCY_DEFAULTS[name],
       // 0 slots for as many as fit in the container, a wait list of 0 for none; a caller may wait once
       name === "waitPerCaller" ? 1 : 0,
       CONCURRENCY_DOCS,
-      CEILINGS[`${GROUP}.concurrency.${name}`],
+      CEILINGS[`limits.concurrency.${name}`],
     ),
   ),
   setting("server.port", SERVER_DEFAULTS.port, 1, SERVER_DOCS, PORT_BOUND),
@@ -271,24 +203,9 @@ const DEFAULTS: SettingValues = Object.freeze(
 export function settingsWith(values: SettingValues = {}): Settings {
   const all = { ...DEFAULTS, ...values };
   // every key has a value: the defaults cover the keys the values leave out
-  const group = <T extends object>(prefix: string, table: T) =>
-    Object.freeze(
-      Object.fromEntries(keysOf(table).map((name) => [name, all[`${prefix}.${name}`]])),
-    ) as { readonly [K in keyof T]: T[K] };
+  const group = <T extends object>(prefix: string, table: T) => groupOf(all, prefix, table);
   return Object.freeze({
-    ...group("limits", {
-      requestBytes: REQUEST_BYTES,
-      jobTimeoutMs: JOB_LIMITS.timeoutMs,
-      browserStartMs: BROWSER_START_TIMEOUT_MS,
-    }),
-    budget: group("limits.budget", PRINT_BUDGET),
-    blockLimits: Object.freeze(
-      Object.fromEntries(
-        keysOf(BLOCK_LIMITS)
-          .filter((name) => Object.hasOwn(values, `limits.block.${name}`))
-          .map((name) => [name, values[`limits.block.${name}`]]),
-      ),
-    ),
+    ...renderLimitsOf(all, values),
     concurrency: group("limits.concurrency", CONCURRENCY_DEFAULTS),
     server: group("server", SERVER_DEFAULTS),
     jobs: group("jobs", JOB_DEFAULTS),
@@ -325,7 +242,19 @@ export function chromiumOptionsOf(
 /** The options of renderPdf that the settings fill. */
 export function renderOptionsOf(
   settings: Settings,
-): Pick<RenderOptions, "timeoutMs" | "budget" | "blockLimits" | "failOn" | "namesInProblems"> {
+): Pick<
+  RenderOptions,
+  | "timeoutMs"
+  | "budget"
+  | "blockLimits"
+  | "dataLimits"
+  | "requestDataLimits"
+  | "textLimits"
+  | "diagramLimits"
+  | "chartLimits"
+  | "failOn"
+  | "namesInProblems"
+> {
   return {
     timeoutMs: settings.jobTimeoutMs,
     failOn: settings.render.failOn,
@@ -333,5 +262,10 @@ export function renderOptionsOf(
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,
+    dataLimits: settings.dataLimits,
+    requestDataLimits: settings.requestDataLimits,
+    textLimits: settings.textLimits,
+    diagramLimits: settings.diagramLimits,
+    chartLimits: settings.chartLimits,
   };
 }

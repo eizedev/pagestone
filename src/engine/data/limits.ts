@@ -2,7 +2,9 @@
 // work it guards: the size before the text is decoded or parsed; rows, columns and cells while CSV
 // rows are read, and for JSON in a first pass over the text (json-scan.ts) before it is parsed.
 // The defaults suit a printed report: 100,000 rows are about 2,000 pages of a plain table, and a
-// caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5).
+// caller sends prepared data, not raw data to summarise (PRODUCT.md, principle 5). The operator
+// sets them (limits.data.*, settings/settings.ts); docs/concepts/data.md says what they cost.
+import { limitsWith } from "../util/limits.ts";
 import { dataError } from "./errors.ts";
 
 export interface DataLimits {
@@ -23,18 +25,26 @@ export const DATA_LIMITS: DataLimits = Object.freeze({
   cells: 1_000_000,
 });
 
-/** The default limits with the given ones in their place; each must be a positive whole number. */
-export function limitsOf(given: Partial<DataLimits> = {}): DataLimits {
-  const limits = { ...DATA_LIMITS };
-  for (const key of Object.keys(DATA_LIMITS) as (keyof DataLimits)[]) {
-    const value = given[key];
-    if (value === undefined) continue;
-    if (!Number.isSafeInteger(value) || value < 1) {
-      throw dataError("option", `The limit "${key}" must be a positive whole number.`);
-    }
-    limits[key] = value;
+/**
+ * `defaults` with the given limits in their place, checked as renderPdf checks them (limitsWith),
+ * but refused as a DataError `option`, the error of a data reader's options.
+ */
+export function dataLimitsWith<T extends { readonly [K in keyof T]: number }>(
+  defaults: T,
+  given: Partial<T> = {},
+  option: string,
+): T {
+  try {
+    return limitsWith(defaults, given, { option });
+  } catch (error) {
+    if (error instanceof RangeError) throw dataError("option", `The option ${error.message}.`);
+    throw error;
   }
-  return limits;
+}
+
+/** The default limits with the given ones in their place; each must be a whole number of at least 1. */
+export function limitsOf(given: Partial<DataLimits> = {}): DataLimits {
+  return dataLimitsWith(DATA_LIMITS, given, "limits");
 }
 
 /** Refuses input over the byte limit, before it is decoded. */

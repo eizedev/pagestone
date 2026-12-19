@@ -28,6 +28,7 @@ test("the request size of --config and PAGESTONE_CONFIG bounds the request", asy
     const result = await pagestone(["validate", "--json", ...args], { stdin, env });
     assert.equal(result.code, EXIT_CODES.file, result.stderr);
     assert.equal(problem(result.stderr).code, "file-too-large");
+    assert.match(String(problem(result.stderr).hint), /limits\.requestBytes/);
   }
 });
 
@@ -49,6 +50,28 @@ test("a PAGESTONE_LIMITS_ variable wins over the file", async () => {
   const args = ["validate", "--config", config, "--data", "services=services.csv"];
   const result = await pagestone(args, { stdin, env, cwd: work.dir });
   assert.equal(result.code, EXIT_CODES.ok, result.stderr);
+});
+
+test("the data limits of the settings bound each data file and all of them, before they are read, and the hint names the one that bound", async () => {
+  writeFileSync(join(work.dir, "services.csv"), SERVICES_CSV);
+  const args = ["validate", "--json", "--data", "services=services.csv"];
+  const size = String(Buffer.byteLength(SERVICES_CSV));
+  for (const [variable, setting] of [
+    ["PAGESTONE_LIMITS_DATA_BYTES", "limits.data.bytes"],
+    ["PAGESTONE_LIMITS_DATA_TOTAL_BYTES", "limits.data.totalBytes"],
+  ] as const) {
+    const fits = await pagestone(args, { stdin, env: { [variable]: size }, cwd: work.dir });
+    assert.equal(fits.code, EXIT_CODES.ok, fits.stderr);
+    const env = { [variable]: String(Number(size) - 1) };
+    const result = await pagestone(args, { stdin, env, cwd: work.dir });
+    assert.equal(result.code, EXIT_CODES.file, result.stderr);
+    assert.equal(problem(result.stderr).code, "file-too-large");
+    // the hint names the setting that bound, which the message does not
+    assert.equal(
+      problem(result.stderr).hint,
+      `Send less, or ask the operator to raise ${setting}.`,
+    );
+  }
 });
 
 test("wrong settings are wrong usage, each with where it was set", async () => {

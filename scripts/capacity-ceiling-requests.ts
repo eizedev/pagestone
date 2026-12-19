@@ -1,7 +1,8 @@
 // The requests the ceiling measurement sends (scripts/capacity-ceilings.ts, #237): a request of a
-// given size, data sets of a given number of cells summed up by a pivot, text blocks of long
-// paragraphs or of short ones, Mermaid flowcharts of a given number of edges, SVG drawings of many
-// elements and many small pictures. Each grows one setting's count while the others stay small.
+// given size, data sets of a given number of cells or columns summed up by a pivot, text blocks of
+// long paragraphs, of short ones or of deep nesting, Mermaid flowcharts of a given number of
+// edges, charts of many series or long labels, SVG drawings of many elements and many small
+// pictures. Each grows one setting's count while the others stay small.
 import { noisePicture, picturesRequest, rampPicture } from "./capacity-images.ts";
 
 const MIB = 1024 * 1024;
@@ -29,39 +30,44 @@ export function requestOfSize(mib: number): string {
 const NUMBER = [{ column: "requests", type: "number" }];
 
 /**
- * The columns of the data sets: four the pivot reads and 36 it does not, as in an export of which
- * a report uses a few columns. 40 columns keep 32 million cells under the million rows a pivot
- * reads (pivotkit-core's `rows` limit).
+ * The columns of the data sets, `width` of them: four the pivot reads and the rest it does not, as
+ * in an export of which a report uses a few columns. 40 columns, the default, keep 32 million
+ * cells under the million rows a pivot reads (pivotkit-core's `rows` limit).
  */
-const COLUMNS = [
+const columnsOf = (width: number) => [
   ...["region", "month", "service", "requests"],
-  ...Array.from({ length: 36 }, (_, column) => `c${String(column)}`),
+  ...Array.from({ length: width - 4 }, (_, column) => `c${String(column)}`),
 ];
 
-/** One row of the data sets, about 6 bytes per cell as CSV. */
-function rowOf(row: number): (string | number)[] {
+/** One row of the data sets of `width` columns, about 6 bytes per cell as CSV. */
+function rowOf(row: number, width: number): (string | number)[] {
   const month = `2026-${String((row % 12) + 1).padStart(2, "0")}`;
-  const values = Array.from({ length: 37 }, (_, column) => (row * (column * 2 + 101)) % 100_000);
+  const values = Array.from(
+    { length: width - 3 },
+    (_, column) => (row * (column * 2 + 101)) % 100_000,
+  );
   return [`Region ${String(row % 7)}`, month, `Service ${String(row % 97)}`, ...values];
 }
 
 /**
- * A request of `sets` data sets of `cells` cells each, 40 columns, in CSV or JSON, each summed up
- * by a pivot of 7 regions by 12 months: the pivot prints 104 cells, so the data's reading costs
- * and not its printing.
+ * A request of `sets` data sets of `cells` cells each, of `width` columns, in CSV or JSON, each
+ * summed up by a pivot of 7 regions by 12 months: the pivot prints 104 cells, so the data's
+ * reading costs and not its printing.
  */
-export function dataRequest(cells: number, format: "csv" | "json", sets = 1): string {
-  const rows = Math.floor(cells / COLUMNS.length);
+export function dataRequest(cells: number, format: "csv" | "json", sets = 1, width = 40): string {
+  const columns = columnsOf(width);
+  const rows = Math.floor(cells / columns.length);
   const content =
     format === "csv"
-      ? [COLUMNS.join(","), ...Array.from({ length: rows }, (_, row) => rowOf(row).join(","))].join(
-          "\n",
-        )
+      ? [
+          columns.join(","),
+          ...Array.from({ length: rows }, (_, row) => rowOf(row, width).join(",")),
+        ].join("\n")
       : JSON.stringify(
           Array.from({ length: rows }, (_, row) =>
             Object.fromEntries(
-              rowOf(row).map((value, column): [string, string | number] => [
-                COLUMNS[column] ?? "",
+              rowOf(row, width).map((value, column): [string, string | number] => [
+                columns[column] ?? "",
                 value,
               ]),
             ),
@@ -132,6 +138,35 @@ export function textRequest(blocks: number, bytes: number, kind: "prose" | "shor
     return { type: "text", format: "markdown", content: parts.join("\n\n") };
   };
   return JSON.stringify(reportOf(Array.from({ length: blocks }, block)));
+}
+
+/** A request of one HTML text block of a word in `depth` nested `span` elements. */
+export function nestedTextRequest(depth: number): string {
+  const content = `${"<span>".repeat(depth)}Deep${"</span>".repeat(depth)}`;
+  return JSON.stringify(reportOf([{ type: "text", format: "html", content }]));
+}
+
+/**
+ * A request of one line chart of `series` series over `categories` categories, each category's
+ * label `label` characters long, numbered so no two are the same. The data is JSON, whose numbers
+ * need no declared types, of which a data set may declare 200.
+ */
+export function lineChartRequest(series: number, categories: number, label = 8): string {
+  const names = Array.from({ length: series }, (_, index) => `s${String(index)}`);
+  const rows = Array.from({ length: categories }, (_, row) => ({
+    category: `C${String(row)}`.padEnd(label, "x"),
+    ...Object.fromEntries(names.map((name, index) => [name, (row * (index + 7)) % 1000])),
+  }));
+  const chart = {
+    type: "chart",
+    chart: "line",
+    data: "lines",
+    category: "category",
+    series: names.map((column) => ({ column })),
+  };
+  return JSON.stringify(
+    reportOf([chart], [{ name: "lines", format: "json", content: JSON.stringify(rows) }]),
+  );
 }
 
 /**

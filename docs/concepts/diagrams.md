@@ -101,20 +101,37 @@ the others miss. The tests in `test/engine/pdf/` and `test/engine/diagram/` atta
 
 ## Limits
 
-A block over a limit fails the render, and nothing of the block is printed.
+A block over a limit fails the render, and nothing of the block is printed. The limits are the
+operator's [settings](../reference/configuration.md#the-limits-of-a-render).
 
-| Limit | Default | Why |
-| --- | --- | --- |
-| Source | 50 KiB | a flowchart with a few hundred nodes is well under it |
-| Edges | 500 | layout time grows faster than the number of edges, and no diagram that fits a page needs more; Mermaid's own default |
-| SVG | 2 MiB | the image goes into the document the print page loads |
-| Time | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
+| Limit | Setting | Default | Why |
+| --- | --- | --- | --- |
+| Source | `limits.diagram.sourceBytes` | 50 KiB | a flowchart with a few hundred nodes is well under it |
+| Edges | `limits.diagram.edges` | 500 | layout time grows faster than the number of edges, and no diagram that fits a page needs more; Mermaid's own default |
+| SVG | `limits.diagram.outputBytes` | 2 MiB | the image goes into the document the print page loads |
+| Time | `limits.diagram.timeMs` | 10 seconds | Mermaid lays out in the browser; a diagram that takes longer is stopped |
 
 A report draws at most 20 diagrams, counted before the first is drawn: that is part of its
-[print budget](limits.md). The 20 diagrams are a
-[setting](../reference/configuration.md); the limits of each diagram are not yet
-([#237](https://github.com/eizedev/pagestone/issues/237)). The bytes of each drawn SVG count
+[print budget](limits.md), the setting `limits.budget.diagrams`. The bytes of each drawn SVG count
 against the budget's `totalSvgBytes` before the SVG check reads them, with those of the SVG blocks.
+
+The [capacity measurement](../reference/operations.md#capacity) drew flowcharts of chained steps:
+
+- Each diagram took about 1.2 seconds, on 1 CPU and on 2 CPUs alike, since a report draws one
+  after the other. So the 20 diagrams of the budget take about 25 seconds of a render's 60.
+- More edges cost little memory, but the SVG check of a large diagram holds the server's thread.
+  On 1 CPU, a flowchart of 500 edges took 4.2 seconds and held the thread up to 1.2 seconds. One of
+  2,000 edges took 11 seconds, past the default time, and held it 3.1 seconds.
+- The SVG check refuses an image larger than 50,000 pixels on a side, and bounds its elements and
+  drawing cost ([SVG check](svg.md#bounds)). A chain of 500 edges passed it, and one of 1,000 did
+  not: its image was taller than that. Such a diagram fails with `diagram-content`, whatever
+  `limits.diagram.edges` allows. The ceiling of 2,000 edges was measured with the SVG check's
+  bounds lifted, so it bounds the time a diagram holds the thread. A diagram that wide or tall
+  can still fail the check first.
+
+An operator who raises the edges may need to raise the time and the source too, each up to its
+[ceiling](../reference/configuration.md#ceilings).
+
 A report draws its diagrams one after the other, before its blocks render, within the time limit of
 the whole render. Each diagram is one job of the shared browser, like a print; across renders, the
 server's slots ([capacity](../reference/operations.md#capacity)) bound how many draw at once.

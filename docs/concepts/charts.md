@@ -31,7 +31,7 @@ text. A blank cell of such a column is empty text too, and a gap only once the t
 | `data` | all, required | the name of a data set of the request |
 | `title` | all | a title above the chart; a report usually prints a heading block instead |
 | `category` | line, bar, pie: required | the column of the categories or slices, text or dates |
-| `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 |
+| `series` | line, bar: required | the columns of values, each with `column` and an optional `label` for the legend (default: the column's name); at most 24 by default (`limits.chart.series`, [limits](#limits)) |
 | `value` | pie, gauge, heatmap: required | the column of the values; a gauge reads the one row of its data set |
 | `x`, `y` | heatmap: required | the column that names each cell's column, and the one that names its row |
 | `min`, `max` | gauge | the start and end of the scale, 0 and 100 by default. A value that prints beyond `max` fills the arc and gets ▴ after it, such as 120 ▴; one below `min` leaves the arc empty and gets ▾. Both warn: `gauge-above-max`, `gauge-below-min` |
@@ -210,8 +210,9 @@ clearly in it, so a line chart does not rely on colour alone:
   The legend shows each series with its colour and shape. Over 60 points a line shows no points,
   and lines of one colour differ in their dash.
 - After the last colour, the colours start again. A line of the second round is dashed, of the
-  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold
-  share colour and shape, in a design with six chart colours or more.
+  third dotted, and its shapes are shifted by one. So no two of the 24 series a chart may hold by
+  default share colour and shape, in a design with six chart colours or more. A chart of more
+  series, which `limits.chart.series` may allow, can repeat them.
 - Bars have no pattern: from the ninth series on, a bar takes the colour of the series eight
   before it, unless the design adds `color.chart.9` and up.
 
@@ -235,20 +236,38 @@ drawing is an image and carries only the body font ([SVG](svg.md#fonts)).
 ## Limits
 
 A chart over a limit fails the render with a clear error, and nothing of it is drawn. ECharts lays
-out a chart in one step that no timeout can stop, so the limits are checked before it starts. A
-report draws at most 20 charts, counted before the first. Its charts draw at most 10,000 values
-together, each chart's counted before it is drawn. Both are part of its
-[print budget](limits.md#the-print-budget).
+out a chart in one step that no timeout can stop, so the limits are checked before it starts. The
+limits of each chart are the operator's
+[settings](../reference/configuration.md#the-limits-of-a-render). The last two rows of the table, the
+range a value may have, are fixed: no setting changes them.
 
-| Limit | Default | Code | Why |
-| --- | --- | --- | --- |
-| Label | 200 characters | `chart-label-too-long` | a title, label, category or series name; longer text would be shortened anyway |
-| Series | 24 per chart | `chart-too-many-series` | a legend with more is not readable on a page |
-| Categories | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
-| Values | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
-| SVG | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
-| Value | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact. It holds for a value axis's `min` and `max` too |
-| Largest value at least | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
+| Limit | Setting | Default | Code | Why |
+| --- | --- | --- | --- | --- |
+| Label | `limits.chart.labelLength` | 200 characters | `chart-label-too-long` | a title, label, category or series name; longer text would be shortened anyway |
+| Series | `limits.chart.series` | 24 per chart | `chart-too-many-series` | a legend with more is not readable on a page |
+| Categories | `limits.chart.categories` | 1,000 per axis, or slices per pie | `chart-too-many-categories` | a label each needs room, and most would be hidden |
+| Values | `limits.chart.values` | 10,000 per chart | `chart-too-many-values` | series times categories, or heatmap cells: each becomes at least one shape |
+| SVG | `limits.chart.outputBytes` | 4 MiB per chart | `chart-output-too-large` | the page carries every chart, and printing takes time in proportion to it |
+| Value | fixed | -10<sup>15</sup> to 10<sup>15</sup> | `chart-value` | past any amount a report shows; the sums and ranges of the layout stay finite and exact. It holds for a value axis's `min` and `max` too |
+| Largest value at least | fixed | 10<sup>-15</sup> either sign, unless all values are 0 | `chart-value` | the mirror of the largest value; an axis of values all below about 10<sup>-19</sup> could not show its labels. A smaller value beside larger ones, such as the remainder of a sum, draws |
+
+A report draws at most 20 charts, counted before the first, and its charts draw at most 10,000
+values together, each chart's counted before it is drawn. Both are part of its
+[print budget](limits.md#the-print-budget): `limits.budget.charts` and
+`limits.budget.chartValues`. The budget bounds what the charts of a report cost together; the
+values of one chart bound how long it holds the server's thread. On 1 CPU, the
+[capacity measurement](../reference/operations.md#capacity) found:
+
+- A heatmap of 10,000 values, the default, held `/healthz` for up to 3 seconds. One of 25,000 held
+  it 4.3 seconds, and one of 40,000 left it unanswered within the image's health check of 5
+  seconds. Raising `limits.chart.values` lengthens that wait; raising the budget alone does not,
+  since each chart holds the thread on its own.
+- 1,000 series of 10 values took 5 seconds and held `/healthz` 4 seconds: the legend costs time
+  of its own.
+- 1,000 labels of 4,000 characters each took 1.4 seconds: a long label is measured and shortened.
+
+An operator may raise each limit up to its [ceiling](../reference/configuration.md#ceilings). A
+chart of more values also needs the budget's `chartValues` for them.
 
 An error names the block's field and, for a value from the data, its row, counted from 1:
 `Row 3: The value must be a number from ...` at `/series/1/column`, never a label or a value from

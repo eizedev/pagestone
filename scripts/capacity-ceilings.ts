@@ -1,8 +1,8 @@
-// The ceiling measurement (#237): each setting of the print budget, the block limits, the request
-// size and the concurrency, and the fixed limits of data sets, text blocks, diagrams and SVG,
-// grown in steps from its default until the engine breaks, in the container limited as
+// The ceiling measurement (#237): each setting of the print budget, the limits of each block, data
+// set, text block, diagram and chart, the request size and the concurrency, and the fixed limits
+// of SVG, grown in steps from its default until the engine breaks, in the container limited as
 // capacity.ts limits it. A step with a setting past its ceiling runs in an image with the
-// ceilings lifted, and one past a fixed limit in an image with those raised too (both in
+// ceilings lifted, and one past a fixed limit of SVG in an image with those raised too (both in
 // capacity-raised.ts). The steps of data, text, diagrams, printing and pictures get a time limit
 // of 30 minutes, so they show how long they take rather than the timeout; those of the request
 // size, the wait list and the slots keep 60 s.
@@ -13,6 +13,8 @@ import {
   diagramRequest,
   largePictureRequest,
   largeSvgRequest,
+  lineChartRequest,
+  nestedTextRequest,
   noisyPictureRequest,
   pivotRequest,
   requestOfSize,
@@ -35,7 +37,10 @@ const settings = (values: Record<string, number>) =>
 
 /** A synchronous render may take 30 minutes. */
 const LONG = { JOB_TIMEOUT_MS: 1_800_000 };
-/** The budget's counts raised far past any step, so only the measured one can bind. */
+/**
+ * The budget's counts and the limits of each step raised far past any step, so only the measured
+ * one can bind.
+ */
 const OPEN = {
   ...LONG,
   REQUEST_BYTES: GIB,
@@ -52,6 +57,19 @@ const OPEN = {
   BLOCK_PIVOT_ROWS: 100_000_000,
   BLOCK_PIVOT_CELLS: 100_000_000,
   BLOCK_PIVOT_VALUE_COLUMNS: 10_000,
+  DATA_BYTES: GIB,
+  DATA_ROWS: 100_000_000,
+  DATA_COLUMNS: 100_000,
+  DATA_CELLS: 100_000_000,
+  DATA_TOTAL_BYTES: GIB,
+  DATA_TOTAL_CELLS: 100_000_000,
+  TEXT_SOURCE_BYTES: 64 * MIB,
+  TEXT_OUTPUT_BYTES: 256 * MIB,
+  TEXT_NESTING_DEPTH: 1_000_000,
+  DIAGRAM_SOURCE_BYTES: 16 * MIB,
+  DIAGRAM_EDGES: 100_000,
+  DIAGRAM_OUTPUT_BYTES: 256 * MIB,
+  DIAGRAM_TIME_MS: 1_800_000,
 };
 
 /**
@@ -94,25 +112,37 @@ const REQUEST: Record<string, Scenario> = {
   "wait-16x64m": scenario(() => requestOfSize(63), { CONCURRENCY_WAIT_LIST: 16 }, undefined, 18),
 };
 
-/** Data sets: cells per data set and per request, read and summed up by a pivot each. */
+/**
+ * Data sets: cells per data set and per request, and columns of a data set of a million cells,
+ * read and summed up by a pivot each.
+ */
 const DATA: Record<string, Scenario> = {
   "data-1m-csv": scenario(() => dataRequest(1_000_000, "csv"), LONG),
   ...Object.fromEntries(
     [4, 8, 12, 16, 32].map((m) => [
       `data-${String(m)}m-csv`,
-      raised(() => dataRequest(m * 1_000_000, "csv")),
+      opened(() => dataRequest(m * 1_000_000, "csv")),
     ]),
   ),
-  "data-4x2m-csv": raised(() => dataRequest(2_000_000, "csv", 4)),
+  "data-4x2m-csv": opened(() => dataRequest(2_000_000, "csv", 4)),
   ...Object.fromEntries(
     [1, 4, 8].map((m) => [
       `data-${String(m)}m-json`,
-      raised(() => dataRequest(m * 1_000_000, "json")),
+      opened(() => dataRequest(m * 1_000_000, "json")),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [1000, 2000, 5000, 10_000].map((columns) => [
+      `data-columns-${String(columns / 1000)}k`,
+      opened(() => dataRequest(1_000_000, "csv", 1, columns)),
     ]),
   ),
 };
 
-/** Text: bytes of long paragraphs, elements of short ones, and one block past its limit. */
+/**
+ * Text: bytes of long paragraphs, elements of short ones, one block past its limit, and one of
+ * deep nesting.
+ */
 const TEXT: Record<string, Scenario> = {
   ...Object.fromEntries(
     [2, 4, 8, 16].map((mib) => [
@@ -123,13 +153,19 @@ const TEXT: Record<string, Scenario> = {
   ...Object.fromEntries(
     [1, 4, 16].map((mib) => [
       `text-block-${String(mib)}m`,
-      raised(() => textRequest(1, mib * 1024 * KIB, "prose")),
+      opened(() => textRequest(1, mib * 1024 * KIB, "prose")),
     ]),
   ),
   ...Object.fromEntries(
     [20, 40, 80, 160, 320].map((k) => [
       `text-short-${String(k)}k`,
       opened(() => textRequest(k / 10, 117 * KIB, "short")),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [1000, 5000, 20_000].map((depth) => [
+      `text-nesting-${String(depth / 1000)}k`,
+      opened(() => nestedTextRequest(depth)),
     ]),
   ),
 };
@@ -165,23 +201,56 @@ const PRINT: Record<string, Scenario> = {
   "pivot-wide-100": opened(() => pivotRequest(198, 100)),
 };
 
+/** The limits of one chart raised far past any step, so only the measured one can bind. */
+const CHART_OPEN = {
+  CHART_LABEL_LENGTH: 100_000,
+  CHART_SERIES: 100_000,
+  CHART_CATEGORIES: 1_000_000,
+  CHART_VALUES: 1_000_000,
+  CHART_OUTPUT_BYTES: GIB,
+  BUDGET_CHART_VALUES: 1_000_000,
+};
+
 /**
  * Charts: more of them than the default, each smaller than the limit of one chart, with the chart
- * values at 200,000, where 20 charts at the limit fit 2 GiB (#237).
+ * values at 200,000, where 20 charts at the limit fit 2 GiB (#237). Then one chart past the limits
+ * of one: more values, more series, longer labels.
  */
-const CHARTS: Record<string, Scenario> = Object.fromEntries(
-  [
-    [50, 4000],
-    [100, 2000],
-    [200, 1000],
-  ].map(([count = 0, values = 0]) => [
-    `charts-${String(count)}x${String(values / 1000)}k`,
-    opened(() => JSON.stringify(chartRequest(count, values)), {
-      BUDGET_CHARTS: count,
-      BUDGET_CHART_VALUES: 200_000,
-    }),
-  ]),
-);
+const CHARTS: Record<string, Scenario> = {
+  ...Object.fromEntries(
+    [
+      [50, 4000],
+      [100, 2000],
+      [200, 1000],
+    ].map(([count = 0, values = 0]) => [
+      `charts-${String(count)}x${String(values / 1000)}k`,
+      opened(() => JSON.stringify(chartRequest(count, values)), {
+        BUDGET_CHARTS: count,
+        BUDGET_CHART_VALUES: 200_000,
+      }),
+    ]),
+  ),
+  ...Object.fromEntries(
+    [20, 25, 40].map((k) => [
+      `chart-values-${String(k)}k`,
+      opened(() => JSON.stringify(chartRequest(1, k * 1000)), CHART_OPEN),
+    ]),
+  ),
+  // 10,000 values spread over more series, each with a name in the legend
+  ...Object.fromEntries(
+    [100, 400, 1000].map((series) => [
+      `chart-series-${String(series)}`,
+      opened(() => lineChartRequest(series, 10_000 / series), CHART_OPEN),
+    ]),
+  ),
+  // 1,000 categories, each label measured and shortened to fit
+  ...Object.fromEntries(
+    [1000, 4000].map((length) => [
+      `chart-labels-${String(length / 1000)}k`,
+      opened(() => lineChartRequest(1, 1000, length), CHART_OPEN),
+    ]),
+  ),
+};
 
 /** Pictures: how many, the pixels and the bytes of one. */
 const PICTURES: Record<string, Scenario> = {

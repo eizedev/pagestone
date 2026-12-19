@@ -9,7 +9,7 @@ import type { DataSet } from "../schema/types.ts";
 import { createCsvReader, type CsvOptions } from "./csv.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
-import { limitsOf, type DataLimits } from "./limits.ts";
+import { dataLimitsWith, limitsOf, type DataLimits } from "./limits.ts";
 import { readingOf } from "./options.ts";
 import type { ColumnType, Table } from "./table.ts";
 
@@ -25,7 +25,11 @@ export interface RequestDataLimits {
   readonly cells: number;
 }
 
-/** Room for a few data sets of the largest size, or one and a dozen small ones. */
+/**
+ * Room for a few data sets of the largest size, or one and a dozen small ones. Several data sets
+ * cost what one of their cells does, so these, not the count of data sets, bound the memory
+ * (docs/concepts/data.md).
+ */
 export const REQUEST_DATA_LIMITS: RequestDataLimits = Object.freeze({
   bytes: 32 * 1024 * 1024,
   cells: 2_000_000,
@@ -42,16 +46,9 @@ export const REQUEST_BYTES = 2 * REQUEST_DATA_LIMITS.bytes;
 
 type Readers = Record<DataSet["format"], ReturnType<typeof createCsvReader>>;
 
-/** The default totals with the given ones in their place; each must be a positive whole number. */
-function totalOf(given: Partial<RequestDataLimits> = {}): RequestDataLimits {
-  const total = { ...REQUEST_DATA_LIMITS, ...given };
-  for (const [key, value] of Object.entries(total)) {
-    if (!Number.isSafeInteger(value) || value < 1) {
-      throw new DataError("option", `The limit "${key}" must be a positive whole number.`);
-    }
-  }
-  return total;
-}
+/** The default totals with the given ones in their place; each must be a whole number of at least 1. */
+const totalOf = (given?: Partial<RequestDataLimits>) =>
+  dataLimitsWith(REQUEST_DATA_LIMITS, given, "total");
 
 export interface DataSetOptions {
   /**
@@ -65,11 +62,14 @@ export interface DataSetOptions {
    */
   readonly contents?: ReadonlyMap<string, Uint8Array | string>;
   /**
-   * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own.
-   * They are not a server setting yet (#237); the code that renders passes them.
+   * The operator's limits in place of the defaults (DATA_LIMITS), for each data set on its own:
+   * the settings limits.data.*.
    */
   readonly limits?: Partial<DataLimits>;
-  /** The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS (#237). */
+  /**
+   * The operator's limits of all data sets together, in place of REQUEST_DATA_LIMITS: the
+   * settings limits.data.totalBytes and limits.data.totalCells.
+   */
   readonly total?: Partial<RequestDataLimits>;
 }
 

@@ -5,12 +5,13 @@ description: The operator's settings - the configuration file and its schema, th
 
 # Configuration
 
-The settings are the operator's. A request cannot change them. They are the limits of a render
-(the size of a request, the time of a render, the
-[print budget](../concepts/limits.md#the-print-budget) and the
-[limits of each block](../concepts/limits.md#the-limits-of-each-block)), how the
-[REST server](rest-api.md) listens and what it [logs](operations.md). They also hold the
-[tokens](tokens.md) the server signs callers in with. Further settings are tracked in
+The settings are the operator's. A request cannot change them. They set the limits of a render:
+the size of a request, the time of a render and the
+[print budget](../concepts/limits.md#the-print-budget). They set the limits of each
+[block](../concepts/limits.md#the-limits-of-each-block), [data set](../concepts/data.md#limits),
+[text block](../concepts/text.md#limits), [diagram](../concepts/diagrams.md#limits) and
+[chart](../concepts/charts.md#limits). Others say how the [REST server](rest-api.md) listens, what
+it [logs](operations.md) and which [tokens](tokens.md) it signs callers in with. Further settings are tracked in
 [#237](https://github.com/eizedev/pagestone/issues/237).
 
 The [command line](cli.md), the REST server and the [MCP server](mcp.md) over standard input
@@ -51,8 +52,8 @@ underscore between its words and parts. So `limits.budget.totalImagePixels` is
 
 ## The limits of a render
 
-Every value is a whole number. A key that ends in `Bytes` counts bytes, one that ends in `Ms`
-milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
+Every value is a whole number. A key that ends in `Bytes` or `bytes` counts bytes, one that ends
+in `Ms` milliseconds. A budget limit of 0 forbids what it counts. The reason of each default is on the page
 the last column links; the column before it says why the range stops at its
 [ceiling](#ceilings).
 
@@ -87,6 +88,25 @@ Leave a block limit unset to keep a template's own value. The template `report-l
 | `limits.block.imageBytes` | `PAGESTONE_LIMITS_BLOCK_IMAGE_BYTES` | 10,485,760 (10 MiB) | 1 to 24,117,248 (23 MiB) | one picture of 23.8 MiB took 1241 MiB; its HTML, 4/3 of it, must fit limits.block.outputBytes | [why](../reference/blocks.md#image) |
 | `limits.block.imagePixels` | `PAGESTONE_LIMITS_BLOCK_IMAGE_PIXELS` | 25,000,000 | 1 to 100,000,000 | one picture of 100 million pixels took 1590 MiB | [why](../reference/blocks.md#image) |
 | `limits.block.svgBytes` | `PAGESTONE_LIMITS_BLOCK_SVG_BYTES` | 2,097,152 (2 MiB) | 1 to 8,388,608 (8 MiB) | a drawing of 7.9 MiB, mostly a style sheet, took 1258 MiB and held /healthz 3.3 s; one of 9.9 MiB held it 4.0 s | [why](../reference/blocks.md#svg-drawing) |
+| `limits.data.bytes` | `PAGESTONE_LIMITS_DATA_BYTES` | 10,485,760 (10 MiB) | 1 to 134,217,728 (128 MiB) | 8 million cells as JSON, 111 MiB, took 986 MiB | [why](../concepts/data.md#limits) |
+| `limits.data.rows` | `PAGESTONE_LIMITS_DATA_ROWS` | 100,000 | 1 to 1,000,000 | the range stops at the most rows a pivot reads | [why](../concepts/data.md#limits) |
+| `limits.data.columns` | `PAGESTONE_LIMITS_DATA_COLUMNS` | 200 | 1 to 10,000 | a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured | [why](../concepts/data.md#limits) |
+| `limits.data.cells` | `PAGESTONE_LIMITS_DATA_CELLS` | 1,000,000 | 1 to 8,000,000 | 8 million cells took 850 MiB and held /healthz 3.3 s; 12 million held it 4.8 s | [why](../concepts/data.md#limits) |
+| `limits.data.totalBytes` | `PAGESTONE_LIMITS_DATA_TOTAL_BYTES` | 33,554,432 (32 MiB) | 1 to 134,217,728 (128 MiB) | the range stops at the ceiling of limits.data.bytes, since several data sets cost what one of their size does | [why](../concepts/data.md#limits) |
+| `limits.data.totalCells` | `PAGESTONE_LIMITS_DATA_TOTAL_CELLS` | 2,000,000 | 1 to 8,000,000 | 4 data sets of 2 million cells took 897 MiB, about what one of 8 million takes | [why](../concepts/data.md#limits) |
+| `limits.text.sourceBytes` | `PAGESTONE_LIMITS_TEXT_SOURCE_BYTES` | 262,144 | 1 to 4,194,304 (4 MiB) | a block of 4 MiB took 946 MiB and held /healthz 1.1 s, and one of 16 MiB killed Chromium | [why](../concepts/text.md#limits) |
+| `limits.text.outputBytes` | `PAGESTONE_LIMITS_TEXT_OUTPUT_BYTES` | 1,048,576 (1 MiB) | 1 to 16,777,216 (16 MiB) | the range stops at four times the ceiling of limits.text.sourceBytes, as the defaults are | [why](../concepts/text.md#limits) |
+| `limits.text.tableCells` | `PAGESTONE_LIMITS_TEXT_TABLE_CELLS` | 20,000 | 1 to 60,000 | the range stops at the ceiling of limits.budget.printedCells, which counts the cells of a text block's tables | [why](../concepts/text.md#limits) |
+| `limits.text.nestingDepth` | `PAGESTONE_LIMITS_TEXT_NESTING_DEPTH` | 100 | 1 to 5,000 | 5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered | [why](../concepts/text.md#limits) |
+| `limits.diagram.sourceBytes` | `PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES` | 51,200 | 1 to 65,536 | a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured | [why](../concepts/diagrams.md#limits) |
+| `limits.diagram.edges` | `PAGESTONE_LIMITS_DIAGRAM_EDGES` | 500 | 1 to 2,000 | 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s | [why](../concepts/diagrams.md#limits) |
+| `limits.diagram.outputBytes` | `PAGESTONE_LIMITS_DIAGRAM_OUTPUT_BYTES` | 2,097,152 (2 MiB) | 1 to 8,388,608 (8 MiB) | the range stops at the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing | [why](../concepts/diagrams.md#limits) |
+| `limits.diagram.timeMs` | `PAGESTONE_LIMITS_DIAGRAM_TIME_MS` | 10,000 (10 s) | 1 to 30,000 (30 s) | a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end | [why](../concepts/diagrams.md#limits) |
+| `limits.chart.labelLength` | `PAGESTONE_LIMITS_CHART_LABEL_LENGTH` | 200 | 1 to 4,000 | 1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured | [why](../concepts/charts.md#limits) |
+| `limits.chart.series` | `PAGESTONE_LIMITS_CHART_SERIES` | 24 | 1 to 1,000 | 1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured | [why](../concepts/charts.md#limits) |
+| `limits.chart.categories` | `PAGESTONE_LIMITS_CHART_CATEGORIES` | 1,000 | 1 to 25,000 | the range stops at the ceiling of limits.chart.values, since each category or slice holds a value | [why](../concepts/charts.md#limits) |
+| `limits.chart.values` | `PAGESTONE_LIMITS_CHART_VALUES` | 10,000 | 1 to 25,000 | a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered | [why](../concepts/charts.md#limits) |
+| `limits.chart.outputBytes` | `PAGESTONE_LIMITS_CHART_OUTPUT_BYTES` | 4,194,304 (4 MiB) | 1 to 8,388,608 (8 MiB) | the range stops at the ceiling of limits.block.svgBytes, since a chart's SVG passes the same check as a drawing | [why](../concepts/charts.md#limits) |
 | `limits.concurrency.slots` | `PAGESTONE_LIMITS_CONCURRENCY_SLOTS` | 0 | 0 to 4 | 4 slots took 1889 MiB, and 5 killed Chromium in 2 of 3 runs | [why](../reference/operations.md#capacity) |
 | `limits.concurrency.waitList` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_LIST` | 4 | 0 to 16 | 18 requests of 64 MiB at once took 1709 MiB; in 1 GiB, 10 killed the server | [why](../reference/operations.md#capacity) |
 | `limits.concurrency.waitPerCaller` | `PAGESTONE_LIMITS_CONCURRENCY_WAIT_PER_CALLER` | 2 | 1 to 16 | the range stops at the ceiling of limits.concurrency.waitList, which binds first | [why](../reference/operations.md#capacity) |
@@ -104,9 +124,15 @@ and the ceiling may be slow, but it still ends with a clear error such as `job-t
 Each ceiling was measured in a container of 2 CPUs and 2 GiB of memory. It is the largest step
 that passed in all three runs, with the peak under 90 % of the memory and the health check
 answering within its 5 s. The slots are the one exception: at their ceiling of 4 they took 92 % of
-the memory. A few ceilings follow from another one, and say so in the table. The
+the memory. Where one diagram or chart held the server's thread so long that the health check on
+1 CPU passed its 5 s first, the ceiling stops below that, and the table says so. A few ceilings
+follow from another one, and say so in the table. The
 [measurements](https://github.com/eizedev/pagestone/issues/237#issuecomment-7863869196) also give
-the values that fit 1 GiB, which are lower for many limits. A container with less memory needs
+the values that fit 1 GiB, which are lower for many limits.
+[Later ones](https://github.com/eizedev/pagestone/issues/237#issuecomment-7871762662) cover the
+columns of a data set, the nesting of a text block and the series, labels and values of a chart.
+A ceiling whose reason says "more were not measured" is the largest step tried, not where the
+server failed. A container with less memory needs
 lower limits than the ceilings.
 
 Each step stressed one limit alone, so the ceilings do not add up. Several limits near their

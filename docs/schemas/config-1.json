@@ -189,6 +189,167 @@
             }
           }
         },
+        "data": {
+          "type": "object",
+          "description": "limits.data",
+          "additionalProperties": false,
+          "properties": {
+            "bytes": {
+              "type": "integer",
+              "description": "The setting limits.data.bytes; the environment variable PAGESTONE_LIMITS_DATA_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells as JSON, 111 MiB, took 986 MiB.",
+              "minimum": 1,
+              "maximum": 134217728,
+              "default": 10485760
+            },
+            "rows": {
+              "type": "integer",
+              "description": "The setting limits.data.rows; the environment variable PAGESTONE_LIMITS_DATA_ROWS wins over it. Its range stops at the most rows a pivot reads.",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 100000
+            },
+            "columns": {
+              "type": "integer",
+              "description": "The setting limits.data.columns; the environment variable PAGESTONE_LIMITS_DATA_COLUMNS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a million cells in 10,000 columns took 327 MiB, what 40 columns take; more were not measured.",
+              "minimum": 1,
+              "maximum": 10000,
+              "default": 200
+            },
+            "cells": {
+              "type": "integer",
+              "description": "The setting limits.data.cells; the environment variable PAGESTONE_LIMITS_DATA_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 8 million cells took 850 MiB and held /healthz 3.3 s; 12 million held it 4.8 s.",
+              "minimum": 1,
+              "maximum": 8000000,
+              "default": 1000000
+            },
+            "totalBytes": {
+              "type": "integer",
+              "description": "The setting limits.data.totalBytes; the environment variable PAGESTONE_LIMITS_DATA_TOTAL_BYTES wins over it. Its range stops at the ceiling of limits.data.bytes, since several data sets cost what one of their size does.",
+              "minimum": 1,
+              "maximum": 134217728,
+              "default": 33554432
+            },
+            "totalCells": {
+              "type": "integer",
+              "description": "The setting limits.data.totalCells; the environment variable PAGESTONE_LIMITS_DATA_TOTAL_CELLS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 4 data sets of 2 million cells took 897 MiB, about what one of 8 million takes.",
+              "minimum": 1,
+              "maximum": 8000000,
+              "default": 2000000
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "description": "limits.text",
+          "additionalProperties": false,
+          "properties": {
+            "sourceBytes": {
+              "type": "integer",
+              "description": "The setting limits.text.sourceBytes; the environment variable PAGESTONE_LIMITS_TEXT_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a block of 4 MiB took 946 MiB and held /healthz 1.1 s, and one of 16 MiB killed Chromium.",
+              "minimum": 1,
+              "maximum": 4194304,
+              "default": 262144
+            },
+            "outputBytes": {
+              "type": "integer",
+              "description": "The setting limits.text.outputBytes; the environment variable PAGESTONE_LIMITS_TEXT_OUTPUT_BYTES wins over it. Its range stops at four times the ceiling of limits.text.sourceBytes, as the defaults are.",
+              "minimum": 1,
+              "maximum": 16777216,
+              "default": 1048576
+            },
+            "tableCells": {
+              "type": "integer",
+              "description": "The setting limits.text.tableCells; the environment variable PAGESTONE_LIMITS_TEXT_TABLE_CELLS wins over it. Its range stops at the ceiling of limits.budget.printedCells, which counts the cells of a text block's tables.",
+              "minimum": 1,
+              "maximum": 60000,
+              "default": 20000
+            },
+            "nestingDepth": {
+              "type": "integer",
+              "description": "The setting limits.text.nestingDepth; the environment variable PAGESTONE_LIMITS_TEXT_NESTING_DEPTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 5,000 levels held /healthz 1.0 s, and 20,000 took 23 s and left it unanswered.",
+              "minimum": 1,
+              "maximum": 5000,
+              "default": 100
+            }
+          }
+        },
+        "diagram": {
+          "type": "object",
+          "description": "limits.diagram",
+          "additionalProperties": false,
+          "properties": {
+            "sourceBytes": {
+              "type": "integer",
+              "description": "The setting limits.diagram.sourceBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_SOURCE_BYTES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, has 55 KiB of source with short labels; long labels were not measured.",
+              "minimum": 1,
+              "maximum": 65536,
+              "default": 51200
+            },
+            "edges": {
+              "type": "integer",
+              "description": "The setting limits.diagram.edges; the environment variable PAGESTONE_LIMITS_DIAGRAM_EDGES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 2,000 edges held /healthz 3.1 s on 1 CPU, and 4,000 held it 5.2 s, past the image's 5 s.",
+              "minimum": 1,
+              "maximum": 2000,
+              "default": 500
+            },
+            "outputBytes": {
+              "type": "integer",
+              "description": "The setting limits.diagram.outputBytes; the environment variable PAGESTONE_LIMITS_DIAGRAM_OUTPUT_BYTES wins over it. Its range stops at the ceiling of limits.block.svgBytes, since a diagram's SVG passes the same check as a drawing.",
+              "minimum": 1,
+              "maximum": 8388608,
+              "default": 2097152
+            },
+            "timeMs": {
+              "type": "integer",
+              "description": "The setting limits.diagram.timeMs; the environment variable PAGESTONE_LIMITS_DIAGRAM_TIME_MS wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a flowchart of 2,000 edges, the ceiling of limits.diagram.edges, took 11.1 s on 1 CPU; 30 s is room above that, not a measured end.",
+              "minimum": 1,
+              "maximum": 30000,
+              "default": 10000
+            }
+          }
+        },
+        "chart": {
+          "type": "object",
+          "description": "limits.chart",
+          "additionalProperties": false,
+          "properties": {
+            "labelLength": {
+              "type": "integer",
+              "description": "The setting limits.chart.labelLength; the environment variable PAGESTONE_LIMITS_CHART_LABEL_LENGTH wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 labels of 4,000 characters held /healthz 1.1 s; longer were not measured.",
+              "minimum": 1,
+              "maximum": 4000,
+              "default": 200
+            },
+            "series": {
+              "type": "integer",
+              "description": "The setting limits.chart.series; the environment variable PAGESTONE_LIMITS_CHART_SERIES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: 1,000 series took 614 MiB and held /healthz 4.0 s on 1 CPU; more were not measured.",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 24
+            },
+            "categories": {
+              "type": "integer",
+              "description": "The setting limits.chart.categories; the environment variable PAGESTONE_LIMITS_CHART_CATEGORIES wins over it. Its range stops at the ceiling of limits.chart.values, since each category or slice holds a value.",
+              "minimum": 1,
+              "maximum": 25000,
+              "default": 1000
+            },
+            "values": {
+              "type": "integer",
+              "description": "The setting limits.chart.values; the environment variable PAGESTONE_LIMITS_CHART_VALUES wins over it. Its ceiling, measured in a container of 2 CPUs and 2 GiB: a heatmap of 25,000 values held /healthz 4.3 s on 1 CPU, and one of 40,000 left it unanswered.",
+              "minimum": 1,
+              "maximum": 25000,
+              "default": 10000
+            },
+            "outputBytes": {
+              "type": "integer",
+              "description": "The setting limits.chart.outputBytes; the environment variable PAGESTONE_LIMITS_CHART_OUTPUT_BYTES wins over it. Its range stops at the ceiling of limits.block.svgBytes, since a chart's SVG passes the same check as a drawing.",
+              "minimum": 1,
+              "maximum": 8388608,
+              "default": 4194304
+            }
+          }
+        },
         "concurrency": {
           "type": "object",
           "description": "limits.concurrency",
