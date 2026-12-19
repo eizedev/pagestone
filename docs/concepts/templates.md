@@ -97,13 +97,15 @@ from the disk.
 
 A template takes every colour, font, size and distance from the
 [design tokens](design-tokens.md) as CSS custom properties, such as
-`font-size: var(--ps-font-size-body)`. The page size and margins come from them too:
+`font-size: var(--ps-font-size-body)`. The page size, its margins and its colour come from them
+too. The colour goes on the page, not the body, so the margins take it as well:
 
 ```css
 @page {
   size: var(--ps-page-width) var(--ps-page-height);
   margin: var(--ps-page-margin-top) var(--ps-page-margin-outside) var(--ps-page-margin-bottom)
     var(--ps-page-margin-inside);
+  background: var(--ps-color-surface-page);
 }
 ```
 
