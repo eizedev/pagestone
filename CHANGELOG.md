@@ -234,6 +234,9 @@ All notable changes to Pagestone are listed here. The format follows
   ([#276](https://github.com/eizedev/pagestone/issues/276)).
   It mounts the folder of report files that `PAGESTONE_REPORTS` names, requests with their data,
   read-only as `/reports` ([#449](https://github.com/eizedev/pagestone/issues/449)).
+- A page, [Pagestone in a chain](https://pagestone.dev/concepts/chain/). It follows a supplier's
+  PDF through an AI client or an extraction tool to your own PDF, over MCP or REST. It has a diagram
+  and a request that renders as written ([#481](https://github.com/eizedev/pagestone/issues/481)).
 - A [quick start](https://pagestone.dev/getting-started/quick-start/) that prints a first PDF
   from the command line, the REST service and an MCP client, and a quick start in the README
   ([#448](https://github.com/eizedev/pagestone/issues/448)).

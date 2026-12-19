@@ -16,6 +16,9 @@ Each way in ends with a first PDF:
 - the [container image](container.md), for operators, and an untested [Kubernetes](kubernetes.md)
   example
 
+[Pagestone in a chain](../concepts/chain.md) follows one document from another tool to your own
+PDF, with an AI client or a script.
+
 ## How Pagestone reports problems
 
 Pagestone prints where it can. What prints but looks poor, such as a chart that had to skip axis
