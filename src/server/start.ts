@@ -2,9 +2,8 @@
 // names, then the PAGESTONE_ variables) and its branding, and does not start on a wrong one. It
 // refuses an address beyond loopback without sign-in (auth.tokens, auth.ts), unless the operator
 // set server.allowUnauthenticated, and then warns that it runs open; it warns of each configured
-// token that has expired too. It listens
-// first, so /healthz answers at once, then starts the browser; /readyz says ready once that passed
-// its check. A browser that does not start ends the server. With webhooks on, it does not start
+// token that has expired too. It listens first, so /healthz answers at once, then starts the
+// browser; /readyz says ready once that passed its check. A browser that does not start ends the server. With webhooks on, it does not start
 // without signing keys it can read (webhooks/start.ts). Stopping (stop.ts) lets the renders that
 // run finish, ends the webhooks' deliveries, stops the jobs and removes their PDFs, then closes the
 // browser. It serves the docs of the image under /docs/ while the operator wants them

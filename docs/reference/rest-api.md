@@ -84,8 +84,8 @@ The server runs without sign-in when the configuration sets neither `auth.tokens
 `auth.issuers`. On loopback, its default address, that needs no further setting. Loopback is
 `localhost`, an address from `127.0.0.1` to `127.255.255.255` written in full, `::1` and
 `::ffff:127.0.0.1`. Every other address or host name, `0.0.0.0` too, counts as beyond it. There the
-server starts only when `server.allowUnauthenticated` is `true`, or in a container
-`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`. It then writes a `no_sign_in` line at `warn` at every
+server starts only when `server.allowUnauthenticated` is `true` (the variable
+`PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`). It then writes a `no_sign_in` line at `warn` at every
 start, and its `started` line says `auth` `none` ([events](operations.md#events)). Set
 `server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only trusted callers reach. Even on loopback,
 every program on the same machine can send the server requests and make it render. A web page
@@ -112,7 +112,7 @@ of an OpenID Connect access token. The table shows what that changes:
 | Render and validate | Anyone who reaches the server | A token with the scope `render` |
 | A job's status, PDF and cancel | Anyone with its id | Only its owner; 404 to others |
 | A [linked PDF](mcp.md#the-pdf) of an MCP call | Anyone with the link, for its hour | The same: the key in the link is the permission |
-| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)); deliveries take no turns | A token with `render` can; deliveries take turns per owner |
+| [Webhooks](webhooks.md), where `webhooks.enabled` is `true` | Anyone can have the server send signed `POST` requests to a public `https` host, one of `webhooks.allowedHosts` where set ([what a webhook may reach](webhooks.md#what-a-webhook-may-reach)); all callers share one turn | A token with `render` can; deliveries take turns per owner |
 | [MCP over HTTP](mcp.md#over-http), cancelling included | Anyone; a cancel stops any client's call with the same id from the same address | A token with `render`; a cancel stops only the owner's calls from the same address |
 | `jobs.maxPerOwner`, `jobs.maxLinkedPerOwner`, turns in the wait list | All callers count as one; turns per address | Per owner |
 | [Scopes](tokens.md) | None checked | `render`, the only scope; an issuer's token gets it from its claims |
@@ -120,7 +120,8 @@ of an OpenID Connect access token. The table shows what that changes:
 | [Host and Origin](#host-and-origin), on every route but `/healthz` and `/readyz` | Checked | Checked |
 | The caller in a request's [line](operations.md#lines) | `address` only | `address`, and `token` (the token's name) or `issuer` and `subject` |
 
-A line has `address` unless `log.address` is `off`.
+A line has `address` unless `log.address` is `off`. To stop running open, set `auth.tokens` or
+`auth.issuers` ([tokens](tokens.md)).
 
 ### Host and Origin
 

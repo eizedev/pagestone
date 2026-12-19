@@ -209,7 +209,8 @@ suite("the start without sign-in", () => {
     // allowed, it says so at the start, and the started line names no sign-in
     const lines = linesOf(open);
     const warning = lines.find(({ event }) => event === "no_sign_in");
-    assert.equal(warning?.level, "warn");
+    assert.ok(warning);
+    assert.equal(warning.level, "warn");
     assert.equal(warning.host, "0.0.0.0");
     assert.equal(lines.find(({ msg }) => msg === "started")?.auth, "none");
   });
