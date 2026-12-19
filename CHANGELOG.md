@@ -538,6 +538,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A server without `jobs.dir` that was killed, such as by an out-of-memory kill, left its jobs'
+  folder with their PDFs in the system's temporary folder. The next server on the host now removes
+  the folders of servers that no longer run, as the browsers' folders already were. The folder is
+  named `report-jobs-<host>-<process id>-<random>`.
 - `POST /v1/jobs` refuses a new job past a limit of the jobs with 429 before it reads the body,
   as `/v1/render` does. A job whose body is still being read counts as a waiting job, and the
   server reads at most as many job bodies at once as it renders and lets wait. Before, many large
