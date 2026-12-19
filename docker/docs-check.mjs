@@ -45,7 +45,8 @@ try {
     const response = await page.goto(new URL(path, base).href, { waitUntil: "networkidle" });
     if (response?.status() !== 200) failures.push(`${path}: ${String(response?.status())}`);
     if ((await page.locator("h1").count()) === 0) failures.push(`${path}: no heading`);
-    // built with only a path as site_url (docker/Dockerfile), a page names no address as its home
+    // built with a placeholder site_url and no canonical links (docker/Dockerfile), a page names no
+    // address as its home
     const home = page.locator('link[rel="canonical"], meta[property^="og:"]');
     if ((await home.count()) > 0) failures.push(`${path}: a canonical link or link preview tags`);
   }

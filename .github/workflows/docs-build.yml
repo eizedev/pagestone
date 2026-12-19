@@ -22,7 +22,7 @@ jobs:
         run: ./scripts/docs-assets.sh
       # the shared design and the pinned Zensical version (eizedev/brand, docs-site/); the site lands in
       # site/. Pinned to a commit of brand's main, updated by hand when the design changes there.
-      - uses: eizedev/brand/docs-site@08912eac03783f1b328980f0f3e8bd6d526a48af # main
+      - uses: eizedev/brand/docs-site@f060a838239f7ad07e451d50335d2c65c1bcc5d5 # main
       # The theme writes "<page> - <site name>" into the browser tab; overrides/main.html writes the
       # site name alone on the start page, whose heading is the site name. No page repeats it.
       - name: Page titles
