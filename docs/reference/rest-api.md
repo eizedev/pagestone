@@ -105,7 +105,7 @@ that every caller who reaches the server can run content in a browser with one l
 sandbox missing, on a kernel that may have known bugs. Webhooks on such a server still need
 `webhooks.allowedHosts`, with no setting to skip it.
 
-Set `server.allowUnauthenticated` only behind a proxy that signs callers in, or on a network only
+Set `server.allowUnauthenticated`, and `server.allowUnauthenticatedSetuid` with it, only behind a proxy that signs callers in, or on a network only
 trusted callers reach. Even on loopback, every program on the same machine can send the server
 requests and make it render. A web page open in a browser there cannot ([Host and Origin](#host-and-origin)).
 

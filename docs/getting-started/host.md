@@ -62,6 +62,12 @@ again. On a kernel without seccomp, the pages then run without Chromium's filter
 Pagestone prints with these layers only when the operator sets the
 [sandbox level](../concepts/printing.md#the-sandbox-level) `setuid`.
 
+On such a host, `docker compose up` stops at the seccomp profile before `install-browser --check`
+can run: go straight to the commands below. Keep `no-new-privileges` on every other container of
+the image, where the helper must stay inert. An npm install on such a kernel needs the helper
+placed by an administrator: `chrome_sandbox` from Playwright's full Chromium of the same build,
+as `chrome-sandbox` next to `chrome-headless-shell`, owned by root with mode 4755.
+
 [`docker/compose.setuid.yaml`](https://github.com/eizedev/pagestone/blob/main/docker/compose.setuid.yaml)
 sets it up over the Compose file. It needs tokens, as a server at this level does not start without
 sign-in beyond loopback: put `config.json` with the tokens
@@ -79,7 +85,7 @@ The check shows `Sandbox: setuid`, the level and a warning. The file changes fou
 | Setting | Value | Why |
 | --- | --- | --- |
 | `cap_add` | `SYS_ADMIN`, `SYS_CHROOT` | The helper needs them for the new namespaces and the empty root. Only a `setuid` program gains them, and the helper is the image's one `setuid` file. |
-| `security_opt` | none | `no-new-privileges` keeps the helper from gaining root's rights, and a kernel without seccomp cannot load a profile. |
+| `security_opt` | none | `no-new-privileges` keeps the helper from gaining root's rights, and a kernel without seccomp cannot load a profile. Where the kernel has seccomp, Docker's default profile applies, with the calls `SYS_ADMIN` opens. |
 | `PAGESTONE_BROWSER_SANDBOX` | `setuid` | Pagestone prints with the helper's layers only when the operator says so. |
 | `PAGESTONE_SERVER_ALLOW_UNAUTHENTICATED`, `PAGESTONE_CONFIG` | `"false"`, the tokens' file | The server signs callers in. |
 

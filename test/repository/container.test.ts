@@ -138,7 +138,7 @@ test("the image brings the setuid helper of the same build, root's with 4755, an
   assert.match(dockerfile, /test "\$\{shell#chromium_headless_shell-\}" = "\$\{full#chromium-\}"/);
   assert.match(
     dockerfile,
-    /cp "\$full"\/chrome-linux\*\/chrome_sandbox "\$shell"\/.*\/chrome-sandbox/,
+    /cp "\$full"\/chrome-linux\*\/chrome_sandbox "\$program"\/chrome-sandbox/,
   );
   // the full Chromium does not stay in the image
   assert.match(dockerfile, /rm -rf "\$full"/);

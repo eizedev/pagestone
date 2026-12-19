@@ -55,7 +55,8 @@ RUN node node_modules/playwright-core/cli.js install chromium-headless-shell chr
   && cd "$PLAYWRIGHT_BROWSERS_PATH" \
   && shell=$(echo chromium_headless_shell-*) && full=$(echo chromium-*) \
   && test "${shell#chromium_headless_shell-}" = "${full#chromium-}" \
-  && cp "$full"/chrome-linux*/chrome_sandbox "$shell"/chrome-headless-shell-linux*/chrome-sandbox \
+  && program=$(echo "$shell"/chrome-headless-shell-linux*) \
+  && cp "$full"/chrome-linux*/chrome_sandbox "$program"/chrome-sandbox \
   && rm -rf "$full" \
   && find "$PLAYWRIGHT_BROWSERS_PATH" -path '*/locales/*.pak' ! -name en-US.pak -delete \
   && rm -rf "$PLAYWRIGHT_BROWSERS_PATH"/ffmpeg-*

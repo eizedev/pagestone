@@ -35,7 +35,8 @@ export function sandboxRefusal(layers: SandboxLayers, level: SandboxLevel): stri
     "namespaces and the seccomp-bpf filter of system calls. Allow both on the host. On a host " +
     "that cannot give Chromium user namespaces, set browser.sandbox to setuid " +
     "(PAGESTONE_BROWSER_SANDBOX=setuid) to print with its setuid helper, also where the kernel " +
-    "has no seccomp-bpf filter."
+    "has no seccomp-bpf filter. In a container, the helper also needs the capabilities " +
+    "SYS_ADMIN and SYS_CHROOT and no no-new-privileges."
   );
 }
 

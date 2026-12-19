@@ -7,7 +7,8 @@ date: 2026-12-19
 
 # 0008 Chromium never prints without its sandbox, and a lowered sandbox is the operator's choice
 
-Source: [#503](https://github.com/eizedev/pagestone/issues/503), and the pull request that builds it.
+Source: [#503](https://github.com/eizedev/pagestone/issues/503), and
+[#515](https://github.com/eizedev/pagestone/pull/515), which builds it.
 It amends no record: none stated the sandbox rule before.
 
 ## Context and Problem Statement
