@@ -6,8 +6,11 @@ import {
   createCsvReader,
   csvReader,
   DataError,
+  readDataSets,
   type ColumnType,
   type DataErrorCode,
+  type DataSet,
+  type RenderWarning,
 } from "../../../src/engine/index.ts";
 import { cpuTime } from "../cpu-time.ts";
 
@@ -108,9 +111,49 @@ suite("delimiter and header", () => {
     refuses(() => csvReader.read("a,b\n1,2,3\n"), "shape", { row: 1, line: 2 });
   });
 
+  test("a short row after a first row of one value that holds another delimiter names it", () => {
+    // a semicolon file read with the default comma: a decimal comma makes the rows two values
+    const hinted = (text: string, options = {}) => {
+      try {
+        csvReader.read(text, options);
+      } catch (error) {
+        assert.ok(error instanceof DataError && error.code === "shape");
+        return error.message;
+      }
+      assert.fail("no shape error");
+    };
+    assert.match(hinted("region;sales\nNorth;1,5\n"), /holds ";"/);
+    assert.match(hinted("a\tb\n1,5\tx\n"), /holds a tab/);
+    assert.match(hinted("a|b\n1;2|3\n", { delimiter: ";" }), /holds "\|"/);
+    assert.doesNotMatch(hinted("a,b\n1,2,3\n"), /holds/);
+  });
+
   test("empty input is an empty table; a header alone has no rows", () => {
     assert.deepEqual(csvReader.read(""), { columns: [], rows: [] });
     assert.deepEqual(csvReader.read("a,b\r\n"), { columns: ["a", "b"], rows: [] });
+  });
+});
+
+suite("a data set read as one column", () => {
+  /** The codes and paths of the warnings of one CSV data set of a request. */
+  const warningsOf = (set: Omit<DataSet, "name" | "format">) => {
+    const warnings: RenderWarning[] = [];
+    const sets: DataSet[] = [{ name: "sales", format: "csv", ...set }];
+    readDataSets(sets, { timeZone: "UTC", warn: (warning) => warnings.push(warning) });
+    return warnings.map(({ code, path }) => ({ code, path }));
+  };
+  const warned = [{ code: "csv-delimiter", path: "/data/0" }];
+
+  test("warns with csv-delimiter when its first row holds another delimiter", () => {
+    assert.deepEqual(warningsOf({ content: "region;sales;target\nNorth;120;100\n" }), warned);
+    assert.deepEqual(warningsOf({ content: "region|sales\nNorth|120\n", delimiter: ";" }), warned);
+    assert.deepEqual(warningsOf({ content: "a\tb\n1\t2\n", header: false }), warned);
+  });
+
+  test("does not warn when read with its delimiter, or when only a later row holds one", () => {
+    assert.deepEqual(warningsOf({ content: "region;sales\nNorth;120\n", delimiter: ";" }), []);
+    assert.deepEqual(warningsOf({ content: "region\nNorth;South\n" }), []);
+    assert.deepEqual(warningsOf({ content: "" }), []);
   });
 });
 

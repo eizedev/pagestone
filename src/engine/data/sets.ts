@@ -6,7 +6,8 @@
 // twice, and no content is left over without a data set: Pagestone never picks one silently.
 import { carryNames, nameColumns, nameDataSet } from "../problem-names.ts";
 import type { DataSet } from "../schema/types.ts";
-import { createCsvReader, type CsvOptions } from "./csv.ts";
+import type { Warn } from "../warnings.ts";
+import { createCsvReader, delimiterWarning, type CsvOptions } from "./csv.ts";
 import { DataError } from "./errors.ts";
 import { createJsonReader } from "./json.ts";
 import { dataLimitsWith, limitsOf, type DataLimits } from "./limits.ts";
@@ -71,6 +72,8 @@ export interface DataSetOptions {
    * settings limits.data.totalBytes and limits.data.totalCells.
    */
   readonly total?: Partial<RequestDataLimits>;
+  /** What takes the warnings of the data sets, such as csv-delimiter. Without it, none warns. */
+  readonly warn?: Warn;
 }
 
 /** The reading options of a data set: what the request declares, and the resolved time zone. */
@@ -187,8 +190,9 @@ export function readDataSets(
   found.forEach(({ set, content }, index) => {
     const path = `/data/${String(index)}`;
     let table: Table;
+    const reading = optionsOf(set, options.timeZone);
     try {
-      table = readers[set.format].read(content, optionsOf(set, options.timeZone));
+      table = readers[set.format].read(content, reading);
     } catch (error) {
       if (!(error instanceof DataError)) throw error;
       const placed = new DataError(error.code, error.message, error.place, path);
@@ -196,6 +200,8 @@ export function readDataSets(
       throw placed;
     }
     checkDeclared(set, table, path);
+    const warned = set.format === "csv" ? delimiterWarning(table, reading, path) : undefined;
+    if (warned !== undefined) options.warn?.(warned);
     cells += table.rows.length * table.columns.length;
     if (cells > total.cells) {
       const message = `The data sets hold more than ${String(total.cells)} cells together, the limit.`;

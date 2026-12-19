@@ -672,6 +672,11 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Fixed
 
+- A CSV data set written with another delimiter than the one it is read with, such as a
+  semicolon file without `delimiter`, printed as one column of whole lines without a word. It now
+  prints with the warning `csv-delimiter`, and when a later row has another width, the `shape`
+  error says which delimiter the first row holds. The delimiter is still never guessed
+  ([#556](https://github.com/eizedev/pagestone/issues/556)).
 - Raising `limits.block.imageBytes` or `limits.block.svgBytes` had no effect: the request schema
   refused a picture or a drawing over the default size with `maxLength`. The schemas now leave
   their size to the renderer, which checks the operator's limit and refuses a larger one with

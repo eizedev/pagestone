@@ -81,7 +81,7 @@ CSV data follows [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180).
 
 | Rule | What Pagestone does |
 | --- | --- |
-| Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data |
+| Delimiter | `,` by default; `;`, a tab or `\|` when the request names it. It is never guessed from the data: data that reads as one column, its first row holding another delimiter, prints with the warning [`csv-delimiter`](../reference/problems.md#csv-delimiter) |
 | Header | the first row names the columns. Without a header row, the columns are `column1`, `column2` and so on |
 | Column names | none may be empty, none may repeat |
 | Quotes | a value in double quotes may hold the delimiter, line breaks and quotes, written as `""`: `5" pipe` is written `"5"" pipe"` |
