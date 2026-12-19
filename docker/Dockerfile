@@ -91,7 +91,9 @@ RUN sh scripts/docs-assets.sh \
     up=$(dirname "$file" | sed -e 's|^site||' -e 's|/[^/]*|../|g'); \
     sed -i "s|http://docs.invalid/docs/|$up|g" "$file"; \
   done \
-  && if grep -rl 'docs.invalid' site; then echo 'the placeholder site_url is left in these files' >&2; exit 1; fi
+  && if grep -rlE 'docs\.invalid|\]\(<>\)' site; then \
+    echo 'the placeholder site_url or an empty link is left in these files' >&2; exit 1; \
+  fi
 
 FROM base
 # The libraries the headless shell needs: Playwright's list for Chromium on Debian 13, and
