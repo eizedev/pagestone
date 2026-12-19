@@ -90,8 +90,10 @@ All notable changes to Pagestone are listed here. The format follows
   15 minutes; the job's status shows the delivery. A webhook reaches public addresses only and
   follows no redirect. Webhooks are off by default: `webhooks.enabled`, `webhooks.keyFiles` and
   `webhooks.allowedHosts` set them up, and `server.publicUrl` gives the status address in the
-  message. At most 2 of their DNS lookups run at once, so slow resolvers hold at most 2 of the
-  threads the server's file access shares. The [webhooks](https://pagestone.dev/reference/webhooks/) page
+  message. A server without sign-in that listens beyond loopback does not start with webhooks on
+  and `webhooks.allowedHosts` empty, since anyone who reaches it could then have it send signed
+  requests to any public address. At most 2 of their DNS lookups run at once, so slow resolvers
+  hold at most 2 of the threads the server's file access shares. The [webhooks](https://pagestone.dev/reference/webhooks/) page
   describes them ([#36](https://github.com/eizedev/pagestone/issues/36),
   [#348](https://github.com/eizedev/pagestone/issues/348)).
 - Sign-in with OpenID Connect access tokens, such as Authentik's: `auth.issuers` lists up to 10
