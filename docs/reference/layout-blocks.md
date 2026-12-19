@@ -70,7 +70,7 @@ A chart also needs room for what it shows:
 - a gauge its value between the arc's ends
 
 On A4 a half column is 234 points wide and a third 151 points. A pie or a gauge fits a third, a
-bar chart a half, and a table of six columns no half.
+bar chart a half, and a table of six columns does not fit a half.
 
 ## Page break
 

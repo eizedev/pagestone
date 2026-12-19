@@ -5,8 +5,8 @@ description: Every code Pagestone answers with, errors and warnings together - i
 
 # Problems
 
-Pagestone prints where it can, warns about what prints but looks poor, and fails only where it
-cannot print the request as sent. Every error and every warning has a code that stays the same on
+Pagestone prints whatever it can and warns when something prints but looks poor. It fails only
+where it cannot print the request as sent. Every error and every warning has a code that stays the same on
 every installation: match on the code, not on the message. This page lists every code. The command
 `pagestone explain <code>` prints the same entry, with an example where one helps.
 
@@ -40,7 +40,7 @@ says from which level a render fails: `critical`, the default, fails on errors o
 fails on any warning. A request's `failOn` and the command line's `--fail-on` may make it stricter,
 never looser: the strictest of the three counts. A render that fails on its warnings prints nothing
 and fails with `render-warnings`, which lists them in `warnings`: 422 over HTTP, exit code 1 on the
-command line. `validate` fails the same way, so a check before the render tells the same.
+command line. `validate` fails the same way, so a check before the render gives the same result.
 
 ## Names in problems
 

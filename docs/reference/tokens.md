@@ -15,7 +15,7 @@ operator names that provider in `auth.issuers` ([OpenID Connect](#openid-connect
 Once the configuration sets `auth.tokens` or `auth.issuers`, the server signs callers in: every
 route but the open ones needs a token, on loopback too. Without either, the server has no sign-in,
 and it listens only on loopback unless `server.allowUnauthenticated` is `true`
-([where it listens](rest-api.md#where-it-listens)).
+([running without sign-in](rest-api.md#running-without-sign-in)).
 
 ## Scopes
 
@@ -106,7 +106,7 @@ curl --fail-with-body -H "Authorization: Bearer $PAGESTONE_TOKEN" \
 ```
 
 A token in the address, as `?access_token=`, is refused on every route with 400
-`request-syntax`, also on a server without sign-in: proxies log addresses, so such a token is no
+`request-syntax`, even on a server without sign-in: proxies log addresses, so such a token is no
 longer secret. Make a new one.
 
 The server hashes the token it receives and compares that hash with every entry in constant time,
@@ -144,7 +144,7 @@ ends the renders that run.
   entry with the same scopes and restart. Give the new token to the application, then remove the
   old entry and restart again. Names are unique, so the new entry needs a name of its own.
 - **Replacement at once.** Put the new hash into the old entry and restart. The old token gets
-  401 from then on, also where the application has not switched yet.
+  401 from then on, even where the application has not switched yet.
 - **Removal.** Remove the entry and restart. The token gets 401 from then on.
 
 ## OpenID Connect
@@ -207,7 +207,7 @@ of the other issuers and the static tokens work. A failed read is an `issuer_una
 `warn`. Without a static token, `/readyz` answers ready only once at least one issuer's keys are
 read. Its `issuersNotLoaded` counts the issuers not loaded without naming them
 ([REST API](rest-api.md#routes)). A provider that is down later leaves the keys read before in
-use, also a key it has withdrawn since, until a read succeeds. A key set without a signing key
+use, even a key it has withdrawn since, until a read succeeds. A key set without a signing key
 counts as a failed read.
 
 ### A test issuer

@@ -107,7 +107,7 @@ names the image's profile as a `Localhost` profile, which the restricted standar
 kubelet reads it from its own folder on each node, `/var/lib/kubelet/seccomp/` by default: copy
 [`docker/seccomp.json`](https://github.com/eizedev/pagestone/blob/main/docker/seccomp.json) there
 as `pagestone/seccomp.json`. A pod on a node without the file does not start. Pagestone never
-prints without the sandbox, so `Unconfined` is no way out.
+prints without the sandbox, so `Unconfined` is not an option.
 
 ## Writable places { #writable }
 

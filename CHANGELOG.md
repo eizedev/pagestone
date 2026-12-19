@@ -8,6 +8,10 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Added
 
+- A server without sign-in that listens beyond loopback writes a `no_sign_in` line at `warn` at
+  every start. The `started` line names how callers sign in as `auth`: `none`, `tokens`, `oidc` or
+  `tokens+oidc`. The REST API page has a section on running without sign-in: what it opens, and
+  what sign-in changes, route by route.
 - The operator's setting `render.namesInProblems` is off by default. With it on, a problem names
   the columns and the data set it is about at the end of its message, such as
   `Column "Umsatz", data set "sales".` Names only, never a value of the data. The names then also reach every
@@ -516,6 +520,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The npm package ships its JavaScript modules without type declarations (`.d.ts`): no `types`
+  field names them, and the modules inside the package are no public interface
+  ([#476](https://github.com/eizedev/pagestone/issues/476)).
 - The `documentation` template no longer starts each section on a new page. The report's new
   `newPagePerSection` does that in every template, and leaves no page empty after a section that
   ends with a page break or a cover. A `pagebreak` block still ends a page anywhere ([#446](https://github.com/eizedev/pagestone/issues/446)).
