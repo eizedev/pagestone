@@ -516,6 +516,9 @@ All notable changes to Pagestone are listed here. The format follows
 
 ### Changed
 
+- The npm package ships its JavaScript modules without type declarations (`.d.ts`): no `types`
+  field names them, and the modules inside the package are no public interface
+  ([#476](https://github.com/eizedev/pagestone/issues/476)).
 - The `documentation` template no longer starts each section on a new page. The report's new
   `newPagePerSection` does that in every template, and leaves no page empty after a section that
   ends with a page break or a cover. A `pagebreak` block still ends a page anywhere ([#446](https://github.com/eizedev/pagestone/issues/446)).
