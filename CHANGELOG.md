@@ -505,7 +505,8 @@ All notable changes to Pagestone are listed here. The format follows
   or Node.js 26 or later. npm warns when it installs Pagestone on another release. The container
   image and CI run Node.js 26, the current long-term support line; CI runs the unit tests on Node.js
   24 too. Node.js 24 stays supported while Node.js supports it, until April 2028
-  ([#13](https://github.com/eizedev/pagestone/issues/13), PRLINK).
+  ([#13](https://github.com/eizedev/pagestone/issues/13),
+  [#517](https://github.com/eizedev/pagestone/pull/517)).
 - [Design tokens](https://pagestone.dev/concepts/design-tokens/) in the DTCG format, with `pt`
   and `mm` for print: the default design as CSS custom properties (`--ps-...`) and as TypeScript
   constants, generated from one source ([#4](https://github.com/eizedev/pagestone/issues/4)).
