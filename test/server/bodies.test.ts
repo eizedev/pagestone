@@ -125,6 +125,14 @@ suite("multipart", () => {
     const notUtf8 = await postParts(running.server, [["request", latin]]);
     assert.deepEqual(await problemOf(notUtf8), [400, "request-syntax"]);
   });
+});
+
+suite("the number of parts", () => {
+  let running: Started;
+  before(async () => {
+    running = await started();
+  });
+  after(() => running.server.close());
 
   test("refuses more parts than a request and its data sets, before it reads them", async () => {
     // the request and one part for each of the 50 data sets a request may have: read, then refused
