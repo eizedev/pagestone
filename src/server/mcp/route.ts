@@ -231,9 +231,9 @@ const post: Handler = async (message, response, routes, { said }) => {
     },
   });
   const info = {
-    title: routes.branding.name,
+    title: routes.settings.branding.name,
     version: packageVersion(),
-    schemaBase: routes.branding.schemaBaseUrl,
+    schemaBase: routes.settings.branding.schemaBaseUrl,
   };
   const request = webRequest(message, bytes, origin, gone.signal);
   write(response, await mount.http.fetch(request, body, { service, info }));

@@ -282,7 +282,7 @@ export function chromiumOptionsOf(
 }
 
 /**
- * The options of renderPdf that the settings fill. Throws a TypeError for settings whose
+ * The options of renderPdf that the settings fill, the branding among them. Throws a TypeError for settings whose
  * templates.dir loadSettings has not read: a render would quietly offer only the built-in templates.
  */
 export function renderOptionsOf(
@@ -301,6 +301,7 @@ export function renderOptionsOf(
   | "failOn"
   | "namesInProblems"
   | "locale"
+  | "branding"
 > {
   const { dir, catalogue } = settings.templates;
   if (dir !== "" && catalogue === undefined) throw new TypeError("templates.dir is not read yet.");
@@ -310,6 +311,7 @@ export function renderOptionsOf(
     failOn: settings.render.failOn,
     namesInProblems: settings.render.namesInProblems,
     locale: settings.locale,
+    branding: settings.branding,
     // the whole budget: no template sets budget limits, so there is nothing for defaults to hide
     budget: settings.budget,
     blockLimits: settings.blockLimits,

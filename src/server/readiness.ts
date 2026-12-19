@@ -58,7 +58,7 @@ export function notReadyBecause(state: Readonly<ReadyState>): string | undefined
  * asked for while it starts ends that start, with no failure to report.
  */
 export function startBrowser(
-  { engine, log, branding, settings }: Routes,
+  { engine, log, settings }: Routes,
   ready: ReadyState,
   stop: () => Promise<void>,
   prepare: () => Promise<void> = () => Promise.resolve(),
@@ -95,7 +95,7 @@ export function startBrowser(
     },
     async (error: unknown) => {
       if (stopping) return;
-      const problem = installProblem(error) ?? describeError(error, branding);
+      const problem = installProblem(error) ?? describeError(error, settings.branding);
       const msg = problem?.message ?? "The browser did not start.";
       const docs = problem !== undefined && "docs" in problem ? problem.docs : undefined;
       log.write("error", "error", `The server stops: ${msg}`, { code: problem?.code, docs }, true);

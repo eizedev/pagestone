@@ -9,6 +9,7 @@ import {
   BLOCK_LIMITS,
   CHART_LIMITS,
   DATA_LIMITS,
+  DEFAULT_BRANDING,
   DIAGRAM_LIMITS,
   JOB_LIMITS,
   PRINT_BUDGET,
@@ -92,8 +93,15 @@ suite("what renderPdf gets", () => {
       failOn: "critical",
       namesInProblems: false,
       locale: {},
+      branding: DEFAULT_BRANDING,
     });
     assert.equal(settingsWith().requestBytes, REQUEST_BYTES);
+  });
+
+  test("carries the operator's branding, so no interface passes it beside the settings", () => {
+    const set = settingsOf(settingsFromEnvironment({ PAGESTONE_BRANDING_NAME: "Acme Reports" }));
+    assert.equal(renderOptionsOf(set).branding, set.branding);
+    assert.equal(renderOptionsOf(set).branding?.pdfProducer, "Acme Reports");
   });
 
   test("has a field for every setting outside a group, so none is left behind", () => {

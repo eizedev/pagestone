@@ -188,7 +188,7 @@ export class Jobs {
         record.id,
         signal.aborted && signal.reason instanceof JobCancelled
           ? { state: "cancelled" }
-          : { state: "failed", problem: problemOfError(error, this.#renderer.branding) },
+          : { state: "failed", problem: problemOfError(error, this.#renderer.settings.branding) },
       );
     } finally {
       this.#running.delete(record.id);
