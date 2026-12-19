@@ -45,6 +45,10 @@ All notable changes to Pagestone are listed here. The format follows
   folder is not used any more. `install-browser --check` shows the build, the folder and the
   state, and `pagestone --version` the build and whether it is installed
   ([#498](https://github.com/eizedev/pagestone/pull/498)).
+- When the print browser does not start on Linux for a missing system library, the message of
+  `launch` names the library, and its link goes to the list of packages the browser needs on
+  Debian and Ubuntu, on the command line page
+  ([#522](https://github.com/eizedev/pagestone/pull/522)).
 
 - Every limit and the time of a job have a ceiling, measured in a container of 2 CPUs and 2 GiB.
   A value above its ceiling stops the server from starting and the command line from rendering.
